@@ -1,22 +1,17 @@
-objects
 .*.swp
 
-.zig-cache/
-zig-cache/
-zig-out/
-zig-pkg/
-
+/classicq
+/classicq.exe
+*.syso
 assets/classicq-windows-amd64.exe
 assets/classicq-linux-amd64
 assets/classicq-macos-arm64
 assets/classicq-macos-arm64.app/
+assets/SDL3.dll
+assets/libSDL3*
 
-*.o
-*.obj
-*.a
 *.so
 *.dylib
-*.dSYM/
 
 .idea/
 .vscode/
@@ -29,11 +24,6 @@ assets/classicq-macos-arm64.app/
 *.sln.docstates
 *.swo
 *~
-
-tags
-cscope.*
-compile_commands.json
-.cache/
 
 .claude/
 .cursor/
@@ -76,12 +66,4 @@ core
 core.*
 *.dmp
 
-assets/classicq.pdb
-
 assets/qw/progs/*.mdl
-
-/classicq
-/classicq.exe
-*.syso
-assets/SDL3.dll
-assets/libSDL3*

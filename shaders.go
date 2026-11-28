@@ -22,5 +22,5 @@ import "embed"
 
 // Compiled shader blobs.
 //
-//go:embed src/shaders/compiled/*.spv src/shaders/compiled/*.dxil src/shaders/compiled/*.msl
+//go:embed shaders/compiled/*.spv shaders/compiled/*.dxil shaders/compiled/*.msl
 var Shaders embed.FS

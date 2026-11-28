@@ -2,11 +2,7 @@
 * text=auto eol=lf
 
 # === Code ===
-*.c       text eol=lf
-*.h       text eol=lf
-*.m       text eol=lf
-*.zig     text eol=lf
-*.s       text eol=lf
+*.go      text eol=lf
 
 # === Build / config / docs ===
 *.md      text eol=lf
@@ -17,13 +13,11 @@
 *.sh      text eol=lf
 Makefile  text eol=lf
 *.mk      text eol=lf
-build.zig text eol=lf
 
 # === Windows-native scripts and resource files (keep CRLF) ===
 *.ps1     text eol=crlf
 *.bat     text eol=crlf
 *.cmd     text eol=crlf
-*.rc      text eol=crlf
 
 # === Plist (Apple XML) - LF ===
 *.plist   text eol=lf
