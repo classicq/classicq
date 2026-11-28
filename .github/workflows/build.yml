@@ -15,6 +15,7 @@ on:
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
+      - '.github/workflows/sdl3.yml'
       - '.github/scripts/**'
   pull_request:
     branches: [master]
@@ -30,6 +31,7 @@ on:
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
+      - '.github/workflows/sdl3.yml'
       - '.github/scripts/**'
   workflow_dispatch:
 
