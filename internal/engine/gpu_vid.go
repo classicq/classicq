@@ -170,7 +170,7 @@ const (
 	sizeof_scene_vert_t = uint32(unsafe.Sizeof(scene_vert_t{}))
 )
 
-// The blobs come from the embedded src/shaders/compiled; name is the file
+// The blobs come from the embedded shaders/compiled; name is the file
 // base, like "ui.vert".
 func load_shader(stage sdl.GPUShaderStage, name string, num_samplers, num_uniform_buffers uint32) *sdl.GPUShader {
 	var ci sdl.GPUShaderCreateInfo
@@ -191,7 +191,7 @@ func load_shader(stage sdl.GPUShaderStage, name string, num_samplers, num_unifor
 		return nil
 	}
 
-	code, err := classicq.Shaders.ReadFile("src/shaders/compiled/" + name + "." + ext)
+	code, err := classicq.Shaders.ReadFile("shaders/compiled/" + name + "." + ext)
 	if err != nil || len(code) == 0 {
 		Com_Printf("GPU: shader %s.%s missing from the build\n", name, ext)
 		return nil

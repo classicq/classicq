@@ -7,11 +7,9 @@ on:
       - 'cmd/**'
       - 'internal/**'
       - 'shaders.go'
-      - 'src/shaders/compiled/**'
+      - 'shaders/compiled/**'
       - 'go.mod'
       - 'go.sum'
-      - 'build.zig'
-      - 'build.zig.zon'
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
@@ -23,11 +21,9 @@ on:
       - 'cmd/**'
       - 'internal/**'
       - 'shaders.go'
-      - 'src/shaders/compiled/**'
+      - 'shaders/compiled/**'
       - 'go.mod'
       - 'go.sum'
-      - 'build.zig'
-      - 'build.zig.zon'
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
@@ -44,6 +40,7 @@ permissions:
 
 env:
   CGO_ENABLED: '0'
+  SDL3_RELEASE: sdl3-3.4.12-1
 
 jobs:
   check:
@@ -86,7 +83,6 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux-amd64
-            target: x86_64-linux-gnu
             goos: linux
             goarch: amd64
             binary: classicq-linux-amd64
@@ -96,7 +92,6 @@ jobs:
               assets/libSDL3.so.0
           - os: ubuntu-latest
             platform: windows-amd64
-            target: x86_64-windows-gnu
             goos: windows
             goarch: amd64
             binary: classicq-windows-amd64.exe
@@ -106,7 +101,6 @@ jobs:
               assets/SDL3.dll
           - os: macos-latest
             platform: macos-arm64
-            target: aarch64-macos
             goos: darwin
             goarch: arm64
             binary: classicq-macos-arm64
@@ -120,28 +114,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Zig
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-        with:
-          version: 0.17.0
-          cache-key: ${{ matrix.target }}
-
-      - name: Build SDL3 shared library
+      - name: SDL3 library
         shell: bash
         run: |
-          BUILD_ARGS="-Drelease=true -Dcpu=baseline"
-          if [ "${{ matrix.platform }}" = "windows-amd64" ]; then
-            BUILD_ARGS="-Dtarget=${{ matrix.target }} $BUILD_ARGS"
-          fi
-          for i in 1 2 3; do
-            zig build sdl-shared $BUILD_ARGS && break || {
-              echo "::warning::SDL3 build attempt $i failed"
-              [ $i -eq 3 ] && exit 1
-              rm -rf .zig-cache
-              sleep 2
-            }
-          done
-          ls -l "assets/${{ matrix.sdl }}"
+          base="https://github.com/${{ github.repository }}/releases/download/${SDL3_RELEASE}"
+          curl -fsSL -o "assets/${{ matrix.sdl }}" "$base/${{ matrix.sdl }}"
+          curl -fsSL -o sdl3.sums "$base/SHA256SUMS"
+          grep " ${{ matrix.sdl }}$" sdl3.sums | (cd assets && shasum -a 256 -c -)
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
@@ -149,7 +128,7 @@ jobs:
 
       - name: Windows icon
         if: matrix.goos == 'windows'
-        run: go run github.com/akavel/rsrc@v0.10.2 -ico assets/icons/classicq.ico -arch amd64 -o cmd/classicq/rsrc_windows_amd64.syso
+        run: go run github.com/akavel/rsrc@v0.10.2 -ico assets/icons/classicq.ico -arch amd64 -o cmd/cq/rsrc_windows_amd64.syso
 
       - name: Build classicQ
         shell: bash
@@ -161,7 +140,7 @@ jobs:
           if [ "$GOOS" = "windows" ]; then
             LDFLAGS="$LDFLAGS -H windowsgui"
           fi
-          go build -trimpath -ldflags "$LDFLAGS" -o "assets/${{ matrix.binary }}" ./cmd/classicq
+          go build -trimpath -ldflags "$LDFLAGS" -o "assets/${{ matrix.binary }}" ./cmd/cq
 
       - name: Assemble app bundle
         if: matrix.goos == 'darwin'

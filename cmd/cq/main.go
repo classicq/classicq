@@ -15,7 +15,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-// Command classicq is the game client. SDL3 is loaded from the shared
+// Command cq is the game client. SDL3 is loaded from the shared
 // library next to the executable, or from CLASSICQ_SDL3_PATH.
 package main
 
