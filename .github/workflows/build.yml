@@ -40,7 +40,7 @@ permissions:
 
 env:
   CGO_ENABLED: '0'
-  SDL3_RELEASE: sdl3-3.4.12
+  SDL3_RELEASE: sdl3-3.4.12-1
 
 jobs:
   check:
