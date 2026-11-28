@@ -146,6 +146,16 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # left to GitHub, the notes would start at the newest release, which
+      # may be an sdl3-* prerelease
+      - name: Previous stable release
+        id: prev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --limit 20 --json tagName --jq 'first(.[] | select(.tagName | startswith("v"))).tagName')
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
       - name: Assemble per-OS ZIPs
         run: bash .github/scripts/package.sh "${{ steps.version.outputs.VERSION }}"
 
@@ -165,6 +175,7 @@ jobs:
             classicQ-*.zip
             SHA256SUMS
           generate_release_notes: true
+          previous_tag: ${{ steps.prev.outputs.tag }}
           draft: true
           prerelease: ${{ steps.reltype.outputs.prerelease }}
 
