@@ -1,8 +1,9 @@
 name: SDL3
 
 # Builds the SDL3 shared library for every platform from castholm/SDL and
-# publishes the files as a prerelease tagged sdl3-<version>. Build and
-# Release download them from there; bump SDL3_RELEASE in both after a run.
+# publishes the files as a prerelease tagged sdl3-<version>-<build>. Build
+# and Release download them from there; set SDL3_RELEASE in both after a
+# run. Releases are immutable, so a rebuild needs a new build number.
 
 on:
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
       ref:
         description: castholm/SDL tag (zig package version + SDL version)
         default: v0.5.2+3.4.12
+        required: true
+      build:
+        description: Build number, bump to rebuild the same SDL version
+        default: '1'
         required: true
 
 permissions:
@@ -94,7 +99,7 @@ jobs:
           sha256sum SDL3.dll libSDL3.so.0 libSDL3.dylib > SHA256SUMS
           cat SHA256SUMS
           REF="${{ inputs.ref }}"
-          echo "tag=sdl3-${REF##*+}" >> "$GITHUB_OUTPUT"
+          echo "tag=sdl3-${REF##*+}-${{ inputs.build }}" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
@@ -102,6 +107,13 @@ jobs:
           target_commitish: master
           name: SDL3 libraries ${{ steps.meta.outputs.tag }}
           body: SDL3 shared libraries built from castholm/SDL ${{ inputs.ref }} with Zig 0.17.0, used by the Build and Release workflows.
+          draft: true
           prerelease: true
           make_latest: false
           files: libs/*
+
+      # assets can only be added before publishing, releases are immutable
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ steps.meta.outputs.tag }}" --repo "${{ github.repository }}" --draft=false
