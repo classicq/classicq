@@ -11,7 +11,7 @@ permissions:
 
 env:
   CGO_ENABLED: '0'
-  SDL3_RELEASE: sdl3-3.4.12-1
+  SDL3_VERSION: '3.4.12'
 
 jobs:
   verify-tag:
@@ -73,7 +73,7 @@ jobs:
       - name: SDL3 library
         shell: bash
         run: |
-          base="https://github.com/${{ github.repository }}/releases/download/${SDL3_RELEASE}"
+          base="https://github.com/classicq/sdl3/releases/download/${SDL3_VERSION}"
           curl -fsSL -o "assets/${{ matrix.sdl }}" "$base/${{ matrix.sdl }}"
           curl -fsSL -o sdl3.sums "$base/SHA256SUMS"
           grep " ${{ matrix.sdl }}$" sdl3.sums | (cd assets && shasum -a 256 -c -)
@@ -147,7 +147,7 @@ jobs:
           fi
 
       # left to GitHub, the notes would start at the newest release, which
-      # may be an sdl3-* prerelease
+      # may be a prerelease
       - name: Previous stable release
         id: prev
         env:
