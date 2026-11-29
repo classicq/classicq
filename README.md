@@ -6,6 +6,8 @@ Classic-feel Quake multiplayer (QuakeWorld) with modern renderer.
 
 ![classicq-screenshot.webp](assets/icons/classicq-screenshot.webp)
 
+Rendering runs on SDL_GPU: Vulkan or Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS.
+
 ## Download
 
 You'll need `pak0.pak` and `pak1.pak` from a licensed copy of Quake. Available on [Steam](https://store.steampowered.com/app/2310/Quake/), [GOG](https://www.gog.com/game/quake_the_offering), or that dusty CD from 1996.
@@ -31,8 +33,6 @@ To be precise: "damaged" is Apple-speak for "nobody paid us the $99/year protect
 
 Binary lands in `assets/` next to the configs. Run from there. On Windows add `-ldflags -H=windowsgui` to the build to hide the console window.
 
-Rendering runs on SDL_GPU: Vulkan or Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS.
-
 ## Credits
 
 - **Quake**
@@ -50,6 +50,4 @@ Rendering runs on SDL_GPU: Vulkan or Direct3D 12 on Windows, Vulkan on Linux, Me
 
 ### Tip of the hat
 
-**[ezQuake](https://ezquake.com/)** - reference for modern QuakeWorld compatibility and optimizations. For feature-rich gameplay with modern graphical options, ezQuake is *the* recommended client for most users.
-
-The entire [QuakeWorld community](https://quake.world/) co-created the clients above through code, maps, mods, and graphics. If you feel you've been left out, please create an issue and you'll be added to the credits.
+The entire QuakeWorld community co-created the clients above through code, maps, mods, and graphics. If you feel you've been left out, please create an issue and you'll be added to the credits.
