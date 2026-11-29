@@ -27,7 +27,7 @@ To be precise: "damaged" is Apple-speak for "nobody paid us the $99/year protect
 1. Install [Go](https://go.dev/dl/).
 2. Clone the repo.
 3. Run `go build -o assets/ ./cmd/cq`.
-4. Copy the SDL3 library for your system (`SDL3.dll`, `libSDL3.so.0` or `libSDL3.dylib`) into `assets/`; [classicq/sdl3](https://github.com/classicq/sdl3/releases) has all three.
+4. Drop the SDL3 library for your system from [classicq/sdl3](https://github.com/classicq/sdl3/releases) into `assets/`.
 
 Binary lands in `assets/` next to the configs. Run from there. On Windows add `-ldflags -H=windowsgui` to the build to hide the console window.
 
