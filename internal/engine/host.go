@@ -102,11 +102,11 @@ func Host_Init(argv []string) {
 
 	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < com_argc {
 		if v := Q_atoi(com_argv[i+1]); v > 0 {
-			dump_fps = v
+			Dump_fps = v
 		}
 	}
 	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < com_argc {
-		dump_seed = Q_atoi(com_argv[i+1])
+		Dump_seed = Q_atoi(com_argv[i+1])
 	}
 	dumpfile := ""
 	if i := COM_CheckParm("-dump"); i != 0 && i+1 < com_argc {
@@ -116,7 +116,7 @@ func Host_Init(argv []string) {
 		Sys_Error("Dump_Init: can't create %s", dumpfile)
 	}
 	if Dump_Active() {
-		srand(uint32(dump_seed))
+		srand(uint32(Dump_seed))
 	} else {
 		srand(uint32(time.Now().Unix()))
 	}

@@ -22,29 +22,29 @@ import "fmt"
 // The records that read the client state; the file and the format are in
 // package dump.
 
-func hv(v vec3_t) string { return hf(v[0]) + " " + hf(v[1]) + " " + hf(v[2]) }
+func hv(v vec3_t) string { return Hf(v[0]) + " " + Hf(v[1]) + " " + Hf(v[2]) }
 
 func Dump_Header(demo string) {
-	if dump_file == nil {
+	if Dump_file == nil {
 		return
 	}
-	fmt.Fprintf(dump_file, "H %s fps=%d seed=%d\n", demo, dump_fps, dump_seed)
+	fmt.Fprintf(Dump_file, "H %s fps=%d seed=%d\n", demo, Dump_fps, Dump_seed)
 }
 
 // start of CL_ParseServerMessage: the netchan sequence and the message size
 func Dump_Message(sequence, size int) {
-	if dump_file == nil {
+	if Dump_file == nil {
 		return
 	}
-	fmt.Fprintf(dump_file, "M %d %d\n", sequence, size)
+	fmt.Fprintf(Dump_file, "M %d %d\n", sequence, size)
 }
 
 // every svc_* taken out of the message
 func Dump_Svc(cmd int) {
-	if dump_file == nil {
+	if Dump_file == nil {
 		return
 	}
-	fmt.Fprintf(dump_file, "m %d\n", cmd)
+	fmt.Fprintf(Dump_file, "m %d\n", cmd)
 }
 
 func dump_modelIndex(m *model_t) int {
@@ -60,23 +60,23 @@ func dump_modelIndex(m *model_t) int {
 }
 
 func dump_visents(name string, list *visentlist_t) {
-	fmt.Fprintf(dump_file, "R %s %d\n", name, list.count)
+	fmt.Fprintf(Dump_file, "R %s %d\n", name, list.count)
 	for i := 0; i < list.count; i++ {
 		e := &list.list[i]
-		fmt.Fprintf(dump_file, "r %d %d %d %s %d %s %s\n",
-			dump_modelIndex(e.model), e.frame, e.oldframe, hf(e.framelerp), e.skinnum, hv(e.origin), hv(e.angles))
+		fmt.Fprintf(Dump_file, "r %d %d %d %s %d %s %s\n",
+			dump_modelIndex(e.model), e.frame, e.oldframe, Hf(e.framelerp), e.skinnum, hv(e.origin), hv(e.angles))
 	}
 }
 
 // after CL_EmitEntities in CL_Frame, while the client is active
 func Dump_Frame() {
-	if dump_file == nil || cls.state != ca_active {
+	if Dump_file == nil || cls.state != ca_active {
 		return
 	}
-	w := dump_file
+	w := Dump_file
 
 	fmt.Fprintf(w, "F %d rt=%s dt=%s ct=%s pc=%d vs=%d tr=%d ac=%d\n",
-		cls.framecount, hd(cls.realtime), hd(cls.demotime), hd(cl.time), cl.parsecount, cl.validsequence, spec_track, autocam)
+		cls.framecount, Hd(cls.realtime), Hd(cls.demotime), Hd(cl.time), cl.parsecount, cl.validsequence, spec_track, autocam)
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(cl.simorg), hv(cl.simvel), hv(cl.simangles), hv(cl.viewangles))
 
 	fmt.Fprintf(w, "S")
