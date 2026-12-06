@@ -171,7 +171,7 @@ func mdfour_result(md *mdfour, out []byte) {
 	copy4(out[12:], md.D)
 }
 
-func mdfour_sum(out []byte, in []byte, n int) {
+func Mdfour_sum(out []byte, in []byte, n int) {
 	var md mdfour
 
 	mdfour_begin(&md)
@@ -182,7 +182,7 @@ func mdfour_sum(out []byte, in []byte, n int) {
 func Com_BlockChecksum(buffer []byte, length int) uint32 {
 	var digest [16]byte
 
-	mdfour_sum(digest[:], buffer, length)
+	Mdfour_sum(digest[:], buffer, length)
 	d := func(i int) uint32 {
 		return uint32(digest[i]) | uint32(digest[i+1])<<8 | uint32(digest[i+2])<<16 | uint32(digest[i+3])<<24
 	}
@@ -190,5 +190,5 @@ func Com_BlockChecksum(buffer []byte, length int) uint32 {
 }
 
 func Com_BlockFullChecksum(buffer []byte, length int, outbuf []byte) {
-	mdfour_sum(outbuf, buffer, length)
+	Mdfour_sum(outbuf, buffer, length)
 }
