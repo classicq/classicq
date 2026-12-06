@@ -20,20 +20,15 @@ package engine
 import (
 	"time"
 
-	"github.com/classicq/classicq/internal/qtext"
-
-	"github.com/classicq/classicq/internal/sys"
-
 	"github.com/classicq/classicq/internal/dump"
-
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
 )
 
 // host.c -- this is the client only build, so dedicated is a constant.
 
 const dedicated = false
-
-var host_initialized bool // true if into command execution
 
 // hostAbort is what longjmp(host_abort) carries in C.
 type hostAbort struct{}
@@ -98,8 +93,6 @@ func Host_Frame(time float64) {
 
 	CL_Frame(time) // will also call SV_Frame
 }
-
-var cvarsregged int
 
 func Host_Init(argv []string) {
 	sys.COM_InitArgv(argv)

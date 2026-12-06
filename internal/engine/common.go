@@ -110,7 +110,6 @@ const (
 var nullcmd usercmd_t // guaranteed to be zero
 
 var (
-	developer  = cvar_t{name: "developer", string: "0"}
 	registered = cvar_t{name: "registered", string: "0"}
 	mapname    = cvar_t{name: "mapname", string: "", flags: CVAR_ROM}
 )

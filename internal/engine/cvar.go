@@ -24,7 +24,6 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -145,6 +144,18 @@ var cvar_groups_list = []string{
 }
 
 // cvar.c -- dynamic variable tracking
+
+// registration state, set by the host
+var (
+	cvarsregged      int
+	host_initialized bool // true if into command execution
+)
+
+// read by the layers below the client
+var (
+	developer  = cvar_t{name: "developer", string: "0"}
+	cl_warncmd = cvar_t{name: "cl_warncmd", string: "0"}
+)
 
 var cvar_hash [32]*cvar_t
 var cvar_vars *cvar_t

@@ -24,9 +24,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -70,8 +69,6 @@ type cmd_alias_t struct {
 // cmd.c
 
 var can_execute_functions bool
-
-var cl_warncmd = cvar_t{name: "cl_warncmd", string: "0"}
 
 var (
 	cbuf_main            *cbuf_t
