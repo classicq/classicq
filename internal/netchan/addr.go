@@ -24,7 +24,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// Returns the number of digits consumed, 0 when the value exceeds limit.
+// parseDecimal returns the number of digits read and their value, no digits
+// when the value exceeds limit.
 func parseDecimal(s string, limit uint32) (int, uint32) {
 	n := 0
 	var value uint32
@@ -92,6 +93,8 @@ func resolveHost(s string, a *sys.Addr) int {
 	return end
 }
 
+// ResolveAddr fills a from "host", "host:port" or "local", looking up host
+// names. Without a port it is the default server port.
 func ResolveAddr(s string, a *sys.Addr) bool {
 	*a = sys.Addr{}
 

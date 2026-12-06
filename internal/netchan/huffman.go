@@ -19,7 +19,6 @@ package netchan
 
 import "github.com/classicq/classicq/internal/protocol"
 
-// huffmantable.h
 type encEntry struct {
 	bits byte
 	code uint16
@@ -30,14 +29,14 @@ type decEntry struct {
 	bits  byte
 }
 
+// Huffman is a static Huffman coder for packet payloads. A server offers
+// it by the checksum of its table.
 type Huffman struct {
 	enc *[256]encEntry
 	dec *[2048]decEntry
 }
 
 var q3Huffman = Huffman{&q3Enc, &q3Dec}
-
-// huffman.c
 
 func encodeByte(table *[256]encEntry, b byte, dst []byte, length *uint) {
 	l := *length
@@ -87,6 +86,8 @@ func decodeByte(table *[2048]decEntry, src []byte, length *uint) byte {
 	return table[index].value
 }
 
+// FindHuffman returns the coder for the table checksum a server announced,
+// nil when the table is not known.
 func FindHuffman(tableCRC uint32) *Huffman {
 	// The first value is from FTE with broken CRC generation
 	if tableCRC == 0x5ed5c4e4 || tableCRC == 0x286f2e8d {
@@ -95,8 +96,8 @@ func FindHuffman(tableCRC uint32) *Huffman {
 	return nil
 }
 
-// Returns the compressed length written to dst, or 0 when dst is not
-// larger than src.
+// Compress packs src into dst and returns the length written, 0 when dst
+// is not larger than src. Data that does not shrink is stored as it is.
 func (h *Huffman) Compress(src, dst []byte) uint {
 	srcLen := uint(len(src))
 	dstLen := uint(len(dst))
@@ -127,6 +128,7 @@ func (h *Huffman) Compress(src, dst []byte) uint {
 	return outLen + 1
 }
 
+// Decompress unpacks src into dst and returns the length written.
 func (h *Huffman) Decompress(src, dst []byte) uint {
 	srcLen := uint(len(src))
 
@@ -156,6 +158,8 @@ func (h *Huffman) Decompress(src, dst []byte) uint {
 	return uint(i)
 }
 
+// compressBuffer packs the message from offset on, in place, when the
+// result fits.
 func (h *Huffman) compressBuffer(msg *protocol.Buffer, offset int) {
 	var buf [protocol.MaxMsgLen + 1]byte
 
@@ -172,6 +176,7 @@ func (h *Huffman) compressBuffer(msg *protocol.Buffer, offset int) {
 	msg.Size = size + offset
 }
 
+// decompressBuffer unpacks the message from offset on, in place.
 func (h *Huffman) decompressBuffer(msg *protocol.Buffer, offset int) {
 	var buf [protocol.MaxMsgLen + 1]byte
 

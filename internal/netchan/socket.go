@@ -36,18 +36,13 @@ type loopback struct {
 	get, send uint32
 }
 
+// sockets is the network state between Init and Shutdown, indexed by Side.
 type sockets struct {
 	loop [2]loopback
 	udp  [2]*sys.Socket
 }
 
 var socks *sockets
-
-/*
-=============================================================================
-LOOPBACK BUFFERS FOR LOCAL PLAYER
-=============================================================================
-*/
 
 func receiveLoop(side Side, message *protocol.Buffer, from *sys.Addr) bool {
 	loop := &socks.loop[side]
@@ -83,8 +78,8 @@ func sendLoop(side Side, data []byte) {
 	loop.msgs[i].size = len(data)
 }
 
-//=============================================================================
-
+// ClearLoopback drops the packets queued between the local client and
+// server.
 func ClearLoopback() {
 	if socks == nil {
 		sys.Fatalf("NET_ClearLoopback() called before net init\n")
@@ -96,6 +91,8 @@ func ClearLoopback() {
 	socks.loop[1].get = 0
 }
 
+// Receive takes the next packet for side, from the loopback queue first
+// and then from the socket. It reports false when there is none.
 func Receive(side Side, message *protocol.Buffer, from *sys.Addr) bool {
 	if receiveLoop(side, message, from) {
 		return true
@@ -119,8 +116,8 @@ func Receive(side Side, message *protocol.Buffer, from *sys.Addr) bool {
 	return true
 }
 
-//=============================================================================
-
+// Send sends data from the socket of side. A loopback address queues it
+// for the other side instead.
 func Send(side Side, data []byte, to *sys.Addr) {
 	if to.Type == sys.Loopback {
 		sendLoop(side, data)
@@ -138,8 +135,8 @@ func Send(side Side, data []byte, to *sys.Addr) {
 	}
 }
 
-//=============================================================================
-
+// OpenSocket gives side a new socket of the address type, closing the old
+// one.
 func OpenSocket(side Side, typ sys.AddrType) bool {
 	if socks.udp[side] != nil {
 		socks.udp[side].Close()
@@ -150,6 +147,7 @@ func OpenSocket(side Side, typ sys.AddrType) bool {
 	return socks.udp[side] != nil
 }
 
+// serverConfig opens or closes the server socket.
 func serverConfig(enable bool) {
 	if socks == nil {
 		return
@@ -188,10 +186,12 @@ func serverConfig(enable bool) {
 	}
 }
 
+// Init sets up the loopback queues. Sockets are opened later, on demand.
 func Init() {
 	socks = &sockets{}
 }
 
+// Shutdown closes the sockets.
 func Shutdown() {
 	if socks == nil {
 		return

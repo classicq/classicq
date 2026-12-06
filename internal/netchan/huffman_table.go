@@ -1,5 +1,5 @@
-// The Quake 3 Huffman frequency table (huffmantable_q3.h) and the bit
-// reversal table (bitswap.h).
+// The Huffman tables for the Quake 3 byte frequencies and the bit reversal
+// table.
 
 package netchan
 

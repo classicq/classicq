@@ -29,22 +29,23 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// net.h
-
+// Side is the end of a connection a packet belongs to. Each end has its
+// own socket and its own loopback queue.
 type Side int
 
+// The two ends of a connection.
 const (
 	ClientSide Side = iota
 	ServerSide
 )
 
-// net_chan.h
-
 const (
-	oldAvg    = 0.99 // total = oldtotal*OLD_AVG + new*(1-OLD_AVG)
+	oldAvg    = 0.99 // weight of the old value in the rolling averages
 	maxLatent = 32
 )
 
+// Chan is one end of a connection: packet sequence numbers, their
+// acknowledgement and the one reliable message in flight.
 type Chan struct {
 	side Side
 
@@ -64,7 +65,7 @@ type Chan struct {
 	qport int
 
 	// bandwidth estimator
-	clearTime float64 // if curtime > nc->cleartime, free to go
+	clearTime float64 // the next packet may go once the clock passes this
 	rate      float64 // seconds / byte
 
 	// sequencing variables
@@ -79,7 +80,7 @@ type Chan struct {
 	lastReliableSequence int // sequence number of last send
 
 	// reliable staging and holding areas
-	Message    protocol.Buffer // writing buffer to send to server
+	Message    protocol.Buffer // the next reliable message, filled by the caller
 	messageBuf [protocol.MaxMsgLen]byte
 
 	reliableLength int
@@ -89,11 +90,9 @@ type Chan struct {
 	outgoingSize [maxLatent]int
 	outgoingTime [maxLatent]float64
 
-	// Anything below here is not cleared by Netchan_Setup
+	// kept across Setup
 	huffman *Huffman
 }
-
-// net_chan.c
 
 const headerSize = 8
 
@@ -125,6 +124,8 @@ var showPackets = cvar.Var{Name: "showpackets", Default: "0"}
 var showDrop = cvar.Var{Name: "showdrop", Default: "0"}
 var clientQport = cvar.Var{Name: "qport", Default: "0"}
 
+// RegisterVars registers the cvars of the channel and picks the qport of
+// this run.
 func RegisterVars() {
 	var b [2]byte
 	sys.RandomBytes(b[:])
@@ -140,7 +141,7 @@ func RegisterVars() {
 	clientQport.SetFloat(float32(port))
 }
 
-// Sends an out-of-band datagram
+// OutOfBand sends data outside of any channel, marked by a sequence of -1.
 func OutOfBand(side Side, addr sys.Addr, data []byte) {
 	var send protocol.Buffer
 	var sendBuf [protocol.MaxMsgLen + headerSize]byte
@@ -155,13 +156,13 @@ func OutOfBand(side Side, addr sys.Addr, data []byte) {
 	Send(side, send.Data[:send.Size], &addr)
 }
 
-// Sends a text message in an out-of-band datagram
+// OutOfBandPrintf sends formatted text as an out of band datagram.
 func OutOfBandPrintf(side Side, addr sys.Addr, format string, a ...any) {
 	str := qtext.Truncate(fmt.Sprintf(format, a...), 8192)
 	OutOfBand(side, addr, []byte(str))
 }
 
-// called to open a channel to a remote system
+// Setup resets the channel and points it at addr. The Huffman coder is kept.
 func (c *Chan) Setup(side Side, addr sys.Addr, qport int) {
 	huffman := c.huffman
 	*c = Chan{}
@@ -180,7 +181,7 @@ func (c *Chan) Setup(side Side, addr sys.Addr, qport int) {
 
 const maxBackup = 200
 
-// Returns true if the bandwidth choke isn't active
+// CanPacket reports whether the bandwidth limit allows a packet now.
 func (c *Chan) CanPacket() bool {
 	if c.addr.Type == sys.Loopback {
 		return true // unlimited bandwidth for local client
@@ -192,7 +193,8 @@ func (c *Chan) CanPacket() bool {
 	return false
 }
 
-// Returns true if the bandwidth choke isn't
+// CanReliable reports whether a new reliable message can go out: the last
+// one is acknowledged and the bandwidth limit allows a packet.
 func (c *Chan) CanReliable() bool {
 	if c.reliableLength != 0 {
 		return false // waiting for ack
@@ -202,9 +204,9 @@ func (c *Chan) CanReliable() bool {
 
 var lastOverflowTime float64
 
-// tries to send an unreliable message to a connection, and handles the
-// transmition / retransmition of the reliable messages.
-// A 0 length will still generate a packet and deal with the reliable messages.
+// Transmit sends data as the unreliable part of a packet, after the
+// reliable message when that is new or has to be sent again. Empty data
+// still makes a packet, for the reliable part and the acknowledgement.
 func (c *Chan) Transmit(data []byte) {
 	var send protocol.Buffer
 	var sendBuf [protocol.MaxMsgLen + headerSize]byte
@@ -292,8 +294,9 @@ func (c *Chan) Transmit(data []byte) {
 	}
 }
 
-// called when the current net_message is from remote_address
-// modifies net_message so that it points to the packet payload
+// Process reads the header of a packet from the other end and leaves the
+// read position at the payload. It reports false for a stale or repeated
+// packet.
 func (c *Chan) Process(message *protocol.Buffer) bool {
 	// get sequence numbers
 	message.BeginReading()
@@ -350,7 +353,7 @@ func (c *Chan) Process(message *protocol.Buffer) bool {
 		c.reliableLength = 0 // it has been received
 	}
 
-	// if this message contains a reliable message, bump incoming_reliable_sequence
+	// a reliable payload flips the incoming reliable bit
 	c.IncomingSequence = int(sequence)
 	c.IncomingAcknowledged = int(sequenceAck)
 	c.incomingReliableAcknowledged = int(reliableAck)
