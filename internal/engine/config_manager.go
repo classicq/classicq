@@ -558,7 +558,7 @@ func ResetConfigs(resetall bool) {
 
 	cmd.Cbuf_AddText("cl_warncmd 0\n")
 	cmd.Cbuf_AddText("exec default.cfg\n")
-	if fs.FS_FileExists("autoexec.cfg") != 0 {
+	if fs.Exists("autoexec.cfg") {
 		cmd.Cbuf_AddText("exec autoexec.cfg\n")
 	}
 	cmd.Cbuf_AddText("cl_warncmd 1\n")
@@ -570,10 +570,10 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, name)
+	outfile = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
-		fs.FS_CreatePath(outfile)
+		fs.CreatePath(outfile)
 		if fh, err = os.Create(outfile); err != nil {
 			console.ErrorPrintf("Couldn't write \"%s\".\n", name)
 			return
@@ -653,7 +653,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.Float() != 0 {
-		filename_ext = fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, filename)
+		filename_ext = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -692,7 +692,7 @@ func LoadConfig_f() {
 	namebuf = qtext.ForceExt(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, filename))
+	fh, err := os.Open(fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, filename))
 	if err != nil {
 		console.Printf("Couldn't load config %s\n", filename)
 		return

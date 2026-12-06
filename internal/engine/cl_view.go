@@ -255,9 +255,9 @@ func V_Init() {
 	old_gamma = 42.42
 	old_contrast = 42.42
 
-	rgbmap := fs.FS_LoadMallocFile("gfx/rgbmap")
+	rgbmap := fs.Load("gfx/rgbmap")
 	if rgbmap != nil {
-		setuprgbmap(rgbmap, uint(fs.Com_filesize))
+		setuprgbmap(rgbmap, uint(fs.FileSize))
 	}
 }
 

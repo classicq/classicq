@@ -563,7 +563,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 	}
 
 	// load the file
-	buf := fs.FS_LoadMallocFile(mod.name)
+	buf := fs.Load(mod.name)
 	if buf == nil {
 		if crash {
 			Host_Error("Mod_LoadModel: %s not found", mod.name)
@@ -571,7 +571,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 		return nil
 	}
 
-	FMod_CheckModel(mod.name, buf, fs.Com_filesize)
+	FMod_CheckModel(mod.name, buf, fs.FileSize)
 
 	// call the apropriate loader
 	mod.needload = false
@@ -821,7 +821,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 
 		if model.bspversion == HL_BSPVERSION {
 			if data := WAD3_LoadTexture(mt); data != nil {
-				fs.Com_netpath = ""
+				fs.NetPath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
 					alpha_flag = TEX_ALPHA
@@ -967,26 +967,26 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 	}
 
 	*litfilename = fmt.Sprintf("maps/lits/%s.lit", mapname)
-	f, flen := fs.FS_FOpenFile(*litfilename)
+	f, flen := fs.Open(*litfilename)
 
 	if flen == -1 {
 		*litfilename = fmt.Sprintf("maps/%s.lit", mapname)
-		f, flen = fs.FS_FOpenFile(*litfilename)
+		f, flen = fs.Open(*litfilename)
 	}
 
 	if flen == -1 {
 		*litfilename = fmt.Sprintf("lits/%s.lit", mapname)
-		f, flen = fs.FS_FOpenFile(*litfilename)
+		f, flen = fs.Open(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
 		*litfilename = fmt.Sprintf("maps/%s.lit", groupname)
-		f, flen = fs.FS_FOpenFile(*litfilename)
+		f, flen = fs.Open(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
 		*litfilename = fmt.Sprintf("lits/%s.lit", groupname)
-		f, flen = fs.FS_FOpenFile(*litfilename)
+		f, flen = fs.Open(*litfilename)
 	}
 
 	if flen != -1 {
@@ -1945,7 +1945,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 
 	mod_base = buffer
 
-	bspx := Mod_LoadBSPX(fs.Com_filesize, mod_base)
+	bspx := Mod_LoadBSPX(fs.FileSize, mod_base)
 	if bspx != nil {
 		Com_DPrintf("BSPX header in %s: %d lumps\n", mod.name, bspx.numlumps)
 		for j := range bspx.lumps {
@@ -2446,7 +2446,7 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 			name = pmodel_name
 		}
 
-		crc := checksum.CRC(buffer[:fs.Com_filesize])
+		crc := checksum.CRC(buffer[:fs.FileSize])
 		st := fmt.Sprintf("%d", int(crc))
 		cls.userinfo = Info_SetValueForKey(cls.userinfo, name, st, MAX_INFO_STRING)
 

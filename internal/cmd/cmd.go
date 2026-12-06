@@ -325,13 +325,13 @@ func Cmd_Exec_f() {
 	}
 
 	name := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath-4)
-	f := fs.FS_LoadMallocFile(name)
+	f := fs.Load(name)
 	if f == nil {
 		p := qtext.FileName(name)
 		if !strings.Contains(p, ".") {
 			// no extension, so try the default (.cfg)
 			name += ".cfg"
-			f = fs.FS_LoadMallocFile(name)
+			f = fs.Load(name)
 		}
 		if f == nil {
 			console.Printf("couldn't exec %s\n", qtext.Argv(1))

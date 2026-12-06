@@ -181,7 +181,7 @@ func LoadFragFile(filename string, quiet bool) {
 	InitFragDefs()
 
 	fragfilename := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
-	buffer := fs.FS_LoadMallocFile(fragfilename)
+	buffer := fs.Load(fragfilename)
 	if buffer == nil {
 		if !quiet {
 			console.Printf("Couldn't load fragfile \"%s\"\n", fragfilename)

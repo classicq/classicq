@@ -761,7 +761,7 @@ func CL_Stop_f() {
 
 func CL_DemoDirectory() string {
 	if demo_dir.String() != "" {
-		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, demo_dir.String()), qtext.MaxOSPath*2)
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, demo_dir.String()), qtext.MaxOSPath*2)
 	}
 	return qtext.Truncate(cls.gamedir, qtext.MaxOSPath*2)
 }
@@ -847,7 +847,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 	} else {
 		strippedname := qtext.TruncateStripExt(name, qtext.MaxOSPath*2)
 		fullname := fmt.Sprintf("%s/%s", dir, strippedname)
-		num := fs.Util_Extend_Filename(fullname, exts)
+		num := fs.NextFreeSuffix(fullname, exts)
 		if num == -1 {
 			console.Printf("Error: no available filenames\n")
 			return false
@@ -859,7 +859,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 
 	// open the demo file
 	if !CL_Demo_Open(fullname) {
-		fs.FS_CreatePath(fullname)
+		fs.CreatePath(fullname)
 		if !CL_Demo_Open(fullname) {
 			console.Printf("Error: Couldn't open %s\n", fullname)
 			return false
@@ -990,7 +990,7 @@ func CL_AutoRecord_SaveMatch() {
 	dir := CL_DemoDirectory()
 	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
 	fullsavedname := fmt.Sprintf("%s/%s", dir, demo_auto_matchname)
-	num := fs.Util_Extend_Filename(fullsavedname, exts)
+	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
@@ -1005,7 +1005,7 @@ func CL_AutoRecord_SaveMatch() {
 	f.Close()
 
 	if err = sys.Rename(tempname, fullsavedname); err != nil {
-		fs.FS_CreatePath(fullsavedname)
+		fs.CreatePath(fullsavedname)
 		err = sys.Rename(tempname, fullsavedname)
 	}
 
@@ -1086,12 +1086,12 @@ func CL_Play_f() {
 			name = qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 			name = qtext.DefaultExt(name, e, 2*qtext.MaxOSPath)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.Com_basedir, name[3:]))
-				if playbackfile == nil && fs.Ro_data_path != "" && fs.Ro_data_path != fs.Com_basedir {
-					playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.Ro_data_path, name[3:]))
+				playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
+				if playbackfile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+					playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
 				}
 			} else {
-				playbackfile, _ = fs.FS_FOpenFile(name)
+				playbackfile, _ = fs.Open(name)
 			}
 		}
 

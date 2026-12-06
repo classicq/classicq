@@ -1941,7 +1941,7 @@ func SB_Add_Filter_f() {
 }
 
 func SB_Write_Config() {
-	file := fmt.Sprintf("%s/qw/%s.cfg", fs.Com_basedir, qtext.Argv(1))
+	file := fmt.Sprintf("%s/qw/%s.cfg", fs.BaseDir, qtext.Argv(1))
 
 	f, err := os.Create(file)
 	if err != nil {

@@ -53,7 +53,7 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.String() != "" {
-		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, log_dir.String()), LOG_FILENAME_MAXSIZE)
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, log_dir.String()), LOG_FILENAME_MAXSIZE)
 	}
 	return qtext.Truncate(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
@@ -96,7 +96,7 @@ func OnChange_log_dir(v *cvar.Var, str string) bool {
 func logOpen(fullname string) (*os.File, error) {
 	templog, err := os.Create(fullname)
 	if err != nil {
-		fs.FS_CreatePath(fullname)
+		fs.CreatePath(fullname)
 		templog, err = os.Create(fullname)
 	}
 	return templog, err
@@ -293,7 +293,7 @@ func Log_AutoLogging_SaveMatch() {
 	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
 
 	fullsavedname := fmt.Sprintf("%s/%s", dir, log_auto_matchname)
-	num := fs.Util_Extend_Filename(fullsavedname, exts)
+	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
@@ -310,7 +310,7 @@ func Log_AutoLogging_SaveMatch() {
 	f.Close()
 
 	if err = sys.Rename(tempname, fullsavedname); err != nil {
-		fs.FS_CreatePath(fullsavedname)
+		fs.CreatePath(fullsavedname)
 		err = sys.Rename(tempname, fullsavedname)
 	}
 

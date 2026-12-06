@@ -782,7 +782,7 @@ var mt_tempdir string
 
 func MT_TempDirectory() string {
 	if mt_tempdir == "" {
-		mt_tempdir = qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.Com_basedir)
+		mt_tempdir = qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.BaseDir)
 	}
 
 	return mt_tempdir
@@ -1176,7 +1176,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	sys.Mkdir(fmt.Sprintf("%s/classicq/temp", fs.Com_basedir))
+	sys.Mkdir(fmt.Sprintf("%s/classicq/temp", fs.BaseDir))
 
 	MT_ClearClientState()
 

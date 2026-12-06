@@ -149,7 +149,7 @@ func Host_Init(argv []string) {
 	cmd.Cmd_Init()
 	cvar.Init()
 	COM_Init()
-	cmd.Cmd_AddCommand("path", fs.FS_Path_f)
+	cmd.Cmd_AddCommand("path", fs.PathCommand)
 
 	VID_CvarInit()
 	S_CvarInit()
@@ -188,9 +188,9 @@ func Host_Init(argv []string) {
 
 	console.Init()
 
-	fs.FS_InitFilesystem()
+	fs.Init()
 
-	if !dedicated && (fs.FS_FileExists("gfx/palette.lmp") == 0 || fs.FS_FileExists("gfx/pop.lmp") == 0) {
+	if !dedicated && (!fs.Exists("gfx/palette.lmp") || !fs.Exists("gfx/pop.lmp")) {
 		sys.Fatalf("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
@@ -204,10 +204,10 @@ func Host_Init(argv []string) {
 		cmd.Cbuf_Execute()
 	} else {
 		cmd.Cbuf_AddText("exec default.cfg\n")
-		if fs.FS_FileExists("config.cfg") != 0 {
+		if fs.Exists("config.cfg") {
 			cmd.Cbuf_AddText("exec config.cfg\n")
 		}
-		if fs.FS_FileExists("autoexec.cfg") != 0 {
+		if fs.Exists("autoexec.cfg") {
 			cmd.Cbuf_AddText("exec autoexec.cfg\n")
 		}
 		cmd.Cbuf_AddText("cfg_load default.cfg\n")
@@ -277,7 +277,7 @@ func Host_Shutdown() {
 	QLib_Shutdown()
 	CL_Shutdown()
 	Mod_Shutdown()
-	fs.FS_ShutdownFilesystem()
+	fs.Shutdown()
 	NET_Shutdown()
 	Mouse_Shutdown()
 	console.Shutdown()

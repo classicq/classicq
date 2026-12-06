@@ -156,7 +156,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 		return true
 	}
 
-	if fs.FS_FileExists(filename) != 0 {
+	if fs.Exists(filename) {
 		// it exists, no need to download
 		return true
 	}
@@ -328,7 +328,7 @@ func cl_downloadPath(name string) string {
 
 func CL_OpenDownloadFile() bool {
 	name := qtext.Truncate(cl_downloadPath(cls.downloadtempname), 1024)
-	fs.FS_CreatePath(name)
+	fs.CreatePath(name)
 	f, err := os.Create(name)
 	if err == nil {
 		cls.download = f
@@ -672,7 +672,7 @@ func CL_StartUpload(filename string) {
 		CL_StopUpload()
 	}
 
-	f, size := fs.FS_FileOpenRead(fmt.Sprintf("%s/%s", fs.Com_basedir, filename))
+	f, size := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
 	if size == -1 {
 		return
 	}
@@ -761,12 +761,12 @@ func CL_ParseServerData() {
 		// save current config
 		CL_WriteConfiguration()
 		cls.gamedirfile = qtext.Truncate(str, qtext.MaxQPath)
-		cls.gamedir = qtext.Truncate(fs.Com_basedir+"/"+cls.gamedirfile, qtext.MaxOSPath)
+		cls.gamedir = qtext.Truncate(fs.BaseDir+"/"+cls.gamedirfile, qtext.MaxOSPath)
 		cflag = true
 	}
 
 	if !com_serveractive {
-		fs.FS_SetGamedir(str)
+		fs.SetGameDir(str)
 	}
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
@@ -775,7 +775,7 @@ func CL_ParseServerData() {
 		cmd.Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == fs.Com_gamedirfile {
+			if cls.gamedirfile == fs.GameDirName {
 				cmd.Cbuf_AddText("exec config.cfg\n")
 			} else {
 				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/config.cfg\n", cls.gamedirfile))
@@ -789,7 +789,7 @@ func CL_ParseServerData() {
 		fn = qtext.Truncate(cls.gamedir+"/frontend.cfg", qtext.MaxOSPath)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == fs.Com_gamedirfile {
+			if cls.gamedirfile == fs.GameDirName {
 				cmd.Cbuf_AddText("exec frontend.cfg\n")
 			} else {
 				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", cls.gamedirfile))

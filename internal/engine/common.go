@@ -206,7 +206,7 @@ func SZ_Print(buf *sizebuf_t, data string) {
 //============================================================================
 
 func COM_CheckRegistered() {
-	if fs.FS_FileExists("gfx/pop.lmp") != 0 {
+	if fs.Exists("gfx/pop.lmp") {
 		registered.Set("1")
 	}
 }

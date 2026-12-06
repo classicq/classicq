@@ -32,7 +32,7 @@ import (
 // -1 when none is free. C only knows '/' as the start of an absolute path,
 // so on Windows it prepends com_basedir to an already absolute path and
 // never finds the earlier saves.
-func Util_Extend_Filename(filename string, ext []string) int {
+func NextFreeSuffix(filename string, ext []string) int {
 	maxextlen := 0
 	for _, e := range ext {
 		if len(e) > maxextlen {
@@ -44,7 +44,7 @@ func Util_Extend_Filename(filename string, ext []string) int {
 	if qtext.At(filename, 0) == '/' || filepath.IsAbs(filename) {
 		base = filename
 	} else {
-		base = Com_basedir + "/" + filename
+		base = BaseDir + "/" + filename
 	}
 
 	if len(base)+5+maxextlen >= 1024 {

@@ -1675,7 +1675,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 	locname = qtext.Append(locname, path, qtext.MaxOSPath)
 	locname = qtext.DefaultExt(locname, ".loc", qtext.MaxOSPath)
 
-	if buf = fs.FS_LoadMallocFile(locname); buf == nil {
+	if buf = fs.Load(locname); buf == nil {
 		if !quiet {
 			console.Printf("Could not load %s\n", locname)
 		}

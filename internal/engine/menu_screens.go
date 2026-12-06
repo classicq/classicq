@@ -289,11 +289,11 @@ func Demo_ReadDirectory() {
 		demolist_count = 1
 	}
 
-	demoScanDirectory(fs.Com_basedir, false)
+	demoScanDirectory(fs.BaseDir, false)
 
 	// scan ro_data_path for shipped demos, dedupe by name
-	if fs.Ro_data_path != "" && fs.Ro_data_path != fs.Com_basedir {
-		demoScanDirectory(fs.Ro_data_path, true)
+	if fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+		demoScanDirectory(fs.ReadOnlyDir, true)
 	}
 
 	if demolist_count == 0 {

@@ -977,26 +977,26 @@ func CL_Init() {
 	SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
 
 	cls.state = ca_disconnected
-	cls.gamedirfile = fs.Com_gamedirfile
-	cls.gamedir = fs.Com_gamedir
+	cls.gamedirfile = fs.GameDirName
+	cls.gamedir = fs.GameDir
 
 	W_LoadWadFile("gfx.wad")
 
 	FChecks_Init()
 
-	host_basepal = fs.FS_LoadMallocFile("gfx/palette.lmp")
+	host_basepal = fs.Load("gfx/palette.lmp")
 	if host_basepal == nil {
 		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}
-	FMod_CheckModel("gfx/palette.lmp", host_basepal, fs.Com_filesize)
-	host_colormap = fs.FS_LoadMallocFile("gfx/colormap.lmp")
+	FMod_CheckModel("gfx/palette.lmp", host_basepal, fs.FileSize)
+	host_colormap = fs.Load("gfx/colormap.lmp")
 	if host_colormap == nil {
 		sys.Fatalf("Couldn't load gfx/colormap.lmp")
 	}
-	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.Com_filesize)
+	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.FileSize)
 
-	sys.Mkdir(fmt.Sprintf("%s/qw", fs.Com_basedir))
-	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.Com_basedir))
+	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
+	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
 
 	Key_Init()
 	V_Init()
@@ -1600,7 +1600,7 @@ func R_DrawFlat_Write_Config() {
 
 	model := cl.worldmodel
 
-	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.Com_basedir, mapname.String())
+	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, mapname.String())
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()

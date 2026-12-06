@@ -1291,7 +1291,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				soundname = qtext.DefaultExt(soundname, ".wav", qtext.MaxOSPath)
 
 				// make sure we have it on disk (FIXME)
-				if fs.FS_FileExists(fmt.Sprintf("sound/%s", soundname)) == 0 {
+				if !fs.Exists(fmt.Sprintf("sound/%s", soundname)) {
 					return string(b), false
 				}
 

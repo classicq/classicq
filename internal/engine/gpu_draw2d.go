@@ -285,7 +285,7 @@ func customCrosshair_Init() {
 
 	Crosshair_LoadImage(gl_crosshairimage.String())
 
-	f, flen := fs.FS_FOpenFile("crosshairs/crosshair.txt")
+	f, flen := fs.Open("crosshairs/crosshair.txt")
 	if flen == -1 {
 		return
 	}
@@ -708,7 +708,7 @@ func Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 	if menuplyr_src_state == 0 {
 		var w, h uint
 
-		if fh, flen := fs.FS_FOpenFile("gfx/menuplyr.lmp"); flen != -1 {
+		if fh, flen := fs.Open("gfx/menuplyr.lmp"); flen != -1 {
 			data := Draw_LoadLmpPicture(fh, &w, &h)
 			fh.Close()
 
@@ -835,7 +835,7 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 
 		if newdata == nil && data == nil {
 			if namelen > 4 && name[namelen-4:] == ".lmp" {
-				if fh, flen := fs.FS_FOpenFile(name); flen != -1 {
+				if fh, flen := fs.Open(name); flen != -1 {
 					data = Draw_LoadLmpPicture(fh, &width, &height)
 
 					fh.Close()

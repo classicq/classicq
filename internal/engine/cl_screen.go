@@ -1382,7 +1382,7 @@ func SCR_ScreenShot_f() {
 		i := 0
 		for i = 0; i < 999; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
-			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.Com_basedir, sshot_dir, name))
+			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.BaseDir, sshot_dir, name))
 			if err != nil {
 				break // file doesn't exist
 			}
@@ -1451,7 +1451,7 @@ func SCR_RSShot_f() {
 		CL_StartUpload(filename)
 	}
 
-	os.Remove(fmt.Sprintf("%s/%s", fs.Com_basedir, filename))
+	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
 }
 
 func SCR_CheckAutoScreenshot() {
@@ -1481,7 +1481,7 @@ func SCR_CheckAutoScreenshot() {
 	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
 
 	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, auto_matchname)
-	num := fs.Util_Extend_Filename(fullsavedname, exts)
+	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
