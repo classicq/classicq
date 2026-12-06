@@ -69,7 +69,7 @@ func FChecks_VersionRequest(s string) bool {
 }
 
 func FChecks_SkinRequest(s string) bool {
-	fbskins := qtext.Bound(0, r_fullbrightSkins.Value, cl.fbskins)
+	fbskins := qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins)
 	if cl.spectator != 0 || fbskins == 0 || (f_skins_reply_time != 0 && cls.realtime-float64(f_skins_reply_time) < 20) {
 		return false
 	}

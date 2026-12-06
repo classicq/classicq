@@ -122,9 +122,9 @@ The qport field is a workaround for bad address translating routers that
 sometimes remap the client's source port on a packet during gameplay.
 */
 
-var showpackets = cvar.Cvar_t{Name: "showpackets", String: "0"}
-var showdrop = cvar.Cvar_t{Name: "showdrop", String: "0"}
-var qport = cvar.Cvar_t{Name: "qport", String: "0"}
+var showpackets = cvar.Var{Name: "showpackets", Default: "0"}
+var showdrop = cvar.Var{Name: "showdrop", Default: "0"}
+var qport = cvar.Var{Name: "qport", Default: "0"}
 
 func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *sizebuf_t, offset int) {
 	var buf [MAX_MSGLEN + 1]byte
@@ -158,14 +158,14 @@ func Netchan_CvarInit() {
 	sys.RandomBytes(b[:])
 	port := binary.LittleEndian.Uint16(b[:])
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
-	cvar.Cvar_Register(&showpackets)
-	cvar.Cvar_Register(&showdrop)
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NO_GROUP)
-	cvar.Cvar_Register(&qport)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupScreen)
+	cvar.Register(&showpackets)
+	cvar.Register(&showdrop)
+	cvar.SetGroup(cvar.GroupNone)
+	cvar.Register(&qport)
+	cvar.ResetGroup()
 
-	cvar.Cvar_SetValue(&qport, float32(port))
+	qport.SetFloat(float32(port))
 }
 
 // Sends an out-of-band datagram
@@ -245,7 +245,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
-		if netchan_last_error_time-current_time > 5 || cvar.Developer.Value != 0 {
+		if netchan_last_error_time-current_time > 5 || cvar.Developer.Float() != 0 {
 			console.Printf("%s:Outgoing message overflow\n", chann.remote_address.String())
 			netchan_last_error_time = current_time
 		}
@@ -318,7 +318,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 		chann.cleartime += float64(send.cursize) * chann.rate
 	}
 
-	if showpackets.Value != 0 {
+	if showpackets.Float() != 0 {
 		console.Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
 			qmath.Btoi(send_reliable),
@@ -347,7 +347,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	sequence &^= 1 << 31
 	sequence_ack &^= 1 << 31
 
-	if showpackets.Value != 0 {
+	if showpackets.Float() != 0 {
 		console.Printf("<-- s=%d(%d) a=%d(%d) %d\n",
 			sequence,
 			reliable_message,
@@ -358,7 +358,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 
 	// discard stale or duplicated packets
 	if sequence <= uint32(chann.incoming_sequence) {
-		if showdrop.Value != 0 {
+		if showdrop.Float() != 0 {
 			console.Printf("%s:Out of order packet %d at %d\n",
 				chann.remote_address.String(),
 				sequence,
@@ -372,7 +372,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	if chann.dropped > 0 {
 		chann.drop_count += 1
 
-		if showdrop.Value != 0 {
+		if showdrop.Float() != 0 {
 			console.Printf("%s:Dropped %d packets at %d\n",
 				chann.remote_address.String(),
 				chann.dropped,

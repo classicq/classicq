@@ -169,9 +169,9 @@ var post_contrast float32 = 1.0
 var post_blend [4]float32
 var crt_comp_gamma float32 = 1.0
 
-var r_crt_phosphor = cvar.Cvar_t{Name: "r_crt_phosphor", String: "0"}
-var r_crt_dotbloom = cvar.Cvar_t{Name: "r_crt_dotbloom", String: "0"}
-var vid_framesinflight = cvar.Cvar_t{Name: "vid_framesinflight", String: "1", Flags: cvar.CVAR_ARCHIVE}
+var r_crt_phosphor = cvar.Var{Name: "r_crt_phosphor", Default: "0"}
+var r_crt_dotbloom = cvar.Var{Name: "r_crt_dotbloom", Default: "0"}
+var vid_framesinflight = cvar.Var{Name: "vid_framesinflight", Default: "1", Flags: cvar.Archive}
 
 const (
 	sizeof_ui_vert_t    = uint32(unsafe.Sizeof(ui_vert_t{}))
@@ -738,7 +738,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 	}
 
 	{
-		frames := int(vid_framesinflight.Value)
+		frames := int(vid_framesinflight.Float())
 		if frames < 1 {
 			frames = 1
 		}
@@ -1379,15 +1379,15 @@ func record_crt_chain(cb *sdl.GPUCommandBuffer) *sdl.GPUTexture {
 	src := scene_color
 
 	crt_comp_gamma = 1.0
-	if (r_crt_dotbloom.Value == 0 && r_crt_phosphor.Value == 0) || ensure_crt_targets() == 0 {
+	if (r_crt_dotbloom.Float() == 0 && r_crt_phosphor.Float() == 0) || ensure_crt_targets() == 0 {
 		return src
 	}
 
-	if r_crt_dotbloom.Value != 0 {
+	if r_crt_dotbloom.Float() != 0 {
 		record_crt_pass(cb, pipe_crt_bloom, src, crt_tex[0])
 		src = crt_tex[0]
 	}
-	if r_crt_phosphor.Value != 0 {
+	if r_crt_phosphor.Float() != 0 {
 		dst := crt_tex[0]
 		if src == crt_tex[0] {
 			dst = crt_tex[1]
@@ -1397,7 +1397,7 @@ func record_crt_chain(cb *sdl.GPUCommandBuffer) *sdl.GPUTexture {
 	}
 
 	// gamma lift compensating perceived brightness lost to the masks
-	if r_crt_dotbloom.Value != 0 && r_crt_phosphor.Value != 0 {
+	if r_crt_dotbloom.Float() != 0 && r_crt_phosphor.Float() != 0 {
 		crt_comp_gamma = 0.82
 	} else {
 		crt_comp_gamma = 0.94

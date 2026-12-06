@@ -25,13 +25,13 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var cl_nopred = cvar.Cvar_t{Name: "cl_nopred", String: "0"}
-var cl_pushlatency = cvar.Cvar_t{Name: "pushlatency", String: "-999", OnChange: OnChange_cl_pushlatency}
+var cl_nopred = cvar.Var{Name: "cl_nopred", Default: "0"}
+var cl_pushlatency = cvar.Var{Name: "pushlatency", Default: "-999", OnChange: OnChange_cl_pushlatency}
 
-func OnChange_cl_pushlatency(v *cvar.Cvar_t, value string) bool {
+func OnChange_cl_pushlatency(v *cvar.Var, value string) bool {
 	newvalue := qtext.ParseFloat(value)
 	newvalue = min(newvalue, 0)
-	cvar.Cvar_SetValue(v, newvalue)
+	v.SetFloat(newvalue)
 	return true
 }
 
@@ -281,7 +281,7 @@ func CL_PredictMove() {
 		return
 	}
 
-	if cl_nopred.Value != 0 && !cls.mvdplayback {
+	if cl_nopred.Float() != 0 && !cls.mvdplayback {
 		cl.simvel = to.playerstate[cl.playernum].velocity
 		cl.simorg = to.playerstate[cl.playernum].origin
 		CL_CategorizePosition()
@@ -312,9 +312,9 @@ func CL_PredictMove() {
 }
 
 func CL_CvarInitPrediction() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NETWORK)
-	cvar.Cvar_Register(&cl_nopred)
-	cvar.Cvar_Register(&cl_pushlatency)
+	cvar.SetGroup(cvar.GroupNetwork)
+	cvar.Register(&cl_nopred)
+	cvar.Register(&cl_pushlatency)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }

@@ -26,16 +26,16 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var sensitivity = cvar.Cvar_t{Name: "sensitivity", String: "4", Flags: cvar.CVAR_ARCHIVE}
-var m_pitch = cvar.Cvar_t{Name: "m_pitch", String: "0.022", Flags: cvar.CVAR_ARCHIVE}
-var m_yaw = cvar.Cvar_t{Name: "m_yaw", String: "0.022"}
-var m_accel = cvar.Cvar_t{Name: "m_accel", String: "0"}
-var m_filter = cvar.Cvar_t{Name: "m_filter", String: "0"}
+var sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
+var m_pitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
+var m_yaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
+var m_accel = cvar.Var{Name: "m_accel", Default: "0"}
+var m_filter = cvar.Var{Name: "m_filter", Default: "0"}
 
 // The callback compares against these cvars, which Go rejects as an
 // initialization cycle in the literals above.
 func init() {
-	for _, v := range []*cvar.Cvar_t{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
+	for _, v := range []*cvar.Var{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
 		v.OnChange = mouse_cvar_callback
 	}
 }
@@ -56,23 +56,23 @@ type Mouse struct {
 
 var mouse_global *Mouse
 
-func mouse_cvar_callback(v *cvar.Cvar_t, value string) bool {
-	cvar.Cvar_Set(v, value)
+func mouse_cvar_callback(v *cvar.Var, value string) bool {
+	v.Set(value)
 
 	if mouse_global != nil {
 		mouse_global.mutex.Lock()
 
 		switch v {
 		case &sensitivity:
-			mouse_global.sensitivity = sensitivity.Value
+			mouse_global.sensitivity = sensitivity.Float()
 		case &m_pitch:
-			mouse_global.m_pitch = m_pitch.Value
+			mouse_global.m_pitch = m_pitch.Float()
 		case &m_yaw:
-			mouse_global.m_yaw = m_yaw.Value
+			mouse_global.m_yaw = m_yaw.Float()
 		case &m_accel:
-			mouse_global.m_accel = m_accel.Value
+			mouse_global.m_accel = m_accel.Float()
 		case &m_filter:
-			mouse_global.m_filter = m_filter.Value
+			mouse_global.m_filter = m_filter.Float()
 		}
 
 		mouse_global.mutex.Unlock()
@@ -153,11 +153,11 @@ func Mouse_Init() bool {
 
 	mouse_global.mutex.Lock()
 
-	mouse_global.sensitivity = sensitivity.Value
-	mouse_global.m_pitch = m_pitch.Value
-	mouse_global.m_yaw = m_yaw.Value
-	mouse_global.m_accel = m_accel.Value
-	mouse_global.m_filter = m_filter.Value
+	mouse_global.sensitivity = sensitivity.Float()
+	mouse_global.m_pitch = m_pitch.Float()
+	mouse_global.m_yaw = m_yaw.Float()
+	mouse_global.m_accel = m_accel.Float()
+	mouse_global.m_filter = m_filter.Float()
 
 	mouse_global.mutex.Unlock()
 
@@ -169,10 +169,10 @@ func Mouse_Shutdown() {
 }
 
 func Mouse_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
-	cvar.Cvar_Register(&sensitivity)
-	cvar.Cvar_Register(&m_pitch)
-	cvar.Cvar_Register(&m_yaw)
-	cvar.Cvar_Register(&m_accel)
-	cvar.Cvar_Register(&m_filter)
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&sensitivity)
+	cvar.Register(&m_pitch)
+	cvar.Register(&m_yaw)
+	cvar.Register(&m_accel)
+	cvar.Register(&m_filter)
 }

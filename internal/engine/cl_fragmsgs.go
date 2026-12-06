@@ -33,8 +33,8 @@ import (
 // feed the scoreboard
 
 var (
-	cl_parsefrags    = cvar.Cvar_t{Name: "cl_parseFrags", String: "0"}
-	cl_loadFragfiles = cvar.Cvar_t{Name: "cl_loadFragfiles", String: "0"}
+	cl_parsefrags    = cvar.Var{Name: "cl_parseFrags", Default: "0"}
+	cl_loadFragfiles = cvar.Var{Name: "cl_loadFragfiles", Default: "0"}
 )
 
 const FRAGFILE_VERSION = "1.00"
@@ -668,7 +668,7 @@ var stats_last_gamedir string
 
 func Stats_NewMap() {
 	if stats_last_gamedir == "" || qtext.CompareFold(stats_last_gamedir, cls.gamedirfile) != 0 {
-		if cl_loadFragfiles.Value != 0 {
+		if cl_loadFragfiles.Float() != 0 {
 			stats_last_gamedir = qtext.Truncate(cls.gamedirfile, qtext.MaxOSPath)
 			LoadFragFile("fragfile", true)
 		} else {
@@ -761,7 +761,7 @@ func Stats_GetFlagStats(num int, playerstats []int) {
 }
 
 func Stats_IsActive() bool {
-	return fragdefs.active && cl_parsefrags.Value != 0
+	return fragdefs.active && cl_parsefrags.Float() != 0
 }
 
 func Stats_IsFlagsParsed() bool {
@@ -769,8 +769,8 @@ func Stats_IsFlagsParsed() bool {
 }
 
 func Stats_CvarInit() {
-	cvar.Cvar_Register(&cl_parsefrags)
-	cvar.Cvar_Register(&cl_loadFragfiles)
+	cvar.Register(&cl_parsefrags)
+	cvar.Register(&cl_loadFragfiles)
 	cmd.Cmd_AddCommand("loadFragfile", Load_FragFile_f)
 }
 

@@ -43,7 +43,7 @@ func ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 	}
 
 	sc.speed = soundcard.speed
-	if s_loadas8bit.Value != 0 {
+	if s_loadas8bit.Float() != 0 {
 		sc.width = 1
 	} else {
 		sc.width = inwidth

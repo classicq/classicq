@@ -30,9 +30,9 @@ import (
 // console.c: the cvars, the drawing and the edit line; the line store is in
 // console.go
 
-var con_notifylines = cvar.Cvar_t{Name: "con_notifylines", String: "9"}
-var con_notifytime = cvar.Cvar_t{Name: "con_notifytime", String: "120"}
-var con_parsecolors = cvar.Cvar_t{Name: "con_parsecolors", String: "1"}
+var con_notifylines = cvar.Var{Name: "con_notifylines", Default: "9"}
+var con_notifytime = cvar.Var{Name: "con_notifytime", Default: "120"}
+var con_parsecolors = cvar.Var{Name: "con_parsecolors", Default: "1"}
 
 // The callback reads con_parsecolors through Con_Relayout, which Go rejects
 // as an initialization cycle in the literal above.
@@ -45,19 +45,19 @@ var con_cursorspeed = float32(4)
 const MAXCMDLINE = 256
 
 func Con_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&con_notifylines)
-	cvar.Cvar_Register(&con_notifytime)
-	cvar.Cvar_Register(&con_parsecolors)
-	cvar.Cvar_ResetCurrentGroup()
-	console.ParseColors = con_parsecolors.Value != 0
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&con_notifylines)
+	cvar.Register(&con_notifytime)
+	cvar.Register(&con_parsecolors)
+	cvar.ResetGroup()
+	console.ParseColors = con_parsecolors.Float() != 0
 
 	cmd.Cmd_AddCommand("clear", console.Clear)
 }
 
-func con_parsecolors_callback(cvar *cvar.Cvar_t, value string) bool {
-	cvar.Value = float32(qtext.Atof(value))
-	console.ParseColors = cvar.Value != 0
+func con_parsecolors_callback(cvar *cvar.Var, value string) bool {
+	cvar.SetFloatRaw(float32(qtext.Atof(value)))
+	console.ParseColors = cvar.Float() != 0
 	console.Relayout()
 	return false
 }
@@ -71,7 +71,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 		return
 	}
 
-	if con_parsecolors.Value == 0 {
+	if con_parsecolors.Float() == 0 {
 		Draw_BeginTextRendering()
 	}
 
@@ -117,7 +117,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 
 		if console.Lines[i]+linelength > console.Size {
 			if console.Stitch != nil {
-				if con_parsecolors.Value != 0 {
+				if con_parsecolors.Float() != 0 {
 					Draw_ColoredString_Length(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
 				} else {
 					Draw_String_Length(8, int(y), console.Stitched(), int(linelength))
@@ -126,7 +126,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 		} else {
 			// read-only view, the draw functions keep nothing of it
 			line := unsafe.String(&console.Buf[console.Lines[i]], linelength)
-			if con_parsecolors.Value != 0 {
+			if con_parsecolors.Float() != 0 {
 				Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), console.LineColours[i])
 			} else {
 				Draw_String_Length(8, int(y), line, int(linelength))
@@ -138,7 +138,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 		maxlinestodraw--
 	}
 
-	if con_parsecolors.Value == 0 {
+	if con_parsecolors.Float() == 0 {
 		Draw_EndTextRendering()
 	}
 }
@@ -179,8 +179,8 @@ func Con_DrawConsole(pixellines int) {
 func Con_DrawNotify() uint32 {
 	now := sys.Micros()
 
-	notifytime := uint64(float64(con_notifytime.Value) * 1000000)
-	maxnotifylines := uint32(con_notifylines.Value)
+	notifytime := uint64(float64(con_notifytime.Float()) * 1000000)
+	maxnotifylines := uint32(con_notifylines.Float())
 	if maxnotifylines > console.MaxNotifyLines {
 		maxnotifylines = console.MaxNotifyLines
 	}

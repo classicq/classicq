@@ -35,94 +35,94 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var cl_parseSay = cvar.Cvar_t{Name: "cl_parseSay", String: "1"}
-var cl_parseFunChars = cvar.Cvar_t{Name: "cl_parseFunChars", String: "1"}
-var tp_triggers = cvar.Cvar_t{Name: "tp_triggers", String: "1"}
-var tp_msgtriggers = cvar.Cvar_t{Name: "tp_msgtriggers", String: "1"}
-var tp_forceTriggers = cvar.Cvar_t{Name: "tp_forceTriggers", String: "0"}
-var cl_nofake = cvar.Cvar_t{Name: "cl_nofake", String: "0"}
-var tp_loadlocs = cvar.Cvar_t{Name: "tp_loadlocs", String: "1"}
-var name_short = cvar.Cvar_t{Name: "name_short", String: "unn", Flags: cvar.CVAR_ARCHIVE}
+var cl_parseSay = cvar.Var{Name: "cl_parseSay", Default: "1"}
+var cl_parseFunChars = cvar.Var{Name: "cl_parseFunChars", Default: "1"}
+var tp_triggers = cvar.Var{Name: "tp_triggers", Default: "1"}
+var tp_msgtriggers = cvar.Var{Name: "tp_msgtriggers", Default: "1"}
+var tp_forceTriggers = cvar.Var{Name: "tp_forceTriggers", Default: "0"}
+var cl_nofake = cvar.Var{Name: "cl_nofake", Default: "0"}
+var tp_loadlocs = cvar.Var{Name: "tp_loadlocs", Default: "1"}
+var name_short = cvar.Var{Name: "name_short", Default: "unn", Flags: cvar.Archive}
 
-var cl_teamskin = cvar.Cvar_t{Name: "teamskin", String: ""}
-var cl_enemyskin = cvar.Cvar_t{Name: "enemyskin", String: ""}
-var cl_teamquadskin = cvar.Cvar_t{Name: "teamquadskin", String: ""}
-var cl_enemyquadskin = cvar.Cvar_t{Name: "enemyquadskin", String: ""}
-var cl_teampentskin = cvar.Cvar_t{Name: "teampentskin", String: ""}
-var cl_enemypentskin = cvar.Cvar_t{Name: "enemypentskin", String: ""}
-var cl_teambothskin = cvar.Cvar_t{Name: "teambothskin", String: ""}
-var cl_enemybothskin = cvar.Cvar_t{Name: "enemybothskin", String: ""}
+var cl_teamskin = cvar.Var{Name: "teamskin", Default: ""}
+var cl_enemyskin = cvar.Var{Name: "enemyskin", Default: ""}
+var cl_teamquadskin = cvar.Var{Name: "teamquadskin", Default: ""}
+var cl_enemyquadskin = cvar.Var{Name: "enemyquadskin", Default: ""}
+var cl_teampentskin = cvar.Var{Name: "teampentskin", Default: ""}
+var cl_enemypentskin = cvar.Var{Name: "enemypentskin", Default: ""}
+var cl_teambothskin = cvar.Var{Name: "teambothskin", Default: ""}
+var cl_enemybothskin = cvar.Var{Name: "enemybothskin", Default: ""}
 
 // the callback reads these cvars back, which Go rejects as an initialisation cycle in the literals
 func init() {
-	for _, v := range []*cvar.Cvar_t{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
-		v.PostChangeCallback = OnChangeSkinForcing
+	for _, v := range []*cvar.Var{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
+		v.PostChange = OnChangeSkinForcing
 	}
 }
 
-var tp_soundtrigger = cvar.Cvar_t{Name: "tp_soundtrigger", String: "~"}
+var tp_soundtrigger = cvar.Var{Name: "tp_soundtrigger", Default: "~"}
 
-var tp_name_axe = cvar.Cvar_t{Name: "tp_name_axe", String: "axe"}
-var tp_name_sg = cvar.Cvar_t{Name: "tp_name_sg", String: "sg"}
-var tp_name_ssg = cvar.Cvar_t{Name: "tp_name_ssg", String: "ssg"}
-var tp_name_ng = cvar.Cvar_t{Name: "tp_name_ng", String: "ng"}
-var tp_name_sng = cvar.Cvar_t{Name: "tp_name_sng", String: "sng"}
-var tp_name_gl = cvar.Cvar_t{Name: "tp_name_gl", String: "gl"}
-var tp_name_rl = cvar.Cvar_t{Name: "tp_name_rl", String: "rl"}
-var tp_name_lg = cvar.Cvar_t{Name: "tp_name_lg", String: "lg"}
-var tp_name_armortype_ra = cvar.Cvar_t{Name: "tp_name_armortype_ra", String: "r"}
-var tp_name_armortype_ya = cvar.Cvar_t{Name: "tp_name_armortype_ya", String: "y"}
-var tp_name_armortype_ga = cvar.Cvar_t{Name: "tp_name_armortype_ga", String: "g"}
-var tp_name_ra = cvar.Cvar_t{Name: "tp_name_ra", String: "ra"}
-var tp_name_ya = cvar.Cvar_t{Name: "tp_name_ya", String: "ya"}
-var tp_name_ga = cvar.Cvar_t{Name: "tp_name_ga", String: "ga"}
-var tp_name_quad = cvar.Cvar_t{Name: "tp_name_quad", String: "quad"}
-var tp_name_pent = cvar.Cvar_t{Name: "tp_name_pent", String: "pent"}
-var tp_name_ring = cvar.Cvar_t{Name: "tp_name_ring", String: "ring"}
-var tp_name_suit = cvar.Cvar_t{Name: "tp_name_suit", String: "suit"}
-var tp_name_shells = cvar.Cvar_t{Name: "tp_name_shells", String: "shells"}
-var tp_name_nails = cvar.Cvar_t{Name: "tp_name_nails", String: "nails"}
-var tp_name_rockets = cvar.Cvar_t{Name: "tp_name_rockets", String: "rockets"}
-var tp_name_cells = cvar.Cvar_t{Name: "tp_name_cells", String: "cells"}
-var tp_name_mh = cvar.Cvar_t{Name: "tp_name_mh", String: "mega"}
-var tp_name_health = cvar.Cvar_t{Name: "tp_name_health", String: "health"}
-var tp_name_armor = cvar.Cvar_t{Name: "tp_name_armor", String: "armor"}
-var tp_name_weapon = cvar.Cvar_t{Name: "tp_name_weapon", String: "weapon"}
-var tp_name_backpack = cvar.Cvar_t{Name: "tp_name_backpack", String: "pack"}
-var tp_name_flag = cvar.Cvar_t{Name: "tp_name_flag", String: "flag"}
-var tp_name_sentry = cvar.Cvar_t{Name: "tp_name_sentry", String: "sentry gun"}
-var tp_name_disp = cvar.Cvar_t{Name: "tp_name_disp", String: "dispenser"}
-var tp_name_rune1 = cvar.Cvar_t{Name: "tp_name_rune1", String: "resistance rune"}
-var tp_name_rune2 = cvar.Cvar_t{Name: "tp_name_rune2", String: "strength rune"}
-var tp_name_rune3 = cvar.Cvar_t{Name: "tp_name_rune3", String: "haste rune"}
-var tp_name_rune4 = cvar.Cvar_t{Name: "tp_name_rune4", String: "regeneration rune"}
-var tp_name_teammate = cvar.Cvar_t{Name: "tp_name_teammate", String: ""}
-var tp_name_enemy = cvar.Cvar_t{Name: "tp_name_enemy", String: "enemy"}
-var tp_name_eyes = cvar.Cvar_t{Name: "tp_name_eyes", String: "eyes"}
-var tp_name_quaded = cvar.Cvar_t{Name: "tp_name_quaded", String: "quaded"}
-var tp_name_pented = cvar.Cvar_t{Name: "tp_name_pented", String: "pented"}
-var tp_name_nothing = cvar.Cvar_t{Name: "tp_name_nothing", String: "nothing"}
-var tp_name_someplace = cvar.Cvar_t{Name: "tp_name_someplace", String: "someplace"}
-var tp_name_at = cvar.Cvar_t{Name: "tp_name_at", String: "at"}
-var tp_name_none = cvar.Cvar_t{Name: "tp_name_none", String: ""}
-var tp_name_separator = cvar.Cvar_t{Name: "tp_name_separator", String: "/"}
-var tp_weapon_order = cvar.Cvar_t{Name: "tp_weapon_order", String: "78654321"}
+var tp_name_axe = cvar.Var{Name: "tp_name_axe", Default: "axe"}
+var tp_name_sg = cvar.Var{Name: "tp_name_sg", Default: "sg"}
+var tp_name_ssg = cvar.Var{Name: "tp_name_ssg", Default: "ssg"}
+var tp_name_ng = cvar.Var{Name: "tp_name_ng", Default: "ng"}
+var tp_name_sng = cvar.Var{Name: "tp_name_sng", Default: "sng"}
+var tp_name_gl = cvar.Var{Name: "tp_name_gl", Default: "gl"}
+var tp_name_rl = cvar.Var{Name: "tp_name_rl", Default: "rl"}
+var tp_name_lg = cvar.Var{Name: "tp_name_lg", Default: "lg"}
+var tp_name_armortype_ra = cvar.Var{Name: "tp_name_armortype_ra", Default: "r"}
+var tp_name_armortype_ya = cvar.Var{Name: "tp_name_armortype_ya", Default: "y"}
+var tp_name_armortype_ga = cvar.Var{Name: "tp_name_armortype_ga", Default: "g"}
+var tp_name_ra = cvar.Var{Name: "tp_name_ra", Default: "ra"}
+var tp_name_ya = cvar.Var{Name: "tp_name_ya", Default: "ya"}
+var tp_name_ga = cvar.Var{Name: "tp_name_ga", Default: "ga"}
+var tp_name_quad = cvar.Var{Name: "tp_name_quad", Default: "quad"}
+var tp_name_pent = cvar.Var{Name: "tp_name_pent", Default: "pent"}
+var tp_name_ring = cvar.Var{Name: "tp_name_ring", Default: "ring"}
+var tp_name_suit = cvar.Var{Name: "tp_name_suit", Default: "suit"}
+var tp_name_shells = cvar.Var{Name: "tp_name_shells", Default: "shells"}
+var tp_name_nails = cvar.Var{Name: "tp_name_nails", Default: "nails"}
+var tp_name_rockets = cvar.Var{Name: "tp_name_rockets", Default: "rockets"}
+var tp_name_cells = cvar.Var{Name: "tp_name_cells", Default: "cells"}
+var tp_name_mh = cvar.Var{Name: "tp_name_mh", Default: "mega"}
+var tp_name_health = cvar.Var{Name: "tp_name_health", Default: "health"}
+var tp_name_armor = cvar.Var{Name: "tp_name_armor", Default: "armor"}
+var tp_name_weapon = cvar.Var{Name: "tp_name_weapon", Default: "weapon"}
+var tp_name_backpack = cvar.Var{Name: "tp_name_backpack", Default: "pack"}
+var tp_name_flag = cvar.Var{Name: "tp_name_flag", Default: "flag"}
+var tp_name_sentry = cvar.Var{Name: "tp_name_sentry", Default: "sentry gun"}
+var tp_name_disp = cvar.Var{Name: "tp_name_disp", Default: "dispenser"}
+var tp_name_rune1 = cvar.Var{Name: "tp_name_rune1", Default: "resistance rune"}
+var tp_name_rune2 = cvar.Var{Name: "tp_name_rune2", Default: "strength rune"}
+var tp_name_rune3 = cvar.Var{Name: "tp_name_rune3", Default: "haste rune"}
+var tp_name_rune4 = cvar.Var{Name: "tp_name_rune4", Default: "regeneration rune"}
+var tp_name_teammate = cvar.Var{Name: "tp_name_teammate", Default: ""}
+var tp_name_enemy = cvar.Var{Name: "tp_name_enemy", Default: "enemy"}
+var tp_name_eyes = cvar.Var{Name: "tp_name_eyes", Default: "eyes"}
+var tp_name_quaded = cvar.Var{Name: "tp_name_quaded", Default: "quaded"}
+var tp_name_pented = cvar.Var{Name: "tp_name_pented", Default: "pented"}
+var tp_name_nothing = cvar.Var{Name: "tp_name_nothing", Default: "nothing"}
+var tp_name_someplace = cvar.Var{Name: "tp_name_someplace", Default: "someplace"}
+var tp_name_at = cvar.Var{Name: "tp_name_at", Default: "at"}
+var tp_name_none = cvar.Var{Name: "tp_name_none", Default: ""}
+var tp_name_separator = cvar.Var{Name: "tp_name_separator", Default: "/"}
+var tp_weapon_order = cvar.Var{Name: "tp_weapon_order", Default: "78654321"}
 
-var tp_name_status_green = cvar.Cvar_t{Name: "tp_name_status_green", String: "$G"}
-var tp_name_status_yellow = cvar.Cvar_t{Name: "tp_name_status_yellow", String: "$Y"}
-var tp_name_status_red = cvar.Cvar_t{Name: "tp_name_status_red", String: "$R"}
-var tp_name_status_blue = cvar.Cvar_t{Name: "tp_name_status_blue", String: "$B"}
+var tp_name_status_green = cvar.Var{Name: "tp_name_status_green", Default: "$G"}
+var tp_name_status_yellow = cvar.Var{Name: "tp_name_status_yellow", Default: "$Y"}
+var tp_name_status_red = cvar.Var{Name: "tp_name_status_red", Default: "$R"}
+var tp_name_status_blue = cvar.Var{Name: "tp_name_status_blue", Default: "$B"}
 
-var tp_need_ra = cvar.Cvar_t{Name: "tp_need_ra", String: "50"}
-var tp_need_ya = cvar.Cvar_t{Name: "tp_need_ya", String: "50"}
-var tp_need_ga = cvar.Cvar_t{Name: "tp_need_ga", String: "50"}
-var tp_need_health = cvar.Cvar_t{Name: "tp_need_health", String: "50"}
-var tp_need_weapon = cvar.Cvar_t{Name: "tp_need_weapon", String: "35687"}
-var tp_need_rl = cvar.Cvar_t{Name: "tp_need_rl", String: "1"}
-var tp_need_rockets = cvar.Cvar_t{Name: "tp_need_rockets", String: "5"}
-var tp_need_cells = cvar.Cvar_t{Name: "tp_need_cells", String: "20"}
-var tp_need_nails = cvar.Cvar_t{Name: "tp_need_nails", String: "40"}
-var tp_need_shells = cvar.Cvar_t{Name: "tp_need_shells", String: "10"}
+var tp_need_ra = cvar.Var{Name: "tp_need_ra", Default: "50"}
+var tp_need_ya = cvar.Var{Name: "tp_need_ya", Default: "50"}
+var tp_need_ga = cvar.Var{Name: "tp_need_ga", Default: "50"}
+var tp_need_health = cvar.Var{Name: "tp_need_health", Default: "50"}
+var tp_need_weapon = cvar.Var{Name: "tp_need_weapon", Default: "35687"}
+var tp_need_rl = cvar.Var{Name: "tp_need_rl", Default: "1"}
+var tp_need_rockets = cvar.Var{Name: "tp_need_rockets", Default: "5"}
+var tp_need_cells = cvar.Var{Name: "tp_need_cells", Default: "20"}
+var tp_need_nails = cvar.Var{Name: "tp_need_nails", Default: "40"}
+var tp_need_shells = cvar.Var{Name: "tp_need_shells", Default: "10"}
 
 var suppress bool
 
@@ -199,7 +199,7 @@ func TP_ExecTrigger(trigger string) {
 	var i, j, numteammates int
 	var alias *cmd.Cmd_alias_t
 
-	if tp_triggers.Value == 0 || cls.demoplayback || cl.spectator != 0 {
+	if tp_triggers.Float() == 0 || cls.demoplayback || cl.spectator != 0 {
 		return
 	}
 
@@ -212,7 +212,7 @@ func TP_ExecTrigger(trigger string) {
 		sys.Fatalf("Unknown f_trigger \"%s\"", trigger)
 	}
 
-	if f_triggers[i].teamplay && tp_forceTriggers.Value == 0 {
+	if f_triggers[i].teamplay && tp_forceTriggers.Float() == 0 {
 		if cl.teamplay == 0 {
 			return
 		}
@@ -247,7 +247,7 @@ var macro_buf = ""
 // the "separator, then the name" step the item macros repeat
 func macroAppend(name string) {
 	if macro_buf != "" {
-		macro_buf = qtext.Append(macro_buf, tp_name_separator.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Append(macro_buf, tp_name_separator.String(), MAX_MACRO_VALUE)
 	}
 	macro_buf = qtext.Append(macro_buf, name, MAX_MACRO_VALUE)
 }
@@ -299,23 +299,23 @@ func Macro_Ammo() string {
 func Weapon_NumToString(num int) string {
 	switch num {
 	case IT_AXE:
-		return tp_name_axe.String
+		return tp_name_axe.String()
 	case IT_SHOTGUN:
-		return tp_name_sg.String
+		return tp_name_sg.String()
 	case IT_SUPER_SHOTGUN:
-		return tp_name_ssg.String
+		return tp_name_ssg.String()
 	case IT_NAILGUN:
-		return tp_name_ng.String
+		return tp_name_ng.String()
 	case IT_SUPER_NAILGUN:
-		return tp_name_sng.String
+		return tp_name_sng.String()
 	case IT_GRENADE_LAUNCHER:
-		return tp_name_gl.String
+		return tp_name_gl.String()
 	case IT_ROCKET_LAUNCHER:
-		return tp_name_rl.String
+		return tp_name_rl.String()
 	case IT_LIGHTNING:
-		return tp_name_lg.String
+		return tp_name_lg.String()
 	default:
-		return tp_name_none.String
+		return tp_name_none.String()
 	}
 }
 
@@ -355,7 +355,7 @@ func Macro_WeaponNum() string {
 
 func BestWeapon() int {
 	var i int
-	t := []string{tp_weapon_order.String, "78654321"}
+	t := []string{tp_weapon_order.String(), "78654321"}
 
 	for _, s := range t {
 		for i = 0; i < len(s); i++ {
@@ -401,23 +401,23 @@ func BestWeapon() int {
 func Macro_BestWeapon() string {
 	switch BestWeapon() {
 	case IT_AXE:
-		return tp_name_axe.String
+		return tp_name_axe.String()
 	case IT_SHOTGUN:
-		return tp_name_sg.String
+		return tp_name_sg.String()
 	case IT_SUPER_SHOTGUN:
-		return tp_name_ssg.String
+		return tp_name_ssg.String()
 	case IT_NAILGUN:
-		return tp_name_ng.String
+		return tp_name_ng.String()
 	case IT_SUPER_NAILGUN:
-		return tp_name_sng.String
+		return tp_name_sng.String()
 	case IT_GRENADE_LAUNCHER:
-		return tp_name_gl.String
+		return tp_name_gl.String()
 	case IT_ROCKET_LAUNCHER:
-		return tp_name_rl.String
+		return tp_name_rl.String()
 	case IT_LIGHTNING:
-		return tp_name_lg.String
+		return tp_name_lg.String()
 	default:
-		return tp_name_none.String
+		return tp_name_none.String()
 	}
 }
 
@@ -453,13 +453,13 @@ func Macro_BestWeaponAndAmmo() string {
 
 func Macro_ArmorType() string {
 	if cl.stats[STAT_ITEMS]&IT_ARMOR1 != 0 {
-		return tp_name_armortype_ga.String
+		return tp_name_armortype_ga.String()
 	} else if cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 {
-		return tp_name_armortype_ya.String
+		return tp_name_armortype_ya.String()
 	} else if cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 {
-		return tp_name_armortype_ra.String
+		return tp_name_armortype_ra.String()
 	} else {
-		return tp_name_none.String
+		return tp_name_none.String()
 	}
 }
 
@@ -469,25 +469,25 @@ func Macro_Powerups() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_QUAD != 0 {
-		macro_buf = qtext.Truncate(tp_name_quad.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_quad.String(), MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
-		macroAppend(tp_name_pent.String)
+		macroAppend(tp_name_pent.String())
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 {
-		macroAppend(tp_name_ring.String)
+		macroAppend(tp_name_ring.String())
 	}
 
 	effects = cl.frames[cl.parsecount&UPDATE_MASK].playerstate[cl.playernum].effects
 	if effects&(EF_FLAG1|EF_FLAG2) != 0 /* CTF */ ||
 		(cl.teamfortress && cl.stats[STAT_ITEMS]&(IT_KEY1|IT_KEY2) != 0) /* TF */ {
-		macroAppend(tp_name_flag.String)
+		macroAppend(tp_name_flag.String())
 	}
 
 	if macro_buf == "" {
-		macro_buf = qtext.Truncate(tp_name_none.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_none.String(), MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -502,7 +502,7 @@ func Macro_LastDeath() string {
 	if vars.deathtrigger_time != 0 {
 		return vars.lastdeathloc
 	}
-	return tp_name_someplace.String
+	return tp_name_someplace.String()
 }
 
 func Macro_Last_Location() string {
@@ -516,7 +516,7 @@ func Macro_Last_Location() string {
 
 func Macro_LastReportedLoc() string {
 	if vars.lastreportedloc == "" {
-		return tp_name_someplace.String
+		return tp_name_someplace.String()
 	}
 	return vars.lastreportedloc
 }
@@ -534,7 +534,7 @@ func Macro_Date() string {
 // returns the last item picked up
 func Macro_Took() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String(), MAX_MACRO_VALUE)
 	} else {
 		macro_buf = qtext.Truncate(vars.tookname, MAX_MACRO_VALUE)
 	}
@@ -544,7 +544,7 @@ func Macro_Took() string {
 // returns location of the last item picked up
 func Macro_TookLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Truncate(tp_name_someplace.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_someplace.String(), MAX_MACRO_VALUE)
 	} else {
 		macro_buf = qtext.Truncate(vars.tookloc, MAX_MACRO_VALUE)
 	}
@@ -554,9 +554,9 @@ func Macro_TookLoc() string {
 // %i macro - last item picked up in "name at location" style
 func Macro_TookAtLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String(), MAX_MACRO_VALUE)
 	} else {
-		macro_buf = qtext.Truncate(fmt.Sprintf("%s %s %s", vars.tookname, tp_name_at.String, vars.tookloc), MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(fmt.Sprintf("%s %s %s", vars.tookname, tp_name_at.String(), vars.tookloc), MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -578,13 +578,13 @@ func Macro_PointLocation() string {
 
 func Macro_LastPointAtLoc() string {
 	if vars.pointtime == 0 || cls.realtime-vars.pointtime > TP_POINT_EXPIRE_TIME {
-		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String(), MAX_MACRO_VALUE)
 	} else {
 		loc := vars.pointloc
 		if loc == "" {
 			loc = Macro_Location()
 		}
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s %s %s", vars.pointname, tp_name_at.String, loc)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s %s %s", vars.pointname, tp_name_at.String(), loc)
 	}
 	return macro_buf
 }
@@ -598,33 +598,33 @@ func Macro_Weapons() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
-		macro_buf = qtext.Truncate(tp_name_lg.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_lg.String(), MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
-		macroAppend(tp_name_rl.String)
+		macroAppend(tp_name_rl.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_GRENADE_LAUNCHER != 0 {
-		macroAppend(tp_name_gl.String)
+		macroAppend(tp_name_gl.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_SUPER_NAILGUN != 0 {
-		macroAppend(tp_name_sng.String)
+		macroAppend(tp_name_sng.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_NAILGUN != 0 {
-		macroAppend(tp_name_ng.String)
+		macroAppend(tp_name_ng.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_SUPER_SHOTGUN != 0 {
-		macroAppend(tp_name_ssg.String)
+		macroAppend(tp_name_ssg.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_SHOTGUN != 0 {
-		macroAppend(tp_name_sg.String)
+		macroAppend(tp_name_sg.String())
 	}
 	if cl.stats[STAT_ITEMS]&IT_AXE != 0 {
-		macroAppend(tp_name_axe.String)
+		macroAppend(tp_name_axe.String())
 	}
 
 	if macro_buf == "" {
-		macro_buf = qtext.Truncate(tp_name_none.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_none.String(), MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -657,7 +657,7 @@ func Macro_LastDrop() string {
 	if vars.lastdrop_time != 0 {
 		return vars.lastdroploc
 	} else {
-		return tp_name_someplace.String
+		return tp_name_someplace.String()
 	}
 }
 
@@ -682,38 +682,38 @@ func Macro_Need() string {
 	macro_buf = ""
 
 	// check armor
-	if (cl.stats[STAT_ITEMS]&IT_ARMOR1 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ga.Value) ||
-		(cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ya.Value) ||
-		(cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ra.Value) ||
+	if (cl.stats[STAT_ITEMS]&IT_ARMOR1 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ga.Float()) ||
+		(cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ya.Float()) ||
+		(cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ra.Float()) ||
 		(cl.stats[STAT_ITEMS]&(IT_ARMOR1|IT_ARMOR2|IT_ARMOR3) == 0 &&
-			(tp_need_ga.Value != 0 || tp_need_ya.Value != 0 || tp_need_ra.Value != 0)) {
-		macro_buf = qtext.Truncate(tp_name_armor.String, MAX_MACRO_VALUE)
+			(tp_need_ga.Float() != 0 || tp_need_ya.Float() != 0 || tp_need_ra.Float() != 0)) {
+		macro_buf = qtext.Truncate(tp_name_armor.String(), MAX_MACRO_VALUE)
 	}
 
 	// check health
-	if tp_need_health.Value != 0 && float32(cl.stats[STAT_HEALTH]) < tp_need_health.Value {
-		macroAppend(tp_name_health.String)
+	if tp_need_health.Float() != 0 && float32(cl.stats[STAT_HEALTH]) < tp_need_health.Float() {
+		macroAppend(tp_name_health.String())
 	}
 
 	if cl.teamfortress {
-		if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Value {
-			macroAppend(tp_name_rockets.String)
+		if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Float() {
+			macroAppend(tp_name_rockets.String())
 		}
-		if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Value {
-			macroAppend(tp_name_shells.String)
+		if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Float() {
+			macroAppend(tp_name_shells.String())
 		}
-		if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Value {
-			macroAppend(tp_name_nails.String)
+		if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Float() {
+			macroAppend(tp_name_nails.String())
 		}
-		if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Value {
-			macroAppend(tp_name_cells.String)
+		if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Float() {
+			macroAppend(tp_name_cells.String())
 		}
 		goto done
 	}
 	// check weapon
 	weapon = 0
-	for i = len(tp_need_weapon.String) - 1; i >= 0; i-- {
-		switch tp_need_weapon.String[i] {
+	for i = len(tp_need_weapon.String()) - 1; i >= 0; i-- {
+		switch tp_need_weapon.String()[i] {
 		case '2':
 			if cl.stats[STAT_ITEMS]&IT_SHOTGUN != 0 {
 				weapon = 2
@@ -749,31 +749,31 @@ func Macro_Need() string {
 	}
 
 	if weapon == 0 {
-		macroAppend(tp_name_weapon.String)
+		macroAppend(tp_name_weapon.String())
 	} else {
-		if tp_need_rl.Value != 0 && cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER == 0 {
-			macroAppend(tp_name_rl.String)
+		if tp_need_rl.Float() != 0 && cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER == 0 {
+			macroAppend(tp_name_rl.String())
 		}
 
 		switch weapon {
 		case 2, 3:
-			if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Value {
-				needammo = tp_name_shells.String
+			if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Float() {
+				needammo = tp_name_shells.String()
 				haveammo = true
 			}
 		case 4, 5:
-			if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Value {
-				needammo = tp_name_nails.String
+			if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Float() {
+				needammo = tp_name_nails.String()
 				haveammo = true
 			}
 		case 6, 7:
-			if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Value {
-				needammo = tp_name_rockets.String
+			if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Float() {
+				needammo = tp_name_rockets.String()
 				haveammo = true
 			}
 		case 8:
-			if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Value {
-				needammo = tp_name_cells.String
+			if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Float() {
+				needammo = tp_name_cells.String()
 				haveammo = true
 			}
 		}
@@ -785,7 +785,7 @@ func Macro_Need() string {
 
 done:
 	if macro_buf == "" {
-		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String(), MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -795,13 +795,13 @@ func Macro_Point_LED() string {
 	TP_FindPoint()
 
 	if vars.pointtype == POINT_TYPE_ENEMY {
-		return tp_name_status_red.String
+		return tp_name_status_red.String()
 	} else if vars.pointtype == POINT_TYPE_TEAMMATE {
-		return tp_name_status_green.String
+		return tp_name_status_green.String()
 	} else if vars.pointtype == POINT_TYPE_POWERUP {
-		return tp_name_status_yellow.String
+		return tp_name_status_yellow.String()
 	} else { // POINT_TYPE_ITEM
-		return tp_name_status_blue.String
+		return tp_name_status_blue.String()
 	}
 }
 
@@ -812,15 +812,15 @@ func Macro_MyStatus_LED() string {
 	var save_separator string
 	const separator = "/"
 
-	save_need_rl = tp_need_rl.Value
-	save_separator = tp_name_separator.String
-	tp_need_rl.Value = 0
-	tp_name_separator.String = separator
+	save_need_rl = tp_need_rl.Float()
+	save_separator = tp_name_separator.String()
+	tp_need_rl.SetFloatRaw(0)
+	tp_name_separator.SetStringRaw(separator)
 	s = Macro_Need()
-	tp_need_rl.Value = save_need_rl
-	tp_name_separator.String = save_separator
+	tp_need_rl.SetFloatRaw(save_need_rl)
+	tp_name_separator.SetStringRaw(save_separator)
 
-	if s == tp_name_nothing.String {
+	if s == tp_name_nothing.String() {
 		count = 0
 	} else {
 		count = 1
@@ -832,11 +832,11 @@ func Macro_MyStatus_LED() string {
 	}
 
 	if count == 0 {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_green.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_green.String())
 	} else if count <= 1 {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_yellow.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_yellow.String())
 	} else {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_red.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_red.String())
 	}
 
 	return macro_buf
@@ -845,11 +845,11 @@ func Macro_MyStatus_LED() string {
 func Macro_EnemyStatus_LED() string {
 	CountNearbyPlayers(false)
 	if vars.numenemies == 0 {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_green.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_green.String())
 	} else if vars.numenemies <= vars.numfriendlies {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_yellow.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_yellow.String())
 	} else {
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_red.String)
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_red.String())
 	}
 
 	suppress = true
@@ -864,17 +864,17 @@ const (
 
 func Macro_LastSeenPowerup() string {
 	if vars.enemy_powerups_time == 0 || cls.realtime-vars.enemy_powerups_time > 5 {
-		macro_buf = qtext.Truncate(tp_name_quad.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_quad.String(), MAX_MACRO_VALUE)
 	} else {
 		macro_buf = ""
 		if vars.enemy_powerups&TP_QUAD != 0 {
-			macro_buf = qtext.Append(macro_buf, tp_name_quad.String, MAX_MACRO_VALUE)
+			macro_buf = qtext.Append(macro_buf, tp_name_quad.String(), MAX_MACRO_VALUE)
 		}
 		if vars.enemy_powerups&TP_PENT != 0 {
-			macroAppend(tp_name_pent.String)
+			macroAppend(tp_name_pent.String())
 		}
 		if vars.enemy_powerups&TP_RING != 0 {
-			macroAppend(tp_name_ring.String)
+			macroAppend(tp_name_ring.String())
 		}
 	}
 	return macro_buf
@@ -965,11 +965,11 @@ func TP_PrintHiddenMessage(buf *string) {
 		}
 	}
 
-	if cl_chatsound.Value != 0 {
+	if cl_chatsound.Float() != 0 {
 		S_LocalSound("misc/talk.wav")
 	}
 
-	if cl_nofake.Value == 1 || (cl_nofake.Value == 2 && flags != 2) {
+	if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
 		m := []byte(msg)
 		for i := range m {
 			if m[i] == 0x0D || (m[i] == 0x0A && i+1 < len(m)) {
@@ -1115,7 +1115,7 @@ const MAX_MACRO_STRING = 2048
 func TP_ParseWhiteText(s string, team bool, offset int) string {
 	var out []byte
 
-	parsewhite := cl_parseWhiteText.Value == 1 || (cl_parseWhiteText.Value == 2 && team)
+	parsewhite := cl_parseWhiteText.Float() == 1 || (cl_parseWhiteText.Float() == 2 && team)
 
 	for p := 0; p < len(s); p++ {
 		if parsewhite && s[p] == '{' && p >= offset {
@@ -1141,7 +1141,7 @@ func TP_ParseMacroString(s string) string {
 	var macro_string string
 	var mbuf string
 
-	if cl_parseSay.Value == 0 {
+	if cl_parseSay.Float() == 0 {
 		return s
 	}
 
@@ -1154,7 +1154,7 @@ func TP_ParseMacroString(s string) string {
 			switch s[p+2] {
 			case 'a':
 				macro_string = Macro_ArmorType()
-				if macro_string == tp_name_none.String {
+				if macro_string == tp_name_none.String() {
 					macro_string = "a"
 				}
 				if cl.stats[STAT_ARMOR] < 30 {
@@ -1174,7 +1174,7 @@ func TP_ParseMacroString(s string) string {
 
 			case 'p', 'P':
 				macro_string = Macro_Powerups()
-				if macro_string != tp_name_none.String {
+				if macro_string != tp_name_none.String() {
 					mbuf = qtext.Snprintf(MAX_MACRO_VALUE, "\x10%s\x11", macro_string)
 				} else {
 					mbuf = ""
@@ -1297,7 +1297,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 	var out []byte
 	var c byte
 
-	if cl_parseFunChars.Value == 0 {
+	if cl_parseFunChars.Float() == 0 {
 		return s
 	}
 
@@ -1435,10 +1435,10 @@ func TP_CalculateSkinForPlayer(slot uint) {
 			isteam = cl.teamplay != 0 && cl.players[ourplayernum].team == cl.players[slot].team
 		}
 
-		if isteam && cl_teamskin.String != "" {
-			skin = cl_teamskin.String
-		} else if !isteam && cl_enemyskin.String != "" {
-			skin = cl_enemyskin.String
+		if isteam && cl_teamskin.String() != "" {
+			skin = cl_teamskin.String()
+		} else if !isteam && cl_enemyskin.String() != "" {
+			skin = cl_enemyskin.String()
 		}
 
 		state = &cl.frames[cl.parsecount&UPDATE_MASK].playerstate[slot]
@@ -1446,22 +1446,22 @@ func TP_CalculateSkinForPlayer(slot uint) {
 			effects = uint(state.effects)
 
 			if effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				if isteam && cl_teambothskin.String != "" {
-					skin = cl_teambothskin.String
-				} else if !isteam && cl_enemybothskin.String != "" {
-					skin = cl_enemybothskin.String
+				if isteam && cl_teambothskin.String() != "" {
+					skin = cl_teambothskin.String()
+				} else if !isteam && cl_enemybothskin.String() != "" {
+					skin = cl_enemybothskin.String()
 				}
 			} else if effects&EF_BLUE != 0 {
-				if isteam && cl_teamquadskin.String != "" {
-					skin = cl_teamquadskin.String
-				} else if !isteam && cl_enemyquadskin.String != "" {
-					skin = cl_enemyquadskin.String
+				if isteam && cl_teamquadskin.String() != "" {
+					skin = cl_teamquadskin.String()
+				} else if !isteam && cl_enemyquadskin.String() != "" {
+					skin = cl_enemyquadskin.String()
 				}
 			} else if effects&EF_RED != 0 {
-				if isteam && cl_teampentskin.String != "" {
-					skin = cl_teampentskin.String
-				} else if !isteam && cl_enemypentskin.String != "" {
-					skin = cl_enemypentskin.String
+				if isteam && cl_teampentskin.String() != "" {
+					skin = cl_teampentskin.String()
+				} else if !isteam && cl_enemypentskin.String() != "" {
+					skin = cl_enemypentskin.String()
 				}
 			}
 		}
@@ -1531,7 +1531,7 @@ func TP_RecalculateColours() {
 	}
 }
 
-func OnChangeSkinForcing(v *cvar.Cvar_t) {
+func OnChangeSkinForcing(v *cvar.Var) {
 	TP_RecalculateSkins()
 }
 
@@ -1830,10 +1830,10 @@ func TP_LocationName(location qmath.Vec3) string {
 	var dist, mindist float32
 	var vec qmath.Vec3
 	var node, best *locdata_t
-	var v *cvar.Cvar_t
+	var v *cvar.Var
 
 	if locdata == nil || cls.state != ca_active {
-		return tp_name_someplace.String
+		return tp_name_someplace.String()
 	}
 
 	if tp_locationname_recursive {
@@ -1858,8 +1858,8 @@ func TP_LocationName(location qmath.Vec3) string {
 			ii += 10
 			for i = 0; i < NUM_LOCMACROS; i++ {
 				if qtext.CompareFoldN(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
-					if v = cvar.Cvar_FindVar(fmt.Sprintf("loc_name_%s", locmacros[i].macro)); v != nil {
-						value = v.String
+					if v = cvar.Find(fmt.Sprintf("loc_name_%s", locmacros[i].macro)); v != nil {
+						value = v.String()
 					} else {
 						value = locmacros[i].val
 					}

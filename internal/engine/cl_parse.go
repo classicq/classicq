@@ -25,7 +25,6 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
@@ -129,7 +128,7 @@ func CL_CalcNet() int {
 
 	lost, packetcount := 0, 0
 	for a := 0; a < NET_TIMINGS; a++ {
-		if cl_oldPL.Value == 0 && a < UPDATE_BACKUP && (cls.realtime-
+		if cl_oldPL.Float() == 0 && a < UPDATE_BACKUP && (cls.realtime-
 			cl.frames[(cls.netchan.outgoing_sequence-a)&UPDATE_MASK].senttime) < float64(cls.latency) {
 			continue
 		}
@@ -208,7 +207,7 @@ func Model_NextDownload() {
 
 	if !com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
-		cvar.Cvar_ForceSet(&mapname, mapnamestr)
+		mapname.ForceSet(mapnamestr)
 		R_PreMapLoad()
 	}
 
@@ -749,13 +748,13 @@ func CL_ParseServerData() {
 	cl.teamfortress = qtext.CompareFold(str, "fortress") == 0
 	if cl.teamfortress {
 		cmd.Cbuf_current = cmd.Cbuf_svc // hack
-		cvar.Cvar_SetValue(&v_iyaw_cycle, 2)
-		cvar.Cvar_SetValue(&v_iroll_cycle, 0.5)
-		cvar.Cvar_SetValue(&v_ipitch_cycle, 1)
-		cvar.Cvar_SetValue(&v_iyaw_level, 0.3)
-		cvar.Cvar_SetValue(&v_iroll_level, 0.1)
-		cvar.Cvar_SetValue(&v_ipitch_level, 0.3)
-		cvar.Cvar_SetValue(&v_idlescale, 0)
+		v_iyaw_cycle.SetFloat(2)
+		v_iroll_cycle.SetFloat(0.5)
+		v_ipitch_cycle.SetFloat(1)
+		v_iyaw_level.SetFloat(0.3)
+		v_iroll_level.SetFloat(0.1)
+		v_ipitch_level.SetFloat(0.3)
+		v_idlescale.SetFloat(0)
 	}
 
 	if qtext.CompareFold(cls.gamedirfile, str) != 0 {
@@ -771,7 +770,7 @@ func CL_ParseServerData() {
 	}
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
-	if cfg_legacy_exec.Value != 0 && (cflag || cfg_legacy_exec.Value >= 2) {
+	if cfg_legacy_exec.Float() != 0 && (cflag || cfg_legacy_exec.Float() >= 2) {
 		fn := qtext.Truncate(cls.gamedir+"/config.cfg", qtext.MaxOSPath)
 		cmd.Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
@@ -781,7 +780,7 @@ func CL_ParseServerData() {
 			} else {
 				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/config.cfg\n", cls.gamedirfile))
 			}
-		} else if cfg_legacy_exec.Value == 3 && cls.gamedir != "qw" {
+		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/config.cfg"); err == nil {
 				f.Close()
 				cmd.Cbuf_AddText("exec config.cfg\n")
@@ -795,7 +794,7 @@ func CL_ParseServerData() {
 			} else {
 				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", cls.gamedirfile))
 			}
-		} else if cfg_legacy_exec.Value == 3 && cls.gamedir != "qw" {
+		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/frontend.cfg"); err == nil {
 				f.Close()
 				cmd.Cbuf_AddText("exec frontend.cfg\n")
@@ -1004,7 +1003,7 @@ func CL_ParseStaticSound() {
 	vol := MSG_ReadByte()
 	atten := MSG_ReadByte()
 
-	if cl_staticsounds.Value != 0 {
+	if cl_staticsounds.Float() != 0 {
 		S_StaticSound(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
 	}
 }
@@ -1224,8 +1223,8 @@ func CL_ProcessServerInfo() {
 	if maxfps == 0 {
 		maxfps = 72
 	}
-	if net_maxfps.Value != 0 && net_maxfps.Value < maxfps {
-		maxfps = net_maxfps.Value
+	if net_maxfps.Float() != 0 && net_maxfps.Float() < maxfps {
+		maxfps = net_maxfps.Float()
 	}
 	if maxfps < 30 {
 		maxfps = 30
@@ -1368,7 +1367,7 @@ func SkipQTVLeadingProxies(s string) (string, bool) {
 					if qtext.At(s, i) == ':' {
 						last = s[name:]
 						found = true
-						if qtv_skipchained.Value == 0 {
+						if qtv_skipchained.Float() == 0 {
 							break
 						}
 						i++
@@ -1405,11 +1404,11 @@ func CL_ParsePrint() {
 
 		var qtvstr string
 		if strings.HasPrefix(s, "#0:qtv_say_game:") {
-			qtvstr = fmt.Sprintf("%s%s%s\n", TP_ParseFunChars(qtv_gamechatprefix.String, false), name, column)
+			qtvstr = fmt.Sprintf("%s%s%s\n", TP_ParseFunChars(qtv_gamechatprefix.String(), false), name, column)
 		} else if strings.HasPrefix(s, "#0:qtv_say_team_game:") {
-			qtvstr = fmt.Sprintf("%s(%s)%s\n", TP_ParseFunChars(qtv_gamechatprefix.String, false), name, column)
+			qtvstr = fmt.Sprintf("%s(%s)%s\n", TP_ParseFunChars(qtv_gamechatprefix.String(), false), name, column)
 		} else {
-			qtvstr = fmt.Sprintf("%s%s%s\n", TP_ParseFunChars(qtv_chatprefix.String, false), name, column)
+			qtvstr = fmt.Sprintf("%s%s%s\n", TP_ParseFunChars(qtv_chatprefix.String(), false), name, column)
 		}
 		s = qtext.Truncate(qtvstr, 2048)
 	}
@@ -1449,8 +1448,8 @@ func CL_ParsePrint() {
 			s = s[:offset] + tail
 		}
 
-		if cl_chatsound.Value == 0 || // no sound at all
-			(cl_chatsound.Value == 2 && flags != 2) { // only play sound in mm2
+		if cl_chatsound.Float() == 0 || // no sound at all
+			(cl_chatsound.Float() == 2 && flags != 2) { // only play sound in mm2
 			suppress_talksound = true
 		}
 
@@ -1458,7 +1457,7 @@ func CL_ParsePrint() {
 			S_LocalSound("misc/talk.wav")
 		}
 
-		if cl_nofake.Value == 1 || (cl_nofake.Value == 2 && flags != 2) {
+		if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
 			b := []byte(s)
 			for p := range b {
 				if b[p] == 0x0D || (b[p] == 0x0A && p+1 < len(b)) {
@@ -1552,7 +1551,7 @@ func CL_MuzzleFlash() {
 
 	i := MSG_ReadShort()
 
-	if cl_muzzleflash.Value == 0 {
+	if cl_muzzleflash.Float() == 0 {
 		return
 	}
 
@@ -1579,7 +1578,7 @@ func CL_MuzzleFlash() {
 		return
 	}
 
-	if cl_muzzleflash.Value == 2 && i-1 == cl.viewplayernum {
+	if cl_muzzleflash.Float() == 2 && i-1 == cl.viewplayernum {
 		return
 	}
 
@@ -1632,7 +1631,7 @@ func CL_ParseQizmoVoice() {
 }
 
 func SHOWNET(x string) {
-	if cl_shownet.Value == 2 {
+	if cl_shownet.Float() == 2 {
 		console.Printf("%3d:%s\n", msg_readcount-1, x)
 	}
 }
@@ -1642,9 +1641,9 @@ func CL_ParseServerMessage() {
 
 	prevcmd := -1
 
-	if cl_shownet.Value == 1 {
+	if cl_shownet.Float() == 1 {
 		console.Printf("%d ", cl_net_message.cursize)
-	} else if cl_shownet.Value == 2 {
+	} else if cl_shownet.Float() == 2 {
 		console.Printf("------------------\n")
 	}
 

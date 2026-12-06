@@ -38,7 +38,7 @@ import (
 
 const IMAGE_MAX_DIMENSIONS = 4096
 
-var image_png_compression_level = cvar.Cvar_t{Name: "image_png_compression_level", String: "1"}
+var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 /***************************** IMAGE RESAMPLING ******************************/
 
@@ -877,11 +877,11 @@ func Image_WritePCX(filename string, data []byte, width, height int, palette []b
 /*********************************** INIT ************************************/
 
 func Image_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREENSHOTS)
+	cvar.SetGroup(cvar.GroupScreenshots)
 
-	cvar.Cvar_Register(&image_png_compression_level)
+	cvar.Register(&image_png_compression_level)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }
 
 // image/png needs no loading, the module is simply registered

@@ -66,7 +66,7 @@ func Host_Error(format string, a ...any) {
 
 	CL_Disconnect()
 
-	if !cvar.Host_initialized {
+	if !cvar.HostInitialized {
 		sys.Fatalf("Host_Error: %s", str)
 	}
 
@@ -102,19 +102,19 @@ func Host_Frame(time float64) {
 func Cmd_ParseLegacyCmdLineCmds() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			cvar.Cvar_Set(&vid_width, sys.Args()[i+1])
+			vid_width.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			cvar.Cvar_Set(&vid_height, sys.Args()[i+1])
+			vid_height.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
-			cvar.Cvar_Set(&vid_conwidth, sys.Args()[i+1])
+			vid_conwidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
-			cvar.Cvar_Set(&vid_conheight, sys.Args()[i+1])
+			vid_conheight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-fullscreen" {
-			cvar.Cvar_Set(&vid_fullscreen, "1")
+			vid_fullscreen.Set("1")
 		} else if sys.Args()[i] == "-window" {
-			cvar.Cvar_Set(&vid_fullscreen, "0")
+			vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
-			cvar.Cvar_Set(&s_nosound, "1")
+			s_nosound.Set("1")
 		}
 	}
 }
@@ -147,7 +147,7 @@ func Host_Init(argv []string) {
 
 	cmd.Cbuf_Init()
 	cmd.Cmd_Init()
-	cvar.Cvar_Init()
+	cvar.Init()
 	COM_Init()
 	cmd.Cmd_AddCommand("path", fs.FS_Path_f)
 
@@ -184,7 +184,7 @@ func Host_Init(argv []string) {
 	SB_CvarInit()
 	Ruleset_CvarInit()
 
-	cvar.Cvarsregged = 1
+	cvar.Sealed = true
 
 	console.Init()
 
@@ -238,7 +238,7 @@ func Host_Init(argv []string) {
 		CL_SaveArgv(argv)
 	}
 
-	cvar.Host_initialized = true
+	cvar.HostInitialized = true
 
 	cmd.Cmd_EnableFunctionExecution()
 
@@ -282,7 +282,7 @@ func Host_Shutdown() {
 	Mouse_Shutdown()
 	console.Shutdown()
 	COM_Shutdown()
-	cvar.Cvar_Shutdown()
+	cvar.Shutdown()
 	cmd.Cmd_Shutdown()
 	cmd.Cbuf_Shutdown()
 	Host_ShutdownMemory()

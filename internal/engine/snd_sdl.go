@@ -28,10 +28,10 @@ import (
 	"github.com/classicq/classicq/internal/sdl"
 )
 
-var s_desiredsamples = cvar.Cvar_t{Name: "s_desiredsamples", String: "512", Flags: cvar.CVAR_ARCHIVE}
+var s_desiredsamples = cvar.Var{Name: "s_desiredsamples", Default: "512", Flags: cvar.Archive}
 
 // seconds of mixed audio kept queued ahead of the device, never under two fragments
-var s_mixahead = cvar.Cvar_t{Name: "s_mixahead", String: "0.03", Flags: cvar.CVAR_ARCHIVE}
+var s_mixahead = cvar.Var{Name: "s_mixahead", Default: "0.03", Flags: cvar.Archive}
 
 var g_stream *sdl.AudioStream
 
@@ -45,7 +45,7 @@ var sdl_audio_fragment int // device period in sample frames
 // takes longer than that.
 func sdl_audio_update(sc *SoundCard) {
 	framebytes := sc.channels * (sc.samplebits / 8)
-	ahead := max(int(float64(sc.speed)*float64(s_mixahead.Value)), 2*sdl_audio_fragment)
+	ahead := max(int(float64(sc.speed)*float64(s_mixahead.Float())), 2*sdl_audio_fragment)
 	frames := ahead - int(sdl.GetAudioStreamQueued(g_stream))/framebytes
 	maxframes := len(sdl_audio_buf) / framebytes
 
@@ -74,8 +74,8 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 		return false
 	}
 
-	if s_desiredsamples.Value > 0 {
-		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(s_desiredsamples.Value)))
+	if s_desiredsamples.Float() > 0 {
+		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(s_desiredsamples.Float())))
 	} else {
 		sdl.ResetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES)
 	}
@@ -125,10 +125,10 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 }
 
 func sdl_audio_cvarinit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SOUND)
-	cvar.Cvar_Register(&s_desiredsamples)
-	cvar.Cvar_Register(&s_mixahead)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupSound)
+	cvar.Register(&s_desiredsamples)
+	cvar.Register(&s_mixahead)
+	cvar.ResetGroup()
 }
 
 func init() {

@@ -37,27 +37,27 @@ import (
 const MAX_STATIC_STRING = 1024
 
 var (
-	match_format_solo = cvar.Cvar_t{Name: "match_format_solo", String: "solo/%n - [%M]"}
-	match_format_coop = cvar.Cvar_t{Name: "match_format_coop", String: "coop/%n - [%C_player_coop] - [%M]"}
-	match_format_race = cvar.Cvar_t{Name: "match_format_race", String: "race/%n - [race] - [%M]"}
+	match_format_solo = cvar.Var{Name: "match_format_solo", Default: "solo/%n - [%M]"}
+	match_format_coop = cvar.Var{Name: "match_format_coop", Default: "coop/%n - [%C_player_coop] - [%M]"}
+	match_format_race = cvar.Var{Name: "match_format_race", Default: "race/%n - [race] - [%M]"}
 
-	match_format_duel      = cvar.Cvar_t{Name: "match_format_duel", String: "duel/%n - %p%v%e - [dmm%D] - [%M]"}
-	match_format_ffa       = cvar.Cvar_t{Name: "match_format_ffa", String: "ffa/%n - [%C_player_ffa] - [%M]"}
-	match_format_2on2      = cvar.Cvar_t{Name: "match_format_2on2", String: "2on2/%n - [%k%v%l] - [%M]"}
-	match_format_3on3      = cvar.Cvar_t{Name: "match_format_3on3", String: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
-	match_format_4on4      = cvar.Cvar_t{Name: "match_format_4on4", String: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
-	match_format_tdm       = cvar.Cvar_t{Name: "match_format_tdm", String: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
-	match_format_multiteam = cvar.Cvar_t{Name: "match_format_multiteam", String: "tdm/%n - [%a_%b] - [%M]"}
+	match_format_duel      = cvar.Var{Name: "match_format_duel", Default: "duel/%n - %p%v%e - [dmm%D] - [%M]"}
+	match_format_ffa       = cvar.Var{Name: "match_format_ffa", Default: "ffa/%n - [%C_player_ffa] - [%M]"}
+	match_format_2on2      = cvar.Var{Name: "match_format_2on2", Default: "2on2/%n - [%k%v%l] - [%M]"}
+	match_format_3on3      = cvar.Var{Name: "match_format_3on3", Default: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
+	match_format_4on4      = cvar.Var{Name: "match_format_4on4", Default: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
+	match_format_tdm       = cvar.Var{Name: "match_format_tdm", Default: "tdm/%n - [%Oon%E_%t%v%e] - [%M]"}
+	match_format_multiteam = cvar.Var{Name: "match_format_multiteam", Default: "tdm/%n - [%a_%b] - [%M]"}
 
-	match_format_arena      = cvar.Cvar_t{Name: "match_format_arena", String: "arena/%n - %p%v%e - [%F_frags] - [%M]"}
-	match_format_tf_duel    = cvar.Cvar_t{Name: "match_format_tf_duel", String: "tfduel/%n - %p%v%e [%M]"}
-	match_format_tf_clanwar = cvar.Cvar_t{Name: "match_format_tf_clanwar", String: "tfwar/%n - [%Oon%E_%t%v%e] - [%M]"}
+	match_format_arena      = cvar.Var{Name: "match_format_arena", Default: "arena/%n - %p%v%e - [%F_frags] - [%M]"}
+	match_format_tf_duel    = cvar.Var{Name: "match_format_tf_duel", Default: "tfduel/%n - %p%v%e [%M]"}
+	match_format_tf_clanwar = cvar.Var{Name: "match_format_tf_clanwar", Default: "tfwar/%n - [%Oon%E_%t%v%e] - [%M]"}
 
-	match_name_and    = cvar.Cvar_t{Name: "match_name_and", String: "_&_"}
-	match_name_versus = cvar.Cvar_t{Name: "match_name_versus", String: "_vs_"}
-	match_name_on     = cvar.Cvar_t{Name: "match_name_on", String: "on"}
-	match_name_nick   = cvar.Cvar_t{Name: "match_name_nick", String: ""}
-	match_name_spec   = cvar.Cvar_t{Name: "match_name_spec", String: "(SPEC)"}
+	match_name_and    = cvar.Var{Name: "match_name_and", Default: "_&_"}
+	match_name_versus = cvar.Var{Name: "match_name_versus", Default: "_vs_"}
+	match_name_on     = cvar.Var{Name: "match_name_on", Default: "on"}
+	match_name_nick   = cvar.Var{Name: "match_name_nick", Default: ""}
+	match_name_spec   = cvar.Var{Name: "match_name_spec", Default: "(SPEC)"}
 )
 
 func MT_CleanString(str string, allow_spaces_and_slashes bool) string {
@@ -160,7 +160,7 @@ func MT_NameAndClean_TeamMembers(team string) string {
 
 		if cl.players[i].team == team {
 			if namebuf != "" {
-				namebuf = qtext.Append(namebuf, match_name_and.String, MAX_STATIC_STRING)
+				namebuf = qtext.Append(namebuf, match_name_and.String(), MAX_STATIC_STRING)
 			}
 
 			namebuf = qtext.Append(namebuf, MT_CleanString(cl.players[i].name, false), MAX_STATIC_STRING)
@@ -262,7 +262,7 @@ const (
 type matchcvar_t struct {
 	matchtype matchtype_t
 	nickname  string
-	format    *cvar.Cvar_t
+	format    *cvar.Var
 	autosshot bool
 }
 
@@ -416,7 +416,7 @@ func MT_GetMatchInfo() *matchinfo_t {
 	for i := 0; i < numteams; i++ {
 		matchinfo.multiteamnames = qtext.Append(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
 		if i < numteams-1 {
-			matchinfo.multiteamnames = qtext.Append(matchinfo.multiteamnames, match_name_versus.String, MAX_STATIC_STRING)
+			matchinfo.multiteamnames = qtext.Append(matchinfo.multiteamnames, match_name_versus.String(), MAX_STATIC_STRING)
 		}
 	}
 
@@ -428,7 +428,7 @@ func MT_GetMatchInfo() *matchinfo_t {
 		}
 		matchinfo.multiteamcounts = qtext.Append(matchinfo.multiteamcounts, fmt.Sprintf("%d", teamsize), 128)
 		if i < numteams-1 {
-			matchinfo.multiteamcounts = qtext.Append(matchinfo.multiteamcounts, match_name_on.String, 128)
+			matchinfo.multiteamcounts = qtext.Append(matchinfo.multiteamcounts, match_name_on.String(), 128)
 		}
 	}
 	matchinfo.maxteamsize = maxteamsize
@@ -538,13 +538,13 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case '%':
 				temp = "%"
 			case 'n':
-				if match_name_nick.String != "" {
-					temp = match_name_nick.String
+				if match_name_nick.String() != "" {
+					temp = match_name_nick.String()
 				} else {
 					temp = matchinfo.myname
 				}
 				if cl.spectator != 0 {
-					temp = fmt.Sprintf("%s%s", temp, match_name_spec.String)
+					temp = fmt.Sprintf("%s%s", temp, match_name_spec.String())
 				}
 			case 'p':
 				temp = matchinfo.player1
@@ -579,7 +579,7 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'b':
 				temp = matchinfo.multiteamnames
 			case 'v':
-				temp = match_name_versus.String
+				temp = match_name_versus.String()
 			case 'T':
 				temp = fmt.Sprintf("%d", matchinfo.timelimit)
 			case 'F':
@@ -633,7 +633,7 @@ func MT_NameForMatchInfo(matchinfo *matchinfo_t) string {
 			if matchcvars[matchinfo.matchtype].format == nil {
 				sys.Fatalf("MT_NameForMatchInfo: NULL format")
 			}
-			format = matchcvars[matchinfo.matchtype].format.String
+			format = matchcvars[matchinfo.matchtype].format.String()
 		} else {
 			sys.Fatalf("Macro_Matchdesc : Unknown match type %d", matchinfo.matchtype)
 		}
@@ -656,11 +656,11 @@ func MT_MatchName() string {
 const MT_SCOREBOARD_SHOWIME = 4
 
 var (
-	match_auto_record     = cvar.Cvar_t{Name: "match_auto_record", String: "0"}
-	match_auto_logconsole = cvar.Cvar_t{Name: "match_auto_logconsole", String: "0"}
-	match_auto_sshot      = cvar.Cvar_t{Name: "match_auto_sshot", String: "0"}
-	match_auto_minlength  = cvar.Cvar_t{Name: "match_auto_minlength", String: "30"}
-	match_auto_spectating = cvar.Cvar_t{Name: "match_auto_spectating", String: "0"}
+	match_auto_record     = cvar.Var{Name: "match_auto_record", Default: "0"}
+	match_auto_logconsole = cvar.Var{Name: "match_auto_logconsole", Default: "0"}
+	match_auto_sshot      = cvar.Var{Name: "match_auto_sshot", Default: "0"}
+	match_auto_minlength  = cvar.Var{Name: "match_auto_minlength", Default: "30"}
+	match_auto_spectating = cvar.Var{Name: "match_auto_spectating", Default: "0"}
 )
 
 type mt_matchstate_t struct {
@@ -753,7 +753,7 @@ func MT_Frame() {
 	}
 
 	if matchstate.standby && !cl.standby && cl.intermission == 0 {
-		if cl.spectator == 0 || match_auto_spectating.Value != 0 {
+		if cl.spectator == 0 || match_auto_spectating.Float() != 0 {
 			MT_StartMatch()
 		}
 	}
@@ -825,7 +825,7 @@ func MT_Match_ForceStart_f() {
 }
 
 func MT_TakeScreenshot() {
-	if match_auto_sshot.Value == 0 || (cl.spectator != 0 && match_auto_spectating.Value == 0) {
+	if match_auto_sshot.Float() == 0 || (cl.spectator != 0 && match_auto_spectating.Float() == 0) {
 		return
 	}
 
@@ -1068,7 +1068,7 @@ func MT_MapGroup_f() {
 
 		if !removeflag {
 			if tempnode := GetGroupWithMember(member); tempnode != nil && tempnode != group {
-				if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
+				if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
 					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempnode.groupname)
 				}
 				continue
@@ -1144,35 +1144,35 @@ func MT_CvarInit() {
 	cmd.Cmd_AddCommand("match_save", MT_SaveMatch_f)
 	cmd.Cmd_AddCommand("mapgroup", MT_MapGroup_f)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_MATCH_TOOLS)
-	cvar.Cvar_Register(&match_format_solo)
-	cvar.Cvar_Register(&match_format_coop)
-	cvar.Cvar_Register(&match_format_race)
-	cvar.Cvar_Register(&match_format_duel)
-	cvar.Cvar_Register(&match_format_ffa)
-	cvar.Cvar_Register(&match_format_2on2)
-	cvar.Cvar_Register(&match_format_3on3)
-	cvar.Cvar_Register(&match_format_4on4)
-	cvar.Cvar_Register(&match_format_tdm)
-	cvar.Cvar_Register(&match_format_multiteam)
-	cvar.Cvar_Register(&match_format_arena)
-	cvar.Cvar_Register(&match_format_tf_duel)
-	cvar.Cvar_Register(&match_format_tf_clanwar)
+	cvar.SetGroup(cvar.GroupMatchTools)
+	cvar.Register(&match_format_solo)
+	cvar.Register(&match_format_coop)
+	cvar.Register(&match_format_race)
+	cvar.Register(&match_format_duel)
+	cvar.Register(&match_format_ffa)
+	cvar.Register(&match_format_2on2)
+	cvar.Register(&match_format_3on3)
+	cvar.Register(&match_format_4on4)
+	cvar.Register(&match_format_tdm)
+	cvar.Register(&match_format_multiteam)
+	cvar.Register(&match_format_arena)
+	cvar.Register(&match_format_tf_duel)
+	cvar.Register(&match_format_tf_clanwar)
 
-	cvar.Cvar_Register(&match_name_and)
-	cvar.Cvar_Register(&match_name_versus)
-	cvar.Cvar_Register(&match_name_on)
+	cvar.Register(&match_name_and)
+	cvar.Register(&match_name_versus)
+	cvar.Register(&match_name_on)
 
-	cvar.Cvar_Register(&match_name_nick)
-	cvar.Cvar_Register(&match_name_spec)
+	cvar.Register(&match_name_nick)
+	cvar.Register(&match_name_spec)
 
-	cvar.Cvar_Register(&match_auto_record)
-	cvar.Cvar_Register(&match_auto_logconsole)
-	cvar.Cvar_Register(&match_auto_sshot)
-	cvar.Cvar_Register(&match_auto_minlength)
-	cvar.Cvar_Register(&match_auto_spectating)
+	cvar.Register(&match_auto_record)
+	cvar.Register(&match_auto_logconsole)
+	cvar.Register(&match_auto_sshot)
+	cvar.Register(&match_auto_minlength)
+	cvar.Register(&match_auto_spectating)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }
 
 func MT_Init() {

@@ -123,17 +123,17 @@ var drawgl_inited byte
 
 var colour_white = [4]byte{255, 255, 255, 255}
 
-var gl_crosshairimage = cvar.Cvar_t{Name: "crosshairimage", String: ""}
-var gl_consolefont = cvar.Cvar_t{Name: "gl_consolefont", String: "classicq"}
-var gl_crosshairalpha = cvar.Cvar_t{Name: "crosshairalpha", String: "1"}
-var gl_smoothfont = cvar.Cvar_t{Name: "gl_smoothfont", String: "0"}
+var gl_crosshairimage = cvar.Var{Name: "crosshairimage", Default: ""}
+var gl_consolefont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
+var gl_crosshairalpha = cvar.Var{Name: "crosshairalpha", Default: "1"}
+var gl_smoothfont = cvar.Var{Name: "gl_smoothfont", Default: "0"}
 
 // the callbacks reach back to these cvars, so the hooks go in here rather
 // than in the literals
 func init() {
 	gl_crosshairimage.OnChange = OnChange_gl_crosshairimage
 	gl_consolefont.OnChange = OnChange_gl_consolefont
-	gl_crosshairalpha.PostChangeCallback = PostChange_crosshairstuff
+	gl_crosshairalpha.PostChange = PostChange_crosshairstuff
 	gl_smoothfont.OnChange = OnChange_gl_smoothfont
 }
 
@@ -231,15 +231,15 @@ func SetupFontSmoothing() {
 	}
 
 	prefs := 0
-	if gl_smoothfont.Value != 0 {
+	if gl_smoothfont.Float() != 0 {
 		prefs = GPU_TEXPREF_LINEAR
 	}
 	GPU_Texture_SetPrefs(char_texture, prefs)
 }
 
-func OnChange_gl_smoothfont(v *cvar.Cvar_t, value string) bool {
+func OnChange_gl_smoothfont(v *cvar.Var, value string) bool {
 	if drawgl_inited != 0 {
-		v.Value = qtext.ParseFloat(value)
+		v.SetFloatRaw(qtext.ParseFloat(value))
 
 		SetupFontSmoothing()
 	}
@@ -270,7 +270,7 @@ func Crosshair_LoadImage(s string) {
 	Draw_RecalcCrosshair()
 }
 
-func OnChange_gl_crosshairimage(v *cvar.Cvar_t, s string) bool {
+func OnChange_gl_crosshairimage(v *cvar.Var, s string) bool {
 	if drawgl_inited != 0 {
 		Crosshair_LoadImage(s)
 	}
@@ -283,7 +283,7 @@ func customCrosshair_Init() {
 
 	customcrosshair_loaded = CROSSHAIR_NONE
 
-	Crosshair_LoadImage(gl_crosshairimage.String)
+	Crosshair_LoadImage(gl_crosshairimage.String())
 
 	f, flen := fs.FS_FOpenFile("crosshairs/crosshair.txt")
 	if flen == -1 {
@@ -352,7 +352,7 @@ func Draw_LoadCharset(name string) int {
 	return 0
 }
 
-func OnChange_gl_consolefont(v *cvar.Cvar_t, value string) bool {
+func OnChange_gl_consolefont(v *cvar.Var, value string) bool {
 	if drawgl_inited != 0 {
 		return Draw_LoadCharset(value) != 0
 	}
@@ -363,9 +363,9 @@ func OnChange_gl_consolefont(v *cvar.Cvar_t, value string) bool {
 func Draw_LoadCharset_f() {
 	switch qtext.Argc() {
 	case 1:
-		console.Printf("Current charset is \"%s\"\n", gl_consolefont.String)
+		console.Printf("Current charset is \"%s\"\n", gl_consolefont.String())
 	case 2:
-		cvar.Cvar_Set(&gl_consolefont, qtext.Argv(1))
+		gl_consolefont.Set(qtext.Argv(1))
 	default:
 		console.Printf("Usage: %s <charset>\n", qtext.Argv(0))
 	}
@@ -379,11 +379,11 @@ func Draw_InitCharset() {
 		}
 	}
 
-	Draw_LoadCharset(gl_consolefont.String)
+	Draw_LoadCharset(gl_consolefont.String())
 
 	if char_texture == 0 {
-		cvar.Cvar_Set(&gl_consolefont, "original")
-		Draw_LoadCharset(gl_consolefont.String)
+		gl_consolefont.Set("original")
+		Draw_LoadCharset(gl_consolefont.String())
 	}
 
 	if char_texture == 0 {
@@ -394,15 +394,15 @@ func Draw_InitCharset() {
 func DrawImp_CvarInit() {
 	cmd.Cmd_AddCommand("loadcharset", Draw_LoadCharset_f)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&gl_smoothfont)
-	cvar.Cvar_Register(&gl_consolefont)
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&gl_smoothfont)
+	cvar.Register(&gl_consolefont)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CROSSHAIR)
-	cvar.Cvar_Register(&gl_crosshairimage)
-	cvar.Cvar_Register(&gl_crosshairalpha)
+	cvar.SetGroup(cvar.GroupCrosshair)
+	cvar.Register(&gl_crosshairimage)
+	cvar.Register(&gl_crosshairalpha)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	R_Texture_CvarInit()
 }
@@ -523,24 +523,24 @@ var crosshaircolour [4]byte
 func Draw_RecalcCrosshair() {
 	var ofs1, ofs2 float32
 
-	x := float32(scr_vrect.x+scr_vrect.width/2) + cl_crossx.Value
-	y := float32(scr_vrect.y+scr_vrect.height/2) + cl_crossy.Value
+	x := float32(scr_vrect.x+scr_vrect.width/2) + cl_crossx.Float()
+	y := float32(scr_vrect.y+scr_vrect.height/2) + cl_crossy.Float()
 
-	c := StringToRGB(crosshaircolor.String)
+	c := StringToRGB(crosshaircolor.String())
 
 	crosshaircolour[0] = c[0]
 	crosshaircolour[1] = c[1]
 	crosshaircolour[2] = c[2]
-	crosshaircolour[3] = byte(qtext.Bound(float32(0), gl_crosshairalpha.Value, float32(1)) * 255)
+	crosshaircolour[3] = byte(qtext.Bound(float32(0), gl_crosshairalpha.Float(), float32(1)) * 255)
 
 	if customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
 		crosshairtexnum = crosshairpic.texnum
 		ofs1 = 4 - 4.0/16
 		ofs2 = 4 + 4.0/16
 	} else {
-		if crosshair.Value >= 2 {
+		if crosshair.Float() >= 2 {
 			// C indexes the table unchecked; Draw_Crosshair only uses it in range
-			if idx := int(crosshair.Value) - 2; idx < NUMCROSSHAIRS {
+			if idx := int(crosshair.Float()) - 2; idx < NUMCROSSHAIRS {
 				crosshairtexnum = crosshairtextures[idx]
 			} else {
 				crosshairtexnum = 0
@@ -551,8 +551,8 @@ func Draw_RecalcCrosshair() {
 		ofs1 = 3.5
 		ofs2 = 4.5
 	}
-	ofs1 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Value, float32(20))
-	ofs2 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Value, float32(20))
+	ofs1 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
+	ofs2 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
 
 	crosshair_x0 = x - ofs1
 	crosshair_y0 = y - ofs1
@@ -560,15 +560,15 @@ func Draw_RecalcCrosshair() {
 	crosshair_y1 = y + ofs2
 }
 
-func PostChange_crosshairstuff(v *cvar.Cvar_t) {
+func PostChange_crosshairstuff(v *cvar.Var) {
 	Draw_RecalcCrosshair()
 }
 
 func Draw_Crosshair() {
-	if (crosshair.Value >= 2 && crosshair.Value <= NUMCROSSHAIRS+1) ||
-		(customcrosshair_loaded&CROSSHAIR_TXT != 0 && crosshair.Value == 1) ||
+	if (crosshair.Float() >= 2 && crosshair.Float() <= NUMCROSSHAIRS+1) ||
+		(customcrosshair_loaded&CROSSHAIR_TXT != 0 && crosshair.Float() == 1) ||
 		customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
-		if gl_crosshairalpha.Value == 0 {
+		if gl_crosshairalpha.Float() == 0 {
 			return
 		}
 
@@ -576,9 +576,9 @@ func Draw_Crosshair() {
 			crosshair_x0, crosshair_y0, crosshair_x1, crosshair_y1,
 			0, 0, 1, 1,
 			crosshaircolour)
-	} else if crosshair.Value != 0 {
-		Draw_Character(int(float32(scr_vrect.x+scr_vrect.width/2-4)+cl_crossx.Value),
-			int(float32(scr_vrect.y+scr_vrect.height/2-4)+cl_crossy.Value), '+')
+	} else if crosshair.Float() != 0 {
+		Draw_Character(int(float32(scr_vrect.x+scr_vrect.width/2-4)+cl_crossx.Float()),
+			int(float32(scr_vrect.y+scr_vrect.height/2-4)+cl_crossy.Float()), '+')
 	}
 }
 
@@ -616,7 +616,7 @@ func Draw_Fill(x, y, w, h int, c int) {
 func Draw_FadeScreen() {
 	var col [4]byte
 
-	alpha := qtext.Bound(float32(0), scr_menualpha.Value, float32(1))
+	alpha := qtext.Bound(float32(0), scr_menualpha.Float(), float32(1))
 	if alpha == 0 {
 		return
 	}
@@ -979,11 +979,11 @@ func R_NetGraph() {
 	x := 0
 	y := int(vid.conheight) - sb_lines - 24 - NET_GRAPHHEIGHT - 1
 
-	if r_netgraph.Value != 2 && r_netgraph.Value != 3 {
+	if r_netgraph.Float() != 2 && r_netgraph.Float() != 3 {
 		Draw_TextBox(x, y, NET_TIMINGS/8, NET_GRAPHHEIGHT/8+1)
 	}
 
-	if r_netgraph.Value != 3 {
+	if r_netgraph.Float() != 3 {
 		st := fmt.Sprintf("%3d%% packet loss", lost)
 		Draw_String(8, y+8, st)
 	}

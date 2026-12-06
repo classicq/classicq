@@ -24,8 +24,8 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-var scr_conalpha = cvar.Cvar_t{Name: "scr_conalpha", String: "0.8"}
-var scr_menualpha = cvar.Cvar_t{Name: "scr_menualpha", String: "0.7"}
+var scr_conalpha = cvar.Var{Name: "scr_conalpha", Default: "0.8"}
+var scr_menualpha = cvar.Var{Name: "scr_menualpha", Default: "0.7"}
 
 var conbackpic *Picture
 
@@ -46,13 +46,13 @@ var box_brpic *Picture
 /* Support Routines */
 
 func Draw_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&scr_conalpha)
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&scr_conalpha)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
-	cvar.Cvar_Register(&scr_menualpha)
+	cvar.SetGroup(cvar.GroupScreen)
+	cvar.Register(&scr_menualpha)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	DrawImp_CvarInit()
 }
@@ -183,14 +183,14 @@ func Draw_ColoredString(x, y int, text string, red int) {
 				g := HexToInt(text[i+3])
 				b := HexToInt(text[i+4])
 				if r >= 0 && g >= 0 && b >= 0 {
-					if scr_coloredText.Value != 0 {
+					if scr_coloredText.Float() != 0 {
 						DrawImp_SetTextColor(r, g, b)
 					}
 					i += 4
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if scr_coloredText.Value != 0 {
+				if scr_coloredText.Float() != 0 {
 					DrawImp_SetTextColor(15, 15, 15)
 				}
 				i += 1
@@ -199,7 +199,7 @@ func Draw_ColoredString(x, y int, text string, red int) {
 		}
 
 		num := int(text[i]) & 255
-		if scr_coloredText.Value == 0 && red != 0 {
+		if scr_coloredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
@@ -223,7 +223,7 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 				g := HexToInt(qtext.At(text, i+3))
 				b := HexToInt(qtext.At(text, i+4))
 				if r >= 0 && g >= 0 && b >= 0 {
-					if scr_coloredText.Value != 0 {
+					if scr_coloredText.Float() != 0 {
 						DrawImp_SetTextColor(r, g, b)
 					}
 					i += 5
@@ -231,7 +231,7 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if scr_coloredText.Value != 0 {
+				if scr_coloredText.Float() != 0 {
 					DrawImp_SetTextColor(15, 15, 15)
 				}
 				i += 2
@@ -241,7 +241,7 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 		}
 
 		num := int(qtext.At(text, i)) & 255
-		if scr_coloredText.Value == 0 && red != 0 {
+		if scr_coloredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
@@ -296,7 +296,7 @@ func Draw_ConsoleBackground(lines int) {
 	if SCR_NEED_CONSOLE_BACKGROUND() {
 		Draw_DrawPicture(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight))
 	} else {
-		Draw_DrawPictureModulated(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.Value)
+		Draw_DrawPictureModulated(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.Float())
 	}
 
 	ver := "classicQ v" + version.Number

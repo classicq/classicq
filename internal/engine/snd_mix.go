@@ -61,13 +61,13 @@ func Snd_WriteLinearBlastStereo16_SwapStereo() {
 }
 
 func S_TransferStereo16(endtime int) {
-	snd_vol = int32(s_volume.Value * 256)
+	snd_vol = int32(s_volume.Float() * 256)
 
 	snd_p = unsafe.Slice(&paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
 	snd_out = soundcard.buffer[((paintedtime-snd_mixbase)<<1)*2:]
 	snd_linear_count = (endtime - paintedtime) << 1
 
-	if s_swapstereo.Value != 0 {
+	if s_swapstereo.Float() != 0 {
 		Snd_WriteLinearBlastStereo16_SwapStereo()
 	} else {
 		Snd_WriteLinearBlastStereo16()
@@ -92,7 +92,7 @@ func S_TransferPaintBuffer(endtime int) {
 	count = (endtime - paintedtime) * soundcard.channels
 	out_idx = (paintedtime - snd_mixbase) * soundcard.channels
 	step = 3 - soundcard.channels
-	snd_vol = int32(s_volume.Value * 256)
+	snd_vol = int32(s_volume.Float() * 256)
 
 	if soundcard.samplebits == 16 {
 		out := soundcard.buffer

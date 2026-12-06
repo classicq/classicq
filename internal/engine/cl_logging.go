@@ -33,8 +33,8 @@ import (
 // cl_logging.c: console logging to a file, by hand and per match
 
 var (
-	log_dir      = cvar.Cvar_t{Name: "log_dir", String: "", OnChange: OnChange_log_dir}
-	log_readable = cvar.Cvar_t{Name: "log_readable", String: "0"}
+	log_dir      = cvar.Var{Name: "log_dir", Default: "", OnChange: OnChange_log_dir}
+	log_readable = cvar.Var{Name: "log_readable", Default: "0"}
 )
 
 const LOG_FILENAME_MAXSIZE = qtext.MaxOSPath * 2
@@ -52,8 +52,8 @@ func Log_IsLogging() bool {
 }
 
 func Log_LogDirectory() string {
-	if log_dir.String != "" {
-		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
+	if log_dir.String() != "" {
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, log_dir.String()), LOG_FILENAME_MAXSIZE)
 	}
 	return qtext.Truncate(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
@@ -70,7 +70,7 @@ func Log_Stop() {
 	console.Log = nil
 }
 
-func OnChange_log_dir(v *cvar.Cvar_t, str string) bool {
+func OnChange_log_dir(v *cvar.Var, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -86,7 +86,7 @@ func OnChange_log_dir(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if processed != str {
-		cvar.Cvar_Set(v, processed)
+		v.Set(processed)
 		return true
 	}
 
@@ -170,11 +170,11 @@ func Log_log_f() {
 }
 
 func Log_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&log_dir)
-	cvar.Cvar_Register(&log_readable)
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&log_dir)
+	cvar.Register(&log_readable)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	cmd.Cmd_AddCommand("log", Log_log_f)
 }
@@ -206,7 +206,7 @@ func Log_AutoLogging_StopMatch() {
 	Log_Stop()
 	temp_log_ready = true
 
-	if match_auto_logconsole.Value == 2 {
+	if match_auto_logconsole.Float() == 2 {
 		Log_AutoLogging_SaveMatch()
 	} else {
 		console.Printf("Auto console logging completed\n")
@@ -222,8 +222,8 @@ func Log_AutoLogging_CancelMatch() {
 	Log_Stop()
 	temp_log_ready = true
 
-	if match_auto_logconsole.Value == 2 {
-		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.Value) {
+	if match_auto_logconsole.Float() == 2 {
+		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.Float()) {
 			Log_AutoLogging_SaveMatch()
 		} else {
 			console.Printf("Auto console logging cancelled\n")
@@ -236,7 +236,7 @@ func Log_AutoLogging_CancelMatch() {
 func Log_AutoLogging_StartMatch(logname string) {
 	temp_log_ready = false
 
-	if match_auto_logconsole.Value == 0 {
+	if match_auto_logconsole.Float() == 0 {
 		return
 	}
 

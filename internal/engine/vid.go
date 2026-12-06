@@ -68,45 +68,45 @@ var mouse_grabbed int
 var conwidth_user_set bool
 var conheight_user_set bool
 
-func vid_conwidth_callback(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.ParseFloat(value)
+func vid_conwidth_callback(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(qtext.ParseFloat(value))
 
-	conwidth_user_set = v.Value > 0.5
-
-	set_up_conwidth_conheight()
-
-	return false
-}
-
-func vid_conheight_callback(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.ParseFloat(value)
-
-	conheight_user_set = v.Value > 0.5
+	conwidth_user_set = v.Float() > 0.5
 
 	set_up_conwidth_conheight()
 
 	return false
 }
 
-func in_grab_windowed_mouse_callback(v *cvar.Cvar_t, value string) bool {
-	v.Value = float32(qtext.Atof(value))
+func vid_conheight_callback(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(qtext.ParseFloat(value))
+
+	conheight_user_set = v.Float() > 0.5
+
+	set_up_conwidth_conheight()
+
+	return false
+}
+
+func in_grab_windowed_mouse_callback(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(float32(qtext.Atof(value)))
 
 	refresh_mouse_grab_state()
 
 	return false
 }
 
-var vid_ref = cvar.Cvar_t{Name: "vid_ref", String: "gl", Flags: cvar.CVAR_ROM}
+var vid_ref = cvar.Var{Name: "vid_ref", Default: "gl", Flags: cvar.ROM}
 
-var vid_fullscreen = cvar.Cvar_t{Name: "vid_fullscreen", String: "1", Flags: cvar.CVAR_ARCHIVE}
-var vid_width = cvar.Cvar_t{Name: "vid_width", String: "640", Flags: cvar.CVAR_ARCHIVE}
-var vid_height = cvar.Cvar_t{Name: "vid_height", String: "480", Flags: cvar.CVAR_ARCHIVE}
-var vid_mode = cvar.Cvar_t{Name: "vid_mode", String: "", Flags: cvar.CVAR_ARCHIVE}
+var vid_fullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
+var vid_width = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
+var vid_height = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
+var vid_mode = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
 
-var vid_conwidth = cvar.Cvar_t{Name: "vid_conwidth", String: "0", Flags: cvar.CVAR_ARCHIVE}
-var vid_conheight = cvar.Cvar_t{Name: "vid_conheight", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var vid_conwidth = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
+var vid_conheight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
 
-var in_grab_windowed_mouse = cvar.Cvar_t{Name: "in_grab_windowed_mouse", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var in_grab_windowed_mouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
 
 // the callbacks read their own cvars, which Go rejects as an
 // initialization cycle in the literals above
@@ -144,7 +144,7 @@ func set_up_conwidth_conheight() {
 	}
 
 	if conwidth_user_set {
-		conwidth := int(vid_conwidth.Value)
+		conwidth := int(vid_conwidth.Float())
 		conwidth &^= 7
 		if conwidth < 320 {
 			conwidth = 320
@@ -155,7 +155,7 @@ func set_up_conwidth_conheight() {
 	}
 
 	if conheight_user_set {
-		conheight := int(vid_conheight.Value)
+		conheight := int(vid_conheight.Float())
 		if conheight < 200 {
 			conheight = 200
 		}
@@ -177,22 +177,22 @@ func set_up_conwidth_conheight() {
 	// store applied auto values as cvar defaultvalue so cfg_save skips them
 	if !conwidth_user_set {
 		buf := fmt.Sprintf("%d", vid.conwidth)
-		if vid_conwidth.String != buf {
-			vid_conwidth.String = buf
-			vid_conwidth.Value = float32(vid.conwidth)
+		if vid_conwidth.String() != buf {
+			vid_conwidth.SetStringRaw(buf)
+			vid_conwidth.SetFloatRaw(float32(vid.conwidth))
 		}
-		if vid_conwidth.Defaultvalue != buf {
-			vid_conwidth.Defaultvalue = buf
+		if vid_conwidth.Default != buf {
+			vid_conwidth.Default = buf
 		}
 	}
 	if !conheight_user_set {
 		buf := fmt.Sprintf("%d", vid.conheight)
-		if vid_conheight.String != buf {
-			vid_conheight.String = buf
-			vid_conheight.Value = float32(vid.conheight)
+		if vid_conheight.String() != buf {
+			vid_conheight.SetStringRaw(buf)
+			vid_conheight.SetFloatRaw(float32(vid.conheight))
 		}
-		if vid_conheight.Defaultvalue != buf {
-			vid_conheight.Defaultvalue = buf
+		if vid_conheight.Default != buf {
+			vid_conheight.Default = buf
 		}
 	}
 
@@ -223,7 +223,7 @@ func refresh_mouse_grab_state() {
 
 	newstate := 0
 
-	if Sys_Video_GetFullscreen(display) || (mouse_grab_wanted != 0 && in_grab_windowed_mouse.Value != 0) {
+	if Sys_Video_GetFullscreen(display) || (mouse_grab_wanted != 0 && in_grab_windowed_mouse.Float() != 0) {
 		newstate = 1
 	}
 
@@ -283,19 +283,19 @@ func VID_Restart() {
 }
 
 func VID_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIDEO)
-	cvar.Cvar_Register(&vid_ref)
-	cvar.Cvar_Register(&vid_fullscreen)
-	cvar.Cvar_Register(&vid_width)
-	cvar.Cvar_Register(&vid_height)
-	cvar.Cvar_Register(&vid_mode)
-	cvar.Cvar_Register(&vid_conwidth)
-	cvar.Cvar_Register(&vid_conheight)
+	cvar.SetGroup(cvar.GroupVideo)
+	cvar.Register(&vid_ref)
+	cvar.Register(&vid_fullscreen)
+	cvar.Register(&vid_width)
+	cvar.Register(&vid_height)
+	cvar.Register(&vid_mode)
+	cvar.Register(&vid_conwidth)
+	cvar.Register(&vid_conheight)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
-	cvar.Cvar_Register(&in_grab_windowed_mouse)
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&in_grab_windowed_mouse)
 	cmd.Cmd_AddLegacyCommand("_windowed_mouse", "in_grab_windowed_mouse")
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	cmd.Cmd_AddCommand("vid_restart", VID_Restart)
 
@@ -303,15 +303,15 @@ func VID_CvarInit() {
 }
 
 func VID_Open() {
-	fullscreen := int(vid_fullscreen.Value)
-	width := int(vid_width.Value)
-	height := int(vid_height.Value)
+	fullscreen := int(vid_fullscreen.Float())
+	width := int(vid_width.Float())
+	height := int(vid_height.Float())
 
 	vid.colormap = host_colormap
 	vid.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
 
 	display_mutex.Lock()
-	display = Sys_Video_Open(vid_mode.String, uint(width), uint(height), fullscreen, host_basepal)
+	display = Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, host_basepal)
 	display_mutex.Unlock()
 	if display != nil {
 		vid.numpages = int(Sys_Video_GetNumBuffers(display))

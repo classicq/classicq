@@ -113,8 +113,8 @@ const (
 var nullcmd usercmd_t // guaranteed to be zero
 
 var (
-	registered = cvar.Cvar_t{Name: "registered", String: "0"}
-	mapname    = cvar.Cvar_t{Name: "mapname", String: "", Flags: cvar.CVAR_ROM}
+	registered = cvar.Var{Name: "registered", Default: "0"}
+	mapname    = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 )
 
 var com_serveractive = false
@@ -207,16 +207,16 @@ func SZ_Print(buf *sizebuf_t, data string) {
 
 func COM_CheckRegistered() {
 	if fs.FS_FileExists("gfx/pop.lmp") != 0 {
-		cvar.Cvar_Set(&registered, "1")
+		registered.Set("1")
 	}
 }
 
 func COM_Init() int {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NO_GROUP)
-	cvar.Cvar_Register(&cvar.Developer)
-	cvar.Cvar_Register(&registered)
-	cvar.Cvar_Register(&mapname)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupNone)
+	cvar.Register(&cvar.Developer)
+	cvar.Register(&registered)
+	cvar.Register(&mapname)
+	cvar.ResetGroup()
 	return 1
 }
 
@@ -488,7 +488,7 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 
 // A Com_Printf that only shows up if the "developer" cvar is set
 func Com_DPrintf(format string, a ...any) {
-	if cvar.Developer.Value == 0 {
+	if cvar.Developer.Float() == 0 {
 		return // don't confuse non-developers with techie stuff...
 	}
 	console.Printf("%s", fmt.Sprintf(format, a...))

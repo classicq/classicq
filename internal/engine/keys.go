@@ -182,8 +182,8 @@ const (
 
 // key up events are sent even if in console mode
 
-var cl_chatmode = cvar.Cvar_t{Name: "cl_chatmode", String: "2"}
-var m_wheel_factor = cvar.Cvar_t{Name: "m_wheel_factor", String: "0"}
+var cl_chatmode = cvar.Var{Name: "cl_chatmode", Default: "2"}
+var m_wheel_factor = cvar.Var{Name: "m_wheel_factor", Default: "0"}
 
 var key_lines [32][MAXCMDLINE]byte
 var key_linepos int
@@ -384,7 +384,7 @@ func CheckForCommand() bool {
 	}
 	command = command[:s]
 
-	return cvar.Cvar_FindVar(command) != nil || cmd.Cmd_FindCommand(command) != nil || cmd.Cmd_FindAlias(command) != nil || cmd.Cmd_IsLegacyCommand(command)
+	return cvar.Find(command) != nil || cmd.Cmd_FindCommand(command) != nil || cmd.Cmd_FindAlias(command) != nil || cmd.Cmd_IsLegacyCommand(command)
 }
 
 //===================================================================
@@ -442,7 +442,7 @@ func CompleteCommand() {
 
 	c := cmd.Cmd_CompleteCountPossible(s)
 	a := cmd.Cmd_AliasCompleteCountPossible(s)
-	v := cvar.Cvar_CompleteCountPossible(s)
+	v := cvar.CompleteCount(s)
 
 	if c+a+v > 1 {
 		console.Printf("\n")
@@ -463,7 +463,7 @@ func CompleteCommand() {
 		if v != 0 {
 			console.Printf("\x02" + "Variables:\n")
 			tp := console.NewTable(true)
-			for v := cvar.Cvar_vars; v != nil; v = v.Next {
+			for v := cvar.Vars; v != nil; v = v.Next {
 				if qtext.CompareFoldN(s, v.Name, uint(compl_len)) == 0 {
 					tp.Add(v.Name)
 					FindCommonSubString(v.Name)
@@ -490,7 +490,7 @@ func CompleteCommand() {
 	if c+a+v == 1 {
 		text = cmd.Cmd_CompleteCommand(s)
 		if text == "" {
-			text = cvar.Cvar_CompleteVariable(s)
+			text = cvar.Complete(s)
 		}
 		if text == "" {
 			return // this should never happen
@@ -622,7 +622,7 @@ func AdjustConsoleHeight(delta int) {
 	if cls.state != ca_active && cl.intermission == 0 {
 		return
 	}
-	height := int((scr_consize.Value*float32(vid.conheight) + float32(delta) + 5) / 10)
+	height := int((scr_consize.Float()*float32(vid.conheight) + float32(delta) + 5) / 10)
 	height *= 10
 	if delta < 0 && height < 30 {
 		height = 30
@@ -630,7 +630,7 @@ func AdjustConsoleHeight(delta int) {
 	if delta > 0 && height > int(vid.conheight)-10 {
 		height = int(vid.conheight) - 10
 	}
-	cvar.Cvar_SetValue(&scr_consize, float32(height)/float32(vid.conheight))
+	scr_consize.SetFloat(float32(height) / float32(vid.conheight))
 }
 
 // Interactive line editing and console scrollback
@@ -653,9 +653,9 @@ func Key_Console(key int) {
 			cmd.Cbuf_AddText(qtext.CString(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
 			cmd.Cbuf_AddText(qtext.CString(line[2:])) // skip the ]/
-		} else if cl_chatmode.Value != 1 && CheckForCommand() {
+		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
 			cmd.Cbuf_AddText(qtext.CString(line[1:])) // valid command
-		} else if (cls.state >= ca_connected && cl_chatmode.Value == 2) || cl_chatmode.Value == 1 {
+		} else if (cls.state >= ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
 			if cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
@@ -1197,13 +1197,13 @@ func Key_CvarInit() {
 	cmd.Cmd_AddCommand("unbind", Key_Unbind_f)
 	cmd.Cmd_AddCommand("unbindall", Key_Unbindall_f)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&cl_chatmode)
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&cl_chatmode)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
-	cvar.Cvar_Register(&m_wheel_factor)
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&m_wheel_factor)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }
 
 func Key_Init() {
@@ -1274,7 +1274,7 @@ var mwheelstate int
 // Called by the system between frames for both key up and key down events
 func Key_Event(key int, down bool) {
 	if key == int(K_MWHEELDOWN) || key == int(K_MWHEELUP) {
-		mwheelfactor := int(m_wheel_factor.Value)
+		mwheelfactor := int(m_wheel_factor.Float())
 		if mwheelfactor > 0 {
 			if key == int(K_MWHEELDOWN) {
 				if down {

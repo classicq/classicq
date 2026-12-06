@@ -74,9 +74,9 @@ type gltexture_t struct {
 var gltextures [MAX_GLTEXTURES]gltexture_t
 var numgltextures int
 
-var gl_picmip = cvar.Cvar_t{Name: "gl_picmip", String: "0"}
-var gl_lerpimages = cvar.Cvar_t{Name: "gl_lerpimages", String: "1"}
-var gl_texturemode = cvar.Cvar_t{Name: "gl_texturemode", String: "gl_nearest"}
+var gl_picmip = cvar.Var{Name: "gl_picmip", Default: "0"}
+var gl_lerpimages = cvar.Var{Name: "gl_lerpimages", Default: "1"}
+var gl_texturemode = cvar.Var{Name: "gl_texturemode", Default: "gl_nearest"}
 
 func mip_levels(w, h uint32) uint32 {
 	levels := uint32(1)
@@ -304,14 +304,14 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 
 	// NPOT is native now, only picmip and the size cap remain
 	if mode&TEX_MIPMAP != 0 && mode&TEX_NOSCALE == 0 {
-		shift := int(qtext.Bound(float32(0), gl_picmip.Value, float32(16)))
+		shift := int(qtext.Bound(float32(0), gl_picmip.Float(), float32(16)))
 		w >>= shift
 		h >>= shift
-		if float32(w) > gl_max_size.Value {
-			w = int(gl_max_size.Value)
+		if float32(w) > gl_max_size.Float() {
+			w = int(gl_max_size.Float())
 		}
-		if float32(h) > gl_max_size.Value {
-			h = int(gl_max_size.Value)
+		if float32(h) > gl_max_size.Float() {
+			h = int(gl_max_size.Float())
 		}
 	} else {
 		if w > gl_max_size_default {
@@ -327,7 +327,7 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 }
 
 func GPU_PrefsForTexturemode() int {
-	s := gl_texturemode.String
+	s := gl_texturemode.String()
 	prefs := 0
 
 	if qtext.CompareFold(s, "gl_nearest") != 0 && qtext.CompareFoldN(s, "gl_nearest_", 11) != 0 {
@@ -356,7 +356,7 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	pixels := data
 	if scaled_width != width || scaled_height != height {
 		scaled := make([]byte, scaled_width*scaled_height*4)
-		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.Btoi(gl_lerpimages.Value != 0))
+		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.Btoi(gl_lerpimages.Float() != 0))
 		pixels = scaled
 	}
 
@@ -570,11 +570,11 @@ func R_LoadCharsetImage(filename, identifier string) int {
 }
 
 func R_Texture_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_TEXTURES)
-	cvar.Cvar_Register(&gl_picmip)
-	cvar.Cvar_Register(&gl_lerpimages)
-	cvar.Cvar_Register(&gl_texturemode)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupTextures)
+	cvar.Register(&gl_picmip)
+	cvar.Register(&gl_lerpimages)
+	cvar.Register(&gl_texturemode)
+	cvar.ResetGroup()
 }
 
 func R_Texture_Init() {

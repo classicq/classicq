@@ -154,7 +154,7 @@ func R_StoreEfrags(ppefrag **efrag_t) {
 		pent := pefrag.entity
 		model := pent.model
 
-		if model.modhint == MOD_FLAME && r_drawflame.Value == 0 {
+		if model.modhint == MOD_FLAME && r_drawflame.Float() == 0 {
 			continue
 		}
 

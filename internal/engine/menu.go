@@ -86,11 +86,11 @@ var m_topmenu menustates /* set if a submenu was entered via a menu_* command */
 //=============================================================================
 /* Support Routines */
 
-var scr_scaleMenu = cvar.Cvar_t{Name: "scr_scaleMenu", String: "0"}
+var scr_scaleMenu = cvar.Var{Name: "scr_scaleMenu", Default: "0"}
 var menuwidth = 320
 var menuheight = 240
 
-var scr_centerMenu = cvar.Cvar_t{Name: "scr_centerMenu", String: "1"}
+var scr_centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
 var m_yofs = 0
 
 func M_DrawCharacter(cx, line int, num int) {
@@ -199,26 +199,26 @@ type MenuItemCvarRange struct {
 	minvalue float32
 	maxvalue float32
 	step     float32
-	cvar     *cvar.Cvar_t
+	cvar     *cvar.Var
 }
 
 type MenuItemCvarBoolean struct {
 	menuitem MenuItem
 
-	cvar   *cvar.Cvar_t
+	cvar   *cvar.Var
 	invert int
 }
 
 type MenuItemCvarPosNegBoolean struct {
 	menuitem MenuItem
 
-	cvar *cvar.Cvar_t
+	cvar *cvar.Var
 }
 
 type MenuItemCvarMultiSelect struct {
 	menuitem MenuItem
 
-	cvar      *cvar.Cvar_t
+	cvar      *cvar.Var
 	values    []string
 	numvalues int
 }
@@ -226,7 +226,7 @@ type MenuItemCvarMultiSelect struct {
 type MenuItemCvarValuePreset struct {
 	menuitem MenuItem
 
-	cvar      *cvar.Cvar_t
+	cvar      *cvar.Var
 	values    []int
 	numvalues uint
 }
@@ -509,7 +509,7 @@ func MenuItemCvarRange_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 
 	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
 
-	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value, menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
+	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float(), menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
 	if menuitemcvarrange.step < 0 {
 		position = 1 - position
 	}
@@ -527,10 +527,10 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
-		cvar.Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	case int(K_LEFTARROW):
-		cvar.Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	default:
 		return
@@ -539,7 +539,7 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 	S_LocalSound("misc/menu3.wav")
 }
 
-func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *cvar.Cvar_t) *MenuItem {
+func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *cvar.Var) *MenuItem {
 	menuitemcvarrange := &MenuItemCvarRange{}
 	if MenuItem_SetLabel(&menuitemcvarrange.menuitem, label, 0) != 0 {
 		menuitemcvarrange.menuitem.draw = MenuItemCvarRange_Draw
@@ -562,7 +562,7 @@ func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cv
 func MenuItemCvarBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
 
-	if (qmath.Btoi(menuitemcvarboolean.cvar.Value != 0) ^ menuitemcvarboolean.invert) != 0 {
+	if (qmath.Btoi(menuitemcvarboolean.cvar.Float() != 0) ^ menuitemcvarboolean.invert) != 0 {
 		M_Print(int(extra_x+8), int(menuitem.y), "on")
 	} else {
 		M_Print(int(extra_x+8), int(menuitem.y), "off")
@@ -575,11 +575,11 @@ func MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		cvar.Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.Btoi(menuitemcvarboolean.cvar.Value == 0)))
+		menuitemcvarboolean.cvar.SetFloat(float32(qmath.Btoi(menuitemcvarboolean.cvar.Float() == 0)))
 	}
 }
 
-func MenuItemCvarBoolean_Create(label string, cvar *cvar.Cvar_t, invert int) *MenuItem {
+func MenuItemCvarBoolean_Create(label string, cvar *cvar.Var, invert int) *MenuItem {
 	menuitemcvarboolean := &MenuItemCvarBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarboolean.menuitem, label, 0) != 0 {
 		menuitemcvarboolean.menuitem.draw = MenuItemCvarBoolean_Draw
@@ -600,7 +600,7 @@ func MenuItemCvarBoolean_Create(label string, cvar *cvar.Cvar_t, invert int) *Me
 func MenuItemCvarPosNegBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 	menuitemcvarposnegboolean := menuitem.sub.(*MenuItemCvarPosNegBoolean)
 
-	if menuitemcvarposnegboolean.cvar.Value < 0 {
+	if menuitemcvarposnegboolean.cvar.Float() < 0 {
 		M_Print(int(extra_x+8), int(menuitem.y), "on")
 	} else {
 		M_Print(int(extra_x+8), int(menuitem.y), "off")
@@ -613,11 +613,11 @@ func MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		cvar.Cvar_SetValue(menuitemcvarposnegboolean.cvar, -menuitemcvarposnegboolean.cvar.Value)
+		menuitemcvarposnegboolean.cvar.SetFloat(-menuitemcvarposnegboolean.cvar.Float())
 	}
 }
 
-func MenuItemCvarPosNegBoolean_Create(label string, cvar *cvar.Cvar_t) *MenuItem {
+func MenuItemCvarPosNegBoolean_Create(label string, cvar *cvar.Var) *MenuItem {
 	menuitemcvarposnegboolean := &MenuItemCvarPosNegBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarposnegboolean.menuitem, label, 0) != 0 {
 		menuitemcvarposnegboolean.menuitem.draw = MenuItemCvarPosNegBoolean_Draw
@@ -639,7 +639,7 @@ func MenuItemCvarMultiSelect_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 
 	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
 
-	value = int(menuitemcvarmultiselect.cvar.Value)
+	value = int(menuitemcvarmultiselect.cvar.Float())
 	if value < 0 || value >= menuitemcvarmultiselect.numvalues {
 		value = 0
 	}
@@ -652,7 +652,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 
 	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
 
-	value = int(menuitemcvarmultiselect.cvar.Value)
+	value = int(menuitemcvarmultiselect.cvar.Float())
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
@@ -662,7 +662,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 			value = 0
 		}
 
-		cvar.Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
+		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
 
 	case int(K_LEFTARROW):
 		S_LocalSound("misc/menu2.wav")
@@ -671,11 +671,11 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 			value = menuitemcvarmultiselect.numvalues - 1
 		}
 
-		cvar.Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
+		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
 	}
 }
 
-func MenuItemCvarMultiSelect_Create(label string, cvar *cvar.Cvar_t, values []string) *MenuItem {
+func MenuItemCvarMultiSelect_Create(label string, cvar *cvar.Var, values []string) *MenuItem {
 	menuitemcvarmultiselect := &MenuItemCvarMultiSelect{}
 	if MenuItem_SetLabel(&menuitemcvarmultiselect.menuitem, label, 0) != 0 {
 		menuitemcvarmultiselect.menuitem.draw = MenuItemCvarMultiSelect_Draw
@@ -702,7 +702,7 @@ func MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 	var buf string
 
 	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.Value)
+	v = int(m.cvar.Float())
 	min_ = m.values[0]
 	max_ = m.values[m.numvalues-1]
 
@@ -729,7 +729,7 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	var i uint
 
 	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.Value)
+	v = int(m.cvar.Float())
 	new_v = v
 
 	switch key {
@@ -756,12 +756,12 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	}
 
 	if new_v != v {
-		cvar.Cvar_SetValue(m.cvar, float32(new_v))
+		m.cvar.SetFloat(float32(new_v))
 		S_LocalSound("misc/menu3.wav")
 	}
 }
 
-func MenuItemCvarValuePreset_Create(label string, cvar *cvar.Cvar_t, values []int, numvalues uint) *MenuItem {
+func MenuItemCvarValuePreset_Create(label string, cvar *cvar.Var, values []int, numvalues uint) *MenuItem {
 	m := &MenuItemCvarValuePreset{}
 	if MenuItem_SetLabel(&m.menuitem, label, 0) != 0 {
 		m.menuitem.draw = MenuItemCvarValuePreset_Draw
@@ -1228,55 +1228,55 @@ var powerupglowvalues = []string{
 }
 
 func M_Fps_FastMode() {
-	cvar.Cvar_SetValue(&r_explosiontype, 1)
-	cvar.Cvar_SetValue(&r_explosionlight, 0)
-	cvar.Cvar_SetValue(&cl_muzzleflash, 0)
-	cvar.Cvar_SetValue(&cl_gibfilter, 1)
-	cvar.Cvar_SetValue(&cl_deadbodyfilter, 1)
-	cvar.Cvar_SetValue(&r_rocketlight, 0)
-	cvar.Cvar_SetValue(&r_powerupglow, 0)
-	cvar.Cvar_SetValue(&r_drawflame, 0)
-	cvar.Cvar_SetValue(&r_fastsky, 1)
-	cvar.Cvar_SetValue(&r_rockettrail, 1)
-	cvar.Cvar_SetValue(&v_damagecshift, 0)
-	cvar.Cvar_SetValue(&v_bonusflash, 0)
-	cvar.Cvar_SetValue(&gl_flashblend, 1)
-	cvar.Cvar_SetValue(&r_dynamic, 0)
-	cvar.Cvar_SetValue(&gl_part_explosions, 0)
-	cvar.Cvar_SetValue(&gl_part_trails, 0)
-	cvar.Cvar_SetValue(&gl_part_spikes, 0)
-	cvar.Cvar_SetValue(&gl_part_gunshots, 0)
-	cvar.Cvar_SetValue(&gl_part_blood, 0)
-	cvar.Cvar_SetValue(&gl_part_telesplash, 0)
-	cvar.Cvar_SetValue(&gl_part_blobs, 0)
-	cvar.Cvar_SetValue(&gl_part_lavasplash, 0)
-	cvar.Cvar_SetValue(&gl_part_inferno, 0)
+	r_explosiontype.SetFloat(1)
+	r_explosionlight.SetFloat(0)
+	cl_muzzleflash.SetFloat(0)
+	cl_gibfilter.SetFloat(1)
+	cl_deadbodyfilter.SetFloat(1)
+	r_rocketlight.SetFloat(0)
+	r_powerupglow.SetFloat(0)
+	r_drawflame.SetFloat(0)
+	r_fastsky.SetFloat(1)
+	r_rockettrail.SetFloat(1)
+	v_damagecshift.SetFloat(0)
+	v_bonusflash.SetFloat(0)
+	gl_flashblend.SetFloat(1)
+	r_dynamic.SetFloat(0)
+	gl_part_explosions.SetFloat(0)
+	gl_part_trails.SetFloat(0)
+	gl_part_spikes.SetFloat(0)
+	gl_part_gunshots.SetFloat(0)
+	gl_part_blood.SetFloat(0)
+	gl_part_telesplash.SetFloat(0)
+	gl_part_blobs.SetFloat(0)
+	gl_part_lavasplash.SetFloat(0)
+	gl_part_inferno.SetFloat(0)
 }
 
 func M_Fps_HighQuality() {
-	cvar.Cvar_SetValue(&r_explosiontype, 0)
-	cvar.Cvar_SetValue(&r_explosionlight, 1)
-	cvar.Cvar_SetValue(&cl_muzzleflash, 1)
-	cvar.Cvar_SetValue(&cl_gibfilter, 0)
-	cvar.Cvar_SetValue(&cl_deadbodyfilter, 0)
-	cvar.Cvar_SetValue(&r_rocketlight, 1)
-	cvar.Cvar_SetValue(&r_powerupglow, 2)
-	cvar.Cvar_SetValue(&r_drawflame, 1)
-	cvar.Cvar_SetValue(&r_fastsky, 0)
-	cvar.Cvar_SetValue(&r_rockettrail, 1)
-	cvar.Cvar_SetValue(&v_damagecshift, 1)
-	cvar.Cvar_SetValue(&v_bonusflash, 1)
-	cvar.Cvar_SetValue(&gl_flashblend, 0)
-	cvar.Cvar_SetValue(&r_dynamic, 1)
-	cvar.Cvar_SetValue(&gl_part_explosions, 1)
-	cvar.Cvar_SetValue(&gl_part_trails, 1)
-	cvar.Cvar_SetValue(&gl_part_spikes, 1)
-	cvar.Cvar_SetValue(&gl_part_gunshots, 1)
-	cvar.Cvar_SetValue(&gl_part_blood, 1)
-	cvar.Cvar_SetValue(&gl_part_telesplash, 1)
-	cvar.Cvar_SetValue(&gl_part_blobs, 1)
-	cvar.Cvar_SetValue(&gl_part_lavasplash, 1)
-	cvar.Cvar_SetValue(&gl_part_inferno, 1)
+	r_explosiontype.SetFloat(0)
+	r_explosionlight.SetFloat(1)
+	cl_muzzleflash.SetFloat(1)
+	cl_gibfilter.SetFloat(0)
+	cl_deadbodyfilter.SetFloat(0)
+	r_rocketlight.SetFloat(1)
+	r_powerupglow.SetFloat(2)
+	r_drawflame.SetFloat(1)
+	r_fastsky.SetFloat(0)
+	r_rockettrail.SetFloat(1)
+	v_damagecshift.SetFloat(1)
+	v_bonusflash.SetFloat(1)
+	gl_flashblend.SetFloat(0)
+	r_dynamic.SetFloat(1)
+	gl_part_explosions.SetFloat(1)
+	gl_part_trails.SetFloat(1)
+	gl_part_spikes.SetFloat(1)
+	gl_part_gunshots.SetFloat(1)
+	gl_part_blood.SetFloat(1)
+	gl_part_telesplash.SetFloat(1)
+	gl_part_blobs.SetFloat(1)
+	gl_part_lavasplash.SetFloat(1)
+	gl_part_inferno.SetFloat(1)
 }
 
 func M_Fps_Draw() {
@@ -1304,15 +1304,15 @@ var video_selectedmodeline string // "" is C's null pointer
 var video_verify_fail_time float64
 
 func M_Menu_Video_Verify_Revert() {
-	cvar.Cvar_SetValue(&vid_width, float32(video_verify_oldactive_width))
-	cvar.Cvar_SetValue(&vid_height, float32(video_verify_oldactive_height))
-	cvar.Cvar_SetValue(&vid_fullscreen, float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
-	cvar.Cvar_Set(&vid_mode, video_verify_oldactive_mode)
+	vid_width.SetFloat(float32(video_verify_oldactive_width))
+	vid_height.SetFloat(float32(video_verify_oldactive_height))
+	vid_fullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
+	vid_mode.Set(video_verify_oldactive_mode)
 	VID_Restart()
-	cvar.Cvar_Set(&vid_width, video_verify_oldcvar_width)
-	cvar.Cvar_Set(&vid_height, video_verify_oldcvar_height)
-	cvar.Cvar_Set(&vid_fullscreen, video_verify_oldcvar_fullscreen)
-	cvar.Cvar_Set(&vid_mode, video_verify_oldcvar_mode)
+	vid_width.Set(video_verify_oldcvar_width)
+	vid_height.Set(video_verify_oldcvar_height)
+	vid_fullscreen.Set(video_verify_oldcvar_fullscreen)
+	vid_mode.Set(video_verify_oldcvar_mode)
 }
 
 func M_Menu_Video_Verify_Cleanup() {
@@ -1324,18 +1324,18 @@ func M_Menu_Video_Verify_Cleanup() {
 }
 
 func M_Menu_Video_Verify_f() {
-	video_verify_oldcvar_width = vid_width.String
-	video_verify_oldcvar_height = vid_height.String
-	video_verify_oldcvar_fullscreen = vid_fullscreen.String
-	video_verify_oldcvar_mode = vid_mode.String
+	video_verify_oldcvar_width = vid_width.String()
+	video_verify_oldcvar_height = vid_height.String()
+	video_verify_oldcvar_fullscreen = vid_fullscreen.String()
+	video_verify_oldcvar_mode = vid_mode.String()
 
 	video_verify_oldactive_width = VID_GetWidth()
 	video_verify_oldactive_height = VID_GetHeight()
 	video_verify_oldactive_fullscreen = VID_GetFullscreen()
 	video_verify_oldactive_mode = VID_GetMode()
 
-	cvar.Cvar_Set(&vid_mode, video_selectedmodeline)
-	cvar.Cvar_SetValue(&vid_fullscreen, 1)
+	vid_mode.Set(video_selectedmodeline)
+	vid_fullscreen.SetFloat(1)
 	VID_Restart()
 
 	video_verify_fail_time = sys.CurTime + 15
@@ -1348,7 +1348,7 @@ func M_Video_Verify_Draw() {
 	var buf string
 	var middle uint
 
-	if scr_centerMenu.Value != 0 {
+	if scr_centerMenu.Float() != 0 {
 		middle = 100
 	} else {
 		middle = 36 + 8
@@ -1433,8 +1433,8 @@ var video_typenum uint
 func M_Menu_Video_f() {
 	M_EnterMenu(m_video)
 
-	if vid_fullscreen.Value != 0 {
-		if vid_mode.String != "" {
+	if vid_fullscreen.Float() != 0 {
+		if vid_mode.String() != "" {
 			video_typenum = 2
 		} else {
 			video_typenum = 1
@@ -1464,7 +1464,7 @@ func M_Video_Draw() {
 	var modelines uint
 	var curmode string
 
-	if scr_centerMenu.Value != 0 {
+	if scr_centerMenu.Float() != 0 {
 		bottom = 200
 	} else {
 		bottom = uint(menuheight)
@@ -1639,14 +1639,14 @@ func M_Video_Key(key int) {
 
 		if video_typenum == 0 {
 			if !(!VID_GetFullscreen() && VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
-				cvar.Cvar_SetValue(&vid_width, float32(windowedresolutions[video_windowmodecursor].width))
-				cvar.Cvar_SetValue(&vid_height, float32(windowedresolutions[video_windowmodecursor].height))
-				cvar.Cvar_SetValue(&vid_fullscreen, 0)
+				vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
+				vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
+				vid_fullscreen.SetFloat(0)
 				cmd.Cbuf_AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
-			cvar.Cvar_SetValue(&vid_fullscreen, 1)
-			cvar.Cvar_Set(&vid_mode, "")
+			vid_fullscreen.SetFloat(1)
+			vid_mode.Set("")
 			cmd.Cbuf_AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()
@@ -1700,7 +1700,7 @@ var m_quit_prevstate menustates
 var wasInMenus bool
 
 func M_Menu_Quit_f() {
-	if cl_confirmquit.Value != 0 {
+	if cl_confirmquit.Float() != 0 {
 		if m_state == m_quit {
 			return
 		}

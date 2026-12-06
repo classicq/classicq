@@ -47,48 +47,48 @@ var scr_con_cursorspeed float32 = 4
 var scr_clearnotifylines uint
 
 var oldscreensize, oldfov, oldsbar float32
-var scr_viewsize = cvar.Cvar_t{Name: "viewsize", String: "100", Flags: cvar.CVAR_ARCHIVE}
-var scr_fov = cvar.Cvar_t{Name: "fov", String: "115", Flags: cvar.CVAR_ARCHIVE} // 10 - 140
-var scr_consize = cvar.Cvar_t{Name: "scr_consize", String: "0.6"}
-var scr_conspeed = cvar.Cvar_t{Name: "scr_conspeed", String: "999999999"}
-var scr_centertime = cvar.Cvar_t{Name: "scr_centertime", String: "2"}
-var scr_showram = cvar.Cvar_t{Name: "showram", String: "1"}
-var scr_showturtle = cvar.Cvar_t{Name: "showturtle", String: "0"}
-var scr_showpause = cvar.Cvar_t{Name: "showpause", String: "1"}
-var scr_printspeed = cvar.Cvar_t{Name: "scr_printspeed", String: "8"}
-var scr_allowsnap = cvar.Cvar_t{Name: "scr_allowsnap", String: "0", OnChange: OnChange_scr_allowsnap}
+var scr_viewsize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
+var scr_fov = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
+var scr_consize = cvar.Var{Name: "scr_consize", Default: "0.6"}
+var scr_conspeed = cvar.Var{Name: "scr_conspeed", Default: "999999999"}
+var scr_centertime = cvar.Var{Name: "scr_centertime", Default: "2"}
+var scr_showram = cvar.Var{Name: "showram", Default: "1"}
+var scr_showturtle = cvar.Var{Name: "showturtle", Default: "0"}
+var scr_showpause = cvar.Var{Name: "showpause", Default: "1"}
+var scr_printspeed = cvar.Var{Name: "scr_printspeed", Default: "8"}
+var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0", OnChange: OnChange_scr_allowsnap}
 
-var scr_clock = cvar.Cvar_t{Name: "cl_clock", String: "2"}
-var scr_clock_x = cvar.Cvar_t{Name: "cl_clock_x", String: "-1"}
-var scr_clock_y = cvar.Cvar_t{Name: "cl_clock_y", String: "0"}
+var scr_clock = cvar.Var{Name: "cl_clock", Default: "2"}
+var scr_clock_x = cvar.Var{Name: "cl_clock_x", Default: "-1"}
+var scr_clock_y = cvar.Var{Name: "cl_clock_y", Default: "0"}
 
-var scr_gameclock = cvar.Cvar_t{Name: "cl_gameclock", String: "3"}
-var scr_gameclock_x = cvar.Cvar_t{Name: "cl_gameclock_x", String: "0"}
-var scr_gameclock_y = cvar.Cvar_t{Name: "cl_gameclock_y", String: "-3"}
+var scr_gameclock = cvar.Var{Name: "cl_gameclock", Default: "3"}
+var scr_gameclock_x = cvar.Var{Name: "cl_gameclock_x", Default: "0"}
+var scr_gameclock_y = cvar.Var{Name: "cl_gameclock_y", Default: "-3"}
 
-var scr_democlock = cvar.Cvar_t{Name: "cl_democlock", String: "0"}
-var scr_democlock_x = cvar.Cvar_t{Name: "cl_democlock_x", String: "0"}
-var scr_democlock_y = cvar.Cvar_t{Name: "cl_democlock_y", String: "-2"}
+var scr_democlock = cvar.Var{Name: "cl_democlock", Default: "0"}
+var scr_democlock_x = cvar.Var{Name: "cl_democlock_x", Default: "0"}
+var scr_democlock_y = cvar.Var{Name: "cl_democlock_y", Default: "-2"}
 
-var show_speed = cvar.Cvar_t{Name: "show_speed", String: "1"}
-var show_speed_x = cvar.Cvar_t{Name: "show_speed_x", String: "-1"}
-var show_speed_y = cvar.Cvar_t{Name: "show_speed_y", String: "2"}
+var show_speed = cvar.Var{Name: "show_speed", Default: "1"}
+var show_speed_x = cvar.Var{Name: "show_speed_x", Default: "-1"}
+var show_speed_y = cvar.Var{Name: "show_speed_y", Default: "2"}
 
-var show_fps = cvar.Cvar_t{Name: "show_fps", String: "1"}
-var show_fps_x = cvar.Cvar_t{Name: "show_fps_x", String: "-1"}
-var show_fps_y = cvar.Cvar_t{Name: "show_fps_y", String: "1"}
+var show_fps = cvar.Var{Name: "show_fps", Default: "1"}
+var show_fps_x = cvar.Var{Name: "show_fps_x", Default: "-1"}
+var show_fps_y = cvar.Var{Name: "show_fps_y", Default: "1"}
 
-var show_framestddev = cvar.Cvar_t{Name: "show_framestddev", String: "0"}
-var show_framestddev_x = cvar.Cvar_t{Name: "show_framestddev_x", String: "-5"}
-var show_framestddev_y = cvar.Cvar_t{Name: "show_framestddev_y", String: "-2"}
+var show_framestddev = cvar.Var{Name: "show_framestddev", Default: "0"}
+var show_framestddev_x = cvar.Var{Name: "show_framestddev_x", Default: "-5"}
+var show_framestddev_y = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
 
-var scr_sshot_format = cvar.Cvar_t{Name: "sshot_format", String: DEFAULT_SSHOT_FORMAT}
-var scr_sshot_dir = cvar.Cvar_t{Name: "sshot_dir", String: ""}
+var scr_sshot_format = cvar.Var{Name: "sshot_format", Default: DEFAULT_SSHOT_FORMAT}
+var scr_sshot_dir = cvar.Var{Name: "sshot_dir", Default: ""}
 
-var gl_triplebuffer = cvar.Cvar_t{Name: "gl_triplebuffer", String: "1", Flags: cvar.CVAR_ARCHIVE}
+var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
-var scr_autoid = cvar.Cvar_t{Name: "scr_autoid", String: "0"}
-var scr_coloredText = cvar.Cvar_t{Name: "scr_coloredText", String: "0"}
+var scr_autoid = cvar.Var{Name: "scr_autoid", Default: "0"}
+var scr_coloredText = cvar.Var{Name: "scr_coloredText", Default: "0"}
 
 var scr_initialized bool // ready to draw
 
@@ -119,7 +119,7 @@ func SCR_NEED_CONSOLE_BACKGROUND() bool {
 	return cls.state < ca_active && cl.intermission == 0
 }
 
-func OnChange_scr_allowsnap(v *cvar.Cvar_t, s string) bool {
+func OnChange_scr_allowsnap(v *cvar.Var, s string) bool {
 	return cls.state >= ca_connected && cmd.Cbuf_current == cmd.Cbuf_svc
 }
 
@@ -135,7 +135,7 @@ var scr_erase_center int
 // Called for important messages that should stay in the center of the screen for a few moments
 func SCR_CenterPrint(str string) {
 	scr_centerstring = qtext.Truncate(str, 1024)
-	scr_centertime_off = scr_centertime.Value
+	scr_centertime_off = scr_centertime.Float()
 	scr_centertime_start = float32(cl.time)
 
 	// count the number of lines for centering
@@ -152,7 +152,7 @@ func SCR_DrawCenterString() {
 
 	// the finale prints the characters one at a time
 	if cl.intermission != 0 {
-		remaining = int(float64(scr_printspeed.Value) * (cl.time - float64(scr_centertime_start)))
+		remaining = int(float64(scr_printspeed.Float()) * (cl.time - float64(scr_centertime_start)))
 	} else {
 		remaining = 9999
 	}
@@ -301,26 +301,26 @@ func SCR_CalcRefdef() {
 	Sbar_Changed()
 
 	// bound viewsize
-	if scr_viewsize.Value < 30 {
-		cvar.Cvar_Set(&scr_viewsize, "30")
+	if scr_viewsize.Float() < 30 {
+		scr_viewsize.Set("30")
 	}
-	if scr_viewsize.Value > 120 {
-		cvar.Cvar_Set(&scr_viewsize, "120")
+	if scr_viewsize.Float() > 120 {
+		scr_viewsize.Set("120")
 	}
 
 	// bound field of view
-	if scr_fov.Value < 10 {
-		cvar.Cvar_Set(&scr_fov, "10")
+	if scr_fov.Float() < 10 {
+		scr_fov.Set("10")
 	}
-	if scr_fov.Value > 140 {
-		cvar.Cvar_Set(&scr_fov, "140")
+	if scr_fov.Float() > 140 {
+		scr_fov.Set("140")
 	}
 
 	// intermission is always full screen
 	if cl.intermission != 0 {
 		size = 120
 	} else {
-		size = scr_viewsize.Value
+		size = scr_viewsize.Float()
 	}
 
 	if size >= 120 {
@@ -331,11 +331,11 @@ func SCR_CalcRefdef() {
 		sb_lines = 24 + 16 + 8
 	}
 
-	if scr_viewsize.Value >= 100.0 {
+	if scr_viewsize.Float() >= 100.0 {
 		full = true
 		size = 100.0
 	} else {
-		size = scr_viewsize.Value
+		size = scr_viewsize.Float()
 	}
 
 	if cl.intermission != 0 {
@@ -345,7 +345,7 @@ func SCR_CalcRefdef() {
 	}
 	size = float32(float64(size) / 100.0)
 
-	if cl_sbar.Value == 0 && full {
+	if cl_sbar.Float() == 0 && full {
 		h = int(vid.conheight)
 	} else {
 		h = int(vid.conheight) - sb_lines
@@ -358,7 +358,7 @@ func SCR_CalcRefdef() {
 	}
 
 	r_refdef.vrect.height = int(float32(vid.conheight) * size)
-	if cl_sbar.Value != 0 || !full {
+	if cl_sbar.Float() != 0 || !full {
 		if r_refdef.vrect.height > int(vid.conheight)-sb_lines {
 			r_refdef.vrect.height = int(vid.conheight) - sb_lines
 		}
@@ -372,7 +372,7 @@ func SCR_CalcRefdef() {
 		r_refdef.vrect.y = (h - r_refdef.vrect.height) / 2
 	}
 
-	CalcFov(scr_fov.Value, &r_refdef.fov_x, &r_refdef.fov_y, float32(r_refdef.vrect.width), float32(r_refdef.vrect.height))
+	CalcFov(scr_fov.Float(), &r_refdef.fov_x, &r_refdef.fov_y, float32(r_refdef.vrect.width), float32(r_refdef.vrect.height))
 
 	scr_vrect = r_refdef.vrect
 
@@ -381,20 +381,20 @@ func SCR_CalcRefdef() {
 
 // Keybinding command
 func SCR_SizeUp_f() {
-	cvar.Cvar_SetValue(&scr_viewsize, scr_viewsize.Value+10)
+	scr_viewsize.SetFloat(scr_viewsize.Float() + 10)
 	vid.recalc_refdef = 1
 }
 
 // Keybinding command
 func SCR_SizeDown_f() {
-	cvar.Cvar_SetValue(&scr_viewsize, scr_viewsize.Value-10)
+	scr_viewsize.SetFloat(scr_viewsize.Float() - 10)
 	vid.recalc_refdef = 1
 }
 
 /********************************** ELEMENTS **********************************/
 
 func SCR_DrawRam() {
-	if scr_showram.Value == 0 {
+	if scr_showram.Float() == 0 {
 		return
 	}
 
@@ -408,7 +408,7 @@ func SCR_DrawRam() {
 var turtle_count int
 
 func SCR_DrawTurtle() {
-	if scr_showturtle.Value == 0 {
+	if scr_showturtle.Float() == 0 {
 		return
 	}
 
@@ -442,18 +442,18 @@ func SCR_DrawNet() {
 }
 
 // ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
-func elementX(x *cvar.Cvar_t, str string) int {
-	if x.Value < 0 {
-		return int(float32(int(vid.conwidth)-len(str)*8) + 8*x.Value)
+func elementX(x *cvar.Var, str string) int {
+	if x.Float() < 0 {
+		return int(float32(int(vid.conwidth)-len(str)*8) + 8*x.Float())
 	}
-	return int(8 * x.Value)
+	return int(8 * x.Float())
 }
 
-func elementY(y *cvar.Cvar_t) int {
-	if y.Value < 0 {
-		return int(float32(int(vid.conheight)-sb_lines) + 8*y.Value)
+func elementY(y *cvar.Var) int {
+	if y.Float() < 0 {
+		return int(float32(int(vid.conheight)-sb_lines) + 8*y.Float())
 	}
-	return int(8 * y.Value)
+	return int(8 * y.Float())
 }
 
 var (
@@ -474,7 +474,7 @@ var (
 )
 
 func SCR_DrawFPS() {
-	if show_fps.Value == 0 {
+	if show_fps.Float() == 0 {
 		return
 	}
 
@@ -485,13 +485,13 @@ func SCR_DrawFPS() {
 		fps_lastframetime = t
 	}
 
-	if fps_text == "" || fps_lastfps != fps_textfps || show_fps.Value != fps_textmode {
+	if fps_text == "" || fps_lastfps != fps_textfps || show_fps.Float() != fps_textmode {
 		suffix := ""
-		if show_fps.Value == 2 {
+		if show_fps.Float() == 2 {
 			suffix = " FPS"
 		}
 		fps_text = fmt.Sprintf("%3.1f%s", float64(fps_lastfps)+0.05, suffix)
-		fps_textfps, fps_textmode = fps_lastfps, show_fps.Value
+		fps_textfps, fps_textmode = fps_lastfps, show_fps.Float()
 	}
 	str := fps_text
 	x := elementX(&show_fps_x, str)
@@ -507,7 +507,7 @@ var (
 )
 
 func SCR_DrawFrameStdDev() {
-	if show_framestddev.Value == 0 {
+	if show_framestddev.Float() == 0 {
 		return
 	}
 
@@ -522,7 +522,7 @@ func SCR_DrawFrameStdDev() {
 	}
 
 	suffix := ""
-	if show_framestddev.Value == 2 {
+	if show_framestddev.Float() == 2 {
 		suffix = " frame stddev"
 	}
 	str := fmt.Sprintf("%3.1f%s", stddev_lastframestddev, suffix)
@@ -542,7 +542,7 @@ func SCR_DrawSpeed() {
 	var vel qmath.Vec3
 	var mynum int
 
-	if show_speed.Value == 0 {
+	if show_speed.Float() == 0 {
 		return
 	}
 
@@ -574,7 +574,7 @@ func SCR_DrawSpeed() {
 
 	if speed_display_speed >= 0 {
 		suffix := ""
-		if show_speed.Value == 2 {
+		if show_speed.Float() == 2 {
 			suffix = " SPD"
 		}
 		b := appendPadInt(speed_text[:0], int64(int(speed_display_speed)), 3)
@@ -595,11 +595,11 @@ func SCR_DrawSpeed() {
 func SCR_DrawClock() {
 	var str string
 
-	if scr_clock.Value == 0 {
+	if scr_clock.Float() == 0 {
 		return
 	}
 
-	if scr_clock.Value == 2 {
+	if scr_clock.Float() == 2 {
 		now := time.Now()
 		if s := now.Unix(); clock_text == "" || s != clock_textsec {
 			clock_text = now.Format("15:04:05")
@@ -625,11 +625,11 @@ func SCR_DrawGameClock() {
 	var str, s string
 	var timelimit float32
 
-	if scr_gameclock.Value == 0 {
+	if scr_gameclock.Float() == 0 {
 		return
 	}
 
-	if scr_gameclock.Value == 2 || scr_gameclock.Value == 4 {
+	if scr_gameclock.Float() == 2 || scr_gameclock.Float() == 4 {
 		timelimit = 60 * qtext.ParseFloat(Info_ValueForKey(cl.serverinfo, "timelimit"))
 	} else {
 		timelimit = 0
@@ -646,7 +646,7 @@ func SCR_DrawGameClock() {
 		str = qtext.HourString(d)
 	}
 
-	if colon := strings.IndexByte(str, ':'); (scr_gameclock.Value == 3 || scr_gameclock.Value == 4) && colon >= 0 {
+	if colon := strings.IndexByte(str, ':'); (scr_gameclock.Float() == 3 || scr_gameclock.Float() == 4) && colon >= 0 {
 		s = str[colon+1:] // or just use SecondsToMinutesString() ...
 	} else {
 		s = str
@@ -660,11 +660,11 @@ func SCR_DrawGameClock() {
 func SCR_DrawDemoClock() {
 	var str string
 
-	if !cls.demoplayback || scr_democlock.Value == 0 {
+	if !cls.demoplayback || scr_democlock.Float() == 0 {
 		return
 	}
 
-	if scr_democlock.Value == 2 {
+	if scr_democlock.Float() == 2 {
 		str = qtext.HourString(int(cls.demotime))
 	} else {
 		str = qtext.HourString(int(cls.demotime - demostarttime))
@@ -676,7 +676,7 @@ func SCR_DrawDemoClock() {
 }
 
 func SCR_DrawPause() {
-	if scr_showpause.Value == 0 { // turn off for screenshots
+	if scr_showpause.Float() == 0 { // turn off for screenshots
 		return
 	}
 
@@ -740,17 +740,17 @@ func SCR_SetUpToDrawConsole() {
 		scr_conlines = float32(vid.conheight) // full screen
 		scr_con_current = scr_conlines
 	} else if key_dest == key_console {
-		scr_conlines = float32(vid.conheight) * scr_consize.Value
+		scr_conlines = float32(vid.conheight) * scr_consize.Float()
 		scr_conlines = qtext.Bound(float32(30), scr_conlines, float32(vid.conheight))
 	} else {
 		scr_conlines = 0 // none visible
 	}
 
 	if scr_conlines < scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Value)*cls.trueframetime*float64(vid.conheight)/320)
+		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Float())*cls.trueframetime*float64(vid.conheight)/320)
 		scr_con_current = max(scr_con_current, scr_conlines)
 	} else if scr_conlines > scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Value)*cls.trueframetime*float64(vid.conheight)/320)
+		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Float())*cls.trueframetime*float64(vid.conheight)/320)
 		scr_con_current = min(scr_con_current, scr_conlines)
 	}
 
@@ -971,7 +971,7 @@ func SCR_SetupAutoID() {
 
 	autoid_count = 0
 
-	if scr_autoid.Value == 0 {
+	if scr_autoid.Float() == 0 {
 		return
 	}
 
@@ -1033,7 +1033,7 @@ func SCR_SetupAutoID() {
 }
 
 func SCR_DrawAutoID() {
-	if scr_autoid.Value == 0 || (!cls.demoplayback && cl.spectator == 0) {
+	if scr_autoid.Float() == 0 || (!cls.demoplayback && cl.spectator == 0) {
 		return
 	}
 
@@ -1134,23 +1134,23 @@ func SCR_UpdateScreen() {
 		}
 	}
 
-	vid.numpages = 2 + int(gl_triplebuffer.Value)
+	vid.numpages = 2 + int(gl_triplebuffer.Float())
 
 	VID_CheckResize()
 
 	// check for vid changes
-	if oldfov != scr_fov.Value {
-		oldfov = scr_fov.Value
+	if oldfov != scr_fov.Float() {
+		oldfov = scr_fov.Float()
 		vid.recalc_refdef = 1
 	}
 
-	if oldscreensize != scr_viewsize.Value {
-		oldscreensize = scr_viewsize.Value
+	if oldscreensize != scr_viewsize.Float() {
+		oldscreensize = scr_viewsize.Float()
 		vid.recalc_refdef = 1
 	}
 
-	if oldsbar != cl_sbar.Value {
-		oldsbar = cl_sbar.Value
+	if oldsbar != cl_sbar.Float() {
+		oldsbar = cl_sbar.Float()
 		vid.recalc_refdef = 1
 	}
 
@@ -1158,7 +1158,7 @@ func SCR_UpdateScreen() {
 		SCR_CalcRefdef()
 	}
 
-	if (v_contrast.Value > 1 && !VID_HWGammaSupported()) || gl_clear.Value != 0 {
+	if (v_contrast.Float() > 1 && !VID_HWGammaSupported()) || gl_clear.Float() != 0 {
 		Sbar_Changed()
 	}
 
@@ -1186,7 +1186,7 @@ func SCR_UpdateScreen() {
 	// draw any areas not covered by the refresh
 	SCR_TileClear()
 
-	if r_netgraph.Value != 0 {
+	if r_netgraph.Float() != 0 {
 		R_NetGraph()
 	}
 
@@ -1202,7 +1202,7 @@ func SCR_UpdateScreen() {
 
 	if soft_gamma {
 		R_FBO_Unbind()
-		R_PostProcess_Draw(R_FBO_GetColorTexture(), v_gamma.Value, v_contrast.Value, v_blend[:])
+		R_PostProcess_Draw(R_FBO_GetColorTexture(), v_gamma.Float(), v_contrast.Float(), v_blend[:])
 	}
 
 	VID_Update(nil)
@@ -1252,9 +1252,9 @@ func SShot_FormatForName(name string) image_format_t {
 		return IMAGE_TGA
 	} else if qtext.CompareFold(ext, "png") == 0 {
 		return IMAGE_PNG
-	} else if qtext.CompareFold(scr_sshot_format.String, "tga") == 0 {
+	} else if qtext.CompareFold(scr_sshot_format.String(), "tga") == 0 {
 		return IMAGE_TGA
-	} else if qtext.CompareFold(scr_sshot_format.String, "png") == 0 {
+	} else if qtext.CompareFold(scr_sshot_format.String(), "png") == 0 {
 		return IMAGE_PNG
 	}
 	return IMAGE_PNG
@@ -1262,8 +1262,8 @@ func SShot_FormatForName(name string) image_format_t {
 
 // CPU mirror of post-process shader for screenshots
 func applySoftGammaToBuffer(buffer []byte, size int) {
-	g := v_gamma.Value * R_PostProcess_CrtGamma()
-	ct := v_contrast.Value
+	g := v_gamma.Float() * R_PostProcess_CrtGamma()
+	ct := v_contrast.Float()
 	ba := v_blend[3]
 	br, bgv, bb := v_blend[0], v_blend[1], v_blend[2]
 
@@ -1332,7 +1332,7 @@ func SCR_Screenshot(name string) int {
 
 	if format == IMAGE_PNG {
 		applyHWGamma(buffer, buffersize)
-		if Image_WritePNG(name, int(image_png_compression_level.Value), buffer, -glwidth, glheight) {
+		if Image_WritePNG(name, int(image_png_compression_level.Float()), buffer, -glwidth, glheight) {
 			success = SSHOT_SUCCESS
 		} else {
 			success = SSHOT_FAILED
@@ -1358,7 +1358,7 @@ func SCR_Screenshot(name string) int {
 func SCR_ScreenShot_f() {
 	var name, ext string
 
-	sshot_dir := scr_sshot_dir.String
+	sshot_dir := scr_sshot_dir.String()
 	if sshot_dir == "" {
 		sshot_dir = cls.gamedirfile
 	}
@@ -1368,11 +1368,11 @@ func SCR_ScreenShot_f() {
 	} else if qtext.Argc() == 1 {
 		// find a file name to save it to
 
-		if qtext.CompareFold(scr_sshot_format.String, "tga") == 0 {
+		if qtext.CompareFold(scr_sshot_format.String(), "tga") == 0 {
 			ext = "tga"
 		}
 
-		if qtext.CompareFold(scr_sshot_format.String, "png") == 0 {
+		if qtext.CompareFold(scr_sshot_format.String(), "png") == 0 {
 			ext = "png"
 		}
 		if ext == "" {
@@ -1423,7 +1423,7 @@ func SCR_RSShot_f() {
 		return // gotta be connected
 	}
 
-	if scr_allowsnap.Value == 0 {
+	if scr_allowsnap.Float() == 0 {
 		MSG_WriteByte(&cls.netchan.message, clc_stringcmd)
 		SZ_Print(&cls.netchan.message, "snap\n")
 		console.Printf("Refusing remote screen shot request.\n")
@@ -1440,7 +1440,7 @@ func SCR_RSShot_f() {
 
 	GPU_ReadPixels(base, uint32(glwidth), uint32(glheight))
 	Image_Resample(base, glwidth, glheight, pixels, width, height, 3, 0)
-	if Image_WritePNG(filename, int(image_png_compression_level.Value), pixels, -width, height) {
+	if Image_WritePNG(filename, int(image_png_compression_level.Float()), pixels, -width, height) {
 		success = SSHOT_SUCCESS
 	} else {
 		success = SSHOT_FAILED
@@ -1474,7 +1474,7 @@ func SCR_CheckAutoScreenshot() {
 		filename = filename[1:]
 	}
 
-	sshot_dir := scr_sshot_dir.String
+	sshot_dir := scr_sshot_dir.String()
 	if sshot_dir == "" {
 		sshot_dir = cls.gamedirfile
 	}
@@ -1505,57 +1505,57 @@ func SCR_AutoScreenshot(matchname string) {
 /************************************ INIT ************************************/
 
 func SCR_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
-	cvar.Cvar_Register(&scr_fov)
-	cvar.Cvar_Register(&scr_viewsize)
+	cvar.SetGroup(cvar.GroupView)
+	cvar.Register(&scr_fov)
+	cvar.Register(&scr_viewsize)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
-	cvar.Cvar_Register(&scr_consize)
-	cvar.Cvar_Register(&scr_conspeed)
-	cvar.Cvar_Register(&scr_printspeed)
+	cvar.SetGroup(cvar.GroupConsole)
+	cvar.Register(&scr_consize)
+	cvar.Register(&scr_conspeed)
+	cvar.Register(&scr_printspeed)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_OPENGL)
-	cvar.Cvar_Register(&gl_triplebuffer)
+	cvar.SetGroup(cvar.GroupOpenGL)
+	cvar.Register(&gl_triplebuffer)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
-	cvar.Cvar_Register(&scr_showram)
-	cvar.Cvar_Register(&scr_showturtle)
-	cvar.Cvar_Register(&scr_showpause)
-	cvar.Cvar_Register(&scr_centertime)
+	cvar.SetGroup(cvar.GroupScreen)
+	cvar.Register(&scr_showram)
+	cvar.Register(&scr_showturtle)
+	cvar.Register(&scr_showpause)
+	cvar.Register(&scr_centertime)
 
-	cvar.Cvar_Register(&scr_clock_x)
-	cvar.Cvar_Register(&scr_clock_y)
-	cvar.Cvar_Register(&scr_clock)
+	cvar.Register(&scr_clock_x)
+	cvar.Register(&scr_clock_y)
+	cvar.Register(&scr_clock)
 
-	cvar.Cvar_Register(&scr_gameclock_x)
-	cvar.Cvar_Register(&scr_gameclock_y)
-	cvar.Cvar_Register(&scr_gameclock)
+	cvar.Register(&scr_gameclock_x)
+	cvar.Register(&scr_gameclock_y)
+	cvar.Register(&scr_gameclock)
 
-	cvar.Cvar_Register(&scr_democlock_x)
-	cvar.Cvar_Register(&scr_democlock_y)
-	cvar.Cvar_Register(&scr_democlock)
+	cvar.Register(&scr_democlock_x)
+	cvar.Register(&scr_democlock_y)
+	cvar.Register(&scr_democlock)
 
-	cvar.Cvar_Register(&show_speed)
-	cvar.Cvar_Register(&show_speed_x)
-	cvar.Cvar_Register(&show_speed_y)
+	cvar.Register(&show_speed)
+	cvar.Register(&show_speed_x)
+	cvar.Register(&show_speed_y)
 
-	cvar.Cvar_Register(&show_fps)
-	cvar.Cvar_Register(&show_fps_x)
-	cvar.Cvar_Register(&show_fps_y)
+	cvar.Register(&show_fps)
+	cvar.Register(&show_fps_x)
+	cvar.Register(&show_fps_y)
 
-	cvar.Cvar_Register(&show_framestddev)
-	cvar.Cvar_Register(&show_framestddev_x)
-	cvar.Cvar_Register(&show_framestddev_y)
+	cvar.Register(&show_framestddev)
+	cvar.Register(&show_framestddev_x)
+	cvar.Register(&show_framestddev_y)
 
-	cvar.Cvar_Register(&scr_autoid)
-	cvar.Cvar_Register(&scr_coloredText)
+	cvar.Register(&scr_autoid)
+	cvar.Register(&scr_coloredText)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREENSHOTS)
-	cvar.Cvar_Register(&scr_allowsnap)
-	cvar.Cvar_Register(&scr_sshot_format)
-	cvar.Cvar_Register(&scr_sshot_dir)
+	cvar.SetGroup(cvar.GroupScreenshots)
+	cvar.Register(&scr_allowsnap)
+	cvar.Register(&scr_sshot_format)
+	cvar.Register(&scr_sshot_dir)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	cmd.Cmd_AddCommand("screenshot", SCR_ScreenShot_f)
 	cmd.Cmd_AddCommand("sizeup", SCR_SizeUp_f)

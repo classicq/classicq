@@ -338,7 +338,7 @@ func Cmd_Exec_f() {
 			return
 		}
 	}
-	if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
+	if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
 		console.Printf("execing %s\n", name)
 	}
 
@@ -635,12 +635,12 @@ var cmd_hash_array [32]*cmd_function_t
 var Cmd_functions *cmd_function_t // possible commands to execute
 
 func Cmd_AddCommand(cmd_name string, function xcommand_t) {
-	if cvar.Cvarsregged != 0 {
+	if cvar.Sealed {
 		fmt.Printf("Command \"%s\" registered too late\n", cmd_name)
 	}
 
 	// fail if the command is a variable name
-	if cvar.Cvar_FindVar(cmd_name) != nil {
+	if cvar.Find(cmd_name) != nil {
 		console.Printf("Cmd_AddCommand: %s already defined as a var\n", cmd_name)
 		return
 	}
@@ -663,7 +663,7 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 }
 
 func init() {
-	cvar.Cvar_cmdExists = Cmd_Exists
+	cvar.CmdExists = Cmd_Exists
 }
 
 func Cmd_Exists(cmd_name string) bool {
@@ -845,7 +845,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			// Copy the text after '$' to a temporary buffer and look for the
 			// longest cvar match in the process
 			buf := make([]byte, 0, 255)
-			var bestvar *cvar.Cvar_t
+			var bestvar *cvar.Var
 			for {
 				c = qtext.At(data, i)
 				if !(c > 32 && len(buf) < 255-1) {
@@ -856,7 +856,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 				}
 				i++
 				buf = append(buf, c)
-				if v := cvar.Cvar_FindVar(string(buf)); v != nil {
+				if v := cvar.Find(string(buf)); v != nil {
 					bestvar = v
 				}
 			}
@@ -865,7 +865,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			str, have := Cmd_MacroString(string(buf), &macro_length)
 			name_length := macro_length
 			if bestvar != nil && (!have || len(bestvar.Name) > macro_length) {
-				str = bestvar.String
+				str = bestvar.String()
 				have = true
 				name_length = len(bestvar.Name)
 			}
@@ -967,12 +967,12 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	// some bright guy decided to use "skill" as a mod command in Custom TF, sigh
 	if !(qtext.Argv(0) == "skill" && qtext.Argc() == 1 && Cmd_FindAlias("skill") != nil) {
 		// check cvars
-		if cvar.Cvar_FindVar(qtext.Argv(0)) != nil {
+		if cvar.Find(qtext.Argv(0)) != nil {
 			if Cbuf_current == cbuf_formatted_comms {
 				console.Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Argv(0))
 				return
 			}
-			if cvar.Cvar_Command() {
+			if cvar.Command() {
 				return
 			}
 		}
@@ -994,7 +994,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
 			if qtext.Argc() > 1 && !strings.ContainsAny(a.Value, " \t") &&
-				(cvar.Cvar_FindVar(a.Value) != nil || (Cmd_FindCommand(a.Value) != nil && qtext.At(a.Value, 0) != '+' && qtext.At(a.Value, 0) != '-')) {
+				(cvar.Find(a.Value) != nil || (Cmd_FindCommand(a.Value) != nil && qtext.At(a.Value, 0) != '+' && qtext.At(a.Value, 0) != '-')) {
 				Cbuf_InsertTextEx(inserttarget, qtext.Args())
 				Cbuf_InsertTextEx(inserttarget, " ")
 			}
@@ -1008,7 +1008,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	if Cbuf_current != Cbuf_svc {
-		if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
+		if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
 			console.Printf("Unknown command \"%s\"\n", qtext.Argv(0))
 		}
 	}
@@ -1135,11 +1135,11 @@ func Cmd_Init() {
 	Cmd_AddCommand("macrolist", Cmd_MacroList_f)
 
 	// the cvar commands, where Cvar_Init used to register them
-	Cmd_AddCommand("cvarlist", cvar.Cvar_CvarList_f)
-	Cmd_AddCommand("toggle", cvar.Cvar_Toggle_f)
-	Cmd_AddCommand("set", cvar.Cvar_Set_f)
-	Cmd_AddCommand("inc", cvar.Cvar_Inc_f)
-	Cmd_AddCommand("cvar_reset", cvar.Cvar_Reset_f)
+	Cmd_AddCommand("cvarlist", cvar.ListCommand)
+	Cmd_AddCommand("toggle", cvar.ToggleCommand)
+	Cmd_AddCommand("set", cvar.SetCommand)
+	Cmd_AddCommand("inc", cvar.IncCommand)
+	Cmd_AddCommand("cvar_reset", cvar.ResetCommand)
 }
 
 func Cmd_Shutdown() {

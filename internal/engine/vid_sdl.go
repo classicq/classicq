@@ -36,13 +36,13 @@ import (
 
 const KEYQ_SIZE = 256
 
-func OnChange_vid_vsync(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.ParseFloat(value)
-	GPU_SetVsync(int(v.Value))
+func OnChange_vid_vsync(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(qtext.ParseFloat(value))
+	GPU_SetVsync(int(v.Float()))
 	return false
 }
 
-var vid_vsync = cvar.Cvar_t{Name: "vid_vsync", String: "0", Flags: cvar.CVAR_ARCHIVE, OnChange: OnChange_vid_vsync}
+var vid_vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive, OnChange: OnChange_vid_vsync}
 
 var vid_nodisplay bool
 
@@ -285,7 +285,7 @@ func pump_events(d *sdldisplay) {
 }
 
 func Sys_Video_CvarInit() {
-	cvar.Cvar_Register(&vid_vsync)
+	cvar.Register(&vid_vsync)
 }
 
 func Sys_Video_Init() int {
@@ -376,7 +376,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 		}
 	}
 
-	if GPU_Init(d.window, int(vid_vsync.Value)) == 0 {
+	if GPU_Init(d.window, int(vid_vsync.Float())) == 0 {
 		sdl.DestroyWindow(d.window)
 		return nil
 	}

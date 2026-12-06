@@ -64,17 +64,17 @@ func S_LockMixer() {}
 
 func S_UnlockMixer() {}
 
-var bgmvolume = cvar.Cvar_t{Name: "bgmvolume", String: "1", Flags: cvar.CVAR_ARCHIVE}
-var s_volume = cvar.Cvar_t{Name: "volume", String: "0.2", Flags: cvar.CVAR_ARCHIVE}
-var s_nosound = cvar.Cvar_t{Name: "s_nosound", String: "0"}
-var s_precache = cvar.Cvar_t{Name: "s_precache", String: "1"}
-var s_loadas8bit = cvar.Cvar_t{Name: "s_loadas8bit", String: "0"}
-var s_khz = cvar.Cvar_t{Name: "s_khz", String: "11"}
-var s_ambientlevel = cvar.Cvar_t{Name: "s_ambientlevel", String: "1"}
-var s_ambientfade = cvar.Cvar_t{Name: "s_ambientfade", String: "100"}
-var s_show = cvar.Cvar_t{Name: "s_show", String: "0"}
-var s_swapstereo = cvar.Cvar_t{Name: "s_swapstereo", String: "0"}
-var s_driver = cvar.Cvar_t{Name: "s_driver", String: "auto"}
+var bgmvolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
+var s_volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
+var s_nosound = cvar.Var{Name: "s_nosound", Default: "0"}
+var s_precache = cvar.Var{Name: "s_precache", Default: "1"}
+var s_loadas8bit = cvar.Var{Name: "s_loadas8bit", Default: "0"}
+var s_khz = cvar.Var{Name: "s_khz", Default: "11"}
+var s_ambientlevel = cvar.Var{Name: "s_ambientlevel", Default: "1"}
+var s_ambientfade = cvar.Var{Name: "s_ambientfade", Default: "100"}
+var s_show = cvar.Var{Name: "s_show", Default: "0"}
+var s_swapstereo = cvar.Var{Name: "s_swapstereo", Default: "0"}
+var s_driver = cvar.Var{Name: "s_driver", Default: "auto"}
 
 type SoundDriver struct {
 	name     string
@@ -125,9 +125,9 @@ func S_InitDriver() {
 
 	paintedtime = 0
 
-	if s_khz.Value == 44 {
+	if s_khz.Float() == 44 {
 		rate = 44100
-	} else if s_khz.Value == 22 {
+	} else if s_khz.Float() == 22 {
 		rate = 22050
 	} else {
 		rate = 11025
@@ -136,8 +136,8 @@ func S_InitDriver() {
 	soundcard = &SoundCard{}
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
 		if *sounddrivers[i].init != nil {
-			if qtext.CompareFold(s_driver.String, "auto") != 0 {
-				if qtext.CompareFold(sounddrivers[i].name, s_driver.String) != 0 {
+			if qtext.CompareFold(s_driver.String(), "auto") != 0 {
+				if qtext.CompareFold(sounddrivers[i].name, s_driver.String()) != 0 {
 					continue
 				}
 			}
@@ -157,7 +157,7 @@ func S_InitDriver() {
 
 	if !rc {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
-		if qtext.CompareFold(s_driver.String, "auto") != 0 {
+		if qtext.CompareFold(s_driver.String(), "auto") != 0 {
 			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
 		soundcard = nil
@@ -194,7 +194,7 @@ func SND_Restart_f() {
 		known_sfx[i].sfxcache = nil
 	}
 
-	if s_nosound.Value == 0 {
+	if s_nosound.Float() == 0 {
 		S_InitDriver()
 
 		for i = 0; i < num_sfx; i++ {
@@ -208,20 +208,20 @@ func SND_Restart_f() {
 func S_CvarInit() {
 	var i int
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SOUND)
-	cvar.Cvar_Register(&bgmvolume)
-	cvar.Cvar_Register(&s_volume)
-	cvar.Cvar_Register(&s_nosound)
-	cvar.Cvar_Register(&s_precache)
-	cvar.Cvar_Register(&s_loadas8bit)
-	cvar.Cvar_Register(&s_khz)
-	cvar.Cvar_Register(&s_ambientlevel)
-	cvar.Cvar_Register(&s_ambientfade)
-	cvar.Cvar_Register(&s_show)
-	cvar.Cvar_Register(&s_swapstereo)
-	cvar.Cvar_Register(&s_driver)
+	cvar.SetGroup(cvar.GroupSound)
+	cvar.Register(&bgmvolume)
+	cvar.Register(&s_volume)
+	cvar.Register(&s_nosound)
+	cvar.Register(&s_precache)
+	cvar.Register(&s_loadas8bit)
+	cvar.Register(&s_khz)
+	cvar.Register(&s_ambientlevel)
+	cvar.Register(&s_ambientfade)
+	cvar.Register(&s_show)
+	cvar.Register(&s_swapstereo)
+	cvar.Register(&s_driver)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	// compatibility with old configs
 	cmd.Cmd_AddLegacyCommand("volume", "s_volume")
@@ -249,7 +249,7 @@ func S_CvarInit() {
 }
 
 func S_Init() {
-	if s_nosound.Value == 0 {
+	if s_nosound.Float() == 0 {
 		S_InitDriver()
 	}
 
@@ -309,7 +309,7 @@ func S_PrecacheSound(name string) *sfx_t {
 	sfx := S_FindName(name)
 
 	// cache it in
-	if s_precache.Value != 0 {
+	if s_precache.Float() != 0 {
 		S_LoadSound(sfx)
 	}
 
@@ -411,7 +411,7 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 		return
 	}
 
-	if s_nosound.Value != 0 {
+	if s_nosound.Float() != 0 {
 		return
 	}
 
@@ -563,7 +563,7 @@ func S_UpdateAmbientSounds() {
 	}
 
 	l = Mod_PointInLeaf(listener_origin, cl.worldmodel)
-	if l == nil || s_ambientlevel.Value == 0 {
+	if l == nil || s_ambientlevel.Float() == 0 {
 		for ambient_channel = 0; ambient_channel < NUM_AMBIENTS; ambient_channel++ {
 			channels[ambient_channel].sfx = nil
 		}
@@ -574,19 +574,19 @@ func S_UpdateAmbientSounds() {
 		chan_ = &channels[ambient_channel]
 		chan_.sfx = ambient_sfx[ambient_channel]
 
-		vol = s_ambientlevel.Value * float32(l.ambient_sound_level[ambient_channel])
+		vol = s_ambientlevel.Float() * float32(l.ambient_sound_level[ambient_channel])
 		if vol < 8 {
 			vol = 0
 		}
 
 		// don't adjust volume too fast
 		if float32(chan_.master_vol) < vol {
-			chan_.master_vol = int(float64(chan_.master_vol) + cls.frametime*float64(s_ambientfade.Value))
+			chan_.master_vol = int(float64(chan_.master_vol) + cls.frametime*float64(s_ambientfade.Float()))
 			if float32(chan_.master_vol) > vol {
 				chan_.master_vol = int(vol)
 			}
 		} else if float32(chan_.master_vol) > vol {
-			chan_.master_vol = int(float64(chan_.master_vol) - cls.frametime*float64(s_ambientfade.Value))
+			chan_.master_vol = int(float64(chan_.master_vol) - cls.frametime*float64(s_ambientfade.Float()))
 			if float32(chan_.master_vol) < vol {
 				chan_.master_vol = int(vol)
 			}
@@ -662,7 +662,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 	}
 
 	// debugging output
-	if s_show.Value != 0 {
+	if s_show.Float() != 0 {
 		total = 0
 		for i = 0; i < total_channels; i++ {
 			ch = &channels[i]
@@ -778,7 +778,7 @@ func S_SoundList_f() {
 func S_LocalSound(sound string) {
 	var sfx *sfx_t
 
-	if s_nosound.Value != 0 {
+	if s_nosound.Float() != 0 {
 		return
 	}
 	if sound_started == 0 {

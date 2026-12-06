@@ -28,7 +28,7 @@ type ruleset_s struct {
 	AllowRJScripts       func() bool
 	AllowTimeRefresh     func() bool
 	AllowPacketCmd       func() bool
-	ValidateCvarChange   func(cvar *cvar.Cvar_t, newstringvalue string, newfloatvalue float32) bool
+	ValidateCvarChange   func(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool
 	AllowFTrigger        func(triggername string) bool
 	AllowMsgTriggers     func() bool
 	AllowMovementScripts func() bool
@@ -51,7 +51,7 @@ func Ruleset_Default_AllowPacketCmd() bool {
 	return true
 }
 
-func Ruleset_Default_ValidateCvarChange(cvar *cvar.Cvar_t, newstringvalue string, newfloatvalue float32) bool {
+func Ruleset_Default_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
 	return true
 }
 
@@ -82,8 +82,8 @@ var ruleset_default = ruleset_s{
 /* --- EQL ruleset */
 
 func Ruleset_EQL_Init() {
-	cvar.Cvar_Set(&cl_imitate_client, "none")
-	cvar.Cvar_Set(&cl_imitate_os, "none")
+	cl_imitate_client.Set("none")
+	cl_imitate_os.Set("none")
 }
 
 func Ruleset_EQL_AllowRJScripts() bool {
@@ -98,7 +98,7 @@ func Ruleset_EQL_AllowPacketCmd() bool {
 	return false
 }
 
-func Ruleset_EQL_ValidateCvarChange(cvar *cvar.Cvar_t, newstringvalue string, newfloatvalue float32) bool {
+func Ruleset_EQL_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
 	if cvar.Name == "r_aliasstats" ||
 		cvar.Name == "cl_imitate_client" ||
 		cvar.Name == "cl_imitate_os" {
@@ -158,10 +158,10 @@ func Ruleset_AllowPacketCmd() bool {
 }
 
 func init() {
-	cvar.Cvar_validate = Ruleset_ValidateCvarChange
+	cvar.Validate = Ruleset_ValidateCvarChange
 }
 
-func Ruleset_ValidateCvarChange(cvar *cvar.Cvar_t, newstringvalue string, newfloatvalue float32) bool {
+func Ruleset_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
 	return ruleset.ValidateCvarChange(cvar, newstringvalue, newfloatvalue)
 }
 
@@ -184,7 +184,7 @@ var rulesets = []*ruleset_s{
 	&ruleset_eql,
 }
 
-func cl_ruleset_callback(v *cvar.Cvar_t, str string) bool {
+func cl_ruleset_callback(v *cvar.Var, str string) bool {
 	for _, r := range rulesets {
 		if r.name == str {
 			return false
@@ -197,12 +197,12 @@ func cl_ruleset_callback(v *cvar.Cvar_t, str string) bool {
 	return true
 }
 
-var cl_ruleset = cvar.Cvar_t{Name: "cl_ruleset", String: "eql", OnChange: cl_ruleset_callback}
+var cl_ruleset = cvar.Var{Name: "cl_ruleset", Default: "eql", OnChange: cl_ruleset_callback}
 
 func Ruleset_Activate() {
 	ruleset = &ruleset_default
 	for _, r := range rulesets {
-		if r.name == cl_ruleset.String {
+		if r.name == cl_ruleset.String() {
 			r.Init()
 			ruleset = r
 			break
@@ -211,5 +211,5 @@ func Ruleset_Activate() {
 }
 
 func Ruleset_CvarInit() {
-	cvar.Cvar_Register(&cl_ruleset)
+	cvar.Register(&cl_ruleset)
 }

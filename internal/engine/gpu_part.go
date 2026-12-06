@@ -347,8 +347,8 @@ var trail_stop qmath.Vec3
 
 var qmb_initialized = false
 
-var gl_clipparticles = cvar.Cvar_t{Name: "gl_clipparticles", String: "1"}
-var gl_bounceparticles = cvar.Cvar_t{Name: "gl_bounceparticles", String: "1"}
+var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
+var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func TruePointContents(p qmath.Vec3) int {
 	return PM_HullPointContents(&cl.worldmodel.hulls[0], 0, p)
@@ -437,11 +437,11 @@ func ADD_PARTICLE_TEXTURE(ptex part_tex_t, texnum, texindex, components, s1, t1,
 }
 
 func R_Particles_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_PARTICLES)
-	cvar.Cvar_Register(&gl_clipparticles)
-	cvar.Cvar_Register(&gl_bounceparticles)
+	cvar.SetGroup(cvar.GroupParticles)
+	cvar.Register(&gl_clipparticles)
+	cvar.Register(&gl_bounceparticles)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }
 
 // C writes -0 into the sparkray gravity
@@ -619,7 +619,7 @@ func QMB_UpdateParticles() {
 					p.die = 0
 				}
 			case pm_bounce:
-				if gl_bounceparticles.Value == 0 || p.bounces != 0 {
+				if gl_bounceparticles.Float() == 0 || p.bounces != 0 {
 					p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
 					if CONTENTS_SOLID == TruePointContents(p.org) {
 						p.die = 0
@@ -759,7 +759,7 @@ func QMB_DrawParticles() {
 					continue
 				}
 
-				if gl_clipparticles.Value != 0 {
+				if gl_clipparticles.Float() != 0 {
 					if drawncount >= 3 && qmath.SupCompare(p.org, r_origin, 30) {
 						continue
 					}
@@ -1028,13 +1028,13 @@ func QMB_ParticleExplosion(org qmath.Vec3) {
 		AddParticle(p_fire, org, 12, 14, 0.8, nil, zerodir)
 		AddParticle(p_bubble, org, 6, 3.0, 2.5, nil, zerodir)
 		AddParticle(p_bubble, org, 4, 2.35, 2.5, nil, zerodir)
-		if r_explosiontype.Value != 1 {
+		if r_explosiontype.Float() != 1 {
 			AddParticle(p_spark, org, 50, 100, 0.75, nil, zerodir)
 			AddParticle(p_spark, org, 25, 60, 0.75, nil, zerodir)
 		}
 	} else {
 		AddParticle(p_fire, org, 16, 18, 1, nil, zerodir)
-		if r_explosiontype.Value != 1 {
+		if r_explosiontype.Float() != 1 {
 			AddParticle(p_spark, org, 50, 250, 0.925, nil, zerodir)
 			AddParticle(p_spark, org, 25, 150, 0.925, nil, zerodir)
 		}
@@ -1366,7 +1366,7 @@ func R_RenderDlight(light *dlight_t) {
 }
 
 func R_RenderDlights() {
-	if gl_flashblend.Value == 0 {
+	if gl_flashblend.Float() == 0 {
 		return
 	}
 
@@ -1382,7 +1382,7 @@ func R_RenderDlights() {
 				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
 					l := &cl_dlights[i*32+j]
 
-					if l.bubble != 0 && int(gl_flashblend.Value) != 2 {
+					if l.bubble != 0 && int(gl_flashblend.Float()) != 2 {
 						// C shifts an int by up to 63; x86 masks the count to 5 bits
 						R_MarkLights(cl.worldmodel, l, 1<<((i*32+j)&31), 0)
 					} else {

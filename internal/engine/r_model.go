@@ -646,11 +646,11 @@ func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
 	}
 
 	if model.isworldmodel {
-		if gl_externalTextures_world.Value == 0 {
+		if gl_externalTextures_world.Float() == 0 {
 			return 0
 		}
 	} else {
-		if gl_externalTextures_bmodels.Value == 0 {
+		if gl_externalTextures_bmodels.Float() == 0 {
 			return 0
 		}
 	}
@@ -805,14 +805,14 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 
 		noscale_flag := 0
-		if (gl_scaleModelTextures.Value == 0 && !model.isworldmodel) ||
-			(gl_scaleTurbTextures.Value == 0 && ISTURBTEX(model, tx.name)) {
+		if (gl_scaleModelTextures.Float() == 0 && !model.isworldmodel) ||
+			(gl_scaleTurbTextures.Float() == 0 && ISTURBTEX(model, tx.name)) {
 			noscale_flag = TEX_NOSCALE
 		}
 		texmode := TEX_MIPMAP | noscale_flag
 		mipTexLevel := 0
 		if noscale_flag == 0 {
-			mipTexLevel = int(gl_miptexLevel.Value)
+			mipTexLevel = int(gl_miptexLevel.Float())
 		}
 
 		if Mod_LoadExternalTexture(model, tx, texmode) != 0 {
@@ -955,7 +955,7 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 	var data []byte
 	var system bool
 
-	if gl_loadlitfiles.Value == 0 {
+	if gl_loadlitfiles.Float() == 0 {
 		return nil
 	}
 
@@ -1048,7 +1048,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 	}
 
 	if data != nil {
-		if cvar.Developer.Value != 0 || cvar.Cl_warncmd.Value != 0 {
+		if cvar.Developer.Float() != 0 || cvar.WarnCmd.Float() != 0 {
 			console.Printf("Static coloured lighting loaded (%s)\n", source)
 		}
 
@@ -1431,7 +1431,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 		value := qtext.Truncate(token, 1024)
 
 		if key == "sky" || key == "skyname" {
-			cvar.Cvar_Set(&r_skyname, value)
+			r_skyname.Set(value)
 		}
 
 		if key == "wad" {
@@ -1941,7 +1941,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 		Host_Error("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.name, mod.bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
 	}
 
-	mod.isworldmodel = mod.name == fmt.Sprintf("maps/%s.bsp", mapname.String)
+	mod.isworldmodel = mod.name == fmt.Sprintf("maps/%s.bsp", mapname.String())
 
 	mod_base = buffer
 
@@ -2312,7 +2312,7 @@ func Mod_LoadExternalSkin(model *model_t, identifier string, fb_texnum *int) int
 	}
 
 	texmode := TEX_MIPMAP
-	if gl_scaleModelTextures.Value == 0 {
+	if gl_scaleModelTextures.Float() == 0 {
 		texmode |= TEX_NOSCALE
 	}
 
@@ -2353,7 +2353,7 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 	basename := qtext.TruncateStripExt(qtext.FileName(model.name), 64)
 
 	texmode := TEX_MIPMAP
-	if gl_scaleModelTextures.Value == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 
@@ -2639,7 +2639,7 @@ type msprite_t struct {
 
 func Mod_LoadExternalSpriteSkin(model *model_t, identifier string, framenum int) int {
 	texmode := TEX_MIPMAP | TEX_ALPHA
-	if gl_scaleModelTextures.Value == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 
@@ -2658,7 +2658,7 @@ func Mod_LoadSpriteFrame(model *model_t, pin []byte, ppframe **mspriteframe_t, f
 	var origin [2]int
 
 	texmode := TEX_MIPMAP | TEX_ALPHA
-	if gl_scaleModelTextures.Value == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 

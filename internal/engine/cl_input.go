@@ -33,19 +33,19 @@ type kbutton_t struct {
 	state int    // low bit is down state
 }
 
-var cl_weaponfire = cvar.Cvar_t{Name: "cl_weaponfire", String: "1"}
-var cl_weaponswitch = cvar.Cvar_t{Name: "cl_weaponswitch", String: "2 1"}
+var cl_weaponfire = cvar.Var{Name: "cl_weaponfire", Default: "1"}
+var cl_weaponswitch = cvar.Var{Name: "cl_weaponswitch", Default: "2 1"}
 var cl_preselectedweapon int
 
-var cl_nodelta = cvar.Cvar_t{Name: "cl_nodelta", String: "0"}
-var cl_c2spps = cvar.Cvar_t{Name: "cl_c2spps", String: "0"}
-var cl_c2sImpulseBackup = cvar.Cvar_t{Name: "cl_c2sImpulseBackup", String: "3"}
-var cl_smartjump = cvar.Cvar_t{Name: "cl_smartjump", String: "1"}
+var cl_nodelta = cvar.Var{Name: "cl_nodelta", Default: "0"}
+var cl_c2spps = cvar.Var{Name: "cl_c2spps", Default: "0"}
+var cl_c2sImpulseBackup = cvar.Var{Name: "cl_c2sImpulseBackup", Default: "3"}
+var cl_smartjump = cvar.Var{Name: "cl_smartjump", Default: "1"}
 
-var cl_upspeed = cvar.Cvar_t{Name: "cl_upspeed", String: "400"}
-var cl_forwardspeed = cvar.Cvar_t{Name: "cl_forwardspeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
-var cl_backspeed = cvar.Cvar_t{Name: "cl_backspeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
-var cl_sidespeed = cvar.Cvar_t{Name: "cl_sidespeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
+var cl_upspeed = cvar.Var{Name: "cl_upspeed", Default: "400"}
+var cl_forwardspeed = cvar.Var{Name: "cl_forwardspeed", Default: "400", Flags: cvar.Archive}
+var cl_backspeed = cvar.Var{Name: "cl_backspeed", Default: "400", Flags: cvar.Archive}
+var cl_sidespeed = cvar.Var{Name: "cl_sidespeed", Default: "400", Flags: cvar.Archive}
 
 /*
 ===============================================================================
@@ -156,21 +156,21 @@ func CL_KeyState(key *kbutton_t) float32 {
 
 func UpdateNetQWForwardSpeed() {
 	if cls.netqw != nil {
-		speed := cl_forwardspeed.Value*CL_KeyState(&in_forward) - cl_backspeed.Value*CL_KeyState(&in_back)
+		speed := cl_forwardspeed.Float()*CL_KeyState(&in_forward) - cl_backspeed.Float()*CL_KeyState(&in_back)
 		NetQW_SetForwardSpeed(cls.netqw, speed)
 	}
 }
 
 func UpdateNetQWSideSpeed() {
 	if cls.netqw != nil {
-		speed := cl_sidespeed.Value*CL_KeyState(&in_moveright) - cl_sidespeed.Value*CL_KeyState(&in_moveleft)
+		speed := cl_sidespeed.Float()*CL_KeyState(&in_moveright) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft)
 		NetQW_SetSideSpeed(cls.netqw, speed)
 	}
 }
 
 func UpdateNetQWUpSpeed() {
 	if cls.netqw != nil {
-		speed := cl_upspeed.Value*CL_KeyState(&in_up) - cl_upspeed.Value*CL_KeyState(&in_down)
+		speed := cl_upspeed.Float()*CL_KeyState(&in_up) - cl_upspeed.Float()*CL_KeyState(&in_down)
 		NetQW_SetUpSpeed(cls.netqw, speed)
 	}
 }
@@ -364,12 +364,12 @@ func IN_WeaponDown() {
 		}
 	}
 
-	if weapon == 0 && (cl_weaponfire.Value == 0 || (cl.stats[STAT_HEALTH] > 0 && cl.intermission == 0)) {
+	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[STAT_HEALTH] > 0 && cl.intermission == 0)) {
 		return
 	}
 
 	if idleindex == 0 {
-		qtext.Tokenize(cl_weaponswitch.String)
+		qtext.Tokenize(cl_weaponswitch.String())
 		for index, max := 0, qtext.Argc(); index < max; index++ {
 			num := qtext.ParseInt(qtext.Argv(index))
 			if idleindex < len(idleweaponlist) {
@@ -383,7 +383,7 @@ func IN_WeaponDown() {
 		idleweaponlist[idleindex] = 0
 	}
 
-	if cl_weaponfire.Value != 0 {
+	if cl_weaponfire.Float() != 0 {
 		KeyDown(&in_attack)
 		if cls.netqw != nil {
 			NetQW_ButtonDown(cls.netqw, 0, weapon)
@@ -396,7 +396,7 @@ func IN_WeaponDown() {
 }
 
 func IN_WeaponUp() {
-	if cl_weaponfire.Value == 0 {
+	if cl_weaponfire.Float() == 0 {
 		return
 	}
 
@@ -410,7 +410,7 @@ func IN_WeaponUp() {
 }
 
 func IN_JumpDown() {
-	condition := cls.state == ca_active && cl_smartjump.Value != 0
+	condition := cls.state == ca_active && cl_smartjump.Float() != 0
 
 	if condition && cl.stats[STAT_HEALTH] > 0 &&
 		!cls.demoplayback && cl.spectator == 0 &&
@@ -428,7 +428,7 @@ func IN_JumpDown() {
 }
 
 func IN_JumpUp() {
-	if cl_smartjump.Value != 0 {
+	if cl_smartjump.Float() != 0 {
 		IN_UpUp()
 	}
 
@@ -495,14 +495,14 @@ func CL_BaseMove(cmd *usercmd_t) {
 
 	cmd.angles = cl.viewangles
 
-	cmd.sidemove = int16(float32(cmd.sidemove) + cl_sidespeed.Value*CL_KeyState(&in_moveright))
-	cmd.sidemove = int16(float32(cmd.sidemove) - cl_sidespeed.Value*CL_KeyState(&in_moveleft))
+	cmd.sidemove = int16(float32(cmd.sidemove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
+	cmd.sidemove = int16(float32(cmd.sidemove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
 
-	cmd.upmove = int16(float32(cmd.upmove) + cl_upspeed.Value*CL_KeyState(&in_up))
-	cmd.upmove = int16(float32(cmd.upmove) - cl_upspeed.Value*CL_KeyState(&in_down))
+	cmd.upmove = int16(float32(cmd.upmove) + cl_upspeed.Float()*CL_KeyState(&in_up))
+	cmd.upmove = int16(float32(cmd.upmove) - cl_upspeed.Float()*CL_KeyState(&in_down))
 
-	cmd.forwardmove = int16(float32(cmd.forwardmove) + cl_forwardspeed.Value*CL_KeyState(&in_forward))
-	cmd.forwardmove = int16(float32(cmd.forwardmove) - cl_backspeed.Value*CL_KeyState(&in_back))
+	cmd.forwardmove = int16(float32(cmd.forwardmove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
+	cmd.forwardmove = int16(float32(cmd.forwardmove) - cl_backspeed.Float()*CL_KeyState(&in_back))
 }
 
 func MakeShort(i int) int16 {
@@ -520,9 +520,9 @@ var cl_extramsec float64
 func CL_FinishMove(cmd *usercmd_t) {
 	var frametime float32
 
-	if Movie_IsCapturing() && movie_steadycam.Value != 0 {
-		if movie_fps.Value > 0 {
-			frametime = float32(1.0 / float64(movie_fps.Value))
+	if Movie_IsCapturing() && movie_steadycam.Float() != 0 {
+		if movie_fps.Float() > 0 {
+			frametime = float32(1.0 / float64(movie_fps.Float()))
 		} else {
 			frametime = float32(1 / 30.0)
 		}
@@ -599,19 +599,19 @@ func CL_CvarInitInput() {
 	cmd.Cmd_AddCommand("-weapon", IN_WeaponUp)
 	cmd.Cmd_AddCommand("rotate", CL_Rotate_f)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_KEYBOARD)
-	cvar.Cvar_Register(&cl_weaponswitch)
-	cvar.Cvar_Register(&cl_weaponfire)
-	cvar.Cvar_Register(&cl_smartjump)
-	cvar.Cvar_Register(&cl_upspeed)
-	cvar.Cvar_Register(&cl_forwardspeed)
-	cvar.Cvar_Register(&cl_backspeed)
-	cvar.Cvar_Register(&cl_sidespeed)
+	cvar.SetGroup(cvar.GroupInputKeyboard)
+	cvar.Register(&cl_weaponswitch)
+	cvar.Register(&cl_weaponfire)
+	cvar.Register(&cl_smartjump)
+	cvar.Register(&cl_upspeed)
+	cvar.Register(&cl_forwardspeed)
+	cvar.Register(&cl_backspeed)
+	cvar.Register(&cl_sidespeed)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NETWORK)
-	cvar.Cvar_Register(&cl_nodelta)
-	cvar.Cvar_Register(&cl_c2sImpulseBackup)
-	cvar.Cvar_Register(&cl_c2spps)
+	cvar.SetGroup(cvar.GroupNetwork)
+	cvar.Register(&cl_nodelta)
+	cvar.Register(&cl_c2sImpulseBackup)
+	cvar.Register(&cl_c2spps)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 }

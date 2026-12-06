@@ -203,7 +203,7 @@ func R_MarkLights(model *model_t, light *dlight_t, bit int, nodenum uint32) {
 }
 
 func R_PushDlights() {
-	if gl_flashblend.Value != 0 {
+	if gl_flashblend.Float() != 0 {
 		return
 	}
 
@@ -352,8 +352,8 @@ func R_SetupFrame() {
 	var testorigin qmath.Vec3
 
 	// don't allow cheats in multiplayer
-	r_fullbright.Value = 0
-	r_lightmap.Value = 0
+	r_fullbright.SetFloatRaw(0)
+	r_lightmap.SetFloatRaw(0)
 
 	R_AnimateLight()
 
@@ -414,7 +414,7 @@ func R_SetupScene() {
 	Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
 
 	aspect := float32(r_refdef.vrect.width) / float32(r_refdef.vrect.height)
-	farclip := max(int(r_farclip.Value), 4096)
+	farclip := max(int(r_farclip.Float()), 4096)
 	znear := float32(4)
 	zfar := float32(farclip)
 	f := float32(1 / math.Tan(float64(r_refdef.fov_y)*math.Pi/360.0))
@@ -452,7 +452,7 @@ func R_SetupScene() {
 // ---- entities ----
 
 func R_DrawEntitiesOnList(vislist *visentlist_t) {
-	if r_drawentities.Value == 0 || vislist.count == 0 {
+	if r_drawentities.Float() == 0 || vislist.count == 0 {
 		return
 	}
 
@@ -486,7 +486,7 @@ func R_RenderView() {
 		sys.Fatalf("R_RenderView: NULL worldmodel")
 	}
 
-	if r_speeds.Value != 0 {
+	if r_speeds.Float() != 0 {
 		time1 = sys.Seconds()
 		c_brush_polys = 0
 		c_alias_polys = 0
@@ -514,7 +514,7 @@ func R_RenderView() {
 
 	R_DrawViewModel()
 
-	if r_speeds.Value != 0 {
+	if r_speeds.Float() != 0 {
 		time2 = sys.Seconds()
 		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
 	}
@@ -608,7 +608,7 @@ func R_Shutdown() {
 
 func R_PreMapLoad() {
 	if !dedicated {
-		if gl_lightmode.Value == 0 {
+		if gl_lightmode.Float() == 0 {
 			lightmode = 0
 		} else {
 			lightmode = 2

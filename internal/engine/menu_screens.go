@@ -315,8 +315,8 @@ func M_Menu_Demos_f() {
 
 	if !demo_currentdir_init {
 		demo_currentdir_init = true
-		if demo_dir.String != "" {
-			s = demo_dir.String
+		if demo_dir.String() != "" {
+			s = demo_dir.String()
 			for s != "" && (s[0] == '/' || s[0] == '\\') {
 				s = s[1:]
 			}
@@ -580,10 +580,10 @@ const NUM_SETUP_CMDS = 6
 
 func M_Menu_Setup_f() {
 	M_EnterMenu(m_setup)
-	setup_name = qtext.Truncate(name.String, 16)
-	setup_team = qtext.Truncate(team.String, 16)
+	setup_name = qtext.Truncate(name.String(), 16)
+	setup_team = qtext.Truncate(team.String(), 16)
 	{
-		src := name_short.String
+		src := name_short.String()
 		for src != "" && src[0] == ' ' {
 			src = src[1:]
 		}
@@ -592,8 +592,8 @@ func M_Menu_Setup_f() {
 			setup_name_short = setup_name_short[:3]
 		}
 	}
-	setup_top = int(topcolor.Value)
-	setup_bottom = int(bottomcolor.Value)
+	setup_top = int(topcolor.Float())
+	setup_bottom = int(bottomcolor.Float())
 }
 
 func M_Setup_Draw() {
@@ -700,11 +700,11 @@ func M_Setup_Key(k int) {
 		}
 
 	case int(K_ENTER):
-		cvar.Cvar_Set(&name, setup_name)
-		cvar.Cvar_Set(&team, setup_team)
-		cvar.Cvar_Set(&name_short, fmt.Sprintf("%3s", setup_name_short))
-		cvar.Cvar_Set(&topcolor, fmt.Sprintf("%d", setup_top))
-		cvar.Cvar_Set(&bottomcolor, fmt.Sprintf("%d", setup_bottom))
+		name.Set(setup_name)
+		team.Set(setup_team)
+		name_short.Set(fmt.Sprintf("%3s", setup_name_short))
+		topcolor.Set(fmt.Sprintf("%d", setup_top))
+		bottomcolor.Set(fmt.Sprintf("%d", setup_bottom))
 		m_entersound = true
 		M_Menu_MultiPlayer_f()
 
@@ -807,11 +807,11 @@ func M_Quit_Draw() {
 /* Menu Subsystem */
 
 func M_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
-	cvar.Cvar_Register(&scr_centerMenu)
-	cvar.Cvar_Register(&scr_scaleMenu)
+	cvar.SetGroup(cvar.GroupScreen)
+	cvar.Register(&scr_centerMenu)
+	cvar.Register(&scr_scaleMenu)
 
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.ResetGroup()
 
 	cmd.Cmd_AddCommand("togglemenu", M_ToggleMenu_f)
 
@@ -846,7 +846,7 @@ func M_Draw() {
 		m_recursiveDraw = false
 	}
 
-	if scr_scaleMenu.Value != 0 {
+	if scr_scaleMenu.Float() != 0 {
 		oldconwidth = int(vid.conwidth)
 		oldconheight = int(vid.conheight)
 
@@ -867,7 +867,7 @@ func M_Draw() {
 		menuheight = int(vid.conheight)
 	}
 
-	if scr_centerMenu.Value != 0 {
+	if scr_centerMenu.Float() != 0 {
 		m_yofs = (menuheight-200)/2 - 16
 	} else {
 		m_yofs = -16
@@ -916,7 +916,7 @@ func M_Draw() {
 		M_Demos_Draw()
 	}
 
-	if scr_scaleMenu.Value != 0 {
+	if scr_scaleMenu.Float() != 0 {
 		vid.conwidth = uint32(oldconwidth)
 		vid.conheight = uint32(oldconheight)
 

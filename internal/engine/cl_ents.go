@@ -567,7 +567,7 @@ func CL_ParsePacketEntities(delta bool) {
 
 	newp.num_entities = newindex
 
-	if cl_nodelta.Value != 0 {
+	if cl_nodelta.Float() != 0 {
 		deltasequence = 0
 	}
 	if cls.netqw != nil {
@@ -595,9 +595,9 @@ func CL_LinkPacketEntities() {
 		cent := &cl_entities[state.number]
 
 		// control powerup glow for bots
-		if state.modelindex != cl_modelindices[mi_player] || r_powerupglow.Value != 0 {
+		if state.modelindex != cl_modelindices[mi_player] || r_powerupglow.Float() != 0 {
 			flicker := 0
-			if r_lightflicker.Value != 0 {
+			if r_lightflicker.Float() != 0 {
 				flicker = sys.Rand() & 31
 			}
 			// spawn light flashes, even ones coming from invisible objects
@@ -614,9 +614,9 @@ func CL_LinkPacketEntities() {
 			} else if state.effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor dlighttype_t
 				if cl.teamfortress && (state.modelindex == cl_modelindices[mi_tf_flag] || state.modelindex == cl_modelindices[mi_tf_stan]) {
-					dimlightcolor = dlightColor(r_flagcolor.Value, lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
 				} else if state.modelindex == cl_modelindices[mi_flag] {
-					dimlightcolor = dlightColor(r_flagcolor.Value, lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
 				} else {
 					dimlightcolor = lt_default
 				}
@@ -630,18 +630,18 @@ func CL_LinkPacketEntities() {
 
 		if state.modelindex == cl_modelindices[mi_player] {
 			i := state.frame
-			if cl_deadbodyfilter.Value == 2 {
+			if cl_deadbodyfilter.Float() == 2 {
 				if ISDEAD(i) {
 					continue
 				}
-			} else if cl_deadbodyfilter.Value != 0 {
+			} else if cl_deadbodyfilter.Float() != 0 {
 				if i == 49 || i == 60 || i == 69 || i == 84 || i == 93 || i == 102 {
 					continue
 				}
 			}
 		}
 
-		if cl_gibfilter.Value != 0 && (state.modelindex == cl_modelindices[mi_h_player] ||
+		if cl_gibfilter.Float() != 0 && (state.modelindex == cl_modelindices[mi_h_player] ||
 			state.modelindex == cl_modelindices[mi_gib1] || state.modelindex == cl_modelindices[mi_gib2] || state.modelindex == cl_modelindices[mi_gib3]) {
 			continue
 		}
@@ -656,7 +656,7 @@ func CL_LinkPacketEntities() {
 
 		ent.model = model
 		if state.modelindex == cl_modelindices[mi_rocket] {
-			if cl_rocket2grenade.Value != 0 && cl_modelindices[mi_grenade] != -1 {
+			if cl_rocket2grenade.Float() != 0 && cl_modelindices[mi_grenade] != -1 {
 				ent.model = cl.model_precache[cl_modelindices[mi_grenade]]
 			}
 		}
@@ -680,7 +680,7 @@ func CL_LinkPacketEntities() {
 		}
 
 		var lerp float32
-		if (cl_nolerp.Value != 0 && !cls.mvdplayback) || cent.deltalerp <= 0 {
+		if (cl_nolerp.Float() != 0 && !cls.mvdplayback) || cent.deltalerp <= 0 {
 			lerp = -1
 			ent.origin = cent.current.origin
 		} else {
@@ -697,7 +697,7 @@ func CL_LinkPacketEntities() {
 			ent.angles[0] = 0
 			ent.angles[2] = 0
 			ent.angles[1] = autorotate
-			if cl_model_bobbing.Value != 0 {
+			if cl_model_bobbing.Float() != 0 {
 				ent.origin[2] = float32(float64(ent.origin[2]) + math.Sin(float64(autorotate/90)*math.Pi)*5 + 5)
 			}
 		} else {
@@ -710,7 +710,7 @@ func CL_LinkPacketEntities() {
 
 		if qmb_initialized {
 			if state.modelindex == cl_modelindices[mi_explod1] || state.modelindex == cl_modelindices[mi_explod2] {
-				if gl_part_inferno.Value != 0 {
+				if gl_part_inferno.Float() != 0 {
 					QMB_InfernoFlame(ent.origin)
 					continue
 				}
@@ -733,8 +733,8 @@ func CL_LinkPacketEntities() {
 			}
 
 			if model.flags&EF_ROCKET != 0 {
-				if r_rockettrail.Value != 0 {
-					switch r_rockettrail.Value {
+				if r_rockettrail.Float() != 0 {
+					switch r_rockettrail.Float() {
 					case 2:
 						R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 					case 4:
@@ -756,13 +756,13 @@ func CL_LinkPacketEntities() {
 					cent.trail_origin = ent.origin
 				}
 
-				if r_rocketlight.Value != 0 {
-					rocketlightcolor := dlightColor(r_rocketlightcolor.Value, lt_rocket, false)
-					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Value, float32(1))))
+				if r_rocketlight.Float() != 0 {
+					rocketlightcolor := dlightColor(r_rocketlightcolor.Float(), lt_rocket, false)
+					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
 					CL_NewDlight(state.number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
 			} else if model.flags&EF_GRENADE != 0 {
-				if r_grenadetrail.Value != 0 {
+				if r_grenadetrail.Float() != 0 {
 					R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 				} else {
 					cent.trail_origin = ent.origin
@@ -1179,13 +1179,13 @@ func CL_LinkPlayers() {
 		}
 
 		// spawn light flashes, even ones coming from invisible objects
-		if r_powerupglow.Value != 0 && !(r_powerupglow.Value == 2 && j == cl.viewplayernum) {
+		if r_powerupglow.Float() != 0 && !(r_powerupglow.Float() == 2 && j == cl.viewplayernum) {
 			org := state.origin
 			if j == cl.playernum {
 				org = cl.simorg
 			}
 			flicker := 0
-			if r_lightflicker.Value != 0 {
+			if r_lightflicker.Float() != 0 {
 				flicker = sys.Rand() & 31
 			}
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
@@ -1201,9 +1201,9 @@ func CL_LinkPlayers() {
 			} else if state.effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor dlighttype_t
 				if cl.teamfortress {
-					dimlightcolor = dlightColor(r_flagcolor.Value, lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
 				} else if state.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-					dimlightcolor = dlightColor(r_flagcolor.Value, lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
 				} else {
 					dimlightcolor = lt_default
 				}
@@ -1222,11 +1222,11 @@ func CL_LinkPlayers() {
 
 		if state.modelindex == cl_modelindices[mi_player] {
 			i := state.frame
-			if cl_deadbodyfilter.Value == 2 {
+			if cl_deadbodyfilter.Float() == 2 {
 				if ISDEAD(i) {
 					continue
 				}
-			} else if cl_deadbodyfilter.Value != 0 {
+			} else if cl_deadbodyfilter.Float() != 0 {
 				if i == 49 || i == 60 || i == 69 || i == 84 || i == 93 || i == 102 {
 					continue
 				}
@@ -1260,7 +1260,7 @@ func CL_LinkPlayers() {
 
 		// only predict half the move to minimize overruns
 		msec := int(500 * (playertime - state.state_time))
-		if msec <= 0 || cl_predictPlayers.Value == 0 || cls.mvdplayback {
+		if msec <= 0 || cl_predictPlayers.Float() == 0 || cls.mvdplayback {
 			ent.origin = state.origin
 		} else {
 			// predict players movement
@@ -1355,7 +1355,7 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 		} else {
 			// only predict half the move to minimize overruns
 			msec := int(500 * (playertime - state.state_time))
-			if msec <= 0 || cl_predictPlayers.Value == 0 || !dopred || cls.mvdplayback {
+			if msec <= 0 || cl_predictPlayers.Float() == 0 || !dopred || cls.mvdplayback {
 				pplayer.origin = state.origin
 			} else {
 				// predict players movement
@@ -1376,7 +1376,7 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 // pmove must be setup with world and solid entity hulls before calling
 // (via CL_PredictMove)
 func CL_SetSolidPlayers(playernum int) {
-	if cl_solidPlayers.Value == 0 {
+	if cl_solidPlayers.Float() == 0 {
 		return
 	}
 

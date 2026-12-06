@@ -293,7 +293,7 @@ func R_AddDynamicLights(surf *msurface_t, numdlights int) {
 
 	for i := 0; i < numdlights; i++ {
 		light := &dlightlist[i]
-		if gl_colorlights.Value != 0 {
+		if gl_colorlights.Float() != 0 {
 			color = dlightcolor[light.type_]
 		} else {
 			color = [3]int{128, 128, 128}
@@ -488,7 +488,7 @@ func R_RenderDynamicLightmaps(fa *msurface_t) {
 
 	c_brush_polys++
 
-	if r_dynamic.Value == 0 && !fa.cached_dlight {
+	if r_dynamic.Float() == 0 && !fa.cached_dlight {
 		return
 	}
 
@@ -500,7 +500,7 @@ func R_RenderDynamicLightmaps(fa *msurface_t) {
 		}
 	}
 
-	if r_dynamic.Value != 0 {
+	if r_dynamic.Float() != 0 {
 		if fa.dlightframe == r_framecount {
 			numdlights = R_BuildDlightList(fa)
 		} else {
@@ -833,9 +833,9 @@ func R_ClearTextureChains(clmodel *model_t) {
 func DrawTextureChains(model *model_t) {
 	var firstindex uint32
 
-	drawLumasGlowing := (com_serveractive || cl.allow_lumas) && gl_fb_bmodels.Value != 0
-	draw_caustics := underwatertexture != 0 && gl_caustics.Value != 0
-	draw_details := detailtexture != 0 && gl_detail.Value != 0
+	drawLumasGlowing := (com_serveractive || cl.allow_lumas) && gl_fb_bmodels.Float() != 0
+	draw_caustics := underwatertexture != 0 && gl_caustics.Float() != 0
+	draw_details := detailtexture != 0 && gl_detail.Float() != 0
 
 	if current_vb == nil {
 		return
@@ -848,7 +848,7 @@ func DrawTextureChains(model *model_t) {
 
 		t := R_TextureAnimation(model.textures[i])
 
-		draw_fbs := t.isLumaTexture != 0 || gl_fb_bmodels.Value != 0
+		draw_fbs := t.isLumaTexture != 0 || gl_fb_bmodels.Float() != 0
 
 		runcount := uint32(0)
 		runfirst := uint32(0)
@@ -963,7 +963,7 @@ func R_UpdateFlatColours(model *model_t) {
 func R_DrawFlat(model *model_t) {
 	var firstindex uint32
 
-	if r_drawflat_enable.Value == 0 {
+	if r_drawflat_enable.Float() == 0 {
 		return
 	}
 
@@ -1034,7 +1034,7 @@ func R_DrawAlphaChain() {
 func EmitWaterPolys(model *model_t, fa *msurface_t) {
 	var firstindex uint32
 
-	if r_fastturb.Value != 0 {
+	if r_fastturb.Float() != 0 {
 		c := fa.texinfo.texture.colour
 		EmitFastPolyColoured(fa, []byte{byte(c), byte(c >> 8), byte(c >> 16), byte(c >> 24)})
 		return
@@ -1100,7 +1100,7 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 		sys.Fatalf("numverts = %d", numverts)
 	}
 
-	subdivide_size := max(float32(1), gl_subdivide_size.Value)
+	subdivide_size := max(float32(1), gl_subdivide_size.Float())
 
 	BoundPoly(numverts, verts, &mins, &maxs)
 
@@ -1264,7 +1264,7 @@ func R_SkyNameChanged(skyname string) {
 	R_SetSky(skyname)
 }
 
-func OnChange_r_skyname(v *cvar.Cvar_t, skyname string) bool {
+func OnChange_r_skyname(v *cvar.Var, skyname string) bool {
 	if !sky_initialised {
 		return false
 	}
@@ -1277,7 +1277,7 @@ func OnChange_r_skyname(v *cvar.Cvar_t, skyname string) bool {
 	return R_SetSky(skyname) != 0
 }
 
-var r_skyname = cvar.Cvar_t{Name: "r_skyname", String: "purple_chaos"}
+var r_skyname = cvar.Var{Name: "r_skyname", Default: "purple_chaos"}
 
 func init() {
 	r_skyname.OnChange = OnChange_r_skyname
@@ -1287,15 +1287,15 @@ func R_LoadSky_f() {
 	switch qtext.Argc() {
 	case 1:
 		if r_skyboxloaded {
-			console.Printf("Current skybox is \"%s\"\n", r_skyname.String)
+			console.Printf("Current skybox is \"%s\"\n", r_skyname.String())
 		} else {
 			console.Printf("No skybox has been set\n")
 		}
 	case 2:
 		if qtext.CompareFold(qtext.Argv(1), "none") == 0 {
-			cvar.Cvar_Set(&r_skyname, "")
+			r_skyname.Set("")
 		} else {
-			cvar.Cvar_Set(&r_skyname, qtext.Argv(1))
+			r_skyname.Set(qtext.Argv(1))
 		}
 	default:
 		console.Printf("Usage: %s <skybox>\n", qtext.Argv(0))
@@ -1352,7 +1352,7 @@ func R_InitSky(texturedata []byte) {
 
 	sky_initialised = true
 
-	R_SkyNameChanged(r_skyname.String)
+	R_SkyNameChanged(r_skyname.String())
 }
 
 func R_DrawSkyChain() {
@@ -1362,8 +1362,8 @@ func R_DrawSkyChain() {
 		return
 	}
 
-	if r_fastsky.Value != 0 || cl.worldmodel.bspversion == HL_BSPVERSION {
-		col := StringToRGB(r_skycolor.String)
+	if r_fastsky.Float() != 0 || cl.worldmodel.bspversion == HL_BSPVERSION {
+		col := StringToRGB(r_skycolor.String())
 		for fa := skychain; fa != nil; fa = fa.texturechain {
 			EmitFastPolyColoured(fa, col[:])
 		}
@@ -1624,7 +1624,7 @@ func R_ClearSkyBox() {
 func MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
 	var v, b qmath.Vec3
 
-	farclip := max(int(r_farclip.Value), 4096)
+	farclip := max(int(r_farclip.Float()), 4096)
 	b[0] = s * float32(farclip>>1)
 	b[1] = t * float32(farclip>>1)
 	b[2] = float32(farclip >> 1)
@@ -1761,7 +1761,7 @@ func R_DrawBrushModel(e *entity_t) {
 					if (cl_dlight_active[li]&(1<<lj)) != 0 && li*32+lj < MAX_DLIGHTS {
 						k := int(li*32 + lj)
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
-						if gl_flashblend.Value == 0 || (cl_dlights[k].bubble != 0 && gl_flashblend.Value != 2) {
+						if gl_flashblend.Float() == 0 || (cl_dlights[k].bubble != 0 && gl_flashblend.Float() != 2) {
 							R_MarkLights(clmodel, &cl_dlights[k], 1<<(k&31), uint32(clmodel.hulls[0].firstclipnode))
 						}
 					}
@@ -1800,7 +1800,7 @@ func R_DrawBrushModel(e *entity_t) {
 				EmitWaterPolys(clmodel, psurf)
 			} else if flags&SURF_DRAWALPHA != 0 {
 				chainSurfB2F(psurf, &alphachain)
-			} else if r_drawflat_enable.Value == 1 && psurf.is_drawflat != 0 {
+			} else if r_drawflat_enable.Float() == 1 && psurf.is_drawflat != 0 {
 				chainSurfB2F(psurf, &drawflatchain)
 			} else {
 				underwater := 0
@@ -1933,7 +1933,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 					chainSurfF2B(surf, &waterchain_tail)
 				} else if flags&SURF_DRAWALPHA != 0 {
 					chainSurfB2F(surf, &alphachain)
-				} else if r_drawflat_enable.Value == 1 && surf.is_drawflat != 0 {
+				} else if r_drawflat_enable.Float() == 1 && surf.is_drawflat != 0 {
 					chainSurfF2B(surf, &drawflatchain_tail)
 				} else {
 					underwater := 0
@@ -1995,7 +1995,7 @@ func R_MarkLeaves() {
 	var solid [MAX_MAP_LEAFS / 8]byte
 	var vis []byte
 
-	if r_novis.Value == 0 && r_oldviewleaf == r_viewleaf &&
+	if r_novis.Float() == 0 && r_oldviewleaf == r_viewleaf &&
 		r_oldviewleaf2 == r_viewleaf2 { // watervis hack
 		return
 	}
@@ -2003,7 +2003,7 @@ func R_MarkLeaves() {
 	r_visframecount++
 	r_oldviewleaf = r_viewleaf
 
-	if r_novis.Value != 0 {
+	if r_novis.Float() != 0 {
 		vis = solid[:]
 		for i := 0; i < (cl.worldmodel.numleafs+7)>>3; i++ {
 			solid[i] = 0xff

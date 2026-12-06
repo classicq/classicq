@@ -24,8 +24,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var baseskin = cvar.Cvar_t{Name: "baseskin", String: "base"}
-var noskins = cvar.Cvar_t{Name: "noskins", String: "0"}
+var baseskin = cvar.Var{Name: "baseskin", Default: "base"}
+var noskins = cvar.Var{Name: "noskins", Default: "0"}
 
 var defaultskin []byte
 
@@ -99,8 +99,8 @@ func Skin_SetupTexture(source *SkinSource) {
 }
 
 func Skin_GetSource(skinname string) *SkinSource {
-	if skinname == "" || noskins.Value == 1 {
-		skinname = baseskin.String
+	if skinname == "" || noskins.Float() == 1 {
+		skinname = baseskin.String()
 	}
 
 	source := skinsources
@@ -339,10 +339,10 @@ func Skin_FreeAll() {
 }
 
 func Skin_CvarInit() {
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SKIN)
-	cvar.Cvar_Register(&baseskin)
-	cvar.Cvar_Register(&noskins)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupSkin)
+	cvar.Register(&baseskin)
+	cvar.Register(&noskins)
+	cvar.ResetGroup()
 }
 
 func Skin_Init() {

@@ -28,152 +28,186 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// cvar flags
+// Flag marks what a variable is for.
+type Flag uint
+
 const (
-	CVAR_ARCHIVE      = 1
-	CVAR_USERINFO     = 2 // mirrored to userinfo
-	CVAR_SERVERINFO   = 4 // mirrored to serverinfo
-	CVAR_ROM          = 8 // read only
-	CVAR_INIT         = 16
-	CVAR_USER_CREATED = 32 // created by a set command
-	CVAR_USER_ARCHIVE = 64 // created by a seta command
-	CVAR_CHANGED      = 128
+	Archive     Flag = 1 << iota // written to the config
+	UserInfo                     // mirrored to the userinfo
+	ServerInfo                   // mirrored to the serverinfo
+	ROM                          // read only
+	InitOnly                     // set only from the command line
+	UserCreated                  // created by a set command
+	UserArchive                  // created by a seta command
+	Changed
 )
 
-type Cvar_t struct {
-	Name               string
-	String             string
-	Flags              int
-	OnChange           func(v *Cvar_t, value string) bool
-	PostChangeCallback func(v *Cvar_t)
-	Value              float32
-	Defaultvalue       string
-	Group              *Cvar_group_t
-	Next_in_group      *Cvar_t
-	hash_next          *Cvar_t
-	Next               *Cvar_t
+// Var is a console variable. A declaration gives Name, Default, Flags and
+// the callbacks; Register takes it from there.
+type Var struct {
+	Name    string
+	Default string
+	Flags   Flag
+	// OnChange sees a change first; returning true keeps the old value.
+	OnChange func(v *Var, value string) bool
+	// PostChange runs after the value changed.
+	PostChange func(v *Var)
+
+	str         string
+	val         float32
+	live        bool // set once registered or written: before that String is Default
+	Group       *Group
+	NextInGroup *Var
+	hashNext    *Var
+	Next        *Var
 }
 
-type Cvar_group_t struct {
+// String is the current value; before the variable is registered or set
+// it is the declared default, as the C static was.
+func (v *Var) String() string {
+	if !v.live {
+		return v.Default
+	}
+	return v.str
+}
+
+// Float is the current value as a number, parsed like atof.
+func (v *Var) Float() float32 { return v.val }
+
+// Int is Float truncated.
+func (v *Var) Int() int { return int(v.val) }
+
+// Bool is true for any value but zero.
+func (v *Var) Bool() bool { return v.val != 0 }
+
+// SetStringRaw stores the string without callbacks, userinfo or the
+// number: for a value put back right after.
+func (v *Var) SetStringRaw(s string) { v.str, v.live = s, true }
+
+// SetFloatRaw stores the number alone, the way a callback overrides a
+// change or a temporary switch is made.
+func (v *Var) SetFloatRaw(f float32) { v.val = f }
+
+type Group struct {
 	Name  string
 	count int
-	Head  *Cvar_t
-	Next  *Cvar_group_t
+	Head  *Var
+	Next  *Group
 }
 
 // cvar_groups.h
 const (
-	CVAR_GROUP_NO_GROUP           = "#No Group#"
-	CVAR_GROUP_SERVER_PERMISSIONS = "Serverside Permissions"
-	CVAR_GROUP_SERVER_PHYSICS     = "Serverside Physics"
-	CVAR_GROUP_SERVERINFO         = "Serverinfo Keys"
-	CVAR_GROUP_SERVER_MAIN        = "Server Settings"
-	CVAR_GROUP_ITEM_NEED          = "Item Need Amounts"
-	CVAR_GROUP_ITEM_NAMES         = "Item Names"
-	CVAR_GROUP_SPECTATOR          = "Spectator Tracking"
-	CVAR_GROUP_SCREENSHOTS        = "Screenshot Settings"
-	CVAR_GROUP_DEMO               = "Demo Handling"
-	CVAR_GROUP_MATCH_TOOLS        = "Match Tools"
-	CVAR_GROUP_VIEW               = "View Settings"
-	CVAR_GROUP_BLEND              = "Screen & Powerup Blends"
-	CVAR_GROUP_SCREEN             = "Screen Settings"
-	CVAR_GROUP_CROSSHAIR          = "Crosshair Settings"
-	CVAR_GROUP_SBAR               = "Status Bar and Scoreboard"
-	CVAR_GROUP_NETWORK            = "Network Settings"
-	CVAR_GROUP_INPUT_MISC         = "Input - Misc"
-	CVAR_GROUP_INPUT_JOY          = "Input - Joystick"
-	CVAR_GROUP_INPUT_MOUSE        = "Input - Mouse"
-	CVAR_GROUP_INPUT_KEYBOARD     = "Input - Keyboard"
-	CVAR_GROUP_MP3                = "MP3 Settings"
-	CVAR_GROUP_SOUND              = "Sound Settings"
-	CVAR_GROUP_VIDEO              = "Video Settings"
-	CVAR_GROUP_SYSTEM_SETTINGS    = "System Settings"
-	CVAR_GROUP_OPENGL             = "OpenGL Rendering"
-	CVAR_GROUP_TEXTURES           = "Texture Settings"
-	CVAR_GROUP_VIEWMODEL          = "Weapon View Model Settings"
-	CVAR_GROUP_TURB               = "Water and Sky Settings"
-	CVAR_GROUP_LIGHTING           = "Lighting"
-	CVAR_GROUP_PARTICLES          = "Particle Effects"
-	CVAR_GROUP_EYECANDY           = "FPS and EyeCandy Settings"
-	CVAR_GROUP_CHAT               = "Chat Settings"
-	CVAR_GROUP_CONSOLE            = "Console Settings"
-	CVAR_GROUP_SKIN               = "Skin Settings"
-	CVAR_GROUP_COMMUNICATION      = "Teamplay Communications"
-	CVAR_GROUP_USERINFO           = "Player Settings"
-	CVAR_GROUP_CONFIG             = "Config Management"
+	GroupNone              = "#No Group#"
+	GroupServerPermissions = "Serverside Permissions"
+	GroupServerPhysics     = "Serverside Physics"
+	GroupServerInfo        = "Serverinfo Keys"
+	GroupServerMain        = "Server Settings"
+	GroupItemNeed          = "Item Need Amounts"
+	GroupItemNames         = "Item Names"
+	GroupSpectator         = "Spectator Tracking"
+	GroupScreenshots       = "Screenshot Settings"
+	GroupDemo              = "Demo Handling"
+	GroupMatchTools        = "Match Tools"
+	GroupView              = "View Settings"
+	GroupBlend             = "Screen & Powerup Blends"
+	GroupScreen            = "Screen Settings"
+	GroupCrosshair         = "Crosshair Settings"
+	GroupSbar              = "Status Bar and Scoreboard"
+	GroupNetwork           = "Network Settings"
+	GroupInputMisc         = "Input - Misc"
+	GroupInputJoy          = "Input - Joystick"
+	GroupInputMouse        = "Input - Mouse"
+	GroupInputKeyboard     = "Input - Keyboard"
+	GroupMP3               = "MP3 Settings"
+	GroupSound             = "Sound Settings"
+	GroupVideo             = "Video Settings"
+	GroupSystem            = "System Settings"
+	GroupOpenGL            = "OpenGL Rendering"
+	GroupTextures          = "Texture Settings"
+	GroupViewModel         = "Weapon View Model Settings"
+	GroupTurb              = "Water and Sky Settings"
+	GroupLighting          = "Lighting"
+	GroupParticles         = "Particle Effects"
+	GroupEyeCandy          = "FPS and EyeCandy Settings"
+	GroupChat              = "Chat Settings"
+	GroupConsole           = "Console Settings"
+	GroupSkin              = "Skin Settings"
+	GroupCommunication     = "Teamplay Communications"
+	GroupUserInfo          = "Player Settings"
+	GroupConfig            = "Config Management"
 )
 
-var cvar_groups_list = []string{
-	CVAR_GROUP_NO_GROUP,
-	CVAR_GROUP_SERVER_PERMISSIONS,
-	CVAR_GROUP_SERVER_PHYSICS,
-	CVAR_GROUP_SERVERINFO,
-	CVAR_GROUP_SERVER_MAIN,
-	CVAR_GROUP_ITEM_NEED,
-	CVAR_GROUP_ITEM_NAMES,
-	CVAR_GROUP_SPECTATOR,
-	CVAR_GROUP_SCREENSHOTS,
-	CVAR_GROUP_DEMO,
-	CVAR_GROUP_MATCH_TOOLS,
-	CVAR_GROUP_VIEW,
-	CVAR_GROUP_BLEND,
-	CVAR_GROUP_SCREEN,
-	CVAR_GROUP_CROSSHAIR,
-	CVAR_GROUP_SBAR,
-	CVAR_GROUP_NETWORK,
-	CVAR_GROUP_INPUT_MISC,
-	CVAR_GROUP_INPUT_JOY,
-	CVAR_GROUP_INPUT_MOUSE,
-	CVAR_GROUP_INPUT_KEYBOARD,
-	CVAR_GROUP_MP3,
-	CVAR_GROUP_SOUND,
-	CVAR_GROUP_VIDEO,
-	CVAR_GROUP_SYSTEM_SETTINGS,
-	CVAR_GROUP_OPENGL,
-	CVAR_GROUP_TEXTURES,
-	CVAR_GROUP_VIEWMODEL,
-	CVAR_GROUP_TURB,
-	CVAR_GROUP_LIGHTING,
-	CVAR_GROUP_PARTICLES,
-	CVAR_GROUP_EYECANDY,
-	CVAR_GROUP_CHAT,
-	CVAR_GROUP_CONSOLE,
-	CVAR_GROUP_SKIN,
-	CVAR_GROUP_COMMUNICATION,
-	CVAR_GROUP_USERINFO,
-	CVAR_GROUP_CONFIG,
+var groupNames = []string{
+	GroupNone,
+	GroupServerPermissions,
+	GroupServerPhysics,
+	GroupServerInfo,
+	GroupServerMain,
+	GroupItemNeed,
+	GroupItemNames,
+	GroupSpectator,
+	GroupScreenshots,
+	GroupDemo,
+	GroupMatchTools,
+	GroupView,
+	GroupBlend,
+	GroupScreen,
+	GroupCrosshair,
+	GroupSbar,
+	GroupNetwork,
+	GroupInputMisc,
+	GroupInputJoy,
+	GroupInputMouse,
+	GroupInputKeyboard,
+	GroupMP3,
+	GroupSound,
+	GroupVideo,
+	GroupSystem,
+	GroupOpenGL,
+	GroupTextures,
+	GroupViewModel,
+	GroupTurb,
+	GroupLighting,
+	GroupParticles,
+	GroupEyeCandy,
+	GroupChat,
+	GroupConsole,
+	GroupSkin,
+	GroupCommunication,
+	GroupUserInfo,
+	GroupConfig,
 }
 
 // cvar.c -- dynamic variable tracking
 
 // registration state, set by the host
 var (
-	Cvarsregged      int
-	Host_initialized bool // true if into command execution
+	Sealed          bool
+	HostInitialized bool // true if into command execution
 )
 
 // set at init by the packages above: the command registry, the client's
 // userinfo and the ruleset check
 var (
-	Cvar_cmdExists  func(name string) bool
-	Cvar_onUserinfo func(key, value string)
-	Cvar_validate   func(v *Cvar_t, value string, floatvalue float32) bool
+	CmdExists  func(name string) bool
+	OnUserinfo func(key, value string)
+	Validate   func(v *Var, value string, floatvalue float32) bool
 )
 
 // read by the layers below the client
 var (
-	Developer  = Cvar_t{Name: "developer", String: "0"}
-	Cl_warncmd = Cvar_t{Name: "cl_warncmd", String: "0"}
+	Developer = Var{Name: "developer", str: "0"}
+	WarnCmd   = Var{Name: "cl_warncmd", str: "0"}
 )
 
-var cvar_hash [32]*Cvar_t
-var Cvar_vars *Cvar_t
+var hash [32]*Var
+var Vars *Var
 
-var cvar_viewdefault = Cvar_t{Name: "cvar_viewdefault", String: "1"}
+var viewDefault = Var{Name: "cvar_viewdefault", str: "1"}
 
-func Cvar_FindVar(var_name string) *Cvar_t {
+func Find(var_name string) *Var {
 	key := qtext.Hash(var_name)
-	for v := cvar_hash[key]; v != nil; v = v.hash_next {
+	for v := hash[key]; v != nil; v = v.hashNext {
 		if qtext.CompareFold(var_name, v.Name) == 0 {
 			return v
 		}
@@ -181,28 +215,29 @@ func Cvar_FindVar(var_name string) *Cvar_t {
 	return nil
 }
 
-func Cvar_ResetVar(v *Cvar_t) {
-	if v.String != v.Defaultvalue {
-		Cvar_Set(v, v.Defaultvalue)
+// Reset puts the default back.
+func (v *Var) Reset() {
+	if v.str != v.Default {
+		v.Set(v.Default)
 	}
-	v.Flags &^= CVAR_CHANGED
+	v.Flags &^= Changed
 }
 
-func Cvar_Reset_f() {
+func ResetCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <variable>\n", qtext.Argv(0))
 		return
 	}
 	s := qtext.Argv(1)
-	if v := Cvar_FindVar(s); v != nil {
-		Cvar_ResetVar(v)
+	if v := Find(s); v != nil {
+		v.Reset()
 	} else {
 		console.Printf("%s : No variable with name %s\n", qtext.Argv(0), s)
 	}
 }
 
 // "%f" with trailing zeros and a bare dot stripped, as cvar.c does by hand.
-func CvarFloatString(value float32) string {
+func floatString(value float32) string {
 	val := fmt.Sprintf("%f", float64(value))
 	i := len(val) - 1
 	for i > 0 && val[i] == '0' {
@@ -214,47 +249,49 @@ func CvarFloatString(value float32) string {
 	return val[:i+1]
 }
 
-func Cvar_SetDefault(v *Cvar_t, value float32) {
-	val := CvarFloatString(value)
-	v.Defaultvalue = val
-	if v.Flags&CVAR_CHANGED == 0 {
-		Cvar_Set(v, val)
-		v.Flags &^= CVAR_CHANGED
+// SetDefault changes the default and, unless the user changed the
+// variable, the value.
+func (v *Var) SetDefault(value float32) {
+	val := floatString(value)
+	v.Default = val
+	if v.Flags&Changed == 0 {
+		v.Set(val)
+		v.Flags &^= Changed
 	}
 }
 
-func Cvar_VariableValue(var_name string) float32 {
-	v := Cvar_FindVar(var_name)
+func FloatOf(var_name string) float32 {
+	v := Find(var_name)
 	if v == nil {
 		return 0
 	}
-	return qtext.ParseFloat(v.String)
+	return qtext.ParseFloat(v.str)
 }
 
-func Cvar_VariableString(var_name string) string {
-	v := Cvar_FindVar(var_name)
+func StringOf(var_name string) string {
+	v := Find(var_name)
 	if v == nil {
 		return ""
 	}
-	return v.String
+	return v.str
 }
 
 // Returns "" where C returns NULL.
-func Cvar_CompleteVariable(partial string) string {
+func Complete(partial string) string {
 	n := len(partial)
 	if n == 0 {
 		return ""
 	}
 
 	// check exact match
-	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+	for cvar := Vars; cvar != nil; cvar = cvar.Next {
 		if qtext.CompareFold(partial, cvar.Name) == 0 {
 			return cvar.Name
 		}
 	}
 
 	// check partial match
-	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+	for cvar := Vars; cvar != nil; cvar = cvar.Next {
 		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			return cvar.Name
 		}
@@ -263,13 +300,13 @@ func Cvar_CompleteVariable(partial string) string {
 	return ""
 }
 
-func Cvar_CompleteCountPossible(partial string) int {
+func CompleteCount(partial string) int {
 	n := len(partial)
 	if n == 0 {
 		return 0
 	}
 	c := 0
-	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+	for cvar := Vars; cvar != nil; cvar = cvar.Next {
 		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			c++
 		}
@@ -277,20 +314,21 @@ func Cvar_CompleteCountPossible(partial string) int {
 	return c
 }
 
-var cvar_changing = false
+var changing = false
 
-func Cvar_Set(v *Cvar_t, value string) {
+// Set changes the value: callbacks, ruleset and userinfo included.
+func (v *Var) Set(value string) {
 	if v == nil {
 		return
 	}
 
-	if v.Flags&CVAR_ROM != 0 {
+	if v.Flags&ROM != 0 {
 		console.Printf("\"%s\" is write protected\n", v.Name)
 		return
 	}
 
-	if v.Flags&CVAR_INIT != 0 && Host_initialized {
-		if Cl_warncmd.Value != 0 || Developer.Value != 0 {
+	if v.Flags&InitOnly != 0 && HostInitialized {
+		if WarnCmd.val != 0 || Developer.val != 0 {
 			console.Printf("\"%s\" can only be changed with \"+set %s %s\" on the command line.\n", v.Name, v.Name, value)
 		}
 		return
@@ -298,173 +336,169 @@ func Cvar_Set(v *Cvar_t, value string) {
 
 	floatvalue := qtext.ParseFloat(value)
 
-	if Cvar_validate != nil && !Cvar_validate(v, value, floatvalue) {
+	if Validate != nil && !Validate(v, value, floatvalue) {
 		console.Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
 		return
 	}
 
-	v.Flags |= CVAR_CHANGED
+	v.Flags |= Changed
 
-	if v.OnChange != nil && !cvar_changing {
-		cvar_changing = true
+	if v.OnChange != nil && !changing {
+		changing = true
 		if v.OnChange(v, value) {
-			cvar_changing = false
+			changing = false
 			return
 		}
-		cvar_changing = false
+		changing = false
 	}
 
-	v.String = value
-	v.Value = floatvalue
+	v.str = value
+	v.val = floatvalue
+	v.live = true
 
-	if v.Flags&CVAR_USERINFO != 0 {
-		if Cvar_onUserinfo != nil {
-			Cvar_onUserinfo(v.Name, v.String)
+	if v.Flags&UserInfo != 0 {
+		if OnUserinfo != nil {
+			OnUserinfo(v.Name, v.str)
 		}
 	}
 
-	if v.PostChangeCallback != nil {
-		v.PostChangeCallback(v)
+	if v.PostChange != nil {
+		v.PostChange(v)
 	}
 }
 
-func Cvar_ForceSet(v *Cvar_t, value string) {
+// ForceSet is Set past the read-only flag.
+func (v *Var) ForceSet(value string) {
 	if v == nil {
 		return
 	}
 	saved_flags := v.Flags
-	v.Flags &^= CVAR_ROM
-	Cvar_Set(v, value)
+	v.Flags &^= ROM
+	v.Set(value)
 	v.Flags = saved_flags
 }
 
-func Cvar_SetValue(v *Cvar_t, value float32) {
-	Cvar_Set(v, CvarFloatString(value))
+// SetFloat is Set with the number printed like cvar.c does.
+func (v *Var) SetFloat(value float32) {
+	v.Set(floatString(value))
 }
 
-func Cvar_GetFlags(v *Cvar_t) int {
-	return v.Flags
-}
+var currentGroup *Group
+var Groups *Group
 
-func Cvar_SetFlags(v *Cvar_t, flags int) {
-	v.Flags = flags
-}
+var groupsReady = false
 
-var cvar_current_group *Cvar_group_t
-var Cvar_groups *Cvar_group_t
-
-var cvar_groups_initialised = false
-
-func Cvar_AddGroup(name string) *Cvar_group_t {
-	if !cvar_groups_initialised {
-		cvar_groups_initialised = true
-		for _, s := range cvar_groups_list {
-			Cvar_AddGroup(s)
+func addGroup(name string) *Group {
+	if !groupsReady {
+		groupsReady = true
+		for _, s := range groupNames {
+			addGroup(s)
 		}
 	}
 
-	for g := Cvar_groups; g != nil; g = g.Next {
+	for g := Groups; g != nil; g = g.Next {
 		if qtext.CompareFold(g.Name, name) == 0 {
 			return g
 		}
 	}
 
-	newgroup := &Cvar_group_t{Name: qtext.Truncate(name, 65)}
-	newgroup.Next = Cvar_groups
-	Cvar_groups = newgroup
+	newgroup := &Group{Name: qtext.Truncate(name, 65)}
+	newgroup.Next = Groups
+	Groups = newgroup
 	return newgroup
 }
 
-func Cvar_SetCurrentGroup(name string) {
-	for g := Cvar_groups; g != nil; g = g.Next {
+func SetGroup(name string) {
+	for g := Groups; g != nil; g = g.Next {
 		if g.Name == name {
-			cvar_current_group = g
+			currentGroup = g
 			return
 		}
 	}
-	cvar_current_group = Cvar_AddGroup(name)
+	currentGroup = addGroup(name)
 }
 
-func Cvar_ResetCurrentGroup() {
-	cvar_current_group = nil
+func ResetGroup() {
+	currentGroup = nil
 }
 
-func Cvar_AddCvarToGroup(v *Cvar_t) {
-	v.Group = cvar_current_group
+func addToGroup(v *Var) {
+	v.Group = currentGroup
 	if v.Group != nil {
-		v.Next_in_group = v.Group.Head
+		v.NextInGroup = v.Group.Head
 		v.Group.Head = v
 		v.Group.count++
 	} else {
-		v.Next_in_group = nil
+		v.NextInGroup = nil
 	}
 }
 
 // Adds a freestanding variable to the variable list.
 // If the variable already exists, the value will not be set.
 // The flags will be or'ed in if the variable exists.
-func Cvar_Register(v *Cvar_t) {
-	if Cvarsregged != 0 {
+func Register(v *Var) {
+	if Sealed {
 		fmt.Printf("Cvar \"%s\" registered too late\n", v.Name)
 	}
 
 	// first check to see if it has already been defined
-	old := Cvar_FindVar(v.Name)
-	if old != nil && old.Flags&CVAR_USER_CREATED == 0 {
+	old := Find(v.Name)
+	if old != nil && old.Flags&UserCreated == 0 {
 		console.Printf("Can't register variable %s, already defined\n", v.Name)
 		return
 	}
 
 	// check for overlap with a command
-	if Cvar_cmdExists != nil && Cvar_cmdExists(v.Name) {
+	if CmdExists != nil && CmdExists(v.Name) {
 		console.Printf("Cvar_Register: %s is a command\n", v.Name)
 		return
 	}
 
-	v.Defaultvalue = v.String
+	v.str = v.Default
+	v.live = true
 	if old != nil {
-		v.Flags |= old.Flags &^ CVAR_USER_CREATED
-		s := qtext.Truncate(old.String, 512)
-		Cvar_Delete(old.Name)
-		if v.Flags&CVAR_ROM == 0 {
-			v.String = s
+		v.Flags |= old.Flags &^ UserCreated
+		s := qtext.Truncate(old.str, 512)
+		Delete(old.Name)
+		if v.Flags&ROM == 0 {
+			v.str = s
 		}
 	}
 
-	v.Value = qtext.ParseFloat(v.String)
+	v.val = qtext.ParseFloat(v.str)
 
 	// link the variable in
 	key := qtext.Hash(v.Name)
-	v.hash_next = cvar_hash[key]
-	cvar_hash[key] = v
-	v.Next = Cvar_vars
-	Cvar_vars = v
+	v.hashNext = hash[key]
+	hash[key] = v
+	v.Next = Vars
+	Vars = v
 
-	Cvar_AddCvarToGroup(v)
+	addToGroup(v)
 
-	if v.Flags&CVAR_USERINFO != 0 {
-		if Cvar_onUserinfo != nil {
-			Cvar_onUserinfo(v.Name, v.String)
+	if v.Flags&UserInfo != 0 {
+		if OnUserinfo != nil {
+			OnUserinfo(v.Name, v.str)
 		}
 	}
 }
 
-func Cvar_Command() bool {
+func Command() bool {
 	// check variables
-	v := Cvar_FindVar(qtext.Argv(0))
+	v := Find(qtext.Argv(0))
 	if v == nil {
 		return false
 	}
 
 	if qtext.Argc() == 1 {
-		if cvar_viewdefault.Value != 0 {
-			console.Printf("%s : default value is \"%s\"\n", v.Name, v.Defaultvalue)
-			console.Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.String)
+		if viewDefault.val != 0 {
+			console.Printf("%s : default value is \"%s\"\n", v.Name, v.Default)
+			console.Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.str)
 		} else {
-			console.Printf("\"%s\" is \"%s\"\n", v.Name, v.String)
+			console.Printf("\"%s\" is \"%s\"\n", v.Name, v.str)
 		}
 	} else {
-		Cvar_Set(v, qtext.ArgsFrom(1))
+		v.Set(qtext.ArgsFrom(1))
 	}
 
 	return true
@@ -472,47 +506,47 @@ func Cvar_Command() bool {
 
 // Writes lines containing "set variable value" for all variables with the
 // archive flag set to true.
-func Cvar_WriteVariables(f io.Writer) {
+func WriteArchive(f io.Writer) {
 	// write builtin cvars in a QW compatible way
-	for v := Cvar_vars; v != nil; v = v.Next {
-		if v.Flags&CVAR_ARCHIVE != 0 {
-			fmt.Fprintf(f, "%s \"%s\"\n", v.Name, v.String)
+	for v := Vars; v != nil; v = v.Next {
+		if v.Flags&Archive != 0 {
+			fmt.Fprintf(f, "%s \"%s\"\n", v.Name, v.str)
 		}
 	}
 
 	// write everything else
-	for v := Cvar_vars; v != nil; v = v.Next {
-		if v.Flags&CVAR_USER_ARCHIVE != 0 {
-			fmt.Fprintf(f, "seta %s \"%s\"\n", v.Name, v.String)
+	for v := Vars; v != nil; v = v.Next {
+		if v.Flags&UserArchive != 0 {
+			fmt.Fprintf(f, "seta %s \"%s\"\n", v.Name, v.str)
 		}
 	}
 }
 
-func Cvar_Toggle_f() {
+func ToggleCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("toggle <cvar> : toggle a cvar on/off\n")
 		return
 	}
 
-	v := Cvar_FindVar(qtext.Argv(1))
+	v := Find(qtext.Argv(1))
 	if v == nil {
 		console.Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
 	}
 
-	if v.Value != 0 {
-		Cvar_Set(v, "0")
+	if v.val != 0 {
+		v.Set("0")
 	} else {
-		Cvar_Set(v, "1")
+		v.Set("1")
 	}
 }
 
-func Cvar_CvarList_f() {
-	var sorted_cvars []*Cvar_t
-	for v := Cvar_vars; v != nil; v = v.Next {
+func ListCommand() {
+	var sorted_cvars []*Var
+	for v := Vars; v != nil; v = v.Next {
 		sorted_cvars = append(sorted_cvars, v)
 	}
-	slices.SortFunc(sorted_cvars, func(a, b *Cvar_t) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(sorted_cvars, func(a, b *Var) int { return strings.Compare(a.Name, b.Name) })
 
 	flag := func(set bool, c byte) byte {
 		if set {
@@ -522,50 +556,51 @@ func Cvar_CvarList_f() {
 	}
 	for _, v := range sorted_cvars {
 		console.Printf("%c%c%c %s\n",
-			flag(v.Flags&(CVAR_ARCHIVE|CVAR_USER_ARCHIVE) != 0, '*'),
-			flag(v.Flags&CVAR_USERINFO != 0, 'u'),
-			flag(v.Flags&CVAR_SERVERINFO != 0, 's'),
+			flag(v.Flags&(Archive|UserArchive) != 0, '*'),
+			flag(v.Flags&UserInfo != 0, 'u'),
+			flag(v.Flags&ServerInfo != 0, 's'),
 			v.Name)
 	}
 	console.Printf("-------------\n%d variables\n", len(sorted_cvars))
 }
 
-func Cvar_Create(name, str string, cvarflags int) *Cvar_t {
-	if v := Cvar_FindVar(name); v != nil {
+func Create(name, str string, flags Flag) *Var {
+	if v := Find(name); v != nil {
 		return v
 	}
 
 	// Cvar doesn't exist, so we create it
-	v := &Cvar_t{}
-	v.Next = Cvar_vars
-	Cvar_vars = v
+	v := &Var{}
+	v.Next = Vars
+	Vars = v
 
 	key := qtext.Hash(name)
-	v.hash_next = cvar_hash[key]
-	cvar_hash[key] = v
+	v.hashNext = hash[key]
+	hash[key] = v
 
 	v.Name = name
-	v.String = str
-	v.Defaultvalue = str
-	v.Flags = cvarflags
-	v.Value = qtext.ParseFloat(v.String)
+	v.str = str
+	v.Default = str
+	v.live = true
+	v.Flags = flags
+	v.val = qtext.ParseFloat(v.str)
 
 	return v
 }
 
 // returns true if the cvar was found (and deleted)
-func Cvar_Delete(name string) bool {
+func Delete(name string) bool {
 	key := qtext.Hash(name)
 
-	var prev *Cvar_t
-	var v *Cvar_t
-	for v = cvar_hash[key]; v != nil; v = v.hash_next {
+	var prev *Var
+	var v *Var
+	for v = hash[key]; v != nil; v = v.hashNext {
 		if qtext.CompareFold(v.Name, name) == 0 {
 			// unlink from hash
 			if prev != nil {
-				prev.hash_next = v.hash_next
+				prev.hashNext = v.hashNext
 			} else {
-				cvar_hash[key] = v.hash_next
+				hash[key] = v.hashNext
 			}
 			break
 		}
@@ -577,13 +612,13 @@ func Cvar_Delete(name string) bool {
 	}
 
 	prev = nil
-	for v = Cvar_vars; v != nil; v = v.Next {
+	for v = Vars; v != nil; v = v.Next {
 		if qtext.CompareFold(v.Name, name) == 0 {
 			// unlink from cvar list
 			if prev != nil {
 				prev.Next = v.Next
 			} else {
-				Cvar_vars = v.Next
+				Vars = v.Next
 			}
 			return true
 		}
@@ -594,46 +629,46 @@ func Cvar_Delete(name string) bool {
 	return false
 }
 
-var cvar_seta = false
+var seta = false
 
-func Cvar_Set_f() {
+func SetCommand() {
 	if qtext.Argc() != 3 {
 		console.Printf("Usage: %s <cvar> <value>\n", qtext.Argv(0))
 		return
 	}
 
 	var_name := qtext.Argv(1)
-	v := Cvar_FindVar(var_name)
+	v := Find(var_name)
 
 	if v != nil {
-		Cvar_Set(v, qtext.Argv(2))
+		v.Set(qtext.Argv(2))
 	} else {
-		if Cvar_cmdExists != nil && Cvar_cmdExists(var_name) {
+		if CmdExists != nil && CmdExists(var_name) {
 			console.Printf("\"%s\" is a command\n", var_name)
 			return
 		}
-		v = Cvar_Create(var_name, qtext.Argv(2), CVAR_USER_CREATED|CVAR_CHANGED)
+		v = Create(var_name, qtext.Argv(2), UserCreated|Changed)
 	}
 
-	if cvar_seta {
-		v.Flags |= CVAR_USER_ARCHIVE
+	if seta {
+		v.Flags |= UserArchive
 	}
 }
 
-func Cvar_Seta_f() {
-	cvar_seta = true
-	Cvar_Set_f()
-	cvar_seta = false
+func SetaCommand() {
+	seta = true
+	SetCommand()
+	seta = false
 }
 
-func Cvar_Inc_f() {
+func IncCommand() {
 	c := qtext.Argc()
 	if c != 2 && c != 3 {
 		console.Printf("inc <cvar> [value]\n")
 		return
 	}
 
-	v := Cvar_FindVar(qtext.Argv(1))
+	v := Find(qtext.Argv(1))
 	if v == nil {
 		console.Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
@@ -643,19 +678,19 @@ func Cvar_Inc_f() {
 	if c == 3 {
 		delta = float32(qtext.Atof(qtext.Argv(2)))
 	}
-	Cvar_SetValue(v, v.Value+delta)
+	v.SetFloat(v.val + delta)
 }
 
-func Cvar_Init() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&cvar_viewdefault)
-	Cvar_ResetCurrentGroup()
+func Init() {
+	SetGroup(GroupConsole)
+	Register(&viewDefault)
+	ResetGroup()
 }
 
-func Cvar_Shutdown() {
-	Cvar_groups = nil
+func Shutdown() {
+	Groups = nil
 }
 
-func Cvar_CvarCompare(v1, v2 *Cvar_t) int {
+func CompareNames(v1, v2 *Var) int {
 	return strings.Compare(v1.Name, v2.Name)
 }

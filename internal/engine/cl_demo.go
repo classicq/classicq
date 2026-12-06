@@ -47,7 +47,7 @@ var td_starttime float32 // realtime at second frame of timedemo
 var qwz_unpacking = false
 var qwz_playback = false
 
-var demo_dir = cvar.Cvar_t{Name: "demo_dir", String: "qw/demos", OnChange: OnChange_demo_dir}
+var demo_dir = cvar.Var{Name: "demo_dir", Default: "qw/demos", OnChange: OnChange_demo_dir}
 
 // little endian scalars as the demo files store them
 func f32le(f float32) []byte {
@@ -705,7 +705,7 @@ func CL_GetDemoMessage() bool {
 var demoname string
 var autorecording = false
 
-func OnChange_demo_dir(v *cvar.Cvar_t, str string) bool {
+func OnChange_demo_dir(v *cvar.Var, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -721,7 +721,7 @@ func OnChange_demo_dir(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if processed != str {
-		cvar.Cvar_Set(v, processed)
+		v.Set(processed)
 		return true
 	}
 
@@ -760,8 +760,8 @@ func CL_Stop_f() {
 }
 
 func CL_DemoDirectory() string {
-	if demo_dir.String != "" {
-		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, demo_dir.String), qtext.MaxOSPath*2)
+	if demo_dir.String() != "" {
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, demo_dir.String()), qtext.MaxOSPath*2)
 	}
 	return qtext.Truncate(cls.gamedir, qtext.MaxOSPath*2)
 }
@@ -912,7 +912,7 @@ func CL_AutoRecord_StopMatch() {
 	CL_StopRecording()
 	temp_demo_ready = true
 
-	if match_auto_record.Value == 2 {
+	if match_auto_record.Float() == 2 {
 		CL_AutoRecord_SaveMatch()
 	} else {
 		console.Printf("Auto demo recording completed\n")
@@ -928,8 +928,8 @@ func CL_AutoRecord_CancelMatch() {
 	CL_StopRecording()
 	temp_demo_ready = true
 
-	if match_auto_record.Value == 2 {
-		if float32(cls.realtime)-auto_starttime > match_auto_minlength.Value {
+	if match_auto_record.Float() == 2 {
+		if float32(cls.realtime)-auto_starttime > match_auto_minlength.Float() {
 			CL_AutoRecord_SaveMatch()
 		} else {
 			console.Printf("Auto demo recording cancelled\n")
@@ -942,7 +942,7 @@ func CL_AutoRecord_CancelMatch() {
 func CL_AutoRecord_StartMatch(demoname string) {
 	temp_demo_ready = false
 
-	if match_auto_record.Value == 0 {
+	if match_auto_record.Float() == 0 {
 		return
 	}
 
@@ -1156,7 +1156,7 @@ func CL_Demo_SetSpeed_f() {
 		console.Printf("Usage: %s [speed %%]\n", qtext.Argv(0))
 		return
 	}
-	cvar.Cvar_SetValue(&cl_demospeed, float32(qtext.Atof(qtext.Argv(1))/100.0))
+	cl_demospeed.SetFloat(float32(qtext.Atof(qtext.Argv(1)) / 100.0))
 }
 
 func CL_Demo_Jump_f() {
@@ -1235,9 +1235,9 @@ func CL_CvarDemoInit() {
 	cmd.Cmd_AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
 	cmd.Cmd_AddCommand("demo_jump", CL_Demo_Jump_f)
 
-	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_DEMO)
-	cvar.Cvar_Register(&demo_dir)
-	cvar.Cvar_ResetCurrentGroup()
+	cvar.SetGroup(cvar.GroupDemo)
+	cvar.Register(&demo_dir)
+	cvar.ResetGroup()
 }
 
 func CL_Demo_Init() {

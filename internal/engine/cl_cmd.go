@@ -118,12 +118,12 @@ func CL_Say_f() {
 		qizmo = strings.HasPrefix(s, "proxy:") || qtext.At(s, 0) == ',' || qtext.At(s, 0) == '.'
 	}
 
-	if !qizmo && cl_floodprot.Value != 0 && cl_fp_messages.Value > 0 && cl_fp_persecond.Value > 0 {
-		tmp := cl.whensaidhead - int(min(cl_fp_messages.Value, 10)) + 1
+	if !qizmo && cl_floodprot.Float() != 0 && cl_fp_messages.Float() > 0 && cl_fp_persecond.Float() > 0 {
+		tmp := cl.whensaidhead - int(min(cl_fp_messages.Float(), 10)) + 1
 		if tmp < 0 {
 			tmp += 10
 		}
-		if cl.whensaid[tmp] != 0 && (cls.realtime-cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Value) {
+		if cl.whensaid[tmp] != 0 && (cls.realtime-cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Float()) {
 			console.Printf("Flood Protection\n")
 			return
 		}
@@ -220,8 +220,8 @@ func CL_Rcon_f() {
 	message := "\xff\xff\xff\xff"
 	message = qtext.Append(message, "rcon ", 1024)
 
-	if rcon_password.String != "" {
-		message = qtext.Append(message, rcon_password.String, 1024)
+	if rcon_password.String() != "" {
+		message = qtext.Append(message, rcon_password.String(), 1024)
 		message = qtext.Append(message, " ", 1024)
 	}
 
@@ -233,11 +233,11 @@ func CL_Rcon_f() {
 	if cls.state >= ca_connected {
 		to = cls.server_adr
 	} else {
-		if rcon_address.String == "" {
+		if rcon_address.String() == "" {
 			console.Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
-		NET_StringToAdr(rcon_address.String, &to)
+		NET_StringToAdr(rcon_address.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
 			to.V4.Port = uint16(BigShort(PORT_SERVER))
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
@@ -335,8 +335,8 @@ func CL_Color_f() {
 	bottom &= 15
 	bottom = min(bottom, 13)
 
-	cvar.Cvar_SetValue(&topcolor, float32(top))
-	cvar.Cvar_SetValue(&bottomcolor, float32(bottom))
+	topcolor.SetFloat(float32(top))
+	bottomcolor.SetFloat(float32(bottom))
 
 	cl.players[cl.playernum].real_topcolor = byte(top)
 	cl.players[cl.playernum].real_bottomcolor = byte(bottom)
@@ -416,7 +416,7 @@ func CL_UserInfo_f() {
 }
 
 func CL_Quit_f() {
-	if cl_confirmquit.Value != 0 {
+	if cl_confirmquit.Float() != 0 {
 		M_Menu_Quit_f()
 	} else {
 		Host_Quit()
@@ -444,7 +444,7 @@ func CL_WriteConfig(name string) {
 	fmt.Fprintf(f, "\n// Key bindings\n")
 	Key_WriteBindings(f)
 	fmt.Fprintf(f, "\n// Variables\n")
-	cvar.Cvar_WriteVariables(f)
+	cvar.WriteArchive(f)
 	fmt.Fprintf(f, "\n// Aliases\n")
 	cmd.Cmd_WriteAliases(f)
 	f.Close()
@@ -452,7 +452,7 @@ func CL_WriteConfig(name string) {
 
 // Writes key bindings and archived cvars to config.cfg
 func CL_WriteConfiguration() {
-	if cvar.Host_initialized && cfg_legacy_write.Value != 0 {
+	if cvar.HostInitialized && cfg_legacy_write.Float() != 0 {
 		CL_WriteConfig("config.cfg")
 	}
 }
@@ -570,21 +570,21 @@ func CL_FullServerinfo_f() {
 
 func CL_Fov_f() {
 	if qtext.Argc() == 1 {
-		console.Printf("\"fov\" is \"%s\"\n", scr_fov.String)
+		console.Printf("\"fov\" is \"%s\"\n", scr_fov.String())
 		return
 	}
-	if qtext.ParseFloat(qtext.Argv(1)) == 90.0 && default_fov.Value != 0 {
-		cvar.Cvar_SetValue(&scr_fov, default_fov.Value)
+	if qtext.ParseFloat(qtext.Argv(1)) == 90.0 && default_fov.Float() != 0 {
+		scr_fov.SetFloat(default_fov.Float())
 	} else {
-		cvar.Cvar_Set(&scr_fov, qtext.Argv(1))
+		scr_fov.Set(qtext.Argv(1))
 	}
 }
 
 func CL_R_DrawViewModel_f() {
-	if cl_filterdrawviewmodel.Value != 0 {
+	if cl_filterdrawviewmodel.Float() != 0 {
 		return
 	}
-	cvar.Cvar_Command()
+	cvar.Command()
 }
 
 func InterceptServerRateSet() {
