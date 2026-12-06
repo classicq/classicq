@@ -21,9 +21,8 @@ import (
 	"math"
 	"sync"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 var sensitivity = cvar_t{name: "sensitivity", string: "4", flags: CVAR_ARCHIVE}

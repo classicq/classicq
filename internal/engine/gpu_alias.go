@@ -23,10 +23,8 @@ package engine
 import (
 	"unsafe"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
-
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
 )
 

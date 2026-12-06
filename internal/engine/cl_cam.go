@@ -21,9 +21,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 // ZOID: Player camera tracking in Spectator mode

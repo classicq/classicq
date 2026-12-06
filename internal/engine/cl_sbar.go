@@ -25,9 +25,8 @@ import (
 	"strings"
 	"unsafe"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 var sb_inited int

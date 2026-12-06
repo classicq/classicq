@@ -20,9 +20,8 @@ package engine
 import (
 	"math"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 var cl_nopred = cvar_t{name: "cl_nopred", string: "0"}

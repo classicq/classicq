@@ -21,7 +21,6 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/qmath"
-
 	"github.com/classicq/classicq/internal/sys"
 )
 

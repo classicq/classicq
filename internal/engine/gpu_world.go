@@ -23,13 +23,10 @@ import (
 	"strings"
 	"unsafe"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
-
-	"github.com/classicq/classicq/internal/sys"
-
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // gpu_world.c: world, brush model, lightmap, sky and water rendering for the SDL_GPU path

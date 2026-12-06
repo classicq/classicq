@@ -20,9 +20,8 @@ package engine
 import (
 	"fmt"
 
-	"github.com/classicq/classicq/internal/qmath"
-
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/qmath"
 )
 
 // The records that read the client state; the file and the format are in

@@ -22,13 +22,10 @@ import (
 	"runtime"
 	"unsafe"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/qmath"
-
-	"github.com/classicq/classicq/internal/sys"
-
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // vid_sdl.c, the SDL3 side of the video layer. With -nodisplay no window

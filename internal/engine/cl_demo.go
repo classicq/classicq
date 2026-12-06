@@ -26,11 +26,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/classicq/classicq/internal/qtext"
-
-	"github.com/classicq/classicq/internal/sys"
-
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 var olddemotime, nextdemotime float32

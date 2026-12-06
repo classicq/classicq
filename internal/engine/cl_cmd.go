@@ -23,9 +23,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/sys"
-
 	"github.com/classicq/classicq/internal/version"
 )
 

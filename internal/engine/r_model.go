@@ -24,12 +24,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/checksum"
-
 	"github.com/classicq/classicq/internal/qmath"
-
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 

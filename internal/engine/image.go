@@ -27,7 +27,6 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/sys"
 )
 

@@ -21,14 +21,12 @@ import (
 	"runtime"
 	"unsafe"
 
-	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq"
 
 	"github.com/classicq/classicq/internal/qmath"
-
-	"github.com/classicq/classicq/internal/sys"
-
-	"github.com/classicq/classicq"
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // gpu_local.h

@@ -20,8 +20,9 @@
 package sdl
 
 import (
-	"github.com/ebitengine/purego"
 	"unsafe"
+
+	"github.com/ebitengine/purego"
 )
 
 // C names without the SDL_ prefix; signatures mirror the C prototypes.
