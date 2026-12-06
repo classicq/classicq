@@ -562,7 +562,7 @@ func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cv
 func MenuItemCvarBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
 
-	if (qmath.B2i(menuitemcvarboolean.cvar.Value != 0) ^ menuitemcvarboolean.invert) != 0 {
+	if (qmath.Btoi(menuitemcvarboolean.cvar.Value != 0) ^ menuitemcvarboolean.invert) != 0 {
 		M_Print(int(extra_x+8), int(menuitem.y), "on")
 	} else {
 		M_Print(int(extra_x+8), int(menuitem.y), "off")
@@ -575,7 +575,7 @@ func MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		cvar.Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.B2i(menuitemcvarboolean.cvar.Value == 0)))
+		cvar.Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.Btoi(menuitemcvarboolean.cvar.Value == 0)))
 	}
 }
 
@@ -891,7 +891,7 @@ func M_Options_Draw() {
 	M_DrawPic(qplaquepic, 16, 4, 32, 144)
 	M_DrawPic(p_optionpic, (320-144)/2, 4, 144, 24)
 
-	newfs = qmath.B2i(VID_GetFullscreen())
+	newfs = qmath.Btoi(VID_GetFullscreen())
 	if newfs != m_options_fs {
 		if newfs != 0 {
 			Menu_HideItem(optionsmenu, optionsmenu_usemouse)
@@ -1306,7 +1306,7 @@ var video_verify_fail_time float64
 func M_Menu_Video_Verify_Revert() {
 	cvar.Cvar_SetValue(&vid_width, float32(video_verify_oldactive_width))
 	cvar.Cvar_SetValue(&vid_height, float32(video_verify_oldactive_height))
-	cvar.Cvar_SetValue(&vid_fullscreen, float32(qmath.B2i(video_verify_oldactive_fullscreen)))
+	cvar.Cvar_SetValue(&vid_fullscreen, float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
 	cvar.Cvar_Set(&vid_mode, video_verify_oldactive_mode)
 	VID_Restart()
 	cvar.Cvar_Set(&vid_width, video_verify_oldcvar_width)

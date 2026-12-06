@@ -270,7 +270,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// write the packet header
 	SZ_Init(&send, send_buf[:], len(send_buf))
 
-	w1 := uint32(chann.outgoing_sequence) | uint32(qmath.B2i(send_reliable))<<31
+	w1 := uint32(chann.outgoing_sequence) | uint32(qmath.Btoi(send_reliable))<<31
 	w2 := uint32(chann.incoming_sequence) | uint32(chann.incoming_reliable_sequence)<<31
 
 	chann.outgoing_sequence++
@@ -320,7 +320,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	if showpackets.Value != 0 {
 		console.Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
-			qmath.B2i(send_reliable),
+			qmath.Btoi(send_reliable),
 			chann.incoming_sequence,
 			chann.incoming_reliable_sequence,
 			send.cursize)

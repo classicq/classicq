@@ -39,9 +39,9 @@ type player_state_t struct {
 	state_time float64   // not the same as the packet time, because player commands come asyncronously
 	command    usercmd_t // last command for prediction
 
-	origin     qmath.Vec3_t
-	viewangles qmath.Vec3_t // only for demos, not from server
-	velocity   qmath.Vec3_t
+	origin     qmath.Vec3
+	viewangles qmath.Vec3 // only for demos, not from server
+	velocity   qmath.Vec3
 
 	weaponframe int
 
@@ -89,7 +89,7 @@ type player_info_t struct {
 
 type interpolate_t struct {
 	interpolate bool
-	origin      qmath.Vec3_t
+	origin      qmath.Vec3
 	oldindex    int
 }
 
@@ -109,11 +109,11 @@ type frame_t struct {
 type centity_t struct {
 	baseline     entity_state_t
 	current      entity_state_t
-	lerp_origin  qmath.Vec3_t
-	trail_origin qmath.Vec3_t
+	lerp_origin  qmath.Vec3
+	trail_origin qmath.Vec3
 	flags        int
-	old_origin   qmath.Vec3_t
-	old_angles   qmath.Vec3_t
+	old_origin   qmath.Vec3
+	old_angles   qmath.Vec3
 	oldframe     int
 	sequence     int
 	oldsequence  int
@@ -156,7 +156,7 @@ const (
 
 type dlight_t struct {
 	key      int // so entities can reuse same entry
-	origin   qmath.Vec3_t
+	origin   qmath.Vec3
 	radius   float32
 	die      float32 // stop lighting after this time
 	decay    float32 // drop this each second
@@ -307,16 +307,16 @@ type clientState_t struct {
 	// the client maintains its own idea of view angles, which are
 	// sent to the server each frame. And only reset at level change
 	// and teleport times
-	viewangles qmath.Vec3_t
+	viewangles qmath.Vec3
 
 	// the client simulates or interpolates movement to get these values
 	time             float64 // this is the time value that the client is rendering at. always <= realtime
 	servertime       float64
 	servertime_works bool
 	gametime         float64
-	simorg           qmath.Vec3_t
-	simvel           qmath.Vec3_t
-	simangles        qmath.Vec3_t
+	simorg           qmath.Vec3
+	simvel           qmath.Vec3
+	simangles        qmath.Vec3
 
 	// pitch drifting vars
 

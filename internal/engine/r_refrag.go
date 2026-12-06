@@ -29,7 +29,7 @@ import (
 var r_pefragtopnode uint32
 
 var lastlink **efrag_t
-var r_emins, r_emaxs qmath.Vec3_t
+var r_emins, r_emaxs qmath.Vec3
 var r_addent *entity_t
 
 // Call when removing an object from the world or moving it to another position
@@ -107,7 +107,7 @@ func R_SplitEntityOnNode(model *model_t, nodenum uint32) {
 	node := &model.nodes[nodenum]
 
 	splitplane := &model.planes[node.planenum]
-	sides := qmath.BOX_ON_PLANE_SIDE(r_emins, r_emaxs, splitplane)
+	sides := splitplane.BoxSide(r_emins, r_emaxs)
 
 	if sides == 3 {
 		// split on this plane

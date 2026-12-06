@@ -168,7 +168,7 @@ func net_lag_callback(v *cvar.Cvar_t, str string) bool {
 func net_lag_ezcheat_callback(v *cvar.Cvar_t, str string) bool {
 	value := qtext.Q_atof(str)
 	if cls.netqw != nil {
-		NetQW_SetLagEzcheat(cls.netqw, qmath.B2i(value != 0))
+		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(value != 0))
 	}
 	return false
 }
@@ -358,7 +358,7 @@ func CL_BeginServerConnect() {
 	if cls.netqw != nil {
 		console.Com_Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.Value*1000))
-		NetQW_SetLagEzcheat(cls.netqw, qmath.B2i(net_lag_ezcheat.Value != 0))
+		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(net_lag_ezcheat.Value != 0))
 	} else {
 		console.Com_Printf("Unable to create connection\n")
 	}
@@ -1211,7 +1211,7 @@ func CL_Frame(dt float64) {
 	if cls.state == ca_active {
 		S_Update(r_origin, vpn, vright, vup)
 	} else {
-		S_Update(qmath.Vec3_origin, qmath.Vec3_origin, qmath.Vec3_origin, qmath.Vec3_origin)
+		S_Update(qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{})
 	}
 
 	CDAudio_Update()
@@ -1249,19 +1249,19 @@ func CL_Shutdown() {
 
 // ---- r_drawflat ----
 
-func Point_On_Surface(points []qmath.Vec3_t, count int, point qmath.Vec3_t) int {
-	var temp3, temp4, p, q qmath.Vec3_t
+func Point_On_Surface(points []qmath.Vec3, count int, point qmath.Vec3) int {
+	var temp3, temp4, p, q qmath.Vec3
 
-	qmath.VectorSubtract(points[count-1], point, &temp3)
-	qmath.VectorSubtract(points[0], point, &temp4)
+	temp3 = qmath.Sub(points[count-1], point)
+	temp4 = qmath.Sub(points[0], point)
 
-	qmath.CrossProduct(temp3, temp4, &p)
+	p = qmath.Cross(temp3, temp4)
 
 	for i := 0; i < count-1; i++ {
-		qmath.VectorSubtract(points[i], point, &temp3)
-		qmath.VectorSubtract(points[i+1], point, &temp4)
-		qmath.CrossProduct(temp3, temp4, &q)
-		if qmath.DotProduct(p, q) < 0 {
+		temp3 = qmath.Sub(points[i], point)
+		temp4 = qmath.Sub(points[i+1], point)
+		q = qmath.Cross(temp3, temp4)
+		if qmath.Dot(p, q) < 0 {
 			return 0
 		}
 	}
@@ -1412,7 +1412,7 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 	for i := 0; i < leaf.nummarksurfaces; i, marksurface = i+1, marksurface+1 {
 		surface := &model.surfaces[model.marksurfaces[marksurface]]
 
-		points := make([]qmath.Vec3_t, surface.numedges)
+		points := make([]qmath.Vec3, surface.numedges)
 		for x := 0; x < surface.numedges; x++ {
 			e := model.surfedges[surface.firstedge+x]
 			if ae := e; (ae < 0 && -ae >= model.numedges) || ae >= model.numedges {
@@ -1435,7 +1435,7 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 }
 
 func R_DrawFlatShoot_f() {
-	var vec, vec1 qmath.Vec3_t
+	var vec, vec1 qmath.Vec3
 	var color [3]float32
 
 	if qtext.Cmd_Argc() != 4 {
@@ -1455,7 +1455,7 @@ func R_DrawFlatShoot_f() {
 	model := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
-	qmath.VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
+	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
@@ -1470,7 +1470,7 @@ func R_DrawFlatShoot_f() {
 }
 
 func R_DrawFlatShootUnset_f() {
-	var vec, vec1 qmath.Vec3_t
+	var vec, vec1 qmath.Vec3
 
 	if cl.worldmodel == nil {
 		console.Com_Printf("No map loaded, can't set surface color\n")
@@ -1480,7 +1480,7 @@ func R_DrawFlatShootUnset_f() {
 	model := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
-	qmath.VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
+	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
@@ -1500,7 +1500,7 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 
 	for i := 0; i < model.numsurfaces; i++ {
 		vec := model.surfaces[i].plane.Normal
-		qmath.VectorNormalize(&vec)
+		vec.Normalize()
 		if vec[2] <= z_upper_limit && vec[2] >= z_lower_limit &&
 			vec[1] <= y_upper_limit && vec[1] >= y_lower_limit &&
 			vec[0] <= x_upper_limit && vec[0] >= x_lower_limit {

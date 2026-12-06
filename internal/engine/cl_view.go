@@ -67,11 +67,11 @@ var v_dmg_time, v_dmg_roll, v_dmg_pitch float32
 
 var cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
 
-func V_CalcRoll(angles, velocity qmath.Vec3_t) float32 {
-	var right qmath.Vec3_t
+func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
+	var right qmath.Vec3
 
 	qmath.AngleVectors(angles, nil, &right, nil)
-	side := qmath.DotProduct(velocity, right)
+	side := qmath.Dot(velocity, right)
 	var sign float32 = 1
 	if side < 0 {
 		sign = -1
@@ -92,7 +92,7 @@ func V_CalcRoll(angles, velocity qmath.Vec3_t) float32 {
 }
 
 func V_ParseDamage() {
-	var from, forward, right qmath.Vec3_t
+	var from, forward, right qmath.Vec3
 
 	armor := MSG_ReadByte()
 	blood := MSG_ReadByte()
@@ -140,15 +140,15 @@ func V_ParseDamage() {
 	}
 
 	// calculate view angle kicks
-	qmath.VectorSubtract(from, cl.simorg, &from)
-	qmath.VectorNormalizeFast(&from)
+	from = qmath.Sub(from, cl.simorg)
+	from.NormalizeFast()
 
 	qmath.AngleVectors(cl.simangles, &forward, &right, nil)
 
-	side := qmath.DotProduct(from, right)
+	side := qmath.Dot(from, right)
 	v_dmg_roll = count * side * v_kickroll.Value
 
-	side = qmath.DotProduct(from, forward)
+	side = qmath.Dot(from, forward)
 	v_dmg_pitch = count * side * v_kickpitch.Value
 
 	v_dmg_time = v_kicktime.Value
@@ -721,9 +721,9 @@ func V_AddIdle() {
 		return
 	}
 
-	r_refdef.viewangles[qmath.ROLL] = float32(float64(r_refdef.viewangles[qmath.ROLL]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iroll_cycle.Value))*float64(v_iroll_level.Value))
-	r_refdef.viewangles[qmath.PITCH] = float32(float64(r_refdef.viewangles[qmath.PITCH]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_ipitch_cycle.Value))*float64(v_ipitch_level.Value))
-	r_refdef.viewangles[qmath.YAW] = float32(float64(r_refdef.viewangles[qmath.YAW]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iyaw_cycle.Value))*float64(v_iyaw_level.Value))
+	r_refdef.viewangles[qmath.Roll] = float32(float64(r_refdef.viewangles[qmath.Roll]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iroll_cycle.Value))*float64(v_iroll_level.Value))
+	r_refdef.viewangles[qmath.Pitch] = float32(float64(r_refdef.viewangles[qmath.Pitch]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_ipitch_cycle.Value))*float64(v_ipitch_level.Value))
+	r_refdef.viewangles[qmath.Yaw] = float32(float64(r_refdef.viewangles[qmath.Yaw]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iyaw_cycle.Value))*float64(v_iyaw_level.Value))
 }
 
 // Roll is induced by movement and damage
@@ -741,17 +741,17 @@ func V_CalcViewRoll() {
 			cl.rollangle = side
 		}
 	}
-	r_refdef.viewangles[qmath.ROLL] += cl.rollangle
+	r_refdef.viewangles[qmath.Roll] += cl.rollangle
 
 	if v_dmg_time > 0 {
-		r_refdef.viewangles[qmath.ROLL] += v_dmg_time / v_kicktime.Value * v_dmg_roll
-		r_refdef.viewangles[qmath.PITCH] += v_dmg_time / v_kicktime.Value * v_dmg_pitch
+		r_refdef.viewangles[qmath.Roll] += v_dmg_time / v_kicktime.Value * v_dmg_roll
+		r_refdef.viewangles[qmath.Pitch] += v_dmg_time / v_kicktime.Value * v_dmg_pitch
 		v_dmg_time = float32(float64(v_dmg_time) - cls.frametime)
 	}
 }
 
 func V_AddViewWeapon(bob float32) {
-	var forward qmath.Vec3_t
+	var forward qmath.Vec3
 	var weapon int
 
 	cent := &cl.viewent
@@ -765,13 +765,13 @@ func V_AddViewWeapon(bob float32) {
 	}
 
 	// angles
-	cent.current.angles[qmath.YAW] = r_refdef.viewangles[qmath.YAW]
-	cent.current.angles[qmath.PITCH] = -r_refdef.viewangles[qmath.PITCH]
-	cent.current.angles[qmath.ROLL] = r_refdef.viewangles[qmath.ROLL]
+	cent.current.angles[qmath.Yaw] = r_refdef.viewangles[qmath.Yaw]
+	cent.current.angles[qmath.Pitch] = -r_refdef.viewangles[qmath.Pitch]
+	cent.current.angles[qmath.Roll] = r_refdef.viewangles[qmath.Roll]
 	// origin
 	qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
 	cent.current.origin = r_refdef.vieworg
-	qmath.VectorMA(cent.current.origin, float32(float64(bob)*0.4), forward, &cent.current.origin)
+	cent.current.origin = qmath.MA(cent.current.origin, float32(float64(bob)*0.4), forward)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
 	if scr_viewsize.Value == 110 {
 		cent.current.origin[2] += 1
@@ -817,7 +817,7 @@ func V_CalcIntermissionRefdef() {
 }
 
 func V_CalcRefdef() {
-	var forward qmath.Vec3_t
+	var forward qmath.Vec3
 	var height_adjustment float32
 
 	if v_viewheight.Value != 0 {
@@ -858,14 +858,14 @@ func V_CalcRefdef() {
 	if v_gunkick.Value != 0 {
 		// add weapon kick offset
 		qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
-		qmath.VectorMA(r_refdef.vieworg, cl.punchangle, forward, &r_refdef.vieworg)
+		r_refdef.vieworg = qmath.MA(r_refdef.vieworg, cl.punchangle, forward)
 
 		// add weapon kick angle
-		r_refdef.viewangles[qmath.PITCH] = float32(float64(r_refdef.viewangles[qmath.PITCH]) + float64(cl.punchangle)*0.5)
+		r_refdef.viewangles[qmath.Pitch] = float32(float64(r_refdef.viewangles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
 	}
 
 	if view_message.flags&PF_DEAD != 0 && cl.stats[STAT_HEALTH] <= 0 {
-		r_refdef.viewangles[qmath.ROLL] = 80 // dead view angle
+		r_refdef.viewangles[qmath.Roll] = 80 // dead view angle
 	}
 
 	V_AddViewWeapon(height_adjustment)
@@ -897,7 +897,7 @@ var view_frame *frame_t
 var view_message *player_state_t
 
 func V_RenderView() {
-	cl.simangles[qmath.ROLL] = 0 // FIXME @@@
+	cl.simangles[qmath.Roll] = 0 // FIXME @@@
 
 	if cls.state != ca_active {
 		V_CalcBlend()

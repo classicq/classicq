@@ -995,7 +995,7 @@ func CL_ParseStatic() bool {
 }
 
 func CL_ParseStaticSound() {
-	var org qmath.Vec3_t
+	var org qmath.Vec3
 
 	for i := 0; i < 3; i++ {
 		org[i] = MSG_ReadCoord()
@@ -1016,7 +1016,7 @@ ACTION MESSAGES
 */
 
 func CL_ParseStartSoundPacket() {
-	var pos qmath.Vec3_t
+	var pos qmath.Vec3
 
 	channel := MSG_ReadShort()
 
@@ -1548,7 +1548,7 @@ func CL_SetStat(stat int, value int) {
 }
 
 func CL_MuzzleFlash() {
-	var forward qmath.Vec3_t
+	var forward qmath.Vec3
 
 	i := MSG_ReadShort()
 
@@ -1568,7 +1568,7 @@ func CL_MuzzleFlash() {
 			if ent.number == i {
 				dl := CL_AllocDlight(-i)
 				qmath.AngleVectors(ent.angles, &forward, nil, nil)
-				qmath.VectorMA(ent.origin, 18, forward, &dl.origin)
+				dl.origin = qmath.MA(ent.origin, 18, forward)
 				dl.radius = float32(200 + (sys.Rand() & 31))
 				dl.minlight = 32
 				dl.die = float32(cl.time + 0.1)
@@ -1590,7 +1590,7 @@ func CL_MuzzleFlash() {
 	}
 	state := &cl.frames[mod].playerstate[i-1]
 	qmath.AngleVectors(state.viewangles, &forward, nil, nil)
-	qmath.VectorMA(state.origin, 18, forward, &dl.origin)
+	dl.origin = qmath.MA(state.origin, 18, forward)
 	dl.radius = float32(200 + (sys.Rand() & 31))
 	dl.minlight = 32
 	dl.die = float32(cl.time + 0.1)
@@ -1835,7 +1835,7 @@ func CL_ParseServerMessage() {
 			for i = 0; i < 3; i++ {
 				cl.simangles[i] = MSG_ReadAngle()
 			}
-			cl.simvel = qmath.Vec3_t{}
+			cl.simvel = qmath.Vec3{}
 			TP_ExecTrigger("f_mapend")
 
 		case svc_finale:

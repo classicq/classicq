@@ -539,7 +539,7 @@ var (
 )
 
 func SCR_DrawSpeed() {
-	var vel qmath.Vec3_t
+	var vel qmath.Vec3
 	var mynum int
 
 	if show_speed.Value == 0 {
@@ -568,7 +568,7 @@ func SCR_DrawSpeed() {
 	}
 
 	vel[2] = 0
-	speed := qmath.VectorLength(vel)
+	speed := vel.Length()
 
 	speed_maxspeed = max(speed_maxspeed, speed)
 
@@ -1015,8 +1015,8 @@ func SCR_SetupAutoID() {
 
 		visitem.entorg = state.origin
 		visitem.entorg[2] += 27
-		qmath.VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
-		visitem.dist = qmath.DotProduct(visitem.dir, visitem.forward)
+		visitem.dir = qmath.Sub(visitem.entorg, visitem.vieworg)
+		visitem.dist = qmath.Dot(visitem.dir, visitem.forward)
 		visitem.radius = 25
 
 		if !TP_IsItemVisible(&visitem) {

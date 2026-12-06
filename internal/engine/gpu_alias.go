@@ -88,8 +88,8 @@ func R_GetSpriteFrame(e *entity_t) *mspriteframe_t {
 }
 
 func R_DrawSpriteModel(e *entity_t) {
-	var right, up qmath.Vec3_t
-	var pointup, pointdown qmath.Vec3_t
+	var right, up qmath.Vec3
+	var pointup, pointdown qmath.Vec3
 	var firstvert, firstindex uint32
 
 	currententity = e
@@ -101,13 +101,13 @@ func R_DrawSpriteModel(e *entity_t) {
 		// bullet marks on walls
 		qmath.AngleVectors(e.angles, nil, &right, &up)
 	} else if psprite.type_ == SPR_FACING_UPRIGHT {
-		up = qmath.Vec3_t{0, 0, 1}
+		up = qmath.Vec3{0, 0, 1}
 		right[0] = e.origin[1] - r_origin[1]
 		right[1] = -(e.origin[0] - r_origin[0])
 		right[2] = 0
-		qmath.VectorNormalizeFast(&right)
+		right.NormalizeFast()
 	} else if psprite.type_ == SPR_VP_PARALLEL_UPRIGHT {
-		up = qmath.Vec3_t{0, 0, 1}
+		up = qmath.Vec3{0, 0, 1}
 		right = vright
 	} else {
 		// normal sprite
@@ -124,19 +124,19 @@ func R_DrawSpriteModel(e *entity_t) {
 		return
 	}
 
-	qmath.VectorMA(e.origin, frame.down, up, &pointdown)
-	qmath.VectorMA(e.origin, frame.up, up, &pointup)
+	pointdown = qmath.MA(e.origin, frame.down, up)
+	pointup = qmath.MA(e.origin, frame.up, up)
 
-	qmath.VectorMA(pointdown, frame.left, right, (*qmath.Vec3_t)(&v[0].pos))
+	*(*qmath.Vec3)(&v[0].pos) = qmath.MA(pointdown, frame.left, right)
 	v[0].st = [2]float32{0, 1}
 
-	qmath.VectorMA(pointup, frame.left, right, (*qmath.Vec3_t)(&v[1].pos))
+	*(*qmath.Vec3)(&v[1].pos) = qmath.MA(pointup, frame.left, right)
 	v[1].st = [2]float32{0, 0}
 
-	qmath.VectorMA(pointup, frame.right, right, (*qmath.Vec3_t)(&v[2].pos))
+	*(*qmath.Vec3)(&v[2].pos) = qmath.MA(pointup, frame.right, right)
 	v[2].st = [2]float32{1, 0}
 
-	qmath.VectorMA(pointdown, frame.right, right, (*qmath.Vec3_t)(&v[3].pos))
+	*(*qmath.Vec3)(&v[3].pos) = qmath.MA(pointdown, frame.right, right)
 	v[3].st = [2]float32{1, 1}
 
 	for i := 0; i < 4; i++ {
@@ -167,7 +167,7 @@ func R_AliasSetupFullLight(model *model_t) {
 }
 
 func R_AliasSetupLighting(ent *entity_t) {
-	var dist qmath.Vec3_t
+	var dist qmath.Vec3
 
 	clmodel := ent.model
 
@@ -191,8 +191,8 @@ func R_AliasSetupLighting(ent *entity_t) {
 				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
 					lnum := int(i*32 + j)
 
-					qmath.VectorSubtract(ent.origin, cl_dlights[lnum].origin, &dist)
-					add := cl_dlights[lnum].radius - qmath.VectorLength(dist)
+					dist = qmath.Sub(ent.origin, cl_dlights[lnum].origin)
+					add := cl_dlights[lnum].radius - dist.Length()
 
 					if add > 0 {
 						ambientlight += add
@@ -249,7 +249,7 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 }
 
 func R_DrawAliasModel(ent *entity_t) {
-	var mins, maxs qmath.Vec3_t
+	var mins, maxs qmath.Vec3
 	var firstvert, firstindex uint32
 	var entmatrix, mvp [16]float32
 
@@ -284,8 +284,8 @@ func R_DrawAliasModel(ent *entity_t) {
 			}
 		} else {
 			if r_framelerp == 1 {
-				qmath.VectorAdd(ent.origin, frame.bboxmin, &mins)
-				qmath.VectorAdd(ent.origin, frame.bboxmax, &maxs)
+				mins = qmath.Add(ent.origin, frame.bboxmin)
+				maxs = qmath.Add(ent.origin, frame.bboxmax)
 			} else {
 				for i := 0; i < 3; i++ {
 					mins[i] = ent.origin[i] + min(oldframe.bboxmin[i], frame.bboxmin[i])

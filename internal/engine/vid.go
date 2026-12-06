@@ -394,7 +394,7 @@ func VID_GetMouseMovement(mousex, mousey *int) {
 }
 
 func VID_SetMouseGrab(on int) {
-	mouse_grab_wanted = qmath.B2i(on != 0)
+	mouse_grab_wanted = qmath.Btoi(on != 0)
 
 	refresh_mouse_grab_state()
 }

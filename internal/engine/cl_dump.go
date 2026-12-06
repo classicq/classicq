@@ -27,7 +27,7 @@ import (
 // The records that read the client state; the file and the format are in
 // package dump.
 
-func hv(v qmath.Vec3_t) string {
+func hv(v qmath.Vec3) string {
 	return dump.Float32Hex(v[0]) + " " + dump.Float32Hex(v[1]) + " " + dump.Float32Hex(v[2])
 }
 

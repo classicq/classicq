@@ -981,7 +981,7 @@ func Sbar_DrawNormal() {
 		Sbar_DrawNum(24, 0, 666, 3, 1)
 		Sbar_DrawPic(0, 0, sb_armor_invuln, 24, 24)
 	} else {
-		Sbar_DrawNum(24, 0, cl.stats[STAT_ARMOR], 3, qmath.B2i(cl.stats[STAT_ARMOR] <= 25))
+		Sbar_DrawNum(24, 0, cl.stats[STAT_ARMOR], 3, qmath.Btoi(cl.stats[STAT_ARMOR] <= 25))
 		if cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 {
 			Sbar_DrawPic(0, 0, sb_armor[2], 24, 24)
 		} else if cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 {
@@ -995,7 +995,7 @@ func Sbar_DrawNormal() {
 	Sbar_DrawFace()
 
 	// health
-	Sbar_DrawNum(136, 0, cl.stats[STAT_HEALTH], 3, qmath.B2i(cl.stats[STAT_HEALTH] <= 25))
+	Sbar_DrawNum(136, 0, cl.stats[STAT_HEALTH], 3, qmath.Btoi(cl.stats[STAT_HEALTH] <= 25))
 
 	// ammo icon
 	if cl.stats[STAT_ITEMS]&IT_SHELLS != 0 {
@@ -1008,7 +1008,7 @@ func Sbar_DrawNormal() {
 		Sbar_DrawPic(224, 0, sb_ammo[3], 24, 24)
 	}
 
-	Sbar_DrawNum(248, 0, cl.stats[STAT_AMMO], 3, qmath.B2i(cl.stats[STAT_AMMO] <= 10))
+	Sbar_DrawNum(248, 0, cl.stats[STAT_AMMO], 3, qmath.Btoi(cl.stats[STAT_AMMO] <= 10))
 }
 
 var sbar_compact_weapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
@@ -1031,14 +1031,14 @@ func Sbar_DrawCompact() {
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.B2i(cl.stats[STAT_ARMOR] <= 25))
+		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.Btoi(cl.stats[STAT_ARMOR] <= 25))
 	}
 
-	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.B2i(cl.stats[STAT_HEALTH] <= 25))
+	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.Btoi(cl.stats[STAT_HEALTH] <= 25))
 
 	Draw_BeginTextRendering()
 
-	align = qmath.B2i(scr_compactHudAlign.Value != 0)
+	align = qmath.Btoi(scr_compactHudAlign.Value != 0)
 	for i = 0; i < 4; i++ {
 		str = qtext.Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
 		if cl.stats[STAT_SHELLS+i] < 5 {
@@ -1078,13 +1078,13 @@ func Sbar_DrawCompact_TF() {
 		sbar_xofs = 0
 	}
 
-	align = qmath.B2i(scr_compactHudAlign.Value != 0)
+	align = qmath.Btoi(scr_compactHudAlign.Value != 0)
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.B2i(cl.stats[STAT_ARMOR] <= 25))
+		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.Btoi(cl.stats[STAT_ARMOR] <= 25))
 	}
-	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.B2i(cl.stats[STAT_HEALTH] <= 25))
+	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.Btoi(cl.stats[STAT_HEALTH] <= 25))
 	for i = 0; i < 4; i++ {
 		str = qtext.Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
 		y := 3
@@ -1117,9 +1117,9 @@ func Sbar_DrawCompact_Bare() {
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.B2i(cl.stats[STAT_ARMOR] <= 25))
+		Sbar_DrawNum(2, 0, cl.stats[STAT_ARMOR], 3, qmath.Btoi(cl.stats[STAT_ARMOR] <= 25))
 	}
-	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.B2i(cl.stats[STAT_HEALTH] <= 25))
+	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.Btoi(cl.stats[STAT_HEALTH] <= 25))
 	sbar_xofs = old_sbar_xofs
 }
 
@@ -1193,7 +1193,7 @@ func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fi
 func sbarScoreboardName(s *player_info_t, leftover int) string {
 	name := qtext.Strlcpy(s.name, MAX_SCOREBOARDNAME)
 	if leftover > 0 {
-		truncate := (leftover / 8) + qmath.B2i(leftover%8 != 0)
+		truncate := (leftover / 8) + qmath.Btoi(leftover%8 != 0)
 
 		truncate = qtext.Bound(0, truncate, MAX_SCOREBOARDNAME-1)
 		if len(name) > MAX_SCOREBOARDNAME-1-truncate {

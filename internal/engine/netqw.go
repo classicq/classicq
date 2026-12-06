@@ -155,7 +155,7 @@ type NetQW struct {
 /*****/
 
 func WriteAngle16(b []byte, f float32) {
-	v := uint16(qmath.Q_rint(float64(f)*65536.0/360.0) & 65535)
+	v := uint16(qmath.Rint(float64(f)*65536.0/360.0) & 65535)
 
 	b[0] = byte(v)
 	b[1] = byte(v >> 8)
@@ -273,7 +273,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		}
 
 		for i := 0; i < 3; i++ {
-			hej.angles[i] = float32(float64(qmath.Q_rint(float64(hej.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
+			hej.angles[i] = float32(float64(qmath.Rint(float64(hej.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 		}
 
 		hej.msec = byte(netqw.movetimecounter / 1000)
@@ -1065,7 +1065,7 @@ func NetQW_SetDeltaPoint(netqw *NetQW, delta_sequence_number int) {
 	netqw.mutex.Unlock()
 }
 
-func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3_t) {
+func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3) {
 	netqw.mutex.Lock()
 
 	netqw.send_tmove = 1

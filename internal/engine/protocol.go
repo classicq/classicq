@@ -325,8 +325,8 @@ const (
 type entity_state_t struct {
 	number     int // edict index
 	flags      int // nolerp, etc
-	origin     qmath.Vec3_t
-	angles     qmath.Vec3_t
+	origin     qmath.Vec3
+	angles     qmath.Vec3
 	modelindex int
 	frame      int
 	colormap   int
@@ -346,7 +346,7 @@ type packet_entities_t struct {
 
 type usercmd_t struct {
 	msec                          byte
-	angles                        qmath.Vec3_t
+	angles                        qmath.Vec3
 	forwardmove, sidemove, upmove int16
 	buttons                       byte
 	impulse                       byte

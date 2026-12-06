@@ -191,7 +191,7 @@ const (
 )
 
 type mvertex_t struct {
-	position qmath.Vec3_t
+	position qmath.Vec3
 }
 
 // pixels holds the mip data of the built-in checkerboard texture, where
@@ -244,7 +244,7 @@ type glpoly_t struct {
 }
 
 type msurface_t struct {
-	plane     *qmath.Mplane_t
+	plane     *qmath.Plane
 	firstedge int // look up in model->surfedges[], negative numbers
 	numedges  int // are backwards edges
 
@@ -308,11 +308,11 @@ type mclipnode_t struct {
 // number like the C pointers
 type hull_t struct {
 	clipnodes     []mclipnode_t
-	planes        []qmath.Mplane_t
+	planes        []qmath.Plane
 	firstclipnode int
 	lastclipnode  int
-	clip_mins     qmath.Vec3_t
-	clip_maxs     qmath.Vec3_t
+	clip_mins     qmath.Vec3
+	clip_maxs     qmath.Vec3
 }
 
 type modtype_t int
@@ -347,7 +347,7 @@ type model_t struct {
 	flags int
 
 	// volume occupied by the model graphics
-	mins, maxs qmath.Vec3_t
+	mins, maxs qmath.Vec3
 	radius     float32
 
 	// brush model
@@ -357,7 +357,7 @@ type model_t struct {
 	submodels    []model_t
 
 	numplanes int
-	planes    []qmath.Mplane_t
+	planes    []qmath.Plane
 
 	numleafs int // number of visible leafs, not counting 0
 	leafs    []mleaf_t
@@ -431,7 +431,7 @@ func Mod_Extradata(mod *model_t) any {
 	return mod.extradata
 }
 
-func Mod_PointInLeaf(p qmath.Vec3_t, model *model_t) *mleaf_t {
+func Mod_PointInLeaf(p qmath.Vec3, model *model_t) *mleaf_t {
 	if model == nil || model.nodes == nil {
 		sys.Fatalf("Mod_PointInLeaf: bad model")
 	}
@@ -443,7 +443,7 @@ func Mod_PointInLeaf(p qmath.Vec3_t, model *model_t) *mleaf_t {
 		}
 		node := &model.nodes[nodenum]
 		plane := &model.planes[node.planenum]
-		d := qmath.PlaneDiff(p, plane)
+		d := plane.Diff(p)
 		if d > 0 {
 			nodenum = node.childrennum[0]
 		} else {
@@ -702,7 +702,7 @@ func mod_checkerboard(width, height, step int) []byte {
 	d := make([]byte, width*height)
 	for y := 0; y < height; y++ {
 		for x := 0; x < width; x++ {
-			if (qmath.B2i(x&step != 0) ^ qmath.B2i(y&step != 0)) != 0 {
+			if (qmath.Btoi(x&step != 0) ^ qmath.Btoi(y&step != 0)) != 0 {
 				d[y*width+x] = 0x0e
 			} else {
 				d[y*width+x] = 0
@@ -1697,7 +1697,7 @@ func Mod_LoadLeafsBSP2(model *model_t, l *lump_t) {
 	}
 }
 
-func mod_setHull(hull *hull_t, model *model_t, count int, mins, maxs qmath.Vec3_t) {
+func mod_setHull(hull *hull_t, model *model_t, count int, mins, maxs qmath.Vec3) {
 	hull.clipnodes = model.clipnodes
 	hull.firstclipnode = 0
 	hull.lastclipnode = count - 1
@@ -1718,12 +1718,12 @@ func Mod_LoadClipnodes(model *model_t, l *lump_t) {
 	model.numclipnodes = count
 
 	if model.bspversion == HL_BSPVERSION {
-		mod_setHull(&model.hulls[1], model, count, qmath.Vec3_t{-16, -16, -36}, qmath.Vec3_t{16, 16, 36})
-		mod_setHull(&model.hulls[2], model, count, qmath.Vec3_t{-32, -32, -32}, qmath.Vec3_t{32, 32, 32})
-		mod_setHull(&model.hulls[3], model, count, qmath.Vec3_t{-16, -16, -18}, qmath.Vec3_t{16, 16, 18})
+		mod_setHull(&model.hulls[1], model, count, qmath.Vec3{-16, -16, -36}, qmath.Vec3{16, 16, 36})
+		mod_setHull(&model.hulls[2], model, count, qmath.Vec3{-32, -32, -32}, qmath.Vec3{32, 32, 32})
+		mod_setHull(&model.hulls[3], model, count, qmath.Vec3{-16, -16, -18}, qmath.Vec3{16, 16, 18})
 	} else {
-		mod_setHull(&model.hulls[1], model, count, qmath.Vec3_t{-16, -16, -24}, qmath.Vec3_t{16, 16, 32})
-		mod_setHull(&model.hulls[2], model, count, qmath.Vec3_t{-32, -32, -24}, qmath.Vec3_t{32, 32, 64})
+		mod_setHull(&model.hulls[1], model, count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+		mod_setHull(&model.hulls[2], model, count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
 	}
 
 	for i := 0; i < count; i++ {
@@ -1746,8 +1746,8 @@ func Mod_LoadClipnodesBSP2(model *model_t, l *lump_t) {
 	model.numclipnodes = count
 
 	// BSP2 has no HL variant; hull dimensions follow vanilla Q1 values.
-	mod_setHull(&model.hulls[1], model, count, qmath.Vec3_t{-16, -16, -24}, qmath.Vec3_t{16, 16, 32})
-	mod_setHull(&model.hulls[2], model, count, qmath.Vec3_t{-32, -32, -24}, qmath.Vec3_t{32, 32, 64})
+	mod_setHull(&model.hulls[1], model, count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+	mod_setHull(&model.hulls[2], model, count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
 
 	for i := 0; i < count; i++ {
 		b := in[i*sizeof_dclipnode29a_t:]
@@ -1833,7 +1833,7 @@ func Mod_LoadPlanes(model *model_t, l *lump_t) {
 	}
 
 	in := lumpData(l)
-	out := make([]qmath.Mplane_t, count)
+	out := make([]qmath.Plane, count)
 
 	model.planes = out
 	model.numplanes = count
@@ -1850,13 +1850,13 @@ func Mod_LoadPlanes(model *model_t, l *lump_t) {
 		}
 
 		o.Dist = leFloat(b[12:])
-		o.Type_ = byte(leLong(b[16:]))
-		o.Signbits = byte(bits)
+		o.Type = byte(leLong(b[16:]))
+		o.SignBits = byte(bits)
 	}
 }
 
-func RadiusFromBounds(mins, maxs qmath.Vec3_t) float32 {
-	var corner qmath.Vec3_t
+func RadiusFromBounds(mins, maxs qmath.Vec3) float32 {
+	var corner qmath.Vec3
 
 	for i := 0; i < 3; i++ {
 		if math.Abs(float64(mins[i])) > math.Abs(float64(maxs[i])) {
@@ -1866,7 +1866,7 @@ func RadiusFromBounds(mins, maxs qmath.Vec3_t) float32 {
 		}
 	}
 
-	return qmath.VectorLength(corner)
+	return corner.Length()
 }
 
 // Returns the data of a named BSPX lump (or nil).
@@ -2133,8 +2133,8 @@ type maliasframedesc_t struct {
 	firstpose int
 	numposes  int
 	interval  float32
-	bboxmin   qmath.Vec3_t
-	bboxmax   qmath.Vec3_t
+	bboxmin   qmath.Vec3
+	bboxmax   qmath.Vec3
 	radius    float32
 	name      string
 }
@@ -2142,10 +2142,10 @@ type maliasframedesc_t struct {
 const MAX_SKINS = 32
 
 type aliashdr_t struct {
-	scale          qmath.Vec3_t
-	scale_origin   qmath.Vec3_t
+	scale          qmath.Vec3
+	scale_origin   qmath.Vec3
 	boundingradius float32
-	eyeposition    qmath.Vec3_t
+	eyeposition    qmath.Vec3
 	numskins       int
 	skinwidth      int
 	skinheight     int
@@ -2547,8 +2547,8 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 	posenum = 0
 	pframetype := pintriangles[pheader.numtris*sizeof_dtriangle_t:]
 
-	mod.mins = qmath.Vec3_t{255, 255, 255}
-	mod.maxs = qmath.Vec3_t{0, 0, 0}
+	mod.mins = qmath.Vec3{255, 255, 255}
+	mod.maxs = qmath.Vec3{0, 0, 0}
 
 	for i := 0; i < numframes; i++ {
 		frametype := leLong(pframetype)

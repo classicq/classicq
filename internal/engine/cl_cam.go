@@ -33,7 +33,7 @@ import (
 // This takes over player controls for spectator automatic camera.
 // Player moves as a spectator, but the camera tracks and enemy player
 
-var desired_position qmath.Vec3_t // where the camera wants to be
+var desired_position qmath.Vec3 // where the camera wants to be
 var cam_locked = false
 var oldbuttons int
 
@@ -46,7 +46,7 @@ var autocam = CAM_NONE
 var ideal_track = 0
 var last_lock float32
 
-func vectoangles(vec qmath.Vec3_t, ang *qmath.Vec3_t) {
+func vectoangles(vec qmath.Vec3, ang *qmath.Vec3) {
 	var yaw, pitch float32
 
 	if vec[1] == 0 && vec[0] == 0 {
@@ -57,13 +57,13 @@ func vectoangles(vec qmath.Vec3_t, ang *qmath.Vec3_t) {
 			pitch = 270
 		}
 	} else {
-		yaw = float32(int(math.Atan2(float64(vec[1]), float64(vec[0])) * 180 / qmath.M_PI))
+		yaw = float32(int(math.Atan2(float64(vec[1]), float64(vec[0])) * 180 / math.Pi))
 		if yaw < 0 {
 			yaw += 360
 		}
 
 		forward := float32(math.Sqrt(float64(vec[0]*vec[0] + vec[1]*vec[1])))
-		pitch = float32(int(math.Atan2(float64(vec[2]), float64(forward)) * 180 / qmath.M_PI))
+		pitch = float32(int(math.Atan2(float64(vec[2]), float64(forward)) * 180 / math.Pi))
 		if pitch < 0 {
 			pitch += 360
 		}
@@ -141,20 +141,20 @@ func Cam_Lock(playernum int) {
 	Sbar_Changed()
 }
 
-func Cam_DoTrace(vec1, vec2 qmath.Vec3_t) pmtrace_t {
+func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmtrace_t {
 	pmove.origin = vec1
 	return PM_PlayerTrace(pmove.origin, vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3_t, checkvis bool) float32 {
-	var v qmath.Vec3_t
+func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) float32 {
+	var v qmath.Vec3
 
 	vectoangles(*vec, &v)
 	pmove.angles = v
-	qmath.VectorNormalizeFast(vec)
-	qmath.VectorMA(player.origin, 800, *vec, &v)
+	vec.NormalizeFast()
+	v = qmath.MA(player.origin, 800, *vec)
 	// v is endpos
 	// fake a player move
 	trace := Cam_DoTrace(player.origin, v)
@@ -162,14 +162,14 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3_t, checkvis bool
 		return 9999
 	}
 	*vec = trace.endpos
-	qmath.VectorSubtract(trace.endpos, player.origin, &v)
-	length := qmath.VectorLength(v)
+	v = qmath.Sub(trace.endpos, player.origin)
+	length := v.Length()
 	if length < 32 || length > 800 {
 		return 9999
 	}
 	if checkvis {
-		qmath.VectorSubtract(trace.endpos, self.origin, &v)
-		length = qmath.VectorLength(v)
+		v = qmath.Sub(trace.endpos, self.origin)
+		length = v.Length()
 
 		trace = Cam_DoTrace(self.origin, *vec)
 		if trace.fraction != 1 || trace.inwater {
@@ -180,21 +180,21 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3_t, checkvis bool
 }
 
 // Is player visible?
-func Cam_IsVisible(player *player_state_t, vec qmath.Vec3_t) bool {
-	var v qmath.Vec3_t
+func Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
+	var v qmath.Vec3
 
 	trace := Cam_DoTrace(player.origin, vec)
 	if trace.fraction != 1 || trace.inwater {
 		return false
 	}
 	// check distance, don't let the player get too far away or too close
-	qmath.VectorSubtract(player.origin, vec, &v)
+	v = qmath.Sub(player.origin, vec)
 	return v[0]*v[0]+v[1]*v[1]+v[2]*v[2] >= 256
 }
 
 func InitFlyby(self, player *player_state_t, checkvis bool) bool {
-	var vec, vec2 qmath.Vec3_t
-	var forward, right, up qmath.Vec3_t
+	var vec, vec2 qmath.Vec3
+	var forward, right, up qmath.Vec3
 
 	vec = player.viewangles
 	vec[0] = 0
@@ -209,43 +209,43 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 		}
 	}
 
-	qmath.VectorAdd(forward, up, &vec2)
-	qmath.VectorAdd(vec2, right, &vec2)
+	vec2 = qmath.Add(forward, up)
+	vec2 = qmath.Add(vec2, right)
 	try()
 
-	qmath.VectorAdd(forward, up, &vec2)
-	qmath.VectorSubtract(vec2, right, &vec2)
+	vec2 = qmath.Add(forward, up)
+	vec2 = qmath.Sub(vec2, right)
 	try()
 
-	qmath.VectorAdd(forward, right, &vec2)
+	vec2 = qmath.Add(forward, right)
 	try()
 
-	qmath.VectorSubtract(forward, right, &vec2)
+	vec2 = qmath.Sub(forward, right)
 	try()
 
-	qmath.VectorAdd(forward, up, &vec2)
+	vec2 = qmath.Add(forward, up)
 	try()
 
-	qmath.VectorSubtract(forward, up, &vec2)
+	vec2 = qmath.Sub(forward, up)
 	try()
 
-	qmath.VectorAdd(up, right, &vec2)
-	qmath.VectorSubtract(vec2, forward, &vec2)
+	vec2 = qmath.Add(up, right)
+	vec2 = qmath.Sub(vec2, forward)
 	try()
 
-	qmath.VectorSubtract(up, right, &vec2)
-	qmath.VectorSubtract(vec2, forward, &vec2)
+	vec2 = qmath.Sub(up, right)
+	vec2 = qmath.Sub(vec2, forward)
 	try()
 
 	// invert
-	qmath.VectorSubtract(qmath.Vec3_origin, forward, &vec2)
+	vec2 = qmath.Sub(qmath.Vec3{}, forward)
 	try()
 
 	vec2 = forward
 	try()
 
 	// invert
-	qmath.VectorSubtract(qmath.Vec3_origin, right, &vec2)
+	vec2 = qmath.Sub(qmath.Vec3{}, right)
 	try()
 
 	vec2 = right
@@ -263,7 +263,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
 func Cam_Track(cmd *usercmd_t) {
-	var vec qmath.Vec3_t
+	var vec qmath.Vec3
 
 	if cl.spectator == 0 {
 		return
@@ -335,18 +335,18 @@ func Cam_Track(cmd *usercmd_t) {
 	} else {
 		// Ok, move to our desired position and set our angles to view
 		// the player
-		qmath.VectorSubtract(desired_position, self.origin, &vec)
+		vec = qmath.Sub(desired_position, self.origin)
 		cmd.forwardmove = 0
 		cmd.sidemove = 0
 		cmd.upmove = 0
-		if qmath.VectorLength(vec) > 16 {
+		if vec.Length() > 16 {
 			// close enough?
 			do_tmove = true
 		}
 		// move there locally immediately
 		self.origin = desired_position
 
-		qmath.VectorSubtract(player.origin, desired_position, &vec)
+		vec = qmath.Sub(player.origin, desired_position)
 		vectoangles(vec, &cl.viewangles)
 		cl.viewangles[0] = -cl.viewangles[0]
 		if cl.viewangles[0] < 0 {

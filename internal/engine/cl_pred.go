@@ -90,7 +90,7 @@ func CL_CategorizePosition() {
 		cl.onground = false // in air
 		return
 	}
-	pmove.velocity = qmath.Vec3_t{}
+	pmove.velocity = qmath.Vec3{}
 	pmove.origin = cl.simorg
 	pmove.numtouch = 0
 	PM_CategorizePosition()
@@ -98,7 +98,7 @@ func CL_CategorizePosition() {
 }
 
 var (
-	crouch_oldorigin   qmath.Vec3_t
+	crouch_oldorigin   qmath.Vec3
 	crouch_oldz        float32
 	crouch_extracrouch float32
 	crouch_crouchspeed float32 = 100
@@ -107,7 +107,7 @@ var (
 // Smooth out stair step ups.
 // Called before CL_EmitEntities so that the player's lightning model origin is updated properly
 func CL_CalcCrouch() {
-	teleported := !qmath.VectorL2Compare(cl.simorg, crouch_oldorigin, 48)
+	teleported := !qmath.L2Compare(cl.simorg, crouch_oldorigin, 48)
 	crouch_oldorigin = cl.simorg
 
 	if teleported {
@@ -159,7 +159,7 @@ func CL_CalcCrouch() {
 var (
 	lerp_last_seq    int
 	lerp_times       [3]float64
-	lerp_origin      [3]qmath.Vec3_t
+	lerp_origin      [3]qmath.Vec3
 	lerp_nolerp      [2]bool
 	lerp_nolerp_next bool
 	lerp_latency     float64 = 0.01

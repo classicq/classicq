@@ -24,138 +24,124 @@ import (
 )
 
 // qtypes.h
-type (
-	vec_t  = float32
-	Vec3_t [3]float32
-)
+// Vec3 is a point or a direction, float32 like the C vec3_t.
+type Vec3 [3]float32
 
 const (
-	PITCH = 0 // up / down
-	YAW   = 1 // left / right
-	ROLL  = 2 // fall over
+	Pitch = 0 // up / down
+	Yaw   = 1 // left / right
+	Roll  = 2 // fall over
 )
 
-const M_PI = 3.14159265358979323846
-
 // The C macros take floats and compute in double, hence float64 here.
-func DEG2RAD(a float64) float64 { return (a * M_PI) / 180.0 }
-func RAD2DEG(a float64) float64 { return (a * 180.0) / M_PI }
+func degToRad(a float64) float64 { return (a * math.Pi) / 180.0 }
 
 // a BSP plane, gl_model.h
-type Mplane_t struct {
-	Normal   Vec3_t
+type Plane struct {
+	Normal   Vec3
 	Dist     float32
-	Type_    byte // for texture axis selection and fast side tests
-	Signbits byte // signx + signy<<1 + signz<<1
+	Type     byte // for texture axis selection and fast side tests
+	SignBits byte // signx + signy<<1 + signz<<1
 }
 
-const NANMASK = 255 << 23
-
-func IS_NAN(x float32) bool {
-	return math.Float32bits(x)&NANMASK == NANMASK
-}
-
-func Q_rint(x float64) int {
+func Rint(x float64) int {
 	if x > 0 {
 		return int(x + 0.5)
 	}
 	return int(x - 0.5)
 }
 
-func DotProduct(x, y Vec3_t) float32 {
+func Dot(x, y Vec3) float32 {
 	return x[0]*y[0] + x[1]*y[1] + x[2]*y[2]
 }
 
-func VectorSubtract(a, b Vec3_t, c *Vec3_t) {
-	c[0] = a[0] - b[0]
-	c[1] = a[1] - b[1]
-	c[2] = a[2] - b[2]
+// Sub returns a - b.
+func Sub(a, b Vec3) Vec3 {
+	return Vec3{a[0] - b[0], a[1] - b[1], a[2] - b[2]}
 }
 
-func VectorAdd(a, b Vec3_t, c *Vec3_t) {
-	c[0] = a[0] + b[0]
-	c[1] = a[1] + b[1]
-	c[2] = a[2] + b[2]
+// Add returns a + b.
+func Add(a, b Vec3) Vec3 {
+	return Vec3{a[0] + b[0], a[1] + b[1], a[2] + b[2]}
 }
 
-func VectorNegate(a Vec3_t, b *Vec3_t) {
-	b[0] = -a[0]
-	b[1] = -a[1]
-	b[2] = -a[2]
+// Neg returns -a.
+func Neg(a Vec3) Vec3 {
+	return Vec3{-a[0], -a[1], -a[2]}
 }
 
-func CrossProduct(v1, v2 Vec3_t, x *Vec3_t) {
-	x[0] = v1[1]*v2[2] - v1[2]*v2[1]
-	x[1] = v1[2]*v2[0] - v1[0]*v2[2]
-	x[2] = v1[0]*v2[1] - v1[1]*v2[0]
+// Cross returns the cross product of a and b.
+func Cross(a, b Vec3) Vec3 {
+	return Vec3{
+		a[1]*b[2] - a[2]*b[1],
+		a[2]*b[0] - a[0]*b[2],
+		a[0]*b[1] - a[1]*b[0],
+	}
 }
 
-func VectorSupCompare(v, w Vec3_t, m float32) bool {
+func SupCompare(v, w Vec3, m float32) bool {
 	return v[0]-w[0] > -m && v[0]-w[0] < m &&
 		v[1]-w[1] > -m && v[1]-w[1] < m &&
 		v[2]-w[2] > -m && v[2]-w[2] < m
 }
 
-func VectorL2Compare(v, w Vec3_t, m float32) bool {
+func L2Compare(v, w Vec3, m float32) bool {
 	return (v[0]-w[0])*(v[0]-w[0])+
 		(v[1]-w[1])*(v[1]-w[1])+
 		(v[2]-w[2])*(v[2]-w[2]) < m*m
 }
 
-func VectorCompare(v, w Vec3_t) bool {
-	return v[0] == w[0] && v[1] == w[1] && v[2] == w[2]
+// MA returns a + f*b.
+func MA(a Vec3, f float32, b Vec3) Vec3 {
+	return Vec3{a[0] + f*b[0], a[1] + f*b[1], a[2] + f*b[2]}
 }
 
-func VectorMA(a Vec3_t, f float32, b Vec3_t, c *Vec3_t) {
-	c[0] = a[0] + f*b[0]
-	c[1] = a[1] + f*b[1]
-	c[2] = a[2] + f*b[2]
+// Scale returns v*s.
+func Scale(v Vec3, s float32) Vec3 {
+	return Vec3{v[0] * s, v[1] * s, v[2] * s}
 }
 
-func VectorScale(in Vec3_t, scale float32, out *Vec3_t) {
-	out[0] = in[0] * scale
-	out[1] = in[1] * scale
-	out[2] = in[2] * scale
-}
-
-func Anglemod(a float64) float64 {
+func AngleMod(a float64) float64 {
 	return (360.0 / 65536) * float64(int(a*(65536/360.0))&65535)
 }
 
-func VectorNormalizeFast(v *Vec3_t) {
-	f1 := DotProduct(*v, *v)
+// NormalizeFast scales v to unit length with the fast inverse square
+// root of Quake, bit for bit.
+func (v *Vec3) NormalizeFast() {
+	f1 := Dot(*v, *v)
 	if f1 != 0 {
 		f2 := 0.5 * f1
 		i := int32(math.Float32bits(f1))
 		i = 0x5f375a86 - (i >> 1)
 		f1 = math.Float32frombits(uint32(i))
 		f1 = f1 * (1.5 - f2*f1*f1)
-		VectorScale(*v, f1, v)
+		*v = Scale(*v, f1)
 	}
 }
 
-func BOX_ON_PLANE_SIDE(emins, emaxs Vec3_t, p *Mplane_t) int {
-	if p.Type_ < 3 {
-		if p.Dist <= emins[p.Type_] {
+// BoxSide tells where the box is relative to the plane: 1 in front, 2
+// behind, 3 across.
+func (p *Plane) BoxSide(mins, maxs Vec3) int {
+	if p.Type < 3 {
+		if p.Dist <= mins[p.Type] {
 			return 1
 		}
-		if p.Dist >= emaxs[p.Type_] {
+		if p.Dist >= maxs[p.Type] {
 			return 2
 		}
 		return 3
 	}
-	return BoxOnPlaneSide(emins, emaxs, p)
+	return boxOnPlaneSide(mins, maxs, p)
 }
 
-func VectorInterpolate(v1 Vec3_t, frac float32, v2 Vec3_t, v *Vec3_t) {
-	v[0] = v1[0] + frac*(v2[0]-v1[0])
-	v[1] = v1[1] + frac*(v2[1]-v1[1])
-	v[2] = v1[2] + frac*(v2[2]-v1[2])
+// Lerp returns a + frac*(b-a), per component.
+func Lerp(a Vec3, frac float32, b Vec3) Vec3 {
+	return Vec3{a[0] + frac*(b[0]-a[0]), a[1] + frac*(b[1]-a[1]), a[2] + frac*(b[2]-a[2])}
 }
 
-func AngleInterpolate(v1 Vec3_t, frac float32, v2 Vec3_t, v *Vec3_t) {
-	var d Vec3_t
-	VectorSubtract(v2, v1, &d)
+// AngleLerp is Lerp over angles in degrees, the short way round.
+func AngleLerp(a Vec3, frac float32, b Vec3) Vec3 {
+	d := Sub(b, a)
 
 	for i := 0; i < 3; i++ {
 		if d[i] > 180 {
@@ -165,68 +151,50 @@ func AngleInterpolate(v1 Vec3_t, frac float32, v2 Vec3_t, v *Vec3_t) {
 		}
 	}
 
-	v[0] = v1[0] + frac*d[0]
-	v[1] = v1[1] + frac*d[1]
-	v[2] = v1[2] + frac*d[2]
+	return Vec3{a[0] + frac*d[0], a[1] + frac*d[1], a[2] + frac*d[2]}
 }
 
-func FloatInterpolate(f1, frac, f2 float32) float32 {
-	return f1 + frac*(f2-f1)
-}
-
-func PlaneDist(point Vec3_t, plane *Mplane_t) float32 {
-	if plane.Type_ < 3 {
-		return point[plane.Type_]
+// Diff is the signed distance of point from the plane.
+func (p *Plane) Diff(point Vec3) float32 {
+	if p.Type < 3 {
+		return point[p.Type] - p.Dist
 	}
-	return DotProduct(point, plane.Normal)
-}
-
-func PlaneDiff(point Vec3_t, plane *Mplane_t) float32 {
-	if plane.Type_ < 3 {
-		return point[plane.Type_] - plane.Dist
-	}
-	return DotProduct(point, plane.Normal) - plane.Dist
+	return Dot(point, p.Normal) - p.Dist
 }
 
 // mathlib.c
 
-var Vec3_origin = Vec3_t{0, 0, 0}
-
-func ProjectPointOnPlane(dst *Vec3_t, p, normal Vec3_t) {
-	var n Vec3_t
-
-	inv_denom := 1.0 / DotProduct(normal, normal)
-	d := DotProduct(normal, p) * inv_denom
-	VectorScale(normal, inv_denom, &n)
-	VectorMA(p, -d, n, dst)
-}
-
-func PerpendicularVector(dst *Vec3_t, src Vec3_t) {
+func perpendicular(src Vec3) Vec3 {
+	var dst Vec3
 	if src[0] == 0 {
-		*dst = Vec3_t{1, 0, 0}
+		dst = Vec3{1, 0, 0}
 	} else if src[1] == 0 {
-		*dst = Vec3_t{0, 1, 0}
+		dst = Vec3{0, 1, 0}
 	} else if src[2] == 0 {
-		*dst = Vec3_t{0, 0, 1}
+		dst = Vec3{0, 0, 1}
 	} else {
-		*dst = Vec3_t{-src[1], src[0], 0}
-		VectorNormalizeFast(dst)
+		dst = Vec3{-src[1], src[0], 0}
+		dst.NormalizeFast()
 	}
+	return dst
 }
 
-func VectorVectors(forward Vec3_t, right, up *Vec3_t) {
-	PerpendicularVector(right, forward)
-	CrossProduct(*right, forward, up)
+// Basis returns a right and an up vector for the forward direction.
+func Basis(forward Vec3) (right, up Vec3) {
+	right = perpendicular(forward)
+	up = Cross(right, forward)
+	return right, up
 }
 
-func RotatePointAroundVector(dst *Vec3_t, dir, point Vec3_t, degrees float32) {
-	var vr, vu Vec3_t
+// RotateAround rotates point by degrees around dir.
+func RotateAround(dir, point Vec3, degrees float32) Vec3 {
+	var dst Vec3
 
-	angle := float32(DEG2RAD(float64(degrees)))
+	angle := float32(degToRad(float64(degrees)))
 	c := float32(math.Cos(float64(angle)))
 	s := float32(math.Sin(float64(angle)))
 	vf := dir
-	VectorVectors(vf, &vr, &vu)
+	vr, vu := Basis(vf)
 
 	t0 := vr[0]*c + vu[0]*-s
 	t1 := vr[0]*s + vu[0]*c
@@ -245,13 +213,11 @@ func RotatePointAroundVector(dst *Vec3_t, dir, point Vec3_t, degrees float32) {
 	dst[2] = (t0*vr[0]+t1*vu[0]+vf[2]*vf[0])*point[0] +
 		(t0*vr[1]+t1*vu[1]+vf[2]*vf[1])*point[1] +
 		(t0*vr[2]+t1*vu[2]+vf[2]*vf[2])*point[2]
+
+	return dst
 }
 
-func BOPS_Error() {
-	sys.Fatalf("BoxOnPlaneSide:  Bad signbits")
-}
-
-func B2i(b bool) int {
+func Btoi(b bool) int {
 	if b {
 		return 1
 	}
@@ -259,44 +225,44 @@ func B2i(b bool) int {
 }
 
 // Returns 1, 2, or 1 + 2
-func BoxOnPlaneSide(emins, emaxs Vec3_t, p *Mplane_t) int {
+func boxOnPlaneSide(emins, emaxs Vec3, p *Plane) int {
 	n := p.Normal
-	switch p.Signbits {
+	switch p.SignBits {
 	default:
 		fallthrough
 	case 0:
-		return B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
-			B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
+			Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
 	case 1:
-		return B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
-			B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
+			Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
 	case 2:
-		return B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
-			B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
+			Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
 	case 3:
-		return B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
-			B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
+			Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
 	case 4:
-		return B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
-			B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
+			Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 5:
-		return B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
-			B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
+			Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 6:
-		return B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
-			B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
+			Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 7:
-		return B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
-			B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
+			Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
 	}
 }
 
 // Any of forward, right and up may be nil.
-func AngleVectors(angles Vec3_t, forward, right, up *Vec3_t) {
+func AngleVectors(angles Vec3, forward, right, up *Vec3) {
 	var angle, sr, sp, sy, cr, cp, cy, temp float32
 
-	if angles[YAW] != 0 {
-		angle = float32(DEG2RAD(float64(angles[YAW])))
+	if angles[Yaw] != 0 {
+		angle = float32(degToRad(float64(angles[Yaw])))
 		sy = float32(math.Sin(float64(angle)))
 		cy = float32(math.Cos(float64(angle)))
 	} else {
@@ -304,8 +270,8 @@ func AngleVectors(angles Vec3_t, forward, right, up *Vec3_t) {
 		cy = 1
 	}
 
-	if angles[PITCH] != 0 {
-		angle = float32(DEG2RAD(float64(angles[PITCH])))
+	if angles[Pitch] != 0 {
+		angle = float32(degToRad(float64(angles[Pitch])))
 		sp = float32(math.Sin(float64(angle)))
 		cp = float32(math.Cos(float64(angle)))
 	} else {
@@ -320,8 +286,8 @@ func AngleVectors(angles Vec3_t, forward, right, up *Vec3_t) {
 	}
 
 	if right != nil || up != nil {
-		if angles[ROLL] != 0 {
-			angle = float32(DEG2RAD(float64(angles[ROLL])))
+		if angles[Roll] != 0 {
+			angle = float32(degToRad(float64(angles[Roll])))
 			sr = float32(math.Sin(float64(angle)))
 			cr = float32(math.Cos(float64(angle)))
 
@@ -354,23 +320,25 @@ func AngleVectors(angles Vec3_t, forward, right, up *Vec3_t) {
 	}
 }
 
-func VectorLength(v Vec3_t) vec_t {
+// Length is the Euclidean length.
+func (v Vec3) Length() float32 {
 	length := v[0]*v[0] + v[1]*v[1] + v[2]*v[2]
 	return float32(math.Sqrt(float64(length)))
 }
 
-func VectorNormalize(v *Vec3_t) float32 {
+// Normalize scales v to unit length and returns the length it had.
+func (v *Vec3) Normalize() float32 {
 	length := v[0]*v[0] + v[1]*v[1] + v[2]*v[2]
 	length = float32(math.Sqrt(float64(length)))
 
 	if length != 0 {
-		VectorScale(*v, 1/length, v)
+		*v = Scale(*v, 1/length)
 	}
 
 	return length
 }
 
-func R_ConcatRotations(in1, in2 [3][3]float32, out *[3][3]float32) {
+func ConcatRotations(in1, in2 [3][3]float32, out *[3][3]float32) {
 	out[0][0] = in1[0][0]*in2[0][0] + in1[0][1]*in2[1][0] + in1[0][2]*in2[2][0]
 	out[0][1] = in1[0][0]*in2[0][1] + in1[0][1]*in2[1][1] + in1[0][2]*in2[2][1]
 	out[0][2] = in1[0][0]*in2[0][2] + in1[0][1]*in2[1][2] + in1[0][2]*in2[2][2]
@@ -382,7 +350,7 @@ func R_ConcatRotations(in1, in2 [3][3]float32, out *[3][3]float32) {
 	out[2][2] = in1[2][0]*in2[0][2] + in1[2][1]*in2[1][2] + in1[2][2]*in2[2][2]
 }
 
-func R_ConcatTransforms(in1, in2 [3][4]float32, out *[3][4]float32) {
+func ConcatTransforms(in1, in2 [3][4]float32, out *[3][4]float32) {
 	out[0][0] = in1[0][0]*in2[0][0] + in1[0][1]*in2[1][0] + in1[0][2]*in2[2][0]
 	out[0][1] = in1[0][0]*in2[0][1] + in1[0][1]*in2[1][1] + in1[0][2]*in2[2][1]
 	out[0][2] = in1[0][0]*in2[0][2] + in1[0][1]*in2[1][2] + in1[0][2]*in2[2][2]
@@ -400,7 +368,7 @@ func R_ConcatTransforms(in1, in2 [3][4]float32, out *[3][4]float32) {
 // Returns mathematically correct (floor-based) quotient and remainder for
 // numer and denom, both of which should contain no fractional part. The
 // quotient must fit in 32 bits.
-func FloorDivMod(numer, denom float64, quotient, rem *int) {
+func FloorDivMod(numer, denom float64) (quotient, rem int) {
 	var q, r int
 	var x float64
 
@@ -423,19 +391,18 @@ func FloorDivMod(numer, denom float64, quotient, rem *int) {
 		}
 	}
 
-	*quotient = q
-	*rem = r
+	return q, r
 }
 
-func GreatestCommonDivisor(i1, i2 int) int {
+func GCD(i1, i2 int) int {
 	if i1 > i2 {
 		if i2 == 0 {
 			return i1
 		}
-		return GreatestCommonDivisor(i2, i1%i2)
+		return GCD(i2, i1%i2)
 	}
 	if i1 == 0 {
 		return i2
 	}
-	return GreatestCommonDivisor(i1, i2%i1)
+	return GCD(i1, i2%i1)
 }

@@ -113,7 +113,7 @@ var r_netgraph = cvar.Cvar_t{Name: "r_netgraph", String: "0"}
 var netgraphtexture int
 
 var r_cache_thrash bool
-var frustum [4]qmath.Mplane_t
+var frustum [4]qmath.Plane
 var gl_fbo = true
 
 var gl_clear = cvar.Cvar_t{Name: "gl_clear", String: "1"}
@@ -226,12 +226,12 @@ func R_CvarInit() {
 	cmd.Cmd_AddCommand("timerefresh", R_TimeRefresh_f)
 }
 
-var r_origin, vpn, vright, vup qmath.Vec3_t
+var r_origin, vpn, vright, vup qmath.Vec3
 var r_worldentity entity_t
 var d_lightstylevalue [256]int
 var r_visframecount, r_framecount int
 var c_brush_polys, c_alias_polys int
-var modelorg qmath.Vec3_t
+var modelorg qmath.Vec3
 var currententity *entity_t
 var r_viewleaf, r_oldviewleaf *mleaf_t
 var r_viewleaf2, r_oldviewleaf2 *mleaf_t // for watervis hack

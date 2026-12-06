@@ -272,7 +272,7 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 			if Cmd_frametime != nil {
 				frametime = Cmd_frametime()
 			}
-			cbuf.runAwayLoop += qmath.Q_rint(0.5 * frametime * MAX_RUNAWAYLOOP)
+			cbuf.runAwayLoop += qmath.Rint(0.5 * frametime * MAX_RUNAWAYLOOP)
 			return
 		}
 	}

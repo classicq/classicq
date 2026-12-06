@@ -356,11 +356,11 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	pixels := data
 	if scaled_width != width || scaled_height != height {
 		scaled := make([]byte, scaled_width*scaled_height*4)
-		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.B2i(gl_lerpimages.Value != 0))
+		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.Btoi(gl_lerpimages.Value != 0))
 		pixels = scaled
 	}
 
-	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.B2i(mode&TEX_MIPMAP != 0))
+	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.Btoi(mode&TEX_MIPMAP != 0))
 	GPU_Texture_Set(currenttexture, tex, uint32(scaled_width), uint32(scaled_height), prefs_for_mode(mode))
 }
 

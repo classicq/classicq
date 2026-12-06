@@ -46,10 +46,10 @@ const (
 )
 
 type particle_t struct {
-	org   qmath.Vec3_t
+	org   qmath.Vec3
 	color float32
 	next  *particle_t
-	vel   qmath.Vec3_t
+	vel   qmath.Vec3
 	ramp  float32
 	die   float32
 	type_ ptype_t
@@ -112,7 +112,7 @@ func Classic_ClearParticles() {
 	particles[r_numparticles-1].next = nil
 }
 
-func Classic_ParticleExplosion(org qmath.Vec3_t) {
+func Classic_ParticleExplosion(org qmath.Vec3) {
 	CL_ExplosionSprite(org)
 
 	if r_explosiontype.Value == 1 {
@@ -147,7 +147,7 @@ func Classic_ParticleExplosion(org qmath.Vec3_t) {
 	}
 }
 
-func Classic_BlobExplosion(org qmath.Vec3_t) {
+func Classic_BlobExplosion(org qmath.Vec3) {
 	for i := 0; i < 1024; i++ {
 		if free_particles == nil {
 			return
@@ -177,7 +177,7 @@ func Classic_BlobExplosion(org qmath.Vec3_t) {
 	}
 }
 
-func Classic_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
+func Classic_RunParticleEffect(org, dir qmath.Vec3, color, count int) {
 	scale := 1
 	if count > 130 {
 		scale = 3
@@ -204,8 +204,8 @@ func Classic_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
 	}
 }
 
-func Classic_LavaSplash(org qmath.Vec3_t) {
-	var dir qmath.Vec3_t
+func Classic_LavaSplash(org qmath.Vec3) {
+	var dir qmath.Vec3
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
@@ -230,16 +230,16 @@ func Classic_LavaSplash(org qmath.Vec3_t) {
 				p.org[1] = org[1] + dir[1]
 				p.org[2] = org[2] + float32(sys.Rand()&63)
 
-				qmath.VectorNormalizeFast(&dir)
+				dir.NormalizeFast()
 				vel := float32(50 + (sys.Rand() & 63))
-				qmath.VectorScale(dir, vel, &p.vel)
+				p.vel = qmath.Scale(dir, vel)
 			}
 		}
 	}
 }
 
-func Classic_TeleportSplash(org qmath.Vec3_t) {
-	var dir qmath.Vec3_t
+func Classic_TeleportSplash(org qmath.Vec3) {
+	var dir qmath.Vec3
 
 	for i := -16; i < 16; i += 4 {
 		for j := -16; j < 16; j += 4 {
@@ -264,9 +264,9 @@ func Classic_TeleportSplash(org qmath.Vec3_t) {
 				p.org[1] = org[1] + float32(j) + float32(sys.Rand()&3)
 				p.org[2] = org[2] + float32(k) + float32(sys.Rand()&3)
 
-				qmath.VectorNormalizeFast(&dir)
+				dir.NormalizeFast()
 				vel := float32(50 + (sys.Rand() & 63))
-				qmath.VectorScale(dir, vel, &p.vel)
+				p.vel = qmath.Scale(dir, vel)
 			}
 		}
 	}
@@ -274,14 +274,14 @@ func Classic_TeleportSplash(org qmath.Vec3_t) {
 
 var classic_tracercount int
 
-func Classic_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ trail_type_t) {
-	var delta, dir qmath.Vec3_t
+func Classic_ParticleTrail(start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
+	var delta, dir qmath.Vec3
 
 	point := start
-	qmath.VectorSubtract(end, start, &delta)
-	len_ := qmath.VectorLength(delta)
+	delta = qmath.Sub(end, start)
+	len_ := delta.Length()
 	if len_ != 0 {
-		qmath.VectorScale(delta, 1/len_, &dir) // unit vector in direction of trail
+		dir = qmath.Scale(delta, 1/len_) // unit vector in direction of trail
 
 		switch type_ {
 		case ALT_ROCKET_TRAIL:
@@ -294,7 +294,7 @@ func Classic_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, 
 
 		num_particles := int(len_)
 		if num_particles != 0 {
-			qmath.VectorScale(delta, float32(1.0/float64(num_particles)), &delta)
+			delta = qmath.Scale(delta, float32(1.0/float64(num_particles)))
 
 			for i := 0; i < num_particles && free_particles != nil; i++ {
 				p := free_particles
@@ -302,7 +302,7 @@ func Classic_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, 
 				p.next = active_particles
 				active_particles = p
 
-				p.vel = qmath.Vec3_t{}
+				p.vel = qmath.Vec3{}
 				p.die = float32(cl.time + 2)
 
 				switch type_ {
@@ -366,7 +366,7 @@ func Classic_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, 
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				}
-				qmath.VectorAdd(point, delta, &point)
+				point = qmath.Add(point, delta)
 			}
 		}
 	}
@@ -502,7 +502,7 @@ func R_DrawParticles() {
 	QMB_DrawParticles()
 }
 
-func R_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
+func R_RunParticleEffect(org, dir qmath.Vec3, color, count int) {
 	if color == 73 || color == 225 {
 		if qmb_initialized && gl_part_blood.Value != 0 {
 			QMB_RunParticleEffect(org, dir, color, count)
@@ -528,7 +528,7 @@ func R_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
 	}
 }
 
-func R_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ trail_type_t) {
+func R_ParticleTrail(start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
 	if qmb_initialized && gl_part_trails.Value != 0 {
 		QMB_ParticleTrail(start, end, trail_origin, type_)
 	} else {
@@ -536,7 +536,7 @@ func R_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ 
 	}
 }
 
-func R_ParticleExplosion(org qmath.Vec3_t) {
+func R_ParticleExplosion(org qmath.Vec3) {
 	if qmb_initialized && gl_part_explosions.Value != 0 {
 		QMB_ParticleExplosion(org)
 	} else {
@@ -544,7 +544,7 @@ func R_ParticleExplosion(org qmath.Vec3_t) {
 	}
 }
 
-func R_BlobExplosion(org qmath.Vec3_t) {
+func R_BlobExplosion(org qmath.Vec3) {
 	if qmb_initialized && gl_part_blobs.Value != 0 {
 		QMB_BlobExplosion(org)
 	} else {
@@ -552,7 +552,7 @@ func R_BlobExplosion(org qmath.Vec3_t) {
 	}
 }
 
-func R_LavaSplash(org qmath.Vec3_t) {
+func R_LavaSplash(org qmath.Vec3) {
 	if qmb_initialized && gl_part_lavasplash.Value != 0 {
 		QMB_LavaSplash(org)
 	} else {
@@ -560,7 +560,7 @@ func R_LavaSplash(org qmath.Vec3_t) {
 	}
 }
 
-func R_TeleportSplash(org qmath.Vec3_t) {
+func R_TeleportSplash(org qmath.Vec3) {
 	if qmb_initialized && gl_part_telesplash.Value != 0 {
 		QMB_TeleportSplash(org)
 	} else {

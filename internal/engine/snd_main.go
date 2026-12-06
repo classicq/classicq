@@ -43,8 +43,8 @@ var snd_initialized = false
 
 var snd_ambient = true
 
-var listener_origin qmath.Vec3_t
-var listener_right qmath.Vec3_t
+var listener_origin qmath.Vec3
+var listener_right qmath.Vec3
 var sound_nominal_clip_dist float32 = 1000.0
 
 var paintedtime int // sample PAIRS
@@ -356,7 +356,7 @@ func SND_PickChannel(entnum, entchannel int) *channel_t {
 
 func SND_Spatialize(ch *channel_t) {
 	var dot, dist, lscale, rscale, scale float32
-	var source_vec qmath.Vec3_t
+	var source_vec qmath.Vec3
 
 	// anything coming from the view entity will always be full volume
 	if ch.entnum == cl.playernum+1 {
@@ -367,10 +367,10 @@ func SND_Spatialize(ch *channel_t) {
 
 	// calculate stereo seperation and distance attenuation
 
-	qmath.VectorSubtract(ch.origin, listener_origin, &source_vec)
+	source_vec = qmath.Sub(ch.origin, listener_origin)
 
-	dist = qmath.VectorNormalize(&source_vec) * ch.dist_mult
-	dot = qmath.DotProduct(listener_right, source_vec)
+	dist = source_vec.Normalize() * ch.dist_mult
+	dot = qmath.Dot(listener_right, source_vec)
 
 	if soundcard.channels == 1 {
 		rscale = 1.0
@@ -398,7 +398,7 @@ func SND_Spatialize(ch *channel_t) {
 // Start a sound effect
 // =======================================================================
 
-func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3_t, fvol, attenuation float32) {
+func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, attenuation float32) {
 	var target_chan, check *channel_t
 	var sc *sfxcache_t
 	var vol, ch_idx, skip int
@@ -503,7 +503,7 @@ func S_StopAllSounds_f() {
 	S_StopAllSounds(true)
 }
 
-func S_StaticSound(sfx *sfx_t, origin qmath.Vec3_t, vol, attenuation float32) {
+func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 	var ss *channel_t
 	var sc *sfxcache_t
 
@@ -598,7 +598,7 @@ func S_UpdateAmbientSounds() {
 }
 
 // Called once each time through the main loop
-func S_Update(origin, forward, right, up qmath.Vec3_t) {
+func S_Update(origin, forward, right, up qmath.Vec3) {
 	var i, j, total int
 	var ch, combine *channel_t
 
@@ -790,5 +790,5 @@ func S_LocalSound(sound string) {
 		console.Com_Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
-	S_StartSound(cl.playernum+1, -1, sfx, qmath.Vec3_origin, 1, 0)
+	S_StartSound(cl.playernum+1, -1, sfx, qmath.Vec3{}, 1, 0)
 }
