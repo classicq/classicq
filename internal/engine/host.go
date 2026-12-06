@@ -244,7 +244,7 @@ func Host_Init(argv []string) {
 	cmd.Cmd_EnableFunctionExecution()
 
 	console.Com_Printf("Exe: %s\n", version.BuildTime())
-	console.Com_Printf("\nclassicQ v%s\n\n", version.VersionString())
+	console.Com_Printf("\nclassicQ v%s\n\n", version.Number)
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map

@@ -765,7 +765,7 @@ func M_Setup_Key(k int) {
 }
 
 var quitmsg = []string{
-	"0classicQ v" + version.CLASSICQ_VERSION,
+	"0classicQ v" + version.Number,
 	"0",
 	"1Programming:",
 	"0David Walton",

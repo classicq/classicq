@@ -190,7 +190,7 @@ var validclientnames = []string{
 }
 
 var fversion_clientnames = []string{
-	"classicQ v" + version.CLASSICQ_VERSION,
+	"classicQ v" + version.Number,
 	"ezQuake version 1144",
 	"ezQuake version 1517",
 	"ezQuake 1.8.2 stable (build 2029)",
@@ -206,7 +206,7 @@ var validosnames = []string{
 }
 
 var fversion_osnames = []string{
-	version.QW_PLATFORM,
+	version.Platform,
 	"Cygwin",
 	"Linux",
 	"MorphOS",
@@ -965,7 +965,7 @@ func CL_InitClientVersionInfo() {
 	} else if imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
 		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*FuhQuake", "0.31", MAX_INFO_STRING)
 	} else {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*classicQ", version.CLASSICQ_VERSION, MAX_INFO_STRING)
+		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*classicQ", version.Number, MAX_INFO_STRING)
 	}
 }
 

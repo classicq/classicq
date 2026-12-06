@@ -29,13 +29,12 @@ import (
 	"runtime/debug"
 )
 
-// version.h
-const (
-	QW_VERSION       = 2.40
-	CLASSICQ_VERSION = "3.6.0"
-)
+// Number is the client version, as shown in the window title and sent
+// in the userinfo.
+const Number = "3.6.0"
 
-var QW_PLATFORM = map[string]string{
+// Platform names the operating system the way the version strings do.
+var Platform = map[string]string{
 	"windows": "Windows",
 	"linux":   "Linux",
 	"darwin":  "macOS",
@@ -53,11 +52,8 @@ func BuildTime() string {
 	return "unknown"
 }
 
-func VersionString() string {
-	return CLASSICQ_VERSION
-}
-
-var QW_ARCH = archName()
+// Arch names the processor the way the version strings do.
+var Arch = archName()
 
 func archName() string {
 	switch runtime.GOARCH {

@@ -30,7 +30,7 @@ import (
 var f_ruleset_reply_time, f_mod_reply_time, f_version_reply_time, f_skins_reply_time, f_server_reply_time float32
 
 func FChecks_VersionResponse() {
-	cmd.Cbuf_AddText(qtext.Va("say %s %s:"+version.QW_ARCH+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
+	cmd.Cbuf_AddText(qtext.Va("say %s %s:"+version.Arch+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
 }
 
 func FChecks_FServerResponse() {

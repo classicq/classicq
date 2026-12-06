@@ -55,7 +55,7 @@ func CaptureStderr() string {
 		return ""
 	}
 
-	fmt.Fprintf(os.Stderr, "classicQ %s started %s\n", version.VersionString(), time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(os.Stderr, "classicQ %s started %s\n", version.Number, time.Now().Format("2006-01-02 15:04:05"))
 
 	return path
 }

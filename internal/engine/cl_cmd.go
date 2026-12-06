@@ -484,7 +484,7 @@ func Skin_Skins_f() {
 }
 
 func CL_Version_f() {
-	console.Com_Printf("classicQ v%s\n", version.VersionString())
+	console.Com_Printf("classicQ v%s\n", version.Number)
 	console.Com_Printf("Exe: %s\n", version.BuildTime())
 }
 

@@ -299,7 +299,7 @@ func Draw_ConsoleBackground(lines int) {
 		Draw_DrawPictureModulated(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.Value)
 	}
 
-	ver := "classicQ v" + version.CLASSICQ_VERSION
+	ver := "classicQ v" + version.Number
 	Draw_Alt_String(int(vid.conwidth)-len(ver)*8-8, lines-10, ver)
 }
 
