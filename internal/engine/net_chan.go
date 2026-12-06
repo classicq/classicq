@@ -181,10 +181,7 @@ func Netchan_OutOfBand(sock netsrc, adr sys.Addr, data []byte) {
 	send.Write(data)
 
 	// send the datagram
-	// zoid, no input in demo playback mode
-	if !cls.demoplayback {
-		NET_SendPacket(sock, send.Data[:send.Size], &adr)
-	}
+	NET_SendPacket(sock, send.Data[:send.Size], &adr)
 }
 
 // Sends a text message in an out-of-band datagram
@@ -301,17 +298,14 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	chann.outgoing_size[i] = send.Size
 	chann.outgoing_time[i] = sys.CurTime
 
-	// zoid, no input in demo playback mode
-	if !cls.demoplayback {
-		if cls.netchan.huffcontext != nil {
-			offset := 8
-			if chann.sock == NS_CLIENT {
-				offset = 10
-			}
-			Huff_CompressPacketSizebuf(chann.huffcontext, &send, offset)
+	if chann.huffcontext != nil {
+		offset := 8
+		if chann.sock == NS_CLIENT {
+			offset = 10
 		}
-		NET_SendPacket(chann.sock, send.Data[:send.Size], &chann.remote_address)
+		Huff_CompressPacketSizebuf(chann.huffcontext, &send, offset)
 	}
+	NET_SendPacket(chann.sock, send.Data[:send.Size], &chann.remote_address)
 
 	if chann.cleartime < sys.CurTime {
 		chann.cleartime = sys.CurTime + float64(send.Size)*chann.rate
