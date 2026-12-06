@@ -159,7 +159,7 @@ func R_DrawSpriteModel(e *entity_t) {
 func R_AliasSetupFullLight(model *model_t) {
 	if model.modhint == MOD_THUNDERBOLT ||
 		model.modhint == MOD_FLAME ||
-		(model.modhint == MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.value, cl.fbskins) != 0) {
+		(model.modhint == MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Value, cl.fbskins) != 0) {
 		full_light = true
 	} else {
 		full_light = false
@@ -173,7 +173,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 
 	// make thunderbolt and torches full light
 	if clmodel.modhint == MOD_THUNDERBOLT {
-		ambientlight = 60 + 150*qtext.Bound(0, gl_shaftlight.value, 1)
+		ambientlight = 60 + 150*qtext.Bound(0, gl_shaftlight.Value, 1)
 		shadelight = 0
 		return
 	} else if clmodel.modhint == MOD_FLAME {
@@ -221,7 +221,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 			ambientlight, shadelight = 8, 8
 		}
 
-		fbskins := qtext.Bound(0, r_fullbrightSkins.value, cl.fbskins)
+		fbskins := qtext.Bound(0, r_fullbrightSkins.Value, cl.fbskins)
 		if fbskins != 0 {
 			ambientlight = max(ambientlight, 8+fbskins*120)
 			shadelight = max(shadelight, 8+fbskins*120)
@@ -270,7 +270,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	frame := &paliashdr.frames[ent.frame]
 	oldframe := &paliashdr.frames[ent.oldframe]
 
-	if r_lerpframes.value == 0 || ent.framelerp < 0 || ent.oldframe == ent.frame {
+	if r_lerpframes.Value == 0 || ent.framelerp < 0 || ent.oldframe == ent.frame {
 		r_framelerp = 1.0
 	} else {
 		r_framelerp = min(ent.framelerp, 1)
@@ -317,7 +317,7 @@ func R_DrawAliasModel(ent *entity_t) {
 		Mat4_Translate(entmatrix[:], paliashdr.scale_origin[0], paliashdr.scale_origin[1], paliashdr.scale_origin[2]-30)
 		Mat4_Scale(entmatrix[:], paliashdr.scale[0]*2, paliashdr.scale[1]*2, paliashdr.scale[2]*2)
 	} else if ent.flags&RF_WEAPONMODEL != 0 {
-		scale := float32(0.5 + float64(qtext.Bound(0, r_viewmodelsize.value, 1)/2))
+		scale := float32(0.5 + float64(qtext.Bound(0, r_viewmodelsize.Value, 1)/2))
 		Mat4_Translate(entmatrix[:], paliashdr.scale_origin[0], paliashdr.scale_origin[1], paliashdr.scale_origin[2])
 		Mat4_Scale(entmatrix[:], paliashdr.scale[0]*scale, paliashdr.scale[1], paliashdr.scale[2])
 	} else {
@@ -339,7 +339,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	var modelalpha float32 = 1
 	if ent.flags&RF_WEAPONMODEL != 0 {
-		modelalpha = qtext.Bound(0, cl_drawgun.value, 1)
+		modelalpha = qtext.Bound(0, cl_drawgun.Value, 1)
 	}
 
 	if ent.scoreboard != nil {
@@ -357,7 +357,7 @@ func R_DrawAliasModel(ent *entity_t) {
 		}
 	}
 
-	if full_light || gl_fb_models.value == 0 {
+	if full_light || gl_fb_models.Value == 0 {
 		fb_texture = 0
 	}
 
@@ -448,7 +448,7 @@ func R_DrawAliasModel(ent *entity_t) {
 var r_viewmodel_gun entity_t
 
 func R_DrawViewModel() {
-	if r_drawentities.value == 0 || cl.viewent.current.modelindex == 0 {
+	if r_drawentities.Value == 0 || cl.viewent.current.modelindex == 0 {
 		return
 	}
 
@@ -469,7 +469,7 @@ func R_DrawViewModel() {
 	gun.origin = cent.current.origin
 	gun.angles = cent.current.angles
 	gun.flags = RF_WEAPONMODEL | RF_NOSHADOW
-	if r_lerpmuzzlehack.value != 0 {
+	if r_lerpmuzzlehack.Value != 0 {
 		if cent.current.modelindex != cl_modelindices[mi_vaxe] &&
 			cent.current.modelindex != cl_modelindices[mi_vbio] &&
 			cent.current.modelindex != cl_modelindices[mi_vgrap] &&

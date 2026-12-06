@@ -553,7 +553,7 @@ func ServerScanner_HttpThread(serverscanner *ServerScanner) {
 			urladdrs := HTTPList_Fetch(serverscanner.netdata, url, addrs[numaddrs:], &serverscanner.quit, deadline)
 			numaddrs += urladdrs
 
-			if sb_debug.value != 0 {
+			if sb_debug.Value != 0 {
 				console.Com_Printf("SB: t=%dms    http source %s: %d addresses\n", debug_elapsed_ms(serverscanner), url, urladdrs)
 			}
 		}
@@ -624,7 +624,7 @@ func ServerScanner_Thread_HandlePacket(serverscanner *ServerScanner, data []byte
 				return
 			}
 
-			if !serverscanner.debug_first_master_done && sb_debug.value != 0 {
+			if !serverscanner.debug_first_master_done && sb_debug.Value != 0 {
 				console.Com_Printf("SB: t=%dms    first master reply (%d records, %d known)\n",
 					debug_elapsed_ms(serverscanner), len(data)/6, serverscanner.numqwservers)
 				serverscanner.debug_first_master_done = true
@@ -665,7 +665,7 @@ func ServerScanner_Thread_HandlePacket(serverscanner *ServerScanner, data []byte
 	var prevqwserver *qwserverpriv
 	for qwserver := serverscanner.qwserversscaninprogress; qwserver != nil; qwserver = qwserver.nextscaninprogress {
 		if sys.NET_CompareAdr(&qwserver.pub.addr, addr) && qwserver.pub.status == QWSS_REQUESTSENT {
-			if !serverscanner.debug_first_status_done && sb_debug.value != 0 {
+			if !serverscanner.debug_first_status_done && sb_debug.Value != 0 {
 				console.Com_Printf("SB: t=%dms    first status reply\n", debug_elapsed_ms(serverscanner))
 				serverscanner.debug_first_status_done = true
 			}
@@ -765,7 +765,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 		serverscanner.starttime = sys.Sys_IntTime()
 		serverscanner.debug_t0 = serverscanner.starttime
 
-		if sb_debug.value != 0 {
+		if sb_debug.Value != 0 {
 			console.Com_Printf("SB: t=0ms       scanner querying %d master(s)\n", serverscanner.numvalidmasterservers)
 		}
 
@@ -800,7 +800,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 			ServerScanner_HttpThread(serverscanner)
 			close(serverscanner.httpthread)
 		}()
-		if sb_debug.value != 0 {
+		if sb_debug.Value != 0 {
 			console.Com_Printf("SB: t=%dms    no master reply, trying http fallback\n", debug_elapsed_ms(serverscanner))
 		}
 	}
@@ -819,7 +819,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 
 			serverscanner.updated = true
 
-			if sb_debug.value != 0 {
+			if sb_debug.Value != 0 {
 				console.Com_Printf("SB: t=%dms    http fallback added %d servers\n", debug_elapsed_ms(serverscanner), serverscanner.numqwservers)
 			}
 		}
@@ -841,7 +841,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 				serverscanner.setStatus(SSS_SCANNING)
 			} else {
 				serverscanner.setStatus(SSS_IDLE)
-				if !serverscanner.debug_idle_done && sb_debug.value != 0 {
+				if !serverscanner.debug_idle_done && sb_debug.Value != 0 {
 					alive := uint(0)
 					dead := uint(0)
 					for p := serverscanner.qwservers; p != nil; p = p.next {

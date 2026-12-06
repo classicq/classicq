@@ -35,7 +35,7 @@ import (
 
 const IMAGE_MAX_DIMENSIONS = 4096
 
-var image_png_compression_level = cvar_t{name: "image_png_compression_level", string: "1"}
+var image_png_compression_level = Cvar_t{Name: "image_png_compression_level", String: "1"}
 
 /***************************** IMAGE RESAMPLING ******************************/
 

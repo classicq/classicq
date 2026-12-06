@@ -28,9 +28,9 @@ import (
 // cl_capture.c: demo capture as a numbered series of screenshots
 
 var (
-	movie_fps       = cvar_t{name: "demo_capture_fps", string: "30.0"}
-	movie_dir       = cvar_t{name: "demo_capture_dir", string: "capture", OnChange: OnChange_movie_dir}
-	movie_steadycam = cvar_t{name: "demo_capture_steadycam", string: "0"}
+	movie_fps       = Cvar_t{Name: "demo_capture_fps", String: "30.0"}
+	movie_dir       = Cvar_t{Name: "demo_capture_dir", String: "capture", OnChange: OnChange_movie_dir}
+	movie_steadycam = Cvar_t{Name: "demo_capture_steadycam", String: "0"}
 )
 
 var (
@@ -110,8 +110,8 @@ func Movie_CvarInit() {
 
 func Movie_StartFrame() float64 {
 	time_ := 1 / 30.0
-	if movie_fps.value > 0 {
-		time_ = 1.0 / float64(movie_fps.value)
+	if movie_fps.Value > 0 {
+		time_ = 1.0 / float64(movie_fps.Value)
 	}
 	return qtext.Bound(1.0/1000, time_, 1.0)
 }
@@ -135,7 +135,7 @@ func Movie_FinishFrame() {
 		year -= 1900
 	}
 	fname := qtext.Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
-		movie_dir.string, day, month, year,
+		movie_dir.String, day, month, year,
 		movie_start_date.Hour(), movie_start_date.Minute(), movie_start_date.Second(), movie_frame_count, image_ext)
 	SCR_Screenshot(fname)
 	movie_frame_count++
@@ -145,7 +145,7 @@ func Movie_FinishFrame() {
 	}
 }
 
-func OnChange_movie_dir(v *cvar_t, str string) bool {
+func OnChange_movie_dir(v *Cvar_t, str string) bool {
 	if Movie_IsCapturing() {
 		console.Com_Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
 		return true

@@ -115,7 +115,7 @@ func Classic_ClearParticles() {
 func Classic_ParticleExplosion(org qmath.Vec3_t) {
 	CL_ExplosionSprite(org)
 
-	if r_explosiontype.value == 1 {
+	if r_explosiontype.Value == 1 {
 		return
 	}
 
@@ -504,7 +504,7 @@ func R_DrawParticles() {
 
 func R_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
 	if color == 73 || color == 225 {
-		if qmb_initialized && gl_part_blood.value != 0 {
+		if qmb_initialized && gl_part_blood.Value != 0 {
 			QMB_RunParticleEffect(org, dir, color, count)
 		} else {
 			Classic_RunParticleEffect(org, dir, color, count)
@@ -514,13 +514,13 @@ func R_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
 
 	switch count {
 	case 10, 20, 30:
-		if qmb_initialized && gl_part_spikes.value != 0 {
+		if qmb_initialized && gl_part_spikes.Value != 0 {
 			QMB_RunParticleEffect(org, dir, color, count)
 		} else {
 			Classic_RunParticleEffect(org, dir, color, count)
 		}
 	default:
-		if qmb_initialized && gl_part_gunshots.value != 0 {
+		if qmb_initialized && gl_part_gunshots.Value != 0 {
 			QMB_RunParticleEffect(org, dir, color, count)
 		} else {
 			Classic_RunParticleEffect(org, dir, color, count)
@@ -529,7 +529,7 @@ func R_RunParticleEffect(org, dir qmath.Vec3_t, color, count int) {
 }
 
 func R_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ trail_type_t) {
-	if qmb_initialized && gl_part_trails.value != 0 {
+	if qmb_initialized && gl_part_trails.Value != 0 {
 		QMB_ParticleTrail(start, end, trail_origin, type_)
 	} else {
 		Classic_ParticleTrail(start, end, trail_origin, type_)
@@ -537,7 +537,7 @@ func R_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ 
 }
 
 func R_ParticleExplosion(org qmath.Vec3_t) {
-	if qmb_initialized && gl_part_explosions.value != 0 {
+	if qmb_initialized && gl_part_explosions.Value != 0 {
 		QMB_ParticleExplosion(org)
 	} else {
 		Classic_ParticleExplosion(org)
@@ -545,7 +545,7 @@ func R_ParticleExplosion(org qmath.Vec3_t) {
 }
 
 func R_BlobExplosion(org qmath.Vec3_t) {
-	if qmb_initialized && gl_part_blobs.value != 0 {
+	if qmb_initialized && gl_part_blobs.Value != 0 {
 		QMB_BlobExplosion(org)
 	} else {
 		Classic_BlobExplosion(org)
@@ -553,7 +553,7 @@ func R_BlobExplosion(org qmath.Vec3_t) {
 }
 
 func R_LavaSplash(org qmath.Vec3_t) {
-	if qmb_initialized && gl_part_lavasplash.value != 0 {
+	if qmb_initialized && gl_part_lavasplash.Value != 0 {
 		QMB_LavaSplash(org)
 	} else {
 		Classic_LavaSplash(org)
@@ -561,7 +561,7 @@ func R_LavaSplash(org qmath.Vec3_t) {
 }
 
 func R_TeleportSplash(org qmath.Vec3_t) {
-	if qmb_initialized && gl_part_telesplash.value != 0 {
+	if qmb_initialized && gl_part_telesplash.Value != 0 {
 		QMB_TeleportSplash(org)
 	} else {
 		Classic_TeleportSplash(org)

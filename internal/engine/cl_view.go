@@ -27,38 +27,38 @@ import (
 
 // cl_view.c
 
-var cl_rollspeed = cvar_t{name: "cl_rollspeed", string: "200"}
-var cl_rollangle = cvar_t{name: "cl_rollangle", string: "0"}
+var cl_rollspeed = Cvar_t{Name: "cl_rollspeed", String: "200"}
+var cl_rollangle = Cvar_t{Name: "cl_rollangle", String: "0"}
 
-var v_kicktime = cvar_t{name: "v_kicktime", string: "0"}
-var v_kickroll = cvar_t{name: "v_kickroll", string: "0.6"}
-var v_kickpitch = cvar_t{name: "v_kickpitch", string: "0.6"}
+var v_kicktime = Cvar_t{Name: "v_kicktime", String: "0"}
+var v_kickroll = Cvar_t{Name: "v_kickroll", String: "0.6"}
+var v_kickpitch = Cvar_t{Name: "v_kickpitch", String: "0.6"}
 
-var v_viewheight = cvar_t{name: "v_viewheight", string: "0"}
+var v_viewheight = Cvar_t{Name: "v_viewheight", String: "0"}
 
-var gl_hwblend = cvar_t{name: "gl_hwblend", string: "1"}
+var gl_hwblend = Cvar_t{Name: "gl_hwblend", String: "1"}
 
-var v_gamma = cvar_t{name: "gl_gamma", string: "0.85", flags: CVAR_ARCHIVE}
-var v_contrast = cvar_t{name: "gl_contrast", string: "1.4", flags: CVAR_ARCHIVE}
+var v_gamma = Cvar_t{Name: "gl_gamma", String: "0.85", Flags: CVAR_ARCHIVE}
+var v_contrast = Cvar_t{Name: "gl_contrast", String: "1.4", Flags: CVAR_ARCHIVE}
 
 var (
-	v_iyaw_cycle   = cvar_t{name: "v_iyaw_cycle", string: "2", OnChange: Change_v_idle}
-	v_iroll_cycle  = cvar_t{name: "v_iroll_cycle", string: "0.5", OnChange: Change_v_idle}
-	v_ipitch_cycle = cvar_t{name: "v_ipitch_cycle", string: "1", OnChange: Change_v_idle}
-	v_iyaw_level   = cvar_t{name: "v_iyaw_level", string: "0.3", OnChange: Change_v_idle}
-	v_iroll_level  = cvar_t{name: "v_iroll_level", string: "0.1", OnChange: Change_v_idle}
-	v_ipitch_level = cvar_t{name: "v_ipitch_level", string: "0.3", OnChange: Change_v_idle}
-	v_idlescale    = cvar_t{name: "v_idlescale", string: "0", OnChange: Change_v_idle}
+	v_iyaw_cycle   = Cvar_t{Name: "v_iyaw_cycle", String: "2", OnChange: Change_v_idle}
+	v_iroll_cycle  = Cvar_t{Name: "v_iroll_cycle", String: "0.5", OnChange: Change_v_idle}
+	v_ipitch_cycle = Cvar_t{Name: "v_ipitch_cycle", String: "1", OnChange: Change_v_idle}
+	v_iyaw_level   = Cvar_t{Name: "v_iyaw_level", String: "0.3", OnChange: Change_v_idle}
+	v_iroll_level  = Cvar_t{Name: "v_iroll_level", String: "0.1", OnChange: Change_v_idle}
+	v_ipitch_level = Cvar_t{Name: "v_ipitch_level", String: "0.3", OnChange: Change_v_idle}
+	v_idlescale    = Cvar_t{Name: "v_idlescale", String: "0", OnChange: Change_v_idle}
 )
 
-var v_contentblend = cvar_t{name: "v_contentblend", string: "0.1"}
-var v_damagecshift = cvar_t{name: "v_damagecshift", string: "0"}
-var v_quadcshift = cvar_t{name: "v_quadcshift", string: "0.3"}
-var v_suitcshift = cvar_t{name: "v_suitcshift", string: "0.3"}
-var v_ringcshift = cvar_t{name: "v_ringcshift", string: "0.3"}
-var v_pentcshift = cvar_t{name: "v_pentcshift", string: "0.3"}
+var v_contentblend = Cvar_t{Name: "v_contentblend", String: "0.1"}
+var v_damagecshift = Cvar_t{Name: "v_damagecshift", String: "0"}
+var v_quadcshift = Cvar_t{Name: "v_quadcshift", String: "0.3"}
+var v_suitcshift = Cvar_t{Name: "v_suitcshift", String: "0.3"}
+var v_ringcshift = Cvar_t{Name: "v_ringcshift", String: "0.3"}
+var v_pentcshift = Cvar_t{Name: "v_pentcshift", String: "0.3"}
 
-var v_bonusflash = cvar_t{name: "cl_bonusflash", string: "0"}
+var v_bonusflash = Cvar_t{Name: "cl_bonusflash", String: "0"}
 
 var v_dmg_time, v_dmg_roll, v_dmg_pitch float32
 
@@ -75,10 +75,10 @@ func V_CalcRoll(angles, velocity qmath.Vec3_t) float32 {
 	}
 	side = float32(math.Abs(float64(side)))
 
-	if side < cl_rollspeed.value {
-		side = side * cl_rollangle.value / cl_rollspeed.value
+	if side < cl_rollspeed.Value {
+		side = side * cl_rollangle.Value / cl_rollspeed.Value
 	} else {
-		side = cl_rollangle.value
+		side = cl_rollangle.Value
 	}
 
 	if side > 45 {
@@ -113,7 +113,7 @@ func V_ParseDamage() {
 		dmg.percent = 150
 	}
 
-	fraction := v_damagecshift.value
+	fraction := v_damagecshift.Value
 	if fraction < 0 {
 		fraction = 0
 	}
@@ -143,30 +143,30 @@ func V_ParseDamage() {
 	qmath.AngleVectors(cl.simangles, &forward, &right, nil)
 
 	side := qmath.DotProduct(from, right)
-	v_dmg_roll = count * side * v_kickroll.value
+	v_dmg_roll = count * side * v_kickroll.Value
 
 	side = qmath.DotProduct(from, forward)
-	v_dmg_pitch = count * side * v_kickpitch.value
+	v_dmg_pitch = count * side * v_kickpitch.Value
 
-	v_dmg_time = v_kicktime.value
+	v_dmg_time = v_kicktime.Value
 }
 
-var crosshair = cvar_t{name: "crosshair", string: "2", flags: CVAR_ARCHIVE}
-var crosshaircolor = cvar_t{name: "crosshaircolor", string: "79", flags: CVAR_ARCHIVE}
-var crosshairsize = cvar_t{name: "crosshairsize", string: "0.4"}
-var cl_crossx = cvar_t{name: "cl_crossx", string: "0", flags: CVAR_ARCHIVE}
-var cl_crossy = cvar_t{name: "cl_crossy", string: "0", flags: CVAR_ARCHIVE}
+var crosshair = Cvar_t{Name: "crosshair", String: "2", Flags: CVAR_ARCHIVE}
+var crosshaircolor = Cvar_t{Name: "crosshaircolor", String: "79", Flags: CVAR_ARCHIVE}
+var crosshairsize = Cvar_t{Name: "crosshairsize", String: "0.4"}
+var cl_crossx = Cvar_t{Name: "cl_crossx", String: "0", Flags: CVAR_ARCHIVE}
+var cl_crossy = Cvar_t{Name: "cl_crossy", String: "0", Flags: CVAR_ARCHIVE}
 
 // the hook recomputes the crosshair from these cvars
 func init() {
-	for _, v := range []*cvar_t{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
+	for _, v := range []*Cvar_t{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
 		v.PostChangeCallback = PostChange_crosshairstuff
 	}
 }
 
-var gl_cshiftpercent = cvar_t{name: "gl_cshiftpercent", string: "100"}
+var gl_cshiftpercent = Cvar_t{Name: "gl_cshiftpercent", String: "100"}
 var v_blend [4]float32 // rgba 0.0 - 1.0
-var vid_hwgammacontrol = cvar_t{name: "vid_hwgammacontrol", string: "0", flags: CVAR_ARCHIVE}
+var vid_hwgammacontrol = Cvar_t{Name: "vid_hwgammacontrol", String: "0", Flags: CVAR_ARCHIVE}
 var ramps [3][256]uint16
 
 func V_SoftGammaActive() bool {
@@ -174,13 +174,13 @@ func V_SoftGammaActive() bool {
 	return gl_fbo && R_PostProcess_IsReady()
 }
 
-var cl_bob = cvar_t{name: "cl_bob", string: "0"}
-var cl_bobcycle = cvar_t{name: "cl_bobcycle", string: "0"}
-var cl_bobup = cvar_t{name: "cl_bobup", string: "0"}
-var v_gunkick = cvar_t{name: "v_gunkick", string: "0"}
-var cl_drawgun = cvar_t{name: "r_drawviewmodel", string: "1"}
-var r_viewmodelsize = cvar_t{name: "r_viewmodelSize", string: "0.65"}
-var v_dlightcshift = cvar_t{name: "v_dlightcshift", string: "1"}
+var cl_bob = Cvar_t{Name: "cl_bob", String: "0"}
+var cl_bobcycle = Cvar_t{Name: "cl_bobcycle", String: "0"}
+var cl_bobup = Cvar_t{Name: "cl_bobup", String: "0"}
+var v_gunkick = Cvar_t{Name: "v_gunkick", String: "0"}
+var cl_drawgun = Cvar_t{Name: "r_drawviewmodel", String: "1"}
+var r_viewmodelsize = Cvar_t{Name: "r_viewmodelSize", String: "0.65"}
+var v_dlightcshift = Cvar_t{Name: "v_dlightcshift", String: "1"}
 
 var old_gamma float32
 var old_contrast float32
@@ -198,7 +198,7 @@ func V_cshift_f() {
 }
 
 func V_BonusFlash_f() {
-	if v_bonusflash.value == 0 && cbuf_current == cbuf_svc {
+	if v_bonusflash.Value == 0 && cbuf_current == cbuf_svc {
 		return
 	}
 
@@ -318,8 +318,8 @@ func V_CvarInit() {
 
 	Cvar_ResetCurrentGroup()
 
-	Cmd_AddLegacyCommand("gamma", v_gamma.name)
-	Cmd_AddLegacyCommand("contrast", v_contrast.name)
+	Cmd_AddLegacyCommand("gamma", v_gamma.Name)
+	Cmd_AddLegacyCommand("contrast", v_contrast.Name)
 }
 
 var v_bobtime float64
@@ -334,22 +334,22 @@ func V_CalcBob() float32 {
 		return v_bob // just use old value
 	}
 
-	if cl_bobcycle.value <= 0 {
+	if cl_bobcycle.Value <= 0 {
 		return 0
 	}
 
 	v_bobtime += cls.frametime
-	cycle := float32(v_bobtime - float64(int(v_bobtime/float64(cl_bobcycle.value)))*float64(cl_bobcycle.value))
-	cycle /= cl_bobcycle.value
-	if cycle < cl_bobup.value {
-		cycle = float32(math.Pi * float64(cycle) / float64(cl_bobup.value))
+	cycle := float32(v_bobtime - float64(int(v_bobtime/float64(cl_bobcycle.Value)))*float64(cl_bobcycle.Value))
+	cycle /= cl_bobcycle.Value
+	if cycle < cl_bobup.Value {
+		cycle = float32(math.Pi * float64(cycle) / float64(cl_bobup.Value))
 	} else {
-		cycle = float32(math.Pi + math.Pi*float64(cycle-cl_bobup.value)/(1.0-float64(cl_bobup.value)))
+		cycle = float32(math.Pi + math.Pi*float64(cycle-cl_bobup.Value)/(1.0-float64(cl_bobup.Value)))
 	}
 
 	// bob is proportional to simulated velocity in the xy plane
 	// (don't count Z, or jumping messes it up)
-	v_bob = float32(math.Sqrt(float64(cl.simvel[0]*cl.simvel[0]+cl.simvel[1]*cl.simvel[1])) * float64(cl_bob.value))
+	v_bob = float32(math.Sqrt(float64(cl.simvel[0]*cl.simvel[0]+cl.simvel[1]*cl.simvel[1])) * float64(cl_bob.Value))
 	v_bob = float32(float64(v_bob)*0.3 + float64(v_bob)*0.7*math.Sin(float64(cycle)))
 	v_bob = qtext.Bound(float32(-7), v_bob, 4)
 	return v_bob
@@ -360,7 +360,7 @@ var cshift_slime = cshift_t{destcolor: [3]int{0, 25, 5}, percent: 150}
 var cshift_lava = cshift_t{destcolor: [3]int{255, 80, 0}, percent: 150}
 
 func V_SetContentsColor(contents int) {
-	if v_contentblend.value == 0 {
+	if v_contentblend.Value == 0 {
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_empty
 		cl.cshifts[CSHIFT_CONTENTS].percent *= 100
 		return
@@ -377,20 +377,20 @@ func V_SetContentsColor(contents int) {
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_water
 	}
 
-	if v_contentblend.value > 0 && v_contentblend.value < 1 && contents != CONTENTS_EMPTY {
-		cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * v_contentblend.value)
+	if v_contentblend.Value > 0 && v_contentblend.Value < 1 && contents != CONTENTS_EMPTY {
+		cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * v_contentblend.Value)
 	}
 
-	if gl_polyblend.value == 0 && !cl.teamfortress {
+	if gl_polyblend.Value == 0 && !cl.teamfortress {
 		cl.cshifts[CSHIFT_CONTENTS].percent = 0
 	} else {
 		// ignore gl_cshiftpercent on custom cshifts (set with v_cshift
 		// command) to avoid cheating in TF
 		if contents != CONTENTS_EMPTY {
-			if gl_polyblend.value == 0 {
+			if gl_polyblend.Value == 0 {
 				cl.cshifts[CSHIFT_CONTENTS].percent = 0
 			} else {
-				cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * gl_cshiftpercent.value)
+				cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * gl_cshiftpercent.Value)
 			}
 		} else {
 			cl.cshifts[CSHIFT_CONTENTS].percent *= 100
@@ -405,25 +405,25 @@ func V_CalcPowerupCshift() {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 255
-		fraction = qtext.Bound(float32(0), v_quadcshift.value, 1)
+		fraction = qtext.Bound(float32(0), v_quadcshift.Value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_SUIT != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = qtext.Bound(float32(0), v_suitcshift.value, 1)
+		fraction = qtext.Bound(float32(0), v_suitcshift.Value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(20 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 100
-		fraction = qtext.Bound(float32(0), v_ringcshift.value, 1)
+		fraction = qtext.Bound(float32(0), v_ringcshift.Value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(100 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = qtext.Bound(float32(0), v_pentcshift.value, 1)
+		fraction = qtext.Bound(float32(0), v_pentcshift.Value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
 	} else {
 		cl.cshifts[CSHIFT_POWERUP].percent = 0
@@ -453,14 +453,14 @@ func V_CalcBlend() {
 	}
 
 	for j := 0; j < NUM_CSHIFTS; j++ {
-		if (gl_cshiftpercent.value == 0 || gl_polyblend.value == 0) && j != CSHIFT_CONTENTS {
+		if (gl_cshiftpercent.Value == 0 || gl_polyblend.Value == 0) && j != CSHIFT_CONTENTS {
 			continue
 		}
 
 		if j == CSHIFT_CONTENTS {
 			a2 = float32(float64(cl.cshifts[j].percent) / 100.0 / 255.0)
 		} else {
-			a2 = float32(float64(float32(cl.cshifts[j].percent)*gl_cshiftpercent.value) / 100.0 / 255.0)
+			a2 = float32(float64(float32(cl.cshifts[j].percent)*gl_cshiftpercent.Value) / 100.0 / 255.0)
 		}
 
 		if a2 == 0 {
@@ -482,11 +482,11 @@ func V_CalcBlend() {
 }
 
 func V_AddLightBlend(r, g, b, a2 float32) {
-	if gl_polyblend.value == 0 || gl_cshiftpercent.value == 0 || v_dlightcshift.value == 0 {
+	if gl_polyblend.Value == 0 || gl_cshiftpercent.Value == 0 || v_dlightcshift.Value == 0 {
 		return
 	}
 
-	a2 = float32(float64(a2*qtext.Bound(float32(0), v_dlightcshift.value, 1)*gl_cshiftpercent.value) / 100.0)
+	a2 = float32(float64(a2*qtext.Bound(float32(0), v_dlightcshift.Value, 1)*gl_cshiftpercent.Value) / 100.0)
 
 	a := v_blend[3] + a2*(1-v_blend[3])
 	v_blend[3] = a
@@ -529,21 +529,21 @@ func V_UpdatePalette(force_update bool) {
 		}
 	}
 
-	current_gamma := float32(qtext.Bound(0.3, float64(v_gamma.value), 3))
+	current_gamma := float32(qtext.Bound(0.3, float64(v_gamma.Value), 3))
 	if current_gamma != old_gamma {
 		old_gamma = current_gamma
 		new_ = true
 	}
 
-	current_contrast := qtext.Bound(float32(1), v_contrast.value, 3)
+	current_contrast := qtext.Bound(float32(1), v_contrast.Value, 3)
 	if current_contrast != old_contrast {
 		old_contrast = current_contrast
 		new_ = true
 	}
 
-	if gl_hwblend.value != v_old_hwblend {
+	if gl_hwblend.Value != v_old_hwblend {
 		new_ = true
-		v_old_hwblend = gl_hwblend.value
+		v_old_hwblend = gl_hwblend.Value
 	}
 
 	if !new_ && !force_update {
@@ -555,7 +555,7 @@ func V_UpdatePalette(force_update bool) {
 
 	a := v_blend[3]
 
-	if !VID_HWGammaSupported() || gl_hwblend.value == 0 || cl.teamfortress {
+	if !VID_HWGammaSupported() || gl_hwblend.Value == 0 || cl.teamfortress {
 		a = 0
 	}
 
@@ -714,19 +714,19 @@ func V_BoundOffsets() {
 
 // Idle swaying
 func V_AddIdle() {
-	if v_idlescale.value == 0 {
+	if v_idlescale.Value == 0 {
 		return
 	}
 
-	r_refdef.viewangles[qmath.ROLL] = float32(float64(r_refdef.viewangles[qmath.ROLL]) + float64(v_idlescale.value)*math.Sin(cl.time*float64(v_iroll_cycle.value))*float64(v_iroll_level.value))
-	r_refdef.viewangles[qmath.PITCH] = float32(float64(r_refdef.viewangles[qmath.PITCH]) + float64(v_idlescale.value)*math.Sin(cl.time*float64(v_ipitch_cycle.value))*float64(v_ipitch_level.value))
-	r_refdef.viewangles[qmath.YAW] = float32(float64(r_refdef.viewangles[qmath.YAW]) + float64(v_idlescale.value)*math.Sin(cl.time*float64(v_iyaw_cycle.value))*float64(v_iyaw_level.value))
+	r_refdef.viewangles[qmath.ROLL] = float32(float64(r_refdef.viewangles[qmath.ROLL]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iroll_cycle.Value))*float64(v_iroll_level.Value))
+	r_refdef.viewangles[qmath.PITCH] = float32(float64(r_refdef.viewangles[qmath.PITCH]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_ipitch_cycle.Value))*float64(v_ipitch_level.Value))
+	r_refdef.viewangles[qmath.YAW] = float32(float64(r_refdef.viewangles[qmath.YAW]) + float64(v_idlescale.Value)*math.Sin(cl.time*float64(v_iyaw_cycle.Value))*float64(v_iyaw_level.Value))
 }
 
 // Roll is induced by movement and damage
 func V_CalcViewRoll() {
 	side := V_CalcRoll(cl.simangles, cl.simvel)
-	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(cl_rollangle.value)), 45))
+	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(cl_rollangle.Value)), 45))
 	if side > cl.rollangle {
 		cl.rollangle = float32(float64(cl.rollangle) + cls.frametime*float64(adjspeed))
 		if cl.rollangle > side {
@@ -741,8 +741,8 @@ func V_CalcViewRoll() {
 	r_refdef.viewangles[qmath.ROLL] += cl.rollangle
 
 	if v_dmg_time > 0 {
-		r_refdef.viewangles[qmath.ROLL] += v_dmg_time / v_kicktime.value * v_dmg_roll
-		r_refdef.viewangles[qmath.PITCH] += v_dmg_time / v_kicktime.value * v_dmg_pitch
+		r_refdef.viewangles[qmath.ROLL] += v_dmg_time / v_kicktime.Value * v_dmg_roll
+		r_refdef.viewangles[qmath.PITCH] += v_dmg_time / v_kicktime.Value * v_dmg_pitch
 		v_dmg_time = float32(float64(v_dmg_time) - cls.frametime)
 	}
 }
@@ -754,7 +754,7 @@ func V_AddViewWeapon(bob float32) {
 	cent := &cl.viewent
 	TP_ParseWeaponModel(cl.model_precache[cl.stats[STAT_WEAPON]])
 
-	if cl_drawgun.value == 0 || (cl_drawgun.value == 2 && scr_fov.value > 90) ||
+	if cl_drawgun.Value == 0 || (cl_drawgun.Value == 2 && scr_fov.Value > 90) ||
 		(view_message.flags&(PF_GIB|PF_DEAD)) != 0 ||
 		cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 || cl.stats[STAT_HEALTH] <= 0 || !Cam_DrawViewModel() {
 		cent.current.modelindex = 0 // no model
@@ -770,13 +770,13 @@ func V_AddViewWeapon(bob float32) {
 	cent.current.origin = r_refdef.vieworg
 	qmath.VectorMA(cent.current.origin, float32(float64(bob)*0.4), forward, &cent.current.origin)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
-	if scr_viewsize.value == 110 {
+	if scr_viewsize.Value == 110 {
 		cent.current.origin[2] += 1
-	} else if scr_viewsize.value == 100 {
+	} else if scr_viewsize.Value == 100 {
 		cent.current.origin[2] += 2
-	} else if scr_viewsize.value == 90 {
+	} else if scr_viewsize.Value == 90 {
 		cent.current.origin[2] += 1
-	} else if scr_viewsize.value == 80 {
+	} else if scr_viewsize.Value == 80 {
 		cent.current.origin[2] += 0.5
 	}
 
@@ -807,18 +807,18 @@ func V_CalcIntermissionRefdef() {
 	cl.viewent.current.modelindex = 0
 
 	// always idle in intermission
-	old := v_idlescale.value
-	v_idlescale.value = 1
+	old := v_idlescale.Value
+	v_idlescale.Value = 1
 	V_AddIdle()
-	v_idlescale.value = old
+	v_idlescale.Value = old
 }
 
 func V_CalcRefdef() {
 	var forward qmath.Vec3_t
 	var height_adjustment float32
 
-	if v_viewheight.value != 0 {
-		height_adjustment = qtext.Bound(float32(-7), v_viewheight.value, 4)
+	if v_viewheight.Value != 0 {
+		height_adjustment = qtext.Bound(float32(-7), v_viewheight.Value, 4)
 	} else {
 		height_adjustment = V_CalcBob()
 	}
@@ -852,7 +852,7 @@ func V_CalcRefdef() {
 	V_CalcViewRoll()
 	V_AddIdle()
 
-	if v_gunkick.value != 0 {
+	if v_gunkick.Value != 0 {
 		// add weapon kick offset
 		qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
 		qmath.VectorMA(r_refdef.vieworg, cl.punchangle, forward, &r_refdef.vieworg)
@@ -921,7 +921,7 @@ func V_Shutdown() {
 	rgbmapcolours = nil
 }
 
-func Change_v_idle(v *cvar_t, value string) bool {
+func Change_v_idle(v *Cvar_t, value string) bool {
 	// Don't allow cheating in TF
 	return cl.teamfortress && cls.state >= ca_connected && cbuf_current != cbuf_svc
 }

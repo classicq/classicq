@@ -35,7 +35,7 @@ var desired_position qmath.Vec3_t // where the camera wants to be
 var cam_locked = false
 var oldbuttons int
 
-var cl_chasecam = cvar_t{name: "cl_chasecam", string: "1"} // "through the eyes" view
+var cl_chasecam = Cvar_t{Name: "cl_chasecam", String: "1"} // "through the eyes" view
 
 var cam_lastviewtime float64
 
@@ -73,7 +73,7 @@ func vectoangles(vec qmath.Vec3_t, ang *qmath.Vec3_t) {
 }
 
 func Cam_SetViewPlayer() {
-	if cl.spectator != 0 && autocam != 0 && cam_locked && cl_chasecam.value != 0 {
+	if cl.spectator != 0 && autocam != 0 && cam_locked && cl_chasecam.Value != 0 {
 		cl.viewplayernum = spec_track
 	} else {
 		cl.viewplayernum = cl.playernum
@@ -86,7 +86,7 @@ func Cam_DrawViewModel() bool {
 		return true
 	}
 
-	if autocam != 0 && cam_locked && cl_chasecam.value != 0 {
+	if autocam != 0 && cam_locked && cl_chasecam.Value != 0 {
 		return true
 	}
 	return false
@@ -94,7 +94,7 @@ func Cam_DrawViewModel() bool {
 
 // returns true if we should draw this player, we don't if we are chase camming
 func Cam_DrawPlayer(playernum int) bool {
-	if cl.spectator != 0 && autocam != 0 && cam_locked && cl_chasecam.value != 0 &&
+	if cl.spectator != 0 && autocam != 0 && cam_locked && cl_chasecam.Value != 0 &&
 		spec_track == playernum {
 		return false
 	}
@@ -318,7 +318,7 @@ func Cam_Track(cmd *usercmd_t) {
 	}
 
 	do_tmove := false
-	if cl_chasecam.value != 0 {
+	if cl_chasecam.Value != 0 {
 		cmd.forwardmove = 0
 		cmd.sidemove = 0
 		cmd.upmove = 0

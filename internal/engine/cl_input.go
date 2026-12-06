@@ -31,19 +31,19 @@ type kbutton_t struct {
 	state int    // low bit is down state
 }
 
-var cl_weaponfire = cvar_t{name: "cl_weaponfire", string: "1"}
-var cl_weaponswitch = cvar_t{name: "cl_weaponswitch", string: "2 1"}
+var cl_weaponfire = Cvar_t{Name: "cl_weaponfire", String: "1"}
+var cl_weaponswitch = Cvar_t{Name: "cl_weaponswitch", String: "2 1"}
 var cl_preselectedweapon int
 
-var cl_nodelta = cvar_t{name: "cl_nodelta", string: "0"}
-var cl_c2spps = cvar_t{name: "cl_c2spps", string: "0"}
-var cl_c2sImpulseBackup = cvar_t{name: "cl_c2sImpulseBackup", string: "3"}
-var cl_smartjump = cvar_t{name: "cl_smartjump", string: "1"}
+var cl_nodelta = Cvar_t{Name: "cl_nodelta", String: "0"}
+var cl_c2spps = Cvar_t{Name: "cl_c2spps", String: "0"}
+var cl_c2sImpulseBackup = Cvar_t{Name: "cl_c2sImpulseBackup", String: "3"}
+var cl_smartjump = Cvar_t{Name: "cl_smartjump", String: "1"}
 
-var cl_upspeed = cvar_t{name: "cl_upspeed", string: "400"}
-var cl_forwardspeed = cvar_t{name: "cl_forwardspeed", string: "400", flags: CVAR_ARCHIVE}
-var cl_backspeed = cvar_t{name: "cl_backspeed", string: "400", flags: CVAR_ARCHIVE}
-var cl_sidespeed = cvar_t{name: "cl_sidespeed", string: "400", flags: CVAR_ARCHIVE}
+var cl_upspeed = Cvar_t{Name: "cl_upspeed", String: "400"}
+var cl_forwardspeed = Cvar_t{Name: "cl_forwardspeed", String: "400", Flags: CVAR_ARCHIVE}
+var cl_backspeed = Cvar_t{Name: "cl_backspeed", String: "400", Flags: CVAR_ARCHIVE}
+var cl_sidespeed = Cvar_t{Name: "cl_sidespeed", String: "400", Flags: CVAR_ARCHIVE}
 
 /*
 ===============================================================================
@@ -154,21 +154,21 @@ func CL_KeyState(key *kbutton_t) float32 {
 
 func UpdateNetQWForwardSpeed() {
 	if cls.netqw != nil {
-		speed := cl_forwardspeed.value*CL_KeyState(&in_forward) - cl_backspeed.value*CL_KeyState(&in_back)
+		speed := cl_forwardspeed.Value*CL_KeyState(&in_forward) - cl_backspeed.Value*CL_KeyState(&in_back)
 		NetQW_SetForwardSpeed(cls.netqw, speed)
 	}
 }
 
 func UpdateNetQWSideSpeed() {
 	if cls.netqw != nil {
-		speed := cl_sidespeed.value*CL_KeyState(&in_moveright) - cl_sidespeed.value*CL_KeyState(&in_moveleft)
+		speed := cl_sidespeed.Value*CL_KeyState(&in_moveright) - cl_sidespeed.Value*CL_KeyState(&in_moveleft)
 		NetQW_SetSideSpeed(cls.netqw, speed)
 	}
 }
 
 func UpdateNetQWUpSpeed() {
 	if cls.netqw != nil {
-		speed := cl_upspeed.value*CL_KeyState(&in_up) - cl_upspeed.value*CL_KeyState(&in_down)
+		speed := cl_upspeed.Value*CL_KeyState(&in_up) - cl_upspeed.Value*CL_KeyState(&in_down)
 		NetQW_SetUpSpeed(cls.netqw, speed)
 	}
 }
@@ -362,12 +362,12 @@ func IN_WeaponDown() {
 		}
 	}
 
-	if weapon == 0 && (cl_weaponfire.value == 0 || (cl.stats[STAT_HEALTH] > 0 && cl.intermission == 0)) {
+	if weapon == 0 && (cl_weaponfire.Value == 0 || (cl.stats[STAT_HEALTH] > 0 && cl.intermission == 0)) {
 		return
 	}
 
 	if idleindex == 0 {
-		qtext.Cmd_TokenizeString(cl_weaponswitch.string)
+		qtext.Cmd_TokenizeString(cl_weaponswitch.String)
 		for index, max := 0, qtext.Cmd_Argc(); index < max; index++ {
 			num := qtext.Q_atoi(qtext.Cmd_Argv(index))
 			if idleindex < len(idleweaponlist) {
@@ -381,7 +381,7 @@ func IN_WeaponDown() {
 		idleweaponlist[idleindex] = 0
 	}
 
-	if cl_weaponfire.value != 0 {
+	if cl_weaponfire.Value != 0 {
 		KeyDown(&in_attack)
 		if cls.netqw != nil {
 			NetQW_ButtonDown(cls.netqw, 0, weapon)
@@ -394,7 +394,7 @@ func IN_WeaponDown() {
 }
 
 func IN_WeaponUp() {
-	if cl_weaponfire.value == 0 {
+	if cl_weaponfire.Value == 0 {
 		return
 	}
 
@@ -408,7 +408,7 @@ func IN_WeaponUp() {
 }
 
 func IN_JumpDown() {
-	condition := cls.state == ca_active && cl_smartjump.value != 0
+	condition := cls.state == ca_active && cl_smartjump.Value != 0
 
 	if condition && cl.stats[STAT_HEALTH] > 0 &&
 		!cls.demoplayback && cl.spectator == 0 &&
@@ -426,7 +426,7 @@ func IN_JumpDown() {
 }
 
 func IN_JumpUp() {
-	if cl_smartjump.value != 0 {
+	if cl_smartjump.Value != 0 {
 		IN_UpUp()
 	}
 
@@ -493,14 +493,14 @@ func CL_BaseMove(cmd *usercmd_t) {
 
 	cmd.angles = cl.viewangles
 
-	cmd.sidemove = int16(float32(cmd.sidemove) + cl_sidespeed.value*CL_KeyState(&in_moveright))
-	cmd.sidemove = int16(float32(cmd.sidemove) - cl_sidespeed.value*CL_KeyState(&in_moveleft))
+	cmd.sidemove = int16(float32(cmd.sidemove) + cl_sidespeed.Value*CL_KeyState(&in_moveright))
+	cmd.sidemove = int16(float32(cmd.sidemove) - cl_sidespeed.Value*CL_KeyState(&in_moveleft))
 
-	cmd.upmove = int16(float32(cmd.upmove) + cl_upspeed.value*CL_KeyState(&in_up))
-	cmd.upmove = int16(float32(cmd.upmove) - cl_upspeed.value*CL_KeyState(&in_down))
+	cmd.upmove = int16(float32(cmd.upmove) + cl_upspeed.Value*CL_KeyState(&in_up))
+	cmd.upmove = int16(float32(cmd.upmove) - cl_upspeed.Value*CL_KeyState(&in_down))
 
-	cmd.forwardmove = int16(float32(cmd.forwardmove) + cl_forwardspeed.value*CL_KeyState(&in_forward))
-	cmd.forwardmove = int16(float32(cmd.forwardmove) - cl_backspeed.value*CL_KeyState(&in_back))
+	cmd.forwardmove = int16(float32(cmd.forwardmove) + cl_forwardspeed.Value*CL_KeyState(&in_forward))
+	cmd.forwardmove = int16(float32(cmd.forwardmove) - cl_backspeed.Value*CL_KeyState(&in_back))
 }
 
 func MakeShort(i int) int16 {
@@ -518,9 +518,9 @@ var cl_extramsec float64
 func CL_FinishMove(cmd *usercmd_t) {
 	var frametime float32
 
-	if Movie_IsCapturing() && movie_steadycam.value != 0 {
-		if movie_fps.value > 0 {
-			frametime = float32(1.0 / float64(movie_fps.value))
+	if Movie_IsCapturing() && movie_steadycam.Value != 0 {
+		if movie_fps.Value > 0 {
+			frametime = float32(1.0 / float64(movie_fps.Value))
 		} else {
 			frametime = float32(1 / 30.0)
 		}

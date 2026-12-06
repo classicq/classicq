@@ -111,8 +111,8 @@ const (
 var nullcmd usercmd_t // guaranteed to be zero
 
 var (
-	registered = cvar_t{name: "registered", string: "0"}
-	mapname    = cvar_t{name: "mapname", string: "", flags: CVAR_ROM}
+	registered = Cvar_t{Name: "registered", String: "0"}
+	mapname    = Cvar_t{Name: "mapname", String: "", Flags: CVAR_ROM}
 )
 
 var com_serveractive = false
@@ -211,7 +211,7 @@ func COM_CheckRegistered() {
 
 func COM_Init() int {
 	Cvar_SetCurrentGroup(CVAR_GROUP_NO_GROUP)
-	Cvar_Register(&developer)
+	Cvar_Register(&Developer)
 	Cvar_Register(&registered)
 	Cvar_Register(&mapname)
 	Cvar_ResetCurrentGroup()
@@ -486,7 +486,7 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 
 // A Com_Printf that only shows up if the "developer" cvar is set
 func Com_DPrintf(format string, a ...any) {
-	if developer.value == 0 {
+	if Developer.Value == 0 {
 		return // don't confuse non-developers with techie stuff...
 	}
 	console.Com_Printf("%s", fmt.Sprintf(format, a...))

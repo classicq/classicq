@@ -69,23 +69,23 @@ var sbar_xofs int
 
 const SBAR_HEIGHT = 24
 
-var scr_centerSbar = cvar_t{name: "scr_centerSbar", string: "1"}
+var scr_centerSbar = Cvar_t{Name: "scr_centerSbar", String: "1"}
 
-var scr_compactHud = cvar_t{name: "scr_compactHud", string: "0"}
-var scr_compactHudAlign = cvar_t{name: "scr_compactHudAlign", string: "0"}
+var scr_compactHud = Cvar_t{Name: "scr_compactHud", String: "0"}
+var scr_compactHudAlign = Cvar_t{Name: "scr_compactHudAlign", String: "0"}
 
-var scr_drawHFrags = cvar_t{name: "scr_drawHFrags", string: "1"}
-var scr_drawVFrags = cvar_t{name: "scr_drawVFrags", string: "1"}
+var scr_drawHFrags = Cvar_t{Name: "scr_drawHFrags", String: "1"}
+var scr_drawVFrags = Cvar_t{Name: "scr_drawVFrags", String: "1"}
 
-var scr_scoreboard_teamsort = cvar_t{name: "scr_scoreboard_teamsort", string: "1"}
-var scr_scoreboard_forcecolors = cvar_t{name: "scr_scoreboard_forcecolors", string: "0"}
-var scr_scoreboard_showfrags = cvar_t{name: "scr_scoreboard_showfrags", string: "1"}
-var scr_scoreboard_drawtitle = cvar_t{name: "scr_scoreboard_drawtitle", string: "1"}
-var scr_scoreboard_borderless = cvar_t{name: "scr_scoreboard_borderless", string: "1"}
-var scr_scoreboard_titleseperator = cvar_t{name: "scr_scoreboard_titleseperator", string: "1"}
+var scr_scoreboard_teamsort = Cvar_t{Name: "scr_scoreboard_teamsort", String: "1"}
+var scr_scoreboard_forcecolors = Cvar_t{Name: "scr_scoreboard_forcecolors", String: "0"}
+var scr_scoreboard_showfrags = Cvar_t{Name: "scr_scoreboard_showfrags", String: "1"}
+var scr_scoreboard_drawtitle = Cvar_t{Name: "scr_scoreboard_drawtitle", String: "1"}
+var scr_scoreboard_borderless = Cvar_t{Name: "scr_scoreboard_borderless", String: "1"}
+var scr_scoreboard_titleseperator = Cvar_t{Name: "scr_scoreboard_titleseperator", String: "1"}
 
-var scr_scoreboard_fillalpha = cvar_t{name: "scr_scoreboard_fillalpha", string: "0"}
-var scr_scoreboard_fillcolored = cvar_t{name: "scr_scoreboard_fillcolored", string: "0"}
+var scr_scoreboard_fillalpha = Cvar_t{Name: "scr_scoreboard_fillalpha", String: "0"}
+var scr_scoreboard_fillcolored = Cvar_t{Name: "scr_scoreboard_fillcolored", String: "0"}
 
 /********************************** CONTROL **********************************/
 
@@ -405,7 +405,7 @@ func Sbar_ColorForMap(m int) int {
 
 // scr_scoreboard_forcecolors picks between the forced and the real colours
 func sbarPlayerColors(s *player_info_t) (top, bottom int) {
-	if scr_scoreboard_forcecolors.value != 0 {
+	if scr_scoreboard_forcecolors.Value != 0 {
 		return int(s.topcolor), int(s.bottomcolor)
 	}
 	return int(s.real_topcolor), int(s.real_bottomcolor)
@@ -672,7 +672,7 @@ func Sbar_SortTeamsAndFrags(specs bool) {
 
 	real_teamplay := cl.teamplay != 0 && (TP_CountPlayers() > 2)
 
-	if !real_teamplay || scr_scoreboard_teamsort.value == 0 {
+	if !real_teamplay || scr_scoreboard_teamsort.Value == 0 {
 		Sbar_SortFrags(specs)
 		return
 	}
@@ -709,8 +709,8 @@ func Sbar_DrawInventory() {
 	var time float32
 	var headsup, hudswap bool
 
-	headsup = !(cl_sbar.value != 0 || scr_viewsize.value < 100)
-	hudswap = cl_hudswap.value != 0 // Get that nasty float out :)
+	headsup = !(cl_sbar.Value != 0 || scr_viewsize.Value < 100)
+	hudswap = cl_hudswap.Value != 0 // Get that nasty float out :)
 
 	if !headsup {
 		Sbar_DrawPic(0, -24, sb_ibar, 320, 24)
@@ -855,7 +855,7 @@ func Sbar_DrawFrags() {
 	var tm *team_t
 	drawn_self, drawn_self_team := false, false
 
-	if scr_drawHFrags.value == 0 {
+	if scr_drawHFrags.Value == 0 {
 		return
 	}
 
@@ -864,7 +864,7 @@ func Sbar_DrawFrags() {
 
 	mynum = Sbar_PlayerNum()
 
-	if cl.teamplay == 0 || scr_drawHFrags.value == 1 {
+	if cl.teamplay == 0 || scr_drawHFrags.Value == 1 {
 
 		Sbar_SortFrags(false)
 		l = min(scoreboardlines, 4)
@@ -922,7 +922,7 @@ func Sbar_DrawFrags() {
 			x += 4
 		}
 
-		if scr_drawHFrags.value != 3 && l <= 2 && !Sbar_IsSpectator(mynum) {
+		if scr_drawHFrags.Value != 3 && l <= 2 && !Sbar_IsSpectator(mynum) {
 
 			x += 4 * (3 - l)
 
@@ -970,7 +970,7 @@ func Sbar_DrawFace() {
 }
 
 func Sbar_DrawNormal() {
-	if cl_sbar.value != 0 || scr_viewsize.value < 100 {
+	if cl_sbar.Value != 0 || scr_viewsize.Value < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1015,12 +1015,12 @@ func Sbar_DrawCompact() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if cl_sbar.value != 0 || scr_viewsize.value < 100 {
+	if cl_sbar.Value != 0 || scr_viewsize.Value < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
 	old_sbar_xofs = sbar_xofs
-	if scr_centerSbar.value != 0 {
+	if scr_centerSbar.Value != 0 {
 		sbar_xofs = int((vid.conwidth - 306) >> 1)
 	} else {
 		sbar_xofs = 0
@@ -1036,7 +1036,7 @@ func Sbar_DrawCompact() {
 
 	Draw_BeginTextRendering()
 
-	align = qmath.B2i(scr_compactHudAlign.value != 0)
+	align = qmath.B2i(scr_compactHudAlign.Value != 0)
 	for i = 0; i < 4; i++ {
 		str = qtext.Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
 		if cl.stats[STAT_SHELLS+i] < 5 {
@@ -1065,18 +1065,18 @@ func Sbar_DrawCompact_TF() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if cl_sbar.value != 0 || scr_viewsize.value < 100 {
+	if cl_sbar.Value != 0 || scr_viewsize.Value < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
 	old_sbar_xofs = sbar_xofs
-	if scr_centerSbar.value != 0 {
+	if scr_centerSbar.Value != 0 {
 		sbar_xofs = int((vid.conwidth - 222) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
 
-	align = qmath.B2i(scr_compactHudAlign.value != 0)
+	align = qmath.B2i(scr_compactHudAlign.Value != 0)
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
@@ -1101,12 +1101,12 @@ func Sbar_DrawCompact_TF() {
 func Sbar_DrawCompact_Bare() {
 	var old_sbar_xofs int
 
-	if cl_sbar.value != 0 || scr_viewsize.value < 100 {
+	if cl_sbar.Value != 0 || scr_viewsize.Value < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
 	old_sbar_xofs = sbar_xofs
-	if scr_centerSbar.value != 0 {
+	if scr_centerSbar.Value != 0 {
 		sbar_xofs = int((vid.conwidth - 158) >> 1)
 	} else {
 		sbar_xofs = 0
@@ -1183,9 +1183,9 @@ const (
 )
 
 func SCOREBOARD_ALPHA() float64 {
-	return 0.5 * float64(qtext.Bound(0, scr_scoreboard_fillalpha.value, 1))
+	return 0.5 * float64(qtext.Bound(0, scr_scoreboard_fillalpha.Value, 1))
 }
-func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.value, 1) }
+func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.Value, 1) }
 
 // the scoreboard name buffer is MAX_SCOREBOARDNAME, shortened further by leftover pixels
 func sbarScoreboardName(s *player_info_t, leftover int) string {
@@ -1239,7 +1239,7 @@ func Sbar_DeathmatchOverlay() {
 
 	statswidth = 0
 	stats_team, stats_touches, stats_caps = 0, 0, 0
-	if scr_scoreboard_showfrags.value != 0 && Stats_IsActive() {
+	if scr_scoreboard_showfrags.Value != 0 && Stats_IsActive() {
 		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(vid.conwidth)-16 {
 			statswidth += RANK_WIDTH_BASICSTATS
 			if cl.teamplay != 0 {
@@ -1272,7 +1272,7 @@ func Sbar_DeathmatchOverlay() {
 	xofs = (int(vid.conwidth) - rank_width) >> 1
 
 	if start == 0 {
-		if scr_scoreboard_drawtitle.value != 0 {
+		if scr_scoreboard_drawtitle.Value != 0 {
 			Draw_DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
 			start = 36
 		} else {
@@ -1285,7 +1285,7 @@ func Sbar_DeathmatchOverlay() {
 	topy = y - 9
 
 	headingheight := 9
-	if scr_scoreboard_titleseperator.value != 0 {
+	if scr_scoreboard_titleseperator.Value != 0 {
 		headingheight += 8
 	}
 	Draw_AlphaFill(xofs, y-8, rank_width, headingheight, 1, SCOREBOARD_HEADINGALPHA()) // Draw heading row
@@ -1319,7 +1319,7 @@ func Sbar_DeathmatchOverlay() {
 		Draw_String(xofs+1+stats_xoffset, y-8, temp)
 	}
 
-	if scr_scoreboard_titleseperator.value != 0 {
+	if scr_scoreboard_titleseperator.Value != 0 {
 		if cl.teamplay != 0 {
 			Draw_String(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		} else {
@@ -1370,8 +1370,8 @@ func Sbar_DeathmatchOverlay() {
 
 		if cl.teamplay == 0 ||
 			s.spectator != 0 ||
-			scr_scoreboard_fillcolored.value == 0 ||
-			(scr_scoreboard_fillcolored.value == 2 && scr_scoreboard_teamsort.value == 0) {
+			scr_scoreboard_fillcolored.Value == 0 ||
+			(scr_scoreboard_fillcolored.Value == 2 && scr_scoreboard_teamsort.Value == 0) {
 			Draw_AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
 		} else {
 			if k == mynum {
@@ -1490,7 +1490,7 @@ func Sbar_DeathmatchOverlay() {
 		}
 	}
 
-	if scr_scoreboard_borderless.value == 0 {
+	if scr_scoreboard_borderless.Value == 0 {
 		Draw_Fill(xofs, topy, rank_width, 1, 0) // Border - Top
 		Draw_Fill(xofs, midy, rank_width, 1, 0) // Border - Top (under header)
 		Draw_Fill(xofs, y-1, rank_width, 1, 0)  // Border - Bottom
@@ -1516,7 +1516,7 @@ func Sbar_TeamOverlay() int {
 
 	xofs = (int(vid.conwidth) - rank_width) >> 1
 
-	if scr_scoreboard_drawtitle.value != 0 {
+	if scr_scoreboard_drawtitle.Value != 0 {
 		Draw_DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
 		y = 26
 	} else {
@@ -1585,7 +1585,7 @@ func Sbar_TeamOverlay() int {
 		y += skip
 	}
 
-	if scr_scoreboard_borderless.value == 0 {
+	if scr_scoreboard_borderless.Value == 0 {
 		Draw_Fill(xofs, topy, rank_width, 1, 0)    // Border - Top
 		Draw_Fill(xofs, topy+10, rank_width, 1, 0) // Border - Top (under header)
 		Draw_Fill(xofs, y-1, rank_width, 1, 0)     // Border - Bottom
@@ -1605,7 +1605,7 @@ func Sbar_MiniDeathmatchOverlay() {
 	var s *player_info_t
 	var tm *team_t
 
-	if scr_drawVFrags.value == 0 {
+	if scr_drawVFrags.Value == 0 {
 		return
 	}
 
@@ -1618,7 +1618,7 @@ func Sbar_MiniDeathmatchOverlay() {
 	x = 324
 
 	// C jumps straight to the team list here
-	if !(vid.conwidth < 640 && cl.teamplay != 0 && scr_drawVFrags.value == 2) {
+	if !(vid.conwidth < 640 && cl.teamplay != 0 && scr_drawVFrags.Value == 2) {
 		// scores
 		Sbar_SortFrags(false)
 
@@ -1825,11 +1825,11 @@ func Sbar_FinaleOverlay() {
 func sbarDrawMainArea() {
 	if sb_showscores || sb_showteamscores || cl.stats[STAT_HEALTH] <= 0 {
 		Sbar_SoloScoreboard()
-	} else if scr_compactHud.value == 3 {
+	} else if scr_compactHud.Value == 3 {
 		Sbar_DrawCompact_Bare()
-	} else if scr_compactHud.value == 2 {
+	} else if scr_compactHud.Value == 2 {
 		Sbar_DrawCompact_TF()
-	} else if scr_compactHud.value == 1 {
+	} else if scr_compactHud.Value == 1 {
 		Sbar_DrawCompact()
 	} else {
 		Sbar_DrawNormal()
@@ -1840,14 +1840,14 @@ func Sbar_Draw() {
 	var headsup bool
 	var st string
 
-	headsup = !(cl_sbar.value != 0 || scr_viewsize.value < 100)
+	headsup = !(cl_sbar.Value != 0 || scr_viewsize.Value < 100)
 	if sb_updates >= vid.numpages && !headsup {
 		return
 	}
 
 	sb_updates++
 
-	if scr_centerSbar.value != 0 {
+	if scr_centerSbar.Value != 0 {
 		sbar_xofs = int((vid.conwidth - 320) >> 1)
 	} else {
 		sbar_xofs = 0
@@ -1898,7 +1898,7 @@ func Sbar_Draw() {
 
 	// clear unused areas in GL
 	if vid.conwidth > 320 && !headsup {
-		if scr_centerSbar.value != 0 { // left
+		if scr_centerSbar.Value != 0 { // left
 			Draw_TileClear(0, int(vid.conheight)-sb_lines, sbar_xofs, sb_lines)
 		}
 
@@ -1908,7 +1908,7 @@ func Sbar_Draw() {
 		Draw_TileClear(sbar_xofs, int(vid.conheight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 
-	if vid.conwidth >= 512 && sb_lines > 0 && cl.gametype == GAME_DEATHMATCH && scr_centerSbar.value == 0 {
+	if vid.conwidth >= 512 && sb_lines > 0 && cl.gametype == GAME_DEATHMATCH && scr_centerSbar.Value == 0 {
 		Sbar_MiniDeathmatchOverlay()
 	}
 }

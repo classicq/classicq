@@ -151,7 +151,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 			pak := search.pack
 			if i, found := slices.BinarySearchFunc(pak.files, filename, pakfileCompare); found {
 				pakfile := &pak.files[i]
-				if developer.value != 0 {
+				if Developer.Value != 0 {
 					sys.Sys_Printf("PackFile: %s : %s\n", pak.filename, filename)
 				}
 				// open a new file on the pakfile
@@ -170,7 +170,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 			if err != nil {
 				continue
 			}
-			if developer.value != 0 {
+			if Developer.Value != 0 {
 				sys.Sys_Printf("FindFile: %s\n", com_netpath)
 			}
 			com_filesize = FS_FileLength(f)
@@ -178,7 +178,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 		}
 	}
 
-	if developer.value != 0 {
+	if Developer.Value != 0 {
 		sys.Sys_Printf("FindFile: can't find %s\n", filename)
 	}
 	return nil, -1

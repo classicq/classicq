@@ -52,30 +52,30 @@ var qtv_connect_pending bool
 var qtv_connect_time float64
 
 var (
-	sb_masterserver        = cvar_t{name: "sb_masterserver", string: "master.quakeservers.net:27000 qwmaster.fodquake.net:27000 master.quakeworld.nu:27000"}
-	sb_masterserver_http   = cvar_t{name: "sb_masterserver_http", string: "http://hubapi.quakeworld.nu/v2/masters/master.quakeservers.net:27000 http://hubapi.quakeworld.nu/v2/masters/qwmaster.fodquake.net:27000 http://hubapi.quakeworld.nu/v2/masters/master.quakeworld.nu:27000"}
-	sb_player_drawing      = cvar_t{name: "sb_player_drawing", string: "1"}
-	sb_refresh_on_activate = cvar_t{name: "sb_refresh_on_activate", string: "0"}
+	sb_masterserver        = Cvar_t{Name: "sb_masterserver", String: "master.quakeservers.net:27000 qwmaster.fodquake.net:27000 master.quakeworld.nu:27000"}
+	sb_masterserver_http   = Cvar_t{Name: "sb_masterserver_http", String: "http://hubapi.quakeworld.nu/v2/masters/master.quakeservers.net:27000 http://hubapi.quakeworld.nu/v2/masters/qwmaster.fodquake.net:27000 http://hubapi.quakeworld.nu/v2/masters/master.quakeworld.nu:27000"}
+	sb_player_drawing      = Cvar_t{Name: "sb_player_drawing", String: "1"}
+	sb_refresh_on_activate = Cvar_t{Name: "sb_refresh_on_activate", String: "0"}
 )
 
 var sb_last_rescan_time float64
 var sb_ctrlr_count_in_session int
 var sb_full_refresh_pending bool
-var sb_debug = cvar_t{name: "sb_debug", string: "0"}
-var sb_bg_color = cvar_t{name: "sb_bg_color", string: "112"}
+var sb_debug = Cvar_t{Name: "sb_debug", String: "0"}
+var sb_bg_color = Cvar_t{Name: "sb_bg_color", String: "112"}
 
 var (
-	sb_color_bg                    = cvar_t{name: "sb_color_bg", string: "1"}
-	sb_color_bg_free               = cvar_t{name: "sb_color_bg_free", string: "51"}
-	sb_color_bg_full               = cvar_t{name: "sb_color_bg_full", string: "70"}
-	sb_color_bg_empty              = cvar_t{name: "sb_color_bg_empty", string: "112"}
-	sb_color_bg_specable           = cvar_t{name: "sb_color_bg_specable", string: "83"}
-	sb_qtv_proxy                   = cvar_t{name: "sb_qtv_proxy", string: "qtv.fodquake.net:27599"}
-	sb_qtv_lookup                  = cvar_t{name: "sb_qtv_lookup", string: "qtv.fodquake.net:12000"}
-	sb_qtv_connect_timeout         = cvar_t{name: "sb_qtv_connect_timeout", string: "2"}
-	sb_highlight_sort_column       = cvar_t{name: "sb_highlight_sort_column", string: "1"}
-	sb_highlight_sort_column_color = cvar_t{name: "sb_highlight_sort_column_color", string: "70"}
-	sb_highlight_sort_column_alpha = cvar_t{name: "sb_highlight_sort_column_alpha", string: "0.5"}
+	sb_color_bg                    = Cvar_t{Name: "sb_color_bg", String: "1"}
+	sb_color_bg_free               = Cvar_t{Name: "sb_color_bg_free", String: "51"}
+	sb_color_bg_full               = Cvar_t{Name: "sb_color_bg_full", String: "70"}
+	sb_color_bg_empty              = Cvar_t{Name: "sb_color_bg_empty", String: "112"}
+	sb_color_bg_specable           = Cvar_t{Name: "sb_color_bg_specable", String: "83"}
+	sb_qtv_proxy                   = Cvar_t{Name: "sb_qtv_proxy", String: "qtv.fodquake.net:27599"}
+	sb_qtv_lookup                  = Cvar_t{Name: "sb_qtv_lookup", String: "qtv.fodquake.net:12000"}
+	sb_qtv_connect_timeout         = Cvar_t{Name: "sb_qtv_connect_timeout", String: "2"}
+	sb_highlight_sort_column       = Cvar_t{Name: "sb_highlight_sort_column", String: "1"}
+	sb_highlight_sort_column_color = Cvar_t{Name: "sb_highlight_sort_column_color", String: "70"}
+	sb_highlight_sort_column_alpha = Cvar_t{Name: "sb_highlight_sort_column_alpha", String: "0.5"}
 )
 
 var qtvr *qtvr_t
@@ -288,7 +288,7 @@ func SB_Proxy_Connect(server *QWServer) {
 		QTVR_Destroy(qtvr)
 	}
 
-	qtvr = QTVR_Create(sb_qtv_lookup.string, sys.NET_AdrToString(&server.addr))
+	qtvr = QTVR_Create(sb_qtv_lookup.String, sys.NET_AdrToString(&server.addr))
 	if qtvr == nil {
 		console.Com_Printf("QTV Retriever not running.\n")
 		return
@@ -404,7 +404,7 @@ func SB_Refresh() {
 	sb_qw_server = nil
 	current_selected_server = nil
 	sb_qw_server_count = 0
-	serverscanner = ServerScanner_Create(sb_masterserver.string, sb_masterserver_http.string)
+	serverscanner = ServerScanner_Create(sb_masterserver.String, sb_masterserver_http.String)
 	if serverscanner == nil {
 		SB_Set_Statusbar("error creating server scanner!")
 	}
@@ -1148,7 +1148,7 @@ func SB_Activate_f() {
 		tab_active = tab_first
 	}
 
-	if sb_refresh_on_activate.value == 1 || serverscanner == nil {
+	if sb_refresh_on_activate.Value == 1 || serverscanner == nil {
 		SB_Refresh()
 	}
 	SB_Update_Tabs()
@@ -1303,7 +1303,7 @@ func SB_Draw_Tabs() {
 }
 
 func SB_Draw_Background() {
-	Draw_Fill(0, 0, int(vid.conwidth), int(vid.conheight), int(sb_bg_color.value))
+	Draw_Fill(0, 0, int(vid.conwidth), int(vid.conheight), int(sb_bg_color.Value))
 }
 
 func SB_Draw_Filter_Insert() {
@@ -1524,7 +1524,7 @@ func SB_Draw_Server() {
 	}
 
 	line_space := int(vid.conheight)/8 - 4
-	if sb_player_drawing.value == 1 {
+	if sb_player_drawing.Value == 1 {
 		if tab.server_index == nil {
 			z = tab.sb_position
 		} else {
@@ -1576,17 +1576,17 @@ func SB_Draw_Server() {
 			map_ = *server.map_
 		}
 
-		if sb_color_bg.value == 1 {
+		if sb_color_bg.Value == 1 {
 			if server.maxclients == server.numplayers {
 				if server.maxspectators == server.numspectators {
-					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_full.value))
+					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_full.Value))
 				} else {
-					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_specable.value))
+					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_specable.Value))
 				}
 			} else if server.maxclients > server.numplayers && server.numplayers > 0 {
-				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_free.value))
+				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_free.Value))
 			} else if server.numplayers == 0 {
-				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_empty.value))
+				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_empty.Value))
 			}
 		}
 
@@ -1648,7 +1648,7 @@ func SB_Draw_Server() {
 		return
 	}
 
-	if sb_player_drawing.value == 1 {
+	if sb_player_drawing.Value == 1 {
 		if server.numplayers == 0 && server.numspectators == 0 {
 			return
 		}
@@ -1751,7 +1751,7 @@ func SB_Frame() {
 			proxy_stream, ok := QTVR_Get_Retval(qtvr)
 			qtv_connect_pending = false
 			if ok {
-				Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.string))
+				Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String))
 			} else {
 				console.Com_Printf("Sorry could not get a qtv reply.\n")
 			}
@@ -1762,7 +1762,7 @@ func SB_Frame() {
 
 		// C destroys the retriever a second time when the reply and the
 		// timeout fall in the same frame
-		if qtvr != nil && float64(sb_qtv_connect_timeout.value)+qtv_connect_time < cls.realtime {
+		if qtvr != nil && float64(sb_qtv_connect_timeout.Value)+qtv_connect_time < cls.realtime {
 			console.Com_Printf("Sorry qtv lookup timed out.\n")
 			qtv_connect_pending = false
 			QTVR_Destroy(qtvr)

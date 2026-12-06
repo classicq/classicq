@@ -172,7 +172,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 	if cls.demoplayback {
 		return
 	}
-	if tp_msgtriggers.value == 0 || !Ruleset_AllowMsgTriggers() {
+	if tp_msgtriggers.Value == 0 || !Ruleset_AllowMsgTriggers() {
 		return
 	}
 
@@ -220,7 +220,7 @@ func TP_CountPlayers() int {
 }
 
 func TP_MapName() string {
-	return mapname.string
+	return mapname.String
 }
 
 func TP_GetMapGroupName(mapname string, system *bool) string {
@@ -241,7 +241,7 @@ func TP_NewMap() {
 	mapname_ = TP_MapName()
 	if mapname_ != tp_last_map { // map name has changed
 		TP_ClearLocs() // clear loc file
-		if tp_loadlocs.value != 0 && cl.deathmatch != 0 && !cls.demoplayback {
+		if tp_loadlocs.Value != 0 && cl.deathmatch != 0 && !cls.demoplayback {
 			if !TP_LoadLocFile(qtext.Va("%s.loc", mapname_), true) {
 				if groupname = TP_GetMapGroupName(mapname_, &system); groupname != "" && !system {
 					TP_LoadLocFile(qtext.Va("%s.loc", groupname), true)
@@ -523,7 +523,7 @@ func TP_Point_f() {
 
 type item_t struct {
 	itemflag  int
-	cvar      *cvar_t
+	cvar      *Cvar_t
 	modelname string
 	offset    qmath.Vec3_t // offset of model graphics center
 	radius    float32      // model graphics radius
@@ -653,7 +653,7 @@ func Macro_LastTookOrPointed() string {
 		return Macro_LastPointAtLoc()
 	}
 
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s %s %s", tp_name_nothing.string, tp_name_at.string, tp_name_someplace.string)
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s %s %s", tp_name_nothing.String, tp_name_at.String, tp_name_someplace.String)
 
 	return macro_buf
 }
@@ -667,7 +667,7 @@ func CheckTrigger() bool {
 		return false
 	}
 
-	if tp_forceTriggers.value != 0 {
+	if tp_forceTriggers.Value != 0 {
 		return true
 	}
 
@@ -747,7 +747,7 @@ func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	}
 	if cl.spectator == 0 && !cl.teamfortress && playerSlot(info) == cl.playernum {
 		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) == 0 {
-			ExecTookTrigger(tp_name_flag.string, it_flag, cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin)
+			ExecTookTrigger(tp_name_flag.String, it_flag, cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin)
 		} else if state.effects&(EF_FLAG1|EF_FLAG2) == 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) != 0 {
 			vars.lastdrop_time = cls.realtime
 			vars.lastdroploc = Macro_Location()
@@ -764,22 +764,22 @@ func TP_CheckPickupSound(s string, org qmath.Vec3_t) {
 
 	switch {
 	case s == "items/damage.wav":
-		ExecTookTrigger(tp_name_quad.string, it_quad, org)
+		ExecTookTrigger(tp_name_quad.String, it_quad, org)
 		return
 	case s == "items/protect.wav":
-		ExecTookTrigger(tp_name_pent.string, it_pent, org)
+		ExecTookTrigger(tp_name_pent.String, it_pent, org)
 		return
 	case s == "items/inv1.wav":
-		ExecTookTrigger(tp_name_ring.string, it_ring, org)
+		ExecTookTrigger(tp_name_ring.String, it_ring, org)
 		return
 	case s == "items/suit.wav":
-		ExecTookTrigger(tp_name_suit.string, it_suit, org)
+		ExecTookTrigger(tp_name_suit.String, it_suit, org)
 		return
 	case s == "items/health1.wav" || s == "items/r_item1.wav":
-		ExecTookTrigger(tp_name_health.string, it_health, org)
+		ExecTookTrigger(tp_name_health.String, it_health, org)
 		return
 	case s == "items/r_item2.wav":
-		ExecTookTrigger(tp_name_mh.string, it_mh, org)
+		ExecTookTrigger(tp_name_mh.String, it_mh, org)
 		return
 	}
 
@@ -791,20 +791,20 @@ func TP_CheckPickupSound(s string, org qmath.Vec3_t) {
 	// weapons
 	if s == "weapons/pkup.wav" {
 		if FindNearestItem(it_weapons, &item) != 0 {
-			ExecTookTrigger(item.cvar.string, item.itemflag, org)
+			ExecTookTrigger(item.cvar.String, item.itemflag, org)
 		} else if vars.stat_framecounts[STAT_ITEMS] == cls.framecount {
 			if vars.items&^vars.olditems&IT_LIGHTNING != 0 {
-				ExecTookTrigger(tp_name_lg.string, it_lg, cl.simorg)
+				ExecTookTrigger(tp_name_lg.String, it_lg, cl.simorg)
 			} else if vars.items&^vars.olditems&IT_ROCKET_LAUNCHER != 0 {
-				ExecTookTrigger(tp_name_rl.string, it_rl, cl.simorg)
+				ExecTookTrigger(tp_name_rl.String, it_rl, cl.simorg)
 			} else if vars.items&^vars.olditems&IT_GRENADE_LAUNCHER != 0 {
-				ExecTookTrigger(tp_name_gl.string, it_gl, cl.simorg)
+				ExecTookTrigger(tp_name_gl.String, it_gl, cl.simorg)
 			} else if vars.items&^vars.olditems&IT_SUPER_NAILGUN != 0 {
-				ExecTookTrigger(tp_name_sng.string, it_sng, cl.simorg)
+				ExecTookTrigger(tp_name_sng.String, it_sng, cl.simorg)
 			} else if vars.items&^vars.olditems&IT_NAILGUN != 0 {
-				ExecTookTrigger(tp_name_ng.string, it_ng, cl.simorg)
+				ExecTookTrigger(tp_name_ng.String, it_ng, cl.simorg)
 			} else if vars.items&^vars.olditems&IT_SUPER_SHOTGUN != 0 {
-				ExecTookTrigger(tp_name_ssg.string, it_ssg, cl.simorg)
+				ExecTookTrigger(tp_name_ssg.String, it_ssg, cl.simorg)
 			}
 		}
 		return
@@ -818,11 +818,11 @@ func TP_CheckPickupSound(s string, org qmath.Vec3_t) {
 		armor_updated = (vars.stat_framecounts[STAT_ARMOR] == cls.framecount)
 		armortype = FindNearestItem(it_armor, &item)
 		if armortype == 1 || (armortype == 0 && armor_updated && cl.stats[STAT_ARMOR] == 100) {
-			ExecTookTrigger(tp_name_ga.string, it_ga, org)
+			ExecTookTrigger(tp_name_ga.String, it_ga, org)
 		} else if armortype == 2 || (armortype == 0 && armor_updated && cl.stats[STAT_ARMOR] == 150) {
-			ExecTookTrigger(tp_name_ya.string, it_ya, org)
+			ExecTookTrigger(tp_name_ya.String, it_ya, org)
 		} else if armortype == 3 || (armortype == 0 && armor_updated && cl.stats[STAT_ARMOR] == 200) {
-			ExecTookTrigger(tp_name_ra.string, it_ra, org)
+			ExecTookTrigger(tp_name_ra.String, it_ra, org)
 		}
 		return
 	}
@@ -832,7 +832,7 @@ func TP_CheckPickupSound(s string, org qmath.Vec3_t) {
 		if FindNearestItem(it_ammo|it_pack|it_runes, &item) == 0 {
 			return
 		}
-		ExecTookTrigger(item.cvar.string, item.itemflag, org)
+		ExecTookTrigger(item.cvar.String, item.itemflag, org)
 	}
 }
 
@@ -939,7 +939,7 @@ func TP_FindPoint() {
 	}
 
 	nothing := func() {
-		vars.pointname = qtext.Strlcpy(tp_name_nothing.string, 32)
+		vars.pointname = qtext.Strlcpy(tp_name_nothing.String, 32)
 		vars.pointloc = ""
 		vars.pointtype = POINT_TYPE_ITEM
 	}
@@ -956,8 +956,8 @@ func TP_FindPoint() {
 	qmath.AngleVectors(ang, &visitem.forward, &visitem.right, &visitem.up)
 	visitem.vieworg = cl.simorg
 	var viewheight float32
-	if v_viewheight.value != 0 {
-		viewheight = qtext.Bound(-7, v_viewheight.value, 4)
+	if v_viewheight.Value != 0 {
+		viewheight = qtext.Bound(-7, v_viewheight.Value, 4)
 	}
 	visitem.vieworg[2] += 22 + viewheight
 
@@ -1073,17 +1073,17 @@ func TP_FindPoint() {
 			teammate = Utils_TF_ColorToTeam(int(bestinfo.real_bottomcolor)) == TP_PlayerTeam()
 
 			if eyes {
-				name = tp_name_eyes.string // duck on 2night2
+				name = tp_name_eyes.String // duck on 2night2
 			} else if cl.spectator != 0 {
 				name = bestinfo.name
 			} else if teammate {
-				if tp_name_teammate.string != "" {
-					name = tp_name_teammate.string
+				if tp_name_teammate.String != "" {
+					name = tp_name_teammate.String
 				} else {
 					name = "teammate"
 				}
 			} else {
-				name = tp_name_enemy.string
+				name = tp_name_enemy.String
 			}
 
 			if !eyes {
@@ -1097,24 +1097,24 @@ func TP_FindPoint() {
 			teammate = (cl.teamplay != 0 && bestinfo.team == TP_PlayerTeam())
 
 			if eyes {
-				name = tp_name_eyes.string
-			} else if cl.spectator != 0 || (teammate && tp_name_teammate.string == "") {
+				name = tp_name_eyes.String
+			} else if cl.spectator != 0 || (teammate && tp_name_teammate.String == "") {
 				name = bestinfo.name
 			} else if teammate {
-				name = tp_name_teammate.string
+				name = tp_name_teammate.String
 			} else {
-				name = tp_name_enemy.string
+				name = tp_name_enemy.String
 			}
 		}
 		if beststate.effects&EF_BLUE != 0 {
-			buf = qtext.Strlcat(buf, tp_name_quaded.string, 256)
+			buf = qtext.Strlcat(buf, tp_name_quaded.String, 256)
 		}
 		if beststate.effects&EF_RED != 0 {
 			sep := ""
 			if buf != "" {
 				sep = " "
 			}
-			buf = qtext.Strlcat(buf, qtext.Va("%s%s", sep, tp_name_pented.string), 256)
+			buf = qtext.Strlcat(buf, qtext.Va("%s%s", sep, tp_name_pented.String), 256)
 		}
 		sep := ""
 		if buf != "" {
@@ -1136,14 +1136,14 @@ func TP_FindPoint() {
 			// armors are special
 			switch bestent.skinnum {
 			case 0:
-				p = tp_name_ga.string
+				p = tp_name_ga.String
 			case 1:
-				p = tp_name_ya.string
+				p = tp_name_ya.String
 			default:
-				p = tp_name_ra.string
+				p = tp_name_ra.String
 			}
 		} else {
-			p = bestitem.cvar.string
+			p = bestitem.cvar.String
 		}
 
 		if bestitem.itemflag&(it_powerups|it_flag) != 0 {
@@ -1215,7 +1215,7 @@ func TP_StatChanged(stat, value int) {
 	case STAT_ITEMS:
 		if value&^vars.items&(IT_KEY1|IT_KEY2) != 0 {
 			if cl.teamfortress && cl.spectator == 0 {
-				ExecTookTrigger(tp_name_flag.string, it_flag, cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin)
+				ExecTookTrigger(tp_name_flag.String, it_flag, cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin)
 			}
 		}
 		if cl.spectator == 0 && cl.teamfortress && ^value&vars.items&(IT_KEY1|IT_KEY2) != 0 {
@@ -1242,7 +1242,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 	var i, j, start, length int
 	var soundname string
 
-	if tp_soundtrigger.string == "" {
+	if tp_soundtrigger.String == "" {
 		return str, false
 	}
 
@@ -1260,7 +1260,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				continue // file name or chat
 			}
 
-			if strings.IndexByte(tp_soundtrigger.string, b[j]) != -1 {
+			if strings.IndexByte(tp_soundtrigger.String, b[j]) != -1 {
 				// this might be a sound trigger
 
 				start = j + 1

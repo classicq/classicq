@@ -19,8 +19,8 @@ package engine
 
 import "github.com/classicq/classicq/internal/qtext"
 
-var baseskin = cvar_t{name: "baseskin", string: "base"}
-var noskins = cvar_t{name: "noskins", string: "0"}
+var baseskin = Cvar_t{Name: "baseskin", String: "base"}
+var noskins = Cvar_t{Name: "noskins", String: "0"}
 
 var defaultskin []byte
 
@@ -94,8 +94,8 @@ func Skin_SetupTexture(source *SkinSource) {
 }
 
 func Skin_GetSource(skinname string) *SkinSource {
-	if skinname == "" || noskins.value == 1 {
-		skinname = baseskin.string
+	if skinname == "" || noskins.Value == 1 {
+		skinname = baseskin.String
 	}
 
 	source := skinsources

@@ -30,8 +30,8 @@ import (
 // feed the scoreboard
 
 var (
-	cl_parsefrags    = cvar_t{name: "cl_parseFrags", string: "0"}
-	cl_loadFragfiles = cvar_t{name: "cl_loadFragfiles", string: "0"}
+	cl_parsefrags    = Cvar_t{Name: "cl_parseFrags", String: "0"}
+	cl_loadFragfiles = Cvar_t{Name: "cl_loadFragfiles", String: "0"}
 )
 
 const FRAGFILE_VERSION = "1.00"
@@ -665,7 +665,7 @@ var stats_last_gamedir string
 
 func Stats_NewMap() {
 	if stats_last_gamedir == "" || qtext.Q_strcasecmp(stats_last_gamedir, cls.gamedirfile) != 0 {
-		if cl_loadFragfiles.value != 0 {
+		if cl_loadFragfiles.Value != 0 {
 			stats_last_gamedir = qtext.Strlcpy(cls.gamedirfile, qtext.MAX_OSPATH)
 			LoadFragFile("fragfile", true)
 		} else {
@@ -758,7 +758,7 @@ func Stats_GetFlagStats(num int, playerstats []int) {
 }
 
 func Stats_IsActive() bool {
-	return fragdefs.active && cl_parsefrags.value != 0
+	return fragdefs.active && cl_parsefrags.Value != 0
 }
 
 func Stats_IsFlagsParsed() bool {

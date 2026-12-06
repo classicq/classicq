@@ -62,7 +62,7 @@ func Host_Error(format string, a ...any) {
 
 	CL_Disconnect()
 
-	if !host_initialized {
+	if !Host_initialized {
 		sys.Sys_Error("Host_Error: %s", str)
 	}
 
@@ -183,7 +183,7 @@ func Host_Init(argv []string) {
 	SB_CvarInit()
 	Ruleset_CvarInit()
 
-	cvarsregged = 1
+	Cvarsregged = 1
 
 	console.Con_Init()
 
@@ -238,7 +238,7 @@ func Host_Init(argv []string) {
 		CL_SaveArgv(argv)
 	}
 
-	host_initialized = true
+	Host_initialized = true
 
 	Cmd_EnableFunctionExecution()
 

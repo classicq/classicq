@@ -35,13 +35,13 @@ import (
 
 const KEYQ_SIZE = 256
 
-func OnChange_vid_vsync(v *cvar_t, value string) bool {
-	v.value = qtext.Q_atof(value)
-	GPU_SetVsync(int(v.value))
+func OnChange_vid_vsync(v *Cvar_t, value string) bool {
+	v.Value = qtext.Q_atof(value)
+	GPU_SetVsync(int(v.Value))
 	return false
 }
 
-var vid_vsync = cvar_t{name: "vid_vsync", string: "0", flags: CVAR_ARCHIVE, OnChange: OnChange_vid_vsync}
+var vid_vsync = Cvar_t{Name: "vid_vsync", String: "0", Flags: CVAR_ARCHIVE, OnChange: OnChange_vid_vsync}
 
 var vid_nodisplay bool
 
@@ -375,7 +375,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 		}
 	}
 
-	if GPU_Init(d.window, int(vid_vsync.value)) == 0 {
+	if GPU_Init(d.window, int(vid_vsync.Value)) == 0 {
 		sdl.DestroyWindow(d.window)
 		return nil
 	}

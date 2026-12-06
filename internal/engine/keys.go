@@ -180,8 +180,8 @@ const (
 
 // key up events are sent even if in console mode
 
-var cl_chatmode = cvar_t{name: "cl_chatmode", string: "2"}
-var m_wheel_factor = cvar_t{name: "m_wheel_factor", string: "0"}
+var cl_chatmode = Cvar_t{Name: "cl_chatmode", String: "2"}
+var m_wheel_factor = Cvar_t{Name: "m_wheel_factor", String: "0"}
 
 var key_lines [32][MAXCMDLINE]byte
 var key_linepos int
@@ -461,10 +461,10 @@ func CompleteCommand() {
 		if v != 0 {
 			console.Com_Printf("\x02" + "Variables:\n")
 			tp := console.TablePrint_Begin(1)
-			for v := cvar_vars; v != nil; v = v.next {
-				if qtext.Q_strncasecmp(s, v.name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, v.name)
-					FindCommonSubString(v.name)
+			for v := Cvar_vars; v != nil; v = v.Next {
+				if qtext.Q_strncasecmp(s, v.Name, uint(compl_len)) == 0 {
+					console.TablePrint_AddItem(tp, v.Name)
+					FindCommonSubString(v.Name)
 				}
 			}
 
@@ -620,7 +620,7 @@ func AdjustConsoleHeight(delta int) {
 	if cls.state != ca_active && cl.intermission == 0 {
 		return
 	}
-	height := int((scr_consize.value*float32(vid.conheight) + float32(delta) + 5) / 10)
+	height := int((scr_consize.Value*float32(vid.conheight) + float32(delta) + 5) / 10)
 	height *= 10
 	if delta < 0 && height < 30 {
 		height = 30
@@ -651,9 +651,9 @@ func Key_Console(key int) {
 			Cbuf_AddText(qtext.Cstr(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
 			Cbuf_AddText(qtext.Cstr(line[2:])) // skip the ]/
-		} else if cl_chatmode.value != 1 && CheckForCommand() {
+		} else if cl_chatmode.Value != 1 && CheckForCommand() {
 			Cbuf_AddText(qtext.Cstr(line[1:])) // valid command
-		} else if (cls.state >= ca_connected && cl_chatmode.value == 2) || cl_chatmode.value == 1 {
+		} else if (cls.state >= ca_connected && cl_chatmode.Value == 2) || cl_chatmode.Value == 1 {
 			if cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
@@ -1272,7 +1272,7 @@ var mwheelstate int
 // Called by the system between frames for both key up and key down events
 func Key_Event(key int, down bool) {
 	if key == int(K_MWHEELDOWN) || key == int(K_MWHEELUP) {
-		mwheelfactor := int(m_wheel_factor.value)
+		mwheelfactor := int(m_wheel_factor.Value)
 		if mwheelfactor > 0 {
 			if key == int(K_MWHEELDOWN) {
 				if down {

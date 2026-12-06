@@ -29,8 +29,8 @@ import (
 // cl_logging.c: console logging to a file, by hand and per match
 
 var (
-	log_dir      = cvar_t{name: "log_dir", string: "", OnChange: OnChange_log_dir}
-	log_readable = cvar_t{name: "log_readable", string: "0"}
+	log_dir      = Cvar_t{Name: "log_dir", String: "", OnChange: OnChange_log_dir}
+	log_readable = Cvar_t{Name: "log_readable", String: "0"}
 )
 
 const LOG_FILENAME_MAXSIZE = qtext.MAX_OSPATH * 2
@@ -48,8 +48,8 @@ func Log_IsLogging() bool {
 }
 
 func Log_LogDirectory() string {
-	if log_dir.string != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, log_dir.string), LOG_FILENAME_MAXSIZE)
+	if log_dir.String != "" {
+		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
 	}
 	return qtext.Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
@@ -66,7 +66,7 @@ func Log_Stop() {
 	console.Con_log = nil
 }
 
-func OnChange_log_dir(v *cvar_t, str string) bool {
+func OnChange_log_dir(v *Cvar_t, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -76,7 +76,7 @@ func OnChange_log_dir(v *cvar_t, str string) bool {
 	// is vetoed.
 	processed := qtext.Util_Process_Filename(str)
 	if !qtext.Util_Is_Valid_Filename(processed) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.name))
+		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.Name))
 
 		return true
 	}
@@ -202,7 +202,7 @@ func Log_AutoLogging_StopMatch() {
 	Log_Stop()
 	temp_log_ready = true
 
-	if match_auto_logconsole.value == 2 {
+	if match_auto_logconsole.Value == 2 {
 		Log_AutoLogging_SaveMatch()
 	} else {
 		console.Com_Printf("Auto console logging completed\n")
@@ -218,8 +218,8 @@ func Log_AutoLogging_CancelMatch() {
 	Log_Stop()
 	temp_log_ready = true
 
-	if match_auto_logconsole.value == 2 {
-		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.value) {
+	if match_auto_logconsole.Value == 2 {
+		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.Value) {
 			Log_AutoLogging_SaveMatch()
 		} else {
 			console.Com_Printf("Auto console logging cancelled\n")
@@ -232,7 +232,7 @@ func Log_AutoLogging_CancelMatch() {
 func Log_AutoLogging_StartMatch(logname string) {
 	temp_log_ready = false
 
-	if match_auto_logconsole.value == 0 {
+	if match_auto_logconsole.Value == 0 {
 		return
 	}
 

@@ -24,10 +24,10 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var cl_nopred = cvar_t{name: "cl_nopred", string: "0"}
-var cl_pushlatency = cvar_t{name: "pushlatency", string: "-999", OnChange: OnChange_cl_pushlatency}
+var cl_nopred = Cvar_t{Name: "cl_nopred", String: "0"}
+var cl_pushlatency = Cvar_t{Name: "pushlatency", String: "-999", OnChange: OnChange_cl_pushlatency}
 
-func OnChange_cl_pushlatency(v *cvar_t, value string) bool {
+func OnChange_cl_pushlatency(v *Cvar_t, value string) bool {
 	newvalue := qtext.Q_atof(value)
 	newvalue = min(newvalue, 0)
 	Cvar_SetValue(v, newvalue)
@@ -280,7 +280,7 @@ func CL_PredictMove() {
 		return
 	}
 
-	if cl_nopred.value != 0 && !cls.mvdplayback {
+	if cl_nopred.Value != 0 && !cls.mvdplayback {
 		cl.simvel = to.playerstate[cl.playernum].velocity
 		cl.simorg = to.playerstate[cl.playernum].origin
 		CL_CategorizePosition()

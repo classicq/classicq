@@ -40,25 +40,25 @@ const (
 	CVAR_CHANGED      = 128
 )
 
-type cvar_t struct {
-	name               string
-	string             string
-	flags              int
-	OnChange           func(v *cvar_t, value string) bool
-	PostChangeCallback func(v *cvar_t)
-	value              float32
-	defaultvalue       string
-	group              *cvar_group_t
-	next_in_group      *cvar_t
-	hash_next          *cvar_t
-	next               *cvar_t
+type Cvar_t struct {
+	Name               string
+	String             string
+	Flags              int
+	OnChange           func(v *Cvar_t, value string) bool
+	PostChangeCallback func(v *Cvar_t)
+	Value              float32
+	Defaultvalue       string
+	Group              *Cvar_group_t
+	Next_in_group      *Cvar_t
+	hash_next          *Cvar_t
+	Next               *Cvar_t
 }
 
-type cvar_group_t struct {
-	name  string
+type Cvar_group_t struct {
+	Name  string
 	count int
-	head  *cvar_t
-	next  *cvar_group_t
+	Head  *Cvar_t
+	Next  *Cvar_group_t
 }
 
 // cvar_groups.h
@@ -148,8 +148,8 @@ var cvar_groups_list = []string{
 
 // registration state, set by the host
 var (
-	cvarsregged      int
-	host_initialized bool // true if into command execution
+	Cvarsregged      int
+	Host_initialized bool // true if into command execution
 )
 
 // set at init by the packages above: the command registry, the client's
@@ -157,35 +157,35 @@ var (
 var (
 	Cvar_cmdExists  func(name string) bool
 	Cvar_onUserinfo func(key, value string)
-	Cvar_validate   func(v *cvar_t, value string, floatvalue float32) bool
+	Cvar_validate   func(v *Cvar_t, value string, floatvalue float32) bool
 )
 
 // read by the layers below the client
 var (
-	developer  = cvar_t{name: "developer", string: "0"}
-	cl_warncmd = cvar_t{name: "cl_warncmd", string: "0"}
+	Developer  = Cvar_t{Name: "developer", String: "0"}
+	Cl_warncmd = Cvar_t{Name: "cl_warncmd", String: "0"}
 )
 
-var cvar_hash [32]*cvar_t
-var cvar_vars *cvar_t
+var cvar_hash [32]*Cvar_t
+var Cvar_vars *Cvar_t
 
-var cvar_viewdefault = cvar_t{name: "cvar_viewdefault", string: "1"}
+var cvar_viewdefault = Cvar_t{Name: "cvar_viewdefault", String: "1"}
 
-func Cvar_FindVar(var_name string) *cvar_t {
+func Cvar_FindVar(var_name string) *Cvar_t {
 	key := qtext.Com_HashKey(var_name)
 	for v := cvar_hash[key]; v != nil; v = v.hash_next {
-		if qtext.Q_strcasecmp(var_name, v.name) == 0 {
+		if qtext.Q_strcasecmp(var_name, v.Name) == 0 {
 			return v
 		}
 	}
 	return nil
 }
 
-func Cvar_ResetVar(v *cvar_t) {
-	if v.string != v.defaultvalue {
-		Cvar_Set(v, v.defaultvalue)
+func Cvar_ResetVar(v *Cvar_t) {
+	if v.String != v.Defaultvalue {
+		Cvar_Set(v, v.Defaultvalue)
 	}
-	v.flags &^= CVAR_CHANGED
+	v.Flags &^= CVAR_CHANGED
 }
 
 func Cvar_Reset_f() {
@@ -202,7 +202,7 @@ func Cvar_Reset_f() {
 }
 
 // "%f" with trailing zeros and a bare dot stripped, as cvar.c does by hand.
-func cvarFloatString(value float32) string {
+func CvarFloatString(value float32) string {
 	val := fmt.Sprintf("%f", float64(value))
 	i := len(val) - 1
 	for i > 0 && val[i] == '0' {
@@ -214,12 +214,12 @@ func cvarFloatString(value float32) string {
 	return val[:i+1]
 }
 
-func Cvar_SetDefault(v *cvar_t, value float32) {
-	val := cvarFloatString(value)
-	v.defaultvalue = val
-	if v.flags&CVAR_CHANGED == 0 {
+func Cvar_SetDefault(v *Cvar_t, value float32) {
+	val := CvarFloatString(value)
+	v.Defaultvalue = val
+	if v.Flags&CVAR_CHANGED == 0 {
 		Cvar_Set(v, val)
-		v.flags &^= CVAR_CHANGED
+		v.Flags &^= CVAR_CHANGED
 	}
 }
 
@@ -228,7 +228,7 @@ func Cvar_VariableValue(var_name string) float32 {
 	if v == nil {
 		return 0
 	}
-	return qtext.Q_atof(v.string)
+	return qtext.Q_atof(v.String)
 }
 
 func Cvar_VariableString(var_name string) string {
@@ -236,7 +236,7 @@ func Cvar_VariableString(var_name string) string {
 	if v == nil {
 		return ""
 	}
-	return v.string
+	return v.String
 }
 
 // Returns "" where C returns NULL.
@@ -247,16 +247,16 @@ func Cvar_CompleteVariable(partial string) string {
 	}
 
 	// check exact match
-	for cvar := cvar_vars; cvar != nil; cvar = cvar.next {
-		if qtext.Q_strcasecmp(partial, cvar.name) == 0 {
-			return cvar.name
+	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+		if qtext.Q_strcasecmp(partial, cvar.Name) == 0 {
+			return cvar.Name
 		}
 	}
 
 	// check partial match
-	for cvar := cvar_vars; cvar != nil; cvar = cvar.next {
-		if qtext.Q_strncasecmp(partial, cvar.name, uint(n)) == 0 {
-			return cvar.name
+	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+		if qtext.Q_strncasecmp(partial, cvar.Name, uint(n)) == 0 {
+			return cvar.Name
 		}
 	}
 
@@ -269,8 +269,8 @@ func Cvar_CompleteCountPossible(partial string) int {
 		return 0
 	}
 	c := 0
-	for cvar := cvar_vars; cvar != nil; cvar = cvar.next {
-		if qtext.Q_strncasecmp(partial, cvar.name, uint(n)) == 0 {
+	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
+		if qtext.Q_strncasecmp(partial, cvar.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -279,19 +279,19 @@ func Cvar_CompleteCountPossible(partial string) int {
 
 var cvar_changing = false
 
-func Cvar_Set(v *cvar_t, value string) {
+func Cvar_Set(v *Cvar_t, value string) {
 	if v == nil {
 		return
 	}
 
-	if v.flags&CVAR_ROM != 0 {
-		console.Com_Printf("\"%s\" is write protected\n", v.name)
+	if v.Flags&CVAR_ROM != 0 {
+		console.Com_Printf("\"%s\" is write protected\n", v.Name)
 		return
 	}
 
-	if v.flags&CVAR_INIT != 0 && host_initialized {
-		if cl_warncmd.value != 0 || developer.value != 0 {
-			console.Com_Printf("\"%s\" can only be changed with \"+set %s %s\" on the command line.\n", v.name, v.name, value)
+	if v.Flags&CVAR_INIT != 0 && Host_initialized {
+		if Cl_warncmd.Value != 0 || Developer.Value != 0 {
+			console.Com_Printf("\"%s\" can only be changed with \"+set %s %s\" on the command line.\n", v.Name, v.Name, value)
 		}
 		return
 	}
@@ -299,11 +299,11 @@ func Cvar_Set(v *cvar_t, value string) {
 	floatvalue := qtext.Q_atof(value)
 
 	if Cvar_validate != nil && !Cvar_validate(v, value, floatvalue) {
-		console.Com_Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.name, value)
+		console.Com_Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
 		return
 	}
 
-	v.flags |= CVAR_CHANGED
+	v.Flags |= CVAR_CHANGED
 
 	if v.OnChange != nil && !cvar_changing {
 		cvar_changing = true
@@ -314,12 +314,12 @@ func Cvar_Set(v *cvar_t, value string) {
 		cvar_changing = false
 	}
 
-	v.string = value
-	v.value = floatvalue
+	v.String = value
+	v.Value = floatvalue
 
-	if v.flags&CVAR_USERINFO != 0 {
+	if v.Flags&CVAR_USERINFO != 0 {
 		if Cvar_onUserinfo != nil {
-			Cvar_onUserinfo(v.name, v.string)
+			Cvar_onUserinfo(v.Name, v.String)
 		}
 	}
 
@@ -328,34 +328,34 @@ func Cvar_Set(v *cvar_t, value string) {
 	}
 }
 
-func Cvar_ForceSet(v *cvar_t, value string) {
+func Cvar_ForceSet(v *Cvar_t, value string) {
 	if v == nil {
 		return
 	}
-	saved_flags := v.flags
-	v.flags &^= CVAR_ROM
+	saved_flags := v.Flags
+	v.Flags &^= CVAR_ROM
 	Cvar_Set(v, value)
-	v.flags = saved_flags
+	v.Flags = saved_flags
 }
 
-func Cvar_SetValue(v *cvar_t, value float32) {
-	Cvar_Set(v, cvarFloatString(value))
+func Cvar_SetValue(v *Cvar_t, value float32) {
+	Cvar_Set(v, CvarFloatString(value))
 }
 
-func Cvar_GetFlags(v *cvar_t) int {
-	return v.flags
+func Cvar_GetFlags(v *Cvar_t) int {
+	return v.Flags
 }
 
-func Cvar_SetFlags(v *cvar_t, flags int) {
-	v.flags = flags
+func Cvar_SetFlags(v *Cvar_t, flags int) {
+	v.Flags = flags
 }
 
-var cvar_current_group *cvar_group_t
-var cvar_groups *cvar_group_t
+var cvar_current_group *Cvar_group_t
+var Cvar_groups *Cvar_group_t
 
 var cvar_groups_initialised = false
 
-func Cvar_AddGroup(name string) *cvar_group_t {
+func Cvar_AddGroup(name string) *Cvar_group_t {
 	if !cvar_groups_initialised {
 		cvar_groups_initialised = true
 		for _, s := range cvar_groups_list {
@@ -363,21 +363,21 @@ func Cvar_AddGroup(name string) *cvar_group_t {
 		}
 	}
 
-	for g := cvar_groups; g != nil; g = g.next {
-		if qtext.Q_strcasecmp(g.name, name) == 0 {
+	for g := Cvar_groups; g != nil; g = g.Next {
+		if qtext.Q_strcasecmp(g.Name, name) == 0 {
 			return g
 		}
 	}
 
-	newgroup := &cvar_group_t{name: qtext.Strlcpy(name, 65)}
-	newgroup.next = cvar_groups
-	cvar_groups = newgroup
+	newgroup := &Cvar_group_t{Name: qtext.Strlcpy(name, 65)}
+	newgroup.Next = Cvar_groups
+	Cvar_groups = newgroup
 	return newgroup
 }
 
 func Cvar_SetCurrentGroup(name string) {
-	for g := cvar_groups; g != nil; g = g.next {
-		if g.name == name {
+	for g := Cvar_groups; g != nil; g = g.Next {
+		if g.Name == name {
 			cvar_current_group = g
 			return
 		}
@@ -389,62 +389,62 @@ func Cvar_ResetCurrentGroup() {
 	cvar_current_group = nil
 }
 
-func Cvar_AddCvarToGroup(v *cvar_t) {
-	v.group = cvar_current_group
-	if v.group != nil {
-		v.next_in_group = v.group.head
-		v.group.head = v
-		v.group.count++
+func Cvar_AddCvarToGroup(v *Cvar_t) {
+	v.Group = cvar_current_group
+	if v.Group != nil {
+		v.Next_in_group = v.Group.Head
+		v.Group.Head = v
+		v.Group.count++
 	} else {
-		v.next_in_group = nil
+		v.Next_in_group = nil
 	}
 }
 
 // Adds a freestanding variable to the variable list.
 // If the variable already exists, the value will not be set.
 // The flags will be or'ed in if the variable exists.
-func Cvar_Register(v *cvar_t) {
-	if cvarsregged != 0 {
-		fmt.Printf("Cvar \"%s\" registered too late\n", v.name)
+func Cvar_Register(v *Cvar_t) {
+	if Cvarsregged != 0 {
+		fmt.Printf("Cvar \"%s\" registered too late\n", v.Name)
 	}
 
 	// first check to see if it has already been defined
-	old := Cvar_FindVar(v.name)
-	if old != nil && old.flags&CVAR_USER_CREATED == 0 {
-		console.Com_Printf("Can't register variable %s, already defined\n", v.name)
+	old := Cvar_FindVar(v.Name)
+	if old != nil && old.Flags&CVAR_USER_CREATED == 0 {
+		console.Com_Printf("Can't register variable %s, already defined\n", v.Name)
 		return
 	}
 
 	// check for overlap with a command
-	if Cvar_cmdExists != nil && Cvar_cmdExists(v.name) {
-		console.Com_Printf("Cvar_Register: %s is a command\n", v.name)
+	if Cvar_cmdExists != nil && Cvar_cmdExists(v.Name) {
+		console.Com_Printf("Cvar_Register: %s is a command\n", v.Name)
 		return
 	}
 
-	v.defaultvalue = v.string
+	v.Defaultvalue = v.String
 	if old != nil {
-		v.flags |= old.flags &^ CVAR_USER_CREATED
-		s := qtext.Strlcpy(old.string, 512)
-		Cvar_Delete(old.name)
-		if v.flags&CVAR_ROM == 0 {
-			v.string = s
+		v.Flags |= old.Flags &^ CVAR_USER_CREATED
+		s := qtext.Strlcpy(old.String, 512)
+		Cvar_Delete(old.Name)
+		if v.Flags&CVAR_ROM == 0 {
+			v.String = s
 		}
 	}
 
-	v.value = qtext.Q_atof(v.string)
+	v.Value = qtext.Q_atof(v.String)
 
 	// link the variable in
-	key := qtext.Com_HashKey(v.name)
+	key := qtext.Com_HashKey(v.Name)
 	v.hash_next = cvar_hash[key]
 	cvar_hash[key] = v
-	v.next = cvar_vars
-	cvar_vars = v
+	v.Next = Cvar_vars
+	Cvar_vars = v
 
 	Cvar_AddCvarToGroup(v)
 
-	if v.flags&CVAR_USERINFO != 0 {
+	if v.Flags&CVAR_USERINFO != 0 {
 		if Cvar_onUserinfo != nil {
-			Cvar_onUserinfo(v.name, v.string)
+			Cvar_onUserinfo(v.Name, v.String)
 		}
 	}
 }
@@ -457,11 +457,11 @@ func Cvar_Command() bool {
 	}
 
 	if qtext.Cmd_Argc() == 1 {
-		if cvar_viewdefault.value != 0 {
-			console.Com_Printf("%s : default value is \"%s\"\n", v.name, v.defaultvalue)
-			console.Com_Printf("%*s current value is \"%s\"\n", len(v.name)+2, "", v.string)
+		if cvar_viewdefault.Value != 0 {
+			console.Com_Printf("%s : default value is \"%s\"\n", v.Name, v.Defaultvalue)
+			console.Com_Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.String)
 		} else {
-			console.Com_Printf("\"%s\" is \"%s\"\n", v.name, v.string)
+			console.Com_Printf("\"%s\" is \"%s\"\n", v.Name, v.String)
 		}
 	} else {
 		Cvar_Set(v, qtext.Cmd_MakeArgs(1))
@@ -474,16 +474,16 @@ func Cvar_Command() bool {
 // archive flag set to true.
 func Cvar_WriteVariables(f io.Writer) {
 	// write builtin cvars in a QW compatible way
-	for v := cvar_vars; v != nil; v = v.next {
-		if v.flags&CVAR_ARCHIVE != 0 {
-			fmt.Fprintf(f, "%s \"%s\"\n", v.name, v.string)
+	for v := Cvar_vars; v != nil; v = v.Next {
+		if v.Flags&CVAR_ARCHIVE != 0 {
+			fmt.Fprintf(f, "%s \"%s\"\n", v.Name, v.String)
 		}
 	}
 
 	// write everything else
-	for v := cvar_vars; v != nil; v = v.next {
-		if v.flags&CVAR_USER_ARCHIVE != 0 {
-			fmt.Fprintf(f, "seta %s \"%s\"\n", v.name, v.string)
+	for v := Cvar_vars; v != nil; v = v.Next {
+		if v.Flags&CVAR_USER_ARCHIVE != 0 {
+			fmt.Fprintf(f, "seta %s \"%s\"\n", v.Name, v.String)
 		}
 	}
 }
@@ -500,7 +500,7 @@ func Cvar_Toggle_f() {
 		return
 	}
 
-	if v.value != 0 {
+	if v.Value != 0 {
 		Cvar_Set(v, "0")
 	} else {
 		Cvar_Set(v, "1")
@@ -508,11 +508,11 @@ func Cvar_Toggle_f() {
 }
 
 func Cvar_CvarList_f() {
-	var sorted_cvars []*cvar_t
-	for v := cvar_vars; v != nil; v = v.next {
+	var sorted_cvars []*Cvar_t
+	for v := Cvar_vars; v != nil; v = v.Next {
 		sorted_cvars = append(sorted_cvars, v)
 	}
-	slices.SortFunc(sorted_cvars, func(a, b *cvar_t) int { return strings.Compare(a.name, b.name) })
+	slices.SortFunc(sorted_cvars, func(a, b *Cvar_t) int { return strings.Compare(a.Name, b.Name) })
 
 	flag := func(set bool, c byte) byte {
 		if set {
@@ -522,33 +522,33 @@ func Cvar_CvarList_f() {
 	}
 	for _, v := range sorted_cvars {
 		console.Com_Printf("%c%c%c %s\n",
-			flag(v.flags&(CVAR_ARCHIVE|CVAR_USER_ARCHIVE) != 0, '*'),
-			flag(v.flags&CVAR_USERINFO != 0, 'u'),
-			flag(v.flags&CVAR_SERVERINFO != 0, 's'),
-			v.name)
+			flag(v.Flags&(CVAR_ARCHIVE|CVAR_USER_ARCHIVE) != 0, '*'),
+			flag(v.Flags&CVAR_USERINFO != 0, 'u'),
+			flag(v.Flags&CVAR_SERVERINFO != 0, 's'),
+			v.Name)
 	}
 	console.Com_Printf("-------------\n%d variables\n", len(sorted_cvars))
 }
 
-func Cvar_Create(name, str string, cvarflags int) *cvar_t {
+func Cvar_Create(name, str string, cvarflags int) *Cvar_t {
 	if v := Cvar_FindVar(name); v != nil {
 		return v
 	}
 
 	// Cvar doesn't exist, so we create it
-	v := &cvar_t{}
-	v.next = cvar_vars
-	cvar_vars = v
+	v := &Cvar_t{}
+	v.Next = Cvar_vars
+	Cvar_vars = v
 
 	key := qtext.Com_HashKey(name)
 	v.hash_next = cvar_hash[key]
 	cvar_hash[key] = v
 
-	v.name = name
-	v.string = str
-	v.defaultvalue = str
-	v.flags = cvarflags
-	v.value = qtext.Q_atof(v.string)
+	v.Name = name
+	v.String = str
+	v.Defaultvalue = str
+	v.Flags = cvarflags
+	v.Value = qtext.Q_atof(v.String)
 
 	return v
 }
@@ -557,10 +557,10 @@ func Cvar_Create(name, str string, cvarflags int) *cvar_t {
 func Cvar_Delete(name string) bool {
 	key := qtext.Com_HashKey(name)
 
-	var prev *cvar_t
-	var v *cvar_t
+	var prev *Cvar_t
+	var v *Cvar_t
 	for v = cvar_hash[key]; v != nil; v = v.hash_next {
-		if qtext.Q_strcasecmp(v.name, name) == 0 {
+		if qtext.Q_strcasecmp(v.Name, name) == 0 {
 			// unlink from hash
 			if prev != nil {
 				prev.hash_next = v.hash_next
@@ -577,13 +577,13 @@ func Cvar_Delete(name string) bool {
 	}
 
 	prev = nil
-	for v = cvar_vars; v != nil; v = v.next {
-		if qtext.Q_strcasecmp(v.name, name) == 0 {
+	for v = Cvar_vars; v != nil; v = v.Next {
+		if qtext.Q_strcasecmp(v.Name, name) == 0 {
 			// unlink from cvar list
 			if prev != nil {
-				prev.next = v.next
+				prev.Next = v.Next
 			} else {
-				cvar_vars = v.next
+				Cvar_vars = v.Next
 			}
 			return true
 		}
@@ -616,7 +616,7 @@ func Cvar_Set_f() {
 	}
 
 	if cvar_seta {
-		v.flags |= CVAR_USER_ARCHIVE
+		v.Flags |= CVAR_USER_ARCHIVE
 	}
 }
 
@@ -643,7 +643,7 @@ func Cvar_Inc_f() {
 	if c == 3 {
 		delta = float32(qtext.Atof(qtext.Cmd_Argv(2)))
 	}
-	Cvar_SetValue(v, v.value+delta)
+	Cvar_SetValue(v, v.Value+delta)
 }
 
 func Cvar_Init() {
@@ -653,9 +653,9 @@ func Cvar_Init() {
 }
 
 func Cvar_Shutdown() {
-	cvar_groups = nil
+	Cvar_groups = nil
 }
 
-func Cvar_CvarCompare(v1, v2 *cvar_t) int {
-	return strings.Compare(v1.name, v2.name)
+func Cvar_CvarCompare(v1, v2 *Cvar_t) int {
+	return strings.Compare(v1.Name, v2.Name)
 }

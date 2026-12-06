@@ -336,7 +336,7 @@ func Cmd_Exec_f() {
 			return
 		}
 	}
-	if cl_warncmd.value != 0 || developer.value != 0 {
+	if Cl_warncmd.Value != 0 || Developer.Value != 0 {
 		console.Com_Printf("execing %s\n", name)
 	}
 
@@ -633,7 +633,7 @@ var cmd_hash_array [32]*cmd_function_t
 var cmd_functions *cmd_function_t // possible commands to execute
 
 func Cmd_AddCommand(cmd_name string, function xcommand_t) {
-	if cvarsregged != 0 {
+	if Cvarsregged != 0 {
 		fmt.Printf("Command \"%s\" registered too late\n", cmd_name)
 	}
 
@@ -843,7 +843,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			// Copy the text after '$' to a temporary buffer and look for the
 			// longest cvar match in the process
 			buf := make([]byte, 0, 255)
-			var bestvar *cvar_t
+			var bestvar *Cvar_t
 			for {
 				c = qtext.At(data, i)
 				if !(c > 32 && len(buf) < 255-1) {
@@ -862,10 +862,10 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			var macro_length int
 			str, have := Cmd_MacroString(string(buf), &macro_length)
 			name_length := macro_length
-			if bestvar != nil && (!have || len(bestvar.name) > macro_length) {
-				str = bestvar.string
+			if bestvar != nil && (!have || len(bestvar.Name) > macro_length) {
+				str = bestvar.String
 				have = true
-				name_length = len(bestvar.name)
+				name_length = len(bestvar.Name)
 			}
 
 			if have {
@@ -1006,7 +1006,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	if cbuf_current != cbuf_svc {
-		if cl_warncmd.value != 0 || developer.value != 0 {
+		if Cl_warncmd.Value != 0 || Developer.Value != 0 {
 			console.Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
 		}
 	}

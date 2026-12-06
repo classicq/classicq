@@ -116,12 +116,12 @@ func CL_Say_f() {
 		qizmo = strings.HasPrefix(s, "proxy:") || qtext.At(s, 0) == ',' || qtext.At(s, 0) == '.'
 	}
 
-	if !qizmo && cl_floodprot.value != 0 && cl_fp_messages.value > 0 && cl_fp_persecond.value > 0 {
-		tmp := cl.whensaidhead - int(min(cl_fp_messages.value, 10)) + 1
+	if !qizmo && cl_floodprot.Value != 0 && cl_fp_messages.Value > 0 && cl_fp_persecond.Value > 0 {
+		tmp := cl.whensaidhead - int(min(cl_fp_messages.Value, 10)) + 1
 		if tmp < 0 {
 			tmp += 10
 		}
-		if cl.whensaid[tmp] != 0 && (cls.realtime-cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.value) {
+		if cl.whensaid[tmp] != 0 && (cls.realtime-cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Value) {
 			console.Com_Printf("Flood Protection\n")
 			return
 		}
@@ -218,8 +218,8 @@ func CL_Rcon_f() {
 	message := "\xff\xff\xff\xff"
 	message = qtext.Strlcat(message, "rcon ", 1024)
 
-	if rcon_password.string != "" {
-		message = qtext.Strlcat(message, rcon_password.string, 1024)
+	if rcon_password.String != "" {
+		message = qtext.Strlcat(message, rcon_password.String, 1024)
 		message = qtext.Strlcat(message, " ", 1024)
 	}
 
@@ -231,11 +231,11 @@ func CL_Rcon_f() {
 	if cls.state >= ca_connected {
 		to = cls.server_adr
 	} else {
-		if rcon_address.string == "" {
+		if rcon_address.String == "" {
 			console.Com_Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
-		NET_StringToAdr(nil, rcon_address.string, &to)
+		NET_StringToAdr(nil, rcon_address.String, &to)
 		if to.Type_ == sys.NA_IPV4 && to.Ipv4.Port == 0 {
 			to.Ipv4.Port = uint16(BigShort(PORT_SERVER))
 		} else if to.Type_ == sys.NA_IPV6 && to.Ipv6.Port == 0 {
@@ -414,7 +414,7 @@ func CL_UserInfo_f() {
 }
 
 func CL_Quit_f() {
-	if cl_confirmquit.value != 0 {
+	if cl_confirmquit.Value != 0 {
 		M_Menu_Quit_f()
 	} else {
 		Host_Quit()
@@ -450,7 +450,7 @@ func CL_WriteConfig(name string) {
 
 // Writes key bindings and archived cvars to config.cfg
 func CL_WriteConfiguration() {
-	if host_initialized && cfg_legacy_write.value != 0 {
+	if Host_initialized && cfg_legacy_write.Value != 0 {
 		CL_WriteConfig("config.cfg")
 	}
 }
@@ -568,18 +568,18 @@ func CL_FullServerinfo_f() {
 
 func CL_Fov_f() {
 	if qtext.Cmd_Argc() == 1 {
-		console.Com_Printf("\"fov\" is \"%s\"\n", scr_fov.string)
+		console.Com_Printf("\"fov\" is \"%s\"\n", scr_fov.String)
 		return
 	}
-	if qtext.Q_atof(qtext.Cmd_Argv(1)) == 90.0 && default_fov.value != 0 {
-		Cvar_SetValue(&scr_fov, default_fov.value)
+	if qtext.Q_atof(qtext.Cmd_Argv(1)) == 90.0 && default_fov.Value != 0 {
+		Cvar_SetValue(&scr_fov, default_fov.Value)
 	} else {
 		Cvar_Set(&scr_fov, qtext.Cmd_Argv(1))
 	}
 }
 
 func CL_R_DrawViewModel_f() {
-	if cl_filterdrawviewmodel.value != 0 {
+	if cl_filterdrawviewmodel.Value != 0 {
 		return
 	}
 	Cvar_Command()

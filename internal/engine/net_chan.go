@@ -120,9 +120,9 @@ The qport field is a workaround for bad address translating routers that
 sometimes remap the client's source port on a packet during gameplay.
 */
 
-var showpackets = cvar_t{name: "showpackets", string: "0"}
-var showdrop = cvar_t{name: "showdrop", string: "0"}
-var qport = cvar_t{name: "qport", string: "0"}
+var showpackets = Cvar_t{Name: "showpackets", String: "0"}
+var showdrop = Cvar_t{Name: "showdrop", String: "0"}
+var qport = Cvar_t{Name: "qport", String: "0"}
 
 func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *sizebuf_t, offset int) {
 	var buf [MAX_MSGLEN + 1]byte
@@ -243,7 +243,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
-		if netchan_last_error_time-current_time > 5 || developer.value != 0 {
+		if netchan_last_error_time-current_time > 5 || Developer.Value != 0 {
 			console.Com_Printf("%s:Outgoing message overflow\n", sys.NET_AdrToString(&chann.remote_address))
 			netchan_last_error_time = current_time
 		}
@@ -316,7 +316,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 		chann.cleartime += float64(send.cursize) * chann.rate
 	}
 
-	if showpackets.value != 0 {
+	if showpackets.Value != 0 {
 		console.Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
 			qmath.B2i(send_reliable),
@@ -345,7 +345,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	sequence &^= 1 << 31
 	sequence_ack &^= 1 << 31
 
-	if showpackets.value != 0 {
+	if showpackets.Value != 0 {
 		console.Com_Printf("<-- s=%d(%d) a=%d(%d) %d\n",
 			sequence,
 			reliable_message,
@@ -356,7 +356,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 
 	// discard stale or duplicated packets
 	if sequence <= uint32(chann.incoming_sequence) {
-		if showdrop.value != 0 {
+		if showdrop.Value != 0 {
 			console.Com_Printf("%s:Out of order packet %d at %d\n",
 				sys.NET_AdrToString(&chann.remote_address),
 				sequence,
@@ -370,7 +370,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	if chann.dropped > 0 {
 		chann.drop_count += 1
 
-		if showdrop.value != 0 {
+		if showdrop.Value != 0 {
 			console.Com_Printf("%s:Dropped %d packets at %d\n",
 				sys.NET_AdrToString(&chann.remote_address),
 				chann.dropped,

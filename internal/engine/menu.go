@@ -84,11 +84,11 @@ var m_topmenu menustates /* set if a submenu was entered via a menu_* command */
 //=============================================================================
 /* Support Routines */
 
-var scr_scaleMenu = cvar_t{name: "scr_scaleMenu", string: "0"}
+var scr_scaleMenu = Cvar_t{Name: "scr_scaleMenu", String: "0"}
 var menuwidth = 320
 var menuheight = 240
 
-var scr_centerMenu = cvar_t{name: "scr_centerMenu", string: "1"}
+var scr_centerMenu = Cvar_t{Name: "scr_centerMenu", String: "1"}
 var m_yofs = 0
 
 func M_DrawCharacter(cx, line int, num int) {
@@ -197,26 +197,26 @@ type MenuItemCvarRange struct {
 	minvalue float32
 	maxvalue float32
 	step     float32
-	cvar     *cvar_t
+	cvar     *Cvar_t
 }
 
 type MenuItemCvarBoolean struct {
 	menuitem MenuItem
 
-	cvar   *cvar_t
+	cvar   *Cvar_t
 	invert int
 }
 
 type MenuItemCvarPosNegBoolean struct {
 	menuitem MenuItem
 
-	cvar *cvar_t
+	cvar *Cvar_t
 }
 
 type MenuItemCvarMultiSelect struct {
 	menuitem MenuItem
 
-	cvar      *cvar_t
+	cvar      *Cvar_t
 	values    []string
 	numvalues int
 }
@@ -224,7 +224,7 @@ type MenuItemCvarMultiSelect struct {
 type MenuItemCvarValuePreset struct {
 	menuitem MenuItem
 
-	cvar      *cvar_t
+	cvar      *Cvar_t
 	values    []int
 	numvalues uint
 }
@@ -507,7 +507,7 @@ func MenuItemCvarRange_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 
 	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
 
-	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value, menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
+	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value, menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
 	if menuitemcvarrange.step < 0 {
 		position = 1 - position
 	}
@@ -525,10 +525,10 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	case int(K_LEFTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	default:
 		return
@@ -537,7 +537,7 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 	S_LocalSound("misc/menu3.wav")
 }
 
-func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *cvar_t) *MenuItem {
+func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *Cvar_t) *MenuItem {
 	menuitemcvarrange := &MenuItemCvarRange{}
 	if MenuItem_SetLabel(&menuitemcvarrange.menuitem, label, 0) != 0 {
 		menuitemcvarrange.menuitem.draw = MenuItemCvarRange_Draw
@@ -560,7 +560,7 @@ func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cv
 func MenuItemCvarBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
 
-	if (qmath.B2i(menuitemcvarboolean.cvar.value != 0) ^ menuitemcvarboolean.invert) != 0 {
+	if (qmath.B2i(menuitemcvarboolean.cvar.Value != 0) ^ menuitemcvarboolean.invert) != 0 {
 		M_Print(int(extra_x+8), int(menuitem.y), "on")
 	} else {
 		M_Print(int(extra_x+8), int(menuitem.y), "off")
@@ -573,11 +573,11 @@ func MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.B2i(menuitemcvarboolean.cvar.value == 0)))
+		Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.B2i(menuitemcvarboolean.cvar.Value == 0)))
 	}
 }
 
-func MenuItemCvarBoolean_Create(label string, cvar *cvar_t, invert int) *MenuItem {
+func MenuItemCvarBoolean_Create(label string, cvar *Cvar_t, invert int) *MenuItem {
 	menuitemcvarboolean := &MenuItemCvarBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarboolean.menuitem, label, 0) != 0 {
 		menuitemcvarboolean.menuitem.draw = MenuItemCvarBoolean_Draw
@@ -598,7 +598,7 @@ func MenuItemCvarBoolean_Create(label string, cvar *cvar_t, invert int) *MenuIte
 func MenuItemCvarPosNegBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 	menuitemcvarposnegboolean := menuitem.sub.(*MenuItemCvarPosNegBoolean)
 
-	if menuitemcvarposnegboolean.cvar.value < 0 {
+	if menuitemcvarposnegboolean.cvar.Value < 0 {
 		M_Print(int(extra_x+8), int(menuitem.y), "on")
 	} else {
 		M_Print(int(extra_x+8), int(menuitem.y), "off")
@@ -611,11 +611,11 @@ func MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		Cvar_SetValue(menuitemcvarposnegboolean.cvar, -menuitemcvarposnegboolean.cvar.value)
+		Cvar_SetValue(menuitemcvarposnegboolean.cvar, -menuitemcvarposnegboolean.cvar.Value)
 	}
 }
 
-func MenuItemCvarPosNegBoolean_Create(label string, cvar *cvar_t) *MenuItem {
+func MenuItemCvarPosNegBoolean_Create(label string, cvar *Cvar_t) *MenuItem {
 	menuitemcvarposnegboolean := &MenuItemCvarPosNegBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarposnegboolean.menuitem, label, 0) != 0 {
 		menuitemcvarposnegboolean.menuitem.draw = MenuItemCvarPosNegBoolean_Draw
@@ -637,7 +637,7 @@ func MenuItemCvarMultiSelect_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 
 	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
 
-	value = int(menuitemcvarmultiselect.cvar.value)
+	value = int(menuitemcvarmultiselect.cvar.Value)
 	if value < 0 || value >= menuitemcvarmultiselect.numvalues {
 		value = 0
 	}
@@ -650,7 +650,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 
 	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
 
-	value = int(menuitemcvarmultiselect.cvar.value)
+	value = int(menuitemcvarmultiselect.cvar.Value)
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
@@ -673,7 +673,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 	}
 }
 
-func MenuItemCvarMultiSelect_Create(label string, cvar *cvar_t, values []string) *MenuItem {
+func MenuItemCvarMultiSelect_Create(label string, cvar *Cvar_t, values []string) *MenuItem {
 	menuitemcvarmultiselect := &MenuItemCvarMultiSelect{}
 	if MenuItem_SetLabel(&menuitemcvarmultiselect.menuitem, label, 0) != 0 {
 		menuitemcvarmultiselect.menuitem.draw = MenuItemCvarMultiSelect_Draw
@@ -700,7 +700,7 @@ func MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 	var buf string
 
 	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.value)
+	v = int(m.cvar.Value)
 	min_ = m.values[0]
 	max_ = m.values[m.numvalues-1]
 
@@ -727,7 +727,7 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	var i uint
 
 	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.value)
+	v = int(m.cvar.Value)
 	new_v = v
 
 	switch key {
@@ -759,7 +759,7 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	}
 }
 
-func MenuItemCvarValuePreset_Create(label string, cvar *cvar_t, values []int, numvalues uint) *MenuItem {
+func MenuItemCvarValuePreset_Create(label string, cvar *Cvar_t, values []int, numvalues uint) *MenuItem {
 	m := &MenuItemCvarValuePreset{}
 	if MenuItem_SetLabel(&m.menuitem, label, 0) != 0 {
 		m.menuitem.draw = MenuItemCvarValuePreset_Draw
@@ -1322,10 +1322,10 @@ func M_Menu_Video_Verify_Cleanup() {
 }
 
 func M_Menu_Video_Verify_f() {
-	video_verify_oldcvar_width = vid_width.string
-	video_verify_oldcvar_height = vid_height.string
-	video_verify_oldcvar_fullscreen = vid_fullscreen.string
-	video_verify_oldcvar_mode = vid_mode.string
+	video_verify_oldcvar_width = vid_width.String
+	video_verify_oldcvar_height = vid_height.String
+	video_verify_oldcvar_fullscreen = vid_fullscreen.String
+	video_verify_oldcvar_mode = vid_mode.String
 
 	video_verify_oldactive_width = VID_GetWidth()
 	video_verify_oldactive_height = VID_GetHeight()
@@ -1346,7 +1346,7 @@ func M_Video_Verify_Draw() {
 	var buf string
 	var middle uint
 
-	if scr_centerMenu.value != 0 {
+	if scr_centerMenu.Value != 0 {
 		middle = 100
 	} else {
 		middle = 36 + 8
@@ -1431,8 +1431,8 @@ var video_typenum uint
 func M_Menu_Video_f() {
 	M_EnterMenu(m_video)
 
-	if vid_fullscreen.value != 0 {
-		if vid_mode.string != "" {
+	if vid_fullscreen.Value != 0 {
+		if vid_mode.String != "" {
 			video_typenum = 2
 		} else {
 			video_typenum = 1
@@ -1462,7 +1462,7 @@ func M_Video_Draw() {
 	var modelines uint
 	var curmode string
 
-	if scr_centerMenu.value != 0 {
+	if scr_centerMenu.Value != 0 {
 		bottom = 200
 	} else {
 		bottom = uint(menuheight)
@@ -1698,7 +1698,7 @@ var m_quit_prevstate menustates
 var wasInMenus bool
 
 func M_Menu_Quit_f() {
-	if cl_confirmquit.value != 0 {
+	if cl_confirmquit.Value != 0 {
 		if m_state == m_quit {
 			return
 		}

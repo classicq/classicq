@@ -43,7 +43,7 @@ var td_starttime float32 // realtime at second frame of timedemo
 var qwz_unpacking = false
 var qwz_playback = false
 
-var demo_dir = cvar_t{name: "demo_dir", string: "qw/demos", OnChange: OnChange_demo_dir}
+var demo_dir = Cvar_t{Name: "demo_dir", String: "qw/demos", OnChange: OnChange_demo_dir}
 
 // little endian scalars as the demo files store them
 func f32le(f float32) []byte {
@@ -701,7 +701,7 @@ func CL_GetDemoMessage() bool {
 var demoname string
 var autorecording = false
 
-func OnChange_demo_dir(v *cvar_t, str string) bool {
+func OnChange_demo_dir(v *Cvar_t, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -712,7 +712,7 @@ func OnChange_demo_dir(v *cvar_t, str string) bool {
 	processed := qtext.Util_Process_Filename(str)
 
 	if !qtext.Util_Is_Valid_Filename(processed) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.name))
+		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.Name))
 		return true
 	}
 
@@ -756,8 +756,8 @@ func CL_Stop_f() {
 }
 
 func CL_DemoDirectory() string {
-	if demo_dir.string != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, demo_dir.string), qtext.MAX_OSPATH*2)
+	if demo_dir.String != "" {
+		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
 	}
 	return qtext.Strlcpy(cls.gamedir, qtext.MAX_OSPATH*2)
 }
@@ -908,7 +908,7 @@ func CL_AutoRecord_StopMatch() {
 	CL_StopRecording()
 	temp_demo_ready = true
 
-	if match_auto_record.value == 2 {
+	if match_auto_record.Value == 2 {
 		CL_AutoRecord_SaveMatch()
 	} else {
 		console.Com_Printf("Auto demo recording completed\n")
@@ -924,8 +924,8 @@ func CL_AutoRecord_CancelMatch() {
 	CL_StopRecording()
 	temp_demo_ready = true
 
-	if match_auto_record.value == 2 {
-		if float32(cls.realtime)-auto_starttime > match_auto_minlength.value {
+	if match_auto_record.Value == 2 {
+		if float32(cls.realtime)-auto_starttime > match_auto_minlength.Value {
 			CL_AutoRecord_SaveMatch()
 		} else {
 			console.Com_Printf("Auto demo recording cancelled\n")
@@ -938,7 +938,7 @@ func CL_AutoRecord_CancelMatch() {
 func CL_AutoRecord_StartMatch(demoname string) {
 	temp_demo_ready = false
 
-	if match_auto_record.value == 0 {
+	if match_auto_record.Value == 0 {
 		return
 	}
 

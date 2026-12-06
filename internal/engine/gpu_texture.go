@@ -73,9 +73,9 @@ type gltexture_t struct {
 var gltextures [MAX_GLTEXTURES]gltexture_t
 var numgltextures int
 
-var gl_picmip = cvar_t{name: "gl_picmip", string: "0"}
-var gl_lerpimages = cvar_t{name: "gl_lerpimages", string: "1"}
-var gl_texturemode = cvar_t{name: "gl_texturemode", string: "gl_nearest"}
+var gl_picmip = Cvar_t{Name: "gl_picmip", String: "0"}
+var gl_lerpimages = Cvar_t{Name: "gl_lerpimages", String: "1"}
+var gl_texturemode = Cvar_t{Name: "gl_texturemode", String: "gl_nearest"}
 
 func mip_levels(w, h uint32) uint32 {
 	levels := uint32(1)
@@ -303,14 +303,14 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 
 	// NPOT is native now, only picmip and the size cap remain
 	if mode&TEX_MIPMAP != 0 && mode&TEX_NOSCALE == 0 {
-		shift := int(qtext.Bound(float32(0), gl_picmip.value, float32(16)))
+		shift := int(qtext.Bound(float32(0), gl_picmip.Value, float32(16)))
 		w >>= shift
 		h >>= shift
-		if float32(w) > gl_max_size.value {
-			w = int(gl_max_size.value)
+		if float32(w) > gl_max_size.Value {
+			w = int(gl_max_size.Value)
 		}
-		if float32(h) > gl_max_size.value {
-			h = int(gl_max_size.value)
+		if float32(h) > gl_max_size.Value {
+			h = int(gl_max_size.Value)
 		}
 	} else {
 		if w > gl_max_size_default {
@@ -326,7 +326,7 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 }
 
 func GPU_PrefsForTexturemode() int {
-	s := gl_texturemode.string
+	s := gl_texturemode.String
 	prefs := 0
 
 	if qtext.Q_strcasecmp(s, "gl_nearest") != 0 && qtext.Q_strncasecmp(s, "gl_nearest_", 11) != 0 {
@@ -355,7 +355,7 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	pixels := data
 	if scaled_width != width || scaled_height != height {
 		scaled := make([]byte, scaled_width*scaled_height*4)
-		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.B2i(gl_lerpimages.value != 0))
+		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.B2i(gl_lerpimages.Value != 0))
 		pixels = scaled
 	}
 

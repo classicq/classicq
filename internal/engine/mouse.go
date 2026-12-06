@@ -25,16 +25,16 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var sensitivity = cvar_t{name: "sensitivity", string: "4", flags: CVAR_ARCHIVE}
-var m_pitch = cvar_t{name: "m_pitch", string: "0.022", flags: CVAR_ARCHIVE}
-var m_yaw = cvar_t{name: "m_yaw", string: "0.022"}
-var m_accel = cvar_t{name: "m_accel", string: "0"}
-var m_filter = cvar_t{name: "m_filter", string: "0"}
+var sensitivity = Cvar_t{Name: "sensitivity", String: "4", Flags: CVAR_ARCHIVE}
+var m_pitch = Cvar_t{Name: "m_pitch", String: "0.022", Flags: CVAR_ARCHIVE}
+var m_yaw = Cvar_t{Name: "m_yaw", String: "0.022"}
+var m_accel = Cvar_t{Name: "m_accel", String: "0"}
+var m_filter = Cvar_t{Name: "m_filter", String: "0"}
 
 // The callback compares against these cvars, which Go rejects as an
 // initialization cycle in the literals above.
 func init() {
-	for _, v := range []*cvar_t{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
+	for _, v := range []*Cvar_t{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
 		v.OnChange = mouse_cvar_callback
 	}
 }
@@ -55,7 +55,7 @@ type Mouse struct {
 
 var mouse_global *Mouse
 
-func mouse_cvar_callback(v *cvar_t, value string) bool {
+func mouse_cvar_callback(v *Cvar_t, value string) bool {
 	Cvar_Set(v, value)
 
 	if mouse_global != nil {
@@ -63,15 +63,15 @@ func mouse_cvar_callback(v *cvar_t, value string) bool {
 
 		switch v {
 		case &sensitivity:
-			mouse_global.sensitivity = sensitivity.value
+			mouse_global.sensitivity = sensitivity.Value
 		case &m_pitch:
-			mouse_global.m_pitch = m_pitch.value
+			mouse_global.m_pitch = m_pitch.Value
 		case &m_yaw:
-			mouse_global.m_yaw = m_yaw.value
+			mouse_global.m_yaw = m_yaw.Value
 		case &m_accel:
-			mouse_global.m_accel = m_accel.value
+			mouse_global.m_accel = m_accel.Value
 		case &m_filter:
-			mouse_global.m_filter = m_filter.value
+			mouse_global.m_filter = m_filter.Value
 		}
 
 		mouse_global.mutex.Unlock()
@@ -152,11 +152,11 @@ func Mouse_Init() bool {
 
 	mouse_global.mutex.Lock()
 
-	mouse_global.sensitivity = sensitivity.value
-	mouse_global.m_pitch = m_pitch.value
-	mouse_global.m_yaw = m_yaw.value
-	mouse_global.m_accel = m_accel.value
-	mouse_global.m_filter = m_filter.value
+	mouse_global.sensitivity = sensitivity.Value
+	mouse_global.m_pitch = m_pitch.Value
+	mouse_global.m_yaw = m_yaw.Value
+	mouse_global.m_accel = m_accel.Value
+	mouse_global.m_filter = m_filter.Value
 
 	mouse_global.mutex.Unlock()
 

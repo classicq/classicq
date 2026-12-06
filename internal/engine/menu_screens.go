@@ -312,8 +312,8 @@ func M_Menu_Demos_f() {
 
 	if !demo_currentdir_init {
 		demo_currentdir_init = true
-		if demo_dir.string != "" {
-			s = demo_dir.string
+		if demo_dir.String != "" {
+			s = demo_dir.String
 			for s != "" && (s[0] == '/' || s[0] == '\\') {
 				s = s[1:]
 			}
@@ -577,10 +577,10 @@ const NUM_SETUP_CMDS = 6
 
 func M_Menu_Setup_f() {
 	M_EnterMenu(m_setup)
-	setup_name = qtext.Strlcpy(name.string, 16)
-	setup_team = qtext.Strlcpy(team.string, 16)
+	setup_name = qtext.Strlcpy(name.String, 16)
+	setup_team = qtext.Strlcpy(team.String, 16)
 	{
-		src := name_short.string
+		src := name_short.String
 		for src != "" && src[0] == ' ' {
 			src = src[1:]
 		}
@@ -589,8 +589,8 @@ func M_Menu_Setup_f() {
 			setup_name_short = setup_name_short[:3]
 		}
 	}
-	setup_top = int(topcolor.value)
-	setup_bottom = int(bottomcolor.value)
+	setup_top = int(topcolor.Value)
+	setup_bottom = int(bottomcolor.Value)
 }
 
 func M_Setup_Draw() {
@@ -843,7 +843,7 @@ func M_Draw() {
 		m_recursiveDraw = false
 	}
 
-	if scr_scaleMenu.value != 0 {
+	if scr_scaleMenu.Value != 0 {
 		oldconwidth = int(vid.conwidth)
 		oldconheight = int(vid.conheight)
 
@@ -864,7 +864,7 @@ func M_Draw() {
 		menuheight = int(vid.conheight)
 	}
 
-	if scr_centerMenu.value != 0 {
+	if scr_centerMenu.Value != 0 {
 		m_yofs = (menuheight-200)/2 - 16
 	} else {
 		m_yofs = -16
@@ -913,7 +913,7 @@ func M_Draw() {
 		M_Demos_Draw()
 	}
 
-	if scr_scaleMenu.value != 0 {
+	if scr_scaleMenu.Value != 0 {
 		vid.conwidth = uint32(oldconwidth)
 		vid.conheight = uint32(oldconheight)
 

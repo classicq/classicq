@@ -346,8 +346,8 @@ var trail_stop qmath.Vec3_t
 
 var qmb_initialized = false
 
-var gl_clipparticles = cvar_t{name: "gl_clipparticles", string: "1"}
-var gl_bounceparticles = cvar_t{name: "gl_bounceparticles", string: "1"}
+var gl_clipparticles = Cvar_t{Name: "gl_clipparticles", String: "1"}
+var gl_bounceparticles = Cvar_t{Name: "gl_bounceparticles", String: "1"}
 
 func TruePointContents(p qmath.Vec3_t) int {
 	return PM_HullPointContents(&cl.worldmodel.hulls[0], 0, p)
@@ -618,7 +618,7 @@ func QMB_UpdateParticles() {
 					p.die = 0
 				}
 			case pm_bounce:
-				if gl_bounceparticles.value == 0 || p.bounces != 0 {
+				if gl_bounceparticles.Value == 0 || p.bounces != 0 {
 					qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 					if CONTENTS_SOLID == TruePointContents(p.org) {
 						p.die = 0
@@ -758,7 +758,7 @@ func QMB_DrawParticles() {
 					continue
 				}
 
-				if gl_clipparticles.value != 0 {
+				if gl_clipparticles.Value != 0 {
 					if drawncount >= 3 && qmath.VectorSupCompare(p.org, r_origin, 30) {
 						continue
 					}
@@ -1027,13 +1027,13 @@ func QMB_ParticleExplosion(org qmath.Vec3_t) {
 		AddParticle(p_fire, org, 12, 14, 0.8, nil, zerodir)
 		AddParticle(p_bubble, org, 6, 3.0, 2.5, nil, zerodir)
 		AddParticle(p_bubble, org, 4, 2.35, 2.5, nil, zerodir)
-		if r_explosiontype.value != 1 {
+		if r_explosiontype.Value != 1 {
 			AddParticle(p_spark, org, 50, 100, 0.75, nil, zerodir)
 			AddParticle(p_spark, org, 25, 60, 0.75, nil, zerodir)
 		}
 	} else {
 		AddParticle(p_fire, org, 16, 18, 1, nil, zerodir)
-		if r_explosiontype.value != 1 {
+		if r_explosiontype.Value != 1 {
 			AddParticle(p_spark, org, 50, 250, 0.925, nil, zerodir)
 			AddParticle(p_spark, org, 25, 150, 0.925, nil, zerodir)
 		}
@@ -1365,7 +1365,7 @@ func R_RenderDlight(light *dlight_t) {
 }
 
 func R_RenderDlights() {
-	if gl_flashblend.value == 0 {
+	if gl_flashblend.Value == 0 {
 		return
 	}
 
@@ -1381,7 +1381,7 @@ func R_RenderDlights() {
 				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
 					l := &cl_dlights[i*32+j]
 
-					if l.bubble != 0 && int(gl_flashblend.value) != 2 {
+					if l.bubble != 0 && int(gl_flashblend.Value) != 2 {
 						// C shifts an int by up to 63; x86 masks the count to 5 bits
 						R_MarkLights(cl.worldmodel, l, 1<<((i*32+j)&31), 0)
 					} else {

@@ -37,11 +37,11 @@ const (
 )
 
 var (
-	ignore_spec           = cvar_t{name: "ignore_spec", string: "0"}
-	ignore_mode           = cvar_t{name: "ignore_mode", string: "0"}
-	ignore_flood_duration = cvar_t{name: "ignore_flood_duration", string: "4"}
-	ignore_flood          = cvar_t{name: "ignore_flood", string: "0"}
-	ignore_opponents      = cvar_t{name: "ignore_opponents", string: "0"}
+	ignore_spec           = Cvar_t{Name: "ignore_spec", String: "0"}
+	ignore_mode           = Cvar_t{Name: "ignore_mode", String: "0"}
+	ignore_flood_duration = Cvar_t{Name: "ignore_flood_duration", String: "4"}
+	ignore_flood          = Cvar_t{Name: "ignore_flood", String: "0"}
+	ignore_opponents      = Cvar_t{Name: "ignore_opponents", String: "0"}
 )
 
 var ignoreteamlist [MAX_TEAMIGNORELIST]string // 16 chars each
@@ -80,11 +80,11 @@ func Display_Ignorelist() {
 	}
 	console.TablePrint_End(tp)
 
-	if ignore_opponents.value != 0 {
+	if ignore_opponents.Value != 0 {
 		console.Com_Printf("\x02" + "Opponents are Ignored\n")
 	}
 
-	if ignore_spec.value == 2 || (ignore_spec.value == 1 && cl.spectator == 0) {
+	if ignore_spec.Value == 2 || (ignore_spec.Value == 1 && cl.spectator == 0) {
 		console.Com_Printf("\x02" + "Spectators are Ignored\n")
 	}
 	console.Com_Printf("\n")
@@ -319,8 +319,8 @@ func UnignoreteamAll_f() {
 }
 
 func Ignore_Check_Flood(s string, flags, offset int) int {
-	if !((ignore_flood.value == 1 && (flags == 1 || flags == 4)) ||
-		(ignore_flood.value == 2 && flags != 0)) {
+	if !((ignore_flood.Value == 1 && (flags == 1 || flags == 4)) ||
+		(ignore_flood.Value == 2 && flags != 0)) {
 		return NO_IGNORE_NO_ADD
 	}
 
@@ -345,7 +345,7 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 		return NO_IGNORE_NO_ADD
 	}
 	for i := 0; i < FLOODLIST_SIZE; i++ {
-		if floodlist[i].data != "" && qtext.Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.value) {
+		if floodlist[i].data != "" && qtext.Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.Value) {
 			return IGNORE_NO_ADD
 		}
 	}
@@ -363,13 +363,13 @@ func Ignore_Flood_Add(s string) {
 }
 
 func Ignore_Message(s string, flags, offset int) bool {
-	if ignore_mode.value == 0 && flags&2 != 0 {
+	if ignore_mode.Value == 0 && flags&2 != 0 {
 		return false
 	}
 
-	if ignore_spec.value == 2 && (flags == 4 || (flags == 8 && ignore_mode.value != 0)) {
+	if ignore_spec.Value == 2 && (flags == 4 || (flags == 8 && ignore_mode.Value != 0)) {
 		return true
-	} else if ignore_spec.value == 1 && flags == 4 && cl.spectator == 0 {
+	} else if ignore_spec.Value == 1 && flags == 4 && cl.spectator == 0 {
 		return true
 	}
 
@@ -399,7 +399,7 @@ func Ignore_Message(s string, flags, offset int) bool {
 		return true
 	}
 
-	if ignore_opponents.value != 0 && flags == 1 && cl.spectator == 0 && slot != cl.playernum &&
+	if ignore_opponents.Value != 0 && flags == 1 && cl.spectator == 0 && slot != cl.playernum &&
 		(cl.teamplay == 0 || cl.players[slot].team != cl.players[cl.playernum].team) {
 		return true
 	}
