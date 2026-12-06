@@ -80,7 +80,7 @@ func checkmovementruleset() bool {
 	}
 
 	if qtext.Atoi(qtext.Argv(2)) != movementkey {
-		console.Com_Printf("Movement scripts disallowed by ruleset\n")
+		console.Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
 
@@ -106,7 +106,7 @@ func KeyDown(b *kbutton_t) {
 	} else if b.down[1] == 0 {
 		b.down[1] = k
 	} else {
-		console.Com_Printf("Three keys down for a button!\n")
+		console.Printf("Three keys down for a button!\n")
 		return
 	}
 
@@ -341,7 +341,7 @@ func IN_UseUp() {
 
 func IN_WeaponDown() {
 	if qtext.Argc() < 2 {
-		console.Com_Printf("Usage: +weapon <weapon preference list>\n")
+		console.Printf("Usage: +weapon <weapon preference list>\n")
 		return
 	}
 
@@ -474,7 +474,7 @@ func CL_Rotate_f() {
 	var angles qmath.Vec3
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <degrees>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <degrees>\n", qtext.Argv(0))
 		return
 	}
 

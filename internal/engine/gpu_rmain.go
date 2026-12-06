@@ -516,7 +516,7 @@ func R_RenderView() {
 
 	if r_speeds.Value != 0 {
 		time2 = sys.Seconds()
-		console.Com_Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
+		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
 	}
 }
 
@@ -584,7 +584,7 @@ func R_TimeRefresh_f() {
 	}
 
 	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !Ruleset_AllowTimeRefresh() {
-		console.Com_Printf("Timerefresh's disabled during match\n")
+		console.Printf("Timerefresh's disabled during match\n")
 		return
 	}
 
@@ -596,7 +596,7 @@ func R_TimeRefresh_f() {
 
 	stop := float32(sys.Seconds())
 	time := stop - start
-	console.Com_Printf("%f seconds (%f fps)\n", time, 128/time)
+	console.Printf("%f seconds (%f fps)\n", time, 128/time)
 }
 
 func R_Shutdown() {

@@ -445,45 +445,45 @@ func CompleteCommand() {
 	v := cvar.Cvar_CompleteCountPossible(s)
 
 	if c+a+v > 1 {
-		console.Com_Printf("\n")
+		console.Printf("\n")
 
 		if c != 0 {
-			console.Com_Printf("\x02" + "Commands:\n")
-			tp := console.TablePrint_Begin(1)
+			console.Printf("\x02" + "Commands:\n")
+			tp := console.NewTable(true)
 			for cmd := cmd.Cmd_functions; cmd != nil; cmd = cmd.Next {
 				if qtext.CompareFoldN(s, cmd.Name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, cmd.Name)
+					tp.Add(cmd.Name)
 					FindCommonSubString(cmd.Name)
 				}
 			}
 
-			console.TablePrint_End(tp)
+			tp.Print()
 		}
 
 		if v != 0 {
-			console.Com_Printf("\x02" + "Variables:\n")
-			tp := console.TablePrint_Begin(1)
+			console.Printf("\x02" + "Variables:\n")
+			tp := console.NewTable(true)
 			for v := cvar.Cvar_vars; v != nil; v = v.Next {
 				if qtext.CompareFoldN(s, v.Name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, v.Name)
+					tp.Add(v.Name)
 					FindCommonSubString(v.Name)
 				}
 			}
 
-			console.TablePrint_End(tp)
+			tp.Print()
 		}
 
 		if a != 0 {
-			console.Com_Printf("\x02" + "Aliases:\n")
-			tp := console.TablePrint_Begin(1)
+			console.Printf("\x02" + "Aliases:\n")
+			tp := console.NewTable(true)
 			for alias := cmd.Cmd_alias; alias != nil; alias = alias.Next {
 				if qtext.CompareFoldN(s, alias.Name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, alias.Name)
+					tp.Add(alias.Name)
 					FindCommonSubString(alias.Name)
 				}
 			}
 
-			console.TablePrint_End(tp)
+			tp.Print()
 		}
 	}
 
@@ -669,7 +669,7 @@ func Key_Console(key int) {
 		if lf {
 			cmd.Cbuf_AddText("\n")
 		}
-		console.Com_Printf("%s\n", qtext.CString(line[:]))
+		console.Printf("%s\n", qtext.CString(line[:]))
 		edit_line = (edit_line + 1) & 31
 		history_line = edit_line
 		key_lines[edit_line][0] = ']'
@@ -783,23 +783,23 @@ func Key_Console(key int) {
 
 	case K_PGUP, K_MWHEELUP:
 		if keydown[K_CTRL] && keynum_t(key) == K_PGUP {
-			console.Con_ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
+			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
-			console.Con_ScrollUp(2)
+			console.ScrollUp(2)
 		}
 		return
 
 	case K_MWHEELDOWN, K_PGDN:
 		if keydown[K_CTRL] && keynum_t(key) == K_PGDN {
-			console.Con_ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
+			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
-			console.Con_ScrollDown(2)
+			console.ScrollDown(2)
 		}
 		return
 
 	case K_HOME:
 		if keydown[K_CTRL] {
-			console.Con_Home()
+			console.Home()
 		} else {
 			key_linepos = 1
 		}
@@ -807,7 +807,7 @@ func Key_Console(key int) {
 
 	case K_END:
 		if keydown[K_CTRL] {
-			console.Con_End()
+			console.End()
 		} else {
 			key_linepos = lineLen()
 		}
@@ -1076,13 +1076,13 @@ func Key_Unbind(keynum int) {
 
 func Key_Unbind_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage:  %s <key> : remove commands from a key\n", qtext.Argv(0))
+		console.Printf("Usage:  %s <key> : remove commands from a key\n", qtext.Argv(0))
 		return
 	}
 
 	b := Key_StringToKeynum(qtext.Argv(1))
 	if b == -1 {
-		console.Com_Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
+		console.Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
 		return
 	}
 
@@ -1103,14 +1103,14 @@ func Key_PrintBindInfo(keynum int, keyname string) {
 	}
 
 	if keynum == -1 {
-		console.Com_Printf("\"%s\" isn't a valid key\n", keyname)
+		console.Printf("\"%s\" isn't a valid key\n", keyname)
 		return
 	}
 
 	if keybindings[keynum] != nil {
-		console.Com_Printf("\"%s\" = \"%s\"\n", keyname, *keybindings[keynum])
+		console.Printf("\"%s\" = \"%s\"\n", keyname, *keybindings[keynum])
 	} else {
-		console.Com_Printf("\"%s\" is not bound\n", keyname)
+		console.Printf("\"%s\" is not bound\n", keyname)
 	}
 }
 
@@ -1128,18 +1128,18 @@ func Key_Bind_f() {
 	c := qtext.Argc()
 
 	if c < 2 {
-		console.Com_Printf("Usage: %s <key> [command] : attach a command to a key\n", qtext.Argv(0))
+		console.Printf("Usage: %s <key> [command] : attach a command to a key\n", qtext.Argv(0))
 		return
 	}
 	b := Key_StringToKeynum(qtext.Argv(1))
 	if b == -1 {
-		console.Com_Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
+		console.Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
 		return
 	}
 	if c == 2 {
 		if (b == int(K_CTRL) || b == int(K_ALT) || b == int(K_SHIFT) || b == int(K_WIN)) && (keybindings[b+1] != nil || keybindings[b+2] != nil) {
 			if keybindings[b+1] != nil && keybindings[b+2] != nil && *keybindings[b+1] == *keybindings[b+2] {
-				console.Com_Printf("\"%s\" = \"%s\"\n", qtext.Argv(1), *keybindings[b+1])
+				console.Printf("\"%s\" = \"%s\"\n", qtext.Argv(1), *keybindings[b+1])
 			} else {
 				Key_PrintBindInfo(b+1, "")
 				Key_PrintBindInfo(b+2, "")
@@ -1158,11 +1158,11 @@ func Key_Bind_f() {
 func Key_BindList_f() {
 	for i := 0; i < 256; i++ {
 		if Key_IsLeftRightSameBind(i) {
-			console.Com_Printf("%s \"%s\"\n", Key_KeynumToString(i), *keybindings[i+1])
+			console.Printf("%s \"%s\"\n", Key_KeynumToString(i), *keybindings[i+1])
 			i += 2
 		} else {
 			if keybindings[i] != nil {
-				console.Com_Printf("%s \"%s\"\n", Key_KeynumToString(i), *keybindings[i])
+				console.Printf("%s \"%s\"\n", Key_KeynumToString(i), *keybindings[i])
 			}
 		}
 	}

@@ -231,7 +231,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 	ret := net_socket.Receive(message.data[:message.maxsize], from)
 	if ret <= 0 {
 		if ret < 0 {
-			console.Com_Printf("NET_GetPacket: Network error.\n")
+			console.Printf("NET_GetPacket: Network error.\n")
 		}
 		return false
 	}
@@ -256,7 +256,7 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Addr) {
 
 	ret := net_socket.Send(data, to)
 	if ret < 0 {
-		console.Com_Printf("NET_SendPacket: Network error.\n")
+		console.Printf("NET_SendPacket: Network error.\n")
 	}
 }
 
@@ -290,10 +290,10 @@ func NET_ServerConfig(enable bool) {
 
 			netdata.sockets[NS_SERVER] = sys.NewSocket(sys.IPv4)
 			if netdata.sockets[NS_SERVER] == nil {
-				console.Com_Printf("WARNING: Couldn't allocate server socket.\n")
+				console.Printf("WARNING: Couldn't allocate server socket.\n")
 			} else {
 				if !netdata.sockets[NS_SERVER].Bind(uint16(port)) {
-					console.Com_Printf("WARNING: Unable to bind server socket to port.\n")
+					console.Printf("WARNING: Unable to bind server socket to port.\n")
 				} else {
 					return
 				}

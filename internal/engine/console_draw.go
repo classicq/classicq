@@ -50,20 +50,20 @@ func Con_CvarInit() {
 	cvar.Cvar_Register(&con_notifytime)
 	cvar.Cvar_Register(&con_parsecolors)
 	cvar.Cvar_ResetCurrentGroup()
-	console.Con_parsecolors = con_parsecolors.Value != 0
+	console.ParseColors = con_parsecolors.Value != 0
 
-	cmd.Cmd_AddCommand("clear", console.Con_Clear)
+	cmd.Cmd_AddCommand("clear", console.Clear)
 }
 
 func con_parsecolors_callback(cvar *cvar.Cvar_t, value string) bool {
 	cvar.Value = float32(qtext.Atof(value))
-	console.Con_parsecolors = cvar.Value != 0
-	console.Con_Relayout()
+	console.ParseColors = cvar.Value != 0
+	console.Relayout()
 	return false
 }
 
 func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
-	if console.Firstline == (console.Lastline+1)%console.Maxlines {
+	if console.First == (console.Last+1)%console.MaxLines {
 		return
 	}
 
@@ -78,34 +78,34 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 	y += maxlinestodraw * 8
 
 	j := lastlinetodraw
-	if console.Firstline > lastlinetodraw {
-		j += console.Maxlines
+	if console.First > lastlinetodraw {
+		j += console.MaxLines
 	}
 
 	var i uint32
-	if console.Firstline+maxlinestodraw-1 <= j {
+	if console.First+maxlinestodraw-1 <= j {
 		i = j - maxlinestodraw + 1
 	} else {
-		i = console.Firstline
-		maxlinestodraw = j - console.Firstline + 1
+		i = console.First
+		maxlinestodraw = j - console.First + 1
 	}
 
-	i %= console.Maxlines
+	i %= console.MaxLines
 
 	y -= maxlinestodraw * 8
 
-	for i != (console.Lastline+1)%console.Maxlines && maxlinestodraw != 0 {
-		if maxlinestodraw == 1 && i != console.Lastline {
-			Draw_String(8, int(y), console.Scrollupmarker)
+	for i != (console.Last+1)%console.MaxLines && maxlinestodraw != 0 {
+		if maxlinestodraw == 1 && i != console.Last {
+			Draw_String(8, int(y), console.ScrollMarker)
 			break
 		}
 
-		nextline := (i + 1) % console.Maxlines
+		nextline := (i + 1) % console.MaxLines
 
-		linelength := console.Con_BufferStringLength(console.Lines[i])
-		if nextline != (console.Lastline+1)%console.Maxlines {
+		linelength := console.LineLength(console.Lines[i])
+		if nextline != (console.Last+1)%console.MaxLines {
 			if console.Lines[nextline] < console.Lines[i] {
-				j = console.Consize - console.Lines[i] + console.Lines[nextline]
+				j = console.Size - console.Lines[i] + console.Lines[nextline]
 			} else {
 				j = console.Lines[nextline] - console.Lines[i]
 			}
@@ -115,19 +115,19 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 			}
 		}
 
-		if console.Lines[i]+linelength > console.Consize {
-			if console.Stitchbuffer != nil {
+		if console.Lines[i]+linelength > console.Size {
+			if console.Stitch != nil {
 				if con_parsecolors.Value != 0 {
-					Draw_ColoredString_Length(8, int(y), console.ConStitched(), 0, int(linelength), console.Linestartcolours[i])
+					Draw_ColoredString_Length(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
 				} else {
-					Draw_String_Length(8, int(y), console.ConStitched(), int(linelength))
+					Draw_String_Length(8, int(y), console.Stitched(), int(linelength))
 				}
 			}
 		} else {
 			// read-only view, the draw functions keep nothing of it
-			line := unsafe.String(&console.Conbuf[console.Lines[i]], linelength)
+			line := unsafe.String(&console.Buf[console.Lines[i]], linelength)
 			if con_parsecolors.Value != 0 {
-				Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), console.Linestartcolours[i])
+				Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), console.LineColours[i])
 			} else {
 				Draw_String_Length(8, int(y), line, int(linelength))
 			}
@@ -146,18 +146,18 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 func Con_DrawConsole(pixellines int) {
 	Draw_ConsoleBackground(pixellines)
 
-	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Displayline)
+	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
 
-	if key_linepos != 0 && uint32(key_linepos-1) < console.Editlinepos {
-		console.Editlinepos = uint32(key_linepos - 1)
-	} else if uint32(key_linepos) >= console.Editlinepos+console.Textcolumns {
-		console.Editlinepos = uint32(key_linepos) - console.Textcolumns + 1
+	if key_linepos != 0 && uint32(key_linepos-1) < console.EditPos {
+		console.EditPos = uint32(key_linepos - 1)
+	} else if uint32(key_linepos) >= console.EditPos+console.TextColumns {
+		console.EditPos = uint32(key_linepos) - console.TextColumns + 1
 	}
 
-	edit := qtext.CString(key_lines[edit_line][console.Editlinepos:])
+	edit := qtext.CString(key_lines[edit_line][console.EditPos:])
 	linelength := uint32(len(edit))
-	if linelength > console.Textcolumns {
-		linelength = console.Textcolumns
+	if linelength > console.TextColumns {
+		linelength = console.TextColumns
 	}
 	if linelength > 2048-1 {
 		linelength = 2048 - 1
@@ -166,7 +166,7 @@ func Con_DrawConsole(pixellines int) {
 	copy(tmpline, edit)
 
 	if int(sys.Seconds()*float64(con_cursorspeed))&1 != 0 {
-		pos := uint32(key_linepos) - console.Editlinepos
+		pos := uint32(key_linepos) - console.EditPos
 		if tmpline[pos] == 0 {
 			linelength++
 		}
@@ -181,18 +181,18 @@ func Con_DrawNotify() uint32 {
 
 	notifytime := uint64(float64(con_notifytime.Value) * 1000000)
 	maxnotifylines := uint32(con_notifylines.Value)
-	if maxnotifylines > console.MAXNOTIFYLINES {
-		maxnotifylines = console.MAXNOTIFYLINES
+	if maxnotifylines > console.MaxNotifyLines {
+		maxnotifylines = console.MaxNotifyLines
 	}
 
-	i := (console.Notifystart + (console.MAXNOTIFYLINES - maxnotifylines)) % console.MAXNOTIFYLINES
-	for maxnotifylines != 0 && console.Notifytimes[i]+notifytime < now {
+	i := (console.NotifyStart + (console.MaxNotifyLines - maxnotifylines)) % console.MaxNotifyLines
+	for maxnotifylines != 0 && console.NotifyTimes[i]+notifytime < now {
 		i++
-		i %= console.MAXNOTIFYLINES
+		i %= console.MaxNotifyLines
 		maxnotifylines--
 	}
 
-	Con_DrawTextLines(0, maxnotifylines, console.Lastline)
+	Con_DrawTextLines(0, maxnotifylines, console.Last)
 
 	return maxnotifylines
 }

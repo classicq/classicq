@@ -733,7 +733,7 @@ func SCR_EndLoadingPlaque() {
 /********************************** CONSOLE **********************************/
 
 func SCR_SetUpToDrawConsole() {
-	console.Con_CheckResize(vid.conwidth)
+	console.Resize(vid.conwidth)
 
 	// decide on the height of the console
 	if SCR_NEED_CONSOLE_BACKGROUND() {
@@ -1079,11 +1079,11 @@ func SCR_DrawElements() {
 	} else {
 		if cl.intermission == 1 {
 			Sbar_IntermissionOverlay()
-			console.Con_ClearNotify()
+			console.ClearNotify()
 		} else if cl.intermission == 2 {
 			Sbar_FinaleOverlay()
 			SCR_CheckDrawCenterString()
-			console.Con_ClearNotify()
+			console.ClearNotify()
 		}
 
 		if cls.state == ca_active {
@@ -1389,11 +1389,11 @@ func SCR_ScreenShot_f() {
 			f.Close()
 		}
 		if i == 1000 {
-			console.Com_Printf("Error: Cannot create more than 1000 screenshots\n")
+			console.Printf("Error: Cannot create more than 1000 screenshots\n")
 			return
 		}
 	} else {
-		console.Com_Printf("Usage: %s [filename]\n", qtext.Argv(0))
+		console.Printf("Usage: %s [filename]\n", qtext.Argv(0))
 		return
 	}
 
@@ -1408,7 +1408,7 @@ func SCR_ScreenShot_f() {
 		if success == SSHOT_SUCCESS {
 			verb = "Wrote"
 		}
-		console.Com_Printf("%s %s\n", verb, name)
+		console.Printf("%s %s\n", verb, name)
 	}
 }
 
@@ -1426,11 +1426,11 @@ func SCR_RSShot_f() {
 	if scr_allowsnap.Value == 0 {
 		MSG_WriteByte(&cls.netchan.message, clc_stringcmd)
 		SZ_Print(&cls.netchan.message, "snap\n")
-		console.Com_Printf("Refusing remote screen shot request.\n")
+		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}
 
-	console.Com_Printf("Remote screenshot requested.\n")
+	console.Printf("Remote screenshot requested.\n")
 
 	filename := "classicq/temp/__rsshot__"
 
@@ -1447,7 +1447,7 @@ func SCR_RSShot_f() {
 	}
 
 	if success == SSHOT_SUCCESS {
-		console.Com_Printf("Sending screenshot to server...\n")
+		console.Printf("Sending screenshot to server...\n")
 		CL_StartUpload(filename)
 	}
 
@@ -1483,7 +1483,7 @@ func SCR_CheckAutoScreenshot() {
 	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, auto_matchname)
 	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
-		console.Com_Printf("Error: no available filenames\n")
+		console.Printf("Error: no available filenames\n")
 		return
 	}
 
@@ -1491,7 +1491,7 @@ func SCR_CheckAutoScreenshot() {
 	fullsavedname = fmt.Sprintf("%s/%s", sshot_dir, savedname)
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {
-		console.Com_Printf("Match scoreboard saved to %s\n", savedname)
+		console.Printf("Match scoreboard saved to %s\n", savedname)
 	}
 }
 

@@ -460,67 +460,67 @@ func MT_GetMatchInfo() *matchinfo_t {
 
 func MT_Macrolist_f() {
 	if qtext.Argc() != 1 {
-		console.Com_Printf("%s: no arguments expected\n", qtext.Argv(0))
+		console.Printf("%s: no arguments expected\n", qtext.Argv(0))
 	}
 
-	console.Com_Printf("\x02The following macros can be used to name your matches\n")
-	console.Com_Printf("\x02The square brackets apply when spectating a match\n\n")
-	console.Com_Printf("\x02%%n")
-	console.Com_Printf(" - your nick [followed by match_name_spec]\n")
-	console.Com_Printf("\x02%%p")
-	console.Com_Printf(" - your name [player1's name]\n")
-	console.Com_Printf("\x02%%t")
-	console.Com_Printf(" - your team [team1's name]\n")
-	console.Com_Printf("\x02%%e")
-	console.Com_Printf(" - enemy nick in duels, enemy team in tp [player2/team2]\n")
+	console.Printf("\x02The following macros can be used to name your matches\n")
+	console.Printf("\x02The square brackets apply when spectating a match\n\n")
+	console.Printf("\x02%%n")
+	console.Printf(" - your nick [followed by match_name_spec]\n")
+	console.Printf("\x02%%p")
+	console.Printf(" - your name [player1's name]\n")
+	console.Printf("\x02%%t")
+	console.Printf(" - your team [team1's name]\n")
+	console.Printf("\x02%%e")
+	console.Printf(" - enemy nick in duels, enemy team in tp [player2/team2]\n")
 
-	console.Com_Printf("\x02%%k")
-	console.Com_Printf(" - names of players on your team [team1]\n")
-	console.Com_Printf("\x02%%l")
-	console.Com_Printf(" - names of players on enemy team [team2]\n")
+	console.Printf("\x02%%k")
+	console.Printf(" - names of players on your team [team1]\n")
+	console.Printf("\x02%%l")
+	console.Printf(" - names of players on enemy team [team2]\n")
 
-	console.Com_Printf("\x02%%O")
-	console.Com_Printf(" - number of teammates [number on team1]\n")
-	console.Com_Printf("\x02%%E")
-	console.Com_Printf(" - number of enemies [number on team2]\n")
-	console.Com_Printf("\x02%%C")
-	console.Com_Printf(" - number of players on the server\n")
+	console.Printf("\x02%%O")
+	console.Printf(" - number of teammates [number on team1]\n")
+	console.Printf("\x02%%E")
+	console.Printf(" - number of enemies [number on team2]\n")
+	console.Printf("\x02%%C")
+	console.Printf(" - number of players on the server\n")
 
-	console.Com_Printf("\x02%%a")
-	console.Com_Printf(" - team counts separated by match_name_on (eg 4on3on4)\n")
-	console.Com_Printf("\x02%%b")
-	console.Com_Printf(" - team names separated by match_name_versus\n")
-	console.Com_Printf("\x02%%v")
-	console.Com_Printf(" - shortcut for $match_name_versus\n")
+	console.Printf("\x02%%a")
+	console.Printf(" - team counts separated by match_name_on (eg 4on3on4)\n")
+	console.Printf("\x02%%b")
+	console.Printf(" - team names separated by match_name_versus\n")
+	console.Printf("\x02%%v")
+	console.Printf(" - shortcut for $match_name_versus\n")
 
-	console.Com_Printf("\x02%%T")
-	console.Com_Printf(" - timelimit on the server\n")
-	console.Com_Printf("\x02%%F")
-	console.Com_Printf(" - fraglimit n the server\n")
-	console.Com_Printf("\x02%%p")
-	console.Com_Printf(" - teamplay setting on the server\n")
-	console.Com_Printf("\x02%%D")
-	console.Com_Printf(" - deathmatch mode on the server\n")
+	console.Printf("\x02%%T")
+	console.Printf(" - timelimit on the server\n")
+	console.Printf("\x02%%F")
+	console.Printf(" - fraglimit n the server\n")
+	console.Printf("\x02%%p")
+	console.Printf(" - teamplay setting on the server\n")
+	console.Printf("\x02%%D")
+	console.Printf(" - deathmatch mode on the server\n")
 
-	console.Com_Printf("\x02%%M")
-	console.Com_Printf(" - mapname\n")
-	console.Com_Printf("\x02%%G")
-	console.Com_Printf(" - gamedir (eg. qw, fortress, arena, etc)\n")
+	console.Printf("\x02%%M")
+	console.Printf(" - mapname\n")
+	console.Printf("\x02%%G")
+	console.Printf(" - gamedir (eg. qw, fortress, arena, etc)\n")
 
-	console.Com_Printf("\x02%%d")
-	console.Com_Printf(" - day\n")
-	console.Com_Printf("\x02%%m")
-	console.Com_Printf(" - month\n")
-	console.Com_Printf("\x02%%H")
-	console.Com_Printf(" - hour\n")
-	console.Com_Printf("\x02%%Q")
-	console.Com_Printf(" - minute\n")
-	console.Com_Printf("\x02%%S")
-	console.Com_Printf(" - second\n")
-	console.Com_Printf("\x02%%y")
-	console.Com_Printf(" - year (without century)\n")
-	console.Com_Printf("\x02%%Y")
-	console.Com_Printf(" - year (with century)\n")
+	console.Printf("\x02%%d")
+	console.Printf(" - day\n")
+	console.Printf("\x02%%m")
+	console.Printf(" - month\n")
+	console.Printf("\x02%%H")
+	console.Printf(" - hour\n")
+	console.Printf("\x02%%Q")
+	console.Printf(" - minute\n")
+	console.Printf("\x02%%S")
+	console.Printf(" - second\n")
+	console.Printf("\x02%%y")
+	console.Printf(" - year (without century)\n")
+	console.Printf("\x02%%Y")
+	console.Printf(" - year (with century)\n")
 }
 
 func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
@@ -793,20 +793,20 @@ func MT_SaveMatch_f() {
 	log_status := Log_AutoLogging_Status()
 
 	if (demo_status&2) != 0 || (log_status&2) != 0 {
-		console.Com_Printf("\x02Saving match...\n")
+		console.Printf("\x02Saving match...\n")
 		CL_AutoRecord_SaveMatch()
 		Log_AutoLogging_SaveMatch()
 	} else {
 		if (demo_status&1) != 0 || (log_status&1) != 0 {
 			if (demo_status&1) != 0 && (log_status&1) != 0 {
-				console.Com_Printf("Auto demo recording and console logging still in progress\n")
+				console.Printf("Auto demo recording and console logging still in progress\n")
 			} else if (demo_status & 1) != 0 {
-				console.Com_Printf("Auto demo recording still in progress\n")
+				console.Printf("Auto demo recording still in progress\n")
 			} else if (log_status & 1) != 0 {
-				console.Com_Printf("Auto console logging still in progress\n")
+				console.Printf("Auto console logging still in progress\n")
 			}
 		} else {
-			console.Com_Printf("Nothing to save!\n")
+			console.Printf("Nothing to save!\n")
 		}
 	}
 }
@@ -815,12 +815,12 @@ func MT_Match_ForceStart_f() {
 	switch qtext.Argc() {
 	case 1:
 		if cls.state != ca_active || cls.demoplayback {
-			console.Com_Printf("You must be connected to a server before using \"%s\"\n", qtext.Argv(0))
+			console.Printf("You must be connected to a server before using \"%s\"\n", qtext.Argv(0))
 			return
 		}
 		MT_StartMatch()
 	default:
-		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
+		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 	}
 }
 
@@ -845,7 +845,7 @@ func MT_TakeScreenshot() {
 		}
 	}
 	if !have_opponent {
-		console.Com_Printf("Auto screenshot cancelled\n")
+		console.Printf("Auto screenshot cancelled\n")
 		return
 	}
 
@@ -978,14 +978,14 @@ func MT_MapGroup_f() {
 	c := qtext.Argc()
 	if c == 1 {
 		if FIRSTUSERGROUP() == nil {
-			console.Com_Printf("No map groups defined\n")
+			console.Printf("No map groups defined\n")
 		} else {
 			for node := FIRSTUSERGROUP(); node != nil; node = node.next {
-				console.Com_Printf("\x02%s: ", node.groupname)
+				console.Printf("\x02%s: ", node.groupname)
 				for j := 0; j < node.nummembers; j++ {
-					console.Com_Printf("%s ", node.members[j])
+					console.Printf("%s ", node.members[j])
 				}
-				console.Com_Printf("\n")
+				console.Printf("\n")
 			}
 		}
 		return
@@ -1003,7 +1003,7 @@ func MT_MapGroup_f() {
 	}
 
 	if !qtext.ValidFileName(groupname) {
-		console.Com_Printf("Error: %s is not a valid map group name\n", groupname)
+		console.Printf("Error: %s is not a valid map group name\n", groupname)
 		return
 	}
 
@@ -1011,25 +1011,25 @@ func MT_MapGroup_f() {
 
 	if c == 2 {
 		if group == nil {
-			console.Com_Printf("No map group named \"%s\"\n", groupname)
+			console.Printf("No map group named \"%s\"\n", groupname)
 		} else {
-			console.Com_Printf("\x02%s: ", groupname)
+			console.Printf("\x02%s: ", groupname)
 			for j := 0; j < group.nummembers; j++ {
-				console.Com_Printf("%s ", group.members[j])
+				console.Printf("%s ", group.members[j])
 			}
-			console.Com_Printf("\n")
+			console.Printf("\n")
 		}
 		return
 	}
 
 	if group != nil && group.system {
-		console.Com_Printf("Cannot modify system group \"%s\"\n", groupname)
+		console.Printf("Cannot modify system group \"%s\"\n", groupname)
 		return
 	}
 
 	if c == 3 && qtext.CompareFold(qtext.Argv(2), "clear") == 0 {
 		if group == nil {
-			console.Com_Printf("\"%s\" is not a map group name\n", groupname)
+			console.Printf("\"%s\" is not a map group name\n", groupname)
 		} else {
 			DeleteMapGroup(group)
 		}
@@ -1069,7 +1069,7 @@ func MT_MapGroup_f() {
 		if !removeflag {
 			if tempnode := GetGroupWithMember(member); tempnode != nil && tempnode != group {
 				if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
-					console.Com_Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempnode.groupname)
+					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempnode.groupname)
 				}
 				continue
 			}

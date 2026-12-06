@@ -222,9 +222,9 @@ func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if i == len(validclientnames) {
-		console.Com_Printf("Client name \"%s\" is invalid. Valid client names are:\n", str)
+		console.Printf("Client name \"%s\" is invalid. Valid client names are:\n", str)
 		for i := 0; i < len(validclientnames); i++ {
-			console.Com_Printf(" - %s\n", validclientnames[i])
+			console.Printf(" - %s\n", validclientnames[i])
 		}
 		return true
 	}
@@ -237,7 +237,7 @@ func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 
 	CL_InitClientVersionInfo()
 
-	console.Com_Printf("Client information will be updated after (re)connecting to a server.\n")
+	console.Printf("Client information will be updated after (re)connecting to a server.\n")
 
 	return false
 }
@@ -251,9 +251,9 @@ func cl_imitate_os_callback(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if i == len(validosnames) {
-		console.Com_Printf("OS name \"%s\" is invalid. Valid OS names are:\n", str)
+		console.Printf("OS name \"%s\" is invalid. Valid OS names are:\n", str)
 		for i := 0; i < len(validosnames); i++ {
-			console.Com_Printf(" - %s\n", validosnames[i])
+			console.Printf(" - %s\n", validosnames[i])
 		}
 		return true
 	}
@@ -319,7 +319,7 @@ func CL_MakeActive() {
 		VID_SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
 	}
 
-	console.Con_ClearNotify()
+	console.ClearNotify()
 	TP_ExecTrigger("f_spawn")
 	Ignore_PostNewMap()
 
@@ -356,28 +356,28 @@ func CL_BeginServerConnect() {
 
 	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), FTEX_SUPPORTED)
 	if cls.netqw != nil {
-		console.Com_Printf("Connecting to %s...\n", cls.servername)
+		console.Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.Value*1000))
 		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(net_lag_ezcheat.Value != 0))
 	} else {
-		console.Com_Printf("Unable to create connection\n")
+		console.Printf("Unable to create connection\n")
 	}
 
 	// This is currently needed for /packet to work.
 	if !NET_StringToAdr(cls.servername, &cls.server_adr) {
-		console.Com_Printf("Bad server address\n")
+		console.Printf("Bad server address\n")
 		return
 	}
 
 	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.Type) {
-		console.Com_Printf("Unable to create socket\n")
+		console.Printf("Unable to create socket\n")
 		return
 	}
 }
 
 func CL_Connect_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <server>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <server>\n", qtext.Argv(0))
 		return
 	}
 
@@ -411,14 +411,14 @@ func CL_ConnectedToProxy() bool {
 
 func CL_Join_f() {
 	if cls.demoplayback {
-		console.Com_Printf("Playing a demo, can't join.\n")
+		console.Printf("Playing a demo, can't join.\n")
 		return
 	}
 
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
 	if qtext.Argc() > 2 {
-		console.Com_Printf("Usage: %s [server]\n", qtext.Argv(0))
+		console.Printf("Usage: %s [server]\n", qtext.Argv(0))
 		return
 	}
 
@@ -441,14 +441,14 @@ func CL_Join_f() {
 
 func CL_Observe_f() {
 	if cls.demoplayback {
-		console.Com_Printf("Playing a demo, can't observe.\n")
+		console.Printf("Playing a demo, can't observe.\n")
 		return
 	}
 
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
 	if qtext.Argc() > 2 {
-		console.Com_Printf("Usage: %s [server]\n", qtext.Argv(0))
+		console.Printf("Usage: %s [server]\n", qtext.Argv(0))
 		return
 	}
 
@@ -473,7 +473,7 @@ func CL_Observe_f() {
 
 func CL_QTVPlay_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <stream>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <stream>\n", qtext.Argv(0))
 		return
 	}
 
@@ -485,18 +485,18 @@ func CL_DNS_f() {
 	var addr sys.Addr
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <address>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <address>\n", qtext.Argv(0))
 		return
 	}
 
 	address := qtext.Truncate(qtext.Argv(1), 128)
 
 	if !NET_StringToAdr(address, &addr) {
-		console.Com_Printf("Couldn't look up \"%s\"\n", address)
+		console.Printf("Couldn't look up \"%s\"\n", address)
 	} else {
-		console.Com_Printf("IP: %s\n", addr.BaseString())
+		console.Printf("IP: %s\n", addr.BaseString())
 		if cname, ok := NET_GetHostnameForAddress(&addr); ok {
-			console.Com_Printf("Hostname: %s\n", cname)
+			console.Printf("Hostname: %s\n", cname)
 		}
 	}
 }
@@ -604,7 +604,7 @@ func CL_Reconnect_f() {
 	S_StopAllSounds(true)
 
 	if cls.state == ca_connected {
-		console.Com_Printf("reconnecting...\n")
+		console.Printf("reconnecting...\n")
 		if cls.netqw != nil {
 			NetQW_AppendReliableBuffer(cls.netqw, []byte{clc_stringcmd, 'n', 'e', 'w', 0})
 		}
@@ -612,7 +612,7 @@ func CL_Reconnect_f() {
 	}
 
 	if cls.servername == "" {
-		console.Com_Printf("No server to reconnect to.\n")
+		console.Printf("No server to reconnect to.\n")
 		return
 	}
 
@@ -637,10 +637,10 @@ func CL_ConnectionlessPacket() {
 
 	switch c {
 	case A2C_CLIENT_COMMAND: // remote command from gui front end
-		console.Com_Printf("%s: client command\n", cl_net_from.String())
+		console.Printf("%s: client command\n", cl_net_from.String())
 
 		if !cl_net_from.IsLocal() {
-			console.Com_Printf("Command packet from remote host.  Ignored.\n")
+			console.Printf("Command packet from remote host.  Ignored.\n")
 			return
 		}
 
@@ -650,18 +650,18 @@ func CL_ConnectionlessPacket() {
 
 		if !allowremotecmd && (localid.String == "" || localid.String != s) {
 			if localid.String == "" {
-				console.Com_Printf("===========================\n")
-				console.Com_Printf("Command packet received from local host, but no " +
+				console.Printf("===========================\n")
+				console.Printf("Command packet received from local host, but no " +
 					"localid has been set.  You may need to upgrade your server " +
 					"browser.\n")
-				console.Com_Printf("===========================\n")
+				console.Printf("===========================\n")
 			} else {
-				console.Com_Printf("===========================\n")
-				console.Com_Printf("Invalid localid on command packet received from local host. "+
+				console.Printf("===========================\n")
+				console.Printf("Invalid localid on command packet received from local host. "+
 					"\n|%s| != |%s|\n"+
 					"You may need to reload your server browser and FuhQuake.\n",
 					s, localid.String)
-				console.Com_Printf("===========================\n")
+				console.Printf("===========================\n")
 				cvar.Cvar_Set(&localid, "")
 			}
 		} else {
@@ -677,12 +677,12 @@ func CL_ConnectionlessPacket() {
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
-		console.Com_Printf("%s: print\n", cl_net_from.String())
-		console.Com_Printf("%s", MSG_ReadString())
+		console.Printf("%s: print\n", cl_net_from.String())
+		console.Printf("%s", MSG_ReadString())
 
 	case svc_disconnect:
 		if cls.demoplayback {
-			console.Com_Printf("\n======== End of demo ========\n\n")
+			console.Printf("\n======== End of demo ========\n\n")
 			Host_EndGame()
 			Host_Abort()
 		}
@@ -797,7 +797,7 @@ func ToggleConsole_f() {
 	}
 
 	if con_clearnotify.Value != 0 {
-		console.Con_ClearNotify()
+		console.ClearNotify()
 	}
 }
 
@@ -1020,7 +1020,7 @@ func CL_Init() {
 	CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
-	console.Com_Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
+	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 	M_Init()
 }
 
@@ -1280,13 +1280,13 @@ func r_drawflat_walls_callback(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if len(ts) != 1 && len(ts) != 3 {
-		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+		console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
 	if len(ts) == 1 {
 		if ts[0] != "off" {
-			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
 		R_Draw_Flat(-1, 1, -1, 1, 0, 0, 0, 0, 0, true)
@@ -1316,13 +1316,13 @@ func r_drawflat_floors_ceilings_callback(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if len(ts) != 1 && len(ts) != 3 {
-		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+		console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
 	if len(ts) == 1 {
 		if ts[0] != "off" {
-			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
 		R_Draw_Flat(-1, 1, -1, 1, -1, -1, 0, 0, 0, true)
@@ -1354,13 +1354,13 @@ func r_drawflat_slopes_callback(v *cvar.Cvar_t, str string) bool {
 	}
 
 	if len(ts) != 1 && len(ts) != 3 {
-		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+		console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
 	if len(ts) == 1 {
 		if ts[0] != "off" {
-			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
+			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
 		R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, 0, 0, 0, true)
@@ -1404,7 +1404,7 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 	leaf := Mod_PointInLeaf(trace.endpos, model)
 
 	if leaf == nil {
-		console.Com_Printf("no leaf returned\n")
+		console.Printf("no leaf returned\n")
 		return
 	}
 
@@ -1439,12 +1439,12 @@ func R_DrawFlatShoot_f() {
 	var color [3]float32
 
 	if qtext.Argc() != 4 {
-		console.Com_Printf("Usage: r_drawflat_shoot [r] [g] [b], colors should be in range of 0 to 1\n")
+		console.Printf("Usage: r_drawflat_shoot [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
 	}
 
 	if cl.worldmodel == nil {
-		console.Com_Printf("No map loaded, can't set surface color\n")
+		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
@@ -1473,7 +1473,7 @@ func R_DrawFlatShootUnset_f() {
 	var vec, vec1 qmath.Vec3
 
 	if cl.worldmodel == nil {
-		console.Com_Printf("No map loaded, can't set surface color\n")
+		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
@@ -1523,7 +1523,7 @@ func R_DrawFlat_f() {
 	var color [3]float32
 
 	if qtext.Argc() != 10 {
-		console.Com_Printf("Usage: r_drawflat [x_lower_limit] [x_upper_limit] [y_lower_limit] [y_upper_limit] [z_lower_limit] [z_upper_limit] [r] [g] [b], limits go from -1 to 1, colors should be in the range of 0 to 1.\n")
+		console.Printf("Usage: r_drawflat [x_lower_limit] [x_upper_limit] [y_lower_limit] [y_upper_limit] [z_lower_limit] [z_upper_limit] [r] [g] [b], limits go from -1 to 1, colors should be in the range of 0 to 1.\n")
 		return
 	}
 
@@ -1542,12 +1542,12 @@ func R_DrawFlat_f() {
 
 func R_DrawFlat_Set_f() {
 	if qtext.Argc() != 5 {
-		console.Com_Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
+		console.Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
 	}
 
 	if cl.worldmodel == nil {
-		console.Com_Printf("No map loaded, can't set surface color\n")
+		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
@@ -1559,7 +1559,7 @@ func R_DrawFlat_Set_f() {
 	b := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
 	if surface < 0 || surface >= model.numsurfaces {
-		console.Com_Printf("Surface out of range.\n")
+		console.Printf("Surface out of range.\n")
 		return
 	}
 
@@ -1577,7 +1577,7 @@ func R_DrawFlat_Unset_f() {
 	}
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: r_drawflat_unset [surface number]\n")
+		console.Printf("Usage: r_drawflat_unset [surface number]\n")
 		return
 	}
 
@@ -1586,7 +1586,7 @@ func R_DrawFlat_Unset_f() {
 	surface := qtext.Atoi(qtext.Argv(1))
 
 	if surface < 0 || surface >= model.numsurfaces {
-		console.Com_Printf("Surface out of range.\n")
+		console.Printf("Surface out of range.\n")
 		return
 	}
 
@@ -1605,11 +1605,11 @@ func R_DrawFlat_Write_Config() {
 	if f, err := os.Open(file); err == nil {
 		f.Close()
 		if qtext.Argc() != 2 {
-			console.Com_Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", mapname.String)
+			console.Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", mapname.String)
 			return
 		} else {
 			if qtext.Argv(1) != "overwrite" {
-				console.Com_Printf("If you really want to overwrite please spell overwrite right.\n")
+				console.Printf("If you really want to overwrite please spell overwrite right.\n")
 				return
 			}
 		}

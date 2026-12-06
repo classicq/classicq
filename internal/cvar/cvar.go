@@ -190,14 +190,14 @@ func Cvar_ResetVar(v *Cvar_t) {
 
 func Cvar_Reset_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <variable>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <variable>\n", qtext.Argv(0))
 		return
 	}
 	s := qtext.Argv(1)
 	if v := Cvar_FindVar(s); v != nil {
 		Cvar_ResetVar(v)
 	} else {
-		console.Com_Printf("%s : No variable with name %s\n", qtext.Argv(0), s)
+		console.Printf("%s : No variable with name %s\n", qtext.Argv(0), s)
 	}
 }
 
@@ -285,13 +285,13 @@ func Cvar_Set(v *Cvar_t, value string) {
 	}
 
 	if v.Flags&CVAR_ROM != 0 {
-		console.Com_Printf("\"%s\" is write protected\n", v.Name)
+		console.Printf("\"%s\" is write protected\n", v.Name)
 		return
 	}
 
 	if v.Flags&CVAR_INIT != 0 && Host_initialized {
 		if Cl_warncmd.Value != 0 || Developer.Value != 0 {
-			console.Com_Printf("\"%s\" can only be changed with \"+set %s %s\" on the command line.\n", v.Name, v.Name, value)
+			console.Printf("\"%s\" can only be changed with \"+set %s %s\" on the command line.\n", v.Name, v.Name, value)
 		}
 		return
 	}
@@ -299,7 +299,7 @@ func Cvar_Set(v *Cvar_t, value string) {
 	floatvalue := qtext.ParseFloat(value)
 
 	if Cvar_validate != nil && !Cvar_validate(v, value, floatvalue) {
-		console.Com_Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
+		console.Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
 		return
 	}
 
@@ -411,13 +411,13 @@ func Cvar_Register(v *Cvar_t) {
 	// first check to see if it has already been defined
 	old := Cvar_FindVar(v.Name)
 	if old != nil && old.Flags&CVAR_USER_CREATED == 0 {
-		console.Com_Printf("Can't register variable %s, already defined\n", v.Name)
+		console.Printf("Can't register variable %s, already defined\n", v.Name)
 		return
 	}
 
 	// check for overlap with a command
 	if Cvar_cmdExists != nil && Cvar_cmdExists(v.Name) {
-		console.Com_Printf("Cvar_Register: %s is a command\n", v.Name)
+		console.Printf("Cvar_Register: %s is a command\n", v.Name)
 		return
 	}
 
@@ -458,10 +458,10 @@ func Cvar_Command() bool {
 
 	if qtext.Argc() == 1 {
 		if cvar_viewdefault.Value != 0 {
-			console.Com_Printf("%s : default value is \"%s\"\n", v.Name, v.Defaultvalue)
-			console.Com_Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.String)
+			console.Printf("%s : default value is \"%s\"\n", v.Name, v.Defaultvalue)
+			console.Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.String)
 		} else {
-			console.Com_Printf("\"%s\" is \"%s\"\n", v.Name, v.String)
+			console.Printf("\"%s\" is \"%s\"\n", v.Name, v.String)
 		}
 	} else {
 		Cvar_Set(v, qtext.ArgsFrom(1))
@@ -490,13 +490,13 @@ func Cvar_WriteVariables(f io.Writer) {
 
 func Cvar_Toggle_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("toggle <cvar> : toggle a cvar on/off\n")
+		console.Printf("toggle <cvar> : toggle a cvar on/off\n")
 		return
 	}
 
 	v := Cvar_FindVar(qtext.Argv(1))
 	if v == nil {
-		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
+		console.Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
 	}
 
@@ -521,13 +521,13 @@ func Cvar_CvarList_f() {
 		return ' '
 	}
 	for _, v := range sorted_cvars {
-		console.Com_Printf("%c%c%c %s\n",
+		console.Printf("%c%c%c %s\n",
 			flag(v.Flags&(CVAR_ARCHIVE|CVAR_USER_ARCHIVE) != 0, '*'),
 			flag(v.Flags&CVAR_USERINFO != 0, 'u'),
 			flag(v.Flags&CVAR_SERVERINFO != 0, 's'),
 			v.Name)
 	}
-	console.Com_Printf("-------------\n%d variables\n", len(sorted_cvars))
+	console.Printf("-------------\n%d variables\n", len(sorted_cvars))
 }
 
 func Cvar_Create(name, str string, cvarflags int) *Cvar_t {
@@ -598,7 +598,7 @@ var cvar_seta = false
 
 func Cvar_Set_f() {
 	if qtext.Argc() != 3 {
-		console.Com_Printf("Usage: %s <cvar> <value>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <cvar> <value>\n", qtext.Argv(0))
 		return
 	}
 
@@ -609,7 +609,7 @@ func Cvar_Set_f() {
 		Cvar_Set(v, qtext.Argv(2))
 	} else {
 		if Cvar_cmdExists != nil && Cvar_cmdExists(var_name) {
-			console.Com_Printf("\"%s\" is a command\n", var_name)
+			console.Printf("\"%s\" is a command\n", var_name)
 			return
 		}
 		v = Cvar_Create(var_name, qtext.Argv(2), CVAR_USER_CREATED|CVAR_CHANGED)
@@ -629,13 +629,13 @@ func Cvar_Seta_f() {
 func Cvar_Inc_f() {
 	c := qtext.Argc()
 	if c != 2 && c != 3 {
-		console.Com_Printf("inc <cvar> [value]\n")
+		console.Printf("inc <cvar> [value]\n")
 		return
 	}
 
 	v := Cvar_FindVar(qtext.Argv(1))
 	if v == nil {
-		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
+		console.Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
 	}
 

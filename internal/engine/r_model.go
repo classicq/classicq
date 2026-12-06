@@ -993,9 +993,9 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 		var buf [8]byte
 
 		if _, err := io.ReadFull(f, buf[:]); flen <= 8 || err != nil || string(buf[:4]) != "QLIT" {
-			console.Com_Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litfilename))
+			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litfilename))
 		} else if lit_ver := leLong(buf[4:]); lit_ver != 1 {
-			console.Com_Printf("Unknown .lit file version (v%d)\n", lit_ver)
+			console.Printf("Unknown .lit file version (v%d)\n", lit_ver)
 		} else {
 			*litlength = flen - 8
 
@@ -1031,7 +1031,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 	// check for a .lit file (highest priority for backwards compat)
 	data := LoadColoredLighting(model.name, &litfilename, &litlength)
 	if data != nil && int(l.filelen)*3 != litlength {
-		console.Com_Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litfilename))
+		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litfilename))
 		data = nil
 	}
 	if data != nil {
@@ -1049,7 +1049,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 
 	if data != nil {
 		if cvar.Developer.Value != 0 || cvar.Cl_warncmd.Value != 0 {
-			console.Com_Printf("Static coloured lighting loaded (%s)\n", source)
+			console.Printf("Static coloured lighting loaded (%s)\n", source)
 		}
 
 		model.lightdata = data
@@ -1972,9 +1972,9 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 			if bspx.numlumps == 1 {
 				s = ""
 			}
-			console.Com_Printf("%s: %s + BSPX (%d lump%s)\n", mod.name, bspformat, bspx.numlumps, s)
+			console.Printf("%s: %s + BSPX (%d lump%s)\n", mod.name, bspformat, bspx.numlumps, s)
 		} else {
-			console.Com_Printf("%s: %s\n", mod.name, bspformat)
+			console.Printf("%s: %s\n", mod.name, bspformat)
 		}
 	}
 

@@ -575,7 +575,7 @@ func DumpConfig(name string) {
 	if fh, err = os.Create(outfile); err != nil {
 		fs.FS_CreatePath(outfile)
 		if fh, err = os.Create(outfile); err != nil {
-			console.Com_ErrorPrintf("Couldn't write \"%s\".\n", name)
+			console.ErrorPrintf("Couldn't write \"%s\".\n", name)
 			return
 		}
 	}
@@ -633,7 +633,7 @@ func SaveConfig_f() {
 	var namebuf string
 
 	if qtext.Argc() > 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
@@ -644,7 +644,7 @@ func SaveConfig_f() {
 		saveconfig_call_count = 0
 	} else {
 		if saveconfig_call_count == 0 {
-			console.Com_Printf("please call %s again to save your current setup as default\n", qtext.Argv(0))
+			console.Printf("please call %s again to save your current setup as default\n", qtext.Argv(0))
 			saveconfig_call_count++
 			return
 		}
@@ -666,16 +666,16 @@ func SaveConfig_f() {
 	}
 
 	DumpConfig(filename)
-	console.Com_Printf("Saving configuration to %s\n", filename)
+	console.Printf("Saving configuration to %s\n", filename)
 }
 
 func ResetConfigs_f() {
 	if qtext.Argc() != 1 {
-		console.Com_Printf("Usage: %s \n", qtext.Argv(0))
+		console.Printf("Usage: %s \n", qtext.Argv(0))
 		return
 	}
 
-	console.Com_Printf("Resetting configuration to default state...\n")
+	console.Printf("Resetting configuration to default state...\n")
 	ResetConfigs(true)
 }
 
@@ -684,7 +684,7 @@ func LoadConfig_f() {
 	var namebuf string
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
@@ -694,16 +694,16 @@ func LoadConfig_f() {
 
 	fh, err := os.Open(fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, filename))
 	if err != nil {
-		console.Com_Printf("Couldn't load config %s\n", filename)
+		console.Printf("Couldn't load config %s\n", filename)
 		return
 	}
 	fh.Close()
 
-	console.Con_Suppress()
+	console.Suppress()
 	ResetConfigs(false)
-	console.Con_Unsuppress()
+	console.Unsuppress()
 
-	console.Com_Printf("Loading config %s ...\n", filename)
+	console.Printf("Loading config %s ...\n", filename)
 
 	cmd.Cbuf_AddText("cl_warncmd 0\n")
 	cmd.Cbuf_AddText(fmt.Sprintf("exec configs/%s\n", filename))

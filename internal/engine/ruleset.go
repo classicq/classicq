@@ -190,9 +190,9 @@ func cl_ruleset_callback(v *cvar.Cvar_t, str string) bool {
 			return false
 		}
 	}
-	console.Com_Printf("Invalid ruleset name. Available rulesets are:\n")
+	console.Printf("Invalid ruleset name. Available rulesets are:\n")
 	for _, r := range rulesets {
-		console.Com_Printf("%s\n", r.name)
+		console.Printf("%s\n", r.name)
 	}
 	return true
 }

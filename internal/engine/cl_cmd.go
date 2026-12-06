@@ -51,7 +51,7 @@ func init() {
 
 func Cmd_ForwardToServer() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
+		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
@@ -73,7 +73,7 @@ func Cmd_ForwardToServer() {
 // don't forward the first argument
 func CL_ForwardToServer_f() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
+		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
@@ -103,7 +103,7 @@ func CL_Say_f() {
 	}
 
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
+		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
@@ -124,7 +124,7 @@ func CL_Say_f() {
 			tmp += 10
 		}
 		if cl.whensaid[tmp] != 0 && (cls.realtime-cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Value) {
-			console.Com_Printf("Flood Protection\n")
+			console.Printf("Flood Protection\n")
 			return
 		}
 	}
@@ -165,17 +165,17 @@ func CL_Packet_f() {
 	var adr sys.Addr
 
 	if qtext.Argc() != 3 {
-		console.Com_Printf("packet <destination> <contents>\n")
+		console.Printf("packet <destination> <contents>\n")
 		return
 	}
 
 	if cmd.Cbuf_current != nil && cmd.Cbuf_current != cmd.Cbuf_svc && !Ruleset_AllowPacketCmd() {
-		console.Com_Printf("Packet commands is disabled during match\n")
+		console.Printf("Packet commands is disabled during match\n")
 		return
 	}
 
 	if !NET_StringToAdr(qtext.Argv(1), &adr) {
-		console.Com_Printf("Bad address\n")
+		console.Printf("Bad address\n")
 		return
 	}
 
@@ -234,7 +234,7 @@ func CL_Rcon_f() {
 		to = cls.server_adr
 	} else {
 		if rcon_address.String == "" {
-			console.Com_Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
+			console.Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
 		NET_StringToAdr(rcon_address.String, &to)
@@ -250,12 +250,12 @@ func CL_Rcon_f() {
 
 func CL_Download_f() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Must be connected.\n")
+		console.Printf("Must be connected.\n")
 		return
 	}
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <datafile>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <datafile>\n", qtext.Argv(0))
 		return
 	}
 
@@ -279,7 +279,7 @@ func CL_Download_f() {
 
 func CL_User_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <username / userid>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <username / userid>\n", qtext.Argv(0))
 		return
 	}
 
@@ -294,31 +294,31 @@ func CL_User_f() {
 			return
 		}
 	}
-	console.Com_Printf("User not in server.\n")
+	console.Printf("User not in server.\n")
 }
 
 func CL_Users_f() {
 	c := 0
-	console.Com_Printf("userid frags name\n")
-	console.Com_Printf("------ ----- ----\n")
+	console.Printf("userid frags name\n")
+	console.Printf("------ ----- ----\n")
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" {
-			console.Com_Printf("%6d %4d %s\n", cl.players[i].userid, cl.players[i].frags, cl.players[i].name)
+			console.Printf("%6d %4d %s\n", cl.players[i].userid, cl.players[i].frags, cl.players[i].name)
 			c++
 		}
 	}
 
-	console.Com_Printf("%d total users\n", c)
+	console.Printf("%d total users\n", c)
 }
 
 func CL_Color_f() {
 	var top, bottom int
 
 	if qtext.Argc() == 1 {
-		console.Com_Printf("\"color\" is \"%s %s\"\n",
+		console.Printf("\"color\" is \"%s %s\"\n",
 			Info_ValueForKey(cls.userinfo, "topcolor"),
 			Info_ValueForKey(cls.userinfo, "bottomcolor"))
-		console.Com_Printf("color <0-13> [0-13]\n")
+		console.Printf("color <0-13> [0-13]\n")
 		return
 	}
 
@@ -347,7 +347,7 @@ func CL_Color_f() {
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc
 func CL_FullInfo_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("fullinfo <complete info string>\n")
+		console.Printf("fullinfo <complete info string>\n")
 		return
 	}
 
@@ -364,7 +364,7 @@ func CL_FullInfo_f() {
 		key := s[start:i]
 
 		if qtext.At(s, i) == 0 {
-			console.Com_Printf("MISSING VALUE\n")
+			console.Printf("MISSING VALUE\n")
 			return
 		}
 
@@ -394,7 +394,7 @@ func CL_SetInfo_f() {
 		return
 	}
 	if qtext.Argc() != 3 {
-		console.Com_Printf("Usage: %s [ <key> <value> ]\n", qtext.Argv(0))
+		console.Printf("Usage: %s [ <key> <value> ]\n", qtext.Argv(0))
 		return
 	}
 	if qtext.CompareFold(qtext.Argv(1), pmodel_name) == 0 || qtext.Argv(1) == emodel_name {
@@ -409,7 +409,7 @@ func CL_SetInfo_f() {
 
 func CL_UserInfo_f() {
 	if qtext.Argc() != 1 {
-		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
+		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 	Info_Print(cls.userinfo)
@@ -427,7 +427,7 @@ func CL_Serverinfo_f() {
 	if cls.state >= ca_onserver {
 		Info_Print(cl.serverinfo)
 	} else {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
+		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 	}
 }
 
@@ -436,7 +436,7 @@ func CL_Serverinfo_f() {
 func CL_WriteConfig(name string) {
 	f, err := os.Create(fmt.Sprintf("%s/%s", cls.gamedir, name))
 	if err != nil {
-		console.Com_Printf("Couldn't write %s.\n", name)
+		console.Printf("Couldn't write %s.\n", name)
 		return
 	}
 
@@ -460,13 +460,13 @@ func CL_WriteConfiguration() {
 // Writes key bindings and archived cvars to a custom config file
 func CL_WriteConfig_f() {
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
 	name := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	name = qtext.ForceExt(name, ".cfg")
-	console.Com_Printf("Writing %s\n", name)
+	console.Printf("Writing %s\n", name)
 	CL_WriteConfig(name)
 }
 
@@ -484,8 +484,8 @@ func Skin_Skins_f() {
 }
 
 func CL_Version_f() {
-	console.Com_Printf("classicQ v%s\n", version.Number)
-	console.Com_Printf("Exe: %s\n", version.BuildTime())
+	console.Printf("classicQ v%s\n", version.Number)
+	console.Printf("Exe: %s\n", version.BuildTime())
 }
 
 func CL_InitCommands() {
@@ -550,7 +550,7 @@ func CL_Changing_f() {
 		NetQW_SetDeltaPoint(cls.netqw, -1)
 	}
 
-	console.Com_Printf("\nChanging map...\n")
+	console.Printf("\nChanging map...\n")
 }
 
 // Sent by server when serverinfo changes
@@ -562,7 +562,7 @@ func CL_FullServerinfo_f() {
 	cl.serverinfo = qtext.Truncate(qtext.Argv(1), MAX_SERVERINFO_STRING)
 
 	if Info_ValueForKey(cl.serverinfo, "*cheats") != "" {
-		console.Com_Printf("== Cheats are enabled ==\n")
+		console.Printf("== Cheats are enabled ==\n")
 	}
 
 	CL_ProcessServerInfo()
@@ -570,7 +570,7 @@ func CL_FullServerinfo_f() {
 
 func CL_Fov_f() {
 	if qtext.Argc() == 1 {
-		console.Com_Printf("\"fov\" is \"%s\"\n", scr_fov.String)
+		console.Printf("\"fov\" is \"%s\"\n", scr_fov.String)
 		return
 	}
 	if qtext.ParseFloat(qtext.Argv(1)) == 90.0 && default_fov.Value != 0 {

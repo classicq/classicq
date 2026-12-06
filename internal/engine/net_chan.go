@@ -246,7 +246,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
 		if netchan_last_error_time-current_time > 5 || cvar.Developer.Value != 0 {
-			console.Com_Printf("%s:Outgoing message overflow\n", chann.remote_address.String())
+			console.Printf("%s:Outgoing message overflow\n", chann.remote_address.String())
 			netchan_last_error_time = current_time
 		}
 		return
@@ -319,7 +319,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	}
 
 	if showpackets.Value != 0 {
-		console.Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
+		console.Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
 			qmath.Btoi(send_reliable),
 			chann.incoming_sequence,
@@ -348,7 +348,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	sequence_ack &^= 1 << 31
 
 	if showpackets.Value != 0 {
-		console.Com_Printf("<-- s=%d(%d) a=%d(%d) %d\n",
+		console.Printf("<-- s=%d(%d) a=%d(%d) %d\n",
 			sequence,
 			reliable_message,
 			sequence_ack,
@@ -359,7 +359,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	// discard stale or duplicated packets
 	if sequence <= uint32(chann.incoming_sequence) {
 		if showdrop.Value != 0 {
-			console.Com_Printf("%s:Out of order packet %d at %d\n",
+			console.Printf("%s:Out of order packet %d at %d\n",
 				chann.remote_address.String(),
 				sequence,
 				chann.incoming_sequence)
@@ -373,7 +373,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 		chann.drop_count += 1
 
 		if showdrop.Value != 0 {
-			console.Com_Printf("%s:Dropped %d packets at %d\n",
+			console.Printf("%s:Dropped %d packets at %d\n",
 				chann.remote_address.String(),
 				chann.dropped,
 				sequence)

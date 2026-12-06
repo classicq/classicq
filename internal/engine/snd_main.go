@@ -97,14 +97,14 @@ const NUMSOUNDDRIVERS = len(sounddrivers)
 
 func S_SoundInfo_f() {
 	if sound_started == 0 || soundcard == nil {
-		console.Com_Printf("sound system not started\n")
+		console.Printf("sound system not started\n")
 		return
 	}
-	console.Com_Printf("%s driver\n", soundcard.drivername)
-	console.Com_Printf("%5d stereo\n", soundcard.channels-1)
-	console.Com_Printf("%5d samplebits\n", soundcard.samplebits)
-	console.Com_Printf("%5d speed\n", soundcard.speed)
-	console.Com_Printf("%5d total_channels\n", total_channels)
+	console.Printf("%s driver\n", soundcard.drivername)
+	console.Printf("%5d stereo\n", soundcard.channels-1)
+	console.Printf("%5d samplebits\n", soundcard.samplebits)
+	console.Printf("%5d speed\n", soundcard.speed)
+	console.Printf("%5d total_channels\n", total_channels)
 }
 
 func S_InitDriver() {
@@ -118,7 +118,7 @@ func S_InitDriver() {
 
 	// -nodisplay runs without SDL (see vid_sdl.go): no driver
 	if vid_nodisplay {
-		console.Com_ErrorPrintf("Unable to initialise sound output.\n")
+		console.ErrorPrintf("Unable to initialise sound output.\n")
 		sound_started = 0
 		return
 	}
@@ -156,9 +156,9 @@ func S_InitDriver() {
 	}
 
 	if !rc {
-		console.Com_ErrorPrintf("Unable to initialise sound output.\n")
+		console.ErrorPrintf("Unable to initialise sound output.\n")
 		if qtext.CompareFold(s_driver.String, "auto") != 0 {
-			console.Com_Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
+			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
 		soundcard = nil
 		sound_started = 0
@@ -514,7 +514,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 	S_LockMixer()
 
 	if total_channels == MAX_CHANNELS {
-		console.Com_Printf("total_channels == MAX_CHANNELS\n")
+		console.Printf("total_channels == MAX_CHANNELS\n")
 		S_UnlockMixer()
 		return
 	}
@@ -529,7 +529,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 	}
 
 	if sc.loopstart == -1 {
-		console.Com_Printf("Sound %s not looped\n", sfx.name)
+		console.Printf("Sound %s not looped\n", sfx.name)
 		S_UnlockMixer()
 		return
 	}
@@ -671,7 +671,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 			}
 		}
 
-		console.Com_Printf("----(%d)----\n", total)
+		console.Printf("----(%d)----\n", total)
 	}
 
 	S_UnlockMixer()
@@ -766,13 +766,13 @@ func S_SoundList_f() {
 		size = sc.length * sc.width * (sc.stereo + 1)
 		total += size
 		if sc.loopstart >= 0 {
-			console.Com_Printf("L")
+			console.Printf("L")
 		} else {
-			console.Com_Printf(" ")
+			console.Printf(" ")
 		}
-		console.Com_Printf("(%2db) %6d : %s\n", sc.width*8, size, sfx.name)
+		console.Printf("(%2db) %6d : %s\n", sc.width*8, size, sfx.name)
 	}
-	console.Com_Printf("Total resident: %d\n", total)
+	console.Printf("Total resident: %d\n", total)
 }
 
 func S_LocalSound(sound string) {
@@ -787,7 +787,7 @@ func S_LocalSound(sound string) {
 
 	sfx = S_PrecacheSound(sound)
 	if sfx == nil {
-		console.Com_Printf("S_LocalSound: can't cache %s\n", sound)
+		console.Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
 	S_StartSound(cl.playernum+1, -1, sfx, qmath.Vec3{}, 1, 0)

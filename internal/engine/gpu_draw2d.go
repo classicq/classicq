@@ -59,7 +59,7 @@ func Draw2D_Quad(texnum, alphatest int,
 
 	if draw2d_numverts+6 > GPU_UI_MAX_VERTS || draw2d_numbatches >= MAX_BATCHES {
 		if warned_overflow == 0 {
-			console.Com_Printf("Draw2D: batch overflow\n")
+			console.Printf("Draw2D: batch overflow\n")
 			warned_overflow = 1
 		}
 		return
@@ -263,7 +263,7 @@ func Crosshair_LoadImage(s string) {
 			crosshairpic = pic
 			customcrosshair_loaded |= CROSSHAIR_IMAGE
 		} else {
-			console.Com_Printf("Couldn't load image %s\n", s)
+			console.Printf("Couldn't load image %s\n", s)
 		}
 	}
 
@@ -297,7 +297,7 @@ func customCrosshair_Init() {
 
 	for p := 0; i < 64; p++ {
 		if p >= len(data) {
-			console.Com_Printf("Invalid format in crosshair.txt (Need 64 X's and O's)\n")
+			console.Printf("Invalid format in crosshair.txt (Need 64 X's and O's)\n")
 			return
 		}
 		c := data[p]
@@ -305,7 +305,7 @@ func customCrosshair_Init() {
 			continue
 		}
 		if qtext.ToLower(c) != 'x' && qtext.ToLower(c) != 'o' {
-			console.Com_Printf("Invalid format in crosshair.txt (Only X's and O's and whitespace permitted)\n")
+			console.Printf("Invalid format in crosshair.txt (Only X's and O's and whitespace permitted)\n")
 			return
 		}
 		if c == 'x' || c == 'X' {
@@ -343,7 +343,7 @@ func Draw_LoadCharset(name string) int {
 	} else if texnum := R_LoadCharsetImage(fmt.Sprintf("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
 		char_texture = texnum
 	} else {
-		console.Com_Printf("Couldn't load charset \"%s\"\n", name)
+		console.Printf("Couldn't load charset \"%s\"\n", name)
 		return 1
 	}
 
@@ -363,11 +363,11 @@ func OnChange_gl_consolefont(v *cvar.Cvar_t, value string) bool {
 func Draw_LoadCharset_f() {
 	switch qtext.Argc() {
 	case 1:
-		console.Com_Printf("Current charset is \"%s\"\n", gl_consolefont.String)
+		console.Printf("Current charset is \"%s\"\n", gl_consolefont.String)
 	case 2:
 		cvar.Cvar_Set(&gl_consolefont, qtext.Argv(1))
 	default:
-		console.Com_Printf("Usage: %s <charset>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <charset>\n", qtext.Argv(0))
 	}
 }
 

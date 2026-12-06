@@ -70,7 +70,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 	var devframes int32
 
 	if bits != 16 {
-		console.Com_Printf("SDL audio: only 16-bit samples supported (got %d)\n", bits)
+		console.Printf("SDL audio: only 16-bit samples supported (got %d)\n", bits)
 		return false
 	}
 
@@ -81,7 +81,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 	}
 
 	if !sdl.InitSubSystem(sdl.INIT_AUDIO) {
-		console.Com_Printf("SDL_InitSubSystem(AUDIO) failed: %s\n", sdl.GetError())
+		console.Printf("SDL_InitSubSystem(AUDIO) failed: %s\n", sdl.GetError())
 		return false
 	}
 
@@ -108,7 +108,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 
 	g_stream = sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
 	if g_stream == nil {
-		console.Com_Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
+		console.Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
 		sdl.QuitSubSystem(sdl.INIT_AUDIO)
 		return false
 	}
@@ -118,7 +118,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 
 	sdl.ResumeAudioStreamDevice(g_stream)
 
-	console.Com_Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
+	console.Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
 		rate, channels, devframes)
 
 	return true

@@ -357,7 +357,7 @@ func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *sys.Addr, force int) 
 		copy(compressedbuf[:10], buf[:10])
 		i := Huff_CompressPacket(netqw.huffcontext, buf[10:buflen], compressedbuf[10:])
 		if i == 0 {
-			console.Com_Printf("Huffman coding failed\n")
+			console.Printf("Huffman coding failed\n")
 		} else {
 			if netqw.lag != 0 && force == 0 {
 				NetQW_Thread_QueuePacket(netqw, compressedbuf[:i+10])
@@ -532,11 +532,11 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 							value := uint32(buf[p+7])<<24 | uint32(buf[p+6])<<16 | uint32(buf[p+5])<<8 | uint32(buf[p+4])
 
 							if extension == QW_PROTOEXT_HUFF {
-								console.Com_Printf("Server supports Huffman compression\n")
+								console.Printf("Server supports Huffman compression\n")
 
 								netqw.huffcontext = Huff_Init(value)
 								if netqw.huffcontext == nil {
-									console.Com_Printf("Unable to initialise Huffman coding\n")
+									console.Printf("Unable to initialise Huffman coding\n")
 								} else {
 									netqw.huffcrc = value
 								}
@@ -544,7 +544,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 								netqw.ftex |= ftex_wishlist & value
 							} else if extension == QW_PROTOEXT_FTE2 || extension == QW_PROTOEXT_MVD1 {
 							} else {
-								console.Com_Printf("Unknown protocol extension: %08x\n", extension)
+								console.Printf("Unknown protocol extension: %08x\n", extension)
 							}
 
 							p += 8
@@ -570,9 +570,9 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 
 					buf[p] = 0
 
-					console.Com_Printf("Connectionless message: %s\n", string(buf[5:p]))
+					console.Printf("Connectionless message: %s\n", string(buf[5:p]))
 				} else if buf[4] == S2C_CONNECTION {
-					console.Com_Printf("Connected.\n")
+					console.Printf("Connected.\n")
 
 					buf[0] = clc_stringcmd
 					copy(buf[1:], "new\x00")

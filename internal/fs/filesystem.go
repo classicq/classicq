@@ -363,7 +363,7 @@ func FS_AddGameDirectory(dir string) {
 // Sets the gamedir and path to a different directory.
 func FS_SetGamedir(dir string) {
 	if strings.Contains(dir, "..") || strings.Contains(dir, "/") || strings.Contains(dir, "\\") || strings.Contains(dir, ":") {
-		console.Com_Printf("Gamedir should be a single filename, not a path\n")
+		console.Printf("Gamedir should be a single filename, not a path\n")
 		return
 	}
 
@@ -489,15 +489,15 @@ func FS_ShutdownFilesystem() {
 }
 
 func FS_Path_f() {
-	console.Com_Printf("Current search path:\n")
+	console.Printf("Current search path:\n")
 	for s := Com_searchpaths; s != nil; s = s.next {
 		if s == Com_base_searchpaths {
-			console.Com_Printf("----------\n")
+			console.Printf("----------\n")
 		}
 		if s.pack != nil {
-			console.Com_Printf("%s (%d files)\n", s.pack.filename, s.pack.numfiles)
+			console.Printf("%s (%d files)\n", s.pack.filename, s.pack.numfiles)
 		} else {
-			console.Com_Printf("%s\n", s.filename)
+			console.Printf("%s\n", s.filename)
 		}
 	}
 }

@@ -23,58 +23,71 @@ import (
 	"strings"
 )
 
-// tableprint.c: prints a list of names in as many console columns as fit
+// tableprint.c: a list of names printed in as many console columns as fit
 
-type TablePrint struct {
-	error_   int
-	dosort   int
-	array    []string
-	numitems uint
+type Table struct {
+	sorted bool
+	items  []string
 }
 
-func TablePrint_Begin(dosort int) *TablePrint {
-	return &TablePrint{dosort: dosort}
+// NewTable starts a table; a sorted one prints its items in order.
+func NewTable(sorted bool) *Table {
+	return &Table{sorted: sorted}
 }
 
-func TablePrint_Do(tp *TablePrint) {
+// Add appends an item.
+func (t *Table) Add(txt string) {
+	t.items = append(t.items, txt)
+}
+
+// Print lays the items out in columns and prints them.
+func (t *Table) Print() {
+	if t.sorted {
+		sort.Strings(t.items)
+	}
+	t.print()
+}
+
+func (t *Table) print() {
 	var numcolumns, itemspercolumn, extraitems, totalwidth uint
 
-	if tp.numitems == 0 {
+	numitems := uint(len(t.items))
+	if numitems == 0 {
 		return
 	}
 
-	textcolumns := uint(Con_GetColumns())
+	textcolumns := uint(columns())
 
-	columns := make([]uint, tp.numitems)
-	stringlengths := make([]uint, tp.numitems)
+	widths := make([]uint, numitems)
+	stringlengths := make([]uint, numitems)
 
-	for i := uint(0); i < tp.numitems; i++ {
-		stringlengths[i] = uint(len(tp.array[i]))
+	for i := uint(0); i < numitems; i++ {
+		stringlengths[i] = uint(len(t.items[i]))
 	}
 
-	for numcolumns = tp.numitems; numcolumns > 0; numcolumns-- {
-		itemspercolumn = tp.numitems / numcolumns
-		extraitems = tp.numitems - (itemspercolumn * numcolumns)
+	for numcolumns = numitems; numcolumns > 0; numcolumns-- {
+		itemspercolumn = numitems / numcolumns
+		extraitems = numitems - (itemspercolumn * numcolumns)
 
 		totalwidth = 0
 		item := uint(0)
 
 		for i := uint(0); i < numcolumns; i++ {
-			columns[i] = 0
+			widths[i] = 0
 
 			n := itemspercolumn
 			if i < extraitems {
 				n++
 			}
 			for j := uint(0); j < n; j++ {
-				if stringlengths[item] > columns[i] {
-					columns[i] = stringlengths[item]
+				if stringlengths[item] > widths[i] {
+					widths[i] = stringlengths[item]
 				}
 
 				item++
 			}
 
-			totalwidth += columns[i] + 2
+			totalwidth += widths[i] + 2
 		}
 
 		if totalwidth <= textcolumns || numcolumns == 1 {
@@ -88,37 +101,14 @@ func TablePrint_Do(tp *TablePrint) {
 		var tempstr strings.Builder
 
 		for j := uint(0); j < numcolumns && !(i == itemspercolumn && j >= extraitems); j++ {
-			fmt.Fprintf(&tempstr, "%-*s  ", int(columns[j]), tp.array[item+j*itemspercolumn+min(j, extraitems)])
+			fmt.Fprintf(&tempstr, "%-*s  ", int(widths[j]), t.items[item+j*itemspercolumn+min(j, extraitems)])
 		}
 
 		if tempstr.Len() != 0 {
 			s := tempstr.String()
-			Con_Print(s[:len(s)-2] + "\n")
+			Print(s[:len(s)-2] + "\n")
 		}
 
 		item++
 	}
-}
-
-func TablePrint_End(tp *TablePrint) {
-	if tp != nil && tp.error_ == 0 {
-		if tp.dosort != 0 {
-			sort.Strings(tp.array[:tp.numitems])
-		}
-
-		TablePrint_Do(tp)
-	}
-
-	if tp == nil || tp.error_ != 0 {
-		Con_Print("Out of memory.\n")
-	}
-}
-
-func TablePrint_AddItem(tp *TablePrint, txt string) {
-	if tp == nil || tp.error_ != 0 {
-		return
-	}
-
-	tp.array = append(tp.array, txt)
-	tp.numitems++
 }

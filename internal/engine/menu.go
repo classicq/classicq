@@ -140,7 +140,7 @@ func M_ToggleMenu_f() {
 func M_EnterMenu(state menustates) {
 	if key_dest != key_menu {
 		m_topmenu = state
-		console.Con_ClearNotify()
+		console.ClearNotify()
 		// hide the console
 		scr_conlines = 0
 		scr_con_current = 0

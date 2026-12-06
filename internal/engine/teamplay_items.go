@@ -93,16 +93,16 @@ func TP_MsgTrigger_f() {
 	c = qtext.Argc()
 
 	if c > 5 {
-		console.Com_Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
+		console.Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
 		return
 	}
 
 	if c == 1 {
 		if msg_triggers == nil {
-			console.Com_Printf("no triggers defined\n")
+			console.Printf("no triggers defined\n")
 		} else {
 			for trig = msg_triggers; trig != nil; trig = trig.next {
-				console.Com_Printf("%s : \"%s\"\n", trig.name, trig.string)
+				console.Printf("%s : \"%s\"\n", trig.name, trig.string)
 			}
 		}
 		return
@@ -110,23 +110,23 @@ func TP_MsgTrigger_f() {
 
 	name = qtext.Argv(1)
 	if len(name) > 31 {
-		console.Com_Printf("trigger name too long\n")
+		console.Printf("trigger name too long\n")
 		return
 	}
 
 	if c == 2 {
 		trig = TP_FindTrigger(name)
 		if trig != nil {
-			console.Com_Printf("%s: \"%s\"\n", trig.name, trig.string)
+			console.Printf("%s: \"%s\"\n", trig.name, trig.string)
 		} else {
-			console.Com_Printf("trigger \"%s\" not found\n", name)
+			console.Printf("trigger \"%s\" not found\n", name)
 		}
 		return
 	}
 
 	if c >= 3 {
 		if len(qtext.Argv(2)) > 63 {
-			console.Com_Printf("trigger string too long\n")
+			console.Printf("trigger string too long\n")
 			return
 		}
 
@@ -194,7 +194,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 				vars.lasttrigger_match = qtext.Truncate(s, 256)
 				cmd.Cbuf_AddTextEx(cmd.Cbuf_safe, str)
 			} else {
-				console.Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
+				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
 			}
 		}
 	}
@@ -451,7 +451,7 @@ func FlagCommand(flags *int, defaultflags int) {
 				str = qtext.Append(str, pknames[i], 255)
 			}
 		}
-		console.Com_Printf("%s\n", str)
+		console.Printf("%s\n", str)
 		return
 	}
 
@@ -1366,7 +1366,7 @@ func TP_MsgFilter_f() {
 
 	if c = qtext.Argc(); c == 1 {
 		if num_filters == 0 {
-			console.Com_Printf("No filters defined\n")
+			console.Printf("No filters defined\n")
 			return
 		}
 		for i = 0; i < num_filters; i++ {
@@ -1374,9 +1374,9 @@ func TP_MsgFilter_f() {
 			if i != 0 {
 				sep = " "
 			}
-			console.Com_Printf("%s#%s", sep, filter_strings[i])
+			console.Printf("%s#%s", sep, filter_strings[i])
 		}
-		console.Com_Printf("\n")
+		console.Printf("\n")
 		return
 	}
 
@@ -1389,11 +1389,11 @@ func TP_MsgFilter_f() {
 	for i = 1; i < c; i++ {
 		s = qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
-			console.Com_Printf("A filter must start with \"#\"\n")
+			console.Printf("A filter must start with \"#\"\n")
 			return
 		}
 		if strings.IndexByte(s[1:], ' ') != -1 {
-			console.Com_Printf("A filter may not contain spaces\n")
+			console.Printf("A filter may not contain spaces\n")
 			return
 		}
 		filter_strings[num_filters] = qtext.Truncate(s[1:], MAX_FILTER_LENGTH+1)

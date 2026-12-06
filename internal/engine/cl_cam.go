@@ -428,7 +428,7 @@ func Cam_FinishMove(cmd *usercmd_t) {
 		Cam_Lock(i)
 		return
 	}
-	console.Com_Printf("No target found ...\n")
+	console.Printf("No target found ...\n")
 	autocam = 0
 	cam_locked = false
 }
@@ -502,35 +502,35 @@ func CL_CvarInitCam() {
 
 func CL_Track_f() {
 	if cls.state < ca_connected {
-		console.Com_Printf("You must be connected to track\n")
+		console.Printf("You must be connected to track\n")
 		return
 	}
 
 	if cl.spectator == 0 {
-		console.Com_Printf("You can only track in spectator mode\n")
+		console.Printf("You can only track in spectator mode\n")
 		return
 	}
 
 	if qtext.Argc() != 2 {
-		console.Com_Printf("Usage: %s <name | userid>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <name | userid>\n", qtext.Argv(0))
 		return
 	}
 
 	arg := qtext.Argv(1)
 	slot := Player_GetSlot(arg)
 	if slot == PLAYER_NAME_NOMATCH {
-		console.Com_Printf("%s : no such player %s\n", qtext.Argv(0), arg)
+		console.Printf("%s : no such player %s\n", qtext.Argv(0), arg)
 		return
 	} else if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(arg))
+		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(arg))
 		return
 	} else if slot < 0 || slot >= MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
-		console.Com_Printf("%s : no such player\n", qtext.Argv(0))
+		console.Printf("%s : no such player\n", qtext.Argv(0))
 		return
 	}
 
 	if cl.players[slot].spectator != 0 {
-		console.Com_Printf("You cannot track a spectator\n")
+		console.Printf("You cannot track a spectator\n")
 	} else if Cam_TrackNum() != slot {
 		autocam = CAM_TRACK
 		Cam_Lock(slot)

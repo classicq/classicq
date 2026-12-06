@@ -82,7 +82,7 @@ func R_SplitEntityOnNode(model *model_t, nodenum uint32) {
 		// grab an efrag off the free list
 		ef := cl.free_efrags
 		if ef == nil {
-			console.Com_Printf("Too many efrags!\n")
+			console.Printf("Too many efrags!\n")
 			return // no free fragments...
 		}
 		cl.free_efrags = cl.free_efrags.entnext

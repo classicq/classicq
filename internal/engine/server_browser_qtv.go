@@ -81,12 +81,12 @@ func QTVR_Thread(qtvr *qtvr_t) {
 	var serveraddr, addr sys.Addr
 
 	if !NET_StringToAdr(qtvr.server, &serveraddr) {
-		console.Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
+		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
 		socket := sys.NewSocket(serveraddr.Type)
 
 		if socket == nil {
-			console.Com_Printf("QTVR_Create: could not create socket.\n")
+			console.Printf("QTVR_Create: could not create socket.\n")
 		} else {
 			socket.Send([]byte(qtvr.request), &serveraddr)
 

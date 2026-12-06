@@ -59,7 +59,7 @@ func R_GetSpriteFrame(e *entity_t) *mspriteframe_t {
 	frame := e.frame
 
 	if frame >= psprite.numframes || frame < 0 {
-		console.Com_Printf("R_GetSpriteFrame: no such frame %d\n", frame)
+		console.Printf("R_GetSpriteFrame: no such frame %d\n", frame)
 		frame = 0
 	}
 

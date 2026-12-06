@@ -184,28 +184,28 @@ func LoadFragFile(filename string, quiet bool) {
 	buffer := fs.FS_LoadMallocFile(fragfilename)
 	if buffer == nil {
 		if !quiet {
-			console.Com_Printf("Couldn't load fragfile \"%s\"\n", fragfilename)
+			console.Printf("Couldn't load fragfile \"%s\"\n", fragfilename)
 		}
 		return
 	}
 
 	checkargs := func(line, x int) bool {
 		if c != x {
-			console.Com_Printf("Fragfile warning (line %d): %d tokens expected\n", line, x)
+			console.Printf("Fragfile warning (line %d): %d tokens expected\n", line, x)
 			return false
 		}
 		return true
 	}
 	checkargs2 := func(line, x, y int) bool {
 		if c != x && c != y {
-			console.Com_Printf("Fragfile warning (line %d): %d or %d tokens expected\n", line, x, y)
+			console.Printf("Fragfile warning (line %d): %d or %d tokens expected\n", line, x, y)
 			return false
 		}
 		return true
 	}
 	checkVersionDefined := func() bool {
 		if !gotversion {
-			console.Com_Printf("Fragfile error: #FRAGFILE VERSION must be defined at the head of the file\n")
+			console.Printf("Fragfile error: #FRAGFILE VERSION must be defined at the head of the file\n")
 		}
 		return gotversion
 	}
@@ -226,7 +226,7 @@ nextline:
 			}
 			if qtext.CompareFold(qtext.Argv(1), "VERSION") == 0 {
 				if gotversion {
-					console.Com_Printf("Fragfile error (line %d): VERSION redefined\n", line)
+					console.Printf("Fragfile error (line %d): VERSION redefined\n", line)
 					aborted = true
 					break
 				}
@@ -235,7 +235,7 @@ nextline:
 					fragdefs.version = int(100 * qtext.ParseFloat(token))
 					gotversion = true
 				} else {
-					console.Com_Printf("Error: fragfile version (\"%s\") unsupported \n", token)
+					console.Printf("Error: fragfile version (\"%s\") unsupported \n", token)
 					aborted = true
 					break
 				}
@@ -254,7 +254,7 @@ nextline:
 					aborted = true
 					break
 				}
-				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
+				console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
 				continue
 			}
 		} else if qtext.CompareFold(qtext.Argv(0), "#META") == 0 {
@@ -276,7 +276,7 @@ nextline:
 			} else if qtext.CompareFold(qtext.Argv(1), "WEBPAGE") == 0 {
 				fragdefs.webpage = qtext.Argv(2)
 			} else {
-				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
+				console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
 				continue
 			}
 		} else if qtext.CompareFold(qtext.Argv(0), "#DEFINE") == 0 {
@@ -290,17 +290,17 @@ nextline:
 				}
 				token = qtext.Argv(2)
 				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
-					console.Com_Printf("Fragfile warning (line %d): \"%s\" is a reserved keyword\n", line, token)
+					console.Printf("Fragfile warning (line %d): \"%s\" is a reserved keyword\n", line, token)
 					continue
 				}
 				for i = 1; i < num_wclasses; i++ {
 					if qtext.CompareFold(token, wclasses[i].keyword) == 0 {
-						console.Com_Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, wclasses[i].keyword)
+						console.Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, wclasses[i].keyword)
 						continue nextline
 					}
 				}
 				if num_wclasses == MAX_WEAPON_CLASSES {
-					console.Com_Printf("Fragfile warning (line %d): only %d WEAPON_CLASS's may be #DEFINE'd\n", line, MAX_WEAPON_CLASSES)
+					console.Printf("Fragfile warning (line %d): only %d WEAPON_CLASS's may be #DEFINE'd\n", line, MAX_WEAPON_CLASSES)
 					continue
 				}
 				wclasses[num_wclasses].keyword = token
@@ -352,13 +352,13 @@ nextline:
 					}
 					msgtype = mt_tkilled
 				} else {
-					console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
+					console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
 				}
 
 				if fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
 					if !warned_flagmsg_overflow {
-						console.Com_Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
+						console.Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
 							line, MAX_FRAG_DEFINITIONS)
 					}
 					warned_flagmsg_overflow = true
@@ -366,7 +366,7 @@ nextline:
 				}
 
 				if len(qtext.Argv(4)) >= MAX_FRAGMSG_LENGTH || (c == 6 && len(qtext.Argv(5)) >= MAX_FRAGMSG_LENGTH) {
-					console.Com_Printf("Fragfile warning (line %d): Message token cannot exceed %d characters\n", line, MAX_FRAGMSG_LENGTH-1)
+					console.Printf("Fragfile warning (line %d): Message token cannot exceed %d characters\n", line, MAX_FRAGMSG_LENGTH-1)
 					continue
 				}
 
@@ -381,7 +381,7 @@ nextline:
 						}
 					}
 					if i == num_wclasses {
-						console.Com_Printf("Fragfile warning (line %d): \"%s\" is not a defined WEAPON_CLASS\n", line, token)
+						console.Printf("Fragfile warning (line %d): \"%s\" is not a defined WEAPON_CLASS\n", line, token)
 						continue
 					}
 				}
@@ -411,13 +411,13 @@ nextline:
 					qtext.CompareFold(qtext.Argv(2), "X_SCORES") == 0 {
 					msgtype = mt_flagcap
 				} else {
-					console.Com_Printf("Fragfile warning (line/ %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
+					console.Printf("Fragfile warning (line/ %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
 				}
 
 				if fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
 					if !warned_flagmsg_overflow {
-						console.Com_Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
+						console.Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
 							line, MAX_FRAG_DEFINITIONS)
 					}
 					warned_flagmsg_overflow = true
@@ -436,7 +436,7 @@ nextline:
 				aborted = true
 				break
 			}
-			console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(0))
+			console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(0))
 			continue
 		}
 	}
@@ -455,11 +455,11 @@ nextline:
 
 		fragdefs.active = true
 		if !quiet {
-			console.Com_Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragfilename, fragdefs.num_fragmsgs)
+			console.Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragfilename, fragdefs.num_fragmsgs)
 		}
 	} else {
 		if !quiet {
-			console.Com_Printf("Fragfile \"%s\" was empty\n", fragfilename)
+			console.Printf("Fragfile \"%s\" was empty\n", fragfilename)
 		}
 	}
 }
@@ -469,7 +469,7 @@ func Load_FragFile_f() {
 	case 2:
 		LoadFragFile(qtext.Argv(1), false)
 	default:
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 	}
 }
 

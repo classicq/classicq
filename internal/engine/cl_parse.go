@@ -153,7 +153,7 @@ func CL_CalcNet() int {
 // from the server.
 func CL_CheckOrDownloadFile(filename string) bool {
 	if strings.Contains(filename, "..") {
-		console.Com_Printf("Refusing to download a path with ..\n")
+		console.Printf("Refusing to download a path with ..\n")
 		return true
 	}
 
@@ -164,7 +164,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 
 	// ZOID - can't download when recording
 	if cls.demorecording {
-		console.Com_Printf("Unable to download %s in record mode.\n", cls.downloadname)
+		console.Printf("Unable to download %s in record mode.\n", cls.downloadname)
 		return true
 	}
 	// ZOID - can't download when playback
@@ -173,7 +173,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 	}
 
 	cls.downloadname = filename
-	console.Com_Printf("Downloading %s...\n", cls.downloadname)
+	console.Printf("Downloading %s...\n", cls.downloadname)
 	cls.downloadrate = 0
 	cls.downloadstarttime = sys.Seconds()
 
@@ -192,7 +192,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 
 func Model_NextDownload() {
 	if cls.downloadnumber == 0 {
-		console.Com_Printf("Checking models...\n")
+		console.Printf("Checking models...\n")
 		cls.downloadnumber = 1
 	}
 
@@ -241,7 +241,7 @@ func Model_NextDownload() {
 		}
 
 		if cl.model_precache[i] == nil {
-			console.Com_Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", cl.model_name[i])
+			console.Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", cl.model_name[i])
 			Host_EndGame()
 			return
 		}
@@ -275,7 +275,7 @@ func Model_NextDownload() {
 
 func Sound_NextDownload() {
 	if cls.downloadnumber == 0 {
-		console.Com_Printf("Checking sounds...\n")
+		console.Printf("Checking sounds...\n")
 		cls.downloadnumber = 1
 	}
 
@@ -335,7 +335,7 @@ func CL_OpenDownloadFile() bool {
 		cls.download = f
 		return true
 	}
-	console.Com_ErrorPrintf("Failed to open output file \"%s\" for writing.\n", name)
+	console.ErrorPrintf("Failed to open output file \"%s\" for writing.\n", name)
 	return false
 }
 
@@ -353,7 +353,7 @@ func CL_CleanupActiveDownload(completed bool) {
 		if cls.downloadtempname != cls.downloadname {
 			newn := qtext.Truncate(cl_downloadPath(cls.downloadname), qtext.MaxOSPath)
 			if sys.Rename(oldn, newn) != nil {
-				console.Com_Printf("failed to rename.\n")
+				console.Printf("failed to rename.\n")
 			}
 		}
 	} else {
@@ -444,7 +444,7 @@ func CL_SendChunkedDownloadRequests() {
 func CL_ChunkedDownloadHeader(filesize int, filename string) {
 	if cls.download != nil {
 		if filesize != -3 {
-			console.Com_Printf("cls.download shouldn't have been set\n")
+			console.Printf("cls.download shouldn't have been set\n")
 		}
 		cls.download.Close()
 		cls.download = nil
@@ -460,9 +460,9 @@ func CL_ChunkedDownloadHeader(filesize int, filename string) {
 		case -3:
 			Com_DPrintf("Server cancelled download of \"%s\"\n", filename)
 		case -2:
-			console.Com_Printf("Server refused upload of \"%s\"\n", filename)
+			console.Printf("Server refused upload of \"%s\"\n", filename)
 		default:
-			console.Com_Printf("\"%s\" not found on server\n", filename)
+			console.Printf("\"%s\" not found on server\n", filename)
 		}
 		CL_RequestNextDownload()
 		return
@@ -570,9 +570,9 @@ func CL_ParseQWDownload() {
 	}
 
 	if size == -1 {
-		console.Com_Printf("File not found.\n")
+		console.Printf("File not found.\n")
 		if cls.download != nil {
-			console.Com_Printf("cls.download shouldn't have been set\n")
+			console.Printf("cls.download shouldn't have been set\n")
 			cls.download.Close()
 			cls.download = nil
 		}
@@ -584,7 +584,7 @@ func CL_ParseQWDownload() {
 	if cls.download == nil {
 		if !CL_OpenDownloadFile() {
 			msg_readcount += size
-			console.Com_Printf("Failed to open %s\n", cls.downloadtempname)
+			console.Printf("Failed to open %s\n", cls.downloadtempname)
 			CL_RequestNextDownload()
 			return
 		}
@@ -649,7 +649,7 @@ func CL_NextUpload() {
 		return
 	}
 
-	console.Com_Printf("Upload completed\n")
+	console.Printf("Upload completed\n")
 
 	upload_data = nil
 	upload_pos = 0
@@ -727,11 +727,11 @@ func CL_ParseServerData() {
 	}
 
 	if cls.ftexsupported&FTEX_TRANS != 0 {
-		console.Com_Printf("Protocol: modern (FTE_PEXT2)\n")
+		console.Printf("Protocol: modern (FTE_PEXT2)\n")
 	} else if cls.ftexsupported != 0 {
-		console.Com_Printf("Protocol: extended QW\n")
+		console.Printf("Protocol: extended QW\n")
 	} else {
-		console.Com_Printf("Protocol: vanilla 2.40\n")
+		console.Printf("Protocol: vanilla 2.40\n")
 	}
 
 	if protover != PROTOCOL_VERSION &&
@@ -839,8 +839,8 @@ func CL_ParseServerData() {
 	cl.entgravity = MSG_ReadFloat()
 
 	// separate the printfs so the server message can have a color
-	console.Com_Printf("%s", "\n\n\x1d"+strings.Repeat("\x1e", 36)+"\x1f\n\n")
-	console.Com_Printf("%c%s\n", 2, str)
+	console.Printf("%s", "\n\n\x1d"+strings.Repeat("\x1e", 36)+"\x1f\n\n")
+	console.Printf("%c%s\n", 2, str)
 
 	if cls.netqw != nil {
 		// ask for the sound list next
@@ -1329,9 +1329,9 @@ func CL_ParseServerInfoChange() {
 // for CL_ParsePrint
 func FlushString(s string, level int, team bool, offset int) {
 	if level == PRINT_CHAT {
-		console.Com_Printf("%s", TP_ParseWhiteText(s, team, offset))
+		console.Printf("%s", TP_ParseWhiteText(s, team, offset))
 	} else {
-		console.Com_Printf("%s", s)
+		console.Printf("%s", s)
 	}
 
 	if level >= 4 {
@@ -1633,7 +1633,7 @@ func CL_ParseQizmoVoice() {
 
 func SHOWNET(x string) {
 	if cl_shownet.Value == 2 {
-		console.Com_Printf("%3d:%s\n", msg_readcount-1, x)
+		console.Printf("%3d:%s\n", msg_readcount-1, x)
 	}
 }
 
@@ -1643,9 +1643,9 @@ func CL_ParseServerMessage() {
 	prevcmd := -1
 
 	if cl_shownet.Value == 1 {
-		console.Com_Printf("%d ", cl_net_message.cursize)
+		console.Printf("%d ", cl_net_message.cursize)
 	} else if cl_shownet.Value == 2 {
-		console.Com_Printf("------------------\n")
+		console.Printf("------------------\n")
 	}
 
 	cls.demomessage.cursize = 0

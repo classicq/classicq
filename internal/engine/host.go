@@ -60,9 +60,9 @@ func Host_Error(format string, a ...any) {
 
 	str := qtext.Truncate(fmt.Sprintf(format, a...), 1024)
 
-	console.Com_Printf("\n===========================\n")
-	console.Com_Printf("Host_Error: %s\n", str)
-	console.Com_Printf("===========================\n\n")
+	console.Printf("\n===========================\n")
+	console.Printf("Host_Error: %s\n", str)
+	console.Printf("===========================\n\n")
 
 	CL_Disconnect()
 
@@ -186,7 +186,7 @@ func Host_Init(argv []string) {
 
 	cvar.Cvarsregged = 1
 
-	console.Con_Init()
+	console.Init()
 
 	fs.FS_InitFilesystem()
 
@@ -196,7 +196,7 @@ func Host_Init(argv []string) {
 
 	COM_CheckRegistered()
 
-	console.Con_Suppress()
+	console.Suppress()
 
 	if dedicated {
 		cmd.Cbuf_AddText("exec server.cfg\n")
@@ -220,7 +220,7 @@ func Host_Init(argv []string) {
 
 	cmd.Cbuf_Execute()
 
-	console.Con_Unsuppress()
+	console.Unsuppress()
 
 	if !Mouse_Init() {
 		Host_Error("Unable to initialise mouse input\n")
@@ -242,8 +242,8 @@ func Host_Init(argv []string) {
 
 	cmd.Cmd_EnableFunctionExecution()
 
-	console.Com_Printf("Exe: %s\n", version.BuildTime())
-	console.Com_Printf("\nclassicQ v%s\n\n", version.Number)
+	console.Printf("Exe: %s\n", version.BuildTime())
+	console.Printf("\nclassicQ v%s\n\n", version.Number)
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
@@ -280,7 +280,7 @@ func Host_Shutdown() {
 	fs.FS_ShutdownFilesystem()
 	NET_Shutdown()
 	Mouse_Shutdown()
-	console.Con_Shutdown()
+	console.Shutdown()
 	COM_Shutdown()
 	cvar.Cvar_Shutdown()
 	cmd.Cmd_Shutdown()

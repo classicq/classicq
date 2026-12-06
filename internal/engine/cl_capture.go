@@ -61,40 +61,40 @@ func Movie_Start(_time float64) {
 
 func Movie_Stop() {
 	movie_is_capturing = false
-	console.Com_Printf("Captured %d frames (%.2fs).\n", movie_frame_count, float32(cls.realtime-movie_start_time))
+	console.Printf("Captured %d frames (%.2fs).\n", movie_frame_count, float32(cls.realtime-movie_start_time))
 }
 
 func Movie_Demo_Capture_f() {
 	error_ := fmt.Sprintf("Usage: %s <start time | stop>\n", qtext.Argv(0))
 	argc := qtext.Argc()
 	if argc != 2 && argc != 3 {
-		console.Com_Printf("%s", error_)
+		console.Printf("%s", error_)
 		return
 	}
 	if argc == 2 {
 		if qtext.CompareFoldN("stop", qtext.Argv(1), 4) != 0 {
-			console.Com_Printf("%s", error_)
+			console.Printf("%s", error_)
 		} else if Movie_IsCapturing() {
 			Movie_Stop()
 		} else {
-			console.Com_Printf("%s : Not capturing\n", qtext.Argv(0))
+			console.Printf("%s : Not capturing\n", qtext.Argv(0))
 		}
 		return
 	}
 	if qtext.CompareFoldN("start", qtext.Argv(1), 5) != 0 {
-		console.Com_Printf("%s", error_)
+		console.Printf("%s", error_)
 		return
 	} else if Movie_IsCapturing() {
-		console.Com_Printf("%s : Already capturing\n", qtext.Argv(0))
+		console.Printf("%s : Already capturing\n", qtext.Argv(0))
 		return
 	}
 	if !cls.demoplayback || cls.timedemo {
-		console.Com_Printf("%s : Must be playing a demo to capture\n", qtext.Argv(0))
+		console.Printf("%s : Must be playing a demo to capture\n", qtext.Argv(0))
 		return
 	}
 	time_ := float64(qtext.ParseFloat(qtext.Argv(2)))
 	if time_ <= 0 {
-		console.Com_Printf("%s : Time argument must be positive\n", qtext.Argv(0))
+		console.Printf("%s : Time argument must be positive\n", qtext.Argv(0))
 		return
 	}
 	Movie_Start(time_)
@@ -150,10 +150,10 @@ func Movie_FinishFrame() {
 
 func OnChange_movie_dir(v *cvar.Cvar_t, str string) bool {
 	if Movie_IsCapturing() {
-		console.Com_Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
+		console.Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
 		return true
 	} else if len(str) > 31 {
-		console.Com_Printf("demo_capture_dir can only contain a maximum of 31 characters\n")
+		console.Printf("demo_capture_dir can only contain a maximum of 31 characters\n")
 		return true
 	}
 
@@ -162,7 +162,7 @@ func OnChange_movie_dir(v *cvar.Cvar_t, str string) bool {
 	// is vetoed.
 	processed := qtext.CleanFileName(str)
 	if !qtext.ValidFileName(processed) {
-		console.Com_Printf("%s", qtext.InvalidFileNameMsg("demo_capture_dir"))
+		console.Printf("%s", qtext.InvalidFileNameMsg("demo_capture_dir"))
 		return true
 	}
 

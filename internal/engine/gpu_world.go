@@ -1229,7 +1229,7 @@ func R_SetSky(skyname string) int {
 			data[i] = R_LoadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			console.Com_Printf("Couldn't load skybox \"%s\"\n", skyname)
+			console.Printf("Couldn't load skybox \"%s\"\n", skyname)
 			return 1
 		}
 	}
@@ -1287,9 +1287,9 @@ func R_LoadSky_f() {
 	switch qtext.Argc() {
 	case 1:
 		if r_skyboxloaded {
-			console.Com_Printf("Current skybox is \"%s\"\n", r_skyname.String)
+			console.Printf("Current skybox is \"%s\"\n", r_skyname.String)
 		} else {
-			console.Com_Printf("No skybox has been set\n")
+			console.Printf("No skybox has been set\n")
 		}
 	case 2:
 		if qtext.CompareFold(qtext.Argv(1), "none") == 0 {
@@ -1298,7 +1298,7 @@ func R_LoadSky_f() {
 			cvar.Cvar_Set(&r_skyname, qtext.Argv(1))
 		}
 	default:
-		console.Com_Printf("Usage: %s <skybox>\n", qtext.Argv(0))
+		console.Printf("Usage: %s <skybox>\n", qtext.Argv(0))
 	}
 }
 
@@ -2190,7 +2190,7 @@ func World_BuildModelBuffer(m *model_t) {
 	}
 	// sanity guard for corrupt data; big community maps exceed 150k legitimately
 	if total > (1 << 22) {
-		console.Com_Printf("Model \"%s\" has %d verts, not building a vertex buffer\n", m.name, total)
+		console.Printf("Model \"%s\" has %d verts, not building a vertex buffer\n", m.name, total)
 		return
 	}
 	if num_worldvbs >= MAX_MODELS {

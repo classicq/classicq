@@ -264,7 +264,7 @@ func VID_Restart() {
 
 		cl.model_precache[i] = Mod_ForName(cl.model_name[i], false)
 		if cl.model_precache[i] == nil {
-			console.Com_Printf("Unable to reload model '%s'.\n", cl.model_name[i])
+			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
 			Host_EndGame()
 			return
 		}

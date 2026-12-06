@@ -24,40 +24,28 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// common.c: console printing and the server-side redirect
+// common.c: console printing
 
-var com_mutex sync.Mutex
+var mu sync.Mutex
 
-const MAXPRINTMSG = 4096
+const maxPrint = 4096
 
-var Rd_print func(string)
-
-// Only the server ever redirects; the client build keeps these for parity.
-func Com_BeginRedirect(RedirectedPrint func(string)) {
-	com_mutex.Lock()
-	Rd_print = RedirectedPrint
-	com_mutex.Unlock()
-}
-
-func Com_EndRedirect() {
-	com_mutex.Lock()
-	Rd_print = nil
-	com_mutex.Unlock()
-}
+// Redirect, when set, receives every printed line instead of the console
+// and the log; the tests capture output through it.
+var Redirect func(string)
 
 // All console printing must go through this in order to be logged to disk
-func Com_Printf(format string, a ...any) {
+func Printf(format string, a ...any) {
 	msg := fmt.Sprintf(format, a...)
-	if len(msg) > MAXPRINTMSG-1 {
-		msg = msg[:MAXPRINTMSG-1]
+	if len(msg) > maxPrint-1 {
+		msg = msg[:maxPrint-1]
 	}
 
-	com_mutex.Lock()
-	defer com_mutex.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
 
-	if Rd_print != nil {
-		// add to redirected message
-		Rd_print(msg)
+	if Redirect != nil {
+		Redirect(msg)
 		return
 	}
 
@@ -65,25 +53,25 @@ func Com_Printf(format string, a ...any) {
 	sys.Printf("%s", msg)
 
 	// write it to the scrollable buffer
-	Con_Print(msg)
+	Print(msg)
 }
 
-func Com_ErrorPrintf(format string, a ...any) {
+func ErrorPrintf(format string, a ...any) {
 	msg := fmt.Sprintf(format, a...)
-	if len(msg) > MAXPRINTMSG-1 {
-		msg = msg[:MAXPRINTMSG-1]
+	if len(msg) > maxPrint-1 {
+		msg = msg[:maxPrint-1]
 	}
 
-	com_mutex.Lock()
-	defer com_mutex.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
 
-	if Rd_print != nil {
-		Rd_print(msg)
+	if Redirect != nil {
+		Redirect(msg)
 		return
 	}
 
 	sys.Printf("Error: %s", msg)
 
-	Con_Print("&cf00Error: ")
-	Con_Print(msg)
+	Print("&cf00Error: ")
+	Print(msg)
 }

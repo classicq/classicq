@@ -57,7 +57,7 @@ func main() {
 	engine.HostInit(os.Args)
 
 	if stderrpath != "" {
-		console.Com_Printf("stderr goes to %s\n", stderrpath)
+		console.Printf("stderr goes to %s\n", stderrpath)
 	}
 
 	if engine.DumpActive() {
