@@ -68,7 +68,7 @@ func PM_HullForBox(mins, maxs qmath.Vec3_t) *hull_t {
 func PM_HullPointContents(hull *hull_t, num int, p qmath.Vec3_t) int {
 	for num >= 0 {
 		if num < hull.firstclipnode || num > hull.lastclipnode {
-			sys.Sys_Error("PM_HullPointContents: bad node number")
+			sys.Fatalf("PM_HullPointContents: bad node number")
 		}
 
 		node := &hull.clipnodes[num]
@@ -92,7 +92,7 @@ func PM_PointContents(p qmath.Vec3_t) int {
 
 	for num >= 0 {
 		if num < hull.firstclipnode || num > hull.lastclipnode {
-			sys.Sys_Error("PM_HullPointContents: bad node number")
+			sys.Fatalf("PM_HullPointContents: bad node number")
 		}
 
 		node := &hull.clipnodes[num]
@@ -138,7 +138,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 qmath
 	}
 
 	if num < hull.firstclipnode || num > hull.lastclipnode {
-		sys.Sys_Error("PM_RecursiveHullCheck: bad node number")
+		sys.Fatalf("PM_RecursiveHullCheck: bad node number")
 	}
 
 	// find the point distances

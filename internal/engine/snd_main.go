@@ -283,7 +283,7 @@ func S_FindName(name string) *sfx_t {
 	var sfx *sfx_t
 
 	if len(name) >= qtext.MAX_QPATH {
-		sys.Sys_Error("Sound name too long: %s", name)
+		sys.Fatalf("Sound name too long: %s", name)
 	}
 
 	// see if already loaded
@@ -294,7 +294,7 @@ func S_FindName(name string) *sfx_t {
 	}
 
 	if num_sfx == MAX_SFX {
-		sys.Sys_Error("S_FindName: out of sfx_t")
+		sys.Fatalf("S_FindName: out of sfx_t")
 	}
 
 	sfx = &known_sfx[i]

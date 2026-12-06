@@ -681,7 +681,7 @@ func Stats_NewMap() {
 
 func Stats_EnterSlot(num int) {
 	if num < 0 || num >= MAX_CLIENTS {
-		sys.Sys_Error("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	fragstats[num] = fragstats_t{}
@@ -701,7 +701,7 @@ func Stats_EnterSlot(num int) {
 
 func Stats_GetBasicStats(num int, playerstats []int) {
 	if num < 0 || num >= MAX_CLIENTS {
-		sys.Sys_Error("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	playerstats[0] = fragstats[num].totalfrags
@@ -712,7 +712,7 @@ func Stats_GetBasicStats(num int, playerstats []int) {
 
 func Stats_GetWeaponKills(num, count int, weaponstats []int) int {
 	if num < 0 || num >= MAX_CLIENTS {
-		sys.Sys_Error("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	if count < 0 || count > num_wclasses {
@@ -747,7 +747,7 @@ func Stats_GetWeaponKill(num int, weapon string) int {
 
 func Stats_GetFlagStats(num int, playerstats []int) {
 	if num < 0 || num >= MAX_CLIENTS {
-		sys.Sys_Error("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	if !flag_touched && flag_dropped && flag_captured {

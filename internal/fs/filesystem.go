@@ -114,7 +114,7 @@ func FS_WriteFile(filename string, data []byte) bool {
 		}
 	}
 
-	sys.Sys_Printf("FS_WriteFile: %s\n", name)
+	sys.Printf("FS_WriteFile: %s\n", name)
 	f.Write(data)
 	f.Close()
 	return true
@@ -127,7 +127,7 @@ func FS_CreatePath(path string) {
 	}
 	for i := 1; i < len(path); i++ {
 		if path[i] == '/' || (runtime.GOOS == "windows" && path[i] == '\\') {
-			sys.Sys_IO_Create_Directory(path[:i])
+			sys.Mkdir(path[:i])
 		}
 	}
 }
@@ -153,12 +153,12 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 			if i, found := slices.BinarySearchFunc(pak.files, filename, pakfileCompare); found {
 				pakfile := &pak.files[i]
 				if cvar.Developer.Value != 0 {
-					sys.Sys_Printf("PackFile: %s : %s\n", pak.filename, filename)
+					sys.Printf("PackFile: %s : %s\n", pak.filename, filename)
 				}
 				// open a new file on the pakfile
 				f, err := os.Open(pak.filename)
 				if err != nil {
-					sys.Sys_Error("Couldn't reopen %s", pak.filename)
+					sys.Fatalf("Couldn't reopen %s", pak.filename)
 				}
 				f.Seek(int64(pakfile.filepos), io.SeekStart)
 				Com_filesize = int(pakfile.filelen)
@@ -172,7 +172,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 				continue
 			}
 			if cvar.Developer.Value != 0 {
-				sys.Sys_Printf("FindFile: %s\n", Com_netpath)
+				sys.Printf("FindFile: %s\n", Com_netpath)
 			}
 			Com_filesize = FS_FileLength(f)
 			return f, Com_filesize
@@ -180,7 +180,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 	}
 
 	if cvar.Developer.Value != 0 {
-		sys.Sys_Printf("FindFile: can't find %s\n", filename)
+		sys.Printf("FindFile: can't find %s\n", filename)
 	}
 	return nil, -1
 }
@@ -222,7 +222,7 @@ func FS_LoadFile(path string) []byte {
 	r, _ := io.ReadFull(h, buf)
 	h.Close()
 	if r != length {
-		sys.Sys_Error("FS_LoadFile: Error while reading file %s", path)
+		sys.Fatalf("FS_LoadFile: Error while reading file %s", path)
 	}
 
 	return buf
@@ -248,13 +248,13 @@ func FS_LoadPackFile(packname string) *pack {
 	var header [dpackheaderSize]byte
 	io.ReadFull(packhandle, header[:])
 	if filelen < dpackheaderSize || header[0] != 'P' || header[1] != 'A' || header[2] != 'C' || header[3] != 'K' {
-		sys.Sys_Error("%s is not a packfile", packname)
+		sys.Fatalf("%s is not a packfile", packname)
 	}
 	dirofs := int32(binary.LittleEndian.Uint32(header[4:]))
 	dirlen := int32(binary.LittleEndian.Uint32(header[8:]))
 
 	if dirofs < 0 || dirlen < 0 || int(dirofs) > filelen || int(dirofs)+int(dirlen) > filelen || dirofs+dirlen < dirofs {
-		sys.Sys_Error("%s is a malformed packfile", packname)
+		sys.Fatalf("%s is a malformed packfile", packname)
 	}
 
 	p := &pack{filename: packname, handle: packhandle}
@@ -273,14 +273,14 @@ func FS_LoadPackFile(packname string) *pack {
 			j++
 		}
 		if j == dpackfileName {
-			sys.Sys_Error("%s is a malformed packfile", packname)
+			sys.Fatalf("%s is a malformed packfile", packname)
 		}
 		f := &p.files[i]
 		f.name = string(e[:j])
 		f.filepos = int32(binary.LittleEndian.Uint32(e[dpackfileName:]))
 		f.filelen = int32(binary.LittleEndian.Uint32(e[dpackfileName+4:]))
 		if f.filepos < 0 || f.filelen < 0 || int(f.filepos) > filelen || int(f.filepos)+int(f.filelen) > filelen || f.filepos+f.filelen < f.filepos {
-			sys.Sys_Error("%s is a malformed packfile", packname)
+			sys.Fatalf("%s is a malformed packfile", packname)
 		}
 	}
 
@@ -308,7 +308,7 @@ var Fs_basedirs []string
 // and adds pak1.pak pak2.pak ...
 func FS_AddGameDirectory_NoReally(dir string) {
 	if len(dir)+1 >= qtext.MAX_OSPATH {
-		sys.Sys_Error("Game directory path too long\n")
+		sys.Fatalf("Game directory path too long\n")
 		return
 	}
 
@@ -318,7 +318,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 	}
 
 	if len(dir)-p+1 >= qtext.MAX_QPATH {
-		sys.Sys_Error("Game directory path too long\n")
+		sys.Fatalf("Game directory path too long\n")
 		return
 	}
 
@@ -392,20 +392,20 @@ var (
 )
 
 func FS_CheckSubpathExist(path, subpath string) bool {
-	return sys.Sys_IO_Path_Exists(path + "/" + subpath)
+	return sys.Exists(path + "/" + subpath)
 }
 
 func FS_InitFilesystem() {
-	Ro_data_path = sys.Sys_GetRODataPath()
-	user_data_path = sys.Sys_GetUserDataPath()
-	legacy_data_path = sys.Sys_GetLegacyDataPath()
+	Ro_data_path = sys.ExeDir()
+	user_data_path = sys.UserDir()
+	legacy_data_path = sys.LegacyDir()
 
 	preferlegacy := false
 	legacywritable := false
 
 	if legacy_data_path != "" {
-		if sys.Sys_IO_Path_Exists(legacy_data_path) && (FS_CheckSubpathExist(legacy_data_path, "id1") || FS_CheckSubpathExist(legacy_data_path, "classicq") || FS_CheckSubpathExist(legacy_data_path, "qw")) {
-			legacywritable = sys.Sys_IO_Path_Writable(legacy_data_path)
+		if sys.Exists(legacy_data_path) && (FS_CheckSubpathExist(legacy_data_path, "id1") || FS_CheckSubpathExist(legacy_data_path, "classicq") || FS_CheckSubpathExist(legacy_data_path, "qw")) {
+			legacywritable = sys.Writable(legacy_data_path)
 			if legacywritable {
 				preferlegacy = FS_CheckSubpathExist(legacy_data_path, "classicq/temp") // That directory is created by MT_Init()
 			}
@@ -417,10 +417,10 @@ func FS_InitFilesystem() {
 	userwritable := false
 
 	if user_data_path != "" {
-		sys.Sys_IO_Create_Directory(user_data_path)
+		sys.Mkdir(user_data_path)
 
-		if sys.Sys_IO_Path_Exists(user_data_path) {
-			userwritable = sys.Sys_IO_Path_Writable(user_data_path)
+		if sys.Exists(user_data_path) {
+			userwritable = sys.Writable(user_data_path)
 		} else {
 			user_data_path = ""
 		}
@@ -433,7 +433,7 @@ func FS_InitFilesystem() {
 			}
 			return s
 		}
-		sys.Sys_Error("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.\n", orNone(legacy_data_path), orNone(user_data_path))
+		sys.Fatalf("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.\n", orNone(legacy_data_path), orNone(user_data_path))
 	}
 
 	Fs_basedirs = nil
@@ -455,7 +455,7 @@ func FS_InitFilesystem() {
 	}
 
 	// -basedir has been a no-op for a long time; C adds the user path again.
-	if i := sys.COM_CheckParm("-basedir"); i != 0 && i < sys.Com_argc-1 && user_data_path != "" {
+	if i := sys.Param("-basedir"); i != 0 && i < len(sys.Args())-1 && user_data_path != "" {
 		Com_basedir = strings.ReplaceAll(Com_basedir, "\\", "/")
 		Fs_basedirs = append(Fs_basedirs, user_data_path)
 	}
@@ -474,12 +474,12 @@ func FS_InitFilesystem() {
 	Com_base_searchpaths = Com_searchpaths
 
 	// the user might want to override default game directory
-	i := sys.COM_CheckParm("-game")
+	i := sys.Param("-game")
 	if i == 0 {
-		i = sys.COM_CheckParm("+gamedir")
+		i = sys.Param("+gamedir")
 	}
-	if i != 0 && i < sys.Com_argc-1 {
-		FS_SetGamedir(sys.Com_argv[i+1])
+	if i != 0 && i < len(sys.Args())-1 {
+		FS_SetGamedir(sys.Args()[i+1])
 	}
 }
 

@@ -661,7 +661,7 @@ func SaveConfig_f() {
 				fh.Close()
 				os.Remove(backupname_ext)
 			}
-			sys.Sys_rename(filename_ext, backupname_ext)
+			sys.Rename(filename_ext, backupname_ext)
 		}
 	}
 

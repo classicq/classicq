@@ -32,7 +32,6 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 // server_browser.c: the server browser screen over the server scanner.
@@ -291,13 +290,13 @@ func SB_Proxy_Connect(server *QWServer) {
 		QTVR_Destroy(qtvr)
 	}
 
-	qtvr = QTVR_Create(sb_qtv_lookup.String, sys.NET_AdrToString(&server.addr))
+	qtvr = QTVR_Create(sb_qtv_lookup.String, server.addr.String())
 	if qtvr == nil {
 		console.Com_Printf("QTV Retriever not running.\n")
 		return
 	}
 
-	console.Com_Printf("Retrieving proxy for %s\n", sys.NET_AdrToString(&server.addr))
+	console.Com_Printf("Retrieving proxy for %s\n", server.addr.String())
 	qtv_connect_pending = true
 	qtv_connect_time = cls.realtime
 }
@@ -1029,7 +1028,7 @@ func SB_Key(key int) {
 
 			if keydown[K_CTRL] {
 				cmd.Cbuf_AddText("spectator 1\n")
-				cmd.Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+				cmd.Cbuf_AddText(qtext.Va("connect %s\n", server.addr.String()))
 				SB_Close()
 				return
 			}
@@ -1046,7 +1045,7 @@ func SB_Key(key int) {
 				cmd.Cbuf_AddText("spectator 0\n")
 			}
 
-			cmd.Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+			cmd.Cbuf_AddText(qtext.Va("connect %s\n", server.addr.String()))
 			SB_Close()
 			return
 		}
@@ -1568,7 +1567,7 @@ func SB_Draw_Server() {
 		server = sb_qw_server[z]
 
 		if server.hostname == nil {
-			hostname = sys.NET_AdrToString(&server.addr)
+			hostname = server.addr.String()
 		} else {
 			hostname = *server.hostname
 		}
@@ -2182,7 +2181,7 @@ func Dump_SB_Config(f io.Writer) {
 
 func SB_Macro_Ip() string {
 	if current_selected_server != nil {
-		return sys.NET_AdrToString(&current_selected_server.addr)
+		return current_selected_server.addr.String()
 	}
 	return "none"
 }

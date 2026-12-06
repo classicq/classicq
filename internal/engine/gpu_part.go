@@ -422,7 +422,7 @@ func ColorForParticle(type_ part_type_t) *col_t {
 		color[0] = byte(100 + (sys.Rand() & 31))
 		color[1], color[2] = 0, 0
 	default:
-		sys.Sys_Error("ColorForParticle: unexpected type")
+		sys.Fatalf("ColorForParticle: unexpected type")
 	}
 	return color
 }
@@ -513,8 +513,8 @@ func R_Particles_TextureInit() {
 }
 
 func QMB_InitParticles() int {
-	if i := sys.COM_CheckParm("-particles"); i != 0 && i+1 < sys.Com_argc {
-		qmb_numparticles = qtext.Q_atoi(sys.Com_argv[i+1])
+	if i := sys.Param("-particles"); i != 0 && i+1 < len(sys.Args()) {
+		qmb_numparticles = qtext.Q_atoi(sys.Args()[i+1])
 		qmb_numparticles = qtext.Bound(qmb_absolute_min_particles, qmb_numparticles, qmb_absolute_max_particles)
 	} else {
 		qmb_numparticles = qmb_default_num_particles
@@ -637,7 +637,7 @@ func QMB_UpdateParticles() {
 					}
 				}
 			default:
-				sys.Sys_Error("QMB_UpdateParticles: unexpected pt->move")
+				sys.Fatalf("QMB_UpdateParticles: unexpected pt->move")
 			}
 		}
 	}
@@ -782,7 +782,7 @@ func QMB_DrawParticles() {
 				}
 			}
 		default:
-			sys.Sys_Error("QMB_DrawParticles: unexpected drawtype")
+			sys.Fatalf("QMB_DrawParticles: unexpected drawtype")
 		}
 	}
 
@@ -809,19 +809,19 @@ func INIT_NEW_PARTICLE(pt *particle_type_t, color *col_t, size, time float32) *q
 
 func AddParticle(type_ part_type_t, org qmath.Vec3_t, count int, size, time float32, col *col_t, dir qmath.Vec3_t) {
 	if !qmb_initialized {
-		sys.Sys_Error("QMB particle added without initialization")
+		sys.Fatalf("QMB particle added without initialization")
 	}
 
 	if size <= 0 {
-		sys.Sys_Error("AddParticle: size <= 0")
+		sys.Fatalf("AddParticle: size <= 0")
 	}
 
 	if time <= 0 {
-		sys.Sys_Error("AddParticle: time <= 0")
+		sys.Fatalf("AddParticle: time <= 0")
 	}
 
 	if type_ < 0 || type_ >= num_particletypes {
-		sys.Sys_Error("AddParticle: Invalid type (%d)", type_)
+		sys.Fatalf("AddParticle: Invalid type (%d)", type_)
 	}
 
 	pt := &particle_types[particle_type_index[type_]]
@@ -916,7 +916,7 @@ func AddParticle(type_ part_type_t, org qmath.Vec3_t, count int, size, time floa
 				p.vel[j] = float32((sys.Rand() % 40) - 20)
 			}
 		default:
-			sys.Sys_Error("AddParticle: unexpected type")
+			sys.Fatalf("AddParticle: unexpected type")
 		}
 	}
 }
@@ -925,19 +925,19 @@ func AddParticleTrail(type_ part_type_t, start, end qmath.Vec3_t, size, time flo
 	var delta qmath.Vec3_t
 
 	if !qmb_initialized {
-		sys.Sys_Error("QMB particle added without initialization")
+		sys.Fatalf("QMB particle added without initialization")
 	}
 
 	if size <= 0 {
-		sys.Sys_Error("AddParticleTrail: size <= 0")
+		sys.Fatalf("AddParticleTrail: size <= 0")
 	}
 
 	if time <= 0 {
-		sys.Sys_Error("AddParticleTrail: time <= 0")
+		sys.Fatalf("AddParticleTrail: time <= 0")
 	}
 
 	if type_ < 0 || type_ >= num_particletypes {
-		sys.Sys_Error("AddParticle: Invalid type (%d)", type_)
+		sys.Fatalf("AddParticle: Invalid type (%d)", type_)
 	}
 
 	pt := &particle_types[particle_type_index[type_]]
@@ -959,7 +959,7 @@ func AddParticleTrail(type_ part_type_t, start, end qmath.Vec3_t, size, time flo
 		case p_dpfire:
 			count = float32(float64(length) / 2.8)
 		default:
-			sys.Sys_Error("AddParticleTrail: unexpected type")
+			sys.Fatalf("AddParticleTrail: unexpected type")
 		}
 
 		num_particles := int(count)
@@ -1010,7 +1010,7 @@ func AddParticleTrail(type_ part_type_t, start, end qmath.Vec3_t, size, time flo
 						p.vel[j] = float32((sys.Rand() % 40) - 20)
 					}
 				default:
-					sys.Sys_Error("AddParticleTrail: unexpected type")
+					sys.Fatalf("AddParticleTrail: unexpected type")
 				}
 
 				qmath.VectorAdd(point, delta, &point)

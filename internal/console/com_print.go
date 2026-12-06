@@ -62,7 +62,7 @@ func Com_Printf(format string, a ...any) {
 	}
 
 	// also echo to debugging console
-	sys.Sys_Printf("%s", msg)
+	sys.Printf("%s", msg)
 
 	// write it to the scrollable buffer
 	Con_Print(msg)
@@ -82,7 +82,7 @@ func Com_ErrorPrintf(format string, a ...any) {
 		return
 	}
 
-	sys.Sys_Printf("Error: %s", msg)
+	sys.Printf("Error: %s", msg)
 
 	Con_Print("&cf00Error: ")
 	Con_Print(msg)

@@ -204,7 +204,7 @@ func Con_LayoutLine(offset uint32) {
 		Lines[Lastline] = offset
 		Linestartcolours[Lastline] = linestartcolour
 
-		Notifytimes[Notifystart] = sys.Sys_IntTime()
+		Notifytimes[Notifystart] = sys.Micros()
 		Notifystart++
 		Notifystart %= MAXNOTIFYLINES
 

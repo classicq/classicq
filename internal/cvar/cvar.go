@@ -590,7 +590,7 @@ func Cvar_Delete(name string) bool {
 		prev = v
 	}
 
-	sys.Sys_Error("Cvar list broken")
+	sys.Fatalf("Cvar list broken")
 	return false
 }
 

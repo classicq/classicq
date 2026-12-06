@@ -20,6 +20,7 @@ package sys
 import (
 	"math"
 	"runtime"
+	"time"
 
 	"github.com/classicq/classicq/internal/dump"
 )
@@ -27,9 +28,9 @@ import (
 // sleep.c: frame limiter sleep that measures how coarse the system sleep is
 // and spins for the remainder
 
-var sleep_granularity uint
+var sleepGranularity uint
 
-const NUMSAMPLES = 50
+const numSamples = 50
 
 // abs(sleeptime - avg) of C: the unsigned difference is truncated to int
 // before abs
@@ -41,18 +42,18 @@ func sleepDist(t uint64, avg uint) uint {
 	return uint(d)
 }
 
-func get_sleep_granularity() int {
-	var sleeptime [NUMSAMPLES]uint64
+func measureSleepGranularity() int {
+	var sleeptime [numSamples]uint64
 	var avg uint
 	var stddev float64
 
-	samples := uint(NUMSAMPLES)
+	samples := uint(numSamples)
 
-	for i := 0; i < NUMSAMPLES; i++ {
-		Sys_MicroSleep(1)
-		basetime := Sys_IntTime()
-		Sys_MicroSleep(1)
-		sleeptime[i] = Sys_IntTime() - basetime
+	for i := 0; i < numSamples; i++ {
+		Sleep(time.Microsecond)
+		basetime := Micros()
+		Sleep(time.Microsecond)
+		sleeptime[i] = Micros() - basetime
 	}
 
 	for {
@@ -91,7 +92,7 @@ func get_sleep_granularity() int {
 		}
 	}
 
-	if samples < NUMSAMPLES/5 {
+	if samples < numSamples/5 {
 		// system timing too unstable, assume 8ms granularity
 		avg = 8000
 	}
@@ -99,36 +100,39 @@ func get_sleep_granularity() int {
 	return int(avg)
 }
 
-// Sleep_Init measures the sleep granularity and returns it in
-// microseconds, before the margins the limiter adds.
-func Sleep_Init() uint {
-	measured := uint(get_sleep_granularity())
-	sleep_granularity = measured
+// CalibrateSleep measures the sleep granularity and returns it, before
+// the margins the limiter adds.
+func CalibrateSleep() time.Duration {
+	measured := uint(measureSleepGranularity())
+	sleepGranularity = measured
 
 	if runtime.GOOS == "linux" {
-		sleep_granularity += sleep_granularity
+		sleepGranularity += sleepGranularity
 	}
 
-	sleep_granularity += sleep_granularity * 2 / 100
+	sleepGranularity += sleepGranularity * 2 / 100
 
-	return measured
+	return time.Duration(measured) * time.Microsecond
 }
 
-func Sleep_Sleep(sleeptime uint) {
+// PreciseSleep sleeps d: the system sleep for what it can be trusted
+// with, a spin for the rest.
+func PreciseSleep(d time.Duration) {
+	sleeptime := uint(d / time.Microsecond)
 	if dump.Dump_Active() {
 		return
 	}
 
-	endtime := Sys_IntTime()
+	endtime := Micros()
 
 	endtime += uint64(sleeptime)
 
-	if sleeptime >= sleep_granularity {
-		real_sleep_time := sleeptime - sleep_granularity
+	if sleeptime >= sleepGranularity {
+		real_sleep_time := sleeptime - sleepGranularity
 
-		Sys_MicroSleep(real_sleep_time)
+		Sleep(time.Duration(real_sleep_time) * time.Microsecond)
 	}
 
-	for Sys_IntTime() < endtime {
+	for Micros() < endtime {
 	}
 }

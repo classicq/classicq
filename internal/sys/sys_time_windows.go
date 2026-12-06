@@ -27,29 +27,29 @@ import (
 // connection thread and the sleep granularity measurement.
 
 var (
-	sysKernel32 = syscall.NewLazyDLL("kernel32.dll")
-	sysQPCAddr  = sysKernel32.NewProc("QueryPerformanceCounter").Addr()
-	sysQPCFreq  = func() uint64 {
+	kernel32 = syscall.NewLazyDLL("kernel32.dll")
+	qpcAddr  = kernel32.NewProc("QueryPerformanceCounter").Addr()
+	qpcFreq  = func() uint64 {
 		var freq int64
-		sysKernel32.NewProc("QueryPerformanceFrequency").Call(uintptr(unsafe.Pointer(&freq)))
+		kernel32.NewProc("QueryPerformanceFrequency").Call(uintptr(unsafe.Pointer(&freq)))
 		return uint64(freq)
 	}()
 )
 
 // syscall.SyscallN keeps the pointer on the stack; (*LazyProc).Call would
 // move it to the heap on every call, and the frame limiter spins on this.
-func sysPerformanceCounter() uint64 {
+func performanceCounter() uint64 {
 	var now int64
-	syscall.SyscallN(sysQPCAddr, uintptr(unsafe.Pointer(&now)))
+	syscall.SyscallN(qpcAddr, uintptr(unsafe.Pointer(&now)))
 	return uint64(now)
 }
 
-func Sys_DoubleTime() float64 {
-	return float64(sysPerformanceCounter()) / float64(sysQPCFreq)
+func Seconds() float64 {
+	return float64(performanceCounter()) / float64(qpcFreq)
 }
 
 // now * 1000000 / freq, split so it cannot overflow
-func Sys_IntTime() uint64 {
-	now := sysPerformanceCounter()
-	return now/sysQPCFreq*1000000 + now%sysQPCFreq*1000000/sysQPCFreq
+func Micros() uint64 {
+	now := performanceCounter()
+	return now/qpcFreq*1000000 + now%qpcFreq*1000000/qpcFreq
 }

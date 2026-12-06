@@ -19,14 +19,14 @@ package sys
 
 // The UCRT rand(), whose exact sequence matters.
 
-var rand_seed uint32 = 1
+var randSeed uint32 = 1
 
 // UCRT generator: seed * 214013 + 2531011, upper bits out.
 func Srand(seed uint32) {
-	rand_seed = seed
+	randSeed = seed
 }
 
 func Rand() int {
-	rand_seed = rand_seed*214013 + 2531011
-	return int((rand_seed >> 16) & 0x7fff)
+	randSeed = randSeed*214013 + 2531011
+	return int((randSeed >> 16) & 0x7fff)
 }

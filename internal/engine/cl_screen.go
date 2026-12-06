@@ -282,7 +282,7 @@ func CalcFov(fov float32, fov_x, fov_y *float32, width, height float32) {
 	}
 
 	if fovx < 1 || fovx > 179 || fovy < 1 || fovy > 179 {
-		sys.Sys_Error("CalcFov: Bad fov (%f, %f)", fovx, fovy)
+		sys.Fatalf("CalcFov: Bad fov (%f, %f)", fovx, fovy)
 	}
 
 	*fov_x = fovx
@@ -478,7 +478,7 @@ func SCR_DrawFPS() {
 		return
 	}
 
-	t := sys.Sys_DoubleTime()
+	t := sys.Seconds()
 	if t-fps_lastframetime >= 1.0 {
 		fps_lastfps = float32(float64(fps_count-fps_last_fps_count) / (t - fps_lastframetime))
 		fps_last_fps_count = fps_count
@@ -513,7 +513,7 @@ func SCR_DrawFrameStdDev() {
 
 	stddev_framedevcum += (cls.framedev * 1000) * (cls.framedev * 1000)
 
-	t := sys.Sys_DoubleTime()
+	t := sys.Seconds()
 	if t-stddev_lastframetime >= 1.0 {
 		stddev_lastframestddev = math.Sqrt(stddev_framedevcum / float64(fps_count-stddev_last_fps_count))
 		stddev_last_fps_count = fps_count
@@ -546,7 +546,7 @@ func SCR_DrawSpeed() {
 		return
 	}
 
-	t := sys.Sys_DoubleTime()
+	t := sys.Seconds()
 
 	if cl.spectator == 0 {
 		mynum = cl.playernum
@@ -849,7 +849,7 @@ func SCR_DrawMessageMode(y uint) {
 	temp := []byte(qtext.Cstr(chat_buffer[:]))
 
 	// add the cursor frame
-	if int(sys.Curtime*float64(scr_con_cursorspeed))&1 != 0 {
+	if int(sys.CurTime*float64(scr_con_cursorspeed))&1 != 0 {
 		if chat_linepos == len(temp) {
 			temp = append(temp, 0)
 		}
@@ -1240,7 +1240,7 @@ func SShot_ExtForFormat(format image_format_t) string {
 	case IMAGE_PNG:
 		return ".png"
 	}
-	sys.Sys_Error("SShot_ExtForFormat: unknown format")
+	sys.Fatalf("SShot_ExtForFormat: unknown format")
 	return "err"
 }
 

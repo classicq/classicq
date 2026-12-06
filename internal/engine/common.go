@@ -168,12 +168,12 @@ func SZ_Clear(buf *sizebuf_t) {
 func SZ_GetSpace(buf *sizebuf_t, length int) []byte {
 	if buf.cursize+length > buf.maxsize {
 		if !buf.allowoverflow {
-			sys.Sys_Error("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.maxsize)
+			sys.Fatalf("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.maxsize)
 		}
 		if length > buf.maxsize {
-			sys.Sys_Error("SZ_GetSpace: %d is > full buffer size", length)
+			sys.Fatalf("SZ_GetSpace: %d is > full buffer size", length)
 		}
-		sys.Sys_Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
+		sys.Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
 		SZ_Clear(buf)
 		buf.overflowed = true
 	}

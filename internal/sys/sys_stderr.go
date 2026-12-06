@@ -25,16 +25,16 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-// Sys_CaptureStderr sends stderr to classicq/stderr.log in the user data
+// CaptureStderr sends stderr to classicq/stderr.log in the user data
 // directory when the process has no usable stderr (a Windows GUI process, a
 // launcher pointing it at the null device), so Go panics and Sys_Error
 // leave a trace. Returns the file path, "" when stderr is left alone.
-func Sys_CaptureStderr() string {
-	if sysStderrUsable() {
+func CaptureStderr() string {
+	if stderrUsable() {
 		return ""
 	}
 
-	dir := Sys_GetUserDataPath()
+	dir := UserDir()
 	if dir == "" {
 		return ""
 	}
@@ -50,7 +50,7 @@ func Sys_CaptureStderr() string {
 		return ""
 	}
 
-	if err := sysReplaceStderr(f); err != nil {
+	if err := replaceStderr(f); err != nil {
 		f.Close()
 		return ""
 	}
@@ -60,8 +60,8 @@ func Sys_CaptureStderr() string {
 	return path
 }
 
-func sysStderrUsable() bool {
-	if !sysStderrHandleOK() {
+func stderrUsable() bool {
+	if !stderrHandleOK() {
 		return false
 	}
 

@@ -19,35 +19,36 @@ package sys
 
 // The program arguments, common.c
 
-const MAX_NUM_ARGVS = 50
+const maxArgs = 50
 
-var largv [MAX_NUM_ARGVS + 1]string
+var argBuf [maxArgs + 1]string
 
 var (
-	Com_argc int
-	Com_argv []string
+	argc int
+	argv []string
 )
 
 // Args returns the program arguments, the executable first.
 func Args() []string {
-	return Com_argv[:Com_argc]
+	return argv[:argc]
 }
 
 // Returns the position (1 to argc-1) in the program's argument list
 // where the given parameter appears, or 0 if not present
-func COM_CheckParm(parm string) int {
-	for i := 1; i < Com_argc; i++ {
-		if parm == Com_argv[i] {
+func Param(parm string) int {
+	for i := 1; i < argc; i++ {
+		if parm == argv[i] {
 			return i
 		}
 	}
 	return 0
 }
 
-func COM_InitArgv(argv []string) {
-	for Com_argc = 0; Com_argc < MAX_NUM_ARGVS && Com_argc < len(argv); Com_argc++ {
-		largv[Com_argc] = argv[Com_argc]
+// InitArgs keeps the first maxArgs program arguments.
+func InitArgs(list []string) {
+	for argc = 0; argc < maxArgs && argc < len(list); argc++ {
+		argBuf[argc] = list[argc]
 	}
-	largv[Com_argc] = ""
-	Com_argv = largv[:]
+	argBuf[argc] = ""
+	argv = argBuf[:]
 }

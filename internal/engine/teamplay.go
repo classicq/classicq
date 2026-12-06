@@ -209,7 +209,7 @@ func TP_ExecTrigger(trigger string) {
 		}
 	}
 	if i == num_f_triggers {
-		sys.Sys_Error("Unknown f_trigger \"%s\"", trigger)
+		sys.Fatalf("Unknown f_trigger \"%s\"", trigger)
 	}
 
 	if f_triggers[i].teamplay && tp_forceTriggers.Value == 0 {
@@ -1187,7 +1187,7 @@ func TP_ParseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macro_string) >= MAX_MACRO_STRING-1 {
-				sys.Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				sys.Fatalf("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
 			}
 			buf = append(buf, macro_string...)
 			p += 4 // skip %[<char>]
@@ -1263,7 +1263,7 @@ func TP_ParseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macro_string) >= MAX_MACRO_STRING-1 {
-				sys.Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				sys.Fatalf("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
 			}
 			buf = append(buf, macro_string...)
 			p += 2 // skip % and letter

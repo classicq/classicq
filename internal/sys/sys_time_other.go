@@ -21,14 +21,14 @@ package sys
 
 import "time"
 
-var sys_start = time.Now()
+var startTime = time.Now()
 
 // Seconds since process start on a monotonic clock; C counts from system
 // boot, only differences are ever used.
-func Sys_DoubleTime() float64 {
-	return time.Since(sys_start).Seconds()
+func Seconds() float64 {
+	return time.Since(startTime).Seconds()
 }
 
-func Sys_IntTime() uint64 {
-	return uint64(time.Since(sys_start).Microseconds())
+func Micros() uint64 {
+	return uint64(time.Since(startTime).Microseconds())
 }

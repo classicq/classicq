@@ -308,9 +308,9 @@ func Log_AutoLogging_SaveMatch() {
 
 	f.Close()
 
-	if err = sys.Sys_rename(tempname, fullsavedname); err != nil {
+	if err = sys.Rename(tempname, fullsavedname); err != nil {
 		fs.FS_CreatePath(fullsavedname)
-		err = sys.Sys_rename(tempname, fullsavedname)
+		err = sys.Rename(tempname, fullsavedname)
 	}
 
 	if err == nil {

@@ -3,87 +3,86 @@ package sys
 import (
 	"errors"
 	"io"
+	"net"
 	"runtime"
 	"strings"
 	"sync"
 	"time"
-
-	"net"
 )
 
 // sys_net.h on top of the Go net package. net_win32.c and net_posix.c use
 // nonblocking BSD sockets and select; here every UDP socket has a reader
-// goroutine that feeds a channel, Sys_Net_Receive takes from the channel
-// without blocking and Sys_Net_Wait waits on it.
+// goroutine that feeds a channel, Receive takes from the channel
+// without blocking and Wait waits on it.
 
-type sysPacket struct {
+type packet struct {
 	data []byte // nil marks a receive error, C returns -1 then
-	from Netaddr
+	from Addr
 }
 
-const sysPacketBuf = 2048
+const packetBuf = 2048
 
 // packet buffers recycled by Sys_Net_Receive, bigger packets get their own
-var sysPacketPool = sync.Pool{New: func() any { return new([sysPacketBuf]byte) }}
+var packetPool = sync.Pool{New: func() any { return new([packetBuf]byte) }}
 
-type SysSocket struct {
+type Socket struct {
 	Conn       *net.UDPConn
-	domain     Netaddrtype
-	packets    chan sysPacket
+	domain     AddrType
+	packets    chan packet
 	closed     chan struct{}
-	pending    *sysPacket // taken by Sys_Net_Wait, handed out by the next receive
-	pendingbuf sysPacket
+	pending    *packet // taken by Sys_Net_Wait, handed out by the next receive
+	pendingbuf packet
 	timer      *time.Timer // reused by Sys_Net_Wait
 }
 
-type SysTCPSocket struct {
+type TCPSocket struct {
 	conn    net.Conn
 	timeout time.Duration // SO_RCVTIMEO and SO_SNDTIMEO of C
 }
 
-func sysNetFromIP(ip net.IP, port int, address *Netaddr) {
-	*address = Netaddr{}
+func addrFromIP(ip net.IP, port int, address *Addr) {
+	*address = Addr{}
 	if ip4 := ip.To4(); ip4 != nil {
-		address.Type_ = NA_IPV4
-		copy(address.Ipv4.Address[:], ip4)
-		address.Ipv4.Port = uint16(port)
+		address.Type = IPv4
+		copy(address.V4.IP[:], ip4)
+		address.V4.Port = uint16(port)
 		return
 	}
-	address.Type_ = NA_IPV6
-	copy(address.Ipv6.Address[:], ip.To16())
-	address.Ipv6.Port = uint16(port)
+	address.Type = IPv6
+	copy(address.V6.IP[:], ip.To16())
+	address.V6.Port = uint16(port)
 }
 
-func sysNetToUDPAddr(address *Netaddr) *net.UDPAddr {
-	if address.Type_ == NA_IPV4 {
-		return &net.UDPAddr{IP: net.IP(address.Ipv4.Address[:]), Port: int(address.Ipv4.Port)}
+func udpAddr(address *Addr) *net.UDPAddr {
+	if address.Type == IPv4 {
+		return &net.UDPAddr{IP: net.IP(address.V4.IP[:]), Port: int(address.V4.Port)}
 	}
-	return &net.UDPAddr{IP: net.IP(address.Ipv6.Address[:]), Port: int(address.Ipv6.Port)}
+	return &net.UDPAddr{IP: net.IP(address.V6.IP[:]), Port: int(address.V6.Port)}
 }
 
 // the first address getaddrinfo returns, whatever its family
-func Sys_Net_ResolveName(name string, address *Netaddr) bool {
+func ResolveName(name string, address *Addr) bool {
 	ips, err := net.LookupIP(name)
 	if err != nil || len(ips) == 0 {
 		return false
 	}
 
-	sysNetFromIP(ips[0], 0, address)
+	addrFromIP(ips[0], 0, address)
 	return true
 }
 
 // The second result is false where C returns false. net_win32.c has the
 // getnameinfo call commented out, so Windows never resolves.
-func Sys_Net_ResolveAddress(address *Netaddr) (string, bool) {
+func ResolveAddr(address *Addr) (string, bool) {
 	if runtime.GOOS == "windows" {
 		return "", false
 	}
 
 	var ip net.IP
-	if address.Type_ == NA_IPV4 {
-		ip = net.IP(address.Ipv4.Address[:])
-	} else if address.Type_ == NA_IPV6 {
-		ip = net.IP(address.Ipv6.Address[:])
+	if address.Type == IPv4 {
+		ip = net.IP(address.V4.IP[:])
+	} else if address.Type == IPv6 {
+		ip = net.IP(address.V6.IP[:])
 	} else {
 		return "", false
 	}
@@ -96,24 +95,24 @@ func Sys_Net_ResolveAddress(address *Netaddr) (string, bool) {
 	return strings.TrimSuffix(names[0], "."), true
 }
 
-func sysSocketReader(s *SysSocket, conn *net.UDPConn) {
+func readPackets(s *Socket, conn *net.UDPConn) {
 	buf := make([]byte, 65536)
 	for {
 		n, from, err := conn.ReadFromUDP(buf)
-		var p sysPacket
+		var p packet
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
 			}
 			// recvfrom failed, for instance after an ICMP port unreachable
 		} else {
-			if n <= sysPacketBuf {
-				p.data = sysPacketPool.Get().(*[sysPacketBuf]byte)[:n]
+			if n <= packetBuf {
+				p.data = packetPool.Get().(*[packetBuf]byte)[:n]
 			} else {
 				p.data = make([]byte, n)
 			}
 			copy(p.data, buf[:n])
-			sysNetFromIP(from.IP, from.Port, &p.from)
+			addrFromIP(from.IP, from.Port, &p.from)
 		}
 
 		select {
@@ -124,9 +123,9 @@ func sysSocketReader(s *SysSocket, conn *net.UDPConn) {
 	}
 }
 
-func sysSocketListen(s *SysSocket, port int) bool {
+func listen(s *Socket, port int) bool {
 	network := "udp4"
-	if s.domain == NA_IPV6 {
+	if s.domain == IPv6 {
 		network = "udp6"
 	}
 
@@ -136,15 +135,15 @@ func sysSocketListen(s *SysSocket, port int) bool {
 	}
 
 	s.Conn = conn
-	s.packets = make(chan sysPacket, 256)
+	s.packets = make(chan packet, 256)
 	s.closed = make(chan struct{})
 	s.pending = nil
-	go sysSocketReader(s, conn)
+	go readPackets(s, conn)
 
 	return true
 }
 
-func sysSocketClose(s *SysSocket) {
+func closeSocket(s *Socket) {
 	if s.Conn != nil {
 		close(s.closed)
 		s.Conn.Close()
@@ -152,36 +151,36 @@ func sysSocketClose(s *SysSocket) {
 	}
 }
 
-func Sys_Net_CreateSocket(addrtype Netaddrtype) *SysSocket {
-	if addrtype != NA_IPV4 && addrtype != NA_IPV6 {
+func NewSocket(addrtype AddrType) *Socket {
+	if addrtype != IPv4 && addrtype != IPv6 {
 		return nil
 	}
 
-	s := &SysSocket{domain: addrtype}
-	if !sysSocketListen(s, 0) {
+	s := &Socket{domain: addrtype}
+	if !listen(s, 0) {
 		return nil
 	}
 
 	return s
 }
 
-func Sys_Net_DeleteSocket(socket *SysSocket) {
-	sysSocketClose(socket)
+func (s *Socket) Close() {
+	closeSocket(s)
 }
 
 // C binds the existing socket; a Go socket is bound when it is opened, so
 // it is opened again on the port.
-func Sys_Net_Bind(socket *SysSocket, port uint16) bool {
-	sysSocketClose(socket)
-	return sysSocketListen(socket, int(port))
+func (s *Socket) Bind(port uint16) bool {
+	closeSocket(s)
+	return listen(s, int(port))
 }
 
-func Sys_Net_Send(socket *SysSocket, data []byte, address *Netaddr) int {
-	if socket.Conn == nil || address == nil {
+func (s *Socket) Send(data []byte, to *Addr) int {
+	if s.Conn == nil || to == nil {
 		return -1
 	}
 
-	r, err := socket.Conn.WriteToUDP(data, sysNetToUDPAddr(address))
+	r, err := s.Conn.WriteToUDP(data, udpAddr(to))
 	if err != nil {
 		return -1
 	}
@@ -189,17 +188,17 @@ func Sys_Net_Send(socket *SysSocket, data []byte, address *Netaddr) int {
 	return r
 }
 
-func Sys_Net_Receive(socket *SysSocket, data []byte, address *Netaddr) int {
-	var p sysPacket
+func (s *Socket) Receive(data []byte, from *Addr) int {
+	var p packet
 
-	if socket.pending != nil {
-		p = *socket.pending
-		socket.pending = nil
-	} else if socket.packets == nil {
+	if s.pending != nil {
+		p = *s.pending
+		s.pending = nil
+	} else if s.packets == nil {
 		return -1
 	} else {
 		select {
-		case p = <-socket.packets:
+		case p = <-s.packets:
 		default:
 			return 0
 		}
@@ -209,62 +208,61 @@ func Sys_Net_Receive(socket *SysSocket, data []byte, address *Netaddr) int {
 		return -1
 	}
 
-	if address != nil {
-		*address = p.from
+	if from != nil {
+		*from = p.from
 	}
 
 	r := copy(data, p.data)
-	if cap(p.data) == sysPacketBuf {
-		sysPacketPool.Put((*[sysPacketBuf]byte)(p.data[:sysPacketBuf]))
+	if cap(p.data) == packetBuf {
+		packetPool.Put((*[packetBuf]byte)(p.data[:packetBuf]))
 	}
 
 	return r
 }
 
-func Sys_Net_Wait(socket *SysSocket, timeout_us uint) {
-	if socket.pending != nil || socket.packets == nil {
+func (s *Socket) Wait(timeout time.Duration) {
+	if s.pending != nil || s.packets == nil {
 		return
 	}
 
-	d := time.Duration(timeout_us) * time.Microsecond
-	if socket.timer == nil {
-		socket.timer = time.NewTimer(d)
+	d := timeout
+	if s.timer == nil {
+		s.timer = time.NewTimer(d)
 	} else {
-		socket.timer.Reset(d)
+		s.timer.Reset(d)
 	}
 
 	select {
-	case p := <-socket.packets:
-		socket.timer.Stop()
-		socket.pendingbuf = p
-		socket.pending = &socket.pendingbuf
-	case <-socket.timer.C:
+	case p := <-s.packets:
+		s.timer.Stop()
+		s.pendingbuf = p
+		s.pending = &s.pendingbuf
+	case <-s.timer.C:
 	}
 }
 
-func Sys_Net_TCPConnect(address *Netaddr, timeout_us uint) *SysTCPSocket {
-	if address.Type_ != NA_IPV4 && address.Type_ != NA_IPV6 {
+func DialTCP(address *Addr, timeout time.Duration) *TCPSocket {
+	if address.Type != IPv4 && address.Type != IPv6 {
 		return nil
 	}
 
-	timeout := time.Duration(timeout_us) * time.Microsecond
-	conn, err := net.DialTimeout("tcp", sysNetToUDPAddr(address).String(), timeout)
+	conn, err := net.DialTimeout("tcp", udpAddr(address).String(), timeout)
 	if err != nil {
 		return nil
 	}
 
-	return &SysTCPSocket{conn: conn, timeout: timeout}
+	return &TCPSocket{conn: conn, timeout: timeout}
 }
 
-func Sys_Net_TCPClose(socket *SysTCPSocket) {
-	socket.conn.Close()
+func (s *TCPSocket) Close() {
+	s.conn.Close()
 }
 
-func Sys_Net_TCPSend(socket *SysTCPSocket, data []byte) int {
+func (s *TCPSocket) Send(data []byte) int {
 	sent := 0
 	for sent < len(data) {
-		socket.conn.SetWriteDeadline(time.Now().Add(socket.timeout))
-		r, err := socket.conn.Write(data[sent:])
+		s.conn.SetWriteDeadline(time.Now().Add(s.timeout))
+		r, err := s.conn.Write(data[sent:])
 		if err != nil || r <= 0 {
 			return -1
 		}
@@ -276,9 +274,9 @@ func Sys_Net_TCPSend(socket *SysTCPSocket, data []byte) int {
 }
 
 // 0 at the end of the stream, -1 on an error or timeout, like recv
-func Sys_Net_TCPReceive(socket *SysTCPSocket, data []byte) int {
-	socket.conn.SetReadDeadline(time.Now().Add(socket.timeout))
-	r, err := socket.conn.Read(data)
+func (s *TCPSocket) Receive(data []byte) int {
+	s.conn.SetReadDeadline(time.Now().Add(s.timeout))
+	r, err := s.conn.Read(data)
 	if err != nil {
 		if r > 0 {
 			return r

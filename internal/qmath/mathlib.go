@@ -248,7 +248,7 @@ func RotatePointAroundVector(dst *Vec3_t, dir, point Vec3_t, degrees float32) {
 }
 
 func BOPS_Error() {
-	sys.Sys_Error("BoxOnPlaneSide:  Bad signbits")
+	sys.Fatalf("BoxOnPlaneSide:  Bad signbits")
 }
 
 func B2i(b bool) int {
@@ -405,7 +405,7 @@ func FloorDivMod(numer, denom float64, quotient, rem *int) {
 	var x float64
 
 	if denom <= 0.0 {
-		sys.Sys_Error("FloorDivMod: bad denominator %v", denom)
+		sys.Fatalf("FloorDivMod: bad denominator %v", denom)
 	}
 
 	if numer >= 0.0 {

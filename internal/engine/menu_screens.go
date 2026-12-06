@@ -157,7 +157,7 @@ func Demo_SortCompare(d1, d2 *direntry_t) int {
 	case ds_time:
 		return -sign * d1.time.Compare(d2.time)
 	default:
-		sys.Sys_Error("Demo_SortCompare: unknown demo_sorttype (%d)", demo_sorttype)
+		sys.Fatalf("Demo_SortCompare: unknown demo_sorttype (%d)", demo_sorttype)
 		return 0
 	}
 }
@@ -397,15 +397,15 @@ func M_Demos_Draw() {
 		case dt_msg:
 			M_Print(24, y, demoname)
 		default:
-			sys.Sys_Error("M_Demos_Draw: unknown d->type (%d)", d.type_)
+			sys.Fatalf("M_Demos_Draw: unknown d->type (%d)", d.type_)
 		}
 	}
 
-	M_DrawCharacter(8, 32+demo_cursor*8, 12+(int(sys.Curtime*4)&1))
+	M_DrawCharacter(8, 32+demo_cursor*8, 12+(int(sys.CurTime*4)&1))
 
 	demoindex = demo_base + demo_cursor
 	if demolist[demoindex].type_ == dt_file {
-		time_ = float32(sys.Sys_DoubleTime())
+		time_ = float32(sys.Seconds())
 		if last_demo_time == 0 || last_demo_index != demoindex {
 			last_demo_index = demoindex
 			last_demo_time = time_
@@ -632,18 +632,18 @@ func M_Setup_Draw() {
 		}
 	}
 
-	M_DrawCharacter(56, setup_cursor_table[setup_cursor], 12+(int(sys.Curtime*4)&1))
+	M_DrawCharacter(56, setup_cursor_table[setup_cursor], 12+(int(sys.CurTime*4)&1))
 
 	if setup_cursor == 0 {
-		M_DrawCharacter(168+8*len(setup_name), setup_cursor_table[setup_cursor], 10+(int(sys.Curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_name), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 
 	if setup_cursor == 1 {
-		M_DrawCharacter(168+8*len(setup_team), setup_cursor_table[setup_cursor], 10+(int(sys.Curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_team), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 
 	if setup_cursor == 2 {
-		M_DrawCharacter(168+8*len(setup_name_short), setup_cursor_table[setup_cursor], 10+(int(sys.Curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_name_short), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 }
 
@@ -989,7 +989,7 @@ func M_Keydown(key int) {
 
 func M_PerFramePreRender() {
 	if m_state == m_video_verify {
-		if sys.Curtime >= video_verify_fail_time {
+		if sys.CurTime >= video_verify_fail_time {
 			M_Menu_Video_Verify_Revert()
 			M_Menu_Video_Verify_Cleanup()
 			M_LeaveMenu(m_video)

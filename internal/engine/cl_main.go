@@ -23,6 +23,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
@@ -368,7 +369,7 @@ func CL_BeginServerConnect() {
 		return
 	}
 
-	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.Type_) {
+	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.Type) {
 		console.Com_Printf("Unable to create socket\n")
 		return
 	}
@@ -481,7 +482,7 @@ func CL_QTVPlay_f() {
 }
 
 func CL_DNS_f() {
-	var addr sys.Netaddr
+	var addr sys.Addr
 
 	if qtext.Cmd_Argc() != 2 {
 		console.Com_Printf("Usage: %s <address>\n", qtext.Cmd_Argv(0))
@@ -493,7 +494,7 @@ func CL_DNS_f() {
 	if !NET_StringToAdr(address, &addr) {
 		console.Com_Printf("Couldn't look up \"%s\"\n", address)
 	} else {
-		console.Com_Printf("IP: %s\n", sys.NET_BaseAdrToString(&addr))
+		console.Com_Printf("IP: %s\n", addr.BaseString())
 		if cname, ok := NET_GetHostnameForAddress(&addr); ok {
 			console.Com_Printf("Hostname: %s\n", cname)
 		}
@@ -564,7 +565,7 @@ func CL_Disconnect() {
 	}
 
 	cls.netchan = netchan_t{}
-	cls.server_adr = sys.Netaddr{}
+	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
 	VID_SetMouseGrab(0)
@@ -636,9 +637,9 @@ func CL_ConnectionlessPacket() {
 
 	switch c {
 	case A2C_CLIENT_COMMAND: // remote command from gui front end
-		console.Com_Printf("%s: client command\n", sys.NET_AdrToString(&cl_net_from))
+		console.Com_Printf("%s: client command\n", cl_net_from.String())
 
-		if !sys.NET_IsLocalAddress(&cl_net_from) {
+		if !cl_net_from.IsLocal() {
 			console.Com_Printf("Command packet from remote host.  Ignored.\n")
 			return
 		}
@@ -676,7 +677,7 @@ func CL_ConnectionlessPacket() {
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
-		console.Com_Printf("%s: print\n", sys.NET_AdrToString(&cl_net_from))
+		console.Com_Printf("%s: print\n", cl_net_from.String())
 		console.Com_Printf("%s", MSG_ReadString())
 
 	case svc_disconnect:
@@ -766,7 +767,7 @@ func CL_ReadPackets() {
 		}
 
 		if cl_net_message.cursize < 8 && !cls.mvdplayback {
-			Com_DPrintf("%s: Runt packet\n", sys.NET_AdrToString(&cl_net_from))
+			Com_DPrintf("%s: Runt packet\n", cl_net_from.String())
 			continue
 		}
 
@@ -985,17 +986,17 @@ func CL_Init() {
 
 	host_basepal = fs.FS_LoadMallocFile("gfx/palette.lmp")
 	if host_basepal == nil {
-		sys.Sys_Error("Couldn't load gfx/palette.lmp")
+		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}
 	FMod_CheckModel("gfx/palette.lmp", host_basepal, fs.Com_filesize)
 	host_colormap = fs.FS_LoadMallocFile("gfx/colormap.lmp")
 	if host_colormap == nil {
-		sys.Sys_Error("Couldn't load gfx/colormap.lmp")
+		sys.Fatalf("Couldn't load gfx/colormap.lmp")
 	}
 	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.Com_filesize)
 
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/qw", fs.Com_basedir))
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq", fs.Com_basedir))
+	sys.Mkdir(qtext.Va("%s/qw", fs.Com_basedir))
+	sys.Mkdir(qtext.Va("%s/classicq", fs.Com_basedir))
 
 	Key_Init()
 	V_Init()
@@ -1011,7 +1012,7 @@ func CL_Init() {
 	CL_InitClientVersionInfo()
 
 	if !CL_InitEnts() {
-		sys.Sys_Error("CL_InitEnts() failed\n")
+		sys.Fatalf("CL_InitEnts() failed\n")
 	}
 	CL_InitTEnts()
 
@@ -1019,7 +1020,7 @@ func CL_Init() {
 	CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
-	console.Com_Printf("System sleep granularity: %d us\n", sys.Sleep_Init())
+	console.Com_Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 	M_Init()
 }
 
@@ -1065,16 +1066,16 @@ func CL_MinFrameTime() float64 {
 
 var cl_extratime = 0.001
 
-func CL_Frame(time float64) {
+func CL_Frame(dt float64) {
 	var key keynum_t
 	var down bool
 
-	cl_extratime += time
+	cl_extratime += dt
 
 	minframetime := CL_MinFrameTime()
 
 	if cl_extratime < minframetime {
-		sys.Sleep_Sleep(uint((minframetime - cl_extratime) * 1000000))
+		sys.PreciseSleep(time.Duration((minframetime-cl_extratime)*1e6) * time.Microsecond)
 		return
 	}
 
@@ -1112,7 +1113,7 @@ func CL_Frame(time float64) {
 	if dump.Dump_Active() {
 		cls.realtime += cls.frametime
 	} else {
-		cls.realtime = sys.Sys_DoubleTime()
+		cls.realtime = sys.Seconds()
 	}
 
 	if cl.paused == 0 {

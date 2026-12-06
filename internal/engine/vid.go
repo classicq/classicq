@@ -237,7 +237,7 @@ func VID_Init(palette []byte) {
 	copy(vid_pal[:], palette)
 
 	if Sys_Video_Init() == 0 {
-		sys.Sys_Error("Sys_Video_Init() failed")
+		sys.Fatalf("Sys_Video_Init() failed")
 	}
 }
 
@@ -345,7 +345,7 @@ func VID_Open() {
 		return
 	}
 
-	sys.Sys_Error("VID: Unable to open a display\n")
+	sys.Fatalf("VID: Unable to open a display\n")
 }
 
 func VID_Close() {

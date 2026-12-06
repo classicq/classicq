@@ -483,11 +483,11 @@ func R_RenderView() {
 	var time1, time2 float64
 
 	if r_worldentity.model == nil || cl.worldmodel == nil {
-		sys.Sys_Error("R_RenderView: NULL worldmodel")
+		sys.Fatalf("R_RenderView: NULL worldmodel")
 	}
 
 	if r_speeds.Value != 0 {
-		time1 = sys.Sys_DoubleTime()
+		time1 = sys.Seconds()
 		c_brush_polys = 0
 		c_alias_polys = 0
 	}
@@ -515,7 +515,7 @@ func R_RenderView() {
 	R_DrawViewModel()
 
 	if r_speeds.Value != 0 {
-		time2 = sys.Sys_DoubleTime()
+		time2 = sys.Seconds()
 		console.Com_Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
 	}
 }
@@ -588,13 +588,13 @@ func R_TimeRefresh_f() {
 		return
 	}
 
-	start := float32(sys.Sys_DoubleTime())
+	start := float32(sys.Seconds())
 	for i := 0; i < 128; i++ {
 		r_refdef.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
 		SCR_UpdateScreen()
 	}
 
-	stop := float32(sys.Sys_DoubleTime())
+	stop := float32(sys.Seconds())
 	time := stop - start
 	console.Com_Printf("%f seconds (%f fps)\n", time, 128/time)
 }

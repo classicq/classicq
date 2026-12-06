@@ -19,5 +19,5 @@
 
 package sys
 
-func sysMessageBox(title, text string) {
+func messageBox(title, text string) {
 }

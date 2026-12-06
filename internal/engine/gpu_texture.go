@@ -465,7 +465,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	} else if bpp == 4 {
 		R_Upload32(data, width, height, mode)
 	} else {
-		sys.Sys_Error("R_LoadTexture: unsupported bpp %d", bpp)
+		sys.Fatalf("R_LoadTexture: unsupported bpp %d", bpp)
 	}
 
 	return glt.texnum

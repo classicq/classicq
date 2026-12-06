@@ -631,11 +631,11 @@ func MT_NameForMatchInfo(matchinfo *matchinfo_t) string {
 	default:
 		if matchinfo.matchtype >= 0 && matchinfo.matchtype < mt_numtypes {
 			if matchcvars[matchinfo.matchtype].format == nil {
-				sys.Sys_Error("MT_NameForMatchInfo: NULL format")
+				sys.Fatalf("MT_NameForMatchInfo: NULL format")
 			}
 			format = matchcvars[matchinfo.matchtype].format.String
 		} else {
-			sys.Sys_Error("Macro_Matchdesc : Unknown match type %d", matchinfo.matchtype)
+			sys.Fatalf("Macro_Matchdesc : Unknown match type %d", matchinfo.matchtype)
 		}
 	}
 
@@ -1176,7 +1176,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq/temp", fs.Com_basedir))
+	sys.Mkdir(qtext.Va("%s/classicq/temp", fs.Com_basedir))
 
 	MT_ClearClientState()
 

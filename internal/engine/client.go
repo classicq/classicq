@@ -26,7 +26,7 @@ import (
 
 // client.h
 
-var cl_net_from sys.Netaddr
+var cl_net_from sys.Addr
 var cl_net_message sizebuf_t
 
 const MAX_PROJECTILES = 32
@@ -221,7 +221,7 @@ type clientPersistent_t struct {
 	// network stuff
 	netchan    netchan_t
 	servername string // name of server from original connect
-	server_adr sys.Netaddr
+	server_adr sys.Addr
 
 	netqw *NetQW
 

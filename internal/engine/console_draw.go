@@ -165,7 +165,7 @@ func Con_DrawConsole(pixellines int) {
 	tmpline := make([]byte, linelength+1)
 	copy(tmpline, edit)
 
-	if int(sys.Sys_DoubleTime()*float64(con_cursorspeed))&1 != 0 {
+	if int(sys.Seconds()*float64(con_cursorspeed))&1 != 0 {
 		pos := uint32(key_linepos) - console.Editlinepos
 		if tmpline[pos] == 0 {
 			linelength++
@@ -177,7 +177,7 @@ func Con_DrawConsole(pixellines int) {
 }
 
 func Con_DrawNotify() uint32 {
-	now := sys.Sys_IntTime()
+	now := sys.Micros()
 
 	notifytime := uint64(float64(con_notifytime.Value) * 1000000)
 	maxnotifylines := uint32(con_notifylines.Value)

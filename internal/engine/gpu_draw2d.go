@@ -387,7 +387,7 @@ func Draw_InitCharset() {
 	}
 
 	if char_texture == 0 {
-		sys.Sys_Error("Draw_InitCharset: Couldn't load charset")
+		sys.Fatalf("Draw_InitCharset: Couldn't load charset")
 	}
 }
 

@@ -22,10 +22,10 @@ import (
 	"syscall"
 )
 
-func sysStderrHandleOK() bool {
+func stderrHandleOK() bool {
 	return true
 }
 
-func sysReplaceStderr(f *os.File) error {
+func replaceStderr(f *os.File) error {
 	return syscall.Dup2(int(f.Fd()), 2)
 }

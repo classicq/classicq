@@ -37,20 +37,20 @@ func init() {
 }
 
 func main() {
-	stderrpath := sys.Sys_CaptureStderr()
+	stderrpath := sys.CaptureStderr()
 
 	path, err := sdl.DefaultPath()
 	if err == nil {
 		err = sdl.Load(path)
 	}
 	if err != nil {
-		sys.Sys_StartupError("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
+		sys.StartupFatalf("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
 	}
 
 	sdl.SetMainReady()
 
 	if !sdl.Init(0) {
-		sys.Sys_StartupError("SDL_Init failed: %s", sdl.GetError())
+		sys.StartupFatalf("SDL_Init failed: %s", sdl.GetError())
 	}
 
 	startProfiles(os.Args)

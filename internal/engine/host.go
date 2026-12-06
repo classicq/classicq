@@ -53,7 +53,7 @@ var host_inerror = false
 // This shuts down both the client and server
 func Host_Error(format string, a ...any) {
 	if host_inerror {
-		sys.Sys_Error("Host_Error: recursively entered")
+		sys.Fatalf("Host_Error: recursively entered")
 	}
 	host_inerror = true
 
@@ -66,7 +66,7 @@ func Host_Error(format string, a ...any) {
 	CL_Disconnect()
 
 	if !cvar.Host_initialized {
-		sys.Sys_Error("Host_Error: %s", str)
+		sys.Fatalf("Host_Error: %s", str)
 	}
 
 	host_inerror = false
@@ -93,48 +93,48 @@ func Host_Frame(time float64) {
 
 	sys.Rand()
 
-	sys.Curtime += time
+	sys.CurTime += time
 
 	CL_Frame(time) // will also call SV_Frame
 }
 
 func Cmd_ParseLegacyCmdLineCmds() {
-	for i := 1; i < sys.Com_argc; i++ {
-		if sys.Com_argv[i] == "-width" && i+1 < sys.Com_argc {
-			cvar.Cvar_Set(&vid_width, sys.Com_argv[i+1])
-		} else if sys.Com_argv[i] == "-height" && i+1 < sys.Com_argc {
-			cvar.Cvar_Set(&vid_height, sys.Com_argv[i+1])
-		} else if sys.Com_argv[i] == "-conwidth" && i+1 < sys.Com_argc {
-			cvar.Cvar_Set(&vid_conwidth, sys.Com_argv[i+1])
-		} else if sys.Com_argv[i] == "-conheight" && i+1 < sys.Com_argc {
-			cvar.Cvar_Set(&vid_conheight, sys.Com_argv[i+1])
-		} else if sys.Com_argv[i] == "-fullscreen" {
+	for i := 1; i < len(sys.Args()); i++ {
+		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
+			cvar.Cvar_Set(&vid_width, sys.Args()[i+1])
+		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
+			cvar.Cvar_Set(&vid_height, sys.Args()[i+1])
+		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
+			cvar.Cvar_Set(&vid_conwidth, sys.Args()[i+1])
+		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
+			cvar.Cvar_Set(&vid_conheight, sys.Args()[i+1])
+		} else if sys.Args()[i] == "-fullscreen" {
 			cvar.Cvar_Set(&vid_fullscreen, "1")
-		} else if sys.Com_argv[i] == "-window" {
+		} else if sys.Args()[i] == "-window" {
 			cvar.Cvar_Set(&vid_fullscreen, "0")
-		} else if sys.Com_argv[i] == "-nosound" {
+		} else if sys.Args()[i] == "-nosound" {
 			cvar.Cvar_Set(&s_nosound, "1")
 		}
 	}
 }
 
 func Host_Init(argv []string) {
-	sys.COM_InitArgv(argv)
+	sys.InitArgs(argv)
 
-	if i := sys.COM_CheckParm("-dumpfps"); i != 0 && i+1 < sys.Com_argc {
-		if v := qtext.Q_atoi(sys.Com_argv[i+1]); v > 0 {
+	if i := sys.Param("-dumpfps"); i != 0 && i+1 < len(sys.Args()) {
+		if v := qtext.Q_atoi(sys.Args()[i+1]); v > 0 {
 			dump.Dump_fps = v
 		}
 	}
-	if i := sys.COM_CheckParm("-dumpseed"); i != 0 && i+1 < sys.Com_argc {
-		dump.Dump_seed = qtext.Q_atoi(sys.Com_argv[i+1])
+	if i := sys.Param("-dumpseed"); i != 0 && i+1 < len(sys.Args()) {
+		dump.Dump_seed = qtext.Q_atoi(sys.Args()[i+1])
 	}
 	dumpfile := ""
-	if i := sys.COM_CheckParm("-dump"); i != 0 && i+1 < sys.Com_argc {
-		dumpfile = sys.Com_argv[i+1]
+	if i := sys.Param("-dump"); i != 0 && i+1 < len(sys.Args()) {
+		dumpfile = sys.Args()[i+1]
 	}
 	if err := dump.Dump_Init(dumpfile); err != nil {
-		sys.Sys_Error("Dump_Init: can't create %s", dumpfile)
+		sys.Fatalf("Dump_Init: can't create %s", dumpfile)
 	}
 	if dump.Dump_Active() {
 		sys.Srand(uint32(dump.Dump_seed))
@@ -192,7 +192,7 @@ func Host_Init(argv []string) {
 	fs.FS_InitFilesystem()
 
 	if !dedicated && (fs.FS_FileExists("gfx/palette.lmp") == 0 || fs.FS_FileExists("gfx/pop.lmp") == 0) {
-		sys.Sys_Error("Missing id1/pak0.pak or id1/pak1.pak")
+		sys.Fatalf("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
 	COM_CheckRegistered()
@@ -260,16 +260,16 @@ func Host_Init(argv []string) {
 }
 
 func init() {
-	sys.Sys_OnShutdown = Host_Shutdown
+	sys.OnShutdown = Host_Shutdown
 }
 
 var host_isdown = false
 
-// FIXME: this is a callback from Sys_Quit and Sys_Error. It would be better
+// FIXME: this is a callback from sys.Quit and sys.Fatalf. It would be better
 // to run quit through here before the final handoff to the sys code.
 func Host_Shutdown() {
 	if host_isdown {
-		sys.Sys_Printf("recursive shutdown\n")
+		sys.Printf("recursive shutdown\n")
 		return
 	}
 	host_isdown = true
@@ -291,5 +291,5 @@ func Host_Shutdown() {
 
 func Host_Quit() {
 	Host_Shutdown()
-	sys.Sys_Quit()
+	sys.Quit()
 }

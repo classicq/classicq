@@ -74,7 +74,7 @@ func CL_InitEnts() bool {
 
 	for i := 0; i < int(cl_num_modelindices); i++ {
 		if cl_modelnames[i] == "" {
-			sys.Sys_Error("cl_modelnames[%d] not initialized", i)
+			sys.Fatalf("cl_modelnames[%d] not initialized", i)
 		}
 	}
 

@@ -34,19 +34,19 @@ func FChecks_VersionResponse() {
 }
 
 func FChecks_FServerResponse() {
-	var adr sys.Netaddr
+	var adr sys.Addr
 
 	if !NET_StringToAdr(cls.servername, &adr) {
 		return
 	}
 
-	if adr.Type_ == sys.NA_IPV4 && adr.Ipv4.Port == 0 {
-		adr.Ipv4.Port = uint16(BigShort(PORT_SERVER))
-	} else if adr.Type_ == sys.NA_IPV6 && adr.Ipv6.Port == 0 {
-		adr.Ipv6.Port = uint16(BigShort(PORT_SERVER))
+	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
+		adr.V4.Port = uint16(BigShort(PORT_SERVER))
+	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
+		adr.V6.Port = uint16(BigShort(PORT_SERVER))
 	}
 
-	cmd.Cbuf_AddText(qtext.Va("say classicQ f_server response: %s\n", sys.NET_AdrToString(&adr)))
+	cmd.Cbuf_AddText(qtext.Va("say classicQ f_server response: %s\n", adr.String()))
 }
 
 func FChecks_SkinsResponse(fbskins float32) {
@@ -94,7 +94,7 @@ func FChecks_CheckFModRequest(s string) bool {
 }
 
 func FChecks_CheckFServerRequest(s string) bool {
-	var adr sys.Netaddr
+	var adr sys.Addr
 
 	if cl.spectator != 0 || (f_server_reply_time != 0 && cls.realtime-float64(f_server_reply_time) < 20) {
 		return false

@@ -18,39 +18,39 @@
 package sys
 
 import (
+	crand "crypto/rand"
 	"fmt"
 	"os"
 	"runtime"
 	"strings"
 	"time"
 
-	crand "crypto/rand"
 	"github.com/classicq/classicq/internal/sdl"
 )
 
 // sys_sdl.c, the parts that need no SDL
 
-// Curtime is the host clock: Host_Frame advances it, the subsystems time
+// CurTime is the host clock: Host_Frame advances it, the subsystems time
 // their work against it.
-var Curtime float64
+var CurTime float64
 
-func Sys_Printf(format string, a ...any) {
+func Printf(format string, a ...any) {
 	fmt.Fprintf(os.Stdout, format, a...)
 }
 
-// Sys_OnShutdown runs before the process exits through Sys_Error or
-// Sys_Quit; the host sets it to its shutdown.
-var Sys_OnShutdown func()
+// OnShutdown runs before the process exits through Fatalf or
+// Quit; the host sets it to its shutdown.
+var OnShutdown func()
 
-var sys_in_error bool
+var inError bool
 
-func Sys_Error(format string, a ...any) {
+func Fatalf(format string, a ...any) {
 	text := fmt.Sprintf(format, a...)
 	fmt.Fprintf(os.Stderr, "FATAL: %s\n", text)
-	if !sys_in_error {
-		sys_in_error = true
-		if Sys_OnShutdown != nil {
-			Sys_OnShutdown()
+	if !inError {
+		inError = true
+		if OnShutdown != nil {
+			OnShutdown()
 		}
 		if sdl.ShowSimpleMessageBox != nil {
 			sdl.ShowSimpleMessageBox(sdl.MESSAGEBOX_ERROR, "classicQ fatal error", text, nil)
@@ -59,51 +59,51 @@ func Sys_Error(format string, a ...any) {
 	os.Exit(1)
 }
 
-// Sys_StartupError reports a failure before SDL is up. A GUI process has
+// StartupFatalf reports a failure before SDL is up. A GUI process has
 // no console, so Windows gets a native message box instead.
-func Sys_StartupError(format string, a ...any) {
+func StartupFatalf(format string, a ...any) {
 	text := fmt.Sprintf(format, a...)
 	fmt.Fprintf(os.Stderr, "FATAL: %s\n", text)
-	sysMessageBox("classicQ", text)
+	messageBox("classicQ", text)
 	os.Exit(1)
 }
 
-func Sys_Quit() {
-	if Sys_OnShutdown != nil {
-		Sys_OnShutdown()
+func Quit() {
+	if OnShutdown != nil {
+		OnShutdown()
 	}
 	os.Exit(0)
 }
 
-func Sys_MicroSleep(microseconds uint) {
+func Sleep(d time.Duration) {
 	// C rounds up to whole milliseconds for Sleep(). Rounding down instead
 	// keeps the measured sleep granularity at zero: time.Sleep on Windows
 	// is too uneven for the granularity probe, and this way the limiter
 	// never sleeps past its deadline and spins the sub-millisecond rest.
 	if runtime.GOOS == "windows" {
-		time.Sleep(time.Duration(microseconds/1000) * time.Millisecond)
+		time.Sleep(d.Truncate(time.Millisecond))
 		return
 	}
-	time.Sleep(time.Duration(microseconds) * time.Microsecond)
+	time.Sleep(d)
 }
 
-func Sys_RandomBytes(target []byte) {
+func RandomBytes(target []byte) {
 	crand.Read(target)
 }
 
-var USERDATA_SUBDIR = map[string]string{
+var userSubdir = map[string]string{
 	"windows": "\\classicQ",
 	"darwin":  "/Library/Application Support/classicQ",
 }[runtime.GOOS]
 
 func init() {
-	if USERDATA_SUBDIR == "" {
-		USERDATA_SUBDIR = "/.classicq"
+	if userSubdir == "" {
+		userSubdir = "/.classicq"
 	}
 }
 
 // The directory holding the executable, "" where C returns NULL.
-func Sys_GetRODataPath() string {
+func ExeDir() string {
 	path, err := os.Executable()
 	if err != nil {
 		return ""
@@ -129,7 +129,7 @@ func Sys_GetRODataPath() string {
 	return path
 }
 
-func Sys_GetUserDataPath() string {
+func UserDir() string {
 	if env := os.Getenv("CLASSICQ_USERDATA"); env != "" {
 		return env
 	}
@@ -138,16 +138,16 @@ func Sys_GetUserDataPath() string {
 		if err != nil {
 			return ""
 		}
-		return base + USERDATA_SUBDIR
+		return base + userSubdir
 	}
 	home := os.Getenv("HOME")
 	if home == "" {
 		return ""
 	}
-	return home + USERDATA_SUBDIR
+	return home + userSubdir
 }
 
-func Sys_GetLegacyDataPath() string {
+func LegacyDir() string {
 	wd, err := os.Getwd()
 	if err != nil {
 		return ""

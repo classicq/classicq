@@ -162,7 +162,7 @@ func CL_Pause_f() {
 // packet <destination> <contents>
 // Contents allows \n escape character
 func CL_Packet_f() {
-	var adr sys.Netaddr
+	var adr sys.Addr
 
 	if qtext.Cmd_Argc() != 3 {
 		console.Com_Printf("packet <destination> <contents>\n")
@@ -179,11 +179,11 @@ func CL_Packet_f() {
 		return
 	}
 
-	if adr.Type_ == sys.NA_IPV4 && adr.Ipv4.Port == 0 {
-		adr.Ipv4.Port = uint16(BigShort(PORT_SERVER))
-	} else if adr.Type_ == sys.NA_IPV6 && adr.Ipv6.Port == 0 {
+	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
+		adr.V4.Port = uint16(BigShort(PORT_SERVER))
+	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
 		// C tests the ipv4 half of the union here
-		adr.Ipv6.Port = uint16(BigShort(PORT_SERVER))
+		adr.V6.Port = uint16(BigShort(PORT_SERVER))
 	}
 
 	send := make([]byte, 4, 2048)
@@ -215,7 +215,7 @@ func CL_Packet_f() {
 
 // Send the rest of the command line over as an unconnected command.
 func CL_Rcon_f() {
-	var to sys.Netaddr
+	var to sys.Addr
 
 	message := "\xff\xff\xff\xff"
 	message = qtext.Strlcat(message, "rcon ", 1024)
@@ -238,10 +238,10 @@ func CL_Rcon_f() {
 			return
 		}
 		NET_StringToAdr(rcon_address.String, &to)
-		if to.Type_ == sys.NA_IPV4 && to.Ipv4.Port == 0 {
-			to.Ipv4.Port = uint16(BigShort(PORT_SERVER))
-		} else if to.Type_ == sys.NA_IPV6 && to.Ipv6.Port == 0 {
-			to.Ipv6.Port = uint16(BigShort(PORT_SERVER))
+		if to.Type == sys.IPv4 && to.V4.Port == 0 {
+			to.V4.Port = uint16(BigShort(PORT_SERVER))
+		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
+			to.V6.Port = uint16(BigShort(PORT_SERVER))
 		}
 	}
 
@@ -265,7 +265,7 @@ func CL_Download_f() {
 		if q < 0 {
 			break
 		}
-		sys.Sys_IO_Create_Directory(cls.downloadname[:p+q])
+		sys.Mkdir(cls.downloadname[:p+q])
 		p += q + 1
 	}
 	cls.downloadtempname = cls.downloadname

@@ -22,18 +22,18 @@ import (
 	"syscall"
 )
 
-var sysSetStdHandle = sysKernel32.NewProc("SetStdHandle")
+var setStdHandle = kernel32.NewProc("SetStdHandle")
 
 // a GUI subsystem process without redirection has no standard handles
-func sysStderrHandleOK() bool {
+func stderrHandleOK() bool {
 	h, err := syscall.GetStdHandle(syscall.STD_ERROR_HANDLE)
 	return err == nil && h != 0 && h != syscall.InvalidHandle
 }
 
 // The runtime looks the handle up on every write, so panics follow it.
-func sysReplaceStderr(f *os.File) error {
+func replaceStderr(f *os.File) error {
 	which := int32(syscall.STD_ERROR_HANDLE) // a negative constant passed as a DWORD
-	r, _, err := sysSetStdHandle.Call(uintptr(uint32(which)), f.Fd())
+	r, _, err := setStdHandle.Call(uintptr(uint32(which)), f.Fd())
 	if r == 0 {
 		return err
 	}

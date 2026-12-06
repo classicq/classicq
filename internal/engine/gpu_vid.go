@@ -631,7 +631,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 	if gpu_device == nil {
 		gpu_device = sdl.CreateGPUDevice(
 			sdl.GPU_SHADERFORMAT_SPIRV|sdl.GPU_SHADERFORMAT_DXIL|sdl.GPU_SHADERFORMAT_MSL,
-			sys.COM_CheckParm("-gpudebug") != 0,
+			sys.Param("-gpudebug") != 0,
 			nil)
 		if gpu_device == nil {
 			console.Com_Printf("SDL_CreateGPUDevice failed: %s\n", sdl.GetError())
@@ -1441,19 +1441,19 @@ func GPU_EndFrame() {
 
 	// test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
 	if autoshot_shotframe == -1 {
-		parm := sys.COM_CheckParm("-autoshot")
+		parm := sys.Param("-autoshot")
 		autoshot_shotframe = 0
 		if parm != 0 {
 			autoshot_shotframe = 60
-			if parm+1 < sys.Com_argc && qtext.At(sys.Com_argv[parm+1], 0) != '-' && qtext.At(sys.Com_argv[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, qtext.Q_atoi(sys.Com_argv[parm+1]))
+			if parm+1 < len(sys.Args()) && qtext.At(sys.Args()[parm+1], 0) != '-' && qtext.At(sys.Args()[parm+1], 0) != '+' {
+				autoshot_shotframe = max(10, qtext.Q_atoi(sys.Args()[parm+1]))
 			}
 		}
 	}
 	if autoshot_shotframe != 0 {
 		autoshot_frames++
 		// -testrestart exercises vid_restart mid-run
-		if sys.COM_CheckParm("-testrestart") != 0 {
+		if sys.Param("-testrestart") != 0 {
 			if autoshot_frames == 150 {
 				cmd.Cbuf_AddText("menu_video\n")
 			}
@@ -1470,8 +1470,8 @@ func GPU_EndFrame() {
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
 		if autoshot_frames >= autoshot_shotframe {
 			step := 0
-			if parm := sys.COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < sys.Com_argc {
-				step = max(1, qtext.Q_atoi(sys.Com_argv[parm+1]))
+			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {
+				step = max(1, qtext.Q_atoi(sys.Args()[parm+1]))
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {

@@ -39,7 +39,7 @@ type loopback struct {
 
 type NetData struct {
 	loopbacks [2]loopback
-	sockets   [2]*sys.SysSocket
+	sockets   [2]*sys.Socket
 }
 
 var netdata *NetData
@@ -63,11 +63,11 @@ func NET_StringDecToUInt(s string, maxvalue uint32) (int, uint32) {
 	return n, value
 }
 
-func NET_StringToIPv6(s string, a *sys.Netaddr) int {
+func NET_StringToIPv6(s string, a *sys.Addr) int {
 	return 0
 }
 
-func NET_StringToIPv4(s string, a *sys.Netaddr) int {
+func NET_StringToIPv4(s string, a *sys.Addr) int {
 	pos := 0
 	for i := 0; i < 4; i++ {
 		r, value := NET_StringDecToUInt(s[pos:], 255)
@@ -88,17 +88,17 @@ func NET_StringToIPv4(s string, a *sys.Netaddr) int {
 			pos++
 		}
 
-		a.Ipv4.Address[i] = byte(value)
+		a.V4.IP[i] = byte(value)
 	}
 
-	a.Type_ = sys.NA_IPV4
+	a.Type = sys.IPv4
 
 	return pos
 }
 
-func NET_StringToNetAddrNoPort(s string, a *sys.Netaddr) int {
+func NET_StringToNetAddrNoPort(s string, a *sys.Addr) int {
 	if s == "local" {
-		a.Type_ = sys.NA_LOOPBACK
+		a.Type = sys.Loopback
 		return 5
 	}
 
@@ -115,15 +115,15 @@ func NET_StringToNetAddrNoPort(s string, a *sys.Netaddr) int {
 		endofhostname = len(s)
 	}
 
-	if !sys.Sys_Net_ResolveName(s[:endofhostname], a) {
+	if !sys.ResolveName(s[:endofhostname], a) {
 		endofhostname = 0
 	}
 
 	return endofhostname
 }
 
-func NET_StringToAdr(s string, a *sys.Netaddr) bool {
-	*a = sys.Netaddr{}
+func NET_StringToAdr(s string, a *sys.Addr) bool {
+	*a = sys.Addr{}
 
 	n := NET_StringToNetAddrNoPort(s, a)
 	if n == 0 {
@@ -149,10 +149,10 @@ func NET_StringToAdr(s string, a *sys.Netaddr) bool {
 		return false
 	}
 
-	if a.Type_ == sys.NA_IPV4 {
-		a.Ipv4.Port = uint16(port)
-	} else if a.Type_ == sys.NA_IPV6 {
-		a.Ipv6.Port = uint16(port)
+	if a.Type == sys.IPv4 {
+		a.V4.Port = uint16(port)
+	} else if a.Type == sys.IPv6 {
+		a.V6.Port = uint16(port)
 	} else if port != 27500 {
 		return false
 	}
@@ -161,8 +161,8 @@ func NET_StringToAdr(s string, a *sys.Netaddr) bool {
 }
 
 // The second result is false where C returns NULL.
-func NET_GetHostnameForAddress(addr *sys.Netaddr) (string, bool) {
-	return sys.Sys_Net_ResolveAddress(addr)
+func NET_GetHostnameForAddress(addr *sys.Addr) (string, bool) {
+	return sys.ResolveAddr(addr)
 }
 
 /*
@@ -171,7 +171,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
+func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 	loop := &netdata.loopbacks[sock]
 
 	if loop.send-loop.get > MAX_LOOPBACK {
@@ -187,7 +187,7 @@ func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool 
 
 	copy(message.data, loop.msgs[i].data[:loop.msgs[i].datalen])
 	message.cursize = loop.msgs[i].datalen
-	*from = sys.Netaddr{Type_: sys.NA_LOOPBACK}
+	*from = sys.Addr{Type: sys.Loopback}
 	return true
 }
 
@@ -198,7 +198,7 @@ func NET_SendLoopPacket(sock netsrc, data []byte) {
 	loop.send++
 
 	if len(data) > len(loop.msgs[i].data) {
-		sys.Sys_Error("NET_SendLoopPacket: length > MAX_UDP_PACKET")
+		sys.Fatalf("NET_SendLoopPacket: length > MAX_UDP_PACKET")
 	}
 
 	copy(loop.msgs[i].data[:], data)
@@ -209,7 +209,7 @@ func NET_SendLoopPacket(sock netsrc, data []byte) {
 
 func NET_ClearLoopback() {
 	if netdata == nil {
-		sys.Sys_Error("NET_ClearLoopback() called before net init\n")
+		sys.Fatalf("NET_ClearLoopback() called before net init\n")
 	}
 
 	netdata.loopbacks[0].send = 0
@@ -218,7 +218,7 @@ func NET_ClearLoopback() {
 	netdata.loopbacks[1].get = 0
 }
 
-func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
+func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 	if NET_GetLoopPacket(sock, message, from) {
 		return true
 	}
@@ -228,7 +228,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
 		return false
 	}
 
-	ret := sys.Sys_Net_Receive(net_socket, message.data[:message.maxsize], from)
+	ret := net_socket.Receive(message.data[:message.maxsize], from)
 	if ret <= 0 {
 		if ret < 0 {
 			console.Com_Printf("NET_GetPacket: Network error.\n")
@@ -243,8 +243,8 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
 
 //=============================================================================
 
-func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
-	if to.Type_ == sys.NA_LOOPBACK {
+func NET_SendPacket(sock netsrc, data []byte, to *sys.Addr) {
+	if to.Type == sys.Loopback {
 		NET_SendLoopPacket(sock, data)
 		return
 	}
@@ -254,7 +254,7 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
 		return
 	}
 
-	ret := sys.Sys_Net_Send(net_socket, data, to)
+	ret := net_socket.Send(data, to)
 	if ret < 0 {
 		console.Com_Printf("NET_SendPacket: Network error.\n")
 	}
@@ -262,12 +262,12 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
 
 //=============================================================================
 
-func NET_OpenSocket(socknum netsrc, type_ sys.Netaddrtype) bool {
+func NET_OpenSocket(socknum netsrc, type_ sys.AddrType) bool {
 	if netdata.sockets[socknum] != nil {
-		sys.Sys_Net_DeleteSocket(netdata.sockets[socknum])
+		netdata.sockets[socknum].Close()
 	}
 
-	netdata.sockets[socknum] = sys.Sys_Net_CreateSocket(type_)
+	netdata.sockets[socknum] = sys.NewSocket(type_)
 
 	return netdata.sockets[socknum] != nil
 }
@@ -280,31 +280,31 @@ func NET_ServerConfig(enable bool) {
 	if enable {
 		if netdata.sockets[NS_SERVER] == nil {
 			port := 0
-			i := sys.COM_CheckParm("-port")
-			if i != 0 && i < sys.Com_argc {
-				port = qtext.Atoi(sys.Com_argv[i+1])
+			i := sys.Param("-port")
+			if i != 0 && i < len(sys.Args()) {
+				port = qtext.Atoi(sys.Args()[i+1])
 			}
 			if port == 0 {
 				port = PORT_SERVER
 			}
 
-			netdata.sockets[NS_SERVER] = sys.Sys_Net_CreateSocket(sys.NA_IPV4)
+			netdata.sockets[NS_SERVER] = sys.NewSocket(sys.IPv4)
 			if netdata.sockets[NS_SERVER] == nil {
 				console.Com_Printf("WARNING: Couldn't allocate server socket.\n")
 			} else {
-				if !sys.Sys_Net_Bind(netdata.sockets[NS_SERVER], uint16(port)) {
+				if !netdata.sockets[NS_SERVER].Bind(uint16(port)) {
 					console.Com_Printf("WARNING: Unable to bind server socket to port.\n")
 				} else {
 					return
 				}
 
-				sys.Sys_Net_DeleteSocket(netdata.sockets[NS_SERVER])
+				netdata.sockets[NS_SERVER].Close()
 				netdata.sockets[NS_SERVER] = nil
 			}
 		}
 	} else {
 		if netdata.sockets[NS_SERVER] != nil {
-			sys.Sys_Net_DeleteSocket(netdata.sockets[NS_SERVER])
+			netdata.sockets[NS_SERVER].Close()
 			netdata.sockets[NS_SERVER] = nil
 		}
 	}
@@ -324,7 +324,7 @@ func NET_Shutdown() {
 	}
 
 	if netdata.sockets[NS_CLIENT] != nil {
-		sys.Sys_Net_DeleteSocket(netdata.sockets[NS_CLIENT])
+		netdata.sockets[NS_CLIENT].Close()
 	}
 
 	NET_ServerConfig(false)

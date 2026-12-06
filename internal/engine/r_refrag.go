@@ -166,7 +166,7 @@ func R_StoreEfrags(ppefrag **efrag_t) {
 			}
 
 		default:
-			sys.Sys_Error("R_StoreEfrags: Bad entity type %d", model.type_)
+			sys.Fatalf("R_StoreEfrags: Bad entity type %d", model.type_)
 		}
 	}
 }

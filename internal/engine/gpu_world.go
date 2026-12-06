@@ -1096,7 +1096,7 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 	var dist [64]float32
 
 	if numverts > 60 {
-		sys.Sys_Error("numverts = %d", numverts)
+		sys.Fatalf("numverts = %d", numverts)
 	}
 
 	subdivide_size := max(float32(1), gl_subdivide_size.Value)
@@ -1521,7 +1521,7 @@ func ClipSkyPolygon(nump int, vecs []float32, stage int) {
 	var i int
 
 	if nump > MAX_CLIP_VERTS-2 {
-		sys.Sys_Error("ClipSkyPolygon: nump > MAX_CLIP_VERTS - 2")
+		sys.Fatalf("ClipSkyPolygon: nump > MAX_CLIP_VERTS - 2")
 	}
 
 	if stage == 6 {
@@ -2054,7 +2054,7 @@ func R_MarkLeaves() {
 // returns a texture number and the position inside it
 func AllocBlock(w, h int, x, y *int) int {
 	if w < 1 || w > BLOCK_WIDTH || h < 1 || h > BLOCK_HEIGHT {
-		sys.Sys_Error("AllocBlock: Bad dimensions")
+		sys.Fatalf("AllocBlock: Bad dimensions")
 	}
 
 	for texnum := 0; texnum < MAX_LIGHTMAPS; texnum++ {
@@ -2092,7 +2092,7 @@ func AllocBlock(w, h int, x, y *int) int {
 		return texnum
 	}
 
-	sys.Sys_Error("AllocBlock: full")
+	sys.Fatalf("AllocBlock: full")
 	return 0
 }
 

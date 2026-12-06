@@ -292,7 +292,7 @@ func GetWavinfo(name string, wav []byte, wavlength int) wavinfo_t {
 
 	if info.samples != 0 {
 		if samples < info.samples {
-			sys.Sys_Error("Sound %s has a bad loop length", name)
+			sys.Fatalf("Sound %s has a bad loop length", name)
 		}
 	} else {
 		info.samples = samples
