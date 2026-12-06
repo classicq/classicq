@@ -73,6 +73,9 @@ jobs:
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           staticcheck ./...
 
+      - name: go test
+        run: go test ./...
+
   build:
     name: Build ${{ matrix.platform }}
     strategy:
