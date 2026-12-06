@@ -155,3 +155,30 @@ func (h *Huffman) Decompress(src, dst []byte) uint {
 
 	return uint(i)
 }
+
+func (h *Huffman) compressBuffer(msg *protocol.Buffer, offset int) {
+	var buf [protocol.MaxMsgLen + 1]byte
+
+	if offset > msg.Size {
+		return
+	}
+
+	size := int(h.Compress(msg.Data[offset:msg.Size], buf[:]))
+	if size+offset > msg.MaxSize {
+		return
+	}
+
+	copy(msg.Data[offset:], buf[:size])
+	msg.Size = size + offset
+}
+
+func (h *Huffman) decompressBuffer(msg *protocol.Buffer, offset int) {
+	var buf [protocol.MaxMsgLen + 1]byte
+
+	if msg.Size > len(buf) || msg.Size < offset+1 {
+		return
+	}
+
+	n := copy(buf[:], msg.Data[offset:msg.Size])
+	msg.Size = int(h.Decompress(buf[:n], msg.Data[offset:msg.MaxSize])) + offset
+}
