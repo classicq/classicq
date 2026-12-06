@@ -68,3 +68,26 @@ func Close() {
 
 func Float32Hex(f float32) string { return fmt.Sprintf("%08x", math.Float32bits(f)) }
 func Float64Hex(d float64) string { return fmt.Sprintf("%016x", math.Float64bits(d)) }
+
+func Header(demo string) {
+	if Writer == nil {
+		return
+	}
+	fmt.Fprintf(Writer, "H %s fps=%d seed=%d\n", demo, FPS, Seed)
+}
+
+// start of CL_ParseServerMessage: the netchan sequence and the message size
+func Message(sequence, size int) {
+	if Writer == nil {
+		return
+	}
+	fmt.Fprintf(Writer, "M %d %d\n", sequence, size)
+}
+
+// every svc_* taken out of the message
+func Svc(cmd int) {
+	if Writer == nil {
+		return
+	}
+	fmt.Fprintf(Writer, "m %d\n", cmd)
+}

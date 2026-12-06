@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -1649,7 +1650,7 @@ func CL_ParseServerMessage() {
 
 	cls.demomessage.cursize = 0
 
-	Dump_Message(cls.netchan.incoming_sequence, cl_net_message.cursize)
+	dump.Message(cls.netchan.incoming_sequence, cl_net_message.cursize)
 
 	CL_ParseClientdata()
 	CL_ClearProjectiles()
@@ -1676,7 +1677,7 @@ func CL_ParseServerMessage() {
 			SHOWNET(svc_strings[svc])
 		}
 
-		Dump_Svc(svc)
+		dump.Svc(svc)
 
 		// other commands
 		switch svc {

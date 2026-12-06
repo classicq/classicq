@@ -1102,7 +1102,7 @@ func CL_Play_f() {
 		console.Com_Printf("Playing demo from %s\n", qtext.COM_SkipPath(name))
 	}
 
-	Dump_Header(qtext.COM_SkipPath(name))
+	dump.Header(qtext.COM_SkipPath(name))
 
 	cls.demoplayback = true
 	cls.mvdplayback = qtext.Q_strcasecmp(name[len(name)-3:], "mvd") == 0

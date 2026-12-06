@@ -31,29 +31,6 @@ func hv(v qmath.Vec3_t) string {
 	return dump.Float32Hex(v[0]) + " " + dump.Float32Hex(v[1]) + " " + dump.Float32Hex(v[2])
 }
 
-func Dump_Header(demo string) {
-	if dump.Writer == nil {
-		return
-	}
-	fmt.Fprintf(dump.Writer, "H %s fps=%d seed=%d\n", demo, dump.FPS, dump.Seed)
-}
-
-// start of CL_ParseServerMessage: the netchan sequence and the message size
-func Dump_Message(sequence, size int) {
-	if dump.Writer == nil {
-		return
-	}
-	fmt.Fprintf(dump.Writer, "M %d %d\n", sequence, size)
-}
-
-// every svc_* taken out of the message
-func Dump_Svc(cmd int) {
-	if dump.Writer == nil {
-		return
-	}
-	fmt.Fprintf(dump.Writer, "m %d\n", cmd)
-}
-
 func dump_modelIndex(m *model_t) int {
 	if m == nil {
 		return -1
