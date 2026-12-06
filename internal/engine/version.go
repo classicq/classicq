@@ -53,11 +53,6 @@ func buildTime() string {
 	return "unknown"
 }
 
-func CL_Version_f() {
-	Com_Printf("classicQ v%s\n", VersionString())
-	Com_Printf("Exe: %s\n", buildTime())
-}
-
 func VersionString() string {
 	return CLASSICQ_VERSION
 }
