@@ -760,27 +760,27 @@ func V_AddViewWeapon(bob float32) {
 	if cl_drawgun.Float() == 0 || (cl_drawgun.Float() == 2 && scr_fov.Float() > 90) ||
 		(view_message.flags&(PF_GIB|PF_DEAD)) != 0 ||
 		cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 || cl.stats[STAT_HEALTH] <= 0 || !Cam_DrawViewModel() {
-		cent.current.modelindex = 0 // no model
+		cent.current.Modelindex = 0 // no model
 		return
 	}
 
 	// angles
-	cent.current.angles[qmath.Yaw] = r_refdef.viewangles[qmath.Yaw]
-	cent.current.angles[qmath.Pitch] = -r_refdef.viewangles[qmath.Pitch]
-	cent.current.angles[qmath.Roll] = r_refdef.viewangles[qmath.Roll]
+	cent.current.Angles[qmath.Yaw] = r_refdef.viewangles[qmath.Yaw]
+	cent.current.Angles[qmath.Pitch] = -r_refdef.viewangles[qmath.Pitch]
+	cent.current.Angles[qmath.Roll] = r_refdef.viewangles[qmath.Roll]
 	// origin
 	qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
-	cent.current.origin = r_refdef.vieworg
-	cent.current.origin = qmath.MA(cent.current.origin, float32(float64(bob)*0.4), forward)
+	cent.current.Origin = r_refdef.vieworg
+	cent.current.Origin = qmath.MA(cent.current.Origin, float32(float64(bob)*0.4), forward)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
 	if scr_viewsize.Float() == 110 {
-		cent.current.origin[2] += 1
+		cent.current.Origin[2] += 1
 	} else if scr_viewsize.Float() == 100 {
-		cent.current.origin[2] += 2
+		cent.current.Origin[2] += 2
 	} else if scr_viewsize.Float() == 90 {
-		cent.current.origin[2] += 1
+		cent.current.Origin[2] += 1
 	} else if scr_viewsize.Float() == 80 {
-		cent.current.origin[2] += 0.5
+		cent.current.Origin[2] += 0.5
 	}
 
 	if cl_preselectedweapon != 0 && cl_preselectedweapon >= 1 && cl_preselectedweapon <= 8 && cl.weapon_to_model_index[cl_preselectedweapon-1] != 0 {
@@ -789,17 +789,17 @@ func V_AddViewWeapon(bob float32) {
 		weapon = cl.stats[STAT_WEAPON]
 	}
 
-	if cent.current.modelindex != weapon {
+	if cent.current.Modelindex != weapon {
 		cl.viewent.frametime = -1
 	} else {
-		if cent.current.frame != view_message.weaponframe {
+		if cent.current.Frame != view_message.weaponframe {
 			cent.frametime = cl.time
-			cent.oldframe = cent.current.frame
+			cent.oldframe = cent.current.Frame
 		}
 	}
 
-	cent.current.modelindex = weapon
-	cent.current.frame = view_message.weaponframe
+	cent.current.Modelindex = weapon
+	cent.current.Frame = view_message.weaponframe
 }
 
 func V_CalcIntermissionRefdef() {
@@ -807,7 +807,7 @@ func V_CalcIntermissionRefdef() {
 	r_refdef.viewangles = cl.simangles
 
 	// we don't draw weapon in intermission
-	cl.viewent.current.modelindex = 0
+	cl.viewent.current.Modelindex = 0
 
 	// always idle in intermission
 	old := v_idlescale.Float()

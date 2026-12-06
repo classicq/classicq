@@ -2452,7 +2452,7 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 
 		if cls.state >= ca_connected {
 			if cls.netqw != nil {
-				st = fmt.Sprintf("%csetinfo %s %d", clc_stringcmd, name, int(crc))
+				st = fmt.Sprintf("%csetinfo %s %d", Clc_stringcmd, name, int(crc))
 
 				if len(st) < 128 {
 					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))

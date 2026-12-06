@@ -194,7 +194,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 	// so if interrupted a runt file wont be left
 	cls.downloadtempname = qtext.TruncateStripExt(cls.downloadname, qtext.MaxOSPath) + ".tmp"
 
-	buf := fmt.Sprintf("%cdownload %s", clc_stringcmd, cls.downloadname)
+	buf := fmt.Sprintf("%cdownload %s", Clc_stringcmd, cls.downloadname)
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		cls.downloadnumber++
@@ -279,7 +279,7 @@ func Model_NextDownload() {
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
-		buf := fmt.Sprintf("%cprespawn %d 0 %d", clc_stringcmd, cl.servercount, int32(cl.worldmodel.checksum2))
+		buf := fmt.Sprintf("%cprespawn %d 0 %d", Clc_stringcmd, cl.servercount, int32(cl.worldmodel.checksum2))
 		if len(buf) < 128 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -314,7 +314,7 @@ func Sound_NextDownload() {
 	}
 
 	if cls.netqw != nil {
-		buf := fmt.Sprintf("%cmodellist %d %d", clc_stringcmd, cl.servercount, 0)
+		buf := fmt.Sprintf("%cmodellist %d %d", Clc_stringcmd, cl.servercount, 0)
 		if len(buf) < 128 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -411,7 +411,7 @@ func CL_SendChunkRequest(chunknum int) {
 	if cls.netqw == nil {
 		return
 	}
-	buf := fmt.Sprintf("%cnextdl %d %d %d", clc_stringcmd, chunknum, cls.downloadpercent, chunked_download_number)
+	buf := fmt.Sprintf("%cnextdl %d %d %d", Clc_stringcmd, chunknum, cls.downloadpercent, chunked_download_number)
 	if len(buf) < 64 {
 		if chunknum < 0 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
@@ -553,7 +553,7 @@ func CL_ParseFTEChunkedDownload() {
 
 // OOB chunks (mvdsv burst format)
 func CL_ParseChunkedDownloadOOB() {
-	if msg_readcount+4 > cl_net_message.cursize {
+	if Msg_readcount+4 > cl_net_message.Cursize {
 		return
 	}
 	dlnum := MSG_ReadLong()
@@ -561,10 +561,10 @@ func CL_ParseChunkedDownloadOOB() {
 		Com_DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", dlnum, chunked_download_number)
 		return
 	}
-	if msg_readcount+1 > cl_net_message.cursize {
+	if Msg_readcount+1 > cl_net_message.Cursize {
 		return
 	}
-	if MSG_ReadByte() != svc_download {
+	if MSG_ReadByte() != Svc_download {
 		return
 	}
 	CL_ParseFTEChunkedDownload()
@@ -577,7 +577,7 @@ func CL_ParseQWDownload() {
 
 	if cls.demoplayback {
 		if size > 0 {
-			msg_readcount += size
+			Msg_readcount += size
 		}
 		return // not in demo playback
 	}
@@ -596,15 +596,15 @@ func CL_ParseQWDownload() {
 	// open the file if not opened yet
 	if cls.download == nil {
 		if !CL_OpenDownloadFile() {
-			msg_readcount += size
+			Msg_readcount += size
 			console.Printf("Failed to open %s\n", cls.downloadtempname)
 			CL_RequestNextDownload()
 			return
 		}
 	}
 
-	cls.download.Write(cl_net_message.data[msg_readcount : msg_readcount+size])
-	msg_readcount += size
+	cls.download.Write(cl_net_message.Data[Msg_readcount : Msg_readcount+size])
+	Msg_readcount += size
 
 	elapsed := sys.Seconds() - cls.downloadstarttime
 	bytes, _ := cls.download.Seek(0, io.SeekCurrent)
@@ -615,7 +615,7 @@ func CL_ParseQWDownload() {
 	if percent != 100 {
 		// request next block
 		cls.downloadpercent = percent
-		buf := fmt.Sprintf("%cnextdl", clc_stringcmd)
+		buf := fmt.Sprintf("%cnextdl", Clc_stringcmd)
 		if len(buf) < 128 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -644,7 +644,7 @@ func CL_NextUpload() {
 	r := min(upload_size-upload_pos, 768)
 	buffer := upload_data[upload_pos : upload_pos+r]
 
-	MSG_WriteByte(&cls.netchan.message, clc_upload)
+	MSG_WriteByte(&cls.netchan.message, Clc_upload)
 	MSG_WriteShort(&cls.netchan.message, r)
 
 	upload_pos += r
@@ -858,7 +858,7 @@ func CL_ParseServerData() {
 	if cls.netqw != nil {
 		// ask for the sound list next
 		cl.sound_name = [MAX_SOUNDS]string{}
-		buf := fmt.Sprintf("%csoundlist %d %d", clc_stringcmd, cl.servercount, 0)
+		buf := fmt.Sprintf("%csoundlist %d %d", Clc_stringcmd, cl.servercount, 0)
 		if len(buf) < 128 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -888,7 +888,7 @@ func CL_ParseSoundlist() {
 
 	if n != 0 {
 		if cls.netqw != nil {
-			buf := fmt.Sprintf("%csoundlist %d %d", clc_stringcmd, cl.servercount, n)
+			buf := fmt.Sprintf("%csoundlist %d %d", Clc_stringcmd, cl.servercount, n)
 			if len(buf) < 128 {
 				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 			}
@@ -943,7 +943,7 @@ func CL_ParseModellist(extended int) {
 		// preserve high byte for MODELDBL resume past 255
 		next_index := (nummodels & 0xff00) + n
 		if cls.netqw != nil {
-			buf := fmt.Sprintf("%cmodellist %d %d", clc_stringcmd, cl.servercount, next_index)
+			buf := fmt.Sprintf("%cmodellist %d %d", Clc_stringcmd, cl.servercount, next_index)
 			if len(buf) < 128 {
 				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 			}
@@ -956,14 +956,14 @@ func CL_ParseModellist(extended int) {
 	Model_NextDownload()
 }
 
-func CL_ParseBaseline(es *entity_state_t) {
-	es.modelindex = MSG_ReadByte()
-	es.frame = MSG_ReadByte()
-	es.colormap = MSG_ReadByte()
-	es.skinnum = MSG_ReadByte()
+func CL_ParseBaseline(es *Entity_state_t) {
+	es.Modelindex = MSG_ReadByte()
+	es.Frame = MSG_ReadByte()
+	es.Colormap = MSG_ReadByte()
+	es.Skinnum = MSG_ReadByte()
 	for i := 0; i < 3; i++ {
-		es.origin[i] = MSG_ReadCoord()
-		es.angles[i] = MSG_ReadAngle()
+		es.Origin[i] = MSG_ReadCoord()
+		es.Angles[i] = MSG_ReadAngle()
 	}
 }
 
@@ -984,7 +984,7 @@ func cl_linkStatic(sent *static_entity) {
 
 // Static entities are non-interactive world objects like torches
 func CL_ParseStatic() bool {
-	var es entity_state_t
+	var es Entity_state_t
 
 	sent := &static_entity{}
 
@@ -993,12 +993,12 @@ func CL_ParseStatic() bool {
 	ent := &sent.ent
 
 	// copy it to the current state
-	ent.model = cl.model_precache[es.modelindex]
-	ent.frame = es.frame
-	ent.skinnum = es.skinnum
+	ent.model = cl.model_precache[es.Modelindex]
+	ent.frame = es.Frame
+	ent.skinnum = es.Skinnum
 
-	ent.origin = es.origin
-	ent.angles = es.angles
+	ent.origin = es.Origin
+	ent.angles = es.Angles
 
 	R_AddEfrags(ent)
 
@@ -1575,13 +1575,13 @@ func CL_MuzzleFlash() {
 
 	if uint32(i-1) >= MAX_CLIENTS {
 		// a monster firing
-		num_ent := cl.frames[cl.validsequence&UPDATE_MASK].packet_entities.num_entities
+		num_ent := cl.frames[cl.validsequence&UPDATE_MASK].packet_entities.Num_entities
 		for j := 0; j < num_ent; j++ {
-			ent := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities.entities[j]
-			if ent.number == i {
+			ent := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities.Entities[j]
+			if ent.Number == i {
 				dl := CL_AllocDlight(-i)
-				qmath.AngleVectors(ent.angles, &forward, nil, nil)
-				dl.origin = qmath.MA(ent.origin, 18, forward)
+				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
+				dl.origin = qmath.MA(ent.Origin, 18, forward)
 				dl.radius = float32(200 + (sys.Rand() & 31))
 				dl.minlight = 32
 				dl.die = float32(cl.time + 0.1)
@@ -1623,11 +1623,11 @@ func CL_ParseFTESpawnStatic2() {
 
 	sent := &static_entity{}
 	ent := &sent.ent
-	ent.model = cl.model_precache[es.modelindex]
-	ent.frame = es.frame
-	ent.skinnum = es.skinnum
-	ent.origin = es.origin
-	ent.angles = es.angles
+	ent.model = cl.model_precache[es.Modelindex]
+	ent.frame = es.Frame
+	ent.skinnum = es.Skinnum
+	ent.origin = es.Origin
+	ent.angles = es.Angles
 	R_AddEfrags(ent)
 
 	cl_linkStatic(sent)
@@ -1646,7 +1646,7 @@ func CL_ParseQizmoVoice() {
 
 func SHOWNET(x string) {
 	if cl_shownet.Float() == 2 {
-		console.Printf("%3d:%s\n", msg_readcount-1, x)
+		console.Printf("%3d:%s\n", Msg_readcount-1, x)
 	}
 }
 
@@ -1656,35 +1656,35 @@ func CL_ParseServerMessage() {
 	prevcmd := -1
 
 	if cl_shownet.Float() == 1 {
-		console.Printf("%d ", cl_net_message.cursize)
+		console.Printf("%d ", cl_net_message.Cursize)
 	} else if cl_shownet.Float() == 2 {
 		console.Printf("------------------\n")
 	}
 
-	cls.demomessage.cursize = 0
+	cls.demomessage.Cursize = 0
 
-	dump.Message(cls.netchan.incoming_sequence, cl_net_message.cursize)
+	dump.Message(cls.netchan.incoming_sequence, cl_net_message.Cursize)
 
 	CL_ParseClientdata()
 	CL_ClearProjectiles()
 
 	// parse the message
 	for {
-		if msg_badread {
+		if Msg_badread {
 			Host_Error("CL_ParseServerMessage: Bad server message (while parsing %d)", prevcmd)
 			break
 		}
 
-		msg_svc_start := msg_readcount
+		msg_svc_start := Msg_readcount
 		svc := MSG_ReadByte()
 
 		if svc == -1 {
-			msg_readcount++ // so the EOM showner has the right value
+			Msg_readcount++ // so the EOM showner has the right value
 			SHOWNET("END OF MESSAGE")
 			break
 		}
 
-		if svc == svc_qizmovoice {
+		if svc == Svc_qizmovoice {
 			SHOWNET("svc_qizmovoice")
 		} else if svc < len(svc_strings) {
 			SHOWNET(svc_strings[svc])
@@ -1697,9 +1697,9 @@ func CL_ParseServerMessage() {
 		default:
 			Host_Error("CL_ParseServerMessage: Illegible server message %d\n", svc)
 
-		case svc_nop:
+		case Svc_nop:
 
-		case svc_disconnect:
+		case Svc_disconnect:
 			if cls.state == ca_connected {
 				Host_Error("Server disconnected\n" +
 					"Server version may not be compatible")
@@ -1709,27 +1709,27 @@ func CL_ParseServerMessage() {
 				Host_Abort()
 			}
 
-		case svc_time:
+		case Svc_time:
 			MSG_ReadFloat()
 
-		case svc_print:
+		case Svc_print:
 			CL_ParsePrint()
 
-		case svc_centerprint:
+		case Svc_centerprint:
 			SCR_CenterPrint(MSG_ReadString())
 
-		case svc_stufftext:
+		case Svc_stufftext:
 			CL_ParseStufftext()
 
-		case svc_damage:
+		case Svc_damage:
 			V_ParseDamage()
 
-		case svc_serverdata:
+		case Svc_serverdata:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
 			vid.recalc_refdef = 1 // leave full screen intermission
 
-		case svc_setangle:
+		case Svc_setangle:
 			if cls.mvdplayback {
 				j = MSG_ReadByte()
 				mvd_fixangle |= 1 << uint(j)
@@ -1746,7 +1746,7 @@ func CL_ParseServerMessage() {
 				Mouse_SetViewAngles(cl.viewangles)
 			}
 
-		case svc_lightstyle:
+		case Svc_lightstyle:
 			i = MSG_ReadByte()
 			if i >= MAX_LIGHTSTYLES {
 				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
@@ -1754,14 +1754,14 @@ func CL_ParseServerMessage() {
 			cl_lightstyle[i].map_ = qtext.Truncate(MSG_ReadString(), MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
-		case svc_sound:
+		case Svc_sound:
 			CL_ParseStartSoundPacket()
 
-		case svc_stopsound:
+		case Svc_stopsound:
 			i = MSG_ReadShort()
 			S_StopSound(i>>3, i&7)
 
-		case svc_updatefrags:
+		case Svc_updatefrags:
 			Sbar_Changed()
 			i = MSG_ReadByte()
 			if i >= MAX_CLIENTS {
@@ -1769,21 +1769,21 @@ func CL_ParseServerMessage() {
 			}
 			cl.players[i].frags = MSG_ReadShort()
 
-		case svc_updateping:
+		case Svc_updateping:
 			i = MSG_ReadByte()
 			if i >= MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
 			}
 			cl.players[i].ping = MSG_ReadShort()
 
-		case svc_updatepl:
+		case Svc_updatepl:
 			i = MSG_ReadByte()
 			if i >= MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
 			}
 			cl.players[i].pl = byte(MSG_ReadByte())
 
-		case svc_updateentertime:
+		case Svc_updateentertime:
 			// time is sent over as seconds ago
 			i = MSG_ReadByte()
 			if i >= MAX_CLIENTS {
@@ -1795,45 +1795,45 @@ func CL_ParseServerMessage() {
 			}
 			cl.players[i].entertime = float32(now - float64(MSG_ReadFloat()))
 
-		case svc_spawnbaseline:
+		case Svc_spawnbaseline:
 			i = MSG_ReadShort()
 			if i < 0 || i >= CL_MAX_EDICTS {
 				Host_Error("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
 			}
 			CL_ParseBaseline(&cl_entities[i].baseline)
 
-		case svc_spawnstatic:
+		case Svc_spawnstatic:
 			if !CL_ParseStatic() {
 				Host_Error("CL_ParseServerMessage: CL_ParseStatic() failed")
 			}
 
-		case svc_temp_entity:
+		case Svc_temp_entity:
 			CL_ParseTEnt()
 
-		case svc_killedmonster:
+		case Svc_killedmonster:
 			cl.stats[STAT_MONSTERS]++
 
-		case svc_foundsecret:
+		case Svc_foundsecret:
 			cl.stats[STAT_SECRETS]++
 
-		case svc_updatestat:
+		case Svc_updatestat:
 			i = MSG_ReadByte()
 			j = MSG_ReadByte()
 			CL_SetStat(i, j)
 
-		case svc_updatestatlong:
+		case Svc_updatestatlong:
 			i = MSG_ReadByte()
 			j = MSG_ReadLong()
 			CL_SetStat(i, j)
 
-		case svc_spawnstaticsound:
+		case Svc_spawnstaticsound:
 			CL_ParseStaticSound()
 
-		case svc_cdtrack:
+		case Svc_cdtrack:
 			cl.cdtrack = MSG_ReadByte()
 			CDAudio_Play(byte(cl.cdtrack), true)
 
-		case svc_intermission:
+		case Svc_intermission:
 			cl.intermission = 1
 			if cls.demoplayback {
 				cl.completed_time = int(cls.demotime)
@@ -1851,7 +1851,7 @@ func CL_ParseServerMessage() {
 			cl.simvel = qmath.Vec3{}
 			TP_ExecTrigger("f_mapend")
 
-		case svc_finale:
+		case Svc_finale:
 			cl.intermission = 2
 			if cls.demoplayback {
 				cl.completed_time = int(cls.demotime)
@@ -1862,43 +1862,43 @@ func CL_ParseServerMessage() {
 			vid.recalc_refdef = 1 // go to full screen
 			SCR_CenterPrint(MSG_ReadString())
 
-		case svc_sellscreen:
+		case Svc_sellscreen:
 			cmd.ExecuteString("help")
 
-		case svc_smallkick:
+		case Svc_smallkick:
 			cl.ideal_punchangle = -2
 
-		case svc_bigkick:
+		case Svc_bigkick:
 			cl.ideal_punchangle = -4
 
-		case svc_muzzleflash:
+		case Svc_muzzleflash:
 			CL_MuzzleFlash()
 
-		case svc_updateuserinfo:
+		case Svc_updateuserinfo:
 			CL_UpdateUserinfo()
 
-		case svc_setinfo:
+		case Svc_setinfo:
 			CL_SetInfo()
 
-		case svc_serverinfo:
+		case Svc_serverinfo:
 			CL_ParseServerInfoChange()
 
-		case svc_download:
+		case Svc_download:
 			CL_ParseDownload()
 
-		case svc_playerinfo:
+		case Svc_playerinfo:
 			CL_ParsePlayerinfo()
 
-		case svc_nails:
+		case Svc_nails:
 			CL_ParseProjectiles(false)
 
-		case svc_nails2:
+		case Svc_nails2:
 			if !cls.mvdplayback {
 				Host_Error("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
 			}
 			CL_ParseProjectiles(true)
 
-		case svc_chokecount: // some preceding packets were choked
+		case Svc_chokecount: // some preceding packets were choked
 			i = MSG_ReadByte()
 			for j = cls.netchan.incoming_acknowledged - 1; i > 0 && j > cls.netchan.outgoing_sequence-UPDATE_BACKUP; j-- {
 				if cl.frames[j&UPDATE_MASK].receivedtime != -3 {
@@ -1907,31 +1907,31 @@ func CL_ParseServerMessage() {
 				}
 			}
 
-		case svc_modellist:
+		case Svc_modellist:
 			CL_ParseModellist(0)
 
-		case svcfte_modellistshort:
+		case Svcfte_modellistshort:
 			if cls.ftexsupported&FTEX_MODELDOUBLE == 0 {
 				Host_Error("Got unexpected svcfte_modellistshort")
 			}
 			CL_ParseModellist(1)
 
-		case svc_soundlist:
+		case Svc_soundlist:
 			CL_ParseSoundlist()
 
-		case svc_packetentities:
+		case Svc_packetentities:
 			CL_ParsePacketEntities(false)
 
-		case svc_deltapacketentities:
+		case Svc_deltapacketentities:
 			CL_ParsePacketEntities(true)
 
-		case svc_maxspeed:
+		case Svc_maxspeed:
 			cl.maxspeed = MSG_ReadFloat()
 
-		case svc_entgravity:
+		case Svc_entgravity:
 			cl.entgravity = MSG_ReadFloat()
 
-		case svc_setpause:
+		case Svc_setpause:
 			if MSG_ReadByte() != 0 {
 				cl.paused |= PAUSED_SERVER
 			} else {
@@ -1943,7 +1943,7 @@ func CL_ParseServerMessage() {
 				CDAudio_Resume()
 			}
 
-		case svcfte_lightstylecol:
+		case Svcfte_lightstylecol:
 			if cls.ftexsupported&FTEX_LIGHTSTYLECOLOUR == 0 {
 				Host_Error("Got unexpected svcfte_lightstylecol")
 			}
@@ -1955,19 +1955,19 @@ func CL_ParseServerMessage() {
 			cl_lightstyle[i].map_ = qtext.Truncate(MSG_ReadString(), MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
-		case svcfte_spawnstatic2:
+		case Svcfte_spawnstatic2:
 			if cls.ftexsupported&FTEX_SPAWNBASELINE2 == 0 {
 				Host_Error("Got unexpected svcfte_spawnstatic2")
 			}
 			CL_ParseFTESpawnStatic2()
 
-		case svcfte_spawnbaseline2:
+		case Svcfte_spawnbaseline2:
 			if cls.ftexsupported&FTEX_SPAWNBASELINE2 == 0 {
 				Host_Error("Got unexpected svcfte_spawnbaseline2")
 			}
 			CL_ParseFTESpawnBaseLine2()
 
-		case svcfte_updatestatfloat:
+		case Svcfte_updatestatfloat:
 			if cls.ftexsupported&FTEX_CSQC == 0 {
 				Host_Error("Got unexpected svcfte_updatestatfloat")
 			}
@@ -1975,27 +1975,27 @@ func CL_ParseServerMessage() {
 			f := MSG_ReadFloat()
 			CL_SetStat(i, int(f))
 
-		case svc_qizmovoice:
+		case Svc_qizmovoice:
 			CL_ParseQizmoVoice()
 		}
 
 		// C never updates prevcmd, so the error above always says -1
 
 		if cls.demorecording {
-			if cls.demomessage.cursize == 0 {
+			if cls.demomessage.Cursize == 0 {
 				SZ_Init(&cls.demomessage, cls.demomessage_data[:], len(cls.demomessage_data))
-				SZ_Write(&cls.demomessage, cl_net_message.data[:8])
+				SZ_Write(&cls.demomessage, cl_net_message.Data[:8])
 			}
-			if svc == svc_deltapacketentities {
+			if svc == Svc_deltapacketentities {
 				CL_WriteDemoEntities()
 			} else {
-				SZ_Write(&cls.demomessage, cl_net_message.data[msg_svc_start:msg_readcount])
+				SZ_Write(&cls.demomessage, cl_net_message.Data[msg_svc_start:Msg_readcount])
 			}
 		}
 	}
 
 	if cls.demorecording {
-		if cls.demomessage.cursize != 0 {
+		if cls.demomessage.Cursize != 0 {
 			CL_WriteDemoMessage(&cls.demomessage)
 		}
 	}

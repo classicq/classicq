@@ -326,9 +326,9 @@ func CL_UpdateBeams() {
 						mytime := uint64(uint(cls.netchan.outgoing_sequence-1)-attack_outgoing_sequence) * frametime
 						mytime = mytime - (mytime % 100000) + (frametime - 1)
 						myseqnum := attack_outgoing_sequence + uint(mytime/frametime)
-						destangles = cl.frames[myseqnum&UPDATE_MASK].cmd.angles
+						destangles = cl.frames[myseqnum&UPDATE_MASK].cmd.Angles
 					} else {
-						destangles = cl.frames[(cls.netchan.outgoing_sequence-1)&UPDATE_MASK].cmd.angles
+						destangles = cl.frames[(cls.netchan.outgoing_sequence-1)&UPDATE_MASK].cmd.Angles
 					}
 				} else {
 					destangles = cl.simangles

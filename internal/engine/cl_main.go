@@ -342,7 +342,7 @@ func CL_UserinfoChanged(key, str string) {
 
 		if cls.state >= ca_connected {
 			if cls.netqw != nil {
-				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", clc_stringcmd, key, s)
+				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", Clc_stringcmd, key, s)
 				if len(buf) < 1400 {
 					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 				}
@@ -558,7 +558,7 @@ func CL_Disconnect() {
 	if cls.demoplayback {
 		CL_StopPlayback()
 	} else if cls.state != ca_disconnected {
-		final := []byte{clc_stringcmd, 'd', 'r', 'o', 'p', 0}
+		final := []byte{Clc_stringcmd, 'd', 'r', 'o', 'p', 0}
 		Netchan_Transmit(&cls.netchan, final)
 		Netchan_Transmit(&cls.netchan, final)
 		Netchan_Transmit(&cls.netchan, final)
@@ -606,7 +606,7 @@ func CL_Reconnect_f() {
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
 		if cls.netqw != nil {
-			NetQW_AppendReliableBuffer(cls.netqw, []byte{clc_stringcmd, 'n', 'e', 'w', 0})
+			NetQW_AppendReliableBuffer(cls.netqw, []byte{Clc_stringcmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
@@ -622,7 +622,7 @@ func CL_Reconnect_f() {
 
 // the leading int of the current network message, as C reads it in place
 func cl_net_message_id() int32 {
-	return int32(binary.LittleEndian.Uint32(cl_net_message.data[:4]))
+	return int32(binary.LittleEndian.Uint32(cl_net_message.Data[:4]))
 }
 
 // Responses to broadcasts, etc
@@ -631,7 +631,7 @@ func CL_ConnectionlessPacket() {
 	MSG_ReadLong() // skip the -1
 
 	c := MSG_ReadByte()
-	if msg_badread {
+	if Msg_badread {
 		return // runt packet
 	}
 
@@ -671,16 +671,16 @@ func CL_ConnectionlessPacket() {
 		}
 
 	case A2C_PRINT: // print command from somewhere
-		remaining := cl_net_message.cursize - msg_readcount
-		if remaining >= 6 && string(cl_net_message.data[msg_readcount:msg_readcount+6]) == "\\chunk" {
-			msg_readcount += 6
+		remaining := cl_net_message.Cursize - Msg_readcount
+		if remaining >= 6 && string(cl_net_message.Data[Msg_readcount:Msg_readcount+6]) == "\\chunk" {
+			Msg_readcount += 6
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
 		console.Printf("%s: print\n", cl_net_from.String())
 		console.Printf("%s", MSG_ReadString())
 
-	case svc_disconnect:
+	case Svc_disconnect:
 		if cls.demoplayback {
 			console.Printf("\n======== End of demo ========\n\n")
 			Host_EndGame()
@@ -736,7 +736,7 @@ func CL_GetMessage() bool {
 			NetQW_FreePacket(cls.netqw)
 
 			SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
-			cl_net_message.cursize = int(size)
+			cl_net_message.Cursize = int(size)
 
 			if cls.state == ca_disconnected {
 				cls.state = ca_connected
@@ -766,7 +766,7 @@ func CL_ReadPackets() {
 			continue
 		}
 
-		if cl_net_message.cursize < 8 && !cls.mvdplayback {
+		if cl_net_message.Cursize < 8 && !cls.mvdplayback {
 			Com_DPrintf("%s: Runt packet\n", cl_net_from.String())
 			continue
 		}
@@ -1160,7 +1160,7 @@ func CL_Frame(dt float64) {
 		CL_DoNetQWStuff()
 		CL_SendChunkedDownloadRequests()
 		if cl.spectator != 0 {
-			var cmd usercmd_t
+			var cmd Usercmd_t
 			Cam_Track(&cmd)
 		}
 	} else if cls.mvdplayback {

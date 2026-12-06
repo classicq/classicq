@@ -601,8 +601,8 @@ func TP_FindModelNumbers() {
 // for armors, returns skinnum+1 on success
 func FindNearestItem(flags int, pitem **item_t) int {
 	var frame *frame_t
-	var pak *packet_entities_t
-	var ent, bestent *entity_state_t
+	var pak *Packet_entities_t
+	var ent, bestent *Entity_state_t
 	var i int
 	var bestdist, dist float32
 	var org, v qmath.Vec3
@@ -615,14 +615,14 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	pak = &frame.packet_entities
 	bestdist = 100 * 100
 	*pitem = nil
-	for i = 0; i < pak.num_entities; i++ {
-		ent = &pak.entities[i]
-		item = model2item[ent.modelindex]
+	for i = 0; i < pak.Num_entities; i++ {
+		ent = &pak.Entities[i]
+		item = model2item[ent.Modelindex]
 		if item == nil || item.itemflag&flags == 0 {
 			continue
 		}
 
-		v = qmath.Sub(ent.origin, org)
+		v = qmath.Sub(ent.Origin, org)
 		v = qmath.Add(v, item.offset)
 		dist = qmath.Dot(&v, &v)
 
@@ -634,17 +634,17 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	}
 
 	if bestent != nil {
-		vars.nearestitemloc = qtext.Truncate(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.nearestitemloc = qtext.Truncate(TP_LocationName(bestent.Origin), MAX_LOC_NAME)
 	} else {
 		vars.nearestitemloc = ""
 	}
 
 	if bestent != nil && (*pitem).itemflag == it_armor {
-		return bestent.skinnum + 1 // 1 = green, 2 = yellow, 3 = red
+		return bestent.Skinnum + 1 // 1 = green, 2 = yellow, 3 = red
 	}
 
 	if bestent != nil {
-		return bestent.modelindex
+		return bestent.Modelindex
 	}
 	return 0
 }
@@ -926,11 +926,11 @@ func TP_RankPoint(visitem *item_vis_t) float32 {
 }
 
 func TP_FindPoint() {
-	var pak *packet_entities_t
-	var ent *entity_state_t
+	var pak *Packet_entities_t
+	var ent *Entity_state_t
 	var i, j, pointflags_dmm int
 	var best, rank float32 = -1, 0
-	var bestent *entity_state_t
+	var bestent *Entity_state_t
 	var ang qmath.Vec3
 	var item, bestitem *item_t
 	var state, beststate *player_state_t
@@ -975,19 +975,19 @@ func TP_FindPoint() {
 	}
 
 	pak = &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities
-	for i = 0; i < pak.num_entities; i++ {
-		ent = &pak.entities[i]
-		item = model2item[ent.modelindex]
+	for i = 0; i < pak.Num_entities; i++ {
+		ent = &pak.Entities[i]
+		item = model2item[ent.Modelindex]
 		if item == nil || item.itemflag&pointflags_dmm == 0 {
 			continue
 		}
 		// special check for armors; the C switch falls through, so green needs
 		// all three flags and yellow the last two
 		if item.itemflag == (it_ra | it_ya | it_ga) {
-			if ent.skinnum == 0 && pointflags_dmm&it_ga == 0 {
+			if ent.Skinnum == 0 && pointflags_dmm&it_ga == 0 {
 				continue
 			}
-			if (ent.skinnum == 0 || ent.skinnum == 1) && pointflags_dmm&it_ya == 0 {
+			if (ent.Skinnum == 0 || ent.Skinnum == 1) && pointflags_dmm&it_ya == 0 {
 				continue
 			}
 			if pointflags_dmm&it_ra == 0 {
@@ -995,10 +995,10 @@ func TP_FindPoint() {
 			}
 		}
 
-		visitem.entorg = qmath.Add(ent.origin, item.offset)
+		visitem.entorg = qmath.Add(ent.Origin, item.offset)
 		visitem.dir = qmath.Sub(visitem.entorg, visitem.vieworg)
 		visitem.dist = qmath.Dot(&visitem.dir, &visitem.forward)
-		if ent.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
+		if ent.Effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
 			visitem.radius = 200
 		} else {
 			visitem.radius = item.radius
@@ -1137,7 +1137,7 @@ func TP_FindPoint() {
 
 		if bestitem.cvar == nil {
 			// armors are special
-			switch bestent.skinnum {
+			switch bestent.Skinnum {
 			case 0:
 				p = tp_name_ga.String()
 			case 1:
@@ -1155,7 +1155,7 @@ func TP_FindPoint() {
 			vars.pointtype = POINT_TYPE_ITEM
 		}
 		vars.pointname = qtext.Truncate(p, 32)
-		vars.pointloc = qtext.Truncate(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.pointloc = qtext.Truncate(TP_LocationName(bestent.Origin), MAX_LOC_NAME)
 	} else {
 		nothing()
 	}

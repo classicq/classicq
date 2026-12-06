@@ -35,13 +35,13 @@ func OnChange_cl_pushlatency(v *cvar.Var, value string) bool {
 	return true
 }
 
-func CL_PredictUsercmd(from, to *player_state_t, u *usercmd_t) {
+func CL_PredictUsercmd(from, to *player_state_t, u *Usercmd_t) {
 	// split up very long moves
-	if u.msec > 50 {
+	if u.Msec > 50 {
 		var temp player_state_t
 
 		split := *u
-		split.msec /= 2
+		split.Msec /= 2
 
 		CL_PredictUsercmd(from, &temp, &split)
 		CL_PredictUsercmd(&temp, to, &split)
@@ -49,7 +49,7 @@ func CL_PredictUsercmd(from, to *player_state_t, u *usercmd_t) {
 	}
 
 	pmove.origin = from.origin
-	pmove.angles = u.angles
+	pmove.angles = u.Angles
 	pmove.velocity = from.velocity
 
 	if cl.z_ext&Z_EXT_PM_TYPE != 0 {

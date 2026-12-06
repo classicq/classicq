@@ -80,7 +80,7 @@ type netchan_t struct {
 	last_reliable_sequence int // sequence number of last send
 
 	// reliable staging and holding areas
-	message     sizebuf_t // writing buffer to send to server
+	message     Sizebuf_t // writing buffer to send to server
 	message_buf [MAX_MSGLEN]byte
 
 	reliable_length int
@@ -126,31 +126,31 @@ var showpackets = cvar.Var{Name: "showpackets", Default: "0"}
 var showdrop = cvar.Var{Name: "showdrop", Default: "0"}
 var qport = cvar.Var{Name: "qport", Default: "0"}
 
-func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *sizebuf_t, offset int) {
+func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *Sizebuf_t, offset int) {
 	var buf [MAX_MSGLEN + 1]byte
 
-	if offset > msg.cursize {
+	if offset > msg.Cursize {
 		return
 	}
 
-	newlen := int(Huff_CompressPacket(huffcontext, msg.data[offset:msg.cursize], buf[:]))
-	if newlen+offset > msg.maxsize {
+	newlen := int(Huff_CompressPacket(huffcontext, msg.Data[offset:msg.Cursize], buf[:]))
+	if newlen+offset > msg.Maxsize {
 		return
 	}
 
-	copy(msg.data[offset:], buf[:newlen])
-	msg.cursize = newlen + offset
+	copy(msg.Data[offset:], buf[:newlen])
+	msg.Cursize = newlen + offset
 }
 
-func Huff_DecompressPacketSizebuf(huffcontext *HuffContext, msg *sizebuf_t, offset int) {
+func Huff_DecompressPacketSizebuf(huffcontext *HuffContext, msg *Sizebuf_t, offset int) {
 	var buf [MAX_MSGLEN + 1]byte
 
-	if msg.cursize > len(buf) || msg.cursize < offset+1 {
+	if msg.Cursize > len(buf) || msg.Cursize < offset+1 {
 		return
 	}
 
-	n := copy(buf[:], msg.data[offset:msg.cursize])
-	msg.cursize = int(Huff_DecompressPacket(huffcontext, buf[:n], msg.data[offset:msg.maxsize])) + offset
+	n := copy(buf[:], msg.Data[offset:msg.Cursize])
+	msg.Cursize = int(Huff_DecompressPacket(huffcontext, buf[:n], msg.Data[offset:msg.Maxsize])) + offset
 }
 
 func Netchan_CvarInit() {
@@ -170,7 +170,7 @@ func Netchan_CvarInit() {
 
 // Sends an out-of-band datagram
 func Netchan_OutOfBand(sock netsrc, adr sys.Addr, data []byte) {
-	var send sizebuf_t
+	var send Sizebuf_t
 	var send_buf [MAX_MSGLEN + PACKET_HEADER]byte
 
 	// write the packet header
@@ -182,7 +182,7 @@ func Netchan_OutOfBand(sock netsrc, adr sys.Addr, data []byte) {
 	// send the datagram
 	// zoid, no input in demo playback mode
 	if !cls.demoplayback {
-		NET_SendPacket(sock, send.data[:send.cursize], &adr)
+		NET_SendPacket(sock, send.Data[:send.Cursize], &adr)
 	}
 }
 
@@ -204,7 +204,7 @@ func Netchan_Setup(sock netsrc, chann *netchan_t, adr sys.Addr, qport int) {
 	chann.last_received = float32(sys.CurTime)
 
 	SZ_Init(&chann.message, chann.message_buf[:], len(chann.message_buf))
-	chann.message.allowoverflow = true
+	chann.message.Allowoverflow = true
 
 	chann.rate = 1.0 / 2500
 }
@@ -237,10 +237,10 @@ var netchan_last_error_time float64
 // transmition / retransmition of the reliable messages.
 // A 0 length will still generate a packet and deal with the reliable messages.
 func Netchan_Transmit(chann *netchan_t, data []byte) {
-	var send sizebuf_t
+	var send Sizebuf_t
 	var send_buf [MAX_MSGLEN + PACKET_HEADER]byte
 
-	if chann.message.overflowed { // check for message overflow
+	if chann.message.Overflowed { // check for message overflow
 		current_time := sys.Seconds()
 
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
@@ -260,10 +260,10 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	}
 
 	// if the reliable transmit buffer is empty, copy the current message out
-	if chann.reliable_length == 0 && chann.message.cursize != 0 {
-		copy(chann.reliable_buf[:], chann.message_buf[:chann.message.cursize])
-		chann.reliable_length = chann.message.cursize
-		chann.message.cursize = 0
+	if chann.reliable_length == 0 && chann.message.Cursize != 0 {
+		copy(chann.reliable_buf[:], chann.message_buf[:chann.message.Cursize])
+		chann.reliable_length = chann.message.Cursize
+		chann.message.Cursize = 0
 		chann.reliable_sequence ^= 1
 		send_reliable = true
 	}
@@ -291,13 +291,13 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	}
 
 	// add the unreliable part if space is available
-	if send.maxsize-send.cursize >= len(data) {
+	if send.Maxsize-send.Cursize >= len(data) {
 		SZ_Write(&send, data)
 	}
 
 	// send the datagram
 	i := chann.outgoing_sequence & (MAX_LATENT - 1)
-	chann.outgoing_size[i] = send.cursize
+	chann.outgoing_size[i] = send.Cursize
 	chann.outgoing_time[i] = sys.CurTime
 
 	// zoid, no input in demo playback mode
@@ -309,13 +309,13 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 			}
 			Huff_CompressPacketSizebuf(chann.huffcontext, &send, offset)
 		}
-		NET_SendPacket(chann.sock, send.data[:send.cursize], &chann.remote_address)
+		NET_SendPacket(chann.sock, send.Data[:send.Cursize], &chann.remote_address)
 	}
 
 	if chann.cleartime < sys.CurTime {
-		chann.cleartime = sys.CurTime + float64(send.cursize)*chann.rate
+		chann.cleartime = sys.CurTime + float64(send.Cursize)*chann.rate
 	} else {
-		chann.cleartime += float64(send.cursize) * chann.rate
+		chann.cleartime += float64(send.Cursize) * chann.rate
 	}
 
 	if showpackets.Float() != 0 {
@@ -324,13 +324,13 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 			qmath.Btoi(send_reliable),
 			chann.incoming_sequence,
 			chann.incoming_reliable_sequence,
-			send.cursize)
+			send.Cursize)
 	}
 }
 
 // called when the current net_message is from remote_address
 // modifies net_message so that it points to the packet payload
-func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
+func Netchan_Process(chann *netchan_t, message *Sizebuf_t) bool {
 	// get sequence numbers
 	MSG_BeginReading(message)
 	sequence := uint32(MSG_ReadLong())
@@ -353,7 +353,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 			reliable_message,
 			sequence_ack,
 			reliable_ack,
-			message.cursize)
+			message.Cursize)
 	}
 
 	// discard stale or duplicated packets

@@ -60,9 +60,9 @@ func Cmd_ForwardToServer() {
 
 	var buf string
 	if qtext.Argc() > 1 {
-		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Argv(0), qtext.Args())
+		buf = fmt.Sprintf("%c%s %s", Clc_stringcmd, qtext.Argv(0), qtext.Args())
 	} else {
-		buf = fmt.Sprintf("%c%s", clc_stringcmd, qtext.Argv(0))
+		buf = fmt.Sprintf("%c%s", Clc_stringcmd, qtext.Argv(0))
 	}
 
 	if len(buf) < 1500 {
@@ -87,7 +87,7 @@ func CL_ForwardToServer_f() {
 	}
 
 	if qtext.Argc() > 1 {
-		buf := fmt.Sprintf("%c%s", clc_stringcmd, qtext.Args())
+		buf := fmt.Sprintf("%c%s", Clc_stringcmd, qtext.Args())
 		if len(buf) < 1500 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -134,9 +134,9 @@ func CL_Say_f() {
 
 	var buf string
 	if qtext.At(s, 0) != 0 && qtext.At(s, 0) < 32 {
-		buf = fmt.Sprintf("%c%s \"%s\"", clc_stringcmd, qtext.Argv(0), s)
+		buf = fmt.Sprintf("%c%s \"%s\"", Clc_stringcmd, qtext.Argv(0), s)
 	} else {
-		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Argv(0), s)
+		buf = fmt.Sprintf("%c%s %s", Clc_stringcmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
@@ -271,7 +271,7 @@ func CL_Download_f() {
 	cls.downloadtempname = cls.downloadname
 	cls.downloadtype = dl_single
 
-	buf := fmt.Sprintf("%cdownload %s", clc_stringcmd, qtext.Argv(1))
+	buf := fmt.Sprintf("%cdownload %s", Clc_stringcmd, qtext.Argv(1))
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 	}
@@ -473,7 +473,7 @@ func CL_WriteConfig_f() {
 func Skin_Skins_f() {
 	if cls.state == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
 		if cls.netqw != nil {
-			buf := fmt.Sprintf("%cbegin %d", clc_stringcmd, cl.servercount)
+			buf := fmt.Sprintf("%cbegin %d", Clc_stringcmd, cl.servercount)
 			if len(buf) < 128 {
 				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 			}

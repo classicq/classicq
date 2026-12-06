@@ -19,53 +19,53 @@ package engine
 
 import "github.com/classicq/classicq/internal/sys"
 
-type sizebuf_t struct {
-	allowoverflow bool // if false, do a Sys_Error
-	overflowed    bool // set to true if the buffer size failed
-	data          []byte
-	maxsize       int
-	cursize       int
+type Sizebuf_t struct {
+	Allowoverflow bool // if false, do a Sys_Error
+	Overflowed    bool // set to true if the buffer size failed
+	Data          []byte
+	Maxsize       int
+	Cursize       int
 }
 
-func SZ_Init(buf *sizebuf_t, data []byte, length int) {
-	*buf = sizebuf_t{data: data, maxsize: length}
+func SZ_Init(buf *Sizebuf_t, data []byte, length int) {
+	*buf = Sizebuf_t{Data: data, Maxsize: length}
 }
 
-func SZ_Clear(buf *sizebuf_t) {
-	buf.cursize = 0
-	buf.overflowed = false
+func SZ_Clear(buf *Sizebuf_t) {
+	buf.Cursize = 0
+	buf.Overflowed = false
 }
 
-func SZ_GetSpace(buf *sizebuf_t, length int) []byte {
-	if buf.cursize+length > buf.maxsize {
-		if !buf.allowoverflow {
-			sys.Fatalf("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.maxsize)
+func SZ_GetSpace(buf *Sizebuf_t, length int) []byte {
+	if buf.Cursize+length > buf.Maxsize {
+		if !buf.Allowoverflow {
+			sys.Fatalf("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.Maxsize)
 		}
-		if length > buf.maxsize {
+		if length > buf.Maxsize {
 			sys.Fatalf("SZ_GetSpace: %d is > full buffer size", length)
 		}
 		sys.Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
 		SZ_Clear(buf)
-		buf.overflowed = true
+		buf.Overflowed = true
 	}
 
-	data := buf.data[buf.cursize : buf.cursize+length]
-	buf.cursize += length
+	data := buf.Data[buf.Cursize : buf.Cursize+length]
+	buf.Cursize += length
 	return data
 }
 
-func SZ_Write(buf *sizebuf_t, data []byte) {
+func SZ_Write(buf *Sizebuf_t, data []byte) {
 	copy(SZ_GetSpace(buf, len(data)), data)
 }
 
 // strcats onto the sizebuf, keeping a single trailing 0
-func SZ_Print(buf *sizebuf_t, data string) {
+func SZ_Print(buf *Sizebuf_t, data string) {
 	n := len(data) + 1
 	var space []byte
-	if buf.cursize == 0 || buf.data[buf.cursize-1] != 0 {
+	if buf.Cursize == 0 || buf.Data[buf.Cursize-1] != 0 {
 		space = SZ_GetSpace(buf, n) // no trailing 0
 	} else {
-		buf.cursize--
+		buf.Cursize--
 		space = SZ_GetSpace(buf, n) // write over trailing 0
 	}
 	copy(space, data)

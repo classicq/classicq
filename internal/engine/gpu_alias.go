@@ -448,7 +448,7 @@ func R_DrawAliasModel(ent *entity_t) {
 var r_viewmodel_gun entity_t
 
 func R_DrawViewModel() {
-	if r_drawentities.Float() == 0 || cl.viewent.current.modelindex == 0 {
+	if r_drawentities.Float() == 0 || cl.viewent.current.Modelindex == 0 {
 		return
 	}
 
@@ -458,31 +458,31 @@ func R_DrawViewModel() {
 	currententity = gun
 
 	// skip on stale weapon modelindex during map-change
-	if cent.current.modelindex >= MAX_MODELS {
+	if cent.current.Modelindex >= MAX_MODELS {
 		return
 	}
-	gun.model = cl.model_precache[cent.current.modelindex]
+	gun.model = cl.model_precache[cent.current.Modelindex]
 	if gun.model == nil {
 		return
 	}
 
-	gun.origin = cent.current.origin
-	gun.angles = cent.current.angles
+	gun.origin = cent.current.Origin
+	gun.angles = cent.current.Angles
 	gun.flags = RF_WEAPONMODEL | RF_NOSHADOW
 	if r_lerpmuzzlehack.Float() != 0 {
-		if cent.current.modelindex != cl_modelindices[mi_vaxe] &&
-			cent.current.modelindex != cl_modelindices[mi_vbio] &&
-			cent.current.modelindex != cl_modelindices[mi_vgrap] &&
-			cent.current.modelindex != cl_modelindices[mi_vknife] &&
-			cent.current.modelindex != cl_modelindices[mi_vknife2] &&
-			cent.current.modelindex != cl_modelindices[mi_vmedi] &&
-			cent.current.modelindex != cl_modelindices[mi_vspan] {
+		if cent.current.Modelindex != cl_modelindices[mi_vaxe] &&
+			cent.current.Modelindex != cl_modelindices[mi_vbio] &&
+			cent.current.Modelindex != cl_modelindices[mi_vgrap] &&
+			cent.current.Modelindex != cl_modelindices[mi_vknife] &&
+			cent.current.Modelindex != cl_modelindices[mi_vknife2] &&
+			cent.current.Modelindex != cl_modelindices[mi_vmedi] &&
+			cent.current.Modelindex != cl_modelindices[mi_vspan] {
 			gun.flags |= RF_LIMITLERP
 			r_lerpdistance = 135
 		}
 	}
 
-	gun.frame = cent.current.frame
+	gun.frame = cent.current.Frame
 	if cent.frametime >= 0 && cent.frametime <= cl.time {
 		gun.oldframe = cent.oldframe
 		gun.framelerp = float32((cl.time - cent.frametime) * 10)

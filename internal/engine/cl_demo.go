@@ -69,30 +69,30 @@ func lei32(b []byte) int32   { return int32(binary.LittleEndian.Uint32(b)) }
 // angles, the three shorts, buttons and impulse. Demos store it raw.
 const sizeof_usercmd_t = 24
 
-func usercmdBytes(cmd *usercmd_t) []byte {
+func usercmdBytes(cmd *Usercmd_t) []byte {
 	b := make([]byte, sizeof_usercmd_t)
-	b[0] = cmd.msec
+	b[0] = cmd.Msec
 	for i := 0; i < 3; i++ {
-		binary.LittleEndian.PutUint32(b[4+4*i:], math.Float32bits(cmd.angles[i]))
+		binary.LittleEndian.PutUint32(b[4+4*i:], math.Float32bits(cmd.Angles[i]))
 	}
-	binary.LittleEndian.PutUint16(b[16:], uint16(cmd.forwardmove))
-	binary.LittleEndian.PutUint16(b[18:], uint16(cmd.sidemove))
-	binary.LittleEndian.PutUint16(b[20:], uint16(cmd.upmove))
-	b[22] = cmd.buttons
-	b[23] = cmd.impulse
+	binary.LittleEndian.PutUint16(b[16:], uint16(cmd.Forwardmove))
+	binary.LittleEndian.PutUint16(b[18:], uint16(cmd.Sidemove))
+	binary.LittleEndian.PutUint16(b[20:], uint16(cmd.Upmove))
+	b[22] = cmd.Buttons
+	b[23] = cmd.Impulse
 	return b
 }
 
-func usercmdFromBytes(b []byte, cmd *usercmd_t) {
-	cmd.msec = b[0]
+func usercmdFromBytes(b []byte, cmd *Usercmd_t) {
+	cmd.Msec = b[0]
 	for i := 0; i < 3; i++ {
-		cmd.angles[i] = lef32(b[4+4*i:])
+		cmd.Angles[i] = lef32(b[4+4*i:])
 	}
-	cmd.forwardmove = int16(binary.LittleEndian.Uint16(b[16:]))
-	cmd.sidemove = int16(binary.LittleEndian.Uint16(b[18:]))
-	cmd.upmove = int16(binary.LittleEndian.Uint16(b[20:]))
-	cmd.buttons = b[22]
-	cmd.impulse = b[23]
+	cmd.Forwardmove = int16(binary.LittleEndian.Uint16(b[16:]))
+	cmd.Sidemove = int16(binary.LittleEndian.Uint16(b[18:]))
+	cmd.Upmove = int16(binary.LittleEndian.Uint16(b[20:]))
+	cmd.Buttons = b[22]
+	cmd.Impulse = b[23]
 }
 
 //=============================================================================
@@ -115,7 +115,7 @@ const (
 	DEMOCACHE_FLUSHSIZE = 1024 * 1024
 )
 
-var democache sizebuf_t
+var democache Sizebuf_t
 var democache_available = false
 
 func CL_Demo_Open(name string) bool {
@@ -132,7 +132,7 @@ func CL_Demo_Open(name string) bool {
 
 func CL_Demo_Close() {
 	if democache_available {
-		recordfile.Write(democache.data[:democache.cursize])
+		recordfile.Write(democache.Data[:democache.Cursize])
 	}
 	recordfile.Close()
 	recordfile = nil
@@ -141,17 +141,17 @@ func CL_Demo_Close() {
 func CL_Demo_Write(data []byte) {
 	size := len(data)
 	if democache_available {
-		if size > democache.maxsize {
+		if size > democache.Maxsize {
 			sys.Fatalf("CL_Demo_Write: size > democache.maxsize")
-		} else if size > democache.maxsize-democache.cursize {
+		} else if size > democache.Maxsize-democache.Cursize {
 			console.Printf("Warning: democache overflow...flushing\n")
-			overflow := size - (democache.maxsize - democache.cursize)
+			overflow := size - (democache.Maxsize - democache.Cursize)
 			if overflow <= DEMOCACHE_FLUSHSIZE {
-				overflow = min(DEMOCACHE_FLUSHSIZE, democache.cursize)
+				overflow = min(DEMOCACHE_FLUSHSIZE, democache.Cursize)
 			}
-			recordfile.Write(democache.data[:overflow])
-			copy(democache.data, democache.data[overflow:democache.cursize])
-			democache.cursize -= overflow
+			recordfile.Write(democache.Data[:overflow])
+			copy(democache.Data, democache.Data[overflow:democache.Cursize])
+			democache.Cursize -= overflow
 			SZ_Write(&democache, data)
 		} else {
 			SZ_Write(&democache, data)
@@ -166,9 +166,9 @@ func CL_Demo_Flush() {
 }
 
 // Writes the current user cmd
-func CL_WriteDemoCmd(pcmd *usercmd_t) {
+func CL_WriteDemoCmd(pcmd *Usercmd_t) {
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{dem_cmd})
+	CL_Demo_Write([]byte{Dem_cmd})
 
 	CL_Demo_Write(usercmdBytes(pcmd))
 
@@ -181,37 +181,37 @@ func CL_WriteDemoCmd(pcmd *usercmd_t) {
 }
 
 // Dumps the current net message, prefixed by the length and view angles
-func CL_WriteDemoMessage(msg *sizebuf_t) {
+func CL_WriteDemoMessage(msg *Sizebuf_t) {
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{dem_read})
-	CL_Demo_Write(i32le(int32(msg.cursize)))
-	CL_Demo_Write(msg.data[:msg.cursize])
+	CL_Demo_Write([]byte{Dem_read})
+	CL_Demo_Write(i32le(int32(msg.Cursize)))
+	CL_Demo_Write(msg.Data[:msg.Cursize])
 	CL_Demo_Flush()
 }
 
 func CL_WriteDemoEntities() {
-	MSG_WriteByte(&cls.demomessage, svc_packetentities)
+	MSG_WriteByte(&cls.demomessage, Svc_packetentities)
 
 	pe := &cl.frames[cls.netchan.incoming_sequence&UPDATE_MASK].packet_entities
-	for ent_index := 0; ent_index < pe.num_entities; ent_index++ {
-		ent := &pe.entities[ent_index]
-		MSG_WriteDeltaEntity(&cl_entities[ent.number].baseline, ent, &cls.demomessage, true)
+	for ent_index := 0; ent_index < pe.Num_entities; ent_index++ {
+		ent := &pe.Entities[ent_index]
+		MSG_WriteDeltaEntity(&cl_entities[ent.Number].baseline, ent, &cls.demomessage, true)
 	}
 
 	MSG_WriteShort(&cls.demomessage, 0) // end of packetentities
 }
 
-func CL_WriteStartupDemoMessage(msg *sizebuf_t, seq int) {
+func CL_WriteStartupDemoMessage(msg *Sizebuf_t, seq int) {
 	if !cls.demorecording {
 		return
 	}
 
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{dem_read})
-	CL_Demo_Write(i32le(int32(msg.cursize + 8)))
+	CL_Demo_Write([]byte{Dem_read})
+	CL_Demo_Write(i32le(int32(msg.Cursize + 8)))
 	CL_Demo_Write(i32le(int32(seq)))
 	CL_Demo_Write(i32le(int32(seq)))
-	CL_Demo_Write(msg.data[:msg.cursize])
+	CL_Demo_Write(msg.Data[:msg.Cursize])
 	CL_Demo_Flush()
 }
 
@@ -221,7 +221,7 @@ func CL_WriteSetDemoMessage() {
 	}
 
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{dem_set})
+	CL_Demo_Write([]byte{Dem_set})
 	CL_Demo_Write(i32le(int32(cls.netchan.outgoing_sequence)))
 	CL_Demo_Write(i32le(int32(cls.netchan.incoming_sequence)))
 	CL_Demo_Flush()
@@ -229,14 +229,14 @@ func CL_WriteSetDemoMessage() {
 
 // write startup data to demo (called when demo started and cls.state == ca_active)
 func CL_WriteStartupData() {
-	var buf sizebuf_t
+	var buf Sizebuf_t
 	var buf_data [MAX_MSGLEN * 2]byte
 	seq := 1
 
 	// send the serverdata
 	SZ_Init(&buf, buf_data[:], len(buf_data))
 
-	MSG_WriteByte(&buf, svc_serverdata)
+	MSG_WriteByte(&buf, Svc_serverdata)
 	// Unlike C, keep the negotiated extensions: without them playback reads
 	// playerinfo and coords in the vanilla layout and the demo is illegible.
 	if cls.ftexsupported != 0 {
@@ -277,11 +277,11 @@ func CL_WriteStartupData() {
 	MSG_WriteFloat(&buf, cl.entgravity)
 
 	// send music
-	MSG_WriteByte(&buf, svc_cdtrack)
+	MSG_WriteByte(&buf, Svc_cdtrack)
 	MSG_WriteByte(&buf, 0) // none in demos
 
 	// send server info string
-	MSG_WriteByte(&buf, svc_stufftext)
+	MSG_WriteByte(&buf, Svc_stufftext)
 	MSG_WriteString(&buf, fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
 
 	// flush packet
@@ -290,25 +290,25 @@ func CL_WriteStartupData() {
 	SZ_Clear(&buf)
 
 	// soundlist
-	MSG_WriteByte(&buf, svc_soundlist)
+	MSG_WriteByte(&buf, Svc_soundlist)
 	MSG_WriteByte(&buf, 0)
 
 	n := 0
 	for n+1 < MAX_SOUNDS && cl.sound_name[n+1] != "" {
 		MSG_WriteString(&buf, cl.sound_name[n+1])
-		if buf.cursize > MAX_MSGLEN/2 {
+		if buf.Cursize > MAX_MSGLEN/2 {
 			MSG_WriteByte(&buf, 0)
 			MSG_WriteByte(&buf, n)
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			SZ_Clear(&buf)
-			MSG_WriteByte(&buf, svc_soundlist)
+			MSG_WriteByte(&buf, Svc_soundlist)
 			MSG_WriteByte(&buf, n+1)
 		}
 		n++
 	}
 
-	if buf.cursize != 0 {
+	if buf.Cursize != 0 {
 		MSG_WriteByte(&buf, 0)
 		MSG_WriteByte(&buf, 0)
 		CL_WriteStartupDemoMessage(&buf, seq)
@@ -317,7 +317,7 @@ func CL_WriteStartupData() {
 	}
 
 	// modellist
-	MSG_WriteByte(&buf, svc_modellist)
+	MSG_WriteByte(&buf, Svc_modellist)
 	MSG_WriteByte(&buf, 0)
 
 	n = 0
@@ -328,19 +328,19 @@ func CL_WriteStartupData() {
 			s = s[s2:]
 		}
 		MSG_WriteString(&buf, s)
-		if buf.cursize > MAX_MSGLEN/2 {
+		if buf.Cursize > MAX_MSGLEN/2 {
 			MSG_WriteByte(&buf, 0)
 			MSG_WriteByte(&buf, n)
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			SZ_Clear(&buf)
-			MSG_WriteByte(&buf, svc_modellist)
+			MSG_WriteByte(&buf, Svc_modellist)
 			MSG_WriteByte(&buf, n+1)
 		}
 		n++
 	}
 
-	if buf.cursize != 0 {
+	if buf.Cursize != 0 {
 		MSG_WriteByte(&buf, 0)
 		MSG_WriteByte(&buf, 0)
 		CL_WriteStartupDemoMessage(&buf, seq)
@@ -352,7 +352,7 @@ func CL_WriteStartupData() {
 	for sent := cl.first_static; sent != nil; sent = sent.next {
 		ent := &sent.ent
 
-		MSG_WriteByte(&buf, svc_spawnstatic)
+		MSG_WriteByte(&buf, Svc_spawnstatic)
 
 		j := 1
 		for ; j < MAX_MODELS; j++ {
@@ -374,7 +374,7 @@ func CL_WriteStartupData() {
 			MSG_WriteAngle(&buf, ent.angles[j])
 		}
 
-		if buf.cursize > MAX_MSGLEN/2 {
+		if buf.Cursize > MAX_MSGLEN/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			SZ_Clear(&buf)
@@ -384,24 +384,24 @@ func CL_WriteStartupData() {
 	// static sounds are skipped in demos, life is hard
 
 	// baselines
-	var blankes entity_state_t
+	var blankes Entity_state_t
 	for i := 0; i < CL_MAX_EDICTS; i++ {
 		es := &cl_entities[i].baseline
 
 		if *es != blankes {
-			MSG_WriteByte(&buf, svc_spawnbaseline)
+			MSG_WriteByte(&buf, Svc_spawnbaseline)
 			MSG_WriteShort(&buf, i)
 
-			MSG_WriteByte(&buf, es.modelindex)
-			MSG_WriteByte(&buf, es.frame)
-			MSG_WriteByte(&buf, es.colormap)
-			MSG_WriteByte(&buf, es.skinnum)
+			MSG_WriteByte(&buf, es.Modelindex)
+			MSG_WriteByte(&buf, es.Frame)
+			MSG_WriteByte(&buf, es.Colormap)
+			MSG_WriteByte(&buf, es.Skinnum)
 			for j := 0; j < 3; j++ {
-				MSG_WriteCoord(&buf, es.origin[j])
-				MSG_WriteAngle(&buf, es.angles[j])
+				MSG_WriteCoord(&buf, es.Origin[j])
+				MSG_WriteAngle(&buf, es.Angles[j])
 			}
 
-			if buf.cursize > MAX_MSGLEN/2 {
+			if buf.Cursize > MAX_MSGLEN/2 {
 				CL_WriteStartupDemoMessage(&buf, seq)
 				seq++
 				SZ_Clear(&buf)
@@ -409,10 +409,10 @@ func CL_WriteStartupData() {
 		}
 	}
 
-	MSG_WriteByte(&buf, svc_stufftext)
+	MSG_WriteByte(&buf, Svc_stufftext)
 	MSG_WriteString(&buf, fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
 
-	if buf.cursize != 0 {
+	if buf.Cursize != 0 {
 		CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
 		SZ_Clear(&buf)
@@ -422,28 +422,28 @@ func CL_WriteStartupData() {
 	for i := 0; i < MAX_CLIENTS; i++ {
 		player := &cl.players[i]
 
-		MSG_WriteByte(&buf, svc_updatefrags)
+		MSG_WriteByte(&buf, Svc_updatefrags)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteShort(&buf, player.frags)
 
-		MSG_WriteByte(&buf, svc_updateping)
+		MSG_WriteByte(&buf, Svc_updateping)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteShort(&buf, player.ping)
 
-		MSG_WriteByte(&buf, svc_updatepl)
+		MSG_WriteByte(&buf, Svc_updatepl)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteByte(&buf, int(player.pl))
 
-		MSG_WriteByte(&buf, svc_updateentertime)
+		MSG_WriteByte(&buf, Svc_updateentertime)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteFloat(&buf, float32(cls.realtime-float64(player.entertime)))
 
-		MSG_WriteByte(&buf, svc_updateuserinfo)
+		MSG_WriteByte(&buf, Svc_updateuserinfo)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteLong(&buf, player.userid)
 		MSG_WriteString(&buf, player.userinfo)
 
-		if buf.cursize > MAX_MSGLEN/2 {
+		if buf.Cursize > MAX_MSGLEN/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			SZ_Clear(&buf)
@@ -455,7 +455,7 @@ func CL_WriteStartupData() {
 		if cl_lightstyle[i].length == 0 {
 			continue // don't send empty lightstyle strings
 		}
-		MSG_WriteByte(&buf, svc_lightstyle)
+		MSG_WriteByte(&buf, Svc_lightstyle)
 		MSG_WriteByte(&buf, i)
 		MSG_WriteString(&buf, cl_lightstyle[i].map_)
 	}
@@ -465,15 +465,15 @@ func CL_WriteStartupData() {
 			continue // no need to send zero values
 		}
 		if cl.stats[i] >= 0 && cl.stats[i] <= 255 {
-			MSG_WriteByte(&buf, svc_updatestat)
+			MSG_WriteByte(&buf, Svc_updatestat)
 			MSG_WriteByte(&buf, i)
 			MSG_WriteByte(&buf, cl.stats[i])
 		} else {
-			MSG_WriteByte(&buf, svc_updatestatlong)
+			MSG_WriteByte(&buf, Svc_updatestatlong)
 			MSG_WriteByte(&buf, i)
 			MSG_WriteLong(&buf, cl.stats[i])
 		}
-		if buf.cursize > MAX_MSGLEN/2 {
+		if buf.Cursize > MAX_MSGLEN/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			SZ_Clear(&buf)
@@ -482,7 +482,7 @@ func CL_WriteStartupData() {
 
 	// get the client to check and download skins
 	// when that is completed, a begin command will be issued
-	MSG_WriteByte(&buf, svc_stufftext)
+	MSG_WriteByte(&buf, Svc_stufftext)
 	MSG_WriteString(&buf, "skins\n")
 
 	CL_WriteStartupDemoMessage(&buf, seq)
@@ -600,7 +600,7 @@ func CL_GetDemoMessage() bool {
 
 		readit := false
 		switch c & 7 {
-		case dem_cmd:
+		case Dem_cmd:
 			// user sent input
 			i := cls.netchan.outgoing_sequence & UPDATE_MASK
 			pcmd := &cl.frames[i].cmd
@@ -623,10 +623,10 @@ func CL_GetDemoMessage() bool {
 			}
 			continue
 
-		case dem_read:
+		case Dem_read:
 			readit = true
 
-		case dem_set:
+		case Dem_set:
 			CL_Demo_Read(b4[:])
 			cls.netchan.outgoing_sequence = int(lei32(b4[:]))
 			CL_Demo_Read(b4[:])
@@ -636,25 +636,25 @@ func CL_GetDemoMessage() bool {
 			}
 			continue
 
-		case dem_multiple:
+		case Dem_multiple:
 			CL_Demo_Read(b4[:])
 			cls.lastto = int(lei32(b4[:]))
-			cls.lasttype = dem_multiple
+			cls.lasttype = Dem_multiple
 			readit = true
 
-		case dem_single:
+		case Dem_single:
 			cls.lastto = int(c >> 3)
-			cls.lasttype = dem_single
+			cls.lasttype = Dem_single
 			readit = true
 
-		case dem_stats:
+		case Dem_stats:
 			cls.lastto = int(c >> 3)
-			cls.lasttype = dem_stats
+			cls.lasttype = Dem_stats
 			readit = true
 
-		case dem_all:
+		case Dem_all:
 			cls.lastto = 0
-			cls.lasttype = dem_all
+			cls.lasttype = Dem_all
 			readit = true
 
 		default:
@@ -665,28 +665,28 @@ func CL_GetDemoMessage() bool {
 		if readit {
 			// get the next message
 			CL_Demo_Read(b4[:])
-			cl_net_message.cursize = int(lei32(b4[:]))
-			if cl_net_message.cursize > cl_net_message.maxsize {
+			cl_net_message.Cursize = int(lei32(b4[:]))
+			if cl_net_message.Cursize > cl_net_message.Maxsize {
 				Com_DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				Host_EndGame()
 				Host_Abort()
 			}
-			if cl_net_message.cursize < 0 {
+			if cl_net_message.Cursize < 0 {
 				Host_Error("Unexpected end of demo")
 			}
-			if cl_net_message.cursize == 0 {
+			if cl_net_message.Cursize == 0 {
 				continue
 			}
-			CL_Demo_Read(cl_net_message.data[:cl_net_message.cursize])
+			CL_Demo_Read(cl_net_message.Data[:cl_net_message.Cursize])
 
 			if cls.mvdplayback {
 				switch cls.lasttype {
-				case dem_multiple:
+				case Dem_multiple:
 					tracknum := Cam_TrackNum()
 					if tracknum == -1 || cls.lastto&(1<<uint(tracknum)) == 0 {
 						continue
 					}
-				case dem_single:
+				case Dem_single:
 					tracknum := Cam_TrackNum()
 					if tracknum == -1 || cls.lastto != spec_track {
 						continue
@@ -737,7 +737,7 @@ func CL_StopRecording() {
 	// write a disconnect message to the demo file
 	SZ_Clear(&cl_net_message)
 	MSG_WriteLong(&cl_net_message, -1) // -1 sequence means out of band
-	MSG_WriteByte(&cl_net_message, svc_disconnect)
+	MSG_WriteByte(&cl_net_message, Svc_disconnect)
 	MSG_WriteString(&cl_net_message, "EndOfDemo")
 	CL_WriteDemoMessage(&cl_net_message)
 

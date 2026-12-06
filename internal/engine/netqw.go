@@ -39,7 +39,7 @@ const PLPACKETHISTORYCOUNT = 200
 
 const CLAMPTOINTEGERMS = 1
 
-var zerocmd usercmd_t
+var zerocmd Usercmd_t
 
 const (
 	state_uninitialised int32 = iota
@@ -75,7 +75,7 @@ type SendPacket struct {
 }
 
 type netqwFrame struct {
-	cmd            usercmd_t
+	cmd            Usercmd_t
 	senttime       float64
 	delta_sequence int
 }
@@ -161,33 +161,33 @@ func WriteAngle16(b []byte, f float32) {
 	b[1] = byte(v >> 8)
 }
 
-func WriteDeltaUsercmd(buf []byte, from, cmd *usercmd_t) uint {
+func WriteDeltaUsercmd(buf []byte, from, cmd *Usercmd_t) uint {
 	i := uint(0)
 
 	// send the movement message
 	bits := 0
-	if cmd.angles[0] != from.angles[0] {
+	if cmd.Angles[0] != from.Angles[0] {
 		bits |= CM_ANGLE1
 	}
-	if cmd.angles[1] != from.angles[1] {
+	if cmd.Angles[1] != from.Angles[1] {
 		bits |= CM_ANGLE2
 	}
-	if cmd.angles[2] != from.angles[2] {
+	if cmd.Angles[2] != from.Angles[2] {
 		bits |= CM_ANGLE3
 	}
-	if cmd.forwardmove != from.forwardmove {
+	if cmd.Forwardmove != from.Forwardmove {
 		bits |= CM_FORWARD
 	}
-	if cmd.sidemove != from.sidemove {
+	if cmd.Sidemove != from.Sidemove {
 		bits |= CM_SIDE
 	}
-	if cmd.upmove != from.upmove {
+	if cmd.Upmove != from.Upmove {
 		bits |= CM_UP
 	}
-	if cmd.buttons != from.buttons {
+	if cmd.Buttons != from.Buttons {
 		bits |= CM_BUTTONS
 	}
-	if cmd.impulse != from.impulse {
+	if cmd.Impulse != from.Impulse {
 		bits |= CM_IMPULSE
 	}
 
@@ -195,44 +195,44 @@ func WriteDeltaUsercmd(buf []byte, from, cmd *usercmd_t) uint {
 	i++
 
 	if bits&CM_ANGLE1 != 0 {
-		WriteAngle16(buf[i:], cmd.angles[0])
+		WriteAngle16(buf[i:], cmd.Angles[0])
 		i += 2
 	}
 	if bits&CM_ANGLE2 != 0 {
-		WriteAngle16(buf[i:], cmd.angles[1])
+		WriteAngle16(buf[i:], cmd.Angles[1])
 		i += 2
 	}
 	if bits&CM_ANGLE3 != 0 {
-		WriteAngle16(buf[i:], cmd.angles[2])
+		WriteAngle16(buf[i:], cmd.Angles[2])
 		i += 2
 	}
 
 	if bits&CM_FORWARD != 0 {
-		buf[i] = byte(cmd.forwardmove)
-		buf[i+1] = byte(cmd.forwardmove >> 8)
+		buf[i] = byte(cmd.Forwardmove)
+		buf[i+1] = byte(cmd.Forwardmove >> 8)
 		i += 2
 	}
 	if bits&CM_SIDE != 0 {
-		buf[i] = byte(cmd.sidemove)
-		buf[i+1] = byte(cmd.sidemove >> 8)
+		buf[i] = byte(cmd.Sidemove)
+		buf[i+1] = byte(cmd.Sidemove >> 8)
 		i += 2
 	}
 	if bits&CM_UP != 0 {
-		buf[i] = byte(cmd.upmove)
-		buf[i+1] = byte(cmd.upmove >> 8)
+		buf[i] = byte(cmd.Upmove)
+		buf[i+1] = byte(cmd.Upmove >> 8)
 		i += 2
 	}
 
 	if bits&CM_BUTTONS != 0 {
-		buf[i] = cmd.buttons
+		buf[i] = cmd.Buttons
 		i++
 	}
 	if bits&CM_IMPULSE != 0 {
-		buf[i] = cmd.impulse
+		buf[i] = cmd.Impulse
 		i++
 	}
 
-	buf[i] = cmd.msec
+	buf[i] = cmd.Msec
 	i++
 
 	return i
@@ -241,7 +241,7 @@ func WriteDeltaUsercmd(buf []byte, from, cmd *usercmd_t) uint {
 /*****/
 
 func NetQW_GenerateFrames(netqw *NetQW) {
-	var hej usercmd_t
+	var hej Usercmd_t
 
 	curtime := sys.Micros()
 
@@ -255,37 +255,37 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		netqw.lastmovesendtime += uint64(netqw.microsecondsperframe)
 		netqw.movetimecounter += uint64(netqw.microsecondsperframe)
 
-		hej = usercmd_t{}
+		hej = Usercmd_t{}
 
-		hej.forwardmove = int16(netqw.forwardspeed)
-		hej.sidemove = int16(netqw.sidespeed)
-		hej.upmove = int16(netqw.upspeed)
+		hej.Forwardmove = int16(netqw.forwardspeed)
+		hej.Sidemove = int16(netqw.sidespeed)
+		hej.Upmove = int16(netqw.upspeed)
 
-		hej.buttons = netqw.oncebuttons | netqw.currentbuttons
+		hej.Buttons = netqw.oncebuttons | netqw.currentbuttons
 		netqw.oncebuttons = 0
 
 		if netqw.priorityimpulse != 0 {
-			hej.impulse = netqw.priorityimpulse
+			hej.Impulse = netqw.priorityimpulse
 			netqw.priorityimpulse = 0
 		} else if netqw.normalimpulse != 0 {
-			hej.impulse = netqw.normalimpulse
+			hej.Impulse = netqw.normalimpulse
 			netqw.normalimpulse = 0
 		}
 
 		for i := 0; i < 3; i++ {
-			hej.angles[i] = float32(float64(qmath.Rint(float64(hej.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
+			hej.Angles[i] = float32(float64(qmath.Rint(float64(hej.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 		}
 
-		hej.msec = byte(netqw.movetimecounter / 1000)
+		hej.Msec = byte(netqw.movetimecounter / 1000)
 		netqw.movetimecounter %= 1000
-		Mouse_GetViewAngles(&hej.angles)
+		Mouse_GetViewAngles(&hej.Angles)
 
 		framenum := (netqw.lastsentframe + netqw.framestosend + 1) & UPDATE_MASK
 
 		if netqw.movement_locked != 0 {
-			hej.forwardmove = 0
-			hej.sidemove = 0
-			hej.upmove = 0
+			hej.Forwardmove = 0
+			hej.Sidemove = 0
+			hej.Upmove = 0
 		}
 
 		netqw.frames[framenum].cmd = hej
@@ -385,7 +385,7 @@ func NetQW_Thread_Disconnect(netqw *NetQW) {
 			disconnectmessage[8] = byte(netqw.qport)
 			disconnectmessage[9] = byte(netqw.qport >> 8)
 
-			disconnectmessage[10] = clc_stringcmd
+			disconnectmessage[10] = Clc_stringcmd
 			copy(disconnectmessage[11:], "drop\x00")
 
 			NetQW_Thread_SendPacket(netqw, disconnectmessage[:16], &netqw.addr, 1)
@@ -574,7 +574,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 				} else if buf[4] == S2C_CONNECTION {
 					console.Printf("Connected.\n")
 
-					buf[0] = clc_stringcmd
+					buf[0] = Clc_stringcmd
 					copy(buf[1:], "new\x00")
 					NetQW_AppendReliableBuffer(netqw, buf[:5])
 
@@ -680,7 +680,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 			buf[i+1] = byte(netqw.qport >> 8)
 			i += 2
 
-			buf[i] = clc_move
+			buf[i] = Clc_move
 			buf[i+1] = 0
 			buf[i+2] = netqw.packetloss
 			i += 3
@@ -693,7 +693,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 
 			netqw.mutex.Lock()
 			if netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].delta_sequence != -1 {
-				buf[i] = clc_delta
+				buf[i] = Clc_delta
 				buf[i+1] = byte(netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].delta_sequence)
 				i += 2
 			}
@@ -701,7 +701,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 			netqw.mutex.Unlock()
 
 			if netqw.send_tmove != 0 {
-				buf[i] = clc_tmove
+				buf[i] = Clc_tmove
 				i++
 				if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
 					copy(buf[i:], netqw.tmove[:12])

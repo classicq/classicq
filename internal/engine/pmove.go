@@ -76,7 +76,7 @@ type playermove_t struct {
 	physents   [MAX_PHYSENTS]physent_t // 0 should be the world
 
 	// input
-	cmd usercmd_t
+	cmd Usercmd_t
 
 	// results
 	numtouch   int
@@ -503,13 +503,13 @@ func PM_WaterMove() {
 
 	// user intentions
 	for i := 0; i < 3; i++ {
-		wishvel[i] = pm_forward[i]*float32(pmove.cmd.forwardmove) + pm_right[i]*float32(pmove.cmd.sidemove)
+		wishvel[i] = pm_forward[i]*float32(pmove.cmd.Forwardmove) + pm_right[i]*float32(pmove.cmd.Sidemove)
 	}
 
-	if pmove.pm_type != PM_FLY && pmove.cmd.forwardmove == 0 && pmove.cmd.sidemove == 0 && pmove.cmd.upmove == 0 {
+	if pmove.pm_type != PM_FLY && pmove.cmd.Forwardmove == 0 && pmove.cmd.Sidemove == 0 && pmove.cmd.Upmove == 0 {
 		wishvel[2] -= 60 // drift towards bottom
 	} else {
-		wishvel[2] += float32(pmove.cmd.upmove)
+		wishvel[2] += float32(pmove.cmd.Upmove)
 	}
 
 	wishdir = wishvel
@@ -531,10 +531,10 @@ func PM_FlyMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	for i := 0; i < 3; i++ {
-		wishvel[i] = pm_forward[i]*float32(pmove.cmd.forwardmove) + pm_right[i]*float32(pmove.cmd.sidemove)
+		wishvel[i] = pm_forward[i]*float32(pmove.cmd.Forwardmove) + pm_right[i]*float32(pmove.cmd.Sidemove)
 	}
 
-	wishvel[2] += float32(pmove.cmd.upmove)
+	wishvel[2] += float32(pmove.cmd.Upmove)
 
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()
@@ -552,8 +552,8 @@ func PM_FlyMove() {
 func PM_AirMove() {
 	var wishvel, wishdir qmath.Vec3
 
-	fmove := float32(pmove.cmd.forwardmove)
-	smove := float32(pmove.cmd.sidemove)
+	fmove := float32(pmove.cmd.Forwardmove)
+	smove := float32(pmove.cmd.Sidemove)
 
 	pm_forward[2] = 0
 	pm_right[2] = 0
@@ -680,7 +680,7 @@ func PM_CheckJump() {
 		return
 	}
 
-	if pmove.cmd.buttons&BUTTON_JUMP == 0 {
+	if pmove.cmd.Buttons&BUTTON_JUMP == 0 {
 		pmove.jump_held = false
 		return
 	}
@@ -732,7 +732,7 @@ func PM_CheckJump() {
 
 	pmove.jump_held = true // don't jump again until released
 
-	pmove.jump_msec = int(pmove.cmd.msec)
+	pmove.jump_msec = int(pmove.cmd.Msec)
 }
 
 func PM_CheckWaterJump() {
@@ -825,8 +825,8 @@ func PM_SpectatorMove() {
 	}
 
 	// accelerate
-	fmove := float32(pmove.cmd.forwardmove)
-	smove := float32(pmove.cmd.sidemove)
+	fmove := float32(pmove.cmd.Forwardmove)
+	smove := float32(pmove.cmd.Sidemove)
 
 	pm_forward.Normalize()
 	pm_right.Normalize()
@@ -834,7 +834,7 @@ func PM_SpectatorMove() {
 	for i := 0; i < 3; i++ {
 		wishvel[i] = pm_forward[i]*fmove + pm_right[i]*smove
 	}
-	wishvel[2] += float32(pmove.cmd.upmove)
+	wishvel[2] += float32(pmove.cmd.Upmove)
 
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()
@@ -868,11 +868,11 @@ func PM_SpectatorMove() {
 // Returns with origin, angles, and velocity modified in place.
 // Numtouch and touchindex[] will be set if any of the physents were contacted during the move.
 func PM_PlayerMove() {
-	pm_frametime = float32(float64(pmove.cmd.msec) * 0.001)
+	pm_frametime = float32(float64(pmove.cmd.Msec) * 0.001)
 	pmove.numtouch = 0
 
 	// take angles directly from command
-	pmove.angles = pmove.cmd.angles
+	pmove.angles = pmove.cmd.Angles
 	qmath.AngleVectors(pmove.angles, &pm_forward, &pm_right, &pm_up)
 
 	if pmove.pm_type == PM_SPECTATOR || pmove.pm_type == PM_OLD_SPECTATOR {
@@ -902,7 +902,7 @@ func PM_PlayerMove() {
 	}
 
 	if pmove.jump_msec != 0 {
-		pmove.jump_msec += int(pmove.cmd.msec)
+		pmove.jump_msec += int(pmove.cmd.Msec)
 		if pmove.jump_msec > 50 {
 			pmove.jump_msec = 0
 		}

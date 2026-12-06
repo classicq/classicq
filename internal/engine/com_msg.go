@@ -27,23 +27,23 @@ import (
 
 /********************************** WRITING **********************************/
 
-func MSG_WriteChar(sb *sizebuf_t, c int) {
+func MSG_WriteChar(sb *Sizebuf_t, c int) {
 	buf := SZ_GetSpace(sb, 1)
 	buf[0] = byte(c)
 }
 
-func MSG_WriteByte(sb *sizebuf_t, c int) {
+func MSG_WriteByte(sb *Sizebuf_t, c int) {
 	buf := SZ_GetSpace(sb, 1)
 	buf[0] = byte(c)
 }
 
-func MSG_WriteShort(sb *sizebuf_t, c int) {
+func MSG_WriteShort(sb *Sizebuf_t, c int) {
 	buf := SZ_GetSpace(sb, 2)
 	buf[0] = byte(c & 0xff)
 	buf[1] = byte(c >> 8)
 }
 
-func MSG_WriteLong(sb *sizebuf_t, c int) {
+func MSG_WriteLong(sb *Sizebuf_t, c int) {
 	buf := SZ_GetSpace(sb, 4)
 	buf[0] = byte(c & 0xff)
 	buf[1] = byte((c >> 8) & 0xff)
@@ -51,91 +51,91 @@ func MSG_WriteLong(sb *sizebuf_t, c int) {
 	buf[3] = byte(c >> 24)
 }
 
-func MSG_WriteFloat(sb *sizebuf_t, f float32) {
+func MSG_WriteFloat(sb *Sizebuf_t, f float32) {
 	binary.LittleEndian.PutUint32(SZ_GetSpace(sb, 4), math.Float32bits(f))
 }
 
-func MSG_WriteString(sb *sizebuf_t, s string) {
+func MSG_WriteString(sb *Sizebuf_t, s string) {
 	buf := SZ_GetSpace(sb, len(s)+1)
 	copy(buf, s)
 	buf[len(s)] = 0
 }
 
-func MSG_WriteCoord(sb *sizebuf_t, f float32) {
+func MSG_WriteCoord(sb *Sizebuf_t, f float32) {
 	MSG_WriteShort(sb, int(f*8))
 }
 
-func MSG_WriteAngle(sb *sizebuf_t, f float32) {
+func MSG_WriteAngle(sb *Sizebuf_t, f float32) {
 	MSG_WriteByte(sb, qmath.Rint(float64(f)*256.0/360.0)&255)
 }
 
-func MSG_WriteAngle16(sb *sizebuf_t, f float32) {
+func MSG_WriteAngle16(sb *Sizebuf_t, f float32) {
 	MSG_WriteShort(sb, qmath.Rint(float64(f)*65536.0/360.0)&65535)
 }
 
-func MSG_WriteDeltaUsercmd(buf *sizebuf_t, from, cmd *usercmd_t) {
+func MSG_WriteDeltaUsercmd(buf *Sizebuf_t, from, cmd *Usercmd_t) {
 	// send the movement message
 	bits := 0
-	if cmd.angles[0] != from.angles[0] {
+	if cmd.Angles[0] != from.Angles[0] {
 		bits |= CM_ANGLE1
 	}
-	if cmd.angles[1] != from.angles[1] {
+	if cmd.Angles[1] != from.Angles[1] {
 		bits |= CM_ANGLE2
 	}
-	if cmd.angles[2] != from.angles[2] {
+	if cmd.Angles[2] != from.Angles[2] {
 		bits |= CM_ANGLE3
 	}
-	if cmd.forwardmove != from.forwardmove {
+	if cmd.Forwardmove != from.Forwardmove {
 		bits |= CM_FORWARD
 	}
-	if cmd.sidemove != from.sidemove {
+	if cmd.Sidemove != from.Sidemove {
 		bits |= CM_SIDE
 	}
-	if cmd.upmove != from.upmove {
+	if cmd.Upmove != from.Upmove {
 		bits |= CM_UP
 	}
-	if cmd.buttons != from.buttons {
+	if cmd.Buttons != from.Buttons {
 		bits |= CM_BUTTONS
 	}
-	if cmd.impulse != from.impulse {
+	if cmd.Impulse != from.Impulse {
 		bits |= CM_IMPULSE
 	}
 
 	MSG_WriteByte(buf, bits)
 
 	if bits&CM_ANGLE1 != 0 {
-		MSG_WriteAngle16(buf, cmd.angles[0])
+		MSG_WriteAngle16(buf, cmd.Angles[0])
 	}
 	if bits&CM_ANGLE2 != 0 {
-		MSG_WriteAngle16(buf, cmd.angles[1])
+		MSG_WriteAngle16(buf, cmd.Angles[1])
 	}
 	if bits&CM_ANGLE3 != 0 {
-		MSG_WriteAngle16(buf, cmd.angles[2])
+		MSG_WriteAngle16(buf, cmd.Angles[2])
 	}
 
 	if bits&CM_FORWARD != 0 {
-		MSG_WriteShort(buf, int(cmd.forwardmove))
+		MSG_WriteShort(buf, int(cmd.Forwardmove))
 	}
 	if bits&CM_SIDE != 0 {
-		MSG_WriteShort(buf, int(cmd.sidemove))
+		MSG_WriteShort(buf, int(cmd.Sidemove))
 	}
 	if bits&CM_UP != 0 {
-		MSG_WriteShort(buf, int(cmd.upmove))
+		MSG_WriteShort(buf, int(cmd.Upmove))
 	}
 
 	if bits&CM_BUTTONS != 0 {
-		MSG_WriteByte(buf, int(cmd.buttons))
+		MSG_WriteByte(buf, int(cmd.Buttons))
 	}
 	if bits&CM_IMPULSE != 0 {
-		MSG_WriteByte(buf, int(cmd.impulse))
+		MSG_WriteByte(buf, int(cmd.Impulse))
 	}
-	MSG_WriteByte(buf, int(cmd.msec))
+	MSG_WriteByte(buf, int(cmd.Msec))
 }
 
 // Writes part of a packetentities message.
 // Can delta from either a baseline or a previous packet_entity
-func MSG_WriteDeltaEntity(from, to *entity_state_t, msg *sizebuf_t, force bool) {
-	if to.number <= 0 && to.number >= 512 {
+func MSG_WriteDeltaEntity(from, to *Entity_state_t, msg *Sizebuf_t, force bool) {
+	if to.Number <= 0 && to.Number >= 512 {
 		sys.Fatalf("MSG_WriteDeltaEntity: Number out of range")
 	}
 
@@ -143,35 +143,35 @@ func MSG_WriteDeltaEntity(from, to *entity_state_t, msg *sizebuf_t, force bool) 
 	bits := 0
 
 	for i := 0; i < 3; i++ {
-		miss := to.origin[i] - from.origin[i]
+		miss := to.Origin[i] - from.Origin[i]
 		if float64(miss) < -0.1 || float64(miss) > 0.1 {
 			bits |= U_ORIGIN1 << i
 		}
 	}
 
-	if to.angles[0] != from.angles[0] {
+	if to.Angles[0] != from.Angles[0] {
 		bits |= U_ANGLE1
 	}
-	if to.angles[1] != from.angles[1] {
+	if to.Angles[1] != from.Angles[1] {
 		bits |= U_ANGLE2
 	}
-	if to.angles[2] != from.angles[2] {
+	if to.Angles[2] != from.Angles[2] {
 		bits |= U_ANGLE3
 	}
 
-	if to.colormap != from.colormap {
+	if to.Colormap != from.Colormap {
 		bits |= U_COLORMAP
 	}
-	if to.skinnum != from.skinnum {
+	if to.Skinnum != from.Skinnum {
 		bits |= U_SKIN
 	}
-	if to.frame != from.frame {
+	if to.Frame != from.Frame {
 		bits |= U_FRAME
 	}
-	if to.effects != from.effects {
+	if to.Effects != from.Effects {
 		bits |= U_EFFECTS
 	}
-	if to.modelindex != from.modelindex {
+	if to.Modelindex != from.Modelindex {
 		bits |= U_MODEL
 	}
 
@@ -179,7 +179,7 @@ func MSG_WriteDeltaEntity(from, to *entity_state_t, msg *sizebuf_t, force bool) 
 		bits |= U_MOREBITS
 	}
 
-	if to.flags&U_SOLID != 0 {
+	if to.Flags&U_SOLID != 0 {
 		bits |= U_SOLID
 	}
 
@@ -188,77 +188,77 @@ func MSG_WriteDeltaEntity(from, to *entity_state_t, msg *sizebuf_t, force bool) 
 		return // nothing to send!
 	}
 
-	i := to.number | (bits &^ 511)
+	i := to.Number | (bits &^ 511)
 	MSG_WriteShort(msg, i)
 
 	if bits&U_MOREBITS != 0 {
 		MSG_WriteByte(msg, bits&255)
 	}
 	if bits&U_MODEL != 0 {
-		MSG_WriteByte(msg, to.modelindex)
+		MSG_WriteByte(msg, to.Modelindex)
 	}
 	if bits&U_FRAME != 0 {
-		MSG_WriteByte(msg, to.frame)
+		MSG_WriteByte(msg, to.Frame)
 	}
 	if bits&U_COLORMAP != 0 {
-		MSG_WriteByte(msg, to.colormap)
+		MSG_WriteByte(msg, to.Colormap)
 	}
 	if bits&U_SKIN != 0 {
-		MSG_WriteByte(msg, to.skinnum)
+		MSG_WriteByte(msg, to.Skinnum)
 	}
 	if bits&U_EFFECTS != 0 {
-		MSG_WriteByte(msg, to.effects)
+		MSG_WriteByte(msg, to.Effects)
 	}
 	if bits&U_ORIGIN1 != 0 {
-		MSG_WriteCoord(msg, to.origin[0])
+		MSG_WriteCoord(msg, to.Origin[0])
 	}
 	if bits&U_ANGLE1 != 0 {
-		MSG_WriteAngle(msg, to.angles[0])
+		MSG_WriteAngle(msg, to.Angles[0])
 	}
 	if bits&U_ORIGIN2 != 0 {
-		MSG_WriteCoord(msg, to.origin[1])
+		MSG_WriteCoord(msg, to.Origin[1])
 	}
 	if bits&U_ANGLE2 != 0 {
-		MSG_WriteAngle(msg, to.angles[1])
+		MSG_WriteAngle(msg, to.Angles[1])
 	}
 	if bits&U_ORIGIN3 != 0 {
-		MSG_WriteCoord(msg, to.origin[2])
+		MSG_WriteCoord(msg, to.Origin[2])
 	}
 	if bits&U_ANGLE3 != 0 {
-		MSG_WriteAngle(msg, to.angles[2])
+		MSG_WriteAngle(msg, to.Angles[2])
 	}
 }
 
 // Writes a delta update of a packet_entities_t to the message.
-func MSG_EmitPacketEntities(from *packet_entities_t, delta_sequence int, to *packet_entities_t, msg *sizebuf_t,
-	GetBaseline func(number int) *entity_state_t) {
+func MSG_EmitPacketEntities(from *Packet_entities_t, delta_sequence int, to *Packet_entities_t, msg *Sizebuf_t,
+	GetBaseline func(number int) *Entity_state_t) {
 	var oldmax int
 
 	// this is the frame that we are going to delta update from
 	if from != nil {
-		oldmax = from.num_entities
-		MSG_WriteByte(msg, svc_deltapacketentities)
+		oldmax = from.Num_entities
+		MSG_WriteByte(msg, Svc_deltapacketentities)
 		MSG_WriteByte(msg, delta_sequence)
 	} else {
 		oldmax = 0 // no delta update
-		MSG_WriteByte(msg, svc_packetentities)
+		MSG_WriteByte(msg, Svc_packetentities)
 	}
 
 	newindex := 0
 	oldindex := 0
-	for newindex < to.num_entities || oldindex < oldmax {
+	for newindex < to.Num_entities || oldindex < oldmax {
 		newnum := 9999
-		if newindex < to.num_entities {
-			newnum = to.entities[newindex].number
+		if newindex < to.Num_entities {
+			newnum = to.Entities[newindex].Number
 		}
 		oldnum := 9999
 		if oldindex < oldmax {
-			oldnum = from.entities[oldindex].number
+			oldnum = from.Entities[oldindex].Number
 		}
 
 		if newnum == oldnum {
 			// delta update from old position
-			MSG_WriteDeltaEntity(&from.entities[oldindex], &to.entities[newindex], msg, false)
+			MSG_WriteDeltaEntity(&from.Entities[oldindex], &to.Entities[newindex], msg, false)
 			oldindex++
 			newindex++
 			continue
@@ -266,7 +266,7 @@ func MSG_EmitPacketEntities(from *packet_entities_t, delta_sequence int, to *pac
 
 		if newnum < oldnum {
 			// this is a new entity, send it from the baseline
-			MSG_WriteDeltaEntity(GetBaseline(newnum), &to.entities[newindex], msg, true)
+			MSG_WriteDeltaEntity(GetBaseline(newnum), &to.Entities[newindex], msg, true)
 			newindex++
 			continue
 		}
@@ -284,25 +284,25 @@ func MSG_EmitPacketEntities(from *packet_entities_t, delta_sequence int, to *pac
 
 /********************************** READING **********************************/
 
-var msg_readcount int
-var msg_badread bool // set if a read goes beyond end of message
-var msg_message *sizebuf_t
+var Msg_readcount int
+var Msg_badread bool // set if a read goes beyond end of message
+var msg_message *Sizebuf_t
 
-func MSG_BeginReading(message *sizebuf_t) {
-	msg_readcount = 0
-	msg_badread = false
+func MSG_BeginReading(message *Sizebuf_t) {
+	Msg_readcount = 0
+	Msg_badread = false
 	msg_message = message
 }
 
 func MSG_GetReadCount() int {
-	return msg_readcount
+	return Msg_readcount
 }
 
 func MSG_ReadData(destination []byte) bool {
 	size := len(destination)
-	if msg_readcount+size <= msg_message.cursize {
-		copy(destination, msg_message.data[msg_readcount:])
-		msg_readcount += size
+	if Msg_readcount+size <= msg_message.Cursize {
+		copy(destination, msg_message.Data[Msg_readcount:])
+		Msg_readcount += size
 		return true
 	}
 	return false
@@ -310,49 +310,49 @@ func MSG_ReadData(destination []byte) bool {
 
 // returns -1 and sets msg_badread if no more characters are available
 func MSG_ReadChar() int {
-	if msg_readcount+1 > msg_message.cursize {
-		msg_badread = true
+	if Msg_readcount+1 > msg_message.Cursize {
+		Msg_badread = true
 		return -1
 	}
 
-	c := int(int8(msg_message.data[msg_readcount]))
-	msg_readcount++
+	c := int(int8(msg_message.Data[Msg_readcount]))
+	Msg_readcount++
 
 	return c
 }
 
 func MSG_ReadByte() int {
-	if msg_readcount+1 > msg_message.cursize {
-		msg_badread = true
+	if Msg_readcount+1 > msg_message.Cursize {
+		Msg_badread = true
 		return -1
 	}
 
-	c := int(msg_message.data[msg_readcount])
-	msg_readcount++
+	c := int(msg_message.Data[Msg_readcount])
+	Msg_readcount++
 
 	return c
 }
 
 func MSG_ReadShort() int {
-	if msg_readcount+2 > msg_message.cursize {
-		msg_badread = true
+	if Msg_readcount+2 > msg_message.Cursize {
+		Msg_badread = true
 		return -1
 	}
 
-	c := int(int16(binary.LittleEndian.Uint16(msg_message.data[msg_readcount:])))
-	msg_readcount += 2
+	c := int(int16(binary.LittleEndian.Uint16(msg_message.Data[Msg_readcount:])))
+	Msg_readcount += 2
 
 	return c
 }
 
 func MSG_ReadLong() int {
-	if msg_readcount+4 > msg_message.cursize {
-		msg_badread = true
+	if Msg_readcount+4 > msg_message.Cursize {
+		Msg_badread = true
 		return -1
 	}
 
-	c := int(int32(binary.LittleEndian.Uint32(msg_message.data[msg_readcount:])))
-	msg_readcount += 4
+	c := int(int32(binary.LittleEndian.Uint32(msg_message.Data[Msg_readcount:])))
+	Msg_readcount += 4
 
 	return c
 }
@@ -361,11 +361,11 @@ func MSG_ReadLong() int {
 func MSG_ReadFloat() float32 {
 	var b [4]byte
 	for i := range b {
-		if msg_readcount+i < len(msg_message.data) {
-			b[i] = msg_message.data[msg_readcount+i]
+		if Msg_readcount+i < len(msg_message.Data) {
+			b[i] = msg_message.Data[Msg_readcount+i]
 		}
 	}
-	msg_readcount += 4
+	Msg_readcount += 4
 	return math.Float32frombits(binary.LittleEndian.Uint32(b[:]))
 }
 
@@ -402,7 +402,7 @@ func MSG_ReadAngle16() float32 {
 
 const CM_MSEC = 1 << 7 // same as CM_ANGLE2
 
-func MSG_ReadDeltaUsercmd(from, move *usercmd_t, protoversion int) {
+func MSG_ReadDeltaUsercmd(from, move *Usercmd_t, protoversion int) {
 	*move = *from
 
 	bits := MSG_ReadByte()
@@ -410,61 +410,61 @@ func MSG_ReadDeltaUsercmd(from, move *usercmd_t, protoversion int) {
 	if protoversion == 26 {
 		// read current angles
 		if bits&CM_ANGLE1 != 0 {
-			move.angles[0] = MSG_ReadAngle16()
+			move.Angles[0] = MSG_ReadAngle16()
 		}
-		move.angles[1] = MSG_ReadAngle16() // always sent
+		move.Angles[1] = MSG_ReadAngle16() // always sent
 		if bits&CM_ANGLE3 != 0 {
-			move.angles[2] = MSG_ReadAngle16()
+			move.Angles[2] = MSG_ReadAngle16()
 		}
 
 		// read movement
 		if bits&CM_FORWARD != 0 {
-			move.forwardmove = int16(MSG_ReadChar() << 3)
+			move.Forwardmove = int16(MSG_ReadChar() << 3)
 		}
 		if bits&CM_SIDE != 0 {
-			move.sidemove = int16(MSG_ReadChar() << 3)
+			move.Sidemove = int16(MSG_ReadChar() << 3)
 		}
 		if bits&CM_UP != 0 {
-			move.upmove = int16(MSG_ReadChar() << 3)
+			move.Upmove = int16(MSG_ReadChar() << 3)
 		}
 	} else {
 		// read current angles
 		if bits&CM_ANGLE1 != 0 {
-			move.angles[0] = MSG_ReadAngle16()
+			move.Angles[0] = MSG_ReadAngle16()
 		}
 		if bits&CM_ANGLE2 != 0 {
-			move.angles[1] = MSG_ReadAngle16()
+			move.Angles[1] = MSG_ReadAngle16()
 		}
 		if bits&CM_ANGLE3 != 0 {
-			move.angles[2] = MSG_ReadAngle16()
+			move.Angles[2] = MSG_ReadAngle16()
 		}
 
 		// read movement
 		if bits&CM_FORWARD != 0 {
-			move.forwardmove = int16(MSG_ReadShort())
+			move.Forwardmove = int16(MSG_ReadShort())
 		}
 		if bits&CM_SIDE != 0 {
-			move.sidemove = int16(MSG_ReadShort())
+			move.Sidemove = int16(MSG_ReadShort())
 		}
 		if bits&CM_UP != 0 {
-			move.upmove = int16(MSG_ReadShort())
+			move.Upmove = int16(MSG_ReadShort())
 		}
 	}
 
 	// read buttons
 	if bits&CM_BUTTONS != 0 {
-		move.buttons = byte(MSG_ReadByte())
+		move.Buttons = byte(MSG_ReadByte())
 	}
 	if bits&CM_IMPULSE != 0 {
-		move.impulse = byte(MSG_ReadByte())
+		move.Impulse = byte(MSG_ReadByte())
 	}
 
 	// read time to run command
 	if protoversion == 26 {
 		if bits&CM_MSEC != 0 {
-			move.msec = byte(MSG_ReadByte())
+			move.Msec = byte(MSG_ReadByte())
 		}
 	} else {
-		move.msec = byte(MSG_ReadByte()) // always sent
+		move.Msec = byte(MSG_ReadByte()) // always sent
 	}
 }

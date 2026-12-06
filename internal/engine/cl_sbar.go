@@ -1227,7 +1227,7 @@ func Sbar_DeathmatchOverlay() {
 		if cls.realtime-cl.last_ping_request >= 2 {
 			cl.last_ping_request = cls.realtime
 
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte{clc_stringcmd}, "pings\x00"...))
+			NetQW_AppendReliableBuffer(cls.netqw, append([]byte{Clc_stringcmd}, "pings\x00"...))
 		}
 	}
 

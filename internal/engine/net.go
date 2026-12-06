@@ -171,7 +171,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
+func NET_GetLoopPacket(sock netsrc, message *Sizebuf_t, from *sys.Addr) bool {
 	loop := &netdata.loopbacks[sock]
 
 	if loop.send-loop.get > MAX_LOOPBACK {
@@ -185,8 +185,8 @@ func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 	i := loop.get & (MAX_LOOPBACK - 1)
 	loop.get++
 
-	copy(message.data, loop.msgs[i].data[:loop.msgs[i].datalen])
-	message.cursize = loop.msgs[i].datalen
+	copy(message.Data, loop.msgs[i].data[:loop.msgs[i].datalen])
+	message.Cursize = loop.msgs[i].datalen
 	*from = sys.Addr{Type: sys.Loopback}
 	return true
 }
@@ -218,7 +218,7 @@ func NET_ClearLoopback() {
 	netdata.loopbacks[1].get = 0
 }
 
-func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
+func NET_GetPacket(sock netsrc, message *Sizebuf_t, from *sys.Addr) bool {
 	if NET_GetLoopPacket(sock, message, from) {
 		return true
 	}
@@ -228,7 +228,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 		return false
 	}
 
-	ret := net_socket.Receive(message.data[:message.maxsize], from)
+	ret := net_socket.Receive(message.Data[:message.Maxsize], from)
 	if ret <= 0 {
 		if ret < 0 {
 			console.Printf("NET_GetPacket: Network error.\n")
@@ -236,7 +236,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Addr) bool {
 		return false
 	}
 
-	message.cursize = ret
+	message.Cursize = ret
 
 	return true
 }

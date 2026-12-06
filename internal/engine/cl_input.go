@@ -490,19 +490,19 @@ func CL_Rotate_f() {
 }
 
 // Send the intended movement message to the server
-func CL_BaseMove(cmd *usercmd_t) {
-	*cmd = usercmd_t{}
+func CL_BaseMove(cmd *Usercmd_t) {
+	*cmd = Usercmd_t{}
 
-	cmd.angles = cl.viewangles
+	cmd.Angles = cl.viewangles
 
-	cmd.sidemove = int16(float32(cmd.sidemove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
-	cmd.sidemove = int16(float32(cmd.sidemove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
+	cmd.Sidemove = int16(float32(cmd.Sidemove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
+	cmd.Sidemove = int16(float32(cmd.Sidemove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
 
-	cmd.upmove = int16(float32(cmd.upmove) + cl_upspeed.Float()*CL_KeyState(&in_up))
-	cmd.upmove = int16(float32(cmd.upmove) - cl_upspeed.Float()*CL_KeyState(&in_down))
+	cmd.Upmove = int16(float32(cmd.Upmove) + cl_upspeed.Float()*CL_KeyState(&in_up))
+	cmd.Upmove = int16(float32(cmd.Upmove) - cl_upspeed.Float()*CL_KeyState(&in_down))
 
-	cmd.forwardmove = int16(float32(cmd.forwardmove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
-	cmd.forwardmove = int16(float32(cmd.forwardmove) - cl_backspeed.Float()*CL_KeyState(&in_back))
+	cmd.Forwardmove = int16(float32(cmd.Forwardmove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
+	cmd.Forwardmove = int16(float32(cmd.Forwardmove) - cl_backspeed.Float()*CL_KeyState(&in_back))
 }
 
 func MakeShort(i int) int16 {
@@ -517,7 +517,7 @@ func MakeShort(i int) int16 {
 
 var cl_extramsec float64
 
-func CL_FinishMove(cmd *usercmd_t) {
+func CL_FinishMove(cmd *Usercmd_t) {
 	var frametime float32
 
 	if Movie_IsCapturing() && movie_steadycam.Float() != 0 {
@@ -532,17 +532,17 @@ func CL_FinishMove(cmd *usercmd_t) {
 
 	// figure button bits
 	if in_attack.state&3 != 0 {
-		cmd.buttons |= 1
+		cmd.Buttons |= 1
 	}
 	in_attack.state &^= 2
 
 	if in_jump.state&3 != 0 {
-		cmd.buttons |= 2
+		cmd.Buttons |= 2
 	}
 	in_jump.state &^= 2
 
 	if in_use.state&3 != 0 {
-		cmd.buttons |= 4
+		cmd.Buttons |= 4
 	}
 	in_use.state &^= 2
 
@@ -553,25 +553,25 @@ func CL_FinishMove(cmd *usercmd_t) {
 	if ms > 250 {
 		ms = 100 // time was unreasonable
 	}
-	cmd.msec = byte(ms)
+	cmd.Msec = byte(ms)
 
-	cmd.angles = cl.viewangles
+	cmd.Angles = cl.viewangles
 
 	if in_impulse != 0 {
-		cmd.impulse = byte(in_impulse)
+		cmd.Impulse = byte(in_impulse)
 		in_impulse = 0
 	} else if in_otherimpulse != 0 {
-		cmd.impulse = byte(in_otherimpulse)
+		cmd.Impulse = byte(in_otherimpulse)
 		in_otherimpulse = 0
 	}
 
 	// chop down so no extra bits are kept that the server wouldn't get
-	cmd.forwardmove = MakeShort(int(cmd.forwardmove))
-	cmd.sidemove = MakeShort(int(cmd.sidemove))
-	cmd.upmove = MakeShort(int(cmd.upmove))
+	cmd.Forwardmove = MakeShort(int(cmd.Forwardmove))
+	cmd.Sidemove = MakeShort(int(cmd.Sidemove))
+	cmd.Upmove = MakeShort(int(cmd.Upmove))
 
 	for i := 0; i < 3; i++ {
-		cmd.angles[i] = float32(float64(qmath.Rint(float64(cmd.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
+		cmd.Angles[i] = float32(float64(qmath.Rint(float64(cmd.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 	}
 }
 

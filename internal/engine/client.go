@@ -27,7 +27,7 @@ import (
 // client.h
 
 var cl_net_from sys.Addr
-var cl_net_message sizebuf_t
+var cl_net_message Sizebuf_t
 
 const MAX_PROJECTILES = 32
 
@@ -37,7 +37,7 @@ type player_state_t struct {
 	messagenum int // all players won't be updated each frame
 
 	state_time float64   // not the same as the packet time, because player commands come asyncronously
-	command    usercmd_t // last command for prediction
+	command    Usercmd_t // last command for prediction
 
 	origin     qmath.Vec3
 	viewangles qmath.Vec3 // only for demos, not from server
@@ -95,20 +95,20 @@ type interpolate_t struct {
 
 type frame_t struct {
 	// generated on client side
-	cmd            usercmd_t // cmd that generated the frame
+	cmd            Usercmd_t // cmd that generated the frame
 	senttime       float64   // time cmd was sent off
 	delta_sequence int       // sequence number to delta from, -1 = full update
 
 	// received from server
 	receivedtime    float64                     // time message was received, or -1
 	playerstate     [MAX_CLIENTS]player_state_t // message received that reflects performing the usercmd
-	packet_entities packet_entities_t
+	packet_entities Packet_entities_t
 	invalid         bool // true if the packet_entities delta was invalid
 }
 
 type centity_t struct {
-	baseline     entity_state_t
-	current      entity_state_t
+	baseline     Entity_state_t
+	current      Entity_state_t
 	lerp_origin  qmath.Vec3
 	trail_origin qmath.Vec3
 	flags        int
@@ -247,7 +247,7 @@ type clientPersistent_t struct {
 	demoplayback     bool
 	timedemo         bool
 	demomessage_data [MAX_MSGLEN * 2]byte
-	demomessage      sizebuf_t
+	demomessage      Sizebuf_t
 
 	latency float32 // rolling average
 

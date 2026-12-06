@@ -70,11 +70,11 @@ func Dump_Frame() {
 	fmt.Fprintf(w, "\n")
 
 	pe := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities
-	fmt.Fprintf(w, "E %d\n", pe.num_entities)
-	for i := 0; i < pe.num_entities; i++ {
-		s := &pe.entities[i]
+	fmt.Fprintf(w, "E %d\n", pe.Num_entities)
+	for i := 0; i < pe.Num_entities; i++ {
+		s := &pe.Entities[i]
 		fmt.Fprintf(w, "e %d %d %d %d %d %d %s %s\n",
-			s.number, s.modelindex, s.frame, s.skinnum, s.colormap, s.effects, hv(s.origin), hv(s.angles))
+			s.Number, s.Modelindex, s.Frame, s.Skinnum, s.Colormap, s.Effects, hv(s.Origin), hv(s.Angles))
 	}
 
 	frame := &cl.frames[cl.parsecount&UPDATE_MASK]

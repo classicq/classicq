@@ -50,76 +50,76 @@ const (
 // server to client
 const (
 	svc_bad                 = 0
-	svc_nop                 = 1
-	svc_disconnect          = 2
-	svc_updatestat          = 3  // [byte] [byte]
+	Svc_nop                 = 1
+	Svc_disconnect          = 2
+	Svc_updatestat          = 3  // [byte] [byte]
 	svc_setview             = 5  // [short] entity number
-	svc_sound               = 6  // <see code>
-	svc_time                = 7  // [float] server time
-	svc_print               = 8  // [byte] id [string] null terminated string
-	svc_stufftext           = 9  // [string] stuffed into client's console buffer
-	svc_setangle            = 10 // [angle3] set the view angle to this absolute value
-	svc_serverdata          = 11 // [long] protocol ...
-	svc_lightstyle          = 12 // [byte] [string]
-	svc_updatefrags         = 14 // [byte] [short]
-	svc_stopsound           = 16 // <see code>
-	svc_damage              = 19
-	svc_spawnstatic         = 20
-	svc_spawnbaseline       = 22
-	svc_temp_entity         = 23 // variable
-	svc_setpause            = 24 // [byte] on / off
-	svc_centerprint         = 26 // [string] to put in center of the screen
-	svc_killedmonster       = 27
-	svc_foundsecret         = 28
-	svc_spawnstaticsound    = 29 // [coord3] [byte] samp [byte] vol [byte] aten
-	svc_intermission        = 30 // [vec3_t] origin [vec3_t] angle
-	svc_finale              = 31 // [string] text
-	svc_cdtrack             = 32 // [byte] track
-	svc_sellscreen          = 33
-	svc_smallkick           = 34 // set client punchangle to 2
-	svc_bigkick             = 35 // set client punchangle to 4
-	svc_updateping          = 36 // [byte] [short]
-	svc_updateentertime     = 37 // [byte] [float]
-	svc_updatestatlong      = 38 // [byte] [long]
-	svc_muzzleflash         = 39 // [short] entity
-	svc_updateuserinfo      = 40 // [byte] slot [long] uid [string] userinfo
-	svc_download            = 41 // [short] size [size bytes]
-	svc_playerinfo          = 42 // variable
-	svc_nails               = 43 // [byte] num [48 bits] xyzpy 12 12 12 4 8
-	svc_chokecount          = 44 // [byte] packets choked
-	svc_modellist           = 45 // [strings]
-	svc_soundlist           = 46 // [strings]
-	svc_packetentities      = 47 // [...]
-	svc_deltapacketentities = 48 // [...]
-	svc_maxspeed            = 49 // maxspeed change, for prediction
-	svc_entgravity          = 50 // gravity change, for prediction
-	svc_setinfo             = 51 // setinfo on a client
-	svc_serverinfo          = 52 // serverinfo
-	svc_updatepl            = 53 // [byte] [byte]
-	svc_nails2              = 54
+	Svc_sound               = 6  // <see code>
+	Svc_time                = 7  // [float] server time
+	Svc_print               = 8  // [byte] id [string] null terminated string
+	Svc_stufftext           = 9  // [string] stuffed into client's console buffer
+	Svc_setangle            = 10 // [angle3] set the view angle to this absolute value
+	Svc_serverdata          = 11 // [long] protocol ...
+	Svc_lightstyle          = 12 // [byte] [string]
+	Svc_updatefrags         = 14 // [byte] [short]
+	Svc_stopsound           = 16 // <see code>
+	Svc_damage              = 19
+	Svc_spawnstatic         = 20
+	Svc_spawnbaseline       = 22
+	Svc_temp_entity         = 23 // variable
+	Svc_setpause            = 24 // [byte] on / off
+	Svc_centerprint         = 26 // [string] to put in center of the screen
+	Svc_killedmonster       = 27
+	Svc_foundsecret         = 28
+	Svc_spawnstaticsound    = 29 // [coord3] [byte] samp [byte] vol [byte] aten
+	Svc_intermission        = 30 // [vec3_t] origin [vec3_t] angle
+	Svc_finale              = 31 // [string] text
+	Svc_cdtrack             = 32 // [byte] track
+	Svc_sellscreen          = 33
+	Svc_smallkick           = 34 // set client punchangle to 2
+	Svc_bigkick             = 35 // set client punchangle to 4
+	Svc_updateping          = 36 // [byte] [short]
+	Svc_updateentertime     = 37 // [byte] [float]
+	Svc_updatestatlong      = 38 // [byte] [long]
+	Svc_muzzleflash         = 39 // [short] entity
+	Svc_updateuserinfo      = 40 // [byte] slot [long] uid [string] userinfo
+	Svc_download            = 41 // [short] size [size bytes]
+	Svc_playerinfo          = 42 // variable
+	Svc_nails               = 43 // [byte] num [48 bits] xyzpy 12 12 12 4 8
+	Svc_chokecount          = 44 // [byte] packets choked
+	Svc_modellist           = 45 // [strings]
+	Svc_soundlist           = 46 // [strings]
+	Svc_packetentities      = 47 // [...]
+	Svc_deltapacketentities = 48 // [...]
+	Svc_maxspeed            = 49 // maxspeed change, for prediction
+	Svc_entgravity          = 50 // gravity change, for prediction
+	Svc_setinfo             = 51 // setinfo on a client
+	Svc_serverinfo          = 52 // serverinfo
+	Svc_updatepl            = 53 // [byte] [byte]
+	Svc_nails2              = 54
 )
 
 // FTE extensions
 const (
-	svcfte_spawnstatic2    = 21 // FTEX_SPAWNBASELINE2 (FTE_PEXT_SPAWNSTATIC2)
-	svcfte_lightstylecol   = 57 // FTEX_LIGHTSTYLECOLOUR
-	svcfte_modellistshort  = 60 // FTEX_MODELDOUBLE
-	svcfte_spawnbaseline2  = 66 // FTEX_SPAWNSTATIC2 || FTEX_REPLACEMENTDELTAS
-	svcfte_updatestatfloat = 79 // FTEX_CSQC
+	Svcfte_spawnstatic2    = 21 // FTEX_SPAWNBASELINE2 (FTE_PEXT_SPAWNSTATIC2)
+	Svcfte_lightstylecol   = 57 // FTEX_LIGHTSTYLECOLOUR
+	Svcfte_modellistshort  = 60 // FTEX_MODELDOUBLE
+	Svcfte_spawnbaseline2  = 66 // FTEX_SPAWNSTATIC2 || FTEX_REPLACEMENTDELTAS
+	Svcfte_updatestatfloat = 79 // FTEX_CSQC
 )
 
 // Qizmo extensions
-const svc_qizmovoice = 83
+const Svc_qizmovoice = 83
 
 // client to server
 const (
 	clc_bad       = 0
 	clc_nop       = 1
-	clc_move      = 3 // [[usercmd_t]
-	clc_stringcmd = 4 // [string] message
-	clc_delta     = 5 // [byte] sequence number, requests delta compression of message
-	clc_tmove     = 6 // teleport request, spectator only
-	clc_upload    = 7 // teleport request, spectator only
+	Clc_move      = 3 // [[usercmd_t]
+	Clc_stringcmd = 4 // [string] message
+	Clc_delta     = 5 // [byte] sequence number, requests delta compression of message
+	Clc_tmove     = 6 // teleport request, spectator only
+	Clc_upload    = 7 // teleport request, spectator only
 )
 
 // playerinfo flags from server
@@ -320,18 +320,18 @@ const (
 	UPDATE_MASK   = UPDATE_BACKUP - 1
 )
 
-// entity_state_t is the information conveyed from the server in an update
+// Entity_state_t is the information conveyed from the server in an update
 // message
-type entity_state_t struct {
-	number     int // edict index
-	flags      int // nolerp, etc
-	origin     qmath.Vec3
-	angles     qmath.Vec3
-	modelindex int
-	frame      int
-	colormap   int
-	skinnum    int
-	effects    int
+type Entity_state_t struct {
+	Number     int // edict index
+	Flags      int // nolerp, etc
+	Origin     qmath.Vec3
+	Angles     qmath.Vec3
+	Modelindex int
+	Frame      int
+	Colormap   int
+	Skinnum    int
+	Effects    int
 }
 
 const (
@@ -339,17 +339,17 @@ const (
 	MAX_PACKET_ENTITIES     = 64
 )
 
-type packet_entities_t struct {
-	num_entities int
-	entities     [MAX_MVD_PACKET_ENTITIES]entity_state_t
+type Packet_entities_t struct {
+	Num_entities int
+	Entities     [MAX_MVD_PACKET_ENTITIES]Entity_state_t
 }
 
-type usercmd_t struct {
-	msec                          byte
-	angles                        qmath.Vec3
-	forwardmove, sidemove, upmove int16
-	buttons                       byte
-	impulse                       byte
+type Usercmd_t struct {
+	Msec                          byte
+	Angles                        qmath.Vec3
+	Forwardmove, Sidemove, Upmove int16
+	Buttons                       byte
+	Impulse                       byte
 }
 
 // usercmd button bits
@@ -360,11 +360,11 @@ const (
 )
 
 const (
-	dem_cmd      = 0
-	dem_read     = 1
-	dem_set      = 2
-	dem_multiple = 3
-	dem_single   = 4
-	dem_stats    = 5
-	dem_all      = 6
+	Dem_cmd      = 0
+	Dem_read     = 1
+	Dem_set      = 2
+	Dem_multiple = 3
+	Dem_single   = 4
+	Dem_stats    = 5
+	Dem_all      = 6
 )

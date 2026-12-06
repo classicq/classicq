@@ -109,7 +109,7 @@ func Cam_Unlock() {
 	}
 
 	if cls.netqw != nil {
-		st := fmt.Sprintf("%cptrack", clc_stringcmd)
+		st := fmt.Sprintf("%cptrack", Clc_stringcmd)
 		if len(st) < 40 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
 		}
@@ -129,7 +129,7 @@ func Cam_Lock(playernum int) {
 	last_lock = float32(cls.realtime)
 
 	if cls.netqw != nil {
-		st := fmt.Sprintf("%cptrack %d", clc_stringcmd, playernum)
+		st := fmt.Sprintf("%cptrack %d", Clc_stringcmd, playernum)
 		if len(st) < 40 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
 		}
@@ -262,7 +262,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
-func Cam_Track(cmd *usercmd_t) {
+func Cam_Track(cmd *Usercmd_t) {
 	var vec qmath.Vec3
 
 	if cl.spectator == 0 {
@@ -321,9 +321,9 @@ func Cam_Track(cmd *usercmd_t) {
 
 	do_tmove := false
 	if cl_chasecam.Float() != 0 {
-		cmd.forwardmove = 0
-		cmd.sidemove = 0
-		cmd.upmove = 0
+		cmd.Forwardmove = 0
+		cmd.Sidemove = 0
+		cmd.Upmove = 0
 
 		cl.viewangles = player.viewangles
 		desired_position = player.origin
@@ -336,9 +336,9 @@ func Cam_Track(cmd *usercmd_t) {
 		// Ok, move to our desired position and set our angles to view
 		// the player
 		vec = qmath.Sub(desired_position, self.origin)
-		cmd.forwardmove = 0
-		cmd.sidemove = 0
-		cmd.upmove = 0
+		cmd.Forwardmove = 0
+		cmd.Sidemove = 0
+		cmd.Upmove = 0
 		if vec.Length() > 16 {
 			// close enough?
 			do_tmove = true
@@ -361,7 +361,7 @@ func Cam_Track(cmd *usercmd_t) {
 	}
 }
 
-func Cam_FinishMove(cmd *usercmd_t) {
+func Cam_FinishMove(cmd *Usercmd_t) {
 	if cls.state != ca_active {
 		return
 	}
@@ -370,14 +370,14 @@ func Cam_FinishMove(cmd *usercmd_t) {
 		return
 	}
 
-	if cmd.buttons&BUTTON_ATTACK != 0 {
+	if cmd.Buttons&BUTTON_ATTACK != 0 {
 		if oldbuttons&BUTTON_ATTACK == 0 {
 			oldbuttons |= BUTTON_ATTACK
 			autocam++
 
 			if autocam > CAM_TRACK {
 				Cam_Unlock()
-				cmd.angles = cl.viewangles
+				cmd.Angles = cl.viewangles
 				return
 			}
 		} else {
@@ -391,11 +391,11 @@ func Cam_FinishMove(cmd *usercmd_t) {
 	}
 
 	if cam_locked {
-		if cmd.buttons&BUTTON_JUMP != 0 && oldbuttons&BUTTON_JUMP != 0 {
+		if cmd.Buttons&BUTTON_JUMP != 0 && oldbuttons&BUTTON_JUMP != 0 {
 			return // don't pogo stick
 		}
 
-		if cmd.buttons&BUTTON_JUMP == 0 {
+		if cmd.Buttons&BUTTON_JUMP == 0 {
 			oldbuttons &^= BUTTON_JUMP
 			return
 		}
@@ -461,7 +461,7 @@ func Cam_TryLock() {
 			continue
 		}
 
-		if math.Abs(float64(state[i].command.angles[0]-cl.viewangles[0])) < 2 && math.Abs(float64(state[i].command.angles[1]-cl.viewangles[1])) < 2 {
+		if math.Abs(float64(state[i].command.Angles[0]-cl.viewangles[0])) < 2 && math.Abs(float64(state[i].command.Angles[1]-cl.viewangles[1])) < 2 {
 			j := 0
 			for ; j < 3; j++ {
 				if math.Abs(float64(state[i].origin[j]-state[cl.playernum].origin[j])) > 200 {

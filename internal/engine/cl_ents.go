@@ -26,8 +26,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var nullentitystate entity_state_t
-var nullcmd usercmd_t // guaranteed to be zero
+var nullentitystate Entity_state_t
+var nullcmd Usercmd_t // guaranteed to be zero
 
 func ISDEAD(i int) bool {
 	return i >= 41 && i <= 102
@@ -216,12 +216,12 @@ func CL_DecayLights() {
 	}
 }
 
-func CL_SetupPacketEntity(number int, state *entity_state_t, changed bool) {
+func CL_SetupPacketEntity(number int, state *Entity_state_t, changed bool) {
 	cent := &cl_entities[number]
 
 	if cl.oldvalidsequence == 0 || cl.oldvalidsequence != cent.sequence ||
-		state.modelindex != cent.current.modelindex ||
-		!qmath.L2Compare(state.origin, cent.current.origin, 200) {
+		state.Modelindex != cent.current.Modelindex ||
+		!qmath.L2Compare(state.Origin, cent.current.Origin, 200) {
 		cent.startlerp = cl.time
 		cent.deltalerp = -1
 		cent.frametime = -1
@@ -230,15 +230,15 @@ func CL_SetupPacketEntity(number int, state *entity_state_t, changed bool) {
 	} else {
 		cent.oldsequence = cent.sequence
 
-		if state.frame != cent.current.frame {
+		if state.Frame != cent.current.Frame {
 			cent.frametime = cl.time
-			cent.oldframe = cent.current.frame
+			cent.oldframe = cent.current.Frame
 		}
 
 		if changed {
-			if !(state.origin == cent.current.origin) || !(state.angles == cent.current.angles) {
-				cent.old_origin = cent.current.origin
-				cent.old_angles = cent.current.angles
+			if !(state.Origin == cent.current.Origin) || !(state.Angles == cent.current.Angles) {
+				cent.old_origin = cent.current.Origin
+				cent.old_angles = cent.current.Angles
 				if cls.mvdplayback {
 					cent.deltalerp = float64(nextdemotime - olddemotime)
 					cent.startlerp = cls.demotime
@@ -255,13 +255,13 @@ func CL_SetupPacketEntity(number int, state *entity_state_t, changed bool) {
 }
 
 // Can go from either a baseline or a previous packet_entity
-func CL_ParseDelta(from, to *entity_state_t, bits int) {
+func CL_ParseDelta(from, to *Entity_state_t, bits int) {
 	var morebits uint16
 
 	// set everything to the state we are delta'ing from
 	*to = *from
 
-	to.number = bits & 511
+	to.Number = bits & 511
 	bits &^= 511
 
 	if bits&U_MOREBITS != 0 { // read in the low order bits
@@ -285,20 +285,20 @@ func CL_ParseDelta(from, to *entity_state_t, bits int) {
 		if cls.ftexsupported&FTEX_ENTITYDBL == 0 {
 			Host_Error("Got unexpected FTE_U2_ENTITYDBL")
 		}
-		to.number += 512
+		to.Number += 512
 	}
 
 	if morebits&FTE_U2_ENTITYDBL2 != 0 {
 		if cls.ftexsupported&FTEX_ENTITYDBL2 == 0 {
 			Host_Error("Got unexpected FTE_U2_ENTITYDBL2")
 		}
-		to.number += 1024
+		to.Number += 1024
 	}
 
-	to.flags = bits
+	to.Flags = bits
 
 	if bits&U_MODEL != 0 {
-		to.modelindex = MSG_ReadByte()
+		to.Modelindex = MSG_ReadByte()
 	}
 
 	if morebits&FTE_U2_MODELDBL != 0 {
@@ -306,50 +306,50 @@ func CL_ParseDelta(from, to *entity_state_t, bits int) {
 			Host_Error("Got unexpected FTE_U2_MODELDBL bit")
 		}
 		if bits&U_MODEL != 0 {
-			to.modelindex += 256
+			to.Modelindex += 256
 		} else {
-			to.modelindex = MSG_ReadShort()
+			to.Modelindex = MSG_ReadShort()
 		}
 	}
 
 	if bits&U_FRAME != 0 {
-		to.frame = MSG_ReadByte()
+		to.Frame = MSG_ReadByte()
 	}
 
 	if bits&U_COLORMAP != 0 {
-		to.colormap = MSG_ReadByte()
+		to.Colormap = MSG_ReadByte()
 	}
 
 	if bits&U_SKIN != 0 {
-		to.skinnum = MSG_ReadByte()
+		to.Skinnum = MSG_ReadByte()
 	}
 
 	if bits&U_EFFECTS != 0 {
-		to.effects = MSG_ReadByte()
+		to.Effects = MSG_ReadByte()
 	}
 
 	if bits&U_ORIGIN1 != 0 {
-		to.origin[0] = MSG_ReadCoord()
+		to.Origin[0] = MSG_ReadCoord()
 	}
 
 	if bits&U_ANGLE1 != 0 {
-		to.angles[0] = MSG_ReadAngle()
+		to.Angles[0] = MSG_ReadAngle()
 	}
 
 	if bits&U_ORIGIN2 != 0 {
-		to.origin[1] = MSG_ReadCoord()
+		to.Origin[1] = MSG_ReadCoord()
 	}
 
 	if bits&U_ANGLE2 != 0 {
-		to.angles[1] = MSG_ReadAngle()
+		to.Angles[1] = MSG_ReadAngle()
 	}
 
 	if bits&U_ORIGIN3 != 0 {
-		to.origin[2] = MSG_ReadCoord()
+		to.Origin[2] = MSG_ReadCoord()
 	}
 
 	if bits&U_ANGLE3 != 0 {
-		to.angles[2] = MSG_ReadAngle()
+		to.Angles[2] = MSG_ReadAngle()
 	}
 
 	if bits&U_SOLID != 0 {
@@ -386,13 +386,13 @@ func CL_ParseDelta(from, to *entity_state_t, bits int) {
 		MSG_ReadByte()
 	}
 
-	if to.modelindex >= MAX_MODELS {
-		Host_Error("Model index %d out of range", to.modelindex)
+	if to.Modelindex >= MAX_MODELS {
+		Host_Error("Model index %d out of range", to.Modelindex)
 	}
 }
 
 func FlushEntityPacket() {
-	var olde, newe entity_state_t
+	var olde, newe Entity_state_t
 
 	Com_DPrintf("FlushEntityPacket\n")
 
@@ -401,7 +401,7 @@ func FlushEntityPacket() {
 	// read it all, but ignore it
 	for {
 		word := int(uint16(MSG_ReadShort()))
-		if msg_badread { // something didn't parse right...
+		if Msg_badread { // something didn't parse right...
 			Host_Error("msg_badread in packetentities")
 			return
 		}
@@ -416,8 +416,8 @@ func FlushEntityPacket() {
 
 // An svc_packetentities has just been parsed, deal with the rest of the data stream.
 func CL_ParsePacketEntities(delta bool) {
-	var oldp *packet_entities_t
-	var dummy packet_entities_t
+	var oldp *Packet_entities_t
+	var dummy Packet_entities_t
 	var full bool
 
 	newpacket := cls.netchan.incoming_sequence & UPDATE_MASK
@@ -461,7 +461,7 @@ func CL_ParsePacketEntities(delta bool) {
 	} else {
 		// this is a full update that we can start delta compressing from now
 		oldp = &dummy
-		dummy.num_entities = 0
+		dummy.Num_entities = 0
 		full = true
 	}
 
@@ -471,7 +471,7 @@ func CL_ParsePacketEntities(delta bool) {
 
 	oldindex := 0
 	newindex := 0
-	newp.num_entities = 0
+	newp.Num_entities = 0
 
 	tooMany := func() bool {
 		return newindex >= MAX_MVD_PACKET_ENTITIES || (newindex >= MAX_PACKET_ENTITIES && !cls.mvdplayback)
@@ -479,20 +479,20 @@ func CL_ParsePacketEntities(delta bool) {
 
 	for {
 		word := int(uint16(MSG_ReadShort()))
-		if msg_badread {
+		if Msg_badread {
 			// something didn't parse right...
 			Host_Error("msg_badread in packetentities")
 			return
 		}
 
 		if word == 0 {
-			for oldindex < oldp.num_entities {
+			for oldindex < oldp.Num_entities {
 				// copy all the rest of the entities from the old packet
 				if tooMany() {
 					Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 				}
-				newp.entities[newindex] = oldp.entities[oldindex]
-				CL_SetupPacketEntity(newp.entities[newindex].number, &newp.entities[newindex], false)
+				newp.Entities[newindex] = oldp.Entities[oldindex]
+				CL_SetupPacketEntity(newp.Entities[newindex].Number, &newp.Entities[newindex], false)
 				newindex++
 				oldindex++
 			}
@@ -501,8 +501,8 @@ func CL_ParsePacketEntities(delta bool) {
 
 		newnum := word & 511
 		oldnum := 9999
-		if oldindex < oldp.num_entities {
-			oldnum = oldp.entities[oldindex].number
+		if oldindex < oldp.Num_entities {
+			oldnum = oldp.Entities[oldindex].Number
 		}
 
 		for newnum > oldnum {
@@ -517,13 +517,13 @@ func CL_ParsePacketEntities(delta bool) {
 			if tooMany() {
 				Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
-			newp.entities[newindex] = oldp.entities[oldindex]
-			CL_SetupPacketEntity(oldnum, &newp.entities[newindex], word > 511)
+			newp.Entities[newindex] = oldp.Entities[oldindex]
+			CL_SetupPacketEntity(oldnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			oldindex++
 			oldnum = 9999
-			if oldindex < oldp.num_entities {
-				oldnum = oldp.entities[oldindex].number
+			if oldindex < oldp.Num_entities {
+				oldnum = oldp.Entities[oldindex].Number
 			}
 		}
 
@@ -542,8 +542,8 @@ func CL_ParsePacketEntities(delta bool) {
 			if tooMany() {
 				Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
-			CL_ParseDelta(&cl_entities[newnum].baseline, &newp.entities[newindex], word)
-			CL_SetupPacketEntity(newnum, &newp.entities[newindex], word > 511)
+			CL_ParseDelta(&cl_entities[newnum].baseline, &newp.Entities[newindex], word)
+			CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			continue
 		}
@@ -559,14 +559,14 @@ func CL_ParsePacketEntities(delta bool) {
 				oldindex++
 				continue
 			}
-			CL_ParseDelta(&oldp.entities[oldindex], &newp.entities[newindex], word)
-			CL_SetupPacketEntity(newnum, &newp.entities[newindex], word > 511)
+			CL_ParseDelta(&oldp.Entities[oldindex], &newp.Entities[newindex], word)
+			CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			oldindex++
 		}
 	}
 
-	newp.num_entities = newindex
+	newp.Num_entities = newindex
 
 	if cl_nodelta.Float() != 0 {
 		deltasequence = 0
@@ -591,46 +591,46 @@ func CL_LinkPacketEntities() {
 
 	autorotate := float32(qmath.AngleMod(100 * cl.time))
 
-	for pnum := 0; pnum < pack.num_entities; pnum++ {
-		state := &pack.entities[pnum]
-		cent := &cl_entities[state.number]
+	for pnum := 0; pnum < pack.Num_entities; pnum++ {
+		state := &pack.Entities[pnum]
+		cent := &cl_entities[state.Number]
 
 		// control powerup glow for bots
-		if state.modelindex != cl_modelindices[mi_player] || r_powerupglow.Float() != 0 {
+		if state.Modelindex != cl_modelindices[mi_player] || r_powerupglow.Float() != 0 {
 			flicker := 0
 			if r_lightflicker.Float() != 0 {
 				flicker = sys.Rand() & 31
 			}
 			// spawn light flashes, even ones coming from invisible objects
-			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				CL_NewDlight(state.number, state.origin, float32(200+flicker), 0.1, int(lt_redblue), 0)
-			} else if state.effects&EF_BLUE != 0 {
-				CL_NewDlight(state.number, state.origin, float32(200+flicker), 0.1, int(lt_blue), 0)
-			} else if state.effects&EF_RED != 0 {
-				CL_NewDlight(state.number, state.origin, float32(200+flicker), 0.1, int(lt_red), 0)
-			} else if state.effects&EF_BRIGHTLIGHT != 0 {
-				tmp := state.origin
+			if state.Effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(lt_redblue), 0)
+			} else if state.Effects&EF_BLUE != 0 {
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(lt_blue), 0)
+			} else if state.Effects&EF_RED != 0 {
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(lt_red), 0)
+			} else if state.Effects&EF_BRIGHTLIGHT != 0 {
+				tmp := state.Origin
 				tmp[2] += 16
-				CL_NewDlight(state.number, tmp, float32(400+flicker), 0.1, int(lt_default), 0)
-			} else if state.effects&EF_DIMLIGHT != 0 {
+				CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(lt_default), 0)
+			} else if state.Effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor dlighttype_t
-				if cl.teamfortress && (state.modelindex == cl_modelindices[mi_tf_flag] || state.modelindex == cl_modelindices[mi_tf_stan]) {
+				if cl.teamfortress && (state.Modelindex == cl_modelindices[mi_tf_flag] || state.Modelindex == cl_modelindices[mi_tf_stan]) {
 					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
-				} else if state.modelindex == cl_modelindices[mi_flag] {
+				} else if state.Modelindex == cl_modelindices[mi_flag] {
 					dimlightcolor = dlightColor(r_flagcolor.Float(), lt_default, false)
 				} else {
 					dimlightcolor = lt_default
 				}
-				CL_NewDlight(state.number, state.origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
 			}
 		}
 
-		if state.modelindex == 0 { // if set to invisible, skip
+		if state.Modelindex == 0 { // if set to invisible, skip
 			continue
 		}
 
-		if state.modelindex == cl_modelindices[mi_player] {
-			i := state.frame
+		if state.Modelindex == cl_modelindices[mi_player] {
+			i := state.Frame
 			if cl_deadbodyfilter.Float() == 2 {
 				if ISDEAD(i) {
 					continue
@@ -642,28 +642,28 @@ func CL_LinkPacketEntities() {
 			}
 		}
 
-		if cl_gibfilter.Float() != 0 && (state.modelindex == cl_modelindices[mi_h_player] ||
-			state.modelindex == cl_modelindices[mi_gib1] || state.modelindex == cl_modelindices[mi_gib2] || state.modelindex == cl_modelindices[mi_gib3]) {
+		if cl_gibfilter.Float() != 0 && (state.Modelindex == cl_modelindices[mi_h_player] ||
+			state.Modelindex == cl_modelindices[mi_gib1] || state.Modelindex == cl_modelindices[mi_gib2] || state.Modelindex == cl_modelindices[mi_gib3]) {
 			continue
 		}
 
 		var model *model_t
-		if state.modelindex < 0 || state.modelindex >= MAX_MODELS {
+		if state.Modelindex < 0 || state.Modelindex >= MAX_MODELS {
 			Host_Error("CL_LinkPacketEntities: bad modelindex")
 		}
-		if model = cl.model_precache[state.modelindex]; model == nil {
+		if model = cl.model_precache[state.Modelindex]; model == nil {
 			Host_Error("CL_LinkPacketEntities: bad modelindex")
 		}
 
 		ent.model = model
-		if state.modelindex == cl_modelindices[mi_rocket] {
+		if state.Modelindex == cl_modelindices[mi_rocket] {
 			if cl_rocket2grenade.Float() != 0 && cl_modelindices[mi_grenade] != -1 {
 				ent.model = cl.model_precache[cl_modelindices[mi_grenade]]
 			}
 		}
-		ent.skinnum = state.skinnum
+		ent.skinnum = state.Skinnum
 
-		ent.frame = state.frame
+		ent.frame = state.Frame
 		if cent.frametime >= 0 && cent.frametime <= cl.time {
 			ent.oldframe = cent.oldframe
 			ent.framelerp = float32((cl.time - cent.frametime) * 10)
@@ -674,8 +674,8 @@ func CL_LinkPacketEntities() {
 
 		// The skin system works differently these days, so entity colour
 		// maps aren't supported anymore.
-		if state.colormap >= 1 && state.colormap <= MAX_CLIENTS && ent.model.modhint == MOD_PLAYER {
-			ent.scoreboard = &cl.players[state.colormap-1]
+		if state.Colormap >= 1 && state.Colormap <= MAX_CLIENTS && ent.model.modhint == MOD_PLAYER {
+			ent.scoreboard = &cl.players[state.Colormap-1]
 		} else {
 			ent.scoreboard = nil
 		}
@@ -683,7 +683,7 @@ func CL_LinkPacketEntities() {
 		var lerp float32
 		if (cl_nolerp.Float() != 0 && !cls.mvdplayback) || cent.deltalerp <= 0 {
 			lerp = -1
-			ent.origin = cent.current.origin
+			ent.origin = cent.current.Origin
 		} else {
 			time := cl.time
 			if cls.mvdplayback {
@@ -691,7 +691,7 @@ func CL_LinkPacketEntities() {
 			}
 			lerp = float32((time - cent.startlerp) / cent.deltalerp)
 			lerp = min(lerp, 1)
-			ent.origin = qmath.Lerp(cent.old_origin, lerp, cent.current.origin)
+			ent.origin = qmath.Lerp(cent.old_origin, lerp, cent.current.Origin)
 		}
 
 		if ent.model.flags&EF_ROTATE != 0 {
@@ -703,21 +703,21 @@ func CL_LinkPacketEntities() {
 			}
 		} else {
 			if lerp != -1 {
-				ent.angles = qmath.AngleLerp(cent.old_angles, lerp, cent.current.angles)
+				ent.angles = qmath.AngleLerp(cent.old_angles, lerp, cent.current.Angles)
 			} else {
-				ent.angles = cent.current.angles
+				ent.angles = cent.current.Angles
 			}
 		}
 
 		if qmb_initialized {
-			if state.modelindex == cl_modelindices[mi_explod1] || state.modelindex == cl_modelindices[mi_explod2] {
+			if state.Modelindex == cl_modelindices[mi_explod1] || state.Modelindex == cl_modelindices[mi_explod2] {
 				if gl_part_inferno.Float() != 0 {
 					QMB_InfernoFlame(ent.origin)
 					continue
 				}
 			}
 
-			if state.modelindex == cl_modelindices[mi_bubble] {
+			if state.Modelindex == cl_modelindices[mi_bubble] {
 				QMB_StaticBubble(&ent)
 				continue
 			}
@@ -760,7 +760,7 @@ func CL_LinkPacketEntities() {
 				if r_rocketlight.Float() != 0 {
 					rocketlightcolor := dlightColor(r_rocketlightcolor.Float(), lt_rocket, false)
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
-					CL_NewDlight(state.number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
+					CL_NewDlight(state.Number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
 			} else if model.flags&EF_GRENADE != 0 {
 				if r_grenadetrail.Float() != 0 {
@@ -882,20 +882,20 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 	cent := &cl_entities[num]
 
 	if cl.oldparsecount == 0 || cl.oldparsecount != cent.sequence ||
-		state.modelindex != cent.current.modelindex ||
-		!qmath.L2Compare(state.origin, cent.current.origin, 200) {
+		state.modelindex != cent.current.Modelindex ||
+		!qmath.L2Compare(state.origin, cent.current.Origin, 200) {
 		cent.startlerp = cl.time
 		cent.deltalerp = -1
 		cent.frametime = -1
 	} else {
-		if state.frame != cent.current.frame {
+		if state.frame != cent.current.Frame {
 			cent.frametime = cl.time
-			cent.oldframe = cent.current.frame
+			cent.oldframe = cent.current.Frame
 		}
 
-		if !(state.origin == cent.current.origin) || !(state.viewangles == cent.current.angles) {
-			cent.old_origin = cent.current.origin
-			cent.old_angles = cent.current.angles
+		if !(state.origin == cent.current.Origin) || !(state.viewangles == cent.current.Angles) {
+			cent.old_origin = cent.current.Origin
+			cent.old_angles = cent.current.Angles
 			if cls.mvdplayback {
 				cent.deltalerp = float64(nextdemotime - olddemotime)
 				cent.startlerp = cls.demotime
@@ -906,11 +906,11 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 		}
 	}
 
-	cent.current.origin = state.origin
-	cent.current.angles = state.viewangles
-	cent.current.frame = state.frame
+	cent.current.Origin = state.origin
+	cent.current.Angles = state.viewangles
+	cent.current.Frame = state.frame
 	cent.sequence = state.messagenum
-	cent.current.modelindex = state.modelindex
+	cent.current.Modelindex = state.modelindex
 }
 
 var oldplayerstates [MAX_CLIENTS]player_state_t
@@ -948,12 +948,12 @@ func CL_ParsePlayerinfo() {
 		state.flags = MVD_TranslateFlags(flags)
 
 		state.messagenum = cl.parsecount
-		state.command.msec = 0
+		state.command.Msec = 0
 
 		state.frame = MSG_ReadByte()
 
 		state.state_time = parsecounttime
-		state.command.msec = 0
+		state.command.Msec = 0
 
 		for i := 0; i < 3; i++ {
 			if flags&(DF_ORIGIN<<uint(i)) != 0 {
@@ -963,7 +963,7 @@ func CL_ParsePlayerinfo() {
 
 		for i := 0; i < 3; i++ {
 			if flags&(DF_ANGLES<<uint(i)) != 0 {
-				state.command.angles[i] = MSG_ReadAngle16()
+				state.command.Angles[i] = MSG_ReadAngle16()
 			}
 		}
 
@@ -1079,7 +1079,7 @@ func CL_ParsePlayerinfo() {
 		}
 	}
 
-	state.viewangles = state.command.angles
+	state.viewangles = state.command.Angles
 
 	TP_ParsePlayerInfo(&oldplayerstates[num], state, info)
 
@@ -1268,7 +1268,7 @@ func CL_LinkPlayers() {
 			if msec > 255 {
 				msec = 255
 			}
-			state.command.msec = byte(msec)
+			state.command.Msec = byte(msec)
 
 			oldphysent := pmove.numphysent
 			CL_SetSolidPlayers(j)
@@ -1296,22 +1296,22 @@ func CL_SetSolidEntities() {
 	frame := &cl.frames[parsecountmod]
 	pak := &frame.packet_entities
 
-	for i := 0; i < pak.num_entities; i++ {
-		state := &pak.entities[i]
+	for i := 0; i < pak.Num_entities; i++ {
+		state := &pak.Entities[i]
 
 		if pmove.numphysent == MAX_PHYSENTS {
 			break
 		}
 
-		if state.modelindex == 0 {
+		if state.Modelindex == 0 {
 			continue
 		}
-		if cl.model_precache[state.modelindex] == nil {
+		if cl.model_precache[state.Modelindex] == nil {
 			continue
 		}
-		if cl.model_precache[state.modelindex].hulls[1].firstclipnode != 0 {
-			pmove.physents[pmove.numphysent].model = cl.model_precache[state.modelindex]
-			pmove.physents[pmove.numphysent].origin = state.origin
+		if cl.model_precache[state.Modelindex].hulls[1].firstclipnode != 0 {
+			pmove.physents[pmove.numphysent].model = cl.model_precache[state.Modelindex]
+			pmove.physents[pmove.numphysent].origin = state.Origin
 			pmove.numphysent++
 		}
 	}
@@ -1363,7 +1363,7 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 				if msec > 255 {
 					msec = 255
 				}
-				state.command.msec = byte(msec)
+				state.command.Msec = byte(msec)
 
 				CL_PredictUsercmd(state, &exact, &state.command)
 				pplayer.origin = exact.origin
@@ -1487,7 +1487,7 @@ func MVD_InitInterpolation() {
 
 		if pplayer.predict {
 			oldstate.origin = pplayer.oldo
-			oldstate.command.angles = pplayer.olda
+			oldstate.command.Angles = pplayer.olda
 			oldstate.velocity = pplayer.oldv
 		}
 
@@ -1496,12 +1496,12 @@ func MVD_InitInterpolation() {
 		tracknum := Cam_TrackNum()
 		if mvd_fixangle&(1<<uint(i)) != 0 {
 			if i == tracknum {
-				state.command.angles = cl.viewangles
+				state.command.Angles = cl.viewangles
 				state.viewangles = cl.viewangles
 			}
 
 			// no angle interpolation
-			oldstate.command.angles = state.command.angles
+			oldstate.command.Angles = state.command.Angles
 
 			mvd_fixangle &^= 1 << uint(i)
 		}
@@ -1532,7 +1532,7 @@ func MVD_InitInterpolation() {
 
 		pplayer.oldv = qmath.Scale(dist, 1/(nextdemotime-olddemotime))
 		pplayer.oldo = state.origin
-		pplayer.olda = state.command.angles
+		pplayer.olda = state.command.Angles
 
 		pplayer.oldstate = oldstate
 		pplayer.predict = true
@@ -1602,7 +1602,7 @@ func MVD_Interpolate() {
 
 		if pplayer.predict {
 			for j := 0; j < 3; j++ {
-				state.viewangles[j] = MVD_AdjustAngle(oldstate.command.angles[j], pplayer.olda[j], f)
+				state.viewangles[j] = MVD_AdjustAngle(oldstate.command.Angles[j], pplayer.olda[j], f)
 				state.origin[j] = oldstate.origin[j] + f*(pplayer.oldo[j]-oldstate.origin[j])
 				state.velocity[j] = oldstate.velocity[j] + f*(pplayer.oldv[j]-oldstate.velocity[j])
 			}
