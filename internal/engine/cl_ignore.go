@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -440,15 +441,15 @@ func Ignore_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("ignore", Ignore_f)
-	Cmd_AddCommand("ignorelist", IgnoreList_f)
-	Cmd_AddCommand("unignore", Unignore_f)
-	Cmd_AddCommand("ignore_team", Ignoreteam_f)
-	Cmd_AddCommand("unignore_team", Unignoreteam_f)
-	Cmd_AddCommand("unignoreAll", UnignoreAll_f)
-	Cmd_AddCommand("unignoreAll_team", UnignoreteamAll_f)
-	Cmd_AddCommand("unignore_id", Unignore_ID_f)
-	Cmd_AddCommand("ignore_id", Ignore_ID_f)
+	cmd.Cmd_AddCommand("ignore", Ignore_f)
+	cmd.Cmd_AddCommand("ignorelist", IgnoreList_f)
+	cmd.Cmd_AddCommand("unignore", Unignore_f)
+	cmd.Cmd_AddCommand("ignore_team", Ignoreteam_f)
+	cmd.Cmd_AddCommand("unignore_team", Unignoreteam_f)
+	cmd.Cmd_AddCommand("unignoreAll", UnignoreAll_f)
+	cmd.Cmd_AddCommand("unignoreAll_team", UnignoreteamAll_f)
+	cmd.Cmd_AddCommand("unignore_id", Unignore_ID_f)
+	cmd.Cmd_AddCommand("ignore_id", Ignore_ID_f)
 }
 
 func Ignore_Init() {

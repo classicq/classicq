@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -575,28 +576,28 @@ func CL_FinishMove(cmd *usercmd_t) {
 }
 
 func CL_CvarInitInput() {
-	Cmd_AddCommand("+moveup", IN_UpDown)
-	Cmd_AddCommand("-moveup", IN_UpUp)
-	Cmd_AddCommand("+movedown", IN_DownDown)
-	Cmd_AddCommand("-movedown", IN_DownUp)
-	Cmd_AddCommand("+forward", IN_ForwardDown)
-	Cmd_AddCommand("-forward", IN_ForwardUp)
-	Cmd_AddCommand("+back", IN_BackDown)
-	Cmd_AddCommand("-back", IN_BackUp)
-	Cmd_AddCommand("+moveleft", IN_MoveleftDown)
-	Cmd_AddCommand("-moveleft", IN_MoveleftUp)
-	Cmd_AddCommand("+moveright", IN_MoverightDown)
-	Cmd_AddCommand("-moveright", IN_MoverightUp)
-	Cmd_AddCommand("+attack", IN_AttackDown)
-	Cmd_AddCommand("-attack", IN_AttackUp)
-	Cmd_AddCommand("+use", IN_UseDown)
-	Cmd_AddCommand("-use", IN_UseUp)
-	Cmd_AddCommand("+jump", IN_JumpDown)
-	Cmd_AddCommand("-jump", IN_JumpUp)
-	Cmd_AddCommand("impulse", IN_Impulse)
-	Cmd_AddCommand("+weapon", IN_WeaponDown)
-	Cmd_AddCommand("-weapon", IN_WeaponUp)
-	Cmd_AddCommand("rotate", CL_Rotate_f)
+	cmd.Cmd_AddCommand("+moveup", IN_UpDown)
+	cmd.Cmd_AddCommand("-moveup", IN_UpUp)
+	cmd.Cmd_AddCommand("+movedown", IN_DownDown)
+	cmd.Cmd_AddCommand("-movedown", IN_DownUp)
+	cmd.Cmd_AddCommand("+forward", IN_ForwardDown)
+	cmd.Cmd_AddCommand("-forward", IN_ForwardUp)
+	cmd.Cmd_AddCommand("+back", IN_BackDown)
+	cmd.Cmd_AddCommand("-back", IN_BackUp)
+	cmd.Cmd_AddCommand("+moveleft", IN_MoveleftDown)
+	cmd.Cmd_AddCommand("-moveleft", IN_MoveleftUp)
+	cmd.Cmd_AddCommand("+moveright", IN_MoverightDown)
+	cmd.Cmd_AddCommand("-moveright", IN_MoverightUp)
+	cmd.Cmd_AddCommand("+attack", IN_AttackDown)
+	cmd.Cmd_AddCommand("-attack", IN_AttackUp)
+	cmd.Cmd_AddCommand("+use", IN_UseDown)
+	cmd.Cmd_AddCommand("-use", IN_UseUp)
+	cmd.Cmd_AddCommand("+jump", IN_JumpDown)
+	cmd.Cmd_AddCommand("-jump", IN_JumpUp)
+	cmd.Cmd_AddCommand("impulse", IN_Impulse)
+	cmd.Cmd_AddCommand("+weapon", IN_WeaponDown)
+	cmd.Cmd_AddCommand("-weapon", IN_WeaponUp)
+	cmd.Cmd_AddCommand("rotate", CL_Rotate_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_KEYBOARD)
 	cvar.Cvar_Register(&cl_weaponswitch)

@@ -21,6 +21,7 @@ import (
 	"math"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
@@ -189,7 +190,7 @@ var old_contrast float32
 
 func V_cshift_f() {
 	// don't allow cheating in TF
-	if cls.state >= ca_connected && cl.teamfortress && Cbuf_current != Cbuf_svc {
+	if cls.state >= ca_connected && cl.teamfortress && cmd.Cbuf_current != cmd.Cbuf_svc {
 		return
 	}
 
@@ -200,7 +201,7 @@ func V_cshift_f() {
 }
 
 func V_BonusFlash_f() {
-	if v_bonusflash.Value == 0 && Cbuf_current == Cbuf_svc {
+	if v_bonusflash.Value == 0 && cmd.Cbuf_current == cmd.Cbuf_svc {
 		return
 	}
 
@@ -261,8 +262,8 @@ func V_Init() {
 }
 
 func V_CvarInit() {
-	Cmd_AddCommand("v_cshift", V_cshift_f)
-	Cmd_AddCommand("bf", V_BonusFlash_f)
+	cmd.Cmd_AddCommand("v_cshift", V_cshift_f)
+	cmd.Cmd_AddCommand("bf", V_BonusFlash_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
 	cvar.Cvar_Register(&cl_rollspeed)
@@ -320,8 +321,8 @@ func V_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddLegacyCommand("gamma", v_gamma.Name)
-	Cmd_AddLegacyCommand("contrast", v_contrast.Name)
+	cmd.Cmd_AddLegacyCommand("gamma", v_gamma.Name)
+	cmd.Cmd_AddLegacyCommand("contrast", v_contrast.Name)
 }
 
 var v_bobtime float64
@@ -925,5 +926,5 @@ func V_Shutdown() {
 
 func Change_v_idle(v *cvar.Cvar_t, value string) bool {
 	// Don't allow cheating in TF
-	return cl.teamfortress && cls.state >= ca_connected && Cbuf_current != Cbuf_svc
+	return cl.teamfortress && cls.state >= ca_connected && cmd.Cbuf_current != cmd.Cbuf_svc
 }

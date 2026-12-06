@@ -26,6 +26,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -119,7 +120,7 @@ func SCR_NEED_CONSOLE_BACKGROUND() bool {
 }
 
 func OnChange_scr_allowsnap(v *cvar.Cvar_t, s string) bool {
-	return cls.state >= ca_connected && Cbuf_current == Cbuf_svc
+	return cls.state >= ca_connected && cmd.Cbuf_current == cmd.Cbuf_svc
 }
 
 /**************************** CENTER PRINTING ********************************/
@@ -1556,11 +1557,11 @@ func SCR_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("screenshot", SCR_ScreenShot_f)
-	Cmd_AddCommand("sizeup", SCR_SizeUp_f)
-	Cmd_AddCommand("sizedown", SCR_SizeDown_f)
-	Cmd_AddCommand("messagemode", Con_MessageMode_f)
-	Cmd_AddCommand("messagemode2", Con_MessageMode2_f)
+	cmd.Cmd_AddCommand("screenshot", SCR_ScreenShot_f)
+	cmd.Cmd_AddCommand("sizeup", SCR_SizeUp_f)
+	cmd.Cmd_AddCommand("sizedown", SCR_SizeDown_f)
+	cmd.Cmd_AddCommand("messagemode", Con_MessageMode_f)
+	cmd.Cmd_AddCommand("messagemode2", Con_MessageMode2_f)
 }
 
 func SCR_Init() {

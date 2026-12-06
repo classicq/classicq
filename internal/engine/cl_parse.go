@@ -23,6 +23,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -746,7 +747,7 @@ func CL_ParseServerData() {
 
 	cl.teamfortress = qtext.Q_strcasecmp(str, "fortress") == 0
 	if cl.teamfortress {
-		Cbuf_current = Cbuf_svc // hack
+		cmd.Cbuf_current = cmd.Cbuf_svc // hack
 		cvar.Cvar_SetValue(&v_iyaw_cycle, 2)
 		cvar.Cvar_SetValue(&v_iroll_cycle, 0.5)
 		cvar.Cvar_SetValue(&v_ipitch_cycle, 1)
@@ -771,35 +772,35 @@ func CL_ParseServerData() {
 	// run config.cfg and frontend.cfg in the gamedir if they exist
 	if cfg_legacy_exec.Value != 0 && (cflag || cfg_legacy_exec.Value >= 2) {
 		fn := qtext.Strlcpy(cls.gamedir+"/config.cfg", qtext.MAX_OSPATH)
-		Cbuf_AddText("cl_warncmd 0\n")
+		cmd.Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == fs.Com_gamedirfile {
-				Cbuf_AddText("exec config.cfg\n")
+				cmd.Cbuf_AddText("exec config.cfg\n")
 			} else {
-				Cbuf_AddText(qtext.Va("exec ../%s/config.cfg\n", cls.gamedirfile))
+				cmd.Cbuf_AddText(qtext.Va("exec ../%s/config.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.Value == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/config.cfg"); err == nil {
 				f.Close()
-				Cbuf_AddText("exec config.cfg\n")
+				cmd.Cbuf_AddText("exec config.cfg\n")
 			}
 		}
 		fn = qtext.Strlcpy(cls.gamedir+"/frontend.cfg", qtext.MAX_OSPATH)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == fs.Com_gamedirfile {
-				Cbuf_AddText("exec frontend.cfg\n")
+				cmd.Cbuf_AddText("exec frontend.cfg\n")
 			} else {
-				Cbuf_AddText(qtext.Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))
+				cmd.Cbuf_AddText(qtext.Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.Value == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/frontend.cfg"); err == nil {
 				f.Close()
-				Cbuf_AddText("exec frontend.cfg\n")
+				cmd.Cbuf_AddText("exec frontend.cfg\n")
 			}
 		}
-		Cbuf_AddText("cl_warncmd 1\n")
+		cmd.Cbuf_AddText("cl_warncmd 1\n")
 	}
 
 	// parse player slot, high bit means spectator
@@ -1493,18 +1494,18 @@ func CL_ParseStufftext() {
 	Com_DPrintf("stufftext: %s\n", s)
 
 	if strings.HasPrefix(s, "alias _cs") {
-		Cbuf_AddTextEx(Cbuf_svc, "alias _cs \"wait;+attack;wait;wait;-attack;wait\"\n")
+		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, "alias _cs \"wait;+attack;wait;wait;-attack;wait\"\n")
 	} else if strings.HasPrefix(s, "alias _y") {
-		Cbuf_AddTextEx(Cbuf_svc, "alias _y \"wait;-attack;wait;wait;+attack;wait;wait;-attack;wait\"\n")
+		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, "alias _y \"wait;-attack;wait;wait;+attack;wait;wait;-attack;wait\"\n")
 	} else if s == "cmd snap" || (strings.HasPrefix(s, "r_skyname ") && !strings.Contains(s, "\n")) {
-		Cbuf_AddTextEx(Cbuf_svc, qtext.Va("%s\n", s))
+		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, qtext.Va("%s\n", s))
 	} else {
-		Cbuf_AddTextEx(Cbuf_svc, s)
+		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, s)
 	}
 
 	// Execute stuffed commands immediately when starting a demo
 	if cls.demoplayback && cls.state != ca_active {
-		Cbuf_ExecuteEx(Cbuf_svc) // FIXME: execute cbuf_main too?
+		cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc) // FIXME: execute cbuf_main too?
 	}
 }
 
@@ -1710,7 +1711,7 @@ func CL_ParseServerMessage() {
 			V_ParseDamage()
 
 		case svc_serverdata:
-			Cbuf_ExecuteEx(Cbuf_svc) // make sure any stuffed commands are done
+			cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc) // make sure any stuffed commands are done
 			CL_ParseServerData()
 			vid.recalc_refdef = 1 // leave full screen intermission
 
@@ -1848,7 +1849,7 @@ func CL_ParseServerMessage() {
 			SCR_CenterPrint(MSG_ReadString())
 
 		case svc_sellscreen:
-			Cmd_ExecuteString("help")
+			cmd.Cmd_ExecuteString("help")
 
 		case svc_smallkick:
 			cl.ideal_punchangle = -2

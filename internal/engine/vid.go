@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -293,10 +294,10 @@ func VID_CvarInit() {
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
 	cvar.Cvar_Register(&in_grab_windowed_mouse)
-	Cmd_AddLegacyCommand("_windowed_mouse", "in_grab_windowed_mouse")
+	cmd.Cmd_AddLegacyCommand("_windowed_mouse", "in_grab_windowed_mouse")
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("vid_restart", VID_Restart)
+	cmd.Cmd_AddCommand("vid_restart", VID_Restart)
 
 	Sys_Video_CvarInit()
 }

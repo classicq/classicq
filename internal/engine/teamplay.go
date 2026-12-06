@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -196,7 +197,7 @@ var num_f_triggers = len(f_triggers)
 
 func TP_ExecTrigger(trigger string) {
 	var i, j, numteammates int
-	var alias *Cmd_alias_t
+	var alias *cmd.Cmd_alias_t
 
 	if tp_triggers.Value == 0 || cls.demoplayback || cl.spectator != 0 {
 		return
@@ -230,9 +231,9 @@ func TP_ExecTrigger(trigger string) {
 		}
 	}
 
-	if alias = Cmd_FindAlias(trigger); alias != nil {
+	if alias = cmd.Cmd_FindAlias(trigger); alias != nil {
 		if Ruleset_AllowFTrigger(trigger) {
-			Cbuf_AddTextEx(Cbuf_main, qtext.Va("%s\n", alias.Value))
+			cmd.Cbuf_AddTextEx(cmd.Cbuf_main, qtext.Va("%s\n", alias.Value))
 		}
 	}
 }
@@ -1058,53 +1059,53 @@ func Macro_Count_Last_NearbyFriendlyPlayers() string {
 func TP_AddMacros() {
 	teamplay := true /* Yeah, I should fix this up some day */
 
-	Cmd_AddMacro("qt", Macro_Quote_f)
-	Cmd_AddMacro("latency", Macro_Latency)
-	Cmd_AddMacro("time", Macro_Time)
-	Cmd_AddMacro("date", Macro_Date)
+	cmd.Cmd_AddMacro("qt", Macro_Quote_f)
+	cmd.Cmd_AddMacro("latency", Macro_Latency)
+	cmd.Cmd_AddMacro("time", Macro_Time)
+	cmd.Cmd_AddMacro("date", Macro_Date)
 
-	Cmd_AddMacroEx("health", Macro_Health, teamplay)
-	Cmd_AddMacroEx("armortype", Macro_ArmorType, teamplay)
-	Cmd_AddMacroEx("armor", Macro_Armor, teamplay)
+	cmd.Cmd_AddMacroEx("health", Macro_Health, teamplay)
+	cmd.Cmd_AddMacroEx("armortype", Macro_ArmorType, teamplay)
+	cmd.Cmd_AddMacroEx("armor", Macro_Armor, teamplay)
 
-	Cmd_AddMacroEx("shells", Macro_Shells, teamplay)
-	Cmd_AddMacroEx("nails", Macro_Nails, teamplay)
-	Cmd_AddMacroEx("rockets", Macro_Rockets, teamplay)
-	Cmd_AddMacroEx("cells", Macro_Cells, teamplay)
+	cmd.Cmd_AddMacroEx("shells", Macro_Shells, teamplay)
+	cmd.Cmd_AddMacroEx("nails", Macro_Nails, teamplay)
+	cmd.Cmd_AddMacroEx("rockets", Macro_Rockets, teamplay)
+	cmd.Cmd_AddMacroEx("cells", Macro_Cells, teamplay)
 
-	Cmd_AddMacro("weaponnum", Macro_WeaponNum)
-	Cmd_AddMacroEx("weapons", Macro_Weapons, teamplay)
-	Cmd_AddMacro("weapon", Macro_Weapon)
+	cmd.Cmd_AddMacro("weaponnum", Macro_WeaponNum)
+	cmd.Cmd_AddMacroEx("weapons", Macro_Weapons, teamplay)
+	cmd.Cmd_AddMacro("weapon", Macro_Weapon)
 
-	Cmd_AddMacroEx("ammo", Macro_Ammo, teamplay)
+	cmd.Cmd_AddMacroEx("ammo", Macro_Ammo, teamplay)
 
-	Cmd_AddMacroEx("bestweapon", Macro_BestWeapon, teamplay)
-	Cmd_AddMacroEx("bestammo", Macro_BestAmmo, teamplay)
+	cmd.Cmd_AddMacroEx("bestweapon", Macro_BestWeapon, teamplay)
+	cmd.Cmd_AddMacroEx("bestammo", Macro_BestAmmo, teamplay)
 
-	Cmd_AddMacroEx("powerups", Macro_Powerups, teamplay)
+	cmd.Cmd_AddMacroEx("powerups", Macro_Powerups, teamplay)
 
-	Cmd_AddMacroEx("location", Macro_Location, teamplay)
-	Cmd_AddMacroEx("deathloc", Macro_LastDeath, teamplay)
+	cmd.Cmd_AddMacroEx("location", Macro_Location, teamplay)
+	cmd.Cmd_AddMacroEx("deathloc", Macro_LastDeath, teamplay)
 
-	Cmd_AddMacroEx("tookatloc", Macro_TookAtLoc, teamplay)
-	Cmd_AddMacroEx("tookloc", Macro_TookLoc, teamplay)
-	Cmd_AddMacroEx("took", Macro_Took, teamplay)
+	cmd.Cmd_AddMacroEx("tookatloc", Macro_TookAtLoc, teamplay)
+	cmd.Cmd_AddMacroEx("tookloc", Macro_TookLoc, teamplay)
+	cmd.Cmd_AddMacroEx("took", Macro_Took, teamplay)
 
-	Cmd_AddMacroEx("pointatloc", Macro_PointNameAtLocation, teamplay)
-	Cmd_AddMacroEx("pointloc", Macro_PointLocation, teamplay)
-	Cmd_AddMacroEx("point", Macro_PointName, teamplay)
+	cmd.Cmd_AddMacroEx("pointatloc", Macro_PointNameAtLocation, teamplay)
+	cmd.Cmd_AddMacroEx("pointloc", Macro_PointLocation, teamplay)
+	cmd.Cmd_AddMacroEx("point", Macro_PointName, teamplay)
 
-	Cmd_AddMacroEx("need", Macro_Need, teamplay)
+	cmd.Cmd_AddMacroEx("need", Macro_Need, teamplay)
 
-	Cmd_AddMacroEx("droploc", Macro_LastDrop, teamplay)
-	Cmd_AddMacroEx("droptime", Macro_LastDropTime, teamplay)
+	cmd.Cmd_AddMacroEx("droploc", Macro_LastDrop, teamplay)
+	cmd.Cmd_AddMacroEx("droptime", Macro_LastDropTime, teamplay)
 
-	Cmd_AddMacro("tf_skin", Macro_TF_Skin)
+	cmd.Cmd_AddMacro("tf_skin", Macro_TF_Skin)
 
-	Cmd_AddMacro("triggermatch", Macro_LastTrigger_Match)
+	cmd.Cmd_AddMacro("triggermatch", Macro_LastTrigger_Match)
 
-	Cmd_AddMacroEx("ledpoint", Macro_Point_LED, teamplay)
-	Cmd_AddMacroEx("ledstatus", Macro_MyStatus_LED, teamplay)
+	cmd.Cmd_AddMacroEx("ledpoint", Macro_Point_LED, teamplay)
+	cmd.Cmd_AddMacroEx("ledstatus", Macro_MyStatus_LED, teamplay)
 }
 
 /********************** MACRO/FUNCHAR/WHITE TEXT PARSING **********************/
@@ -1884,7 +1885,7 @@ func TP_LocationName(location qmath.Vec3_t) string {
 done_locmacros:
 
 	tp_locationname_recursive = true
-	buf := Cmd_ExpandString(string(out), 1024)
+	buf := cmd.Cmd_ExpandString(string(out), 1024)
 	tp_locationname_recursive = false
 
 	return buf

@@ -21,6 +21,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -106,7 +107,7 @@ func Movie_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("demo_capture", Movie_Demo_Capture_f)
+	cmd.Cmd_AddCommand("demo_capture", Movie_Demo_Capture_f)
 }
 
 func Movie_StartFrame() float64 {

@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
@@ -528,9 +529,9 @@ func M_Demos_Key(key int) {
 			m_state = m_none
 			VID_SetMouseGrab(1)
 			if keydown[K_CTRL] {
-				Cbuf_AddText(qtext.Va("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.Cbuf_AddText(qtext.Va("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
-				Cbuf_AddText(qtext.Va("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.Cbuf_AddText(qtext.Va("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			}
 			demo_prevdemo = qtext.Strlcpy(demolist[demo_base+demo_cursor].name, MAX_DEMO_NAME)
 		}
@@ -812,19 +813,19 @@ func M_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("togglemenu", M_ToggleMenu_f)
+	cmd.Cmd_AddCommand("togglemenu", M_ToggleMenu_f)
 
-	Cmd_AddCommand("menu_main", M_Menu_Main_f)
-	Cmd_AddCommand("menu_multiplayer", M_Menu_MultiPlayer_f)
-	Cmd_AddCommand("menu_setup", M_Menu_Setup_f)
-	Cmd_AddCommand("menu_demos", M_Menu_Demos_f)
-	Cmd_AddCommand("menu_options", M_Menu_Options_f)
-	Cmd_AddCommand("menu_keys", M_Menu_Keys_f)
-	Cmd_AddCommand("menu_fps", M_Menu_Fps_f)
-	Cmd_AddCommand("menu_video", M_Menu_Video_f)
-	Cmd_AddCommand("help", M_Menu_Help_f)
-	Cmd_AddCommand("menu_help", M_Menu_Help_f)
-	Cmd_AddCommand("menu_quit", M_Menu_Quit_f)
+	cmd.Cmd_AddCommand("menu_main", M_Menu_Main_f)
+	cmd.Cmd_AddCommand("menu_multiplayer", M_Menu_MultiPlayer_f)
+	cmd.Cmd_AddCommand("menu_setup", M_Menu_Setup_f)
+	cmd.Cmd_AddCommand("menu_demos", M_Menu_Demos_f)
+	cmd.Cmd_AddCommand("menu_options", M_Menu_Options_f)
+	cmd.Cmd_AddCommand("menu_keys", M_Menu_Keys_f)
+	cmd.Cmd_AddCommand("menu_fps", M_Menu_Fps_f)
+	cmd.Cmd_AddCommand("menu_video", M_Menu_Video_f)
+	cmd.Cmd_AddCommand("help", M_Menu_Help_f)
+	cmd.Cmd_AddCommand("menu_help", M_Menu_Help_f)
+	cmd.Cmd_AddCommand("menu_quit", M_Menu_Quit_f)
 }
 
 func M_Draw() {

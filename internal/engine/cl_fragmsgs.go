@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -770,7 +771,7 @@ func Stats_IsFlagsParsed() bool {
 func Stats_CvarInit() {
 	cvar.Cvar_Register(&cl_parsefrags)
 	cvar.Cvar_Register(&cl_loadFragfiles)
-	Cmd_AddCommand("loadFragfile", Load_FragFile_f)
+	cmd.Cmd_AddCommand("loadFragfile", Load_FragFile_f)
 }
 
 func Stats_Init() {

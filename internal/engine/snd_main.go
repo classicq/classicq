@@ -19,6 +19,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -223,20 +224,20 @@ func S_CvarInit() {
 	cvar.Cvar_ResetCurrentGroup()
 
 	// compatibility with old configs
-	Cmd_AddLegacyCommand("volume", "s_volume")
-	Cmd_AddLegacyCommand("nosound", "s_nosound")
-	Cmd_AddLegacyCommand("precache", "s_precache")
-	Cmd_AddLegacyCommand("loadas8bit", "s_loadas8bit")
-	Cmd_AddLegacyCommand("ambient_level", "s_ambientlevel")
-	Cmd_AddLegacyCommand("ambient_fade", "s_ambientfade")
-	Cmd_AddLegacyCommand("snd_show", "s_show")
+	cmd.Cmd_AddLegacyCommand("volume", "s_volume")
+	cmd.Cmd_AddLegacyCommand("nosound", "s_nosound")
+	cmd.Cmd_AddLegacyCommand("precache", "s_precache")
+	cmd.Cmd_AddLegacyCommand("loadas8bit", "s_loadas8bit")
+	cmd.Cmd_AddLegacyCommand("ambient_level", "s_ambientlevel")
+	cmd.Cmd_AddLegacyCommand("ambient_fade", "s_ambientfade")
+	cmd.Cmd_AddLegacyCommand("snd_show", "s_show")
 
-	Cmd_AddCommand("snd_restart", SND_Restart_f)
-	Cmd_AddCommand("play", S_Play_f)
-	Cmd_AddCommand("playvol", S_PlayVol_f)
-	Cmd_AddCommand("stopsound", S_StopAllSounds_f)
-	Cmd_AddCommand("soundlist", S_SoundList_f)
-	Cmd_AddCommand("soundinfo", S_SoundInfo_f)
+	cmd.Cmd_AddCommand("snd_restart", SND_Restart_f)
+	cmd.Cmd_AddCommand("play", S_Play_f)
+	cmd.Cmd_AddCommand("playvol", S_PlayVol_f)
+	cmd.Cmd_AddCommand("stopsound", S_StopAllSounds_f)
+	cmd.Cmd_AddCommand("soundlist", S_SoundList_f)
+	cmd.Cmd_AddCommand("soundinfo", S_SoundInfo_f)
 
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
 		if *sounddrivers[i].cvarinit != nil {

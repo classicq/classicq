@@ -21,6 +21,7 @@ import (
 	"bufio"
 	"os"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -174,7 +175,7 @@ func Log_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("log", Log_log_f)
+	cmd.Cmd_AddCommand("log", Log_log_f)
 }
 
 func Log_Shutdown() {

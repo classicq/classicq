@@ -23,6 +23,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -391,7 +392,7 @@ func Draw_InitCharset() {
 }
 
 func DrawImp_CvarInit() {
-	Cmd_AddCommand("loadcharset", Draw_LoadCharset_f)
+	cmd.Cmd_AddCommand("loadcharset", Draw_LoadCharset_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
 	cvar.Cvar_Register(&gl_smoothfont)

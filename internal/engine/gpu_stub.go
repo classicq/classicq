@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -221,8 +222,8 @@ func R_CvarInit() {
 
 	R_Particles_CvarInit()
 
-	Cmd_AddCommand("loadsky", R_LoadSky_f)
-	Cmd_AddCommand("timerefresh", R_TimeRefresh_f)
+	cmd.Cmd_AddCommand("loadsky", R_LoadSky_f)
+	cmd.Cmd_AddCommand("timerefresh", R_TimeRefresh_f)
 }
 
 var r_origin, vpn, vright, vup qmath.Vec3_t

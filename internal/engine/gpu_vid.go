@@ -23,6 +23,7 @@ import (
 
 	"github.com/classicq/classicq"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -1454,16 +1455,16 @@ func GPU_EndFrame() {
 		// -testrestart exercises vid_restart mid-run
 		if sys.COM_CheckParm("-testrestart") != 0 {
 			if autoshot_frames == 150 {
-				Cbuf_AddText("menu_video\n")
+				cmd.Cbuf_AddText("menu_video\n")
 			}
 			if autoshot_frames == 200 {
-				Cbuf_AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
+				cmd.Cbuf_AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
 			}
 			if autoshot_frames == 300 {
-				Cbuf_AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
+				cmd.Cbuf_AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
 			}
 			if autoshot_frames == 380 {
-				Cbuf_AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
+				cmd.Cbuf_AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
 			}
 		}
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
@@ -1474,14 +1475,14 @@ func GPU_EndFrame() {
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					Cbuf_AddText(qtext.Va("screenshot autoshot_%d\n", autoshot_frames))
+					cmd.Cbuf_AddText(qtext.Va("screenshot autoshot_%d\n", autoshot_frames))
 				}
 				if autoshot_frames == autoshot_shotframe+10*step {
 					Host_Quit()
 				}
 			} else {
 				if autoshot_frames == autoshot_shotframe {
-					Cbuf_AddText("screenshot autoshot\n")
+					cmd.Cbuf_AddText("screenshot autoshot\n")
 				}
 				if autoshot_frames == autoshot_shotframe+10 {
 					Host_Quit()

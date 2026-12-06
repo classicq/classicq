@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -496,7 +497,7 @@ func CL_CvarInitCam() {
 	cvar.Cvar_Register(&cl_chasecam)
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("track", CL_Track_f)
+	cmd.Cmd_AddCommand("track", CL_Track_f)
 }
 
 func CL_Track_f() {

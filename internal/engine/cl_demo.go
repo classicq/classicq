@@ -26,6 +26,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
@@ -1225,13 +1226,13 @@ func CL_Demo_Jump_f() {
 }
 
 func CL_CvarDemoInit() {
-	Cmd_AddCommand("record", CL_Record_f)
-	Cmd_AddCommand("stop", CL_Stop_f)
-	Cmd_AddCommand("playdemo", CL_Play_f)
-	Cmd_AddCommand("timedemo", CL_TimeDemo_f)
-	Cmd_AddCommand("easyrecord", CL_EasyRecord_f)
-	Cmd_AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
-	Cmd_AddCommand("demo_jump", CL_Demo_Jump_f)
+	cmd.Cmd_AddCommand("record", CL_Record_f)
+	cmd.Cmd_AddCommand("stop", CL_Stop_f)
+	cmd.Cmd_AddCommand("playdemo", CL_Play_f)
+	cmd.Cmd_AddCommand("timedemo", CL_TimeDemo_f)
+	cmd.Cmd_AddCommand("easyrecord", CL_EasyRecord_f)
+	cmd.Cmd_AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
+	cmd.Cmd_AddCommand("demo_jump", CL_Demo_Jump_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_DEMO)
 	cvar.Cvar_Register(&demo_dir)

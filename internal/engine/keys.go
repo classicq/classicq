@@ -22,6 +22,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -383,7 +384,7 @@ func CheckForCommand() bool {
 	}
 	command = command[:s]
 
-	return cvar.Cvar_FindVar(command) != nil || Cmd_FindCommand(command) != nil || Cmd_FindAlias(command) != nil || Cmd_IsLegacyCommand(command)
+	return cvar.Cvar_FindVar(command) != nil || cmd.Cmd_FindCommand(command) != nil || cmd.Cmd_FindAlias(command) != nil || cmd.Cmd_IsLegacyCommand(command)
 }
 
 //===================================================================
@@ -439,8 +440,8 @@ func CompleteCommand() {
 	compl_len = len(s)
 	compl_clen = 0
 
-	c := Cmd_CompleteCountPossible(s)
-	a := Cmd_AliasCompleteCountPossible(s)
+	c := cmd.Cmd_CompleteCountPossible(s)
+	a := cmd.Cmd_AliasCompleteCountPossible(s)
 	v := cvar.Cvar_CompleteCountPossible(s)
 
 	if c+a+v > 1 {
@@ -449,7 +450,7 @@ func CompleteCommand() {
 		if c != 0 {
 			console.Com_Printf("\x02" + "Commands:\n")
 			tp := console.TablePrint_Begin(1)
-			for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
+			for cmd := cmd.Cmd_functions; cmd != nil; cmd = cmd.Next {
 				if qtext.Q_strncasecmp(s, cmd.Name, uint(compl_len)) == 0 {
 					console.TablePrint_AddItem(tp, cmd.Name)
 					FindCommonSubString(cmd.Name)
@@ -475,7 +476,7 @@ func CompleteCommand() {
 		if a != 0 {
 			console.Com_Printf("\x02" + "Aliases:\n")
 			tp := console.TablePrint_Begin(1)
-			for alias := Cmd_alias; alias != nil; alias = alias.Next {
+			for alias := cmd.Cmd_alias; alias != nil; alias = alias.Next {
 				if qtext.Q_strncasecmp(s, alias.Name, uint(compl_len)) == 0 {
 					console.TablePrint_AddItem(tp, alias.Name)
 					FindCommonSubString(alias.Name)
@@ -487,7 +488,7 @@ func CompleteCommand() {
 	}
 
 	if c+a+v == 1 {
-		text = Cmd_CompleteCommand(s)
+		text = cmd.Cmd_CompleteCommand(s)
 		if text == "" {
 			text = cvar.Cvar_CompleteVariable(s)
 		}
@@ -645,28 +646,28 @@ func Key_Console(key int) {
 			lf = false
 		} else if (keydown[K_CTRL] || keydown[K_SHIFT]) && cls.state >= ca_connected {
 			if keydown[K_CTRL] {
-				Cbuf_AddText("say_team ")
+				cmd.Cbuf_AddText("say_team ")
 			} else {
-				Cbuf_AddText("say ")
+				cmd.Cbuf_AddText("say ")
 			}
-			Cbuf_AddText(qtext.Cstr(line[1:]))
+			cmd.Cbuf_AddText(qtext.Cstr(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
-			Cbuf_AddText(qtext.Cstr(line[2:])) // skip the ]/
+			cmd.Cbuf_AddText(qtext.Cstr(line[2:])) // skip the ]/
 		} else if cl_chatmode.Value != 1 && CheckForCommand() {
-			Cbuf_AddText(qtext.Cstr(line[1:])) // valid command
+			cmd.Cbuf_AddText(qtext.Cstr(line[1:])) // valid command
 		} else if (cls.state >= ca_connected && cl_chatmode.Value == 2) || cl_chatmode.Value == 1 {
 			if cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
-				Cbuf_AddText("say ")
-				Cbuf_AddText(qtext.Cstr(line[1:]))
+				cmd.Cbuf_AddText("say ")
+				cmd.Cbuf_AddText(qtext.Cstr(line[1:]))
 			}
 		} else {
-			Cbuf_AddText(qtext.Cstr(line[1:])) // skip the ]
+			cmd.Cbuf_AddText(qtext.Cstr(line[1:])) // skip the ]
 		}
 
 		if lf {
-			Cbuf_AddText("\n")
+			cmd.Cbuf_AddText("\n")
 		}
 		console.Com_Printf("%s\n", qtext.Cstr(line[:]))
 		edit_line = (edit_line + 1) & 31
@@ -914,12 +915,12 @@ func Key_Message(key int) {
 	case K_ENTER:
 		if chat_buffer[0] != 0 {
 			if chat_team {
-				Cbuf_AddText("say_team \"")
+				cmd.Cbuf_AddText("say_team \"")
 			} else {
-				Cbuf_AddText("say \"")
+				cmd.Cbuf_AddText("say \"")
 			}
-			Cbuf_AddText(qtext.Cstr(chat_buffer[:]))
-			Cbuf_AddText("\"\n")
+			cmd.Cbuf_AddText(qtext.Cstr(chat_buffer[:]))
+			cmd.Cbuf_AddText("\"\n")
 		}
 		key_dest = key_game
 		chat_linepos = 0
@@ -1191,10 +1192,10 @@ func Key_WriteBindings(f io.Writer) {
 
 func Key_CvarInit() {
 	// register our functions
-	Cmd_AddCommand("bindlist", Key_BindList_f)
-	Cmd_AddCommand("bind", Key_Bind_f)
-	Cmd_AddCommand("unbind", Key_Unbind_f)
-	Cmd_AddCommand("unbindall", Key_Unbindall_f)
+	cmd.Cmd_AddCommand("bindlist", Key_BindList_f)
+	cmd.Cmd_AddCommand("bind", Key_Bind_f)
+	cmd.Cmd_AddCommand("unbind", Key_Unbind_f)
+	cmd.Cmd_AddCommand("unbindall", Key_Unbindall_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
 	cvar.Cvar_Register(&cl_chatmode)
@@ -1376,7 +1377,7 @@ func Key_Event(key int, down bool) {
 				text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 			}
 
-			Cbuf_AddText(qtext.Strlcpy(text, 1024))
+			cmd.Cbuf_AddText(qtext.Strlcpy(text, 1024))
 			keyactive[key] = false
 		}
 		if keyshift[key] != key {
@@ -1389,7 +1390,7 @@ func Key_Event(key int, down bool) {
 					text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 				}
 
-				Cbuf_AddText(qtext.Strlcpy(text, 1024))
+				cmd.Cbuf_AddText(qtext.Strlcpy(text, 1024))
 				keyactive[keyshift[key]] = false
 			}
 		}
@@ -1412,11 +1413,11 @@ func Key_Event(key int, down bool) {
 					text = fmt.Sprintf("%s %d\n", *kb, key)
 				}
 
-				Cbuf_AddText(qtext.Strlcpy(text, 1024))
+				cmd.Cbuf_AddText(qtext.Strlcpy(text, 1024))
 				keyactive[key] = true
 			} else {
-				Cbuf_AddText(*kb)
-				Cbuf_AddText("\n")
+				cmd.Cbuf_AddText(*kb)
+				cmd.Cbuf_AddText("\n")
 			}
 		}
 

@@ -20,6 +20,7 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -51,7 +52,7 @@ func Con_CvarInit() {
 	cvar.Cvar_ResetCurrentGroup()
 	console.Con_parsecolors = con_parsecolors.Value != 0
 
-	Cmd_AddCommand("clear", console.Con_Clear)
+	cmd.Cmd_AddCommand("clear", console.Con_Clear)
 }
 
 func con_parsecolors_callback(cvar *cvar.Cvar_t, value string) bool {

@@ -27,6 +27,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -818,11 +819,11 @@ func SB_Key(key int) {
 		kb := keybindings[key]
 		if kb != nil {
 			if len(*kb) > 0 && (*kb)[0] == '+' { // button commands add keynum as a parm
-				Cbuf_AddText(qtext.Snprintf(1024, "%s %d\n", *kb, key))
+				cmd.Cbuf_AddText(qtext.Snprintf(1024, "%s %d\n", *kb, key))
 				keyactive[key] = true
 			} else {
-				Cbuf_AddText(*kb)
-				Cbuf_AddText("\n")
+				cmd.Cbuf_AddText(*kb)
+				cmd.Cbuf_AddText("\n")
 			}
 		}
 
@@ -1027,8 +1028,8 @@ func SB_Key(key int) {
 			}
 
 			if keydown[K_CTRL] {
-				Cbuf_AddText("spectator 1\n")
-				Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+				cmd.Cbuf_AddText("spectator 1\n")
+				cmd.Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
 				SB_Close()
 				return
 			}
@@ -1040,12 +1041,12 @@ func SB_Key(key int) {
 			}
 
 			if server.maxclients == server.numplayers {
-				Cbuf_AddText("spectator 1\n")
+				cmd.Cbuf_AddText("spectator 1\n")
 			} else {
-				Cbuf_AddText("spectator 0\n")
+				cmd.Cbuf_AddText("spectator 0\n")
 			}
 
-			Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+			cmd.Cbuf_AddText(qtext.Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
 			SB_Close()
 			return
 		}
@@ -1753,7 +1754,7 @@ func SB_Frame() {
 			proxy_stream, ok := QTVR_Get_Retval(qtvr)
 			qtv_connect_pending = false
 			if ok {
-				Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String))
+				cmd.Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String))
 			} else {
 				console.Com_Printf("Sorry could not get a qtv reply.\n")
 			}
@@ -2117,16 +2118,16 @@ func SB_Tab_Layout_f() {
 }
 
 func SB_CvarInit() {
-	Cmd_AddCommand("sb_activate", SB_Activate_f)
-	Cmd_AddCommand("sb_list", SB_List_Tabs_f)
-	Cmd_AddCommand("sb_tablayout", SB_Tab_Layout_f)
-	Cmd_AddCommand("sb_add_tab", SB_Add_Tab_f)
-	Cmd_AddCommand("sb_del_tab", SB_Del_Tab_f)
-	Cmd_AddCommand("sb_add_filter", SB_Add_Filter_f)
-	Cmd_AddCommand("sb_write_config", SB_Write_Config)
-	Cmd_AddCommand("sb_set_clipboard", SB_Set_Clipboard_f)
-	Cmd_AddCommand("sb_add_friend", SB_Add_Friend_f)
-	Cmd_AddCommand("sb_remove_friend", SB_Remove_Friend_f)
+	cmd.Cmd_AddCommand("sb_activate", SB_Activate_f)
+	cmd.Cmd_AddCommand("sb_list", SB_List_Tabs_f)
+	cmd.Cmd_AddCommand("sb_tablayout", SB_Tab_Layout_f)
+	cmd.Cmd_AddCommand("sb_add_tab", SB_Add_Tab_f)
+	cmd.Cmd_AddCommand("sb_del_tab", SB_Del_Tab_f)
+	cmd.Cmd_AddCommand("sb_add_filter", SB_Add_Filter_f)
+	cmd.Cmd_AddCommand("sb_write_config", SB_Write_Config)
+	cmd.Cmd_AddCommand("sb_set_clipboard", SB_Set_Clipboard_f)
+	cmd.Cmd_AddCommand("sb_add_friend", SB_Add_Friend_f)
+	cmd.Cmd_AddCommand("sb_remove_friend", SB_Remove_Friend_f)
 
 	SB_AddMacros()
 
@@ -2248,11 +2249,11 @@ func SB_Macro_Player_Names() string {
 }
 
 func SB_AddMacros() {
-	Cmd_AddMacro("sb_player_names", SB_Macro_Player_Names)
-	Cmd_AddMacro("sb_max_player", SB_Macro_Max_Player)
-	Cmd_AddMacro("sb_hostname", SB_Macro_Hostname)
-	Cmd_AddMacro("sb_player", SB_Macro_Player)
-	Cmd_AddMacro("sb_ping", SB_Macro_Ping)
-	Cmd_AddMacro("sb_map", SB_Macro_Map)
-	Cmd_AddMacro("sb_ip", SB_Macro_Ip)
+	cmd.Cmd_AddMacro("sb_player_names", SB_Macro_Player_Names)
+	cmd.Cmd_AddMacro("sb_max_player", SB_Macro_Max_Player)
+	cmd.Cmd_AddMacro("sb_hostname", SB_Macro_Hostname)
+	cmd.Cmd_AddMacro("sb_player", SB_Macro_Player)
+	cmd.Cmd_AddMacro("sb_ping", SB_Macro_Ping)
+	cmd.Cmd_AddMacro("sb_map", SB_Macro_Map)
+	cmd.Cmd_AddMacro("sb_ip", SB_Macro_Ip)
 }

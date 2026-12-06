@@ -23,6 +23,7 @@ package engine
 import (
 	"fmt"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
@@ -875,11 +876,11 @@ func M_Options_GoToConsole() {
 }
 
 func M_Options_ResetToDefaults() {
-	Cbuf_AddText("exec default.cfg\n")
+	cmd.Cbuf_AddText("exec default.cfg\n")
 }
 
 func M_Options_SaveConfiguration() {
-	Cbuf_AddText("cfg_save default.cfg\n")
+	cmd.Cbuf_AddText("cfg_save default.cfg\n")
 }
 
 var m_options_fs = 2
@@ -1641,12 +1642,12 @@ func M_Video_Key(key int) {
 				cvar.Cvar_SetValue(&vid_width, float32(windowedresolutions[video_windowmodecursor].width))
 				cvar.Cvar_SetValue(&vid_height, float32(windowedresolutions[video_windowmodecursor].height))
 				cvar.Cvar_SetValue(&vid_fullscreen, 0)
-				Cbuf_AddText("vid_restart\n")
+				cmd.Cbuf_AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
 			cvar.Cvar_SetValue(&vid_fullscreen, 1)
 			cvar.Cvar_Set(&vid_mode, "")
-			Cbuf_AddText("vid_restart\n")
+			cmd.Cbuf_AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()
 		}

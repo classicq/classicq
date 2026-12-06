@@ -20,6 +20,7 @@ package engine
 import (
 	"time"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
@@ -145,11 +146,11 @@ func Host_Init(argv []string) {
 
 	qtext.ReadableChars_Init()
 
-	Cbuf_Init()
-	Cmd_Init()
+	cmd.Cbuf_Init()
+	cmd.Cmd_Init()
 	cvar.Cvar_Init()
 	COM_Init()
-	Cmd_AddCommand("path", fs.FS_Path_f)
+	cmd.Cmd_AddCommand("path", fs.FS_Path_f)
 
 	VID_CvarInit()
 	S_CvarInit()
@@ -200,26 +201,26 @@ func Host_Init(argv []string) {
 	console.Con_Suppress()
 
 	if dedicated {
-		Cbuf_AddText("exec server.cfg\n")
-		Cmd_StuffCmds_f() // process command line arguments
-		Cbuf_Execute()
+		cmd.Cbuf_AddText("exec server.cfg\n")
+		cmd.Cmd_StuffCmds_f() // process command line arguments
+		cmd.Cbuf_Execute()
 	} else {
-		Cbuf_AddText("exec default.cfg\n")
+		cmd.Cbuf_AddText("exec default.cfg\n")
 		if fs.FS_FileExists("config.cfg") != 0 {
-			Cbuf_AddText("exec config.cfg\n")
+			cmd.Cbuf_AddText("exec config.cfg\n")
 		}
 		if fs.FS_FileExists("autoexec.cfg") != 0 {
-			Cbuf_AddText("exec autoexec.cfg\n")
+			cmd.Cbuf_AddText("exec autoexec.cfg\n")
 		}
-		Cbuf_AddText("cfg_load default.cfg\n")
-		Cbuf_Execute()
-		Cmd_StuffCmds_f() // process command line arguments
-		Cbuf_AddText("cl_warncmd 1\n")
+		cmd.Cbuf_AddText("cfg_load default.cfg\n")
+		cmd.Cbuf_Execute()
+		cmd.Cmd_StuffCmds_f() // process command line arguments
+		cmd.Cbuf_AddText("cl_warncmd 1\n")
 	}
 
 	Cmd_ParseLegacyCmdLineCmds()
 
-	Cbuf_Execute()
+	cmd.Cbuf_Execute()
 
 	console.Con_Unsuppress()
 
@@ -242,7 +243,7 @@ func Host_Init(argv []string) {
 
 	cvar.Host_initialized = true
 
-	Cmd_EnableFunctionExecution()
+	cmd.Cmd_EnableFunctionExecution()
 
 	console.Com_Printf("Exe: %s\n", version.BuildTime())
 	console.Com_Printf("\nclassicQ v%s\n\n", version.VersionString())
@@ -250,7 +251,7 @@ func Host_Init(argv []string) {
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
 		if !com_serveractive {
-			Cmd_ExecuteString("map start")
+			cmd.Cmd_ExecuteString("map start")
 		}
 		if !com_serveractive {
 			Host_Error("Couldn't spawn a server")
@@ -285,8 +286,8 @@ func Host_Shutdown() {
 	console.Con_Shutdown()
 	COM_Shutdown()
 	cvar.Cvar_Shutdown()
-	Cmd_Shutdown()
-	Cbuf_Shutdown()
+	cmd.Cmd_Shutdown()
+	cmd.Cbuf_Shutdown()
 	Host_ShutdownMemory()
 }
 

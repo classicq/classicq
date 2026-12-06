@@ -23,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -1135,13 +1136,13 @@ func Macro_MatchType() string {
 }
 
 func MT_CvarInit() {
-	Cmd_AddMacro("matchname", Macro_MatchName)
-	Cmd_AddMacro("matchtype", Macro_MatchType)
+	cmd.Cmd_AddMacro("matchname", Macro_MatchName)
+	cmd.Cmd_AddMacro("matchtype", Macro_MatchType)
 
-	Cmd_AddCommand("match_format_macrolist", MT_Macrolist_f)
-	Cmd_AddCommand("match_forcestart", MT_Match_ForceStart_f)
-	Cmd_AddCommand("match_save", MT_SaveMatch_f)
-	Cmd_AddCommand("mapgroup", MT_MapGroup_f)
+	cmd.Cmd_AddCommand("match_format_macrolist", MT_Macrolist_f)
+	cmd.Cmd_AddCommand("match_forcestart", MT_Match_ForceStart_f)
+	cmd.Cmd_AddCommand("match_save", MT_SaveMatch_f)
+	cmd.Cmd_AddCommand("mapgroup", MT_MapGroup_f)
 
 	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_MATCH_TOOLS)
 	cvar.Cvar_Register(&match_format_solo)

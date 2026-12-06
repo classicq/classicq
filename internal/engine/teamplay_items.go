@@ -27,6 +27,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -189,9 +190,9 @@ func TP_SearchForMsgTriggers(s string, level int) {
 				continue
 			}
 
-			if str, ok := Cmd_AliasString(t.name); ok {
+			if str, ok := cmd.Cmd_AliasString(t.name); ok {
 				vars.lasttrigger_match = qtext.Strlcpy(s, 256)
-				Cbuf_AddTextEx(Cbuf_safe, str)
+				cmd.Cbuf_AddTextEx(cmd.Cbuf_safe, str)
 			} else {
 				console.Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
 			}
@@ -1513,14 +1514,14 @@ func TP_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("loadloc", TP_LoadLocFile_f)
-	Cmd_AddCommand("filter", TP_MsgFilter_f)
-	Cmd_AddCommand("msg_trigger", TP_MsgTrigger_f)
-	Cmd_AddCommand("teamcolor", TP_TeamColor_f)
-	Cmd_AddCommand("enemycolor", TP_EnemyColor_f)
-	Cmd_AddCommand("tp_took", TP_Took_f)
-	Cmd_AddCommand("tp_pickup", TP_Pickup_f)
-	Cmd_AddCommand("tp_point", TP_Point_f)
+	cmd.Cmd_AddCommand("loadloc", TP_LoadLocFile_f)
+	cmd.Cmd_AddCommand("filter", TP_MsgFilter_f)
+	cmd.Cmd_AddCommand("msg_trigger", TP_MsgTrigger_f)
+	cmd.Cmd_AddCommand("teamcolor", TP_TeamColor_f)
+	cmd.Cmd_AddCommand("enemycolor", TP_EnemyColor_f)
+	cmd.Cmd_AddCommand("tp_took", TP_Took_f)
+	cmd.Cmd_AddCommand("tp_pickup", TP_Pickup_f)
+	cmd.Cmd_AddCommand("tp_point", TP_Point_f)
 }
 
 func TP_Shutdown() {

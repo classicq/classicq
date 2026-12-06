@@ -24,6 +24,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
@@ -329,7 +330,7 @@ func CL_MakeActive() {
 // Cvar system calls this when a CVAR_USERINFO cvar changes
 func init() {
 	cvar.Cvar_onUserinfo = CL_UserinfoChanged
-	Cmd_frametime = func() float64 { return cls.frametime }
+	cmd.Cmd_frametime = func() float64 { return cls.frametime }
 }
 
 func CL_UserinfoChanged(key, str string) {
@@ -382,7 +383,7 @@ func CL_Connect_f() {
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
 	if proxy {
-		Cbuf_AddText(qtext.Va("say ,connect %s", qtext.Cmd_Argv(1)))
+		cmd.Cbuf_AddText(qtext.Va("say ,connect %s", qtext.Cmd_Argv(1)))
 	} else {
 		Host_EndGame()
 		cls.servername = qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH)
@@ -398,8 +399,8 @@ func CL_ConnectedToProxy() bool {
 	}
 
 	for _, s := range qizmo_aliases {
-		alias := Cmd_FindAlias(s)
-		if alias == nil || alias.Flags&ALIAS_SERVER == 0 {
+		alias := cmd.Cmd_FindAlias(s)
+		if alias == nil || alias.Flags&cmd.ALIAS_SERVER == 0 {
 			return false
 		}
 	}
@@ -424,16 +425,16 @@ func CL_Join_f() {
 
 	if qtext.Cmd_Argc() == 2 {
 		if proxy {
-			Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
 		} else {
-			Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
-		Cbuf_AddText("cmd join\n")
+		cmd.Cbuf_AddText("cmd join\n")
 	} else if proxy {
-		Cbuf_AddText("say ,reconnect\n")
+		cmd.Cbuf_AddText("say ,reconnect\n")
 	} else {
-		Cbuf_AddText("reconnect\n")
+		cmd.Cbuf_AddText("reconnect\n")
 	}
 }
 
@@ -456,16 +457,16 @@ func CL_Observe_f() {
 
 	if qtext.Cmd_Argc() == 2 {
 		if proxy {
-			Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
 		} else {
-			Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
-		Cbuf_AddText("cmd observe\n")
+		cmd.Cbuf_AddText("cmd observe\n")
 	} else if proxy {
-		Cbuf_AddText("say ,reconnect\n")
+		cmd.Cbuf_AddText("say ,reconnect\n")
 	} else {
-		Cbuf_AddText("reconnect\n")
+		cmd.Cbuf_AddText("reconnect\n")
 	}
 }
 
@@ -476,7 +477,7 @@ func CL_QTVPlay_f() {
 	}
 
 	buf := qtext.Strlcpy(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", qtext.Cmd_Argv(1)), 512)
-	Cbuf_AddText(buf)
+	cmd.Cbuf_AddText(buf)
 }
 
 func CL_DNS_f() {
@@ -580,7 +581,7 @@ func CL_Disconnect() {
 	cls.downloadnumber = 0
 
 	CL_StopUpload()
-	DeleteServerAliases()
+	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
 	if Info_ValueForKey(cls.userinfo, "rate") != rate.String {
@@ -663,8 +664,8 @@ func CL_ConnectionlessPacket() {
 				cvar.Cvar_Set(&localid, "")
 			}
 		} else {
-			Cbuf_AddText(cmdtext)
-			Cbuf_AddText("\n")
+			cmd.Cbuf_AddText(cmdtext)
+			cmd.Cbuf_AddText("\n")
 			allowremotecmd = false
 		}
 
@@ -924,28 +925,28 @@ func CL_CvarInit() {
 	cvar.Cvar_Register(&r_drawflat_slopes)
 	cvar.Cvar_Register(&r_drawflat_walls)
 
-	Cmd_AddLegacyCommand("demotimescale", "cl_demospeed")
-	Cmd_AddLegacyCommand("cl_fakeshaft", "cl_trueLightning")
+	cmd.Cmd_AddLegacyCommand("demotimescale", "cl_demospeed")
+	cmd.Cmd_AddLegacyCommand("cl_fakeshaft", "cl_trueLightning")
 
 	CL_InitCommands()
 
-	Cmd_AddCommand("r_drawflat", R_DrawFlat_f)
-	Cmd_AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
-	Cmd_AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
-	Cmd_AddCommand("r_drawflat_set", R_DrawFlat_Set_f)
-	Cmd_AddCommand("r_drawflat_unset", R_DrawFlat_Unset_f)
-	Cmd_AddCommand("r_drawflat_writeconfig", R_DrawFlat_Write_Config)
-	Cmd_AddCommand("disconnect", CL_Disconnect_f)
-	Cmd_AddCommand("connect", CL_Connect_f)
-	Cmd_AddCommand("join", CL_Join_f)
-	Cmd_AddCommand("observe", CL_Observe_f)
-	Cmd_AddCommand("qtvplay", CL_QTVPlay_f)
-	Cmd_AddCommand("dns", CL_DNS_f)
-	Cmd_AddCommand("reconnect", CL_Reconnect_f)
-	Cmd_AddMacro("connectiontype", CL_Macro_ConnectionType)
-	Cmd_AddMacro("demoplayback", CL_Macro_Demoplayback)
-	Cmd_AddMacro("matchstatus", CL_Macro_Serverstatus)
-	Cmd_AddCommand("toggleconsole", ToggleConsole_f)
+	cmd.Cmd_AddCommand("r_drawflat", R_DrawFlat_f)
+	cmd.Cmd_AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
+	cmd.Cmd_AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
+	cmd.Cmd_AddCommand("r_drawflat_set", R_DrawFlat_Set_f)
+	cmd.Cmd_AddCommand("r_drawflat_unset", R_DrawFlat_Unset_f)
+	cmd.Cmd_AddCommand("r_drawflat_writeconfig", R_DrawFlat_Write_Config)
+	cmd.Cmd_AddCommand("disconnect", CL_Disconnect_f)
+	cmd.Cmd_AddCommand("connect", CL_Connect_f)
+	cmd.Cmd_AddCommand("join", CL_Join_f)
+	cmd.Cmd_AddCommand("observe", CL_Observe_f)
+	cmd.Cmd_AddCommand("qtvplay", CL_QTVPlay_f)
+	cmd.Cmd_AddCommand("dns", CL_DNS_f)
+	cmd.Cmd_AddCommand("reconnect", CL_Reconnect_f)
+	cmd.Cmd_AddMacro("connectiontype", CL_Macro_ConnectionType)
+	cmd.Cmd_AddMacro("demoplayback", CL_Macro_Demoplayback)
+	cmd.Cmd_AddMacro("matchstatus", CL_Macro_Serverstatus)
+	cmd.Cmd_AddCommand("toggleconsole", ToggleConsole_f)
 }
 
 func CL_InitClientVersionInfo() {
@@ -1138,7 +1139,7 @@ func CL_Frame(time float64) {
 	}
 
 	// process console commands
-	Cbuf_Execute()
+	cmd.Cbuf_Execute()
 
 	// fetch results from server
 	CL_ReadPackets()
@@ -1148,7 +1149,7 @@ func CL_Frame(time float64) {
 	}
 
 	// process stuffed commands
-	Cbuf_ExecuteEx(Cbuf_svc)
+	cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc)
 
 	if !cls.demoplayback || cls.mvdplayback {
 		Mouse_GetViewAngles(&cl.viewangles)
@@ -1645,5 +1646,5 @@ func R_DrawFlat_NewMap() {
 		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
 	}
 
-	Cbuf_AddText(qtext.Va("exec %s.dfcfg\n", mapname.String))
+	cmd.Cbuf_AddText(qtext.Va("exec %s.dfcfg\n", mapname.String))
 }

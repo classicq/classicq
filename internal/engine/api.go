@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -33,7 +34,7 @@ func HostFrame(dt float64) {
 }
 
 func ConsoleInput(line string) {
-	Cbuf_AddText(line + "\n")
+	cmd.Cbuf_AddText(line + "\n")
 }
 
 // DumpActive reports whether -dump was given; DumpFrameTime is the fixed

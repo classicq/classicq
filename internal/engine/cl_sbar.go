@@ -25,6 +25,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -148,11 +149,11 @@ func Sbar_CvarInit() {
 
 	cvar.Cvar_ResetCurrentGroup()
 
-	Cmd_AddCommand("+showscores", Sbar_ShowScores)
-	Cmd_AddCommand("-showscores", Sbar_DontShowScores)
+	cmd.Cmd_AddCommand("+showscores", Sbar_ShowScores)
+	cmd.Cmd_AddCommand("-showscores", Sbar_DontShowScores)
 
-	Cmd_AddCommand("+showteamscores", Sbar_ShowTeamScores)
-	Cmd_AddCommand("-showteamscores", Sbar_DontShowTeamScores)
+	cmd.Cmd_AddCommand("+showteamscores", Sbar_ShowTeamScores)
+	cmd.Cmd_AddCommand("-showteamscores", Sbar_DontShowTeamScores)
 }
 
 func Sbar_Init() {

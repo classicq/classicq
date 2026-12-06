@@ -22,6 +22,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -44,8 +45,8 @@ func asciiLower(s string) string {
 // things like kill, say, etc, are commands directed to the server,
 // so when they are typed in at the console, they will need to be forwarded.
 func init() {
-	Cmd_serverCommand = CL_CheckServerCommand
-	Cmd_forward = Cmd_ForwardToServer
+	cmd.Cmd_serverCommand = CL_CheckServerCommand
+	cmd.Cmd_forward = Cmd_ForwardToServer
 }
 
 func Cmd_ForwardToServer() {
@@ -168,7 +169,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if Cbuf_current != nil && Cbuf_current != Cbuf_svc && !Ruleset_AllowPacketCmd() {
+	if cmd.Cbuf_current != nil && cmd.Cbuf_current != cmd.Cbuf_svc && !Ruleset_AllowPacketCmd() {
 		console.Com_Printf("Packet commands is disabled during match\n")
 		return
 	}
@@ -445,7 +446,7 @@ func CL_WriteConfig(name string) {
 	fmt.Fprintf(f, "\n// Variables\n")
 	cvar.Cvar_WriteVariables(f)
 	fmt.Fprintf(f, "\n// Aliases\n")
-	Cmd_WriteAliases(f)
+	cmd.Cmd_WriteAliases(f)
 	f.Close()
 }
 
@@ -470,7 +471,7 @@ func CL_WriteConfig_f() {
 }
 
 func Skin_Skins_f() {
-	if cls.state == ca_onserver && Cbuf_current != Cbuf_main { // only download when connecting
+	if cls.state == ca_onserver && cmd.Cbuf_current != cmd.Cbuf_main { // only download when connecting
 		if cls.netqw != nil {
 			buf := fmt.Sprintf("%cbegin %d", clc_stringcmd, cl.servercount)
 			if len(buf) < 128 {
@@ -489,33 +490,33 @@ func CL_Version_f() {
 
 func CL_InitCommands() {
 	// general commands
-	Cmd_AddCommand("cmd", CL_ForwardToServer_f)
-	Cmd_AddCommand("download", CL_Download_f)
-	Cmd_AddCommand("packet", CL_Packet_f)
-	Cmd_AddCommand("pause", CL_Pause_f)
-	Cmd_AddCommand("quit", CL_Quit_f)
-	Cmd_AddCommand("rcon", CL_Rcon_f)
-	Cmd_AddCommand("say", CL_Say_f)
-	Cmd_AddCommand("say_team", CL_Say_f)
-	Cmd_AddCommand("serverinfo", CL_Serverinfo_f)
-	Cmd_AddCommand("skins", Skin_Skins_f)
-	Cmd_AddCommand("user", CL_User_f)
-	Cmd_AddCommand("users", CL_Users_f)
-	Cmd_AddCommand("version", CL_Version_f)
-	Cmd_AddCommand("writeconfig", CL_WriteConfig_f)
+	cmd.Cmd_AddCommand("cmd", CL_ForwardToServer_f)
+	cmd.Cmd_AddCommand("download", CL_Download_f)
+	cmd.Cmd_AddCommand("packet", CL_Packet_f)
+	cmd.Cmd_AddCommand("pause", CL_Pause_f)
+	cmd.Cmd_AddCommand("quit", CL_Quit_f)
+	cmd.Cmd_AddCommand("rcon", CL_Rcon_f)
+	cmd.Cmd_AddCommand("say", CL_Say_f)
+	cmd.Cmd_AddCommand("say_team", CL_Say_f)
+	cmd.Cmd_AddCommand("serverinfo", CL_Serverinfo_f)
+	cmd.Cmd_AddCommand("skins", Skin_Skins_f)
+	cmd.Cmd_AddCommand("user", CL_User_f)
+	cmd.Cmd_AddCommand("users", CL_Users_f)
+	cmd.Cmd_AddCommand("version", CL_Version_f)
+	cmd.Cmd_AddCommand("writeconfig", CL_WriteConfig_f)
 
 	// client info setting
-	Cmd_AddCommand("color", CL_Color_f)
-	Cmd_AddCommand("fullinfo", CL_FullInfo_f)
-	Cmd_AddCommand("setinfo", CL_SetInfo_f)
-	Cmd_AddCommand("userinfo", CL_UserInfo_f)
+	cmd.Cmd_AddCommand("color", CL_Color_f)
+	cmd.Cmd_AddCommand("fullinfo", CL_FullInfo_f)
+	cmd.Cmd_AddCommand("setinfo", CL_SetInfo_f)
+	cmd.Cmd_AddCommand("userinfo", CL_UserInfo_f)
 
 	// forward to server commands
-	Cmd_AddCommand("kill", nil)
-	Cmd_AddCommand("god", nil)
-	Cmd_AddCommand("give", nil)
-	Cmd_AddCommand("noclip", nil)
-	Cmd_AddCommand("fly", nil)
+	cmd.Cmd_AddCommand("kill", nil)
+	cmd.Cmd_AddCommand("god", nil)
+	cmd.Cmd_AddCommand("give", nil)
+	cmd.Cmd_AddCommand("noclip", nil)
+	cmd.Cmd_AddCommand("fly", nil)
 }
 
 /*
