@@ -32,11 +32,11 @@ func ISDEAD(i int) bool {
 type predicted_player struct {
 	flags    int
 	active   bool
-	origin   vec3_t // predicted origin
+	origin   Vec3_t // predicted origin
 	predict  bool
-	oldo     vec3_t
-	olda     vec3_t
-	oldv     vec3_t
+	oldo     Vec3_t
+	olda     Vec3_t
+	oldv     Vec3_t
 	oldstate *player_state_t
 }
 
@@ -179,7 +179,7 @@ func CL_AllocDlight(key int) *dlight_t {
 	return dl
 }
 
-func CL_NewDlight(key int, origin vec3_t, radius float32, time float32, type_ int, bubble int) {
+func CL_NewDlight(key int, origin Vec3_t, radius float32, time float32, type_ int, bubble int) {
 	dl := CL_AllocDlight(key)
 	dl.origin = origin
 	dl.radius = radius
@@ -585,7 +585,7 @@ func CL_LinkPacketEntities() {
 
 	pack := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities
 
-	autorotate := float32(anglemod(100 * cl.time))
+	autorotate := float32(Anglemod(100 * cl.time))
 
 	for pnum := 0; pnum < pack.num_entities; pnum++ {
 		state := &pack.entities[pnum]
@@ -721,7 +721,7 @@ func CL_LinkPacketEntities() {
 
 		// add trails
 		if model.flags&^EF_ROTATE != 0 {
-			var old_origin vec3_t
+			var old_origin Vec3_t
 			if cent.flags&CENT_TRAILDRAWN == 0 || !VectorL2Compare(cent.trail_origin, ent.origin, 140) {
 				old_origin = ent.origin // not present last frame or too far away
 				cent.flags |= CENT_TRAILDRAWN
@@ -784,8 +784,8 @@ func CL_LinkPacketEntities() {
 
 type projectile_t struct {
 	modelindex int
-	origin     vec3_t
-	angles     vec3_t
+	origin     Vec3_t
+	angles     Vec3_t
 	num        int
 }
 
@@ -1086,7 +1086,7 @@ func CL_ParsePlayerinfo() {
 
 // Called when the CTF flags are set
 func CL_AddFlagModels(ent *entity_t, team int) {
-	var v_forward, v_right vec3_t
+	var v_forward, v_right Vec3_t
 	var newent entity_t
 
 	if cl_modelindices[mi_flag] == -1 {
@@ -1274,7 +1274,7 @@ func CL_LinkPlayers() {
 		}
 
 		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-			CL_AddFlagModels(&ent, b2i(state.effects&EF_FLAG2 != 0))
+			CL_AddFlagModels(&ent, B2i(state.effects&EF_FLAG2 != 0))
 		}
 
 		cent.lerp_origin = ent.origin
@@ -1285,7 +1285,7 @@ func CL_LinkPlayers() {
 // Builds all the pmove physents for the current frame
 func CL_SetSolidEntities() {
 	pmove.physents[0].model = cl.worldmodel
-	pmove.physents[0].origin = vec3_t{}
+	pmove.physents[0].origin = Vec3_t{}
 	pmove.physents[0].info = 0
 	pmove.numphysent = 1
 
@@ -1462,7 +1462,7 @@ func MVD_AdjustAngle(current, ideal, fraction float32) float32 {
 }
 
 func MVD_InitInterpolation() {
-	var dist vec3_t
+	var dist Vec3_t
 
 	if cl.validsequence == 0 {
 		return
@@ -1507,7 +1507,7 @@ func MVD_InitInterpolation() {
 			continue
 		}
 
-		state.velocity = vec3_t{}
+		state.velocity = Vec3_t{}
 
 		if state.messagenum != cl.parsecount {
 			continue // not present this frame

@@ -38,7 +38,7 @@ func init() {
 
 type Mouse struct {
 	mutex      sync.Mutex
-	viewangles vec3_t
+	viewangles Vec3_t
 	oldmousex  int
 	oldmousey  int
 
@@ -118,7 +118,7 @@ func Mouse_UpdateValues(mouse *Mouse) {
 	mouse.viewangles[PITCH] = bound(float32(-70), mouse.viewangles[PITCH], float32(80))
 }
 
-func Mouse_GetViewAngles(viewangles *vec3_t) {
+func Mouse_GetViewAngles(viewangles *Vec3_t) {
 	mouse_global.mutex.Lock()
 
 	Mouse_UpdateValues(mouse_global)
@@ -128,7 +128,7 @@ func Mouse_GetViewAngles(viewangles *vec3_t) {
 	mouse_global.mutex.Unlock()
 }
 
-func Mouse_SetViewAngles(viewangles vec3_t) {
+func Mouse_SetViewAngles(viewangles Vec3_t) {
 	mouse_global.mutex.Lock()
 
 	mouse_global.viewangles = viewangles
@@ -136,7 +136,7 @@ func Mouse_SetViewAngles(viewangles vec3_t) {
 	mouse_global.mutex.Unlock()
 }
 
-func Mouse_AddViewAngles(viewangles vec3_t) {
+func Mouse_AddViewAngles(viewangles Vec3_t) {
 	mouse_global.mutex.Lock()
 
 	VectorAdd(viewangles, mouse_global.viewangles, &mouse_global.viewangles)

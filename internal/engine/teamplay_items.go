@@ -521,50 +521,50 @@ type item_t struct {
 	itemflag  int
 	cvar      *cvar_t
 	modelname string
-	offset    vec3_t  // offset of model graphics center
+	offset    Vec3_t  // offset of model graphics center
 	radius    float32 // model graphics radius
 	flags     int     // TODO: "NOPICKUP" (disp), "TEAMENEMY" (flag, disp)
 }
 
 var tp_items = []item_t{
-	{it_quad, &tp_name_quad, "progs/quaddama.mdl", vec3_t{0, 0, 24}, 25, 0},
-	{it_pent, &tp_name_pent, "progs/invulner.mdl", vec3_t{0, 0, 22}, 25, 0},
-	{it_ring, &tp_name_ring, "progs/invisibl.mdl", vec3_t{0, 0, 16}, 12, 0},
-	{it_suit, &tp_name_suit, "progs/suit.mdl", vec3_t{0, 0, 24}, 20, 0},
-	{it_lg, &tp_name_lg, "progs/g_light.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_rl, &tp_name_rl, "progs/g_rock2.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_gl, &tp_name_gl, "progs/g_rock.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_sng, &tp_name_sng, "progs/g_nail2.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_ng, &tp_name_ng, "progs/g_nail.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_ssg, &tp_name_ssg, "progs/g_shot.mdl", vec3_t{0, 0, 30}, 20, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt0.bsp", vec3_t{16, 16, 24}, 18, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt1.bsp", vec3_t{16, 16, 24}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock0.bsp", vec3_t{8, 8, 20}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock1.bsp", vec3_t{16, 8, 20}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail0.bsp", vec3_t{16, 16, 10}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail1.bsp", vec3_t{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell0.bsp", vec3_t{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell1.bsp", vec3_t{16, 16, 10}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh10.bsp", vec3_t{16, 16, 8}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh25.bsp", vec3_t{16, 16, 8}, 18, 0},
-	{it_mh, &tp_name_mh, "maps/b_bh100.bsp", vec3_t{16, 16, 14}, 20, 0},
-	{it_pack, &tp_name_backpack, "progs/backpack.mdl", vec3_t{0, 0, 18}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/tf_flag.mdl", vec3_t{0, 0, 14}, 25, 0},
-	{it_flag, &tp_name_flag, "progs/tf_stan.mdl", vec3_t{0, 0, 45}, 40, 0},
-	{it_flag, &tp_name_flag, "progs/w_g_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/w_s_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_g_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_s_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_s_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_g_key.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/flag.mdl", vec3_t{0, 0, 14}, 25, 0},
-	{it_runes, &tp_name_rune1, "progs/end1.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune2, "progs/end2.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune3, "progs/end3.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune4, "progs/end4.mdl", vec3_t{0, 0, 20}, 18, 0},
-	{it_ra | it_ya | it_ga, nil, "progs/armor.mdl", vec3_t{0, 0, 24}, 22, 0},
-	{it_sentry, &tp_name_sentry, "progs/turrgun.mdl", vec3_t{0, 0, 23}, 25, 0},
-	{it_disp, &tp_name_disp, "progs/disp.mdl", vec3_t{0, 0, 24}, 25, 0},
+	{it_quad, &tp_name_quad, "progs/quaddama.mdl", Vec3_t{0, 0, 24}, 25, 0},
+	{it_pent, &tp_name_pent, "progs/invulner.mdl", Vec3_t{0, 0, 22}, 25, 0},
+	{it_ring, &tp_name_ring, "progs/invisibl.mdl", Vec3_t{0, 0, 16}, 12, 0},
+	{it_suit, &tp_name_suit, "progs/suit.mdl", Vec3_t{0, 0, 24}, 20, 0},
+	{it_lg, &tp_name_lg, "progs/g_light.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_rl, &tp_name_rl, "progs/g_rock2.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_gl, &tp_name_gl, "progs/g_rock.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_sng, &tp_name_sng, "progs/g_nail2.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_ng, &tp_name_ng, "progs/g_nail.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_ssg, &tp_name_ssg, "progs/g_shot.mdl", Vec3_t{0, 0, 30}, 20, 0},
+	{it_cells, &tp_name_cells, "maps/b_batt0.bsp", Vec3_t{16, 16, 24}, 18, 0},
+	{it_cells, &tp_name_cells, "maps/b_batt1.bsp", Vec3_t{16, 16, 24}, 18, 0},
+	{it_rockets, &tp_name_rockets, "maps/b_rock0.bsp", Vec3_t{8, 8, 20}, 18, 0},
+	{it_rockets, &tp_name_rockets, "maps/b_rock1.bsp", Vec3_t{16, 8, 20}, 18, 0},
+	{it_nails, &tp_name_nails, "maps/b_nail0.bsp", Vec3_t{16, 16, 10}, 18, 0},
+	{it_nails, &tp_name_nails, "maps/b_nail1.bsp", Vec3_t{16, 16, 10}, 18, 0},
+	{it_shells, &tp_name_shells, "maps/b_shell0.bsp", Vec3_t{16, 16, 10}, 18, 0},
+	{it_shells, &tp_name_shells, "maps/b_shell1.bsp", Vec3_t{16, 16, 10}, 18, 0},
+	{it_health, &tp_name_health, "maps/b_bh10.bsp", Vec3_t{16, 16, 8}, 18, 0},
+	{it_health, &tp_name_health, "maps/b_bh25.bsp", Vec3_t{16, 16, 8}, 18, 0},
+	{it_mh, &tp_name_mh, "maps/b_bh100.bsp", Vec3_t{16, 16, 14}, 20, 0},
+	{it_pack, &tp_name_backpack, "progs/backpack.mdl", Vec3_t{0, 0, 18}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/tf_flag.mdl", Vec3_t{0, 0, 14}, 25, 0},
+	{it_flag, &tp_name_flag, "progs/tf_stan.mdl", Vec3_t{0, 0, 45}, 40, 0},
+	{it_flag, &tp_name_flag, "progs/w_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/w_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/m_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/m_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/b_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/b_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/flag.mdl", Vec3_t{0, 0, 14}, 25, 0},
+	{it_runes, &tp_name_rune1, "progs/end1.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune2, "progs/end2.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune3, "progs/end3.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune4, "progs/end4.mdl", Vec3_t{0, 0, 20}, 18, 0},
+	{it_ra | it_ya | it_ga, nil, "progs/armor.mdl", Vec3_t{0, 0, 24}, 22, 0},
+	{it_sentry, &tp_name_sentry, "progs/turrgun.mdl", Vec3_t{0, 0, 23}, 25, 0},
+	{it_disp, &tp_name_disp, "progs/disp.mdl", Vec3_t{0, 0, 24}, 25, 0},
 }
 
 var NUMITEMS = len(tp_items)
@@ -598,7 +598,7 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	var ent, bestent *entity_state_t
 	var i int
 	var bestdist, dist float32
-	var org, v vec3_t
+	var org, v Vec3_t
 	var item *item_t
 
 	org = cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin
@@ -683,7 +683,7 @@ func CheckTrigger() bool {
 	return count != 0
 }
 
-func ExecTookTrigger(s string, flag int, org vec3_t) {
+func ExecTookTrigger(s string, flag int, org Vec3_t) {
 	var pkflags_dmm, tookflags_dmm int
 
 	pkflags_dmm = pkflags
@@ -751,7 +751,7 @@ func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	}
 }
 
-func TP_CheckPickupSound(s string, org vec3_t) {
+func TP_CheckPickupSound(s string, org Vec3_t) {
 	var item *item_t
 
 	if cl.spectator != 0 {
@@ -833,18 +833,18 @@ func TP_CheckPickupSound(s string, org vec3_t) {
 }
 
 type item_vis_t struct {
-	vieworg vec3_t
-	forward vec3_t
-	right   vec3_t
-	up      vec3_t
-	entorg  vec3_t
+	vieworg Vec3_t
+	forward Vec3_t
+	right   Vec3_t
+	up      Vec3_t
+	entorg  Vec3_t
 	radius  float32
-	dir     vec3_t
+	dir     Vec3_t
 	dist    float32
 }
 
 func TP_IsItemVisible(visitem *item_vis_t) bool {
-	var end, v vec3_t
+	var end, v Vec3_t
 
 	if visitem.dist <= visitem.radius {
 		return true
@@ -895,7 +895,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 }
 
 func TP_RankPoint(visitem *item_vis_t) float32 {
-	var v2, v3 vec3_t
+	var v2, v3 Vec3_t
 	var miss float32
 
 	if visitem.dist < 10 {
@@ -924,7 +924,7 @@ func TP_FindPoint() {
 	var i, j, pointflags_dmm int
 	var best, rank float32 = -1, 0
 	var bestent *entity_state_t
-	var ang vec3_t
+	var ang Vec3_t
 	var item, bestitem *item_t
 	var state, beststate *player_state_t
 	var info, bestinfo *player_info_t

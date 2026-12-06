@@ -38,9 +38,9 @@ type player_state_t struct {
 	state_time float64   // not the same as the packet time, because player commands come asyncronously
 	command    usercmd_t // last command for prediction
 
-	origin     vec3_t
-	viewangles vec3_t // only for demos, not from server
-	velocity   vec3_t
+	origin     Vec3_t
+	viewangles Vec3_t // only for demos, not from server
+	velocity   Vec3_t
 
 	weaponframe int
 
@@ -88,7 +88,7 @@ type player_info_t struct {
 
 type interpolate_t struct {
 	interpolate bool
-	origin      vec3_t
+	origin      Vec3_t
 	oldindex    int
 }
 
@@ -108,11 +108,11 @@ type frame_t struct {
 type centity_t struct {
 	baseline     entity_state_t
 	current      entity_state_t
-	lerp_origin  vec3_t
-	trail_origin vec3_t
+	lerp_origin  Vec3_t
+	trail_origin Vec3_t
 	flags        int
-	old_origin   vec3_t
-	old_angles   vec3_t
+	old_origin   Vec3_t
+	old_angles   Vec3_t
 	oldframe     int
 	sequence     int
 	oldsequence  int
@@ -155,7 +155,7 @@ const (
 
 type dlight_t struct {
 	key      int // so entities can reuse same entry
-	origin   vec3_t
+	origin   Vec3_t
 	radius   float32
 	die      float32 // stop lighting after this time
 	decay    float32 // drop this each second
@@ -306,16 +306,16 @@ type clientState_t struct {
 	// the client maintains its own idea of view angles, which are
 	// sent to the server each frame. And only reset at level change
 	// and teleport times
-	viewangles vec3_t
+	viewangles Vec3_t
 
 	// the client simulates or interpolates movement to get these values
 	time             float64 // this is the time value that the client is rendering at. always <= realtime
 	servertime       float64
 	servertime_works bool
 	gametime         float64
-	simorg           vec3_t
-	simvel           vec3_t
-	simangles        vec3_t
+	simorg           Vec3_t
+	simvel           Vec3_t
+	simangles        Vec3_t
 
 	// pitch drifting vars
 

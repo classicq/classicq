@@ -192,7 +192,7 @@ type dlightinfo_t struct {
 var dlightlist [MAX_DLIGHTS]dlightinfo_t
 
 func R_BuildDlightList(surf *msurface_t) int {
-	var impact vec3_t
+	var impact Vec3_t
 	var local [2]int
 	var tdmin, sdmin, distmin int
 
@@ -221,7 +221,7 @@ func R_BuildDlightList(surf *msurface_t) int {
 		iminlight = irad - iminlight
 
 		for i := 0; i < 3; i++ {
-			impact[i] = cl_dlights[lnum].origin[i] - surf.plane.normal[i]*dist
+			impact[i] = cl_dlights[lnum].origin[i] - surf.plane.Normal[i]*dist
 		}
 
 		local[0] = int(DotProduct(impact, texVec3(&tex.vecs[0])) + tex.vecs[0][3] - float32(surf.texturemins[0]))
@@ -1069,7 +1069,7 @@ func R_DrawWaterSurfaces() {
 
 // ---- surface subdivision (load time, called from gl_model.c) ----
 
-func BoundPoly(numverts int, verts []float32, mins, maxs *vec3_t) {
+func BoundPoly(numverts int, verts []float32, mins, maxs *Vec3_t) {
 	mins[0], mins[1], mins[2] = 9999, 9999, 9999
 	maxs[0], maxs[1], maxs[2] = -9999, -9999, -9999
 	v := 0
@@ -1088,7 +1088,7 @@ func BoundPoly(numverts int, verts []float32, mins, maxs *vec3_t) {
 
 // verts is a flat xyz list with room for one wrap-around vertex past numverts
 func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
-	var mins, maxs vec3_t
+	var mins, maxs Vec3_t
 	var front, back [64 * 3]float32
 	var dist [64]float32
 
@@ -1156,7 +1156,7 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 	poly.next = warpface.warppolys
 	warpface.warppolys = poly
 	for i := 0; i < numverts; i++ {
-		v := vec3_t{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
+		v := Vec3_t{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
 		poly.verts[i][0] = v[0]
 		poly.verts[i][1] = v[1]
 		poly.verts[i][2] = v[2]
@@ -1179,7 +1179,7 @@ func R_SubdivideSurface(model *model_t, fa *msurface_t) {
 	for i := 0; i < fa.numedges && i < 64; i++ {
 		lindex := model.surfedges[fa.firstedge+i]
 
-		var vec vec3_t
+		var vec Vec3_t
 		if lindex > 0 {
 			vec = model.vertexes[model.edges[lindex].v[0]].position
 		} else {
@@ -1396,7 +1396,7 @@ func R_DrawSkyChain() {
 
 // ---- skybox ----
 
-var skyclip = [6]vec3_t{
+var skyclip = [6]Vec3_t{
 	{1, 1, 0},
 	{1, -1, 0},
 	{0, -1, 1},
@@ -1432,7 +1432,7 @@ var vec_to_st = [6][3]int{
 var skymins, skymaxs [2][6]float32
 
 func DrawSkyPolygon(nump int, vecs []float32) {
-	var v, av vec3_t
+	var v, av Vec3_t
 	var s, t, dv float32
 	var axis int
 
@@ -1535,7 +1535,7 @@ func ClipSkyPolygon(nump int, vecs []float32, stage int) {
 	front, back := false, false
 	norm := skyclip[stage]
 	for i = 0; i < nump; i++ {
-		v := vec3_t{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
+		v := Vec3_t{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
 		d := DotProduct(v, norm)
 		if float64(d) > ON_EPSILON {
 			front = true
@@ -1618,7 +1618,7 @@ func R_ClearSkyBox() {
 }
 
 func MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
-	var v, b vec3_t
+	var v, b Vec3_t
 
 	farclip := max(int(r_farclip.value), 4096)
 	b[0] = s * float32(farclip>>1)
@@ -1715,7 +1715,7 @@ func R_DrawSkyBox() {
 // ---- brush models and world ----
 
 func R_DrawBrushModel(e *entity_t) {
-	var mins, maxs vec3_t
+	var mins, maxs Vec3_t
 	var rotated bool
 	var entmatrix [16]float32
 
@@ -1740,7 +1740,7 @@ func R_DrawBrushModel(e *entity_t) {
 
 	VectorSubtract(r_refdef.vieworg, e.origin, &modelorg)
 	if rotated {
-		var forward, right, up vec3_t
+		var forward, right, up Vec3_t
 
 		temp := modelorg
 		AngleVectors(e.angles, &forward, &right, &up)
@@ -1854,7 +1854,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 				continue // don't need to clip against it
 			}
 
-			clipped := BOX_ON_PLANE_SIDE(vec3_t{minmaxs[0], minmaxs[1], minmaxs[2]}, vec3_t{minmaxs[3], minmaxs[4], minmaxs[5]}, &frustum[c])
+			clipped := BOX_ON_PLANE_SIDE(Vec3_t{minmaxs[0], minmaxs[1], minmaxs[2]}, Vec3_t{minmaxs[3], minmaxs[4], minmaxs[5]}, &frustum[c])
 			if clipped == 2 {
 				return
 			} else if clipped == 1 {
@@ -1942,7 +1942,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// recurse down the back side
-		R_RecursiveWorldNode(model, node.childrennum[b2i(side == 0)], clipflags)
+		R_RecursiveWorldNode(model, node.childrennum[B2i(side == 0)], clipflags)
 	}
 }
 
@@ -2104,7 +2104,7 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 	for i := 0; i < lnumverts; i++ {
 		lindex := model.surfedges[fa.firstedge+i]
 
-		var vec vec3_t
+		var vec Vec3_t
 		if lindex > 0 {
 			vec = model.vertexes[model.edges[lindex].v[0]].position
 		} else {

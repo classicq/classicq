@@ -31,18 +31,18 @@ type beam_t struct {
 	entity     int
 	model      *model_t
 	endtime    float32
-	start, end vec3_t
+	start, end Vec3_t
 }
 
 var cl_beams [MAX_BEAMS]beam_t
 
-var playerbeam_end vec3_t
+var playerbeam_end Vec3_t
 
 const MAX_EXPLOSIONS = 32
 
 type explosion_t struct {
 	prev, next *explosion_t
-	origin     vec3_t
+	origin     Vec3_t
 	start      float32
 	model      *model_t
 }
@@ -119,7 +119,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 }
 
 func CL_ParseBeam(m *model_t) {
-	var start, end vec3_t
+	var start, end Vec3_t
 
 	ent := MSG_ReadShort()
 
@@ -162,7 +162,7 @@ func CL_ParseBeam(m *model_t) {
 	Com_DPrintf("beam list overflow!\n")
 }
 
-func CL_ExplosionSprite(pos vec3_t) {
+func CL_ExplosionSprite(pos Vec3_t) {
 	ex := CL_AllocExplosion()
 	ex.origin = pos
 	ex.start = float32(cl.time)
@@ -172,15 +172,15 @@ func CL_ExplosionSprite(pos vec3_t) {
 	ex.model = cl_explo_mod
 }
 
-func cl_readTEntPos() vec3_t {
-	var pos vec3_t
+func cl_readTEntPos() Vec3_t {
+	var pos Vec3_t
 	pos[0] = MSG_ReadCoord()
 	pos[1] = MSG_ReadCoord()
 	pos[2] = MSG_ReadCoord()
 	return pos
 }
 
-func cl_spikeSound(pos vec3_t) {
+func cl_spikeSound(pos Vec3_t) {
 	if sys.Rand()%5 != 0 {
 		S_StartSound(-1, 0, cl_sfx_tink1, pos, 1, 1)
 	} else {
@@ -200,22 +200,22 @@ func CL_ParseTEnt() {
 	switch type_ {
 	case TE_WIZSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 20, 30)
+		R_RunParticleEffect(pos, Vec3_origin, 20, 30)
 		S_StartSound(-1, 0, cl_sfx_wizhit, pos, 1, 1)
 
 	case TE_KNIGHTSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 226, 20)
+		R_RunParticleEffect(pos, Vec3_origin, 226, 20)
 		S_StartSound(-1, 0, cl_sfx_knighthit, pos, 1, 1)
 
 	case TE_SPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 0, 10)
+		R_RunParticleEffect(pos, Vec3_origin, 0, 10)
 		cl_spikeSound(pos)
 
 	case TE_SUPERSPIKE: // super spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 0, 20)
+		R_RunParticleEffect(pos, Vec3_origin, 0, 20)
 		cl_spikeSound(pos)
 
 	case TE_EXPLOSION: // rocket explosion
@@ -223,11 +223,11 @@ func CL_ParseTEnt() {
 		if r_explosiontype.value == 2 {
 			R_TeleportSplash(pos) // teleport splash
 		} else if r_explosiontype.value == 3 {
-			R_RunParticleEffect(pos, vec3_origin, 225, 50) // lightning blood
+			R_RunParticleEffect(pos, Vec3_origin, 225, 50) // lightning blood
 		} else if r_explosiontype.value == 4 {
-			R_RunParticleEffect(pos, vec3_origin, 73, 20*32) // big blood
+			R_RunParticleEffect(pos, Vec3_origin, 73, 20*32) // big blood
 		} else if r_explosiontype.value == 5 {
-			R_RunParticleEffect(pos, vec3_origin, 0, 20*14) // dbl gunshot
+			R_RunParticleEffect(pos, Vec3_origin, 0, 20*14) // dbl gunshot
 		} else if r_explosiontype.value == 6 {
 			R_BlobExplosion(pos) // blob explosion
 		} else if r_explosiontype.value == 7 && qmb_initialized && gl_part_explosions.value != 0 {
@@ -280,16 +280,16 @@ func CL_ParseTEnt() {
 	case TE_GUNSHOT: // bullet hitting wall
 		cnt := MSG_ReadByte()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 0, 20*cnt)
+		R_RunParticleEffect(pos, Vec3_origin, 0, 20*cnt)
 
 	case TE_BLOOD: // bullets hitting body
 		cnt := MSG_ReadByte()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 73, 20*cnt)
+		R_RunParticleEffect(pos, Vec3_origin, 73, 20*cnt)
 
 	case TE_LIGHTNINGBLOOD: // lightning hitting body
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, vec3_origin, 225, 50)
+		R_RunParticleEffect(pos, Vec3_origin, 225, 50)
 
 	default:
 		Host_Error("CL_ParseTEnt: bad type")
@@ -298,7 +298,7 @@ func CL_ParseTEnt() {
 
 func CL_UpdateBeams() {
 	var ent entity_t
-	var dist, org vec3_t
+	var dist, org Vec3_t
 	var yaw, pitch float32
 
 	truelightning := bound(float32(0), cl_trueLightning.value, cl.truelightning)
@@ -315,8 +315,8 @@ func CL_UpdateBeams() {
 			b.start = cl.simorg
 			b.start[2] += cl.crouch + bound(float32(-7), v_viewheight.value, float32(4))
 			if cl_trueLightning.value != 0 {
-				var forward, v, org, ang vec3_t
-				var destangles vec3_t
+				var forward, v, org, ang Vec3_t
+				var destangles Vec3_t
 
 				if cl_trueLightning.value == 2 {
 					frametime := NetQW_GetFrameTime(cls.netqw)

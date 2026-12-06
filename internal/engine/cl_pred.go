@@ -84,7 +84,7 @@ func CL_CategorizePosition() {
 		cl.onground = false // in air
 		return
 	}
-	pmove.velocity = vec3_t{}
+	pmove.velocity = Vec3_t{}
 	pmove.origin = cl.simorg
 	pmove.numtouch = 0
 	PM_CategorizePosition()
@@ -92,7 +92,7 @@ func CL_CategorizePosition() {
 }
 
 var (
-	crouch_oldorigin   vec3_t
+	crouch_oldorigin   Vec3_t
 	crouch_oldz        float32
 	crouch_extracrouch float32
 	crouch_crouchspeed float32 = 100
@@ -153,7 +153,7 @@ func CL_CalcCrouch() {
 var (
 	lerp_last_seq    int
 	lerp_times       [3]float64
-	lerp_origin      [3]vec3_t
+	lerp_origin      [3]Vec3_t
 	lerp_nolerp      [2]bool
 	lerp_nolerp_next bool
 	lerp_latency     float64 = 0.01

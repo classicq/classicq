@@ -26,7 +26,7 @@ import (
 // qtypes.h
 type (
 	vec_t  = float32
-	vec3_t [3]float32
+	Vec3_t [3]float32
 )
 
 const (
@@ -42,11 +42,11 @@ func DEG2RAD(a float64) float64 { return (a * M_PI) / 180.0 }
 func RAD2DEG(a float64) float64 { return (a * 180.0) / M_PI }
 
 // a BSP plane, gl_model.h
-type mplane_t struct {
-	normal   vec3_t
-	dist     float32
-	type_    byte // for texture axis selection and fast side tests
-	signbits byte // signx + signy<<1 + signz<<1
+type Mplane_t struct {
+	Normal   Vec3_t
+	Dist     float32
+	Type_    byte // for texture axis selection and fast side tests
+	Signbits byte // signx + signy<<1 + signz<<1
 }
 
 const NANMASK = 255 << 23
@@ -62,67 +62,67 @@ func Q_rint(x float64) int {
 	return int(x - 0.5)
 }
 
-func DotProduct(x, y vec3_t) float32 {
+func DotProduct(x, y Vec3_t) float32 {
 	return x[0]*y[0] + x[1]*y[1] + x[2]*y[2]
 }
 
-func VectorSubtract(a, b vec3_t, c *vec3_t) {
+func VectorSubtract(a, b Vec3_t, c *Vec3_t) {
 	c[0] = a[0] - b[0]
 	c[1] = a[1] - b[1]
 	c[2] = a[2] - b[2]
 }
 
-func VectorAdd(a, b vec3_t, c *vec3_t) {
+func VectorAdd(a, b Vec3_t, c *Vec3_t) {
 	c[0] = a[0] + b[0]
 	c[1] = a[1] + b[1]
 	c[2] = a[2] + b[2]
 }
 
-func VectorNegate(a vec3_t, b *vec3_t) {
+func VectorNegate(a Vec3_t, b *Vec3_t) {
 	b[0] = -a[0]
 	b[1] = -a[1]
 	b[2] = -a[2]
 }
 
-func CrossProduct(v1, v2 vec3_t, x *vec3_t) {
+func CrossProduct(v1, v2 Vec3_t, x *Vec3_t) {
 	x[0] = v1[1]*v2[2] - v1[2]*v2[1]
 	x[1] = v1[2]*v2[0] - v1[0]*v2[2]
 	x[2] = v1[0]*v2[1] - v1[1]*v2[0]
 }
 
-func VectorSupCompare(v, w vec3_t, m float32) bool {
+func VectorSupCompare(v, w Vec3_t, m float32) bool {
 	return v[0]-w[0] > -m && v[0]-w[0] < m &&
 		v[1]-w[1] > -m && v[1]-w[1] < m &&
 		v[2]-w[2] > -m && v[2]-w[2] < m
 }
 
-func VectorL2Compare(v, w vec3_t, m float32) bool {
+func VectorL2Compare(v, w Vec3_t, m float32) bool {
 	return (v[0]-w[0])*(v[0]-w[0])+
 		(v[1]-w[1])*(v[1]-w[1])+
 		(v[2]-w[2])*(v[2]-w[2]) < m*m
 }
 
-func VectorCompare(v, w vec3_t) bool {
+func VectorCompare(v, w Vec3_t) bool {
 	return v[0] == w[0] && v[1] == w[1] && v[2] == w[2]
 }
 
-func VectorMA(a vec3_t, f float32, b vec3_t, c *vec3_t) {
+func VectorMA(a Vec3_t, f float32, b Vec3_t, c *Vec3_t) {
 	c[0] = a[0] + f*b[0]
 	c[1] = a[1] + f*b[1]
 	c[2] = a[2] + f*b[2]
 }
 
-func VectorScale(in vec3_t, scale float32, out *vec3_t) {
+func VectorScale(in Vec3_t, scale float32, out *Vec3_t) {
 	out[0] = in[0] * scale
 	out[1] = in[1] * scale
 	out[2] = in[2] * scale
 }
 
-func anglemod(a float64) float64 {
+func Anglemod(a float64) float64 {
 	return (360.0 / 65536) * float64(int(a*(65536/360.0))&65535)
 }
 
-func VectorNormalizeFast(v *vec3_t) {
+func VectorNormalizeFast(v *Vec3_t) {
 	f1 := DotProduct(*v, *v)
 	if f1 != 0 {
 		f2 := 0.5 * f1
@@ -134,12 +134,12 @@ func VectorNormalizeFast(v *vec3_t) {
 	}
 }
 
-func BOX_ON_PLANE_SIDE(emins, emaxs vec3_t, p *mplane_t) int {
-	if p.type_ < 3 {
-		if p.dist <= emins[p.type_] {
+func BOX_ON_PLANE_SIDE(emins, emaxs Vec3_t, p *Mplane_t) int {
+	if p.Type_ < 3 {
+		if p.Dist <= emins[p.Type_] {
 			return 1
 		}
-		if p.dist >= emaxs[p.type_] {
+		if p.Dist >= emaxs[p.Type_] {
 			return 2
 		}
 		return 3
@@ -147,14 +147,14 @@ func BOX_ON_PLANE_SIDE(emins, emaxs vec3_t, p *mplane_t) int {
 	return BoxOnPlaneSide(emins, emaxs, p)
 }
 
-func VectorInterpolate(v1 vec3_t, frac float32, v2 vec3_t, v *vec3_t) {
+func VectorInterpolate(v1 Vec3_t, frac float32, v2 Vec3_t, v *Vec3_t) {
 	v[0] = v1[0] + frac*(v2[0]-v1[0])
 	v[1] = v1[1] + frac*(v2[1]-v1[1])
 	v[2] = v1[2] + frac*(v2[2]-v1[2])
 }
 
-func AngleInterpolate(v1 vec3_t, frac float32, v2 vec3_t, v *vec3_t) {
-	var d vec3_t
+func AngleInterpolate(v1 Vec3_t, frac float32, v2 Vec3_t, v *Vec3_t) {
+	var d Vec3_t
 	VectorSubtract(v2, v1, &d)
 
 	for i := 0; i < 3; i++ {
@@ -174,26 +174,26 @@ func FloatInterpolate(f1, frac, f2 float32) float32 {
 	return f1 + frac*(f2-f1)
 }
 
-func PlaneDist(point vec3_t, plane *mplane_t) float32 {
-	if plane.type_ < 3 {
-		return point[plane.type_]
+func PlaneDist(point Vec3_t, plane *Mplane_t) float32 {
+	if plane.Type_ < 3 {
+		return point[plane.Type_]
 	}
-	return DotProduct(point, plane.normal)
+	return DotProduct(point, plane.Normal)
 }
 
-func PlaneDiff(point vec3_t, plane *mplane_t) float32 {
-	if plane.type_ < 3 {
-		return point[plane.type_] - plane.dist
+func PlaneDiff(point Vec3_t, plane *Mplane_t) float32 {
+	if plane.Type_ < 3 {
+		return point[plane.Type_] - plane.Dist
 	}
-	return DotProduct(point, plane.normal) - plane.dist
+	return DotProduct(point, plane.Normal) - plane.Dist
 }
 
 // mathlib.c
 
-var vec3_origin = vec3_t{0, 0, 0}
+var Vec3_origin = Vec3_t{0, 0, 0}
 
-func ProjectPointOnPlane(dst *vec3_t, p, normal vec3_t) {
-	var n vec3_t
+func ProjectPointOnPlane(dst *Vec3_t, p, normal Vec3_t) {
+	var n Vec3_t
 
 	inv_denom := 1.0 / DotProduct(normal, normal)
 	d := DotProduct(normal, p) * inv_denom
@@ -201,26 +201,26 @@ func ProjectPointOnPlane(dst *vec3_t, p, normal vec3_t) {
 	VectorMA(p, -d, n, dst)
 }
 
-func PerpendicularVector(dst *vec3_t, src vec3_t) {
+func PerpendicularVector(dst *Vec3_t, src Vec3_t) {
 	if src[0] == 0 {
-		*dst = vec3_t{1, 0, 0}
+		*dst = Vec3_t{1, 0, 0}
 	} else if src[1] == 0 {
-		*dst = vec3_t{0, 1, 0}
+		*dst = Vec3_t{0, 1, 0}
 	} else if src[2] == 0 {
-		*dst = vec3_t{0, 0, 1}
+		*dst = Vec3_t{0, 0, 1}
 	} else {
-		*dst = vec3_t{-src[1], src[0], 0}
+		*dst = Vec3_t{-src[1], src[0], 0}
 		VectorNormalizeFast(dst)
 	}
 }
 
-func VectorVectors(forward vec3_t, right, up *vec3_t) {
+func VectorVectors(forward Vec3_t, right, up *Vec3_t) {
 	PerpendicularVector(right, forward)
 	CrossProduct(*right, forward, up)
 }
 
-func RotatePointAroundVector(dst *vec3_t, dir, point vec3_t, degrees float32) {
-	var vr, vu vec3_t
+func RotatePointAroundVector(dst *Vec3_t, dir, point Vec3_t, degrees float32) {
+	var vr, vu Vec3_t
 
 	angle := float32(DEG2RAD(float64(degrees)))
 	c := float32(math.Cos(float64(angle)))
@@ -251,7 +251,7 @@ func BOPS_Error() {
 	sys.Sys_Error("BoxOnPlaneSide:  Bad signbits")
 }
 
-func b2i(b bool) int {
+func B2i(b bool) int {
 	if b {
 		return 1
 	}
@@ -259,40 +259,40 @@ func b2i(b bool) int {
 }
 
 // Returns 1, 2, or 1 + 2
-func BoxOnPlaneSide(emins, emaxs vec3_t, p *mplane_t) int {
-	n := p.normal
-	switch p.signbits {
+func BoxOnPlaneSide(emins, emaxs Vec3_t, p *Mplane_t) int {
+	n := p.Normal
+	switch p.Signbits {
 	default:
 		fallthrough
 	case 0:
-		return b2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.dist) |
-			b2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] < p.dist)<<1
+		return B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
+			B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
 	case 1:
-		return b2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.dist) |
-			b2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] < p.dist)<<1
+		return B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
+			B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
 	case 2:
-		return b2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.dist) |
-			b2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.dist)<<1
+		return B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
+			B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
 	case 3:
-		return b2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.dist) |
-			b2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.dist)<<1
+		return B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
+			B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
 	case 4:
-		return b2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.dist) |
-			b2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.dist)<<1
+		return B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
+			B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 5:
-		return b2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.dist) |
-			b2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.dist)<<1
+		return B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
+			B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 6:
-		return b2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] >= p.dist) |
-			b2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.dist)<<1
+		return B2i(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
+			B2i(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
 	case 7:
-		return b2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] >= p.dist) |
-			b2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.dist)<<1
+		return B2i(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
+			B2i(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
 	}
 }
 
 // Any of forward, right and up may be nil.
-func AngleVectors(angles vec3_t, forward, right, up *vec3_t) {
+func AngleVectors(angles Vec3_t, forward, right, up *Vec3_t) {
 	var angle, sr, sp, sy, cr, cp, cy, temp float32
 
 	if angles[YAW] != 0 {
@@ -354,12 +354,12 @@ func AngleVectors(angles vec3_t, forward, right, up *vec3_t) {
 	}
 }
 
-func VectorLength(v vec3_t) vec_t {
+func VectorLength(v Vec3_t) vec_t {
 	length := v[0]*v[0] + v[1]*v[1] + v[2]*v[2]
 	return float32(math.Sqrt(float64(length)))
 }
 
-func VectorNormalize(v *vec3_t) float32 {
+func VectorNormalize(v *Vec3_t) float32 {
 	length := v[0]*v[0] + v[1]*v[1] + v[2]*v[2]
 	length = float32(math.Sqrt(float64(length)))
 

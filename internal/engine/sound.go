@@ -46,7 +46,7 @@ type channel_t struct {
 	pos        int     // sample position in sfx
 	entnum     int     // to allow overriding a specific sound
 	entchannel int     //
-	origin     vec3_t  // origin of sound effect
+	origin     Vec3_t  // origin of sound effect
 	dist_mult  float32 // distance multiplier (attenuation/clipK)
 	master_vol int     // 0-255 master volume
 }

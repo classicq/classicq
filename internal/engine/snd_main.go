@@ -36,8 +36,8 @@ var snd_initialized = false
 
 var snd_ambient = true
 
-var listener_origin vec3_t
-var listener_right vec3_t
+var listener_origin Vec3_t
+var listener_right Vec3_t
 var sound_nominal_clip_dist float32 = 1000.0
 
 var paintedtime int // sample PAIRS
@@ -349,7 +349,7 @@ func SND_PickChannel(entnum, entchannel int) *channel_t {
 
 func SND_Spatialize(ch *channel_t) {
 	var dot, dist, lscale, rscale, scale float32
-	var source_vec vec3_t
+	var source_vec Vec3_t
 
 	// anything coming from the view entity will always be full volume
 	if ch.entnum == cl.playernum+1 {
@@ -391,7 +391,7 @@ func SND_Spatialize(ch *channel_t) {
 // Start a sound effect
 // =======================================================================
 
-func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin vec3_t, fvol, attenuation float32) {
+func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin Vec3_t, fvol, attenuation float32) {
 	var target_chan, check *channel_t
 	var sc *sfxcache_t
 	var vol, ch_idx, skip int
@@ -496,7 +496,7 @@ func S_StopAllSounds_f() {
 	S_StopAllSounds(true)
 }
 
-func S_StaticSound(sfx *sfx_t, origin vec3_t, vol, attenuation float32) {
+func S_StaticSound(sfx *sfx_t, origin Vec3_t, vol, attenuation float32) {
 	var ss *channel_t
 	var sc *sfxcache_t
 
@@ -591,7 +591,7 @@ func S_UpdateAmbientSounds() {
 }
 
 // Called once each time through the main loop
-func S_Update(origin, forward, right, up vec3_t) {
+func S_Update(origin, forward, right, up Vec3_t) {
 	var i, j, total int
 	var ch, combine *channel_t
 
@@ -783,5 +783,5 @@ func S_LocalSound(sound string) {
 		Com_Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
-	S_StartSound(cl.playernum+1, -1, sfx, vec3_origin, 1, 0)
+	S_StartSound(cl.playernum+1, -1, sfx, Vec3_origin, 1, 0)
 }

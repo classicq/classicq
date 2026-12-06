@@ -266,7 +266,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// write the packet header
 	SZ_Init(&send, send_buf[:], len(send_buf))
 
-	w1 := uint32(chann.outgoing_sequence) | uint32(b2i(send_reliable))<<31
+	w1 := uint32(chann.outgoing_sequence) | uint32(B2i(send_reliable))<<31
 	w2 := uint32(chann.incoming_sequence) | uint32(chann.incoming_reliable_sequence)<<31
 
 	chann.outgoing_sequence++
@@ -316,7 +316,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	if showpackets.value != 0 {
 		Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
-			b2i(send_reliable),
+			B2i(send_reliable),
 			chann.incoming_sequence,
 			chann.incoming_reliable_sequence,
 			send.cursize)

@@ -533,7 +533,7 @@ var (
 )
 
 func SCR_DrawSpeed() {
-	var vel vec3_t
+	var vel Vec3_t
 	var mynum int
 
 	if show_speed.value == 0 {

@@ -26,7 +26,7 @@ import (
 // The records that read the client state; the file and the format are in
 // package dump.
 
-func hv(v vec3_t) string { return dump.Hf(v[0]) + " " + dump.Hf(v[1]) + " " + dump.Hf(v[2]) }
+func hv(v Vec3_t) string { return dump.Hf(v[0]) + " " + dump.Hf(v[1]) + " " + dump.Hf(v[2]) }
 
 func Dump_Header(demo string) {
 	if dump.Dump_file == nil {

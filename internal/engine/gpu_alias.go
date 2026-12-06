@@ -85,8 +85,8 @@ func R_GetSpriteFrame(e *entity_t) *mspriteframe_t {
 }
 
 func R_DrawSpriteModel(e *entity_t) {
-	var right, up vec3_t
-	var pointup, pointdown vec3_t
+	var right, up Vec3_t
+	var pointup, pointdown Vec3_t
 	var firstvert, firstindex uint32
 
 	currententity = e
@@ -98,13 +98,13 @@ func R_DrawSpriteModel(e *entity_t) {
 		// bullet marks on walls
 		AngleVectors(e.angles, nil, &right, &up)
 	} else if psprite.type_ == SPR_FACING_UPRIGHT {
-		up = vec3_t{0, 0, 1}
+		up = Vec3_t{0, 0, 1}
 		right[0] = e.origin[1] - r_origin[1]
 		right[1] = -(e.origin[0] - r_origin[0])
 		right[2] = 0
 		VectorNormalizeFast(&right)
 	} else if psprite.type_ == SPR_VP_PARALLEL_UPRIGHT {
-		up = vec3_t{0, 0, 1}
+		up = Vec3_t{0, 0, 1}
 		right = vright
 	} else {
 		// normal sprite
@@ -124,16 +124,16 @@ func R_DrawSpriteModel(e *entity_t) {
 	VectorMA(e.origin, frame.down, up, &pointdown)
 	VectorMA(e.origin, frame.up, up, &pointup)
 
-	VectorMA(pointdown, frame.left, right, (*vec3_t)(&v[0].pos))
+	VectorMA(pointdown, frame.left, right, (*Vec3_t)(&v[0].pos))
 	v[0].st = [2]float32{0, 1}
 
-	VectorMA(pointup, frame.left, right, (*vec3_t)(&v[1].pos))
+	VectorMA(pointup, frame.left, right, (*Vec3_t)(&v[1].pos))
 	v[1].st = [2]float32{0, 0}
 
-	VectorMA(pointup, frame.right, right, (*vec3_t)(&v[2].pos))
+	VectorMA(pointup, frame.right, right, (*Vec3_t)(&v[2].pos))
 	v[2].st = [2]float32{1, 0}
 
-	VectorMA(pointdown, frame.right, right, (*vec3_t)(&v[3].pos))
+	VectorMA(pointdown, frame.right, right, (*Vec3_t)(&v[3].pos))
 	v[3].st = [2]float32{1, 1}
 
 	for i := 0; i < 4; i++ {
@@ -164,7 +164,7 @@ func R_AliasSetupFullLight(model *model_t) {
 }
 
 func R_AliasSetupLighting(ent *entity_t) {
-	var dist vec3_t
+	var dist Vec3_t
 
 	clmodel := ent.model
 
@@ -246,7 +246,7 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 }
 
 func R_DrawAliasModel(ent *entity_t) {
-	var mins, maxs vec3_t
+	var mins, maxs Vec3_t
 	var firstvert, firstindex uint32
 	var entmatrix, mvp [16]float32
 

@@ -61,8 +61,8 @@ var v_dmg_time, v_dmg_roll, v_dmg_pitch float32
 
 var cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
 
-func V_CalcRoll(angles, velocity vec3_t) float32 {
-	var right vec3_t
+func V_CalcRoll(angles, velocity Vec3_t) float32 {
+	var right Vec3_t
 
 	AngleVectors(angles, nil, &right, nil)
 	side := DotProduct(velocity, right)
@@ -86,7 +86,7 @@ func V_CalcRoll(angles, velocity vec3_t) float32 {
 }
 
 func V_ParseDamage() {
-	var from, forward, right vec3_t
+	var from, forward, right Vec3_t
 
 	armor := MSG_ReadByte()
 	blood := MSG_ReadByte()
@@ -745,7 +745,7 @@ func V_CalcViewRoll() {
 }
 
 func V_AddViewWeapon(bob float32) {
-	var forward vec3_t
+	var forward Vec3_t
 	var weapon int
 
 	cent := &cl.viewent
@@ -811,7 +811,7 @@ func V_CalcIntermissionRefdef() {
 }
 
 func V_CalcRefdef() {
-	var forward vec3_t
+	var forward Vec3_t
 	var height_adjustment float32
 
 	if v_viewheight.value != 0 {

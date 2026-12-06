@@ -185,7 +185,7 @@ const (
 )
 
 type mvertex_t struct {
-	position vec3_t
+	position Vec3_t
 }
 
 // pixels holds the mip data of the built-in checkerboard texture, where
@@ -238,7 +238,7 @@ type glpoly_t struct {
 }
 
 type msurface_t struct {
-	plane     *mplane_t
+	plane     *Mplane_t
 	firstedge int // look up in model->surfedges[], negative numbers
 	numedges  int // are backwards edges
 
@@ -302,11 +302,11 @@ type mclipnode_t struct {
 // number like the C pointers
 type hull_t struct {
 	clipnodes     []mclipnode_t
-	planes        []mplane_t
+	planes        []Mplane_t
 	firstclipnode int
 	lastclipnode  int
-	clip_mins     vec3_t
-	clip_maxs     vec3_t
+	clip_mins     Vec3_t
+	clip_maxs     Vec3_t
 }
 
 type modtype_t int
@@ -341,7 +341,7 @@ type model_t struct {
 	flags int
 
 	// volume occupied by the model graphics
-	mins, maxs vec3_t
+	mins, maxs Vec3_t
 	radius     float32
 
 	// brush model
@@ -351,7 +351,7 @@ type model_t struct {
 	submodels    []model_t
 
 	numplanes int
-	planes    []mplane_t
+	planes    []Mplane_t
 
 	numleafs int // number of visible leafs, not counting 0
 	leafs    []mleaf_t
@@ -425,7 +425,7 @@ func Mod_Extradata(mod *model_t) any {
 	return mod.extradata
 }
 
-func Mod_PointInLeaf(p vec3_t, model *model_t) *mleaf_t {
+func Mod_PointInLeaf(p Vec3_t, model *model_t) *mleaf_t {
 	if model == nil || model.nodes == nil {
 		sys.Sys_Error("Mod_PointInLeaf: bad model")
 	}
@@ -696,7 +696,7 @@ func mod_checkerboard(width, height, step int) []byte {
 	d := make([]byte, width*height)
 	for y := 0; y < height; y++ {
 		for x := 0; x < width; x++ {
-			if (b2i(x&step != 0) ^ b2i(y&step != 0)) != 0 {
+			if (B2i(x&step != 0) ^ B2i(y&step != 0)) != 0 {
 				d[y*width+x] = 0x0e
 			} else {
 				d[y*width+x] = 0
@@ -1691,7 +1691,7 @@ func Mod_LoadLeafsBSP2(model *model_t, l *lump_t) {
 	}
 }
 
-func mod_setHull(hull *hull_t, model *model_t, count int, mins, maxs vec3_t) {
+func mod_setHull(hull *hull_t, model *model_t, count int, mins, maxs Vec3_t) {
 	hull.clipnodes = model.clipnodes
 	hull.firstclipnode = 0
 	hull.lastclipnode = count - 1
@@ -1712,12 +1712,12 @@ func Mod_LoadClipnodes(model *model_t, l *lump_t) {
 	model.numclipnodes = count
 
 	if model.bspversion == HL_BSPVERSION {
-		mod_setHull(&model.hulls[1], model, count, vec3_t{-16, -16, -36}, vec3_t{16, 16, 36})
-		mod_setHull(&model.hulls[2], model, count, vec3_t{-32, -32, -32}, vec3_t{32, 32, 32})
-		mod_setHull(&model.hulls[3], model, count, vec3_t{-16, -16, -18}, vec3_t{16, 16, 18})
+		mod_setHull(&model.hulls[1], model, count, Vec3_t{-16, -16, -36}, Vec3_t{16, 16, 36})
+		mod_setHull(&model.hulls[2], model, count, Vec3_t{-32, -32, -32}, Vec3_t{32, 32, 32})
+		mod_setHull(&model.hulls[3], model, count, Vec3_t{-16, -16, -18}, Vec3_t{16, 16, 18})
 	} else {
-		mod_setHull(&model.hulls[1], model, count, vec3_t{-16, -16, -24}, vec3_t{16, 16, 32})
-		mod_setHull(&model.hulls[2], model, count, vec3_t{-32, -32, -24}, vec3_t{32, 32, 64})
+		mod_setHull(&model.hulls[1], model, count, Vec3_t{-16, -16, -24}, Vec3_t{16, 16, 32})
+		mod_setHull(&model.hulls[2], model, count, Vec3_t{-32, -32, -24}, Vec3_t{32, 32, 64})
 	}
 
 	for i := 0; i < count; i++ {
@@ -1740,8 +1740,8 @@ func Mod_LoadClipnodesBSP2(model *model_t, l *lump_t) {
 	model.numclipnodes = count
 
 	// BSP2 has no HL variant; hull dimensions follow vanilla Q1 values.
-	mod_setHull(&model.hulls[1], model, count, vec3_t{-16, -16, -24}, vec3_t{16, 16, 32})
-	mod_setHull(&model.hulls[2], model, count, vec3_t{-32, -32, -24}, vec3_t{32, 32, 64})
+	mod_setHull(&model.hulls[1], model, count, Vec3_t{-16, -16, -24}, Vec3_t{16, 16, 32})
+	mod_setHull(&model.hulls[2], model, count, Vec3_t{-32, -32, -24}, Vec3_t{32, 32, 64})
 
 	for i := 0; i < count; i++ {
 		b := in[i*sizeof_dclipnode29a_t:]
@@ -1827,7 +1827,7 @@ func Mod_LoadPlanes(model *model_t, l *lump_t) {
 	}
 
 	in := lumpData(l)
-	out := make([]mplane_t, count)
+	out := make([]Mplane_t, count)
 
 	model.planes = out
 	model.numplanes = count
@@ -1837,20 +1837,20 @@ func Mod_LoadPlanes(model *model_t, l *lump_t) {
 		o := &out[i]
 		bits := 0
 		for j := 0; j < 3; j++ {
-			o.normal[j] = leFloat(b[j*4:])
-			if o.normal[j] < 0 {
+			o.Normal[j] = leFloat(b[j*4:])
+			if o.Normal[j] < 0 {
 				bits |= 1 << j
 			}
 		}
 
-		o.dist = leFloat(b[12:])
-		o.type_ = byte(leLong(b[16:]))
-		o.signbits = byte(bits)
+		o.Dist = leFloat(b[12:])
+		o.Type_ = byte(leLong(b[16:]))
+		o.Signbits = byte(bits)
 	}
 }
 
-func RadiusFromBounds(mins, maxs vec3_t) float32 {
-	var corner vec3_t
+func RadiusFromBounds(mins, maxs Vec3_t) float32 {
+	var corner Vec3_t
 
 	for i := 0; i < 3; i++ {
 		if math.Abs(float64(mins[i])) > math.Abs(float64(maxs[i])) {
@@ -2127,8 +2127,8 @@ type maliasframedesc_t struct {
 	firstpose int
 	numposes  int
 	interval  float32
-	bboxmin   vec3_t
-	bboxmax   vec3_t
+	bboxmin   Vec3_t
+	bboxmax   Vec3_t
 	radius    float32
 	name      string
 }
@@ -2136,10 +2136,10 @@ type maliasframedesc_t struct {
 const MAX_SKINS = 32
 
 type aliashdr_t struct {
-	scale          vec3_t
-	scale_origin   vec3_t
+	scale          Vec3_t
+	scale_origin   Vec3_t
 	boundingradius float32
-	eyeposition    vec3_t
+	eyeposition    Vec3_t
 	numskins       int
 	skinwidth      int
 	skinheight     int
@@ -2541,8 +2541,8 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 	posenum = 0
 	pframetype := pintriangles[pheader.numtris*sizeof_dtriangle_t:]
 
-	mod.mins = vec3_t{255, 255, 255}
-	mod.maxs = vec3_t{0, 0, 0}
+	mod.mins = Vec3_t{255, 255, 255}
+	mod.maxs = Vec3_t{0, 0, 0}
 
 	for i := 0; i < numframes; i++ {
 		frametype := leLong(pframetype)

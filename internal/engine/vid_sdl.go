@@ -318,7 +318,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	if vid_nodisplay {
 		d.width = width
 		d.height = height
-		d.fullscreen = b2i(fullscreen != 0)
+		d.fullscreen = B2i(fullscreen != 0)
 		d.dpi_scale = 1
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 		return d
@@ -382,7 +382,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	sdl.GetWindowSizeInPixels(d.window, &w, &h)
 	d.width = uint(w)
 	d.height = uint(h)
-	d.fullscreen = b2i(fullscreen != 0)
+	d.fullscreen = B2i(fullscreen != 0)
 
 	{
 		scale := sdl.GetWindowDisplayScale(d.window)

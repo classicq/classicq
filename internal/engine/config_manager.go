@@ -61,7 +61,7 @@ func DumpBindings(f io.Writer) {
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = b2i(Key_IsLeftRightSameBind(i))
+		leftright = B2i(Key_IsLeftRightSameBind(i))
 		if keybindings[i] != nil || leftright != 0 {
 			printed = true
 			str = Key_KeynumToString(i)

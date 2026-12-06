@@ -988,7 +988,7 @@ func CL_ParseStatic() bool {
 }
 
 func CL_ParseStaticSound() {
-	var org vec3_t
+	var org Vec3_t
 
 	for i := 0; i < 3; i++ {
 		org[i] = MSG_ReadCoord()
@@ -1009,7 +1009,7 @@ ACTION MESSAGES
 */
 
 func CL_ParseStartSoundPacket() {
-	var pos vec3_t
+	var pos Vec3_t
 
 	channel := MSG_ReadShort()
 
@@ -1543,7 +1543,7 @@ func CL_SetStat(stat int, value int) {
 }
 
 func CL_MuzzleFlash() {
-	var forward vec3_t
+	var forward Vec3_t
 
 	i := MSG_ReadShort()
 
@@ -1830,7 +1830,7 @@ func CL_ParseServerMessage() {
 			for i = 0; i < 3; i++ {
 				cl.simangles[i] = MSG_ReadAngle()
 			}
-			cl.simvel = vec3_t{}
+			cl.simvel = Vec3_t{}
 			TP_ExecTrigger("f_mapend")
 
 		case svc_finale:

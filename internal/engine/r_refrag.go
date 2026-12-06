@@ -25,7 +25,7 @@ import "github.com/classicq/classicq/internal/sys"
 var r_pefragtopnode uint32
 
 var lastlink **efrag_t
-var r_emins, r_emaxs vec3_t
+var r_emins, r_emaxs Vec3_t
 var r_addent *entity_t
 
 // Call when removing an object from the world or moving it to another position

@@ -27,7 +27,7 @@ import (
 // This takes over player controls for spectator automatic camera.
 // Player moves as a spectator, but the camera tracks and enemy player
 
-var desired_position vec3_t // where the camera wants to be
+var desired_position Vec3_t // where the camera wants to be
 var cam_locked = false
 var oldbuttons int
 
@@ -40,7 +40,7 @@ var autocam = CAM_NONE
 var ideal_track = 0
 var last_lock float32
 
-func vectoangles(vec vec3_t, ang *vec3_t) {
+func vectoangles(vec Vec3_t, ang *Vec3_t) {
 	var yaw, pitch float32
 
 	if vec[1] == 0 && vec[0] == 0 {
@@ -135,15 +135,15 @@ func Cam_Lock(playernum int) {
 	Sbar_Changed()
 }
 
-func Cam_DoTrace(vec1, vec2 vec3_t) pmtrace_t {
+func Cam_DoTrace(vec1, vec2 Vec3_t) pmtrace_t {
 	pmove.origin = vec1
 	return PM_PlayerTrace(pmove.origin, vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func Cam_TryFlyby(self, player *player_state_t, vec *vec3_t, checkvis bool) float32 {
-	var v vec3_t
+func Cam_TryFlyby(self, player *player_state_t, vec *Vec3_t, checkvis bool) float32 {
+	var v Vec3_t
 
 	vectoangles(*vec, &v)
 	pmove.angles = v
@@ -174,8 +174,8 @@ func Cam_TryFlyby(self, player *player_state_t, vec *vec3_t, checkvis bool) floa
 }
 
 // Is player visible?
-func Cam_IsVisible(player *player_state_t, vec vec3_t) bool {
-	var v vec3_t
+func Cam_IsVisible(player *player_state_t, vec Vec3_t) bool {
+	var v Vec3_t
 
 	trace := Cam_DoTrace(player.origin, vec)
 	if trace.fraction != 1 || trace.inwater {
@@ -187,8 +187,8 @@ func Cam_IsVisible(player *player_state_t, vec vec3_t) bool {
 }
 
 func InitFlyby(self, player *player_state_t, checkvis bool) bool {
-	var vec, vec2 vec3_t
-	var forward, right, up vec3_t
+	var vec, vec2 Vec3_t
+	var forward, right, up Vec3_t
 
 	vec = player.viewangles
 	vec[0] = 0
@@ -232,14 +232,14 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 	try()
 
 	// invert
-	VectorSubtract(vec3_origin, forward, &vec2)
+	VectorSubtract(Vec3_origin, forward, &vec2)
 	try()
 
 	vec2 = forward
 	try()
 
 	// invert
-	VectorSubtract(vec3_origin, right, &vec2)
+	VectorSubtract(Vec3_origin, right, &vec2)
 	try()
 
 	vec2 = right
@@ -257,7 +257,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
 func Cam_Track(cmd *usercmd_t) {
-	var vec vec3_t
+	var vec Vec3_t
 
 	if cl.spectator == 0 {
 		return

@@ -447,7 +447,7 @@ func tex_sampler_index(prefs int) int {
 	if prefs&GPU_TEXPREF_LINEAR != 0 {
 		linear = 6
 	}
-	return linear + mip*2 + b2i(prefs&GPU_TEXPREF_CLAMP != 0)
+	return linear + mip*2 + B2i(prefs&GPU_TEXPREF_CLAMP != 0)
 }
 
 func create_pipelines() int {
@@ -613,7 +613,7 @@ func rebuild_post_pipeline() int {
 		sdl.ReleaseGPUShader(gpu_device, post_fs)
 	}
 
-	return b2i(pipe_post != nil)
+	return B2i(pipe_post != nil)
 }
 
 // device, pipelines and shared buffers live for the whole process;

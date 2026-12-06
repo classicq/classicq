@@ -22,7 +22,7 @@ import "math"
 // pmove.h
 
 type pmplane_t struct {
-	normal vec3_t
+	normal Vec3_t
 	dist   float32
 }
 
@@ -32,18 +32,18 @@ type pmtrace_t struct {
 	inopen     bool
 	inwater    bool
 	fraction   float32   // time completed, 1.0 = didn't hit anything
-	endpos     vec3_t    // final position
+	endpos     Vec3_t    // final position
 	plane      pmplane_t // surface normal at impact
 	ent        int       // entity the surface is on
-	draw_plane *mplane_t
+	draw_plane *Mplane_t
 }
 
 const MAX_PHYSENTS = 64
 
 type physent_t struct {
-	origin     vec3_t
+	origin     Vec3_t
 	model      *model_t // only for bsp models
-	mins, maxs vec3_t   // only for non-bsp models
+	mins, maxs Vec3_t   // only for non-bsp models
 	info       int      // for client or server to identify
 }
 
@@ -59,9 +59,9 @@ const (
 
 type playermove_t struct {
 	// player state
-	origin        vec3_t
-	angles        vec3_t
-	velocity      vec3_t
+	origin        Vec3_t
+	angles        Vec3_t
+	velocity      Vec3_t
 	jump_held     bool
 	jump_msec     int // msec since last jump
 	waterjumptime float32
@@ -107,10 +107,10 @@ var pmove playermove_t
 
 var pm_frametime float32
 
-var pm_forward, pm_right, pm_up vec3_t
+var pm_forward, pm_right, pm_up Vec3_t
 
-var player_mins = vec3_t{-16, -16, -24}
-var player_maxs = vec3_t{16, 16, 32}
+var player_mins = Vec3_t{-16, -16, -24}
+var player_maxs = Vec3_t{16, 16, 32}
 
 const (
 	STEPSIZE        = 18
@@ -131,7 +131,7 @@ func PM_Init() {
 
 // Slide off of the impacting object
 // returns the blocked flags (1 = floor, 2 = step / wall)
-func PM_ClipVelocity(in, normal vec3_t, out *vec3_t, overbounce float32) int {
+func PM_ClipVelocity(in, normal Vec3_t, out *Vec3_t, overbounce float32) int {
 	blocked := 0
 	if normal[2] > 0 {
 		blocked |= BLOCKED_FLOOR // floor
@@ -157,8 +157,8 @@ const MAX_CLIP_PLANES = 5
 // The basic solid body movement clip that slides along multiple planes
 func PM_SlideMove() int {
 	var i, j int
-	var dir, primal_velocity, original_velocity, end vec3_t
-	var planes [MAX_CLIP_PLANES]vec3_t
+	var dir, primal_velocity, original_velocity, end Vec3_t
+	var planes [MAX_CLIP_PLANES]Vec3_t
 	var trace pmtrace_t
 
 	numbumps := 4
@@ -176,7 +176,7 @@ func PM_SlideMove() int {
 
 		if trace.startsolid || trace.allsolid {
 			// entity is trapped in another solid
-			pmove.velocity = vec3_t{}
+			pmove.velocity = Vec3_t{}
 			return 3
 		}
 
@@ -209,7 +209,7 @@ func PM_SlideMove() int {
 		// cliped to another plane
 		if numplanes >= MAX_CLIP_PLANES {
 			// this shouldn't really happen
-			pmove.velocity = vec3_t{}
+			pmove.velocity = Vec3_t{}
 			break
 		}
 
@@ -236,7 +236,7 @@ func PM_SlideMove() int {
 		} else {
 			// go along the crease
 			if numplanes != 2 {
-				pmove.velocity = vec3_t{}
+				pmove.velocity = Vec3_t{}
 				break
 			}
 			CrossProduct(planes[0], planes[1], &dir)
@@ -246,7 +246,7 @@ func PM_SlideMove() int {
 
 		// if velocity is against the original velocity, stop dead to avoid tiny occilations in sloping corners
 		if DotProduct(pmove.velocity, primal_velocity) <= 0 {
-			pmove.velocity = vec3_t{}
+			pmove.velocity = Vec3_t{}
 			break
 		}
 	}
@@ -259,9 +259,9 @@ func PM_SlideMove() int {
 
 // Each intersection will try to step over the obstruction instead of sliding along it.
 func PM_StepSlideMove(in_air bool) int {
-	var dest vec3_t
+	var dest Vec3_t
 	var trace pmtrace_t
-	var original, originalvel, down, up, downvel vec3_t
+	var original, originalvel, down, up, downvel Vec3_t
 	var downdist, updist, stepsize float32
 
 	// try sliding forward both on ground and up 16 pixels
@@ -282,7 +282,7 @@ func PM_StepSlideMove(in_air bool) int {
 			return blocked
 		}
 
-		var org vec3_t
+		var org Vec3_t
 		if originalvel[2] < 0 {
 			org = pmove.origin
 		} else {
@@ -371,7 +371,7 @@ func PM_StepSlideMove(in_air bool) int {
 // Handles both ground friction and water friction
 func PM_Friction() {
 	var drop float32
-	var start, stop vec3_t
+	var start, stop Vec3_t
 
 	if pmove.waterjumptime != 0 {
 		return
@@ -432,7 +432,7 @@ func PM_Friction() {
 	VectorScale(pmove.velocity, newspeed, &pmove.velocity)
 }
 
-func PM_Accelerate(wishdir vec3_t, wishspeed, accel float32) {
+func PM_Accelerate(wishdir Vec3_t, wishspeed, accel float32) {
 	if pmove.pm_type == PM_DEAD {
 		return
 	}
@@ -453,7 +453,7 @@ func PM_Accelerate(wishdir vec3_t, wishspeed, accel float32) {
 	VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
 }
 
-func PM_AirAccelerate(wishdir vec3_t, wishspeed, accel float32) {
+func PM_AirAccelerate(wishdir Vec3_t, wishspeed, accel float32) {
 	var originalspeed float32
 	wishspd := wishspeed
 
@@ -495,7 +495,7 @@ func PM_AirAccelerate(wishdir vec3_t, wishspeed, accel float32) {
 }
 
 func PM_WaterMove() {
-	var wishvel, wishdir vec3_t
+	var wishvel, wishdir Vec3_t
 
 	// user intentions
 	for i := 0; i < 3; i++ {
@@ -524,7 +524,7 @@ func PM_WaterMove() {
 }
 
 func PM_FlyMove() {
-	var wishvel, wishdir vec3_t
+	var wishvel, wishdir Vec3_t
 
 	for i := 0; i < 3; i++ {
 		wishvel[i] = pm_forward[i]*float32(pmove.cmd.forwardmove) + pm_right[i]*float32(pmove.cmd.sidemove)
@@ -546,7 +546,7 @@ func PM_FlyMove() {
 }
 
 func PM_AirMove() {
-	var wishvel, wishdir vec3_t
+	var wishvel, wishdir Vec3_t
 
 	fmove := float32(pmove.cmd.forwardmove)
 	smove := float32(pmove.cmd.sidemove)
@@ -605,7 +605,7 @@ func PM_AirMove() {
 var groundplane pmplane_t
 
 func PM_CategorizePosition() {
-	var point vec3_t
+	var point Vec3_t
 	var trace pmtrace_t
 
 	// if the player hull point one unit down is solid, the player is on ground
@@ -732,8 +732,8 @@ func PM_CheckJump() {
 }
 
 func PM_CheckWaterJump() {
-	var spot vec3_t
-	var flatforward vec3_t
+	var spot Vec3_t
+	var flatforward Vec3_t
 
 	if pmove.waterjumptime != 0 {
 		return
@@ -794,12 +794,12 @@ func PM_NudgePosition() {
 }
 
 func PM_SpectatorMove() {
-	var wishvel, wishdir vec3_t
+	var wishvel, wishdir Vec3_t
 
 	// friction
 	speed := VectorLength(pmove.velocity)
 	if speed < 1 {
-		pmove.velocity = vec3_t{}
+		pmove.velocity = Vec3_t{}
 	} else {
 		friction := float32(float64(movevars.friction) * 1.5) // extra friction
 		var control float32

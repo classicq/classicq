@@ -141,7 +141,7 @@ func KeyUp(b *kbutton_t) {
 
 // Returns 1 if a key is pressed, 0 otherwise.
 func CL_KeyState(key *kbutton_t) float32 {
-	val := float32(b2i(key.state != 0))
+	val := float32(B2i(key.state != 0))
 	key.state &= 1 // clear impulses
 	return val
 }
@@ -463,7 +463,7 @@ func IN_Impulse() {
 //==========================================================================
 
 func CL_Rotate_f() {
-	var angles vec3_t
+	var angles Vec3_t
 
 	if Cmd_Argc() != 2 {
 		Com_Printf("Usage: %s <degrees>\n", Cmd_Argv(0))

@@ -1068,7 +1068,7 @@ func NetQW_SetDeltaPoint(netqw *NetQW, delta_sequence_number int) {
 	netqw.mutex.Unlock()
 }
 
-func NetQW_SetTeleport(netqw *NetQW, position vec3_t) {
+func NetQW_SetTeleport(netqw *NetQW, position Vec3_t) {
 	netqw.mutex.Lock()
 
 	netqw.send_tmove = 1

@@ -42,10 +42,10 @@ const (
 )
 
 type particle_t struct {
-	org   vec3_t
+	org   Vec3_t
 	color float32
 	next  *particle_t
-	vel   vec3_t
+	vel   Vec3_t
 	ramp  float32
 	die   float32
 	type_ ptype_t
@@ -108,7 +108,7 @@ func Classic_ClearParticles() {
 	particles[r_numparticles-1].next = nil
 }
 
-func Classic_ParticleExplosion(org vec3_t) {
+func Classic_ParticleExplosion(org Vec3_t) {
 	CL_ExplosionSprite(org)
 
 	if r_explosiontype.value == 1 {
@@ -143,7 +143,7 @@ func Classic_ParticleExplosion(org vec3_t) {
 	}
 }
 
-func Classic_BlobExplosion(org vec3_t) {
+func Classic_BlobExplosion(org Vec3_t) {
 	for i := 0; i < 1024; i++ {
 		if free_particles == nil {
 			return
@@ -173,7 +173,7 @@ func Classic_BlobExplosion(org vec3_t) {
 	}
 }
 
-func Classic_RunParticleEffect(org, dir vec3_t, color, count int) {
+func Classic_RunParticleEffect(org, dir Vec3_t, color, count int) {
 	scale := 1
 	if count > 130 {
 		scale = 3
@@ -200,8 +200,8 @@ func Classic_RunParticleEffect(org, dir vec3_t, color, count int) {
 	}
 }
 
-func Classic_LavaSplash(org vec3_t) {
-	var dir vec3_t
+func Classic_LavaSplash(org Vec3_t) {
+	var dir Vec3_t
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
@@ -234,8 +234,8 @@ func Classic_LavaSplash(org vec3_t) {
 	}
 }
 
-func Classic_TeleportSplash(org vec3_t) {
-	var dir vec3_t
+func Classic_TeleportSplash(org Vec3_t) {
+	var dir Vec3_t
 
 	for i := -16; i < 16; i += 4 {
 		for j := -16; j < 16; j += 4 {
@@ -270,8 +270,8 @@ func Classic_TeleportSplash(org vec3_t) {
 
 var classic_tracercount int
 
-func Classic_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_type_t) {
-	var delta, dir vec3_t
+func Classic_ParticleTrail(start, end Vec3_t, trail_origin *Vec3_t, type_ trail_type_t) {
+	var delta, dir Vec3_t
 
 	point := start
 	VectorSubtract(end, start, &delta)
@@ -298,7 +298,7 @@ func Classic_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_
 				p.next = active_particles
 				active_particles = p
 
-				p.vel = vec3_t{}
+				p.vel = Vec3_t{}
 				p.die = float32(cl.time + 2)
 
 				switch type_ {
@@ -498,7 +498,7 @@ func R_DrawParticles() {
 	QMB_DrawParticles()
 }
 
-func R_RunParticleEffect(org, dir vec3_t, color, count int) {
+func R_RunParticleEffect(org, dir Vec3_t, color, count int) {
 	if color == 73 || color == 225 {
 		if qmb_initialized && gl_part_blood.value != 0 {
 			QMB_RunParticleEffect(org, dir, color, count)
@@ -524,7 +524,7 @@ func R_RunParticleEffect(org, dir vec3_t, color, count int) {
 	}
 }
 
-func R_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_type_t) {
+func R_ParticleTrail(start, end Vec3_t, trail_origin *Vec3_t, type_ trail_type_t) {
 	if qmb_initialized && gl_part_trails.value != 0 {
 		QMB_ParticleTrail(start, end, trail_origin, type_)
 	} else {
@@ -532,7 +532,7 @@ func R_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_type_t
 	}
 }
 
-func R_ParticleExplosion(org vec3_t) {
+func R_ParticleExplosion(org Vec3_t) {
 	if qmb_initialized && gl_part_explosions.value != 0 {
 		QMB_ParticleExplosion(org)
 	} else {
@@ -540,7 +540,7 @@ func R_ParticleExplosion(org vec3_t) {
 	}
 }
 
-func R_BlobExplosion(org vec3_t) {
+func R_BlobExplosion(org Vec3_t) {
 	if qmb_initialized && gl_part_blobs.value != 0 {
 		QMB_BlobExplosion(org)
 	} else {
@@ -548,7 +548,7 @@ func R_BlobExplosion(org vec3_t) {
 	}
 }
 
-func R_LavaSplash(org vec3_t) {
+func R_LavaSplash(org Vec3_t) {
 	if qmb_initialized && gl_part_lavasplash.value != 0 {
 		QMB_LavaSplash(org)
 	} else {
@@ -556,7 +556,7 @@ func R_LavaSplash(org vec3_t) {
 	}
 }
 
-func R_TeleportSplash(org vec3_t) {
+func R_TeleportSplash(org Vec3_t) {
 	if qmb_initialized && gl_part_telesplash.value != 0 {
 		QMB_TeleportSplash(org)
 	} else {
