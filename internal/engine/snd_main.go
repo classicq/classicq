@@ -20,6 +20,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -62,17 +63,17 @@ func S_LockMixer() {}
 
 func S_UnlockMixer() {}
 
-var bgmvolume = Cvar_t{Name: "bgmvolume", String: "1", Flags: CVAR_ARCHIVE}
-var s_volume = Cvar_t{Name: "volume", String: "0.2", Flags: CVAR_ARCHIVE}
-var s_nosound = Cvar_t{Name: "s_nosound", String: "0"}
-var s_precache = Cvar_t{Name: "s_precache", String: "1"}
-var s_loadas8bit = Cvar_t{Name: "s_loadas8bit", String: "0"}
-var s_khz = Cvar_t{Name: "s_khz", String: "11"}
-var s_ambientlevel = Cvar_t{Name: "s_ambientlevel", String: "1"}
-var s_ambientfade = Cvar_t{Name: "s_ambientfade", String: "100"}
-var s_show = Cvar_t{Name: "s_show", String: "0"}
-var s_swapstereo = Cvar_t{Name: "s_swapstereo", String: "0"}
-var s_driver = Cvar_t{Name: "s_driver", String: "auto"}
+var bgmvolume = cvar.Cvar_t{Name: "bgmvolume", String: "1", Flags: cvar.CVAR_ARCHIVE}
+var s_volume = cvar.Cvar_t{Name: "volume", String: "0.2", Flags: cvar.CVAR_ARCHIVE}
+var s_nosound = cvar.Cvar_t{Name: "s_nosound", String: "0"}
+var s_precache = cvar.Cvar_t{Name: "s_precache", String: "1"}
+var s_loadas8bit = cvar.Cvar_t{Name: "s_loadas8bit", String: "0"}
+var s_khz = cvar.Cvar_t{Name: "s_khz", String: "11"}
+var s_ambientlevel = cvar.Cvar_t{Name: "s_ambientlevel", String: "1"}
+var s_ambientfade = cvar.Cvar_t{Name: "s_ambientfade", String: "100"}
+var s_show = cvar.Cvar_t{Name: "s_show", String: "0"}
+var s_swapstereo = cvar.Cvar_t{Name: "s_swapstereo", String: "0"}
+var s_driver = cvar.Cvar_t{Name: "s_driver", String: "auto"}
 
 type SoundDriver struct {
 	name     string
@@ -206,20 +207,20 @@ func SND_Restart_f() {
 func S_CvarInit() {
 	var i int
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SOUND)
-	Cvar_Register(&bgmvolume)
-	Cvar_Register(&s_volume)
-	Cvar_Register(&s_nosound)
-	Cvar_Register(&s_precache)
-	Cvar_Register(&s_loadas8bit)
-	Cvar_Register(&s_khz)
-	Cvar_Register(&s_ambientlevel)
-	Cvar_Register(&s_ambientfade)
-	Cvar_Register(&s_show)
-	Cvar_Register(&s_swapstereo)
-	Cvar_Register(&s_driver)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SOUND)
+	cvar.Cvar_Register(&bgmvolume)
+	cvar.Cvar_Register(&s_volume)
+	cvar.Cvar_Register(&s_nosound)
+	cvar.Cvar_Register(&s_precache)
+	cvar.Cvar_Register(&s_loadas8bit)
+	cvar.Cvar_Register(&s_khz)
+	cvar.Cvar_Register(&s_ambientlevel)
+	cvar.Cvar_Register(&s_ambientfade)
+	cvar.Cvar_Register(&s_show)
+	cvar.Cvar_Register(&s_swapstereo)
+	cvar.Cvar_Register(&s_driver)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	// compatibility with old configs
 	Cmd_AddLegacyCommand("volume", "s_volume")

@@ -19,12 +19,13 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/version"
 )
 
-var scr_conalpha = Cvar_t{Name: "scr_conalpha", String: "0.8"}
-var scr_menualpha = Cvar_t{Name: "scr_menualpha", String: "0.7"}
+var scr_conalpha = cvar.Cvar_t{Name: "scr_conalpha", String: "0.8"}
+var scr_menualpha = cvar.Cvar_t{Name: "scr_menualpha", String: "0.7"}
 
 var conbackpic *Picture
 
@@ -45,13 +46,13 @@ var box_brpic *Picture
 /* Support Routines */
 
 func Draw_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&scr_conalpha)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&scr_conalpha)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&scr_menualpha)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&scr_menualpha)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	DrawImp_CvarInit()
 }

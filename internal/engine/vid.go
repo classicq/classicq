@@ -22,6 +22,7 @@ import (
 	"sync"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -66,7 +67,7 @@ var mouse_grabbed int
 var conwidth_user_set bool
 var conheight_user_set bool
 
-func vid_conwidth_callback(v *Cvar_t, value string) bool {
+func vid_conwidth_callback(v *cvar.Cvar_t, value string) bool {
 	v.Value = qtext.Q_atof(value)
 
 	conwidth_user_set = v.Value > 0.5
@@ -76,7 +77,7 @@ func vid_conwidth_callback(v *Cvar_t, value string) bool {
 	return false
 }
 
-func vid_conheight_callback(v *Cvar_t, value string) bool {
+func vid_conheight_callback(v *cvar.Cvar_t, value string) bool {
 	v.Value = qtext.Q_atof(value)
 
 	conheight_user_set = v.Value > 0.5
@@ -86,7 +87,7 @@ func vid_conheight_callback(v *Cvar_t, value string) bool {
 	return false
 }
 
-func in_grab_windowed_mouse_callback(v *Cvar_t, value string) bool {
+func in_grab_windowed_mouse_callback(v *cvar.Cvar_t, value string) bool {
 	v.Value = float32(qtext.Atof(value))
 
 	refresh_mouse_grab_state()
@@ -94,17 +95,17 @@ func in_grab_windowed_mouse_callback(v *Cvar_t, value string) bool {
 	return false
 }
 
-var vid_ref = Cvar_t{Name: "vid_ref", String: "gl", Flags: CVAR_ROM}
+var vid_ref = cvar.Cvar_t{Name: "vid_ref", String: "gl", Flags: cvar.CVAR_ROM}
 
-var vid_fullscreen = Cvar_t{Name: "vid_fullscreen", String: "1", Flags: CVAR_ARCHIVE}
-var vid_width = Cvar_t{Name: "vid_width", String: "640", Flags: CVAR_ARCHIVE}
-var vid_height = Cvar_t{Name: "vid_height", String: "480", Flags: CVAR_ARCHIVE}
-var vid_mode = Cvar_t{Name: "vid_mode", String: "", Flags: CVAR_ARCHIVE}
+var vid_fullscreen = cvar.Cvar_t{Name: "vid_fullscreen", String: "1", Flags: cvar.CVAR_ARCHIVE}
+var vid_width = cvar.Cvar_t{Name: "vid_width", String: "640", Flags: cvar.CVAR_ARCHIVE}
+var vid_height = cvar.Cvar_t{Name: "vid_height", String: "480", Flags: cvar.CVAR_ARCHIVE}
+var vid_mode = cvar.Cvar_t{Name: "vid_mode", String: "", Flags: cvar.CVAR_ARCHIVE}
 
-var vid_conwidth = Cvar_t{Name: "vid_conwidth", String: "0", Flags: CVAR_ARCHIVE}
-var vid_conheight = Cvar_t{Name: "vid_conheight", String: "0", Flags: CVAR_ARCHIVE}
+var vid_conwidth = cvar.Cvar_t{Name: "vid_conwidth", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var vid_conheight = cvar.Cvar_t{Name: "vid_conheight", String: "0", Flags: cvar.CVAR_ARCHIVE}
 
-var in_grab_windowed_mouse = Cvar_t{Name: "in_grab_windowed_mouse", String: "0", Flags: CVAR_ARCHIVE}
+var in_grab_windowed_mouse = cvar.Cvar_t{Name: "in_grab_windowed_mouse", String: "0", Flags: cvar.CVAR_ARCHIVE}
 
 // the callbacks read their own cvars, which Go rejects as an
 // initialization cycle in the literals above
@@ -281,19 +282,19 @@ func VID_Restart() {
 }
 
 func VID_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIDEO)
-	Cvar_Register(&vid_ref)
-	Cvar_Register(&vid_fullscreen)
-	Cvar_Register(&vid_width)
-	Cvar_Register(&vid_height)
-	Cvar_Register(&vid_mode)
-	Cvar_Register(&vid_conwidth)
-	Cvar_Register(&vid_conheight)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIDEO)
+	cvar.Cvar_Register(&vid_ref)
+	cvar.Cvar_Register(&vid_fullscreen)
+	cvar.Cvar_Register(&vid_width)
+	cvar.Cvar_Register(&vid_height)
+	cvar.Cvar_Register(&vid_mode)
+	cvar.Cvar_Register(&vid_conwidth)
+	cvar.Cvar_Register(&vid_conheight)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_INPUT_MOUSE)
-	Cvar_Register(&in_grab_windowed_mouse)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
+	cvar.Cvar_Register(&in_grab_windowed_mouse)
 	Cmd_AddLegacyCommand("_windowed_mouse", "in_grab_windowed_mouse")
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("vid_restart", VID_Restart)
 

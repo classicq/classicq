@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -333,8 +334,8 @@ func CL_Color_f() {
 	bottom &= 15
 	bottom = min(bottom, 13)
 
-	Cvar_SetValue(&topcolor, float32(top))
-	Cvar_SetValue(&bottomcolor, float32(bottom))
+	cvar.Cvar_SetValue(&topcolor, float32(top))
+	cvar.Cvar_SetValue(&bottomcolor, float32(bottom))
 
 	cl.players[cl.playernum].real_topcolor = byte(top)
 	cl.players[cl.playernum].real_bottomcolor = byte(bottom)
@@ -442,7 +443,7 @@ func CL_WriteConfig(name string) {
 	fmt.Fprintf(f, "\n// Key bindings\n")
 	Key_WriteBindings(f)
 	fmt.Fprintf(f, "\n// Variables\n")
-	Cvar_WriteVariables(f)
+	cvar.Cvar_WriteVariables(f)
 	fmt.Fprintf(f, "\n// Aliases\n")
 	Cmd_WriteAliases(f)
 	f.Close()
@@ -450,7 +451,7 @@ func CL_WriteConfig(name string) {
 
 // Writes key bindings and archived cvars to config.cfg
 func CL_WriteConfiguration() {
-	if Host_initialized && cfg_legacy_write.Value != 0 {
+	if cvar.Host_initialized && cfg_legacy_write.Value != 0 {
 		CL_WriteConfig("config.cfg")
 	}
 }
@@ -572,9 +573,9 @@ func CL_Fov_f() {
 		return
 	}
 	if qtext.Q_atof(qtext.Cmd_Argv(1)) == 90.0 && default_fov.Value != 0 {
-		Cvar_SetValue(&scr_fov, default_fov.Value)
+		cvar.Cvar_SetValue(&scr_fov, default_fov.Value)
 	} else {
-		Cvar_Set(&scr_fov, qtext.Cmd_Argv(1))
+		cvar.Cvar_Set(&scr_fov, qtext.Cmd_Argv(1))
 	}
 }
 
@@ -582,7 +583,7 @@ func CL_R_DrawViewModel_f() {
 	if cl_filterdrawviewmodel.Value != 0 {
 		return
 	}
-	Cvar_Command()
+	cvar.Cvar_Command()
 }
 
 func InterceptServerRateSet() {

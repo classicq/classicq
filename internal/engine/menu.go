@@ -24,6 +24,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -84,11 +85,11 @@ var m_topmenu menustates /* set if a submenu was entered via a menu_* command */
 //=============================================================================
 /* Support Routines */
 
-var scr_scaleMenu = Cvar_t{Name: "scr_scaleMenu", String: "0"}
+var scr_scaleMenu = cvar.Cvar_t{Name: "scr_scaleMenu", String: "0"}
 var menuwidth = 320
 var menuheight = 240
 
-var scr_centerMenu = Cvar_t{Name: "scr_centerMenu", String: "1"}
+var scr_centerMenu = cvar.Cvar_t{Name: "scr_centerMenu", String: "1"}
 var m_yofs = 0
 
 func M_DrawCharacter(cx, line int, num int) {
@@ -197,26 +198,26 @@ type MenuItemCvarRange struct {
 	minvalue float32
 	maxvalue float32
 	step     float32
-	cvar     *Cvar_t
+	cvar     *cvar.Cvar_t
 }
 
 type MenuItemCvarBoolean struct {
 	menuitem MenuItem
 
-	cvar   *Cvar_t
+	cvar   *cvar.Cvar_t
 	invert int
 }
 
 type MenuItemCvarPosNegBoolean struct {
 	menuitem MenuItem
 
-	cvar *Cvar_t
+	cvar *cvar.Cvar_t
 }
 
 type MenuItemCvarMultiSelect struct {
 	menuitem MenuItem
 
-	cvar      *Cvar_t
+	cvar      *cvar.Cvar_t
 	values    []string
 	numvalues int
 }
@@ -224,7 +225,7 @@ type MenuItemCvarMultiSelect struct {
 type MenuItemCvarValuePreset struct {
 	menuitem MenuItem
 
-	cvar      *Cvar_t
+	cvar      *cvar.Cvar_t
 	values    []int
 	numvalues uint
 }
@@ -525,10 +526,10 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		cvar.Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	case int(K_LEFTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		cvar.Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	default:
 		return
@@ -537,7 +538,7 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 	S_LocalSound("misc/menu3.wav")
 }
 
-func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *Cvar_t) *MenuItem {
+func MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *cvar.Cvar_t) *MenuItem {
 	menuitemcvarrange := &MenuItemCvarRange{}
 	if MenuItem_SetLabel(&menuitemcvarrange.menuitem, label, 0) != 0 {
 		menuitemcvarrange.menuitem.draw = MenuItemCvarRange_Draw
@@ -573,11 +574,11 @@ func MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.B2i(menuitemcvarboolean.cvar.Value == 0)))
+		cvar.Cvar_SetValue(menuitemcvarboolean.cvar, float32(qmath.B2i(menuitemcvarboolean.cvar.Value == 0)))
 	}
 }
 
-func MenuItemCvarBoolean_Create(label string, cvar *Cvar_t, invert int) *MenuItem {
+func MenuItemCvarBoolean_Create(label string, cvar *cvar.Cvar_t, invert int) *MenuItem {
 	menuitemcvarboolean := &MenuItemCvarBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarboolean.menuitem, label, 0) != 0 {
 		menuitemcvarboolean.menuitem.draw = MenuItemCvarBoolean_Draw
@@ -611,11 +612,11 @@ func MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) {
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
 		S_LocalSound("misc/menu3.wav")
-		Cvar_SetValue(menuitemcvarposnegboolean.cvar, -menuitemcvarposnegboolean.cvar.Value)
+		cvar.Cvar_SetValue(menuitemcvarposnegboolean.cvar, -menuitemcvarposnegboolean.cvar.Value)
 	}
 }
 
-func MenuItemCvarPosNegBoolean_Create(label string, cvar *Cvar_t) *MenuItem {
+func MenuItemCvarPosNegBoolean_Create(label string, cvar *cvar.Cvar_t) *MenuItem {
 	menuitemcvarposnegboolean := &MenuItemCvarPosNegBoolean{}
 	if MenuItem_SetLabel(&menuitemcvarposnegboolean.menuitem, label, 0) != 0 {
 		menuitemcvarposnegboolean.menuitem.draw = MenuItemCvarPosNegBoolean_Draw
@@ -660,7 +661,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 			value = 0
 		}
 
-		Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
+		cvar.Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
 
 	case int(K_LEFTARROW):
 		S_LocalSound("misc/menu2.wav")
@@ -669,11 +670,11 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 			value = menuitemcvarmultiselect.numvalues - 1
 		}
 
-		Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
+		cvar.Cvar_SetValue(menuitemcvarmultiselect.cvar, float32(value))
 	}
 }
 
-func MenuItemCvarMultiSelect_Create(label string, cvar *Cvar_t, values []string) *MenuItem {
+func MenuItemCvarMultiSelect_Create(label string, cvar *cvar.Cvar_t, values []string) *MenuItem {
 	menuitemcvarmultiselect := &MenuItemCvarMultiSelect{}
 	if MenuItem_SetLabel(&menuitemcvarmultiselect.menuitem, label, 0) != 0 {
 		menuitemcvarmultiselect.menuitem.draw = MenuItemCvarMultiSelect_Draw
@@ -754,12 +755,12 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	}
 
 	if new_v != v {
-		Cvar_SetValue(m.cvar, float32(new_v))
+		cvar.Cvar_SetValue(m.cvar, float32(new_v))
 		S_LocalSound("misc/menu3.wav")
 	}
 }
 
-func MenuItemCvarValuePreset_Create(label string, cvar *Cvar_t, values []int, numvalues uint) *MenuItem {
+func MenuItemCvarValuePreset_Create(label string, cvar *cvar.Cvar_t, values []int, numvalues uint) *MenuItem {
 	m := &MenuItemCvarValuePreset{}
 	if MenuItem_SetLabel(&m.menuitem, label, 0) != 0 {
 		m.menuitem.draw = MenuItemCvarValuePreset_Draw
@@ -1226,55 +1227,55 @@ var powerupglowvalues = []string{
 }
 
 func M_Fps_FastMode() {
-	Cvar_SetValue(&r_explosiontype, 1)
-	Cvar_SetValue(&r_explosionlight, 0)
-	Cvar_SetValue(&cl_muzzleflash, 0)
-	Cvar_SetValue(&cl_gibfilter, 1)
-	Cvar_SetValue(&cl_deadbodyfilter, 1)
-	Cvar_SetValue(&r_rocketlight, 0)
-	Cvar_SetValue(&r_powerupglow, 0)
-	Cvar_SetValue(&r_drawflame, 0)
-	Cvar_SetValue(&r_fastsky, 1)
-	Cvar_SetValue(&r_rockettrail, 1)
-	Cvar_SetValue(&v_damagecshift, 0)
-	Cvar_SetValue(&v_bonusflash, 0)
-	Cvar_SetValue(&gl_flashblend, 1)
-	Cvar_SetValue(&r_dynamic, 0)
-	Cvar_SetValue(&gl_part_explosions, 0)
-	Cvar_SetValue(&gl_part_trails, 0)
-	Cvar_SetValue(&gl_part_spikes, 0)
-	Cvar_SetValue(&gl_part_gunshots, 0)
-	Cvar_SetValue(&gl_part_blood, 0)
-	Cvar_SetValue(&gl_part_telesplash, 0)
-	Cvar_SetValue(&gl_part_blobs, 0)
-	Cvar_SetValue(&gl_part_lavasplash, 0)
-	Cvar_SetValue(&gl_part_inferno, 0)
+	cvar.Cvar_SetValue(&r_explosiontype, 1)
+	cvar.Cvar_SetValue(&r_explosionlight, 0)
+	cvar.Cvar_SetValue(&cl_muzzleflash, 0)
+	cvar.Cvar_SetValue(&cl_gibfilter, 1)
+	cvar.Cvar_SetValue(&cl_deadbodyfilter, 1)
+	cvar.Cvar_SetValue(&r_rocketlight, 0)
+	cvar.Cvar_SetValue(&r_powerupglow, 0)
+	cvar.Cvar_SetValue(&r_drawflame, 0)
+	cvar.Cvar_SetValue(&r_fastsky, 1)
+	cvar.Cvar_SetValue(&r_rockettrail, 1)
+	cvar.Cvar_SetValue(&v_damagecshift, 0)
+	cvar.Cvar_SetValue(&v_bonusflash, 0)
+	cvar.Cvar_SetValue(&gl_flashblend, 1)
+	cvar.Cvar_SetValue(&r_dynamic, 0)
+	cvar.Cvar_SetValue(&gl_part_explosions, 0)
+	cvar.Cvar_SetValue(&gl_part_trails, 0)
+	cvar.Cvar_SetValue(&gl_part_spikes, 0)
+	cvar.Cvar_SetValue(&gl_part_gunshots, 0)
+	cvar.Cvar_SetValue(&gl_part_blood, 0)
+	cvar.Cvar_SetValue(&gl_part_telesplash, 0)
+	cvar.Cvar_SetValue(&gl_part_blobs, 0)
+	cvar.Cvar_SetValue(&gl_part_lavasplash, 0)
+	cvar.Cvar_SetValue(&gl_part_inferno, 0)
 }
 
 func M_Fps_HighQuality() {
-	Cvar_SetValue(&r_explosiontype, 0)
-	Cvar_SetValue(&r_explosionlight, 1)
-	Cvar_SetValue(&cl_muzzleflash, 1)
-	Cvar_SetValue(&cl_gibfilter, 0)
-	Cvar_SetValue(&cl_deadbodyfilter, 0)
-	Cvar_SetValue(&r_rocketlight, 1)
-	Cvar_SetValue(&r_powerupglow, 2)
-	Cvar_SetValue(&r_drawflame, 1)
-	Cvar_SetValue(&r_fastsky, 0)
-	Cvar_SetValue(&r_rockettrail, 1)
-	Cvar_SetValue(&v_damagecshift, 1)
-	Cvar_SetValue(&v_bonusflash, 1)
-	Cvar_SetValue(&gl_flashblend, 0)
-	Cvar_SetValue(&r_dynamic, 1)
-	Cvar_SetValue(&gl_part_explosions, 1)
-	Cvar_SetValue(&gl_part_trails, 1)
-	Cvar_SetValue(&gl_part_spikes, 1)
-	Cvar_SetValue(&gl_part_gunshots, 1)
-	Cvar_SetValue(&gl_part_blood, 1)
-	Cvar_SetValue(&gl_part_telesplash, 1)
-	Cvar_SetValue(&gl_part_blobs, 1)
-	Cvar_SetValue(&gl_part_lavasplash, 1)
-	Cvar_SetValue(&gl_part_inferno, 1)
+	cvar.Cvar_SetValue(&r_explosiontype, 0)
+	cvar.Cvar_SetValue(&r_explosionlight, 1)
+	cvar.Cvar_SetValue(&cl_muzzleflash, 1)
+	cvar.Cvar_SetValue(&cl_gibfilter, 0)
+	cvar.Cvar_SetValue(&cl_deadbodyfilter, 0)
+	cvar.Cvar_SetValue(&r_rocketlight, 1)
+	cvar.Cvar_SetValue(&r_powerupglow, 2)
+	cvar.Cvar_SetValue(&r_drawflame, 1)
+	cvar.Cvar_SetValue(&r_fastsky, 0)
+	cvar.Cvar_SetValue(&r_rockettrail, 1)
+	cvar.Cvar_SetValue(&v_damagecshift, 1)
+	cvar.Cvar_SetValue(&v_bonusflash, 1)
+	cvar.Cvar_SetValue(&gl_flashblend, 0)
+	cvar.Cvar_SetValue(&r_dynamic, 1)
+	cvar.Cvar_SetValue(&gl_part_explosions, 1)
+	cvar.Cvar_SetValue(&gl_part_trails, 1)
+	cvar.Cvar_SetValue(&gl_part_spikes, 1)
+	cvar.Cvar_SetValue(&gl_part_gunshots, 1)
+	cvar.Cvar_SetValue(&gl_part_blood, 1)
+	cvar.Cvar_SetValue(&gl_part_telesplash, 1)
+	cvar.Cvar_SetValue(&gl_part_blobs, 1)
+	cvar.Cvar_SetValue(&gl_part_lavasplash, 1)
+	cvar.Cvar_SetValue(&gl_part_inferno, 1)
 }
 
 func M_Fps_Draw() {
@@ -1302,15 +1303,15 @@ var video_selectedmodeline string // "" is C's null pointer
 var video_verify_fail_time float64
 
 func M_Menu_Video_Verify_Revert() {
-	Cvar_SetValue(&vid_width, float32(video_verify_oldactive_width))
-	Cvar_SetValue(&vid_height, float32(video_verify_oldactive_height))
-	Cvar_SetValue(&vid_fullscreen, float32(qmath.B2i(video_verify_oldactive_fullscreen)))
-	Cvar_Set(&vid_mode, video_verify_oldactive_mode)
+	cvar.Cvar_SetValue(&vid_width, float32(video_verify_oldactive_width))
+	cvar.Cvar_SetValue(&vid_height, float32(video_verify_oldactive_height))
+	cvar.Cvar_SetValue(&vid_fullscreen, float32(qmath.B2i(video_verify_oldactive_fullscreen)))
+	cvar.Cvar_Set(&vid_mode, video_verify_oldactive_mode)
 	VID_Restart()
-	Cvar_Set(&vid_width, video_verify_oldcvar_width)
-	Cvar_Set(&vid_height, video_verify_oldcvar_height)
-	Cvar_Set(&vid_fullscreen, video_verify_oldcvar_fullscreen)
-	Cvar_Set(&vid_mode, video_verify_oldcvar_mode)
+	cvar.Cvar_Set(&vid_width, video_verify_oldcvar_width)
+	cvar.Cvar_Set(&vid_height, video_verify_oldcvar_height)
+	cvar.Cvar_Set(&vid_fullscreen, video_verify_oldcvar_fullscreen)
+	cvar.Cvar_Set(&vid_mode, video_verify_oldcvar_mode)
 }
 
 func M_Menu_Video_Verify_Cleanup() {
@@ -1332,8 +1333,8 @@ func M_Menu_Video_Verify_f() {
 	video_verify_oldactive_fullscreen = VID_GetFullscreen()
 	video_verify_oldactive_mode = VID_GetMode()
 
-	Cvar_Set(&vid_mode, video_selectedmodeline)
-	Cvar_SetValue(&vid_fullscreen, 1)
+	cvar.Cvar_Set(&vid_mode, video_selectedmodeline)
+	cvar.Cvar_SetValue(&vid_fullscreen, 1)
 	VID_Restart()
 
 	video_verify_fail_time = sys.Curtime + 15
@@ -1637,14 +1638,14 @@ func M_Video_Key(key int) {
 
 		if video_typenum == 0 {
 			if !(!VID_GetFullscreen() && VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
-				Cvar_SetValue(&vid_width, float32(windowedresolutions[video_windowmodecursor].width))
-				Cvar_SetValue(&vid_height, float32(windowedresolutions[video_windowmodecursor].height))
-				Cvar_SetValue(&vid_fullscreen, 0)
+				cvar.Cvar_SetValue(&vid_width, float32(windowedresolutions[video_windowmodecursor].width))
+				cvar.Cvar_SetValue(&vid_height, float32(windowedresolutions[video_windowmodecursor].height))
+				cvar.Cvar_SetValue(&vid_fullscreen, 0)
 				Cbuf_AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
-			Cvar_SetValue(&vid_fullscreen, 1)
-			Cvar_Set(&vid_mode, "")
+			cvar.Cvar_SetValue(&vid_fullscreen, 1)
+			cvar.Cvar_Set(&vid_mode, "")
 			Cbuf_AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()

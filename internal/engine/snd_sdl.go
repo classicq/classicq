@@ -24,13 +24,14 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/sdl"
 )
 
-var s_desiredsamples = Cvar_t{Name: "s_desiredsamples", String: "512", Flags: CVAR_ARCHIVE}
+var s_desiredsamples = cvar.Cvar_t{Name: "s_desiredsamples", String: "512", Flags: cvar.CVAR_ARCHIVE}
 
 // seconds of mixed audio kept queued ahead of the device, never under two fragments
-var s_mixahead = Cvar_t{Name: "s_mixahead", String: "0.03", Flags: CVAR_ARCHIVE}
+var s_mixahead = cvar.Cvar_t{Name: "s_mixahead", String: "0.03", Flags: cvar.CVAR_ARCHIVE}
 
 var g_stream *sdl.AudioStream
 
@@ -124,10 +125,10 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 }
 
 func sdl_audio_cvarinit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SOUND)
-	Cvar_Register(&s_desiredsamples)
-	Cvar_Register(&s_mixahead)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SOUND)
+	cvar.Cvar_Register(&s_desiredsamples)
+	cvar.Cvar_Register(&s_mixahead)
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 func init() {

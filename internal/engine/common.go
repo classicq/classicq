@@ -25,6 +25,7 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -111,8 +112,8 @@ const (
 var nullcmd usercmd_t // guaranteed to be zero
 
 var (
-	registered = Cvar_t{Name: "registered", String: "0"}
-	mapname    = Cvar_t{Name: "mapname", String: "", Flags: CVAR_ROM}
+	registered = cvar.Cvar_t{Name: "registered", String: "0"}
+	mapname    = cvar.Cvar_t{Name: "mapname", String: "", Flags: cvar.CVAR_ROM}
 )
 
 var com_serveractive = false
@@ -205,16 +206,16 @@ func SZ_Print(buf *sizebuf_t, data string) {
 
 func COM_CheckRegistered() {
 	if FS_FileExists("gfx/pop.lmp") != 0 {
-		Cvar_Set(&registered, "1")
+		cvar.Cvar_Set(&registered, "1")
 	}
 }
 
 func COM_Init() int {
-	Cvar_SetCurrentGroup(CVAR_GROUP_NO_GROUP)
-	Cvar_Register(&Developer)
-	Cvar_Register(&registered)
-	Cvar_Register(&mapname)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NO_GROUP)
+	cvar.Cvar_Register(&cvar.Developer)
+	cvar.Cvar_Register(&registered)
+	cvar.Cvar_Register(&mapname)
+	cvar.Cvar_ResetCurrentGroup()
 	return 1
 }
 
@@ -486,7 +487,7 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 
 // A Com_Printf that only shows up if the "developer" cvar is set
 func Com_DPrintf(format string, a ...any) {
-	if Developer.Value == 0 {
+	if cvar.Developer.Value == 0 {
 		return // don't confuse non-developers with techie stuff...
 	}
 	console.Com_Printf("%s", fmt.Sprintf(format, a...))

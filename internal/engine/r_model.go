@@ -26,6 +26,7 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -1046,7 +1047,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 	}
 
 	if data != nil {
-		if Developer.Value != 0 || Cl_warncmd.Value != 0 {
+		if cvar.Developer.Value != 0 || cvar.Cl_warncmd.Value != 0 {
 			console.Com_Printf("Static coloured lighting loaded (%s)\n", source)
 		}
 
@@ -1428,7 +1429,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 		value := qtext.Strlcpy(qtext.Com_token, 1024)
 
 		if key == "sky" || key == "skyname" {
-			Cvar_Set(&r_skyname, value)
+			cvar.Cvar_Set(&r_skyname, value)
 		}
 
 		if key == "wad" {

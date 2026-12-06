@@ -28,22 +28,23 @@ import (
 	"sort"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var cfg_save_unchanged = Cvar_t{Name: "cfg_save_unchanged", String: "0"}
-var cfg_save_userinfo = Cvar_t{Name: "cfg_save_userinfo", String: "2"}
-var cfg_legacy_exec = Cvar_t{Name: "cfg_legacy_exec", String: "1"}
-var cfg_legacy_write = Cvar_t{Name: "cfg_legacy_write", String: "0"}
-var cfg_save_cvars = Cvar_t{Name: "cfg_save_cvars", String: "1"}
-var cfg_save_aliases = Cvar_t{Name: "cfg_save_aliases", String: "1"}
-var cfg_save_cmds = Cvar_t{Name: "cfg_save_cmds", String: "1"}
-var cfg_save_binds = Cvar_t{Name: "cfg_save_binds", String: "1"}
-var cfg_save_sysinfo = Cvar_t{Name: "cfg_save_sysinfo", String: "0"}
-var cfg_save_cmdline = Cvar_t{Name: "cfg_save_cmdline", String: "1"}
-var cfg_backup = Cvar_t{Name: "cfg_backup", String: "0"}
+var cfg_save_unchanged = cvar.Cvar_t{Name: "cfg_save_unchanged", String: "0"}
+var cfg_save_userinfo = cvar.Cvar_t{Name: "cfg_save_userinfo", String: "2"}
+var cfg_legacy_exec = cvar.Cvar_t{Name: "cfg_legacy_exec", String: "1"}
+var cfg_legacy_write = cvar.Cvar_t{Name: "cfg_legacy_write", String: "0"}
+var cfg_save_cvars = cvar.Cvar_t{Name: "cfg_save_cvars", String: "1"}
+var cfg_save_aliases = cvar.Cvar_t{Name: "cfg_save_aliases", String: "1"}
+var cfg_save_cmds = cvar.Cvar_t{Name: "cfg_save_cmds", String: "1"}
+var cfg_save_binds = cvar.Cvar_t{Name: "cfg_save_binds", String: "1"}
+var cfg_save_sysinfo = cvar.Cvar_t{Name: "cfg_save_sysinfo", String: "0"}
+var cfg_save_cmdline = cvar.Cvar_t{Name: "cfg_save_cmdline", String: "1"}
+var cfg_backup = cvar.Cvar_t{Name: "cfg_backup", String: "0"}
 
 /************************************ DUMP FUNCTIONS ************************************/
 
@@ -91,30 +92,30 @@ func DumpBindings(f io.Writer) {
 
 const CONFIG_MAX_COL = 60
 
-func cvarSkipsConfig(v *Cvar_t) bool {
-	return v.Flags&(CVAR_USER_CREATED|CVAR_ROM|CVAR_INIT) != 0 ||
-		(v.Group != nil && (v.Group.Name == CVAR_GROUP_NO_GROUP || v.Group.Name == CVAR_GROUP_SERVERINFO))
+func cvarSkipsConfig(v *cvar.Cvar_t) bool {
+	return v.Flags&(cvar.CVAR_USER_CREATED|cvar.CVAR_ROM|cvar.CVAR_INIT) != 0 ||
+		(v.Group != nil && (v.Group.Name == cvar.CVAR_GROUP_NO_GROUP || v.Group.Name == cvar.CVAR_GROUP_SERVERINFO))
 }
 
-func cvarIsUserinfoKey(v *Cvar_t) bool {
+func cvarIsUserinfoKey(v *cvar.Cvar_t) bool {
 	return v.Name == "team" || v.Name == "skin" ||
 		v.Name == "spectator" || v.Name == "name" ||
 		v.Name == "topcolor" || v.Name == "bottomcolor"
 }
 
-func sortCvars(vars []*Cvar_t) {
-	sort.Slice(vars, func(a, b int) bool { return Cvar_CvarCompare(vars[a], vars[b]) < 0 })
+func sortCvars(vars []*cvar.Cvar_t) {
+	sort.Slice(vars, func(a, b int) bool { return cvar.Cvar_CvarCompare(vars[a], vars[b]) < 0 })
 }
 
 func DumpVariables(f io.Writer) {
-	var v *Cvar_t
-	var sorted_vars [256]*Cvar_t
-	var group *Cvar_group_t
+	var v *cvar.Cvar_t
+	var sorted_vars [256]*cvar.Cvar_t
+	var group *cvar.Cvar_group_t
 	var count, i, col_size int
 	skip_userinfo := false
 
 	col_size = 0
-	for v = Cvar_vars; v != nil; v = v.Next {
+	for v = cvar.Cvar_vars; v != nil; v = v.Next {
 		if !cvarSkipsConfig(v) {
 			col_size = max(col_size, len(v.Name))
 		}
@@ -129,21 +130,21 @@ func DumpVariables(f io.Writer) {
 		fmt.Fprintf(f, "//You can use \"cfg_save_unchanged 1\" to save all variables.\n\n")
 	}
 
-	for group = Cvar_groups; group != nil; group = group.Next {
-		if group.Name == CVAR_GROUP_NO_GROUP ||
-			group.Name == CVAR_GROUP_SERVERINFO ||
-			(cfg_save_userinfo.Value == 0 && group.Name == CVAR_GROUP_USERINFO) {
+	for group = cvar.Cvar_groups; group != nil; group = group.Next {
+		if group.Name == cvar.CVAR_GROUP_NO_GROUP ||
+			group.Name == cvar.CVAR_GROUP_SERVERINFO ||
+			(cfg_save_userinfo.Value == 0 && group.Name == cvar.CVAR_GROUP_USERINFO) {
 			continue
 		}
 
-		skip_userinfo = cfg_save_userinfo.Value == 1 && group.Name == CVAR_GROUP_USERINFO
+		skip_userinfo = cfg_save_userinfo.Value == 1 && group.Name == cvar.CVAR_GROUP_USERINFO
 
 		for count, v = 0, group.Head; v != nil && count < 256; v = v.Next_in_group {
 			if skip_userinfo && cvarIsUserinfoKey(v) {
 				continue
 			}
 
-			if v.Flags&(CVAR_USER_CREATED|CVAR_ROM|CVAR_INIT) == 0 {
+			if v.Flags&(cvar.CVAR_USER_CREATED|cvar.CVAR_ROM|cvar.CVAR_INIT) == 0 {
 				if cfg_save_unchanged.Value != 0 || v.String != v.Defaultvalue {
 					sorted_vars[count] = v
 					count++
@@ -155,10 +156,10 @@ func DumpVariables(f io.Writer) {
 			continue
 		}
 
-		if group.Name != CVAR_GROUP_ITEM_NAMES &&
-			group.Name != CVAR_GROUP_ITEM_NEED &&
-			group.Name != CVAR_GROUP_USERINFO &&
-			group.Name != CVAR_GROUP_SKIN {
+		if group.Name != cvar.CVAR_GROUP_ITEM_NAMES &&
+			group.Name != cvar.CVAR_GROUP_ITEM_NEED &&
+			group.Name != cvar.CVAR_GROUP_USERINFO &&
+			group.Name != cvar.CVAR_GROUP_SKIN {
 			sortCvars(sorted_vars[:count])
 		}
 
@@ -172,8 +173,8 @@ func DumpVariables(f io.Writer) {
 		fmt.Fprintf(f, "\n")
 	}
 
-	for count, v = 0, Cvar_vars; v != nil && count < 256; v = v.Next {
-		if v.Group == nil && v.Flags&(CVAR_USER_CREATED|CVAR_ROM|CVAR_INIT) == 0 {
+	for count, v = 0, cvar.Cvar_vars; v != nil && count < 256; v = v.Next {
+		if v.Group == nil && v.Flags&(cvar.CVAR_USER_CREATED|cvar.CVAR_ROM|cvar.CVAR_INIT) == 0 {
 			if cfg_save_unchanged.Value != 0 || v.String != v.Defaultvalue {
 				sorted_vars[count] = v
 				count++
@@ -193,8 +194,8 @@ func DumpVariables(f io.Writer) {
 	}
 
 	col_size = col_size - 2
-	for count, v = 0, Cvar_vars; v != nil && count < 256; v = v.Next {
-		if v.Flags&CVAR_USER_CREATED != 0 {
+	for count, v = 0, cvar.Cvar_vars; v != nil && count < 256; v = v.Next {
+		if v.Flags&cvar.CVAR_USER_CREATED != 0 {
 			sorted_vars[count] = v
 			count++
 			col_size = max(col_size, len(v.Name))
@@ -213,7 +214,7 @@ func DumpVariables(f io.Writer) {
 	for i = 0; i < count; i++ {
 		v = sorted_vars[i]
 		set := "set "
-		if v.Flags&CVAR_USER_ARCHIVE != 0 {
+		if v.Flags&cvar.CVAR_USER_ARCHIVE != 0 {
 			set = "seta"
 		}
 		fmt.Fprintf(f, "%s %s%*s\"%s\"\n", set, v.Name, col_size-len(v.Name)-5, "", v.String)
@@ -413,24 +414,24 @@ func DumpCmdLine(f io.Writer) {
 /************************************ RESET FUNCTIONS ************************************/
 
 func ResetVariables(cvar_flags int, userinfo bool) {
-	var v *Cvar_t
+	var v *cvar.Cvar_t
 	check_userinfos := false
 
 	if userinfo {
 		if cfg_save_userinfo.Value == 0 {
-			cvar_flags |= CVAR_USERINFO
+			cvar_flags |= cvar.CVAR_USERINFO
 		} else if userinfo && cfg_save_userinfo.Value == 1 {
 			check_userinfos = true
 		}
 	}
 
-	for v = Cvar_vars; v != nil; v = v.Next {
-		if !(v.Flags&(cvar_flags|CVAR_ROM|CVAR_INIT|CVAR_USER_CREATED) != 0 ||
-			(v.Group != nil && v.Group.Name == CVAR_GROUP_NO_GROUP)) {
+	for v = cvar.Cvar_vars; v != nil; v = v.Next {
+		if !(v.Flags&(cvar_flags|cvar.CVAR_ROM|cvar.CVAR_INIT|cvar.CVAR_USER_CREATED) != 0 ||
+			(v.Group != nil && v.Group.Name == cvar.CVAR_GROUP_NO_GROUP)) {
 			if check_userinfos && cvarIsUserinfoKey(v) {
 				continue
 			}
-			Cvar_ResetVar(v)
+			cvar.Cvar_ResetVar(v)
 		}
 	}
 }
@@ -446,11 +447,11 @@ func DeleteUserAliases() {
 }
 
 func DeleteUserVariables() {
-	var v *Cvar_t
+	var v *cvar.Cvar_t
 
-	for v = Cvar_vars; v != nil; v = v.Next {
-		if v.Flags&CVAR_USER_CREATED != 0 {
-			Cvar_Delete(v.Name)
+	for v = cvar.Cvar_vars; v != nil; v = v.Next {
+		if v.Flags&cvar.CVAR_USER_CREATED != 0 {
+			cvar.Cvar_Delete(v.Name)
 		}
 	}
 }
@@ -541,7 +542,7 @@ func Config_PrintPreamble(f io.Writer) {
 /************************************ MAIN FUCTIONS	************************************/
 
 func ResetConfigs(resetall bool) {
-	ResetVariables(CVAR_SERVERINFO, !resetall)
+	ResetVariables(cvar.CVAR_SERVERINFO, !resetall)
 
 	DeleteUserAliases()
 
@@ -712,18 +713,18 @@ func ConfigManager_CvarInit() {
 	Cmd_AddCommand("cfg_load", LoadConfig_f)
 	Cmd_AddCommand("cfg_reset", ResetConfigs_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONFIG)
-	Cvar_Register(&cfg_save_unchanged)
-	Cvar_Register(&cfg_save_userinfo)
-	Cvar_Register(&cfg_legacy_exec)
-	Cvar_Register(&cfg_legacy_write)
-	Cvar_Register(&cfg_save_cvars)
-	Cvar_Register(&cfg_save_aliases)
-	Cvar_Register(&cfg_save_cmds)
-	Cvar_Register(&cfg_save_binds)
-	Cvar_Register(&cfg_save_cmdline)
-	Cvar_Register(&cfg_save_sysinfo)
-	Cvar_Register(&cfg_backup)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONFIG)
+	cvar.Cvar_Register(&cfg_save_unchanged)
+	cvar.Cvar_Register(&cfg_save_userinfo)
+	cvar.Cvar_Register(&cfg_legacy_exec)
+	cvar.Cvar_Register(&cfg_legacy_write)
+	cvar.Cvar_Register(&cfg_save_cvars)
+	cvar.Cvar_Register(&cfg_save_aliases)
+	cvar.Cvar_Register(&cfg_save_cmds)
+	cvar.Cvar_Register(&cfg_save_binds)
+	cvar.Cvar_Register(&cfg_save_cmdline)
+	cvar.Cvar_Register(&cfg_save_sysinfo)
+	cvar.Cvar_Register(&cfg_backup)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }

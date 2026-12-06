@@ -19,6 +19,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -31,19 +32,19 @@ type kbutton_t struct {
 	state int    // low bit is down state
 }
 
-var cl_weaponfire = Cvar_t{Name: "cl_weaponfire", String: "1"}
-var cl_weaponswitch = Cvar_t{Name: "cl_weaponswitch", String: "2 1"}
+var cl_weaponfire = cvar.Cvar_t{Name: "cl_weaponfire", String: "1"}
+var cl_weaponswitch = cvar.Cvar_t{Name: "cl_weaponswitch", String: "2 1"}
 var cl_preselectedweapon int
 
-var cl_nodelta = Cvar_t{Name: "cl_nodelta", String: "0"}
-var cl_c2spps = Cvar_t{Name: "cl_c2spps", String: "0"}
-var cl_c2sImpulseBackup = Cvar_t{Name: "cl_c2sImpulseBackup", String: "3"}
-var cl_smartjump = Cvar_t{Name: "cl_smartjump", String: "1"}
+var cl_nodelta = cvar.Cvar_t{Name: "cl_nodelta", String: "0"}
+var cl_c2spps = cvar.Cvar_t{Name: "cl_c2spps", String: "0"}
+var cl_c2sImpulseBackup = cvar.Cvar_t{Name: "cl_c2sImpulseBackup", String: "3"}
+var cl_smartjump = cvar.Cvar_t{Name: "cl_smartjump", String: "1"}
 
-var cl_upspeed = Cvar_t{Name: "cl_upspeed", String: "400"}
-var cl_forwardspeed = Cvar_t{Name: "cl_forwardspeed", String: "400", Flags: CVAR_ARCHIVE}
-var cl_backspeed = Cvar_t{Name: "cl_backspeed", String: "400", Flags: CVAR_ARCHIVE}
-var cl_sidespeed = Cvar_t{Name: "cl_sidespeed", String: "400", Flags: CVAR_ARCHIVE}
+var cl_upspeed = cvar.Cvar_t{Name: "cl_upspeed", String: "400"}
+var cl_forwardspeed = cvar.Cvar_t{Name: "cl_forwardspeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
+var cl_backspeed = cvar.Cvar_t{Name: "cl_backspeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
+var cl_sidespeed = cvar.Cvar_t{Name: "cl_sidespeed", String: "400", Flags: cvar.CVAR_ARCHIVE}
 
 /*
 ===============================================================================
@@ -597,19 +598,19 @@ func CL_CvarInitInput() {
 	Cmd_AddCommand("-weapon", IN_WeaponUp)
 	Cmd_AddCommand("rotate", CL_Rotate_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_INPUT_KEYBOARD)
-	Cvar_Register(&cl_weaponswitch)
-	Cvar_Register(&cl_weaponfire)
-	Cvar_Register(&cl_smartjump)
-	Cvar_Register(&cl_upspeed)
-	Cvar_Register(&cl_forwardspeed)
-	Cvar_Register(&cl_backspeed)
-	Cvar_Register(&cl_sidespeed)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_KEYBOARD)
+	cvar.Cvar_Register(&cl_weaponswitch)
+	cvar.Cvar_Register(&cl_weaponfire)
+	cvar.Cvar_Register(&cl_smartjump)
+	cvar.Cvar_Register(&cl_upspeed)
+	cvar.Cvar_Register(&cl_forwardspeed)
+	cvar.Cvar_Register(&cl_backspeed)
+	cvar.Cvar_Register(&cl_sidespeed)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_NETWORK)
-	Cvar_Register(&cl_nodelta)
-	Cvar_Register(&cl_c2sImpulseBackup)
-	Cvar_Register(&cl_c2spps)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NETWORK)
+	cvar.Cvar_Register(&cl_nodelta)
+	cvar.Cvar_Register(&cl_c2sImpulseBackup)
+	cvar.Cvar_Register(&cl_c2spps)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }

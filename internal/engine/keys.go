@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
@@ -180,8 +181,8 @@ const (
 
 // key up events are sent even if in console mode
 
-var cl_chatmode = Cvar_t{Name: "cl_chatmode", String: "2"}
-var m_wheel_factor = Cvar_t{Name: "m_wheel_factor", String: "0"}
+var cl_chatmode = cvar.Cvar_t{Name: "cl_chatmode", String: "2"}
+var m_wheel_factor = cvar.Cvar_t{Name: "m_wheel_factor", String: "0"}
 
 var key_lines [32][MAXCMDLINE]byte
 var key_linepos int
@@ -382,7 +383,7 @@ func CheckForCommand() bool {
 	}
 	command = command[:s]
 
-	return Cvar_FindVar(command) != nil || Cmd_FindCommand(command) != nil || Cmd_FindAlias(command) != nil || Cmd_IsLegacyCommand(command)
+	return cvar.Cvar_FindVar(command) != nil || Cmd_FindCommand(command) != nil || Cmd_FindAlias(command) != nil || Cmd_IsLegacyCommand(command)
 }
 
 //===================================================================
@@ -440,7 +441,7 @@ func CompleteCommand() {
 
 	c := Cmd_CompleteCountPossible(s)
 	a := Cmd_AliasCompleteCountPossible(s)
-	v := Cvar_CompleteCountPossible(s)
+	v := cvar.Cvar_CompleteCountPossible(s)
 
 	if c+a+v > 1 {
 		console.Com_Printf("\n")
@@ -461,7 +462,7 @@ func CompleteCommand() {
 		if v != 0 {
 			console.Com_Printf("\x02" + "Variables:\n")
 			tp := console.TablePrint_Begin(1)
-			for v := Cvar_vars; v != nil; v = v.Next {
+			for v := cvar.Cvar_vars; v != nil; v = v.Next {
 				if qtext.Q_strncasecmp(s, v.Name, uint(compl_len)) == 0 {
 					console.TablePrint_AddItem(tp, v.Name)
 					FindCommonSubString(v.Name)
@@ -488,7 +489,7 @@ func CompleteCommand() {
 	if c+a+v == 1 {
 		cmd = Cmd_CompleteCommand(s)
 		if cmd == "" {
-			cmd = Cvar_CompleteVariable(s)
+			cmd = cvar.Cvar_CompleteVariable(s)
 		}
 		if cmd == "" {
 			return // this should never happen
@@ -628,7 +629,7 @@ func AdjustConsoleHeight(delta int) {
 	if delta > 0 && height > int(vid.conheight)-10 {
 		height = int(vid.conheight) - 10
 	}
-	Cvar_SetValue(&scr_consize, float32(height)/float32(vid.conheight))
+	cvar.Cvar_SetValue(&scr_consize, float32(height)/float32(vid.conheight))
 }
 
 // Interactive line editing and console scrollback
@@ -1195,13 +1196,13 @@ func Key_CvarInit() {
 	Cmd_AddCommand("unbind", Key_Unbind_f)
 	Cmd_AddCommand("unbindall", Key_Unbindall_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&cl_chatmode)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&cl_chatmode)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_INPUT_MOUSE)
-	Cvar_Register(&m_wheel_factor)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_INPUT_MOUSE)
+	cvar.Cvar_Register(&m_wheel_factor)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 func Key_Init() {

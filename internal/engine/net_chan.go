@@ -21,6 +21,7 @@ import (
 	"encoding/binary"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -120,9 +121,9 @@ The qport field is a workaround for bad address translating routers that
 sometimes remap the client's source port on a packet during gameplay.
 */
 
-var showpackets = Cvar_t{Name: "showpackets", String: "0"}
-var showdrop = Cvar_t{Name: "showdrop", String: "0"}
-var qport = Cvar_t{Name: "qport", String: "0"}
+var showpackets = cvar.Cvar_t{Name: "showpackets", String: "0"}
+var showdrop = cvar.Cvar_t{Name: "showdrop", String: "0"}
+var qport = cvar.Cvar_t{Name: "qport", String: "0"}
 
 func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *sizebuf_t, offset int) {
 	var buf [MAX_MSGLEN + 1]byte
@@ -156,14 +157,14 @@ func Netchan_CvarInit() {
 	sys.Sys_RandomBytes(b[:])
 	port := binary.LittleEndian.Uint16(b[:])
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&showpackets)
-	Cvar_Register(&showdrop)
-	Cvar_SetCurrentGroup(CVAR_GROUP_NO_GROUP)
-	Cvar_Register(&qport)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&showpackets)
+	cvar.Cvar_Register(&showdrop)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NO_GROUP)
+	cvar.Cvar_Register(&qport)
+	cvar.Cvar_ResetCurrentGroup()
 
-	Cvar_SetValue(&qport, float32(port))
+	cvar.Cvar_SetValue(&qport, float32(port))
 }
 
 // Sends an out-of-band datagram
@@ -243,7 +244,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
-		if netchan_last_error_time-current_time > 5 || Developer.Value != 0 {
+		if netchan_last_error_time-current_time > 5 || cvar.Developer.Value != 0 {
 			console.Com_Printf("%s:Outgoing message overflow\n", sys.NET_AdrToString(&chann.remote_address))
 			netchan_last_error_time = current_time
 		}

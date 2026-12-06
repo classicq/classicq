@@ -20,17 +20,18 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var cl_nopred = Cvar_t{Name: "cl_nopred", String: "0"}
-var cl_pushlatency = Cvar_t{Name: "pushlatency", String: "-999", OnChange: OnChange_cl_pushlatency}
+var cl_nopred = cvar.Cvar_t{Name: "cl_nopred", String: "0"}
+var cl_pushlatency = cvar.Cvar_t{Name: "pushlatency", String: "-999", OnChange: OnChange_cl_pushlatency}
 
-func OnChange_cl_pushlatency(v *Cvar_t, value string) bool {
+func OnChange_cl_pushlatency(v *cvar.Cvar_t, value string) bool {
 	newvalue := qtext.Q_atof(value)
 	newvalue = min(newvalue, 0)
-	Cvar_SetValue(v, newvalue)
+	cvar.Cvar_SetValue(v, newvalue)
 	return true
 }
 
@@ -311,9 +312,9 @@ func CL_PredictMove() {
 }
 
 func CL_CvarInitPrediction() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_NETWORK)
-	Cvar_Register(&cl_nopred)
-	Cvar_Register(&cl_pushlatency)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NETWORK)
+	cvar.Cvar_Register(&cl_nopred)
+	cvar.Cvar_Register(&cl_pushlatency)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }

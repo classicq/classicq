@@ -23,6 +23,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -35,13 +36,13 @@ import (
 
 const KEYQ_SIZE = 256
 
-func OnChange_vid_vsync(v *Cvar_t, value string) bool {
+func OnChange_vid_vsync(v *cvar.Cvar_t, value string) bool {
 	v.Value = qtext.Q_atof(value)
 	GPU_SetVsync(int(v.Value))
 	return false
 }
 
-var vid_vsync = Cvar_t{Name: "vid_vsync", String: "0", Flags: CVAR_ARCHIVE, OnChange: OnChange_vid_vsync}
+var vid_vsync = cvar.Cvar_t{Name: "vid_vsync", String: "0", Flags: cvar.CVAR_ARCHIVE, OnChange: OnChange_vid_vsync}
 
 var vid_nodisplay bool
 
@@ -284,7 +285,7 @@ func pump_events(d *sdldisplay) {
 }
 
 func Sys_Video_CvarInit() {
-	Cvar_Register(&vid_vsync)
+	cvar.Cvar_Register(&vid_vsync)
 }
 
 func Sys_Video_Init() int {

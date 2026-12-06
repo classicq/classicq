@@ -27,6 +27,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -44,48 +45,48 @@ var scr_con_cursorspeed float32 = 4
 var scr_clearnotifylines uint
 
 var oldscreensize, oldfov, oldsbar float32
-var scr_viewsize = Cvar_t{Name: "viewsize", String: "100", Flags: CVAR_ARCHIVE}
-var scr_fov = Cvar_t{Name: "fov", String: "115", Flags: CVAR_ARCHIVE} // 10 - 140
-var scr_consize = Cvar_t{Name: "scr_consize", String: "0.6"}
-var scr_conspeed = Cvar_t{Name: "scr_conspeed", String: "999999999"}
-var scr_centertime = Cvar_t{Name: "scr_centertime", String: "2"}
-var scr_showram = Cvar_t{Name: "showram", String: "1"}
-var scr_showturtle = Cvar_t{Name: "showturtle", String: "0"}
-var scr_showpause = Cvar_t{Name: "showpause", String: "1"}
-var scr_printspeed = Cvar_t{Name: "scr_printspeed", String: "8"}
-var scr_allowsnap = Cvar_t{Name: "scr_allowsnap", String: "0", OnChange: OnChange_scr_allowsnap}
+var scr_viewsize = cvar.Cvar_t{Name: "viewsize", String: "100", Flags: cvar.CVAR_ARCHIVE}
+var scr_fov = cvar.Cvar_t{Name: "fov", String: "115", Flags: cvar.CVAR_ARCHIVE} // 10 - 140
+var scr_consize = cvar.Cvar_t{Name: "scr_consize", String: "0.6"}
+var scr_conspeed = cvar.Cvar_t{Name: "scr_conspeed", String: "999999999"}
+var scr_centertime = cvar.Cvar_t{Name: "scr_centertime", String: "2"}
+var scr_showram = cvar.Cvar_t{Name: "showram", String: "1"}
+var scr_showturtle = cvar.Cvar_t{Name: "showturtle", String: "0"}
+var scr_showpause = cvar.Cvar_t{Name: "showpause", String: "1"}
+var scr_printspeed = cvar.Cvar_t{Name: "scr_printspeed", String: "8"}
+var scr_allowsnap = cvar.Cvar_t{Name: "scr_allowsnap", String: "0", OnChange: OnChange_scr_allowsnap}
 
-var scr_clock = Cvar_t{Name: "cl_clock", String: "2"}
-var scr_clock_x = Cvar_t{Name: "cl_clock_x", String: "-1"}
-var scr_clock_y = Cvar_t{Name: "cl_clock_y", String: "0"}
+var scr_clock = cvar.Cvar_t{Name: "cl_clock", String: "2"}
+var scr_clock_x = cvar.Cvar_t{Name: "cl_clock_x", String: "-1"}
+var scr_clock_y = cvar.Cvar_t{Name: "cl_clock_y", String: "0"}
 
-var scr_gameclock = Cvar_t{Name: "cl_gameclock", String: "3"}
-var scr_gameclock_x = Cvar_t{Name: "cl_gameclock_x", String: "0"}
-var scr_gameclock_y = Cvar_t{Name: "cl_gameclock_y", String: "-3"}
+var scr_gameclock = cvar.Cvar_t{Name: "cl_gameclock", String: "3"}
+var scr_gameclock_x = cvar.Cvar_t{Name: "cl_gameclock_x", String: "0"}
+var scr_gameclock_y = cvar.Cvar_t{Name: "cl_gameclock_y", String: "-3"}
 
-var scr_democlock = Cvar_t{Name: "cl_democlock", String: "0"}
-var scr_democlock_x = Cvar_t{Name: "cl_democlock_x", String: "0"}
-var scr_democlock_y = Cvar_t{Name: "cl_democlock_y", String: "-2"}
+var scr_democlock = cvar.Cvar_t{Name: "cl_democlock", String: "0"}
+var scr_democlock_x = cvar.Cvar_t{Name: "cl_democlock_x", String: "0"}
+var scr_democlock_y = cvar.Cvar_t{Name: "cl_democlock_y", String: "-2"}
 
-var show_speed = Cvar_t{Name: "show_speed", String: "1"}
-var show_speed_x = Cvar_t{Name: "show_speed_x", String: "-1"}
-var show_speed_y = Cvar_t{Name: "show_speed_y", String: "2"}
+var show_speed = cvar.Cvar_t{Name: "show_speed", String: "1"}
+var show_speed_x = cvar.Cvar_t{Name: "show_speed_x", String: "-1"}
+var show_speed_y = cvar.Cvar_t{Name: "show_speed_y", String: "2"}
 
-var show_fps = Cvar_t{Name: "show_fps", String: "1"}
-var show_fps_x = Cvar_t{Name: "show_fps_x", String: "-1"}
-var show_fps_y = Cvar_t{Name: "show_fps_y", String: "1"}
+var show_fps = cvar.Cvar_t{Name: "show_fps", String: "1"}
+var show_fps_x = cvar.Cvar_t{Name: "show_fps_x", String: "-1"}
+var show_fps_y = cvar.Cvar_t{Name: "show_fps_y", String: "1"}
 
-var show_framestddev = Cvar_t{Name: "show_framestddev", String: "0"}
-var show_framestddev_x = Cvar_t{Name: "show_framestddev_x", String: "-5"}
-var show_framestddev_y = Cvar_t{Name: "show_framestddev_y", String: "-2"}
+var show_framestddev = cvar.Cvar_t{Name: "show_framestddev", String: "0"}
+var show_framestddev_x = cvar.Cvar_t{Name: "show_framestddev_x", String: "-5"}
+var show_framestddev_y = cvar.Cvar_t{Name: "show_framestddev_y", String: "-2"}
 
-var scr_sshot_format = Cvar_t{Name: "sshot_format", String: DEFAULT_SSHOT_FORMAT}
-var scr_sshot_dir = Cvar_t{Name: "sshot_dir", String: ""}
+var scr_sshot_format = cvar.Cvar_t{Name: "sshot_format", String: DEFAULT_SSHOT_FORMAT}
+var scr_sshot_dir = cvar.Cvar_t{Name: "sshot_dir", String: ""}
 
-var gl_triplebuffer = Cvar_t{Name: "gl_triplebuffer", String: "1", Flags: CVAR_ARCHIVE}
+var gl_triplebuffer = cvar.Cvar_t{Name: "gl_triplebuffer", String: "1", Flags: cvar.CVAR_ARCHIVE}
 
-var scr_autoid = Cvar_t{Name: "scr_autoid", String: "0"}
-var scr_coloredText = Cvar_t{Name: "scr_coloredText", String: "0"}
+var scr_autoid = cvar.Cvar_t{Name: "scr_autoid", String: "0"}
+var scr_coloredText = cvar.Cvar_t{Name: "scr_coloredText", String: "0"}
 
 var scr_initialized bool // ready to draw
 
@@ -116,7 +117,7 @@ func SCR_NEED_CONSOLE_BACKGROUND() bool {
 	return cls.state < ca_active && cl.intermission == 0
 }
 
-func OnChange_scr_allowsnap(v *Cvar_t, s string) bool {
+func OnChange_scr_allowsnap(v *cvar.Cvar_t, s string) bool {
 	return cls.state >= ca_connected && cbuf_current == cbuf_svc
 }
 
@@ -299,18 +300,18 @@ func SCR_CalcRefdef() {
 
 	// bound viewsize
 	if scr_viewsize.Value < 30 {
-		Cvar_Set(&scr_viewsize, "30")
+		cvar.Cvar_Set(&scr_viewsize, "30")
 	}
 	if scr_viewsize.Value > 120 {
-		Cvar_Set(&scr_viewsize, "120")
+		cvar.Cvar_Set(&scr_viewsize, "120")
 	}
 
 	// bound field of view
 	if scr_fov.Value < 10 {
-		Cvar_Set(&scr_fov, "10")
+		cvar.Cvar_Set(&scr_fov, "10")
 	}
 	if scr_fov.Value > 140 {
-		Cvar_Set(&scr_fov, "140")
+		cvar.Cvar_Set(&scr_fov, "140")
 	}
 
 	// intermission is always full screen
@@ -378,13 +379,13 @@ func SCR_CalcRefdef() {
 
 // Keybinding command
 func SCR_SizeUp_f() {
-	Cvar_SetValue(&scr_viewsize, scr_viewsize.Value+10)
+	cvar.Cvar_SetValue(&scr_viewsize, scr_viewsize.Value+10)
 	vid.recalc_refdef = 1
 }
 
 // Keybinding command
 func SCR_SizeDown_f() {
-	Cvar_SetValue(&scr_viewsize, scr_viewsize.Value-10)
+	cvar.Cvar_SetValue(&scr_viewsize, scr_viewsize.Value-10)
 	vid.recalc_refdef = 1
 }
 
@@ -439,14 +440,14 @@ func SCR_DrawNet() {
 }
 
 // ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
-func elementX(x *Cvar_t, str string) int {
+func elementX(x *cvar.Cvar_t, str string) int {
 	if x.Value < 0 {
 		return int(float32(int(vid.conwidth)-len(str)*8) + 8*x.Value)
 	}
 	return int(8 * x.Value)
 }
 
-func elementY(y *Cvar_t) int {
+func elementY(y *cvar.Cvar_t) int {
 	if y.Value < 0 {
 		return int(float32(int(vid.conheight)-sb_lines) + 8*y.Value)
 	}
@@ -1502,57 +1503,57 @@ func SCR_AutoScreenshot(matchname string) {
 /************************************ INIT ************************************/
 
 func SCR_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEW)
-	Cvar_Register(&scr_fov)
-	Cvar_Register(&scr_viewsize)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
+	cvar.Cvar_Register(&scr_fov)
+	cvar.Cvar_Register(&scr_viewsize)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&scr_consize)
-	Cvar_Register(&scr_conspeed)
-	Cvar_Register(&scr_printspeed)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&scr_consize)
+	cvar.Cvar_Register(&scr_conspeed)
+	cvar.Cvar_Register(&scr_printspeed)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_OPENGL)
-	Cvar_Register(&gl_triplebuffer)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_OPENGL)
+	cvar.Cvar_Register(&gl_triplebuffer)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&scr_showram)
-	Cvar_Register(&scr_showturtle)
-	Cvar_Register(&scr_showpause)
-	Cvar_Register(&scr_centertime)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&scr_showram)
+	cvar.Cvar_Register(&scr_showturtle)
+	cvar.Cvar_Register(&scr_showpause)
+	cvar.Cvar_Register(&scr_centertime)
 
-	Cvar_Register(&scr_clock_x)
-	Cvar_Register(&scr_clock_y)
-	Cvar_Register(&scr_clock)
+	cvar.Cvar_Register(&scr_clock_x)
+	cvar.Cvar_Register(&scr_clock_y)
+	cvar.Cvar_Register(&scr_clock)
 
-	Cvar_Register(&scr_gameclock_x)
-	Cvar_Register(&scr_gameclock_y)
-	Cvar_Register(&scr_gameclock)
+	cvar.Cvar_Register(&scr_gameclock_x)
+	cvar.Cvar_Register(&scr_gameclock_y)
+	cvar.Cvar_Register(&scr_gameclock)
 
-	Cvar_Register(&scr_democlock_x)
-	Cvar_Register(&scr_democlock_y)
-	Cvar_Register(&scr_democlock)
+	cvar.Cvar_Register(&scr_democlock_x)
+	cvar.Cvar_Register(&scr_democlock_y)
+	cvar.Cvar_Register(&scr_democlock)
 
-	Cvar_Register(&show_speed)
-	Cvar_Register(&show_speed_x)
-	Cvar_Register(&show_speed_y)
+	cvar.Cvar_Register(&show_speed)
+	cvar.Cvar_Register(&show_speed_x)
+	cvar.Cvar_Register(&show_speed_y)
 
-	Cvar_Register(&show_fps)
-	Cvar_Register(&show_fps_x)
-	Cvar_Register(&show_fps_y)
+	cvar.Cvar_Register(&show_fps)
+	cvar.Cvar_Register(&show_fps_x)
+	cvar.Cvar_Register(&show_fps_y)
 
-	Cvar_Register(&show_framestddev)
-	Cvar_Register(&show_framestddev_x)
-	Cvar_Register(&show_framestddev_y)
+	cvar.Cvar_Register(&show_framestddev)
+	cvar.Cvar_Register(&show_framestddev_x)
+	cvar.Cvar_Register(&show_framestddev_y)
 
-	Cvar_Register(&scr_autoid)
-	Cvar_Register(&scr_coloredText)
+	cvar.Cvar_Register(&scr_autoid)
+	cvar.Cvar_Register(&scr_coloredText)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREENSHOTS)
-	Cvar_Register(&scr_allowsnap)
-	Cvar_Register(&scr_sshot_format)
-	Cvar_Register(&scr_sshot_dir)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREENSHOTS)
+	cvar.Cvar_Register(&scr_allowsnap)
+	cvar.Cvar_Register(&scr_sshot_format)
+	cvar.Cvar_Register(&scr_sshot_dir)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("screenshot", SCR_ScreenShot_f)
 	Cmd_AddCommand("sizeup", SCR_SizeUp_f)

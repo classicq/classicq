@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -336,7 +337,7 @@ func Cmd_Exec_f() {
 			return
 		}
 	}
-	if Cl_warncmd.Value != 0 || Developer.Value != 0 {
+	if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
 		console.Com_Printf("execing %s\n", name)
 	}
 
@@ -633,12 +634,12 @@ var cmd_hash_array [32]*cmd_function_t
 var cmd_functions *cmd_function_t // possible commands to execute
 
 func Cmd_AddCommand(cmd_name string, function xcommand_t) {
-	if Cvarsregged != 0 {
+	if cvar.Cvarsregged != 0 {
 		fmt.Printf("Command \"%s\" registered too late\n", cmd_name)
 	}
 
 	// fail if the command is a variable name
-	if Cvar_FindVar(cmd_name) != nil {
+	if cvar.Cvar_FindVar(cmd_name) != nil {
 		console.Com_Printf("Cmd_AddCommand: %s already defined as a var\n", cmd_name)
 		return
 	}
@@ -661,7 +662,7 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 }
 
 func init() {
-	Cvar_cmdExists = Cmd_Exists
+	cvar.Cvar_cmdExists = Cmd_Exists
 }
 
 func Cmd_Exists(cmd_name string) bool {
@@ -843,7 +844,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			// Copy the text after '$' to a temporary buffer and look for the
 			// longest cvar match in the process
 			buf := make([]byte, 0, 255)
-			var bestvar *Cvar_t
+			var bestvar *cvar.Cvar_t
 			for {
 				c = qtext.At(data, i)
 				if !(c > 32 && len(buf) < 255-1) {
@@ -854,7 +855,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 				}
 				i++
 				buf = append(buf, c)
-				if v := Cvar_FindVar(string(buf)); v != nil {
+				if v := cvar.Cvar_FindVar(string(buf)); v != nil {
 					bestvar = v
 				}
 			}
@@ -965,12 +966,12 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	// some bright guy decided to use "skill" as a mod command in Custom TF, sigh
 	if !(qtext.Cmd_Argv(0) == "skill" && qtext.Cmd_argc == 1 && Cmd_FindAlias("skill") != nil) {
 		// check cvars
-		if Cvar_FindVar(qtext.Cmd_Argv(0)) != nil {
+		if cvar.Cvar_FindVar(qtext.Cmd_Argv(0)) != nil {
 			if cbuf_current == cbuf_formatted_comms {
 				console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
 				return
 			}
-			if Cvar_Command() {
+			if cvar.Cvar_Command() {
 				return
 			}
 		}
@@ -992,7 +993,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
 			if qtext.Cmd_Argc() > 1 && !strings.ContainsAny(a.value, " \t") &&
-				(Cvar_FindVar(a.value) != nil || (Cmd_FindCommand(a.value) != nil && qtext.At(a.value, 0) != '+' && qtext.At(a.value, 0) != '-')) {
+				(cvar.Cvar_FindVar(a.value) != nil || (Cmd_FindCommand(a.value) != nil && qtext.At(a.value, 0) != '+' && qtext.At(a.value, 0) != '-')) {
 				Cbuf_InsertTextEx(inserttarget, qtext.Cmd_Args())
 				Cbuf_InsertTextEx(inserttarget, " ")
 			}
@@ -1006,7 +1007,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	if cbuf_current != cbuf_svc {
-		if Cl_warncmd.Value != 0 || Developer.Value != 0 {
+		if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
 			console.Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
 		}
 	}
@@ -1133,11 +1134,11 @@ func Cmd_Init() {
 	Cmd_AddCommand("macrolist", Cmd_MacroList_f)
 
 	// the cvar commands, where Cvar_Init used to register them
-	Cmd_AddCommand("cvarlist", Cvar_CvarList_f)
-	Cmd_AddCommand("toggle", Cvar_Toggle_f)
-	Cmd_AddCommand("set", Cvar_Set_f)
-	Cmd_AddCommand("inc", Cvar_Inc_f)
-	Cmd_AddCommand("cvar_reset", Cvar_Reset_f)
+	Cmd_AddCommand("cvarlist", cvar.Cvar_CvarList_f)
+	Cmd_AddCommand("toggle", cvar.Cvar_Toggle_f)
+	Cmd_AddCommand("set", cvar.Cvar_Set_f)
+	Cmd_AddCommand("inc", cvar.Cvar_Inc_f)
+	Cmd_AddCommand("cvar_reset", cvar.Cvar_Reset_f)
 }
 
 func Cmd_Shutdown() {

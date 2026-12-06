@@ -17,10 +17,13 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/qtext"
+import (
+	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/qtext"
+)
 
-var baseskin = Cvar_t{Name: "baseskin", String: "base"}
-var noskins = Cvar_t{Name: "noskins", String: "0"}
+var baseskin = cvar.Cvar_t{Name: "baseskin", String: "base"}
+var noskins = cvar.Cvar_t{Name: "noskins", String: "0"}
 
 var defaultskin []byte
 
@@ -334,10 +337,10 @@ func Skin_FreeAll() {
 }
 
 func Skin_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SKIN)
-	Cvar_Register(&baseskin)
-	Cvar_Register(&noskins)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SKIN)
+	cvar.Cvar_Register(&baseskin)
+	cvar.Cvar_Register(&noskins)
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 func Skin_Init() {

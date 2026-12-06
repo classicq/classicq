@@ -22,6 +22,7 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -73,9 +74,9 @@ type gltexture_t struct {
 var gltextures [MAX_GLTEXTURES]gltexture_t
 var numgltextures int
 
-var gl_picmip = Cvar_t{Name: "gl_picmip", String: "0"}
-var gl_lerpimages = Cvar_t{Name: "gl_lerpimages", String: "1"}
-var gl_texturemode = Cvar_t{Name: "gl_texturemode", String: "gl_nearest"}
+var gl_picmip = cvar.Cvar_t{Name: "gl_picmip", String: "0"}
+var gl_lerpimages = cvar.Cvar_t{Name: "gl_lerpimages", String: "1"}
+var gl_texturemode = cvar.Cvar_t{Name: "gl_texturemode", String: "gl_nearest"}
 
 func mip_levels(w, h uint32) uint32 {
 	levels := uint32(1)
@@ -569,11 +570,11 @@ func R_LoadCharsetImage(filename, identifier string) int {
 }
 
 func R_Texture_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_TEXTURES)
-	Cvar_Register(&gl_picmip)
-	Cvar_Register(&gl_lerpimages)
-	Cvar_Register(&gl_texturemode)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_TEXTURES)
+	cvar.Cvar_Register(&gl_picmip)
+	cvar.Cvar_Register(&gl_lerpimages)
+	cvar.Cvar_Register(&gl_texturemode)
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 func R_Texture_Init() {

@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -204,7 +205,7 @@ func Model_NextDownload() {
 
 	if !com_serveractive {
 		mapnamestr := qtext.COM_CopyAndStripExtension(qtext.COM_SkipPath(cl.model_name[1]), qtext.MAX_QPATH)
-		Cvar_ForceSet(&mapname, mapnamestr)
+		cvar.Cvar_ForceSet(&mapname, mapnamestr)
 		R_PreMapLoad()
 	}
 
@@ -745,13 +746,13 @@ func CL_ParseServerData() {
 	cl.teamfortress = qtext.Q_strcasecmp(str, "fortress") == 0
 	if cl.teamfortress {
 		cbuf_current = cbuf_svc // hack
-		Cvar_SetValue(&v_iyaw_cycle, 2)
-		Cvar_SetValue(&v_iroll_cycle, 0.5)
-		Cvar_SetValue(&v_ipitch_cycle, 1)
-		Cvar_SetValue(&v_iyaw_level, 0.3)
-		Cvar_SetValue(&v_iroll_level, 0.1)
-		Cvar_SetValue(&v_ipitch_level, 0.3)
-		Cvar_SetValue(&v_idlescale, 0)
+		cvar.Cvar_SetValue(&v_iyaw_cycle, 2)
+		cvar.Cvar_SetValue(&v_iroll_cycle, 0.5)
+		cvar.Cvar_SetValue(&v_ipitch_cycle, 1)
+		cvar.Cvar_SetValue(&v_iyaw_level, 0.3)
+		cvar.Cvar_SetValue(&v_iroll_level, 0.1)
+		cvar.Cvar_SetValue(&v_ipitch_level, 0.3)
+		cvar.Cvar_SetValue(&v_idlescale, 0)
 	}
 
 	if qtext.Q_strcasecmp(cls.gamedirfile, str) != 0 {

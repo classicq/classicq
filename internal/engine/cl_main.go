@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -36,90 +37,90 @@ import (
 
 var movementkey int
 
-var rcon_password = Cvar_t{Name: "rcon_password", String: ""}
-var rcon_address = Cvar_t{Name: "rcon_address", String: ""}
+var rcon_password = cvar.Cvar_t{Name: "rcon_password", String: ""}
+var rcon_address = cvar.Cvar_t{Name: "rcon_address", String: ""}
 
-var con_clearnotify = Cvar_t{Name: "con_clearnotify", String: "1"}
+var con_clearnotify = cvar.Cvar_t{Name: "con_clearnotify", String: "1"}
 
-var cl_timeout = Cvar_t{Name: "cl_timeout", String: "60"}
+var cl_timeout = cvar.Cvar_t{Name: "cl_timeout", String: "60"}
 
-var cl_shownet = Cvar_t{Name: "cl_shownet", String: "0"} // can be 0, 1, or 2
+var cl_shownet = cvar.Cvar_t{Name: "cl_shownet", String: "0"} // can be 0, 1, or 2
 
-var cl_sbar = Cvar_t{Name: "cl_sbar", String: "0", Flags: CVAR_ARCHIVE}
-var cl_hudswap = Cvar_t{Name: "cl_hudswap", String: "0", Flags: CVAR_ARCHIVE}
-var cl_maxfps = Cvar_t{Name: "cl_maxfps", String: "616", Flags: CVAR_ARCHIVE}
+var cl_sbar = cvar.Cvar_t{Name: "cl_sbar", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var cl_hudswap = cvar.Cvar_t{Name: "cl_hudswap", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var cl_maxfps = cvar.Cvar_t{Name: "cl_maxfps", String: "616", Flags: cvar.CVAR_ARCHIVE}
 
-var cl_predictPlayers = Cvar_t{Name: "cl_predictPlayers", String: "1"}
-var cl_solidPlayers = Cvar_t{Name: "cl_solidPlayers", String: "1"}
+var cl_predictPlayers = cvar.Cvar_t{Name: "cl_predictPlayers", String: "1"}
+var cl_solidPlayers = cvar.Cvar_t{Name: "cl_solidPlayers", String: "1"}
 
-var localid = Cvar_t{Name: "localid", String: ""}
+var localid = cvar.Cvar_t{Name: "localid", String: ""}
 
 var allowremotecmd = true
 
-var cl_deadbodyfilter = Cvar_t{Name: "cl_deadbodyFilter", String: "0"}
-var cl_gibfilter = Cvar_t{Name: "cl_gibFilter", String: "0"}
-var cl_muzzleflash = Cvar_t{Name: "cl_muzzleflash", String: "1"}
-var cl_rocket2grenade = Cvar_t{Name: "cl_r2g", String: "1"}
-var cl_demospeed = Cvar_t{Name: "cl_demospeed", String: "1"}
-var cl_staticsounds = Cvar_t{Name: "cl_staticSounds", String: "1"}
-var cl_trueLightning = Cvar_t{Name: "cl_trueLightning", String: "1"}
-var cl_parseWhiteText = Cvar_t{Name: "cl_parseWhiteText", String: "1"}
-var cl_filterdrawviewmodel = Cvar_t{Name: "cl_filterdrawviewmodel", String: "0"}
-var cl_oldPL = Cvar_t{Name: "cl_oldPL", String: "0"}
-var cl_demoPingInterval = Cvar_t{Name: "cl_demoPingInterval", String: "5"}
-var cl_chatsound = Cvar_t{Name: "cl_chatsound", String: "1"}
-var qtv_chatprefix = Cvar_t{Name: "qtv_chatprefix", String: "$[QTV$] "}
-var qtv_gamechatprefix = Cvar_t{Name: "qtv_gamechatprefix", String: "$[QTV>game$] "}
-var qtv_skipchained = Cvar_t{Name: "qtv_skipchained", String: "1"}
-var cl_confirmquit = Cvar_t{Name: "cl_confirmquit", String: "0"}
-var default_fov = Cvar_t{Name: "default_fov", String: "0"}
-var qizmo_dir = Cvar_t{Name: "qizmo_dir", String: "qizmo"}
+var cl_deadbodyfilter = cvar.Cvar_t{Name: "cl_deadbodyFilter", String: "0"}
+var cl_gibfilter = cvar.Cvar_t{Name: "cl_gibFilter", String: "0"}
+var cl_muzzleflash = cvar.Cvar_t{Name: "cl_muzzleflash", String: "1"}
+var cl_rocket2grenade = cvar.Cvar_t{Name: "cl_r2g", String: "1"}
+var cl_demospeed = cvar.Cvar_t{Name: "cl_demospeed", String: "1"}
+var cl_staticsounds = cvar.Cvar_t{Name: "cl_staticSounds", String: "1"}
+var cl_trueLightning = cvar.Cvar_t{Name: "cl_trueLightning", String: "1"}
+var cl_parseWhiteText = cvar.Cvar_t{Name: "cl_parseWhiteText", String: "1"}
+var cl_filterdrawviewmodel = cvar.Cvar_t{Name: "cl_filterdrawviewmodel", String: "0"}
+var cl_oldPL = cvar.Cvar_t{Name: "cl_oldPL", String: "0"}
+var cl_demoPingInterval = cvar.Cvar_t{Name: "cl_demoPingInterval", String: "5"}
+var cl_chatsound = cvar.Cvar_t{Name: "cl_chatsound", String: "1"}
+var qtv_chatprefix = cvar.Cvar_t{Name: "qtv_chatprefix", String: "$[QTV$] "}
+var qtv_gamechatprefix = cvar.Cvar_t{Name: "qtv_gamechatprefix", String: "$[QTV>game$] "}
+var qtv_skipchained = cvar.Cvar_t{Name: "qtv_skipchained", String: "1"}
+var cl_confirmquit = cvar.Cvar_t{Name: "cl_confirmquit", String: "0"}
+var default_fov = cvar.Cvar_t{Name: "default_fov", String: "0"}
+var qizmo_dir = cvar.Cvar_t{Name: "qizmo_dir", String: "qizmo"}
 
-var cl_floodprot = Cvar_t{Name: "cl_floodprot", String: "0"}
-var cl_fp_messages = Cvar_t{Name: "cl_fp_messages", String: "4"}
-var cl_fp_persecond = Cvar_t{Name: "cl_fp_persecond", String: "4"}
-var cl_cmdline = Cvar_t{Name: "cl_cmdline", String: "", Flags: CVAR_ROM}
-var cl_useproxy = Cvar_t{Name: "cl_useproxy", String: "0"}
+var cl_floodprot = cvar.Cvar_t{Name: "cl_floodprot", String: "0"}
+var cl_fp_messages = cvar.Cvar_t{Name: "cl_fp_messages", String: "4"}
+var cl_fp_persecond = cvar.Cvar_t{Name: "cl_fp_persecond", String: "4"}
+var cl_cmdline = cvar.Cvar_t{Name: "cl_cmdline", String: "", Flags: cvar.CVAR_ROM}
+var cl_useproxy = cvar.Cvar_t{Name: "cl_useproxy", String: "0"}
 
-var net_maxfps = Cvar_t{Name: "net_maxfps", String: "0", OnChange: net_maxfps_callback}
-var net_lag = Cvar_t{Name: "net_lag", String: "0", OnChange: net_lag_callback}
-var net_lag_ezcheat = Cvar_t{Name: "net_lag_ezcheat", String: "0", OnChange: net_lag_ezcheat_callback}
+var net_maxfps = cvar.Cvar_t{Name: "net_maxfps", String: "0", OnChange: net_maxfps_callback}
+var net_lag = cvar.Cvar_t{Name: "net_lag", String: "0", OnChange: net_lag_callback}
+var net_lag_ezcheat = cvar.Cvar_t{Name: "net_lag_ezcheat", String: "0", OnChange: net_lag_ezcheat_callback}
 
-var cl_imitate_client = Cvar_t{Name: "cl_imitate_client", String: "none", OnChange: cl_imitate_client_callback}
-var cl_imitate_os = Cvar_t{Name: "cl_imitate_os", String: "none", OnChange: cl_imitate_os_callback}
+var cl_imitate_client = cvar.Cvar_t{Name: "cl_imitate_client", String: "none", OnChange: cl_imitate_client_callback}
+var cl_imitate_os = cvar.Cvar_t{Name: "cl_imitate_os", String: "none", OnChange: cl_imitate_os_callback}
 
-var cl_model_bobbing = Cvar_t{Name: "cl_model_bobbing", String: "0"}
-var cl_nolerp = Cvar_t{Name: "cl_nolerp", String: "0"}
+var cl_model_bobbing = cvar.Cvar_t{Name: "cl_model_bobbing", String: "0"}
+var cl_nolerp = cvar.Cvar_t{Name: "cl_nolerp", String: "0"}
 
-var r_rocketlight = Cvar_t{Name: "r_rocketLight", String: "1"}
-var r_rocketlightcolor = Cvar_t{Name: "r_rocketLightColor", String: "0"}
-var r_explosionlightcolor = Cvar_t{Name: "r_explosionLightColor", String: "0"}
-var r_explosionlight = Cvar_t{Name: "r_explosionLight", String: "1"}
-var r_explosiontype = Cvar_t{Name: "r_explosionType", String: "8"}
-var r_flagcolor = Cvar_t{Name: "r_flagColor", String: "0"}
-var r_lightflicker = Cvar_t{Name: "r_lightflicker", String: "0"}
-var r_rockettrail = Cvar_t{Name: "r_rocketTrail", String: "3"}
-var r_grenadetrail = Cvar_t{Name: "r_grenadeTrail", String: "1"}
-var r_powerupglow = Cvar_t{Name: "r_powerupGlow", String: "1"}
+var r_rocketlight = cvar.Cvar_t{Name: "r_rocketLight", String: "1"}
+var r_rocketlightcolor = cvar.Cvar_t{Name: "r_rocketLightColor", String: "0"}
+var r_explosionlightcolor = cvar.Cvar_t{Name: "r_explosionLightColor", String: "0"}
+var r_explosionlight = cvar.Cvar_t{Name: "r_explosionLight", String: "1"}
+var r_explosiontype = cvar.Cvar_t{Name: "r_explosionType", String: "8"}
+var r_flagcolor = cvar.Cvar_t{Name: "r_flagColor", String: "0"}
+var r_lightflicker = cvar.Cvar_t{Name: "r_lightflicker", String: "0"}
+var r_rockettrail = cvar.Cvar_t{Name: "r_rocketTrail", String: "3"}
+var r_grenadetrail = cvar.Cvar_t{Name: "r_grenadeTrail", String: "1"}
+var r_powerupglow = cvar.Cvar_t{Name: "r_powerupGlow", String: "1"}
 
-var r_drawflat_enable = Cvar_t{Name: "r_drawflat_enable", String: "0", OnChange: r_drawflat_enable_callback}
-var r_drawflat_walls = Cvar_t{Name: "r_drawflat_walls", String: "off", OnChange: r_drawflat_walls_callback}
-var r_drawflat_floors_ceilings = Cvar_t{Name: "r_drawflat_floors_ceilings", String: "off", OnChange: r_drawflat_floors_ceilings_callback}
-var r_drawflat_slopes = Cvar_t{Name: "r_drawflat_slopes", String: "off", OnChange: r_drawflat_slopes_callback}
+var r_drawflat_enable = cvar.Cvar_t{Name: "r_drawflat_enable", String: "0", OnChange: r_drawflat_enable_callback}
+var r_drawflat_walls = cvar.Cvar_t{Name: "r_drawflat_walls", String: "off", OnChange: r_drawflat_walls_callback}
+var r_drawflat_floors_ceilings = cvar.Cvar_t{Name: "r_drawflat_floors_ceilings", String: "off", OnChange: r_drawflat_floors_ceilings_callback}
+var r_drawflat_slopes = cvar.Cvar_t{Name: "r_drawflat_slopes", String: "off", OnChange: r_drawflat_slopes_callback}
 
 // info mirrors
-var password = Cvar_t{Name: "password", String: "", Flags: CVAR_USERINFO}
-var spectator = Cvar_t{Name: "spectator", String: "0", Flags: CVAR_USERINFO}
-var name = Cvar_t{Name: "name", String: "unnamed", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var team = Cvar_t{Name: "team", String: "icq", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var topcolor = Cvar_t{Name: "topcolor", String: "1", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var bottomcolor = Cvar_t{Name: "bottomcolor", String: "6", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var skin = Cvar_t{Name: "skin", String: "", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var rate = Cvar_t{Name: "rate", String: "50000", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var msg = Cvar_t{Name: "msg", String: "1", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var noaim = Cvar_t{Name: "noaim", String: "0", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var w_switch = Cvar_t{Name: "w_switch", String: "", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
-var b_switch = Cvar_t{Name: "b_switch", String: "", Flags: CVAR_ARCHIVE | CVAR_USERINFO}
+var password = cvar.Cvar_t{Name: "password", String: "", Flags: cvar.CVAR_USERINFO}
+var spectator = cvar.Cvar_t{Name: "spectator", String: "0", Flags: cvar.CVAR_USERINFO}
+var name = cvar.Cvar_t{Name: "name", String: "unnamed", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var team = cvar.Cvar_t{Name: "team", String: "icq", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var topcolor = cvar.Cvar_t{Name: "topcolor", String: "1", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var bottomcolor = cvar.Cvar_t{Name: "bottomcolor", String: "6", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var skin = cvar.Cvar_t{Name: "skin", String: "", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var rate = cvar.Cvar_t{Name: "rate", String: "50000", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var msg = cvar.Cvar_t{Name: "msg", String: "1", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var noaim = cvar.Cvar_t{Name: "noaim", String: "0", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var w_switch = cvar.Cvar_t{Name: "w_switch", String: "", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
+var b_switch = cvar.Cvar_t{Name: "b_switch", String: "", Flags: cvar.CVAR_ARCHIVE | cvar.CVAR_USERINFO}
 
 var imitatedclientnum int
 var imitatedosnum int
@@ -135,7 +136,7 @@ var cl_vidinitialised bool
 
 var cl_net_message_buffer [MAX_MSGLEN * 2]byte
 
-func net_maxfps_callback(v *Cvar_t, str string) bool {
+func net_maxfps_callback(v *cvar.Cvar_t, str string) bool {
 	value := qtext.Q_atof(str)
 	maxfps := cl.maxfps
 	if maxfps == 0 {
@@ -153,7 +154,7 @@ func net_maxfps_callback(v *Cvar_t, str string) bool {
 	return false
 }
 
-func net_lag_callback(v *Cvar_t, str string) bool {
+func net_lag_callback(v *cvar.Cvar_t, str string) bool {
 	value := qtext.Q_atof(str)
 	if cls.netqw != nil {
 		NetQW_SetLag(cls.netqw, uint(value*1000))
@@ -161,7 +162,7 @@ func net_lag_callback(v *Cvar_t, str string) bool {
 	return false
 }
 
-func net_lag_ezcheat_callback(v *Cvar_t, str string) bool {
+func net_lag_ezcheat_callback(v *cvar.Cvar_t, str string) bool {
 	value := qtext.Q_atof(str)
 	if cls.netqw != nil {
 		NetQW_SetLagEzcheat(cls.netqw, qmath.B2i(value != 0))
@@ -209,7 +210,7 @@ var fversion_osnames = []string{
 	"Win32",
 }
 
-func cl_imitate_client_callback(v *Cvar_t, str string) bool {
+func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 	i := 0
 	for ; i < len(validclientnames); i++ {
 		if qtext.Q_strcasecmp(validclientnames[i], str) == 0 {
@@ -238,7 +239,7 @@ func cl_imitate_client_callback(v *Cvar_t, str string) bool {
 	return false
 }
 
-func cl_imitate_os_callback(v *Cvar_t, str string) bool {
+func cl_imitate_os_callback(v *cvar.Cvar_t, str string) bool {
 	i := 0
 	for ; i < len(validosnames); i++ {
 		if qtext.Q_strcasecmp(validosnames[i], str) == 0 {
@@ -326,7 +327,7 @@ func CL_MakeActive() {
 
 // Cvar system calls this when a CVAR_USERINFO cvar changes
 func init() {
-	Cvar_onUserinfo = CL_UserinfoChanged
+	cvar.Cvar_onUserinfo = CL_UserinfoChanged
 	Cmd_frametime = func() float64 { return cls.frametime }
 }
 
@@ -418,7 +419,7 @@ func CL_Join_f() {
 		return
 	}
 
-	Cvar_Set(&spectator, "")
+	cvar.Cvar_Set(&spectator, "")
 
 	if qtext.Cmd_Argc() == 2 {
 		if proxy {
@@ -449,7 +450,7 @@ func CL_Observe_f() {
 	}
 
 	if spectator.String == "" || spectator.String == "0" {
-		Cvar_SetValue(&spectator, 1)
+		cvar.Cvar_SetValue(&spectator, 1)
 	}
 
 	if qtext.Cmd_Argc() == 2 {
@@ -658,7 +659,7 @@ func CL_ConnectionlessPacket() {
 					"You may need to reload your server browser and FuhQuake.\n",
 					s, localid.String)
 				console.Com_Printf("===========================\n")
-				Cvar_Set(&localid, "")
+				cvar.Cvar_Set(&localid, "")
 			}
 		} else {
 			Cbuf_AddText(cmdtext)
@@ -822,105 +823,105 @@ func CL_SaveArgv(argv []string) {
 		}
 	}
 
-	Cvar_ForceSet(&cl_cmdline, saved_args)
+	cvar.Cvar_ForceSet(&cl_cmdline, saved_args)
 }
 
 func CL_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CHAT)
-	Cvar_Register(&cl_parseWhiteText)
-	Cvar_Register(&cl_chatsound)
-	Cvar_Register(&qtv_chatprefix)
-	Cvar_Register(&qtv_gamechatprefix)
-	Cvar_Register(&qtv_skipchained)
-	Cvar_Register(&cl_floodprot)
-	Cvar_Register(&cl_fp_messages)
-	Cvar_Register(&cl_fp_persecond)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CHAT)
+	cvar.Cvar_Register(&cl_parseWhiteText)
+	cvar.Cvar_Register(&cl_chatsound)
+	cvar.Cvar_Register(&qtv_chatprefix)
+	cvar.Cvar_Register(&qtv_gamechatprefix)
+	cvar.Cvar_Register(&qtv_skipchained)
+	cvar.Cvar_Register(&cl_floodprot)
+	cvar.Cvar_Register(&cl_fp_messages)
+	cvar.Cvar_Register(&cl_fp_persecond)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&cl_shownet)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&cl_shownet)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SBAR)
-	Cvar_Register(&cl_sbar)
-	Cvar_Register(&cl_hudswap)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SBAR)
+	cvar.Cvar_Register(&cl_sbar)
+	cvar.Cvar_Register(&cl_hudswap)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEWMODEL)
-	Cvar_Register(&cl_filterdrawviewmodel)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEWMODEL)
+	cvar.Cvar_Register(&cl_filterdrawviewmodel)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_EYECANDY)
-	Cvar_Register(&cl_model_bobbing)
-	Cvar_Register(&cl_nolerp)
-	Cvar_Register(&cl_maxfps)
-	Cvar_Register(&cl_deadbodyfilter)
-	Cvar_Register(&cl_gibfilter)
-	Cvar_Register(&cl_muzzleflash)
-	Cvar_Register(&cl_rocket2grenade)
-	Cvar_Register(&r_explosiontype)
-	Cvar_Register(&r_lightflicker)
-	Cvar_Register(&r_rockettrail)
-	Cvar_Register(&r_grenadetrail)
-	Cvar_Register(&r_powerupglow)
-	Cvar_Register(&r_rocketlight)
-	Cvar_Register(&r_explosionlight)
-	Cvar_Register(&r_rocketlightcolor)
-	Cvar_Register(&r_explosionlightcolor)
-	Cvar_Register(&r_flagcolor)
-	Cvar_Register(&cl_trueLightning)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_EYECANDY)
+	cvar.Cvar_Register(&cl_model_bobbing)
+	cvar.Cvar_Register(&cl_nolerp)
+	cvar.Cvar_Register(&cl_maxfps)
+	cvar.Cvar_Register(&cl_deadbodyfilter)
+	cvar.Cvar_Register(&cl_gibfilter)
+	cvar.Cvar_Register(&cl_muzzleflash)
+	cvar.Cvar_Register(&cl_rocket2grenade)
+	cvar.Cvar_Register(&r_explosiontype)
+	cvar.Cvar_Register(&r_lightflicker)
+	cvar.Cvar_Register(&r_rockettrail)
+	cvar.Cvar_Register(&r_grenadetrail)
+	cvar.Cvar_Register(&r_powerupglow)
+	cvar.Cvar_Register(&r_rocketlight)
+	cvar.Cvar_Register(&r_explosionlight)
+	cvar.Cvar_Register(&r_rocketlightcolor)
+	cvar.Cvar_Register(&r_explosionlightcolor)
+	cvar.Cvar_Register(&r_flagcolor)
+	cvar.Cvar_Register(&cl_trueLightning)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_DEMO)
-	Cvar_Register(&cl_demospeed)
-	Cvar_Register(&cl_demoPingInterval)
-	Cvar_Register(&qizmo_dir)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_DEMO)
+	cvar.Cvar_Register(&cl_demospeed)
+	cvar.Cvar_Register(&cl_demoPingInterval)
+	cvar.Cvar_Register(&qizmo_dir)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SOUND)
-	Cvar_Register(&cl_staticsounds)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SOUND)
+	cvar.Cvar_Register(&cl_staticsounds)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_USERINFO)
-	Cvar_Register(&team)
-	Cvar_Register(&spectator)
-	Cvar_Register(&skin)
-	Cvar_Register(&rate)
-	Cvar_Register(&noaim)
-	Cvar_Register(&name)
-	Cvar_Register(&msg)
-	Cvar_Register(&topcolor)
-	Cvar_Register(&bottomcolor)
-	Cvar_Register(&w_switch)
-	Cvar_Register(&b_switch)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_USERINFO)
+	cvar.Cvar_Register(&team)
+	cvar.Cvar_Register(&spectator)
+	cvar.Cvar_Register(&skin)
+	cvar.Cvar_Register(&rate)
+	cvar.Cvar_Register(&noaim)
+	cvar.Cvar_Register(&name)
+	cvar.Cvar_Register(&msg)
+	cvar.Cvar_Register(&topcolor)
+	cvar.Cvar_Register(&bottomcolor)
+	cvar.Cvar_Register(&w_switch)
+	cvar.Cvar_Register(&b_switch)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEW)
-	Cvar_Register(&default_fov)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
+	cvar.Cvar_Register(&default_fov)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_NETWORK)
-	Cvar_Register(&cl_predictPlayers)
-	Cvar_Register(&cl_solidPlayers)
-	Cvar_Register(&cl_oldPL)
-	Cvar_Register(&cl_timeout)
-	Cvar_Register(&cl_useproxy)
-	Cvar_Register(&net_maxfps)
-	Cvar_Register(&net_lag)
-	Cvar_Register(&net_lag_ezcheat)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NETWORK)
+	cvar.Cvar_Register(&cl_predictPlayers)
+	cvar.Cvar_Register(&cl_solidPlayers)
+	cvar.Cvar_Register(&cl_oldPL)
+	cvar.Cvar_Register(&cl_timeout)
+	cvar.Cvar_Register(&cl_useproxy)
+	cvar.Cvar_Register(&net_maxfps)
+	cvar.Cvar_Register(&net_lag)
+	cvar.Cvar_Register(&net_lag_ezcheat)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&con_clearnotify)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&con_clearnotify)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_NO_GROUP)
-	Cvar_Register(&password)
-	Cvar_Register(&rcon_password)
-	Cvar_Register(&rcon_address)
-	Cvar_Register(&localid)
-	Cvar_Register(&Cl_warncmd)
-	Cvar_Register(&cl_cmdline)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_NO_GROUP)
+	cvar.Cvar_Register(&password)
+	cvar.Cvar_Register(&rcon_password)
+	cvar.Cvar_Register(&rcon_address)
+	cvar.Cvar_Register(&localid)
+	cvar.Cvar_Register(&cvar.Cl_warncmd)
+	cvar.Cvar_Register(&cl_cmdline)
+	cvar.Cvar_ResetCurrentGroup()
 
-	Cvar_Register(&cl_confirmquit)
+	cvar.Cvar_Register(&cl_confirmquit)
 
-	Cvar_Register(&cl_imitate_client)
-	Cvar_Register(&cl_imitate_os)
+	cvar.Cvar_Register(&cl_imitate_client)
+	cvar.Cvar_Register(&cl_imitate_os)
 
-	Cvar_Register(&r_drawflat_enable)
-	Cvar_Register(&r_drawflat_floors_ceilings)
-	Cvar_Register(&r_drawflat_slopes)
-	Cvar_Register(&r_drawflat_walls)
+	cvar.Cvar_Register(&r_drawflat_enable)
+	cvar.Cvar_Register(&r_drawflat_floors_ceilings)
+	cvar.Cvar_Register(&r_drawflat_slopes)
+	cvar.Cvar_Register(&r_drawflat_walls)
 
 	Cmd_AddLegacyCommand("demotimescale", "cl_demospeed")
 	Cmd_AddLegacyCommand("cl_fakeshaft", "cl_trueLightning")
@@ -1265,11 +1266,11 @@ func Point_On_Surface(points []qmath.Vec3_t, count int, point qmath.Vec3_t) int 
 	return 1
 }
 
-func r_drawflat_enable_callback(v *Cvar_t, str string) bool {
+func r_drawflat_enable_callback(v *cvar.Cvar_t, str string) bool {
 	return false
 }
 
-func r_drawflat_walls_callback(v *Cvar_t, str string) bool {
+func r_drawflat_walls_callback(v *cvar.Cvar_t, str string) bool {
 	ts := qtext.Tokenize_String(str)
 	if ts == nil {
 		return true
@@ -1305,7 +1306,7 @@ func r_drawflat_walls_callback(v *Cvar_t, str string) bool {
 	return true
 }
 
-func r_drawflat_floors_ceilings_callback(v *Cvar_t, str string) bool {
+func r_drawflat_floors_ceilings_callback(v *cvar.Cvar_t, str string) bool {
 	ts := qtext.Tokenize_String(str)
 	if ts == nil {
 		return true
@@ -1343,7 +1344,7 @@ func r_drawflat_floors_ceilings_callback(v *Cvar_t, str string) bool {
 	return true
 }
 
-func r_drawflat_slopes_callback(v *Cvar_t, str string) bool {
+func r_drawflat_slopes_callback(v *cvar.Cvar_t, str string) bool {
 	ts := qtext.Tokenize_String(str)
 	if ts == nil {
 		return true

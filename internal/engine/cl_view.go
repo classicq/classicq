@@ -21,44 +21,45 @@ import (
 	"math"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
 // cl_view.c
 
-var cl_rollspeed = Cvar_t{Name: "cl_rollspeed", String: "200"}
-var cl_rollangle = Cvar_t{Name: "cl_rollangle", String: "0"}
+var cl_rollspeed = cvar.Cvar_t{Name: "cl_rollspeed", String: "200"}
+var cl_rollangle = cvar.Cvar_t{Name: "cl_rollangle", String: "0"}
 
-var v_kicktime = Cvar_t{Name: "v_kicktime", String: "0"}
-var v_kickroll = Cvar_t{Name: "v_kickroll", String: "0.6"}
-var v_kickpitch = Cvar_t{Name: "v_kickpitch", String: "0.6"}
+var v_kicktime = cvar.Cvar_t{Name: "v_kicktime", String: "0"}
+var v_kickroll = cvar.Cvar_t{Name: "v_kickroll", String: "0.6"}
+var v_kickpitch = cvar.Cvar_t{Name: "v_kickpitch", String: "0.6"}
 
-var v_viewheight = Cvar_t{Name: "v_viewheight", String: "0"}
+var v_viewheight = cvar.Cvar_t{Name: "v_viewheight", String: "0"}
 
-var gl_hwblend = Cvar_t{Name: "gl_hwblend", String: "1"}
+var gl_hwblend = cvar.Cvar_t{Name: "gl_hwblend", String: "1"}
 
-var v_gamma = Cvar_t{Name: "gl_gamma", String: "0.85", Flags: CVAR_ARCHIVE}
-var v_contrast = Cvar_t{Name: "gl_contrast", String: "1.4", Flags: CVAR_ARCHIVE}
+var v_gamma = cvar.Cvar_t{Name: "gl_gamma", String: "0.85", Flags: cvar.CVAR_ARCHIVE}
+var v_contrast = cvar.Cvar_t{Name: "gl_contrast", String: "1.4", Flags: cvar.CVAR_ARCHIVE}
 
 var (
-	v_iyaw_cycle   = Cvar_t{Name: "v_iyaw_cycle", String: "2", OnChange: Change_v_idle}
-	v_iroll_cycle  = Cvar_t{Name: "v_iroll_cycle", String: "0.5", OnChange: Change_v_idle}
-	v_ipitch_cycle = Cvar_t{Name: "v_ipitch_cycle", String: "1", OnChange: Change_v_idle}
-	v_iyaw_level   = Cvar_t{Name: "v_iyaw_level", String: "0.3", OnChange: Change_v_idle}
-	v_iroll_level  = Cvar_t{Name: "v_iroll_level", String: "0.1", OnChange: Change_v_idle}
-	v_ipitch_level = Cvar_t{Name: "v_ipitch_level", String: "0.3", OnChange: Change_v_idle}
-	v_idlescale    = Cvar_t{Name: "v_idlescale", String: "0", OnChange: Change_v_idle}
+	v_iyaw_cycle   = cvar.Cvar_t{Name: "v_iyaw_cycle", String: "2", OnChange: Change_v_idle}
+	v_iroll_cycle  = cvar.Cvar_t{Name: "v_iroll_cycle", String: "0.5", OnChange: Change_v_idle}
+	v_ipitch_cycle = cvar.Cvar_t{Name: "v_ipitch_cycle", String: "1", OnChange: Change_v_idle}
+	v_iyaw_level   = cvar.Cvar_t{Name: "v_iyaw_level", String: "0.3", OnChange: Change_v_idle}
+	v_iroll_level  = cvar.Cvar_t{Name: "v_iroll_level", String: "0.1", OnChange: Change_v_idle}
+	v_ipitch_level = cvar.Cvar_t{Name: "v_ipitch_level", String: "0.3", OnChange: Change_v_idle}
+	v_idlescale    = cvar.Cvar_t{Name: "v_idlescale", String: "0", OnChange: Change_v_idle}
 )
 
-var v_contentblend = Cvar_t{Name: "v_contentblend", String: "0.1"}
-var v_damagecshift = Cvar_t{Name: "v_damagecshift", String: "0"}
-var v_quadcshift = Cvar_t{Name: "v_quadcshift", String: "0.3"}
-var v_suitcshift = Cvar_t{Name: "v_suitcshift", String: "0.3"}
-var v_ringcshift = Cvar_t{Name: "v_ringcshift", String: "0.3"}
-var v_pentcshift = Cvar_t{Name: "v_pentcshift", String: "0.3"}
+var v_contentblend = cvar.Cvar_t{Name: "v_contentblend", String: "0.1"}
+var v_damagecshift = cvar.Cvar_t{Name: "v_damagecshift", String: "0"}
+var v_quadcshift = cvar.Cvar_t{Name: "v_quadcshift", String: "0.3"}
+var v_suitcshift = cvar.Cvar_t{Name: "v_suitcshift", String: "0.3"}
+var v_ringcshift = cvar.Cvar_t{Name: "v_ringcshift", String: "0.3"}
+var v_pentcshift = cvar.Cvar_t{Name: "v_pentcshift", String: "0.3"}
 
-var v_bonusflash = Cvar_t{Name: "cl_bonusflash", String: "0"}
+var v_bonusflash = cvar.Cvar_t{Name: "cl_bonusflash", String: "0"}
 
 var v_dmg_time, v_dmg_roll, v_dmg_pitch float32
 
@@ -151,22 +152,22 @@ func V_ParseDamage() {
 	v_dmg_time = v_kicktime.Value
 }
 
-var crosshair = Cvar_t{Name: "crosshair", String: "2", Flags: CVAR_ARCHIVE}
-var crosshaircolor = Cvar_t{Name: "crosshaircolor", String: "79", Flags: CVAR_ARCHIVE}
-var crosshairsize = Cvar_t{Name: "crosshairsize", String: "0.4"}
-var cl_crossx = Cvar_t{Name: "cl_crossx", String: "0", Flags: CVAR_ARCHIVE}
-var cl_crossy = Cvar_t{Name: "cl_crossy", String: "0", Flags: CVAR_ARCHIVE}
+var crosshair = cvar.Cvar_t{Name: "crosshair", String: "2", Flags: cvar.CVAR_ARCHIVE}
+var crosshaircolor = cvar.Cvar_t{Name: "crosshaircolor", String: "79", Flags: cvar.CVAR_ARCHIVE}
+var crosshairsize = cvar.Cvar_t{Name: "crosshairsize", String: "0.4"}
+var cl_crossx = cvar.Cvar_t{Name: "cl_crossx", String: "0", Flags: cvar.CVAR_ARCHIVE}
+var cl_crossy = cvar.Cvar_t{Name: "cl_crossy", String: "0", Flags: cvar.CVAR_ARCHIVE}
 
 // the hook recomputes the crosshair from these cvars
 func init() {
-	for _, v := range []*Cvar_t{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
+	for _, v := range []*cvar.Cvar_t{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
 		v.PostChangeCallback = PostChange_crosshairstuff
 	}
 }
 
-var gl_cshiftpercent = Cvar_t{Name: "gl_cshiftpercent", String: "100"}
+var gl_cshiftpercent = cvar.Cvar_t{Name: "gl_cshiftpercent", String: "100"}
 var v_blend [4]float32 // rgba 0.0 - 1.0
-var vid_hwgammacontrol = Cvar_t{Name: "vid_hwgammacontrol", String: "0", Flags: CVAR_ARCHIVE}
+var vid_hwgammacontrol = cvar.Cvar_t{Name: "vid_hwgammacontrol", String: "0", Flags: cvar.CVAR_ARCHIVE}
 var ramps [3][256]uint16
 
 func V_SoftGammaActive() bool {
@@ -174,13 +175,13 @@ func V_SoftGammaActive() bool {
 	return gl_fbo && R_PostProcess_IsReady()
 }
 
-var cl_bob = Cvar_t{Name: "cl_bob", String: "0"}
-var cl_bobcycle = Cvar_t{Name: "cl_bobcycle", String: "0"}
-var cl_bobup = Cvar_t{Name: "cl_bobup", String: "0"}
-var v_gunkick = Cvar_t{Name: "v_gunkick", String: "0"}
-var cl_drawgun = Cvar_t{Name: "r_drawviewmodel", String: "1"}
-var r_viewmodelsize = Cvar_t{Name: "r_viewmodelSize", String: "0.65"}
-var v_dlightcshift = Cvar_t{Name: "v_dlightcshift", String: "1"}
+var cl_bob = cvar.Cvar_t{Name: "cl_bob", String: "0"}
+var cl_bobcycle = cvar.Cvar_t{Name: "cl_bobcycle", String: "0"}
+var cl_bobup = cvar.Cvar_t{Name: "cl_bobup", String: "0"}
+var v_gunkick = cvar.Cvar_t{Name: "v_gunkick", String: "0"}
+var cl_drawgun = cvar.Cvar_t{Name: "r_drawviewmodel", String: "1"}
+var r_viewmodelsize = cvar.Cvar_t{Name: "r_viewmodelSize", String: "0.65"}
+var v_dlightcshift = cvar.Cvar_t{Name: "v_dlightcshift", String: "1"}
 
 var old_gamma float32
 var old_contrast float32
@@ -262,61 +263,61 @@ func V_CvarInit() {
 	Cmd_AddCommand("v_cshift", V_cshift_f)
 	Cmd_AddCommand("bf", V_BonusFlash_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEW)
-	Cvar_Register(&cl_rollspeed)
-	Cvar_Register(&cl_rollangle)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
+	cvar.Cvar_Register(&cl_rollspeed)
+	cvar.Cvar_Register(&cl_rollangle)
 
-	Cvar_Register(&v_idlescale)
-	Cvar_Register(&v_iyaw_cycle)
-	Cvar_Register(&v_iroll_cycle)
-	Cvar_Register(&v_ipitch_cycle)
-	Cvar_Register(&v_iyaw_level)
-	Cvar_Register(&v_iroll_level)
-	Cvar_Register(&v_ipitch_level)
+	cvar.Cvar_Register(&v_idlescale)
+	cvar.Cvar_Register(&v_iyaw_cycle)
+	cvar.Cvar_Register(&v_iroll_cycle)
+	cvar.Cvar_Register(&v_ipitch_cycle)
+	cvar.Cvar_Register(&v_iyaw_level)
+	cvar.Cvar_Register(&v_iroll_level)
+	cvar.Cvar_Register(&v_ipitch_level)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CROSSHAIR)
-	Cvar_Register(&crosshaircolor)
-	Cvar_Register(&crosshair)
-	Cvar_Register(&crosshairsize)
-	Cvar_Register(&cl_crossx)
-	Cvar_Register(&cl_crossy)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CROSSHAIR)
+	cvar.Cvar_Register(&crosshaircolor)
+	cvar.Cvar_Register(&crosshair)
+	cvar.Cvar_Register(&crosshairsize)
+	cvar.Cvar_Register(&cl_crossx)
+	cvar.Cvar_Register(&cl_crossy)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEWMODEL)
-	Cvar_Register(&cl_bob)
-	Cvar_Register(&cl_bobcycle)
-	Cvar_Register(&cl_bobup)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEWMODEL)
+	cvar.Cvar_Register(&cl_bob)
+	cvar.Cvar_Register(&cl_bobcycle)
+	cvar.Cvar_Register(&cl_bobup)
 
-	Cvar_Register(&cl_drawgun)
-	Cvar_Register(&r_viewmodelsize)
+	cvar.Cvar_Register(&cl_drawgun)
+	cvar.Cvar_Register(&r_viewmodelsize)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_VIEW)
-	Cvar_Register(&v_kicktime)
-	Cvar_Register(&v_kickroll)
-	Cvar_Register(&v_kickpitch)
-	Cvar_Register(&v_gunkick)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_VIEW)
+	cvar.Cvar_Register(&v_kicktime)
+	cvar.Cvar_Register(&v_kickroll)
+	cvar.Cvar_Register(&v_kickpitch)
+	cvar.Cvar_Register(&v_gunkick)
 
-	Cvar_Register(&v_viewheight)
+	cvar.Cvar_Register(&v_viewheight)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_BLEND)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_BLEND)
 
-	Cvar_Register(&v_bonusflash)
-	Cvar_Register(&v_contentblend)
-	Cvar_Register(&v_damagecshift)
-	Cvar_Register(&v_quadcshift)
-	Cvar_Register(&v_suitcshift)
-	Cvar_Register(&v_ringcshift)
-	Cvar_Register(&v_pentcshift)
+	cvar.Cvar_Register(&v_bonusflash)
+	cvar.Cvar_Register(&v_contentblend)
+	cvar.Cvar_Register(&v_damagecshift)
+	cvar.Cvar_Register(&v_quadcshift)
+	cvar.Cvar_Register(&v_suitcshift)
+	cvar.Cvar_Register(&v_ringcshift)
+	cvar.Cvar_Register(&v_pentcshift)
 
-	Cvar_Register(&v_dlightcshift)
-	Cvar_Register(&gl_cshiftpercent)
-	Cvar_Register(&gl_hwblend)
+	cvar.Cvar_Register(&v_dlightcshift)
+	cvar.Cvar_Register(&gl_cshiftpercent)
+	cvar.Cvar_Register(&gl_hwblend)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&v_gamma)
-	Cvar_Register(&v_contrast)
-	Cvar_Register(&vid_hwgammacontrol)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&v_gamma)
+	cvar.Cvar_Register(&v_contrast)
+	cvar.Cvar_Register(&vid_hwgammacontrol)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddLegacyCommand("gamma", v_gamma.Name)
 	Cmd_AddLegacyCommand("contrast", v_contrast.Name)
@@ -921,7 +922,7 @@ func V_Shutdown() {
 	rgbmapcolours = nil
 }
 
-func Change_v_idle(v *Cvar_t, value string) bool {
+func Change_v_idle(v *cvar.Cvar_t, value string) bool {
 	// Don't allow cheating in TF
 	return cl.teamfortress && cls.state >= ca_connected && cbuf_current != cbuf_svc
 }

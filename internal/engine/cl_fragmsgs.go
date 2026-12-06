@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -30,8 +31,8 @@ import (
 // feed the scoreboard
 
 var (
-	cl_parsefrags    = Cvar_t{Name: "cl_parseFrags", String: "0"}
-	cl_loadFragfiles = Cvar_t{Name: "cl_loadFragfiles", String: "0"}
+	cl_parsefrags    = cvar.Cvar_t{Name: "cl_parseFrags", String: "0"}
+	cl_loadFragfiles = cvar.Cvar_t{Name: "cl_loadFragfiles", String: "0"}
 )
 
 const FRAGFILE_VERSION = "1.00"
@@ -766,8 +767,8 @@ func Stats_IsFlagsParsed() bool {
 }
 
 func Stats_CvarInit() {
-	Cvar_Register(&cl_parsefrags)
-	Cvar_Register(&cl_loadFragfiles)
+	cvar.Cvar_Register(&cl_parsefrags)
+	cvar.Cvar_Register(&cl_loadFragfiles)
 	Cmd_AddCommand("loadFragfile", Load_FragFile_f)
 }
 

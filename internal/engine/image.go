@@ -26,6 +26,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -35,7 +36,7 @@ import (
 
 const IMAGE_MAX_DIMENSIONS = 4096
 
-var image_png_compression_level = Cvar_t{Name: "image_png_compression_level", String: "1"}
+var image_png_compression_level = cvar.Cvar_t{Name: "image_png_compression_level", String: "1"}
 
 /***************************** IMAGE RESAMPLING ******************************/
 
@@ -874,11 +875,11 @@ func Image_WritePCX(filename string, data []byte, width, height int, palette []b
 /*********************************** INIT ************************************/
 
 func Image_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREENSHOTS)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREENSHOTS)
 
-	Cvar_Register(&image_png_compression_level)
+	cvar.Cvar_Register(&image_png_compression_level)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 // image/png needs no loading, the module is simply registered

@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -697,11 +698,11 @@ func M_Setup_Key(k int) {
 		}
 
 	case int(K_ENTER):
-		Cvar_Set(&name, setup_name)
-		Cvar_Set(&team, setup_team)
-		Cvar_Set(&name_short, qtext.Va("%3s", setup_name_short))
-		Cvar_Set(&topcolor, qtext.Va("%d", setup_top))
-		Cvar_Set(&bottomcolor, qtext.Va("%d", setup_bottom))
+		cvar.Cvar_Set(&name, setup_name)
+		cvar.Cvar_Set(&team, setup_team)
+		cvar.Cvar_Set(&name_short, qtext.Va("%3s", setup_name_short))
+		cvar.Cvar_Set(&topcolor, qtext.Va("%d", setup_top))
+		cvar.Cvar_Set(&bottomcolor, qtext.Va("%d", setup_bottom))
 		m_entersound = true
 		M_Menu_MultiPlayer_f()
 
@@ -804,11 +805,11 @@ func M_Quit_Draw() {
 /* Menu Subsystem */
 
 func M_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SCREEN)
-	Cvar_Register(&scr_centerMenu)
-	Cvar_Register(&scr_scaleMenu)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SCREEN)
+	cvar.Cvar_Register(&scr_centerMenu)
+	cvar.Cvar_Register(&scr_scaleMenu)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("togglemenu", M_ToggleMenu_f)
 

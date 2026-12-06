@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -43,7 +44,7 @@ var td_starttime float32 // realtime at second frame of timedemo
 var qwz_unpacking = false
 var qwz_playback = false
 
-var demo_dir = Cvar_t{Name: "demo_dir", String: "qw/demos", OnChange: OnChange_demo_dir}
+var demo_dir = cvar.Cvar_t{Name: "demo_dir", String: "qw/demos", OnChange: OnChange_demo_dir}
 
 // little endian scalars as the demo files store them
 func f32le(f float32) []byte {
@@ -701,7 +702,7 @@ func CL_GetDemoMessage() bool {
 var demoname string
 var autorecording = false
 
-func OnChange_demo_dir(v *Cvar_t, str string) bool {
+func OnChange_demo_dir(v *cvar.Cvar_t, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -717,7 +718,7 @@ func OnChange_demo_dir(v *Cvar_t, str string) bool {
 	}
 
 	if processed != str {
-		Cvar_Set(v, processed)
+		cvar.Cvar_Set(v, processed)
 		return true
 	}
 
@@ -1152,7 +1153,7 @@ func CL_Demo_SetSpeed_f() {
 		console.Com_Printf("Usage: %s [speed %%]\n", qtext.Cmd_Argv(0))
 		return
 	}
-	Cvar_SetValue(&cl_demospeed, float32(qtext.Atof(qtext.Cmd_Argv(1))/100.0))
+	cvar.Cvar_SetValue(&cl_demospeed, float32(qtext.Atof(qtext.Cmd_Argv(1))/100.0))
 }
 
 func CL_Demo_Jump_f() {
@@ -1231,9 +1232,9 @@ func CL_CvarDemoInit() {
 	Cmd_AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
 	Cmd_AddCommand("demo_jump", CL_Demo_Jump_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_DEMO)
-	Cvar_Register(&demo_dir)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_DEMO)
+	cvar.Cvar_Register(&demo_dir)
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 func CL_Demo_Init() {

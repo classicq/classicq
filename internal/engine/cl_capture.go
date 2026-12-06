@@ -22,15 +22,16 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
 // cl_capture.c: demo capture as a numbered series of screenshots
 
 var (
-	movie_fps       = Cvar_t{Name: "demo_capture_fps", String: "30.0"}
-	movie_dir       = Cvar_t{Name: "demo_capture_dir", String: "capture", OnChange: OnChange_movie_dir}
-	movie_steadycam = Cvar_t{Name: "demo_capture_steadycam", String: "0"}
+	movie_fps       = cvar.Cvar_t{Name: "demo_capture_fps", String: "30.0"}
+	movie_dir       = cvar.Cvar_t{Name: "demo_capture_dir", String: "capture", OnChange: OnChange_movie_dir}
+	movie_steadycam = cvar.Cvar_t{Name: "demo_capture_steadycam", String: "0"}
 )
 
 var (
@@ -98,12 +99,12 @@ func Movie_Demo_Capture_f() {
 }
 
 func Movie_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_DEMO)
-	Cvar_Register(&movie_fps)
-	Cvar_Register(&movie_dir)
-	Cvar_Register(&movie_steadycam)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_DEMO)
+	cvar.Cvar_Register(&movie_fps)
+	cvar.Cvar_Register(&movie_dir)
+	cvar.Cvar_Register(&movie_steadycam)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("demo_capture", Movie_Demo_Capture_f)
 }
@@ -145,7 +146,7 @@ func Movie_FinishFrame() {
 	}
 }
 
-func OnChange_movie_dir(v *Cvar_t, str string) bool {
+func OnChange_movie_dir(v *cvar.Cvar_t, str string) bool {
 	if Movie_IsCapturing() {
 		console.Com_Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
 		return true
@@ -164,7 +165,7 @@ func OnChange_movie_dir(v *Cvar_t, str string) bool {
 	}
 
 	if processed != str {
-		Cvar_Set(v, processed)
+		cvar.Cvar_Set(v, processed)
 		return true
 	}
 

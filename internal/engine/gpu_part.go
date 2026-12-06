@@ -24,6 +24,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -346,8 +347,8 @@ var trail_stop qmath.Vec3_t
 
 var qmb_initialized = false
 
-var gl_clipparticles = Cvar_t{Name: "gl_clipparticles", String: "1"}
-var gl_bounceparticles = Cvar_t{Name: "gl_bounceparticles", String: "1"}
+var gl_clipparticles = cvar.Cvar_t{Name: "gl_clipparticles", String: "1"}
+var gl_bounceparticles = cvar.Cvar_t{Name: "gl_bounceparticles", String: "1"}
 
 func TruePointContents(p qmath.Vec3_t) int {
 	return PM_HullPointContents(&cl.worldmodel.hulls[0], 0, p)
@@ -436,11 +437,11 @@ func ADD_PARTICLE_TEXTURE(ptex part_tex_t, texnum, texindex, components, s1, t1,
 }
 
 func R_Particles_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_PARTICLES)
-	Cvar_Register(&gl_clipparticles)
-	Cvar_Register(&gl_bounceparticles)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_PARTICLES)
+	cvar.Cvar_Register(&gl_clipparticles)
+	cvar.Cvar_Register(&gl_bounceparticles)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 }
 
 // C writes -0 into the sparkray gravity

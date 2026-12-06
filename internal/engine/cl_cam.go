@@ -22,6 +22,7 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -35,7 +36,7 @@ var desired_position qmath.Vec3_t // where the camera wants to be
 var cam_locked = false
 var oldbuttons int
 
-var cl_chasecam = Cvar_t{Name: "cl_chasecam", String: "1"} // "through the eyes" view
+var cl_chasecam = cvar.Cvar_t{Name: "cl_chasecam", String: "1"} // "through the eyes" view
 
 var cam_lastviewtime float64
 
@@ -491,9 +492,9 @@ func Cam_TryLock() {
 }
 
 func CL_CvarInitCam() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SPECTATOR)
-	Cvar_Register(&cl_chasecam)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SPECTATOR)
+	cvar.Cvar_Register(&cl_chasecam)
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("track", CL_Track_f)
 }

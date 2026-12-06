@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -120,10 +121,10 @@ var drawgl_inited byte
 
 var colour_white = [4]byte{255, 255, 255, 255}
 
-var gl_crosshairimage = Cvar_t{Name: "crosshairimage", String: ""}
-var gl_consolefont = Cvar_t{Name: "gl_consolefont", String: "classicq"}
-var gl_crosshairalpha = Cvar_t{Name: "crosshairalpha", String: "1"}
-var gl_smoothfont = Cvar_t{Name: "gl_smoothfont", String: "0"}
+var gl_crosshairimage = cvar.Cvar_t{Name: "crosshairimage", String: ""}
+var gl_consolefont = cvar.Cvar_t{Name: "gl_consolefont", String: "classicq"}
+var gl_crosshairalpha = cvar.Cvar_t{Name: "crosshairalpha", String: "1"}
+var gl_smoothfont = cvar.Cvar_t{Name: "gl_smoothfont", String: "0"}
 
 // the callbacks reach back to these cvars, so the hooks go in here rather
 // than in the literals
@@ -234,7 +235,7 @@ func SetupFontSmoothing() {
 	GPU_Texture_SetPrefs(char_texture, prefs)
 }
 
-func OnChange_gl_smoothfont(v *Cvar_t, value string) bool {
+func OnChange_gl_smoothfont(v *cvar.Cvar_t, value string) bool {
 	if drawgl_inited != 0 {
 		v.Value = qtext.Q_atof(value)
 
@@ -267,7 +268,7 @@ func Crosshair_LoadImage(s string) {
 	Draw_RecalcCrosshair()
 }
 
-func OnChange_gl_crosshairimage(v *Cvar_t, s string) bool {
+func OnChange_gl_crosshairimage(v *cvar.Cvar_t, s string) bool {
 	if drawgl_inited != 0 {
 		Crosshair_LoadImage(s)
 	}
@@ -349,7 +350,7 @@ func Draw_LoadCharset(name string) int {
 	return 0
 }
 
-func OnChange_gl_consolefont(v *Cvar_t, value string) bool {
+func OnChange_gl_consolefont(v *cvar.Cvar_t, value string) bool {
 	if drawgl_inited != 0 {
 		return Draw_LoadCharset(value) != 0
 	}
@@ -362,7 +363,7 @@ func Draw_LoadCharset_f() {
 	case 1:
 		console.Com_Printf("Current charset is \"%s\"\n", gl_consolefont.String)
 	case 2:
-		Cvar_Set(&gl_consolefont, qtext.Cmd_Argv(1))
+		cvar.Cvar_Set(&gl_consolefont, qtext.Cmd_Argv(1))
 	default:
 		console.Com_Printf("Usage: %s <charset>\n", qtext.Cmd_Argv(0))
 	}
@@ -379,7 +380,7 @@ func Draw_InitCharset() {
 	Draw_LoadCharset(gl_consolefont.String)
 
 	if char_texture == 0 {
-		Cvar_Set(&gl_consolefont, "original")
+		cvar.Cvar_Set(&gl_consolefont, "original")
 		Draw_LoadCharset(gl_consolefont.String)
 	}
 
@@ -391,15 +392,15 @@ func Draw_InitCharset() {
 func DrawImp_CvarInit() {
 	Cmd_AddCommand("loadcharset", Draw_LoadCharset_f)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&gl_smoothfont)
-	Cvar_Register(&gl_consolefont)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&gl_smoothfont)
+	cvar.Cvar_Register(&gl_consolefont)
 
-	Cvar_SetCurrentGroup(CVAR_GROUP_CROSSHAIR)
-	Cvar_Register(&gl_crosshairimage)
-	Cvar_Register(&gl_crosshairalpha)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CROSSHAIR)
+	cvar.Cvar_Register(&gl_crosshairimage)
+	cvar.Cvar_Register(&gl_crosshairalpha)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	R_Texture_CvarInit()
 }
@@ -557,7 +558,7 @@ func Draw_RecalcCrosshair() {
 	crosshair_y1 = y + ofs2
 }
 
-func PostChange_crosshairstuff(v *Cvar_t) {
+func PostChange_crosshairstuff(v *cvar.Cvar_t) {
 	Draw_RecalcCrosshair()
 }
 

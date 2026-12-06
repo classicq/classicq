@@ -19,6 +19,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
@@ -37,11 +38,11 @@ const (
 )
 
 var (
-	ignore_spec           = Cvar_t{Name: "ignore_spec", String: "0"}
-	ignore_mode           = Cvar_t{Name: "ignore_mode", String: "0"}
-	ignore_flood_duration = Cvar_t{Name: "ignore_flood_duration", String: "4"}
-	ignore_flood          = Cvar_t{Name: "ignore_flood", String: "0"}
-	ignore_opponents      = Cvar_t{Name: "ignore_opponents", String: "0"}
+	ignore_spec           = cvar.Cvar_t{Name: "ignore_spec", String: "0"}
+	ignore_mode           = cvar.Cvar_t{Name: "ignore_mode", String: "0"}
+	ignore_flood_duration = cvar.Cvar_t{Name: "ignore_flood_duration", String: "4"}
+	ignore_flood          = cvar.Cvar_t{Name: "ignore_flood", String: "0"}
+	ignore_opponents      = cvar.Cvar_t{Name: "ignore_opponents", String: "0"}
 )
 
 var ignoreteamlist [MAX_TEAMIGNORELIST]string // 16 chars each
@@ -430,14 +431,14 @@ func Ignore_ResetFloodList() {
 }
 
 func Ignore_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CHAT)
-	Cvar_Register(&ignore_flood_duration)
-	Cvar_Register(&ignore_flood)
-	Cvar_Register(&ignore_spec)
-	Cvar_Register(&ignore_mode)
-	Cvar_Register(&ignore_opponents)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CHAT)
+	cvar.Cvar_Register(&ignore_flood_duration)
+	cvar.Cvar_Register(&ignore_flood)
+	cvar.Cvar_Register(&ignore_spec)
+	cvar.Cvar_Register(&ignore_mode)
+	cvar.Cvar_Register(&ignore_opponents)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("ignore", Ignore_f)
 	Cmd_AddCommand("ignorelist", IgnoreList_f)

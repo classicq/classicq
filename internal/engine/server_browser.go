@@ -28,6 +28,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -52,30 +53,30 @@ var qtv_connect_pending bool
 var qtv_connect_time float64
 
 var (
-	sb_masterserver        = Cvar_t{Name: "sb_masterserver", String: "master.quakeservers.net:27000 qwmaster.fodquake.net:27000 master.quakeworld.nu:27000"}
-	sb_masterserver_http   = Cvar_t{Name: "sb_masterserver_http", String: "http://hubapi.quakeworld.nu/v2/masters/master.quakeservers.net:27000 http://hubapi.quakeworld.nu/v2/masters/qwmaster.fodquake.net:27000 http://hubapi.quakeworld.nu/v2/masters/master.quakeworld.nu:27000"}
-	sb_player_drawing      = Cvar_t{Name: "sb_player_drawing", String: "1"}
-	sb_refresh_on_activate = Cvar_t{Name: "sb_refresh_on_activate", String: "0"}
+	sb_masterserver        = cvar.Cvar_t{Name: "sb_masterserver", String: "master.quakeservers.net:27000 qwmaster.fodquake.net:27000 master.quakeworld.nu:27000"}
+	sb_masterserver_http   = cvar.Cvar_t{Name: "sb_masterserver_http", String: "http://hubapi.quakeworld.nu/v2/masters/master.quakeservers.net:27000 http://hubapi.quakeworld.nu/v2/masters/qwmaster.fodquake.net:27000 http://hubapi.quakeworld.nu/v2/masters/master.quakeworld.nu:27000"}
+	sb_player_drawing      = cvar.Cvar_t{Name: "sb_player_drawing", String: "1"}
+	sb_refresh_on_activate = cvar.Cvar_t{Name: "sb_refresh_on_activate", String: "0"}
 )
 
 var sb_last_rescan_time float64
 var sb_ctrlr_count_in_session int
 var sb_full_refresh_pending bool
-var sb_debug = Cvar_t{Name: "sb_debug", String: "0"}
-var sb_bg_color = Cvar_t{Name: "sb_bg_color", String: "112"}
+var sb_debug = cvar.Cvar_t{Name: "sb_debug", String: "0"}
+var sb_bg_color = cvar.Cvar_t{Name: "sb_bg_color", String: "112"}
 
 var (
-	sb_color_bg                    = Cvar_t{Name: "sb_color_bg", String: "1"}
-	sb_color_bg_free               = Cvar_t{Name: "sb_color_bg_free", String: "51"}
-	sb_color_bg_full               = Cvar_t{Name: "sb_color_bg_full", String: "70"}
-	sb_color_bg_empty              = Cvar_t{Name: "sb_color_bg_empty", String: "112"}
-	sb_color_bg_specable           = Cvar_t{Name: "sb_color_bg_specable", String: "83"}
-	sb_qtv_proxy                   = Cvar_t{Name: "sb_qtv_proxy", String: "qtv.fodquake.net:27599"}
-	sb_qtv_lookup                  = Cvar_t{Name: "sb_qtv_lookup", String: "qtv.fodquake.net:12000"}
-	sb_qtv_connect_timeout         = Cvar_t{Name: "sb_qtv_connect_timeout", String: "2"}
-	sb_highlight_sort_column       = Cvar_t{Name: "sb_highlight_sort_column", String: "1"}
-	sb_highlight_sort_column_color = Cvar_t{Name: "sb_highlight_sort_column_color", String: "70"}
-	sb_highlight_sort_column_alpha = Cvar_t{Name: "sb_highlight_sort_column_alpha", String: "0.5"}
+	sb_color_bg                    = cvar.Cvar_t{Name: "sb_color_bg", String: "1"}
+	sb_color_bg_free               = cvar.Cvar_t{Name: "sb_color_bg_free", String: "51"}
+	sb_color_bg_full               = cvar.Cvar_t{Name: "sb_color_bg_full", String: "70"}
+	sb_color_bg_empty              = cvar.Cvar_t{Name: "sb_color_bg_empty", String: "112"}
+	sb_color_bg_specable           = cvar.Cvar_t{Name: "sb_color_bg_specable", String: "83"}
+	sb_qtv_proxy                   = cvar.Cvar_t{Name: "sb_qtv_proxy", String: "qtv.fodquake.net:27599"}
+	sb_qtv_lookup                  = cvar.Cvar_t{Name: "sb_qtv_lookup", String: "qtv.fodquake.net:12000"}
+	sb_qtv_connect_timeout         = cvar.Cvar_t{Name: "sb_qtv_connect_timeout", String: "2"}
+	sb_highlight_sort_column       = cvar.Cvar_t{Name: "sb_highlight_sort_column", String: "1"}
+	sb_highlight_sort_column_color = cvar.Cvar_t{Name: "sb_highlight_sort_column_color", String: "70"}
+	sb_highlight_sort_column_alpha = cvar.Cvar_t{Name: "sb_highlight_sort_column_alpha", String: "0.5"}
 )
 
 var qtvr *qtvr_t
@@ -2128,23 +2129,23 @@ func SB_CvarInit() {
 
 	SB_AddMacros()
 
-	Cvar_Register(&sb_masterserver)
-	Cvar_Register(&sb_masterserver_http)
-	Cvar_Register(&sb_player_drawing)
-	Cvar_Register(&sb_refresh_on_activate)
-	Cvar_Register(&sb_debug)
-	Cvar_Register(&sb_bg_color)
-	Cvar_Register(&sb_color_bg)
-	Cvar_Register(&sb_color_bg_empty)
-	Cvar_Register(&sb_color_bg_free)
-	Cvar_Register(&sb_color_bg_specable)
-	Cvar_Register(&sb_color_bg_full)
-	Cvar_Register(&sb_qtv_proxy)
-	Cvar_Register(&sb_qtv_lookup)
-	Cvar_Register(&sb_qtv_connect_timeout)
-	Cvar_Register(&sb_highlight_sort_column)
-	Cvar_Register(&sb_highlight_sort_column_color)
-	Cvar_Register(&sb_highlight_sort_column_alpha)
+	cvar.Cvar_Register(&sb_masterserver)
+	cvar.Cvar_Register(&sb_masterserver_http)
+	cvar.Cvar_Register(&sb_player_drawing)
+	cvar.Cvar_Register(&sb_refresh_on_activate)
+	cvar.Cvar_Register(&sb_debug)
+	cvar.Cvar_Register(&sb_bg_color)
+	cvar.Cvar_Register(&sb_color_bg)
+	cvar.Cvar_Register(&sb_color_bg_empty)
+	cvar.Cvar_Register(&sb_color_bg_free)
+	cvar.Cvar_Register(&sb_color_bg_specable)
+	cvar.Cvar_Register(&sb_color_bg_full)
+	cvar.Cvar_Register(&sb_qtv_proxy)
+	cvar.Cvar_Register(&sb_qtv_lookup)
+	cvar.Cvar_Register(&sb_qtv_connect_timeout)
+	cvar.Cvar_Register(&sb_highlight_sort_column)
+	cvar.Cvar_Register(&sb_highlight_sort_column_color)
+	cvar.Cvar_Register(&sb_highlight_sort_column_alpha)
 }
 
 func Dump_SB_Config(f io.Writer) {

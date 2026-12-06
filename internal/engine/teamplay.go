@@ -27,99 +27,100 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var cl_parseSay = Cvar_t{Name: "cl_parseSay", String: "1"}
-var cl_parseFunChars = Cvar_t{Name: "cl_parseFunChars", String: "1"}
-var tp_triggers = Cvar_t{Name: "tp_triggers", String: "1"}
-var tp_msgtriggers = Cvar_t{Name: "tp_msgtriggers", String: "1"}
-var tp_forceTriggers = Cvar_t{Name: "tp_forceTriggers", String: "0"}
-var cl_nofake = Cvar_t{Name: "cl_nofake", String: "0"}
-var tp_loadlocs = Cvar_t{Name: "tp_loadlocs", String: "1"}
-var name_short = Cvar_t{Name: "name_short", String: "unn", Flags: CVAR_ARCHIVE}
+var cl_parseSay = cvar.Cvar_t{Name: "cl_parseSay", String: "1"}
+var cl_parseFunChars = cvar.Cvar_t{Name: "cl_parseFunChars", String: "1"}
+var tp_triggers = cvar.Cvar_t{Name: "tp_triggers", String: "1"}
+var tp_msgtriggers = cvar.Cvar_t{Name: "tp_msgtriggers", String: "1"}
+var tp_forceTriggers = cvar.Cvar_t{Name: "tp_forceTriggers", String: "0"}
+var cl_nofake = cvar.Cvar_t{Name: "cl_nofake", String: "0"}
+var tp_loadlocs = cvar.Cvar_t{Name: "tp_loadlocs", String: "1"}
+var name_short = cvar.Cvar_t{Name: "name_short", String: "unn", Flags: cvar.CVAR_ARCHIVE}
 
-var cl_teamskin = Cvar_t{Name: "teamskin", String: ""}
-var cl_enemyskin = Cvar_t{Name: "enemyskin", String: ""}
-var cl_teamquadskin = Cvar_t{Name: "teamquadskin", String: ""}
-var cl_enemyquadskin = Cvar_t{Name: "enemyquadskin", String: ""}
-var cl_teampentskin = Cvar_t{Name: "teampentskin", String: ""}
-var cl_enemypentskin = Cvar_t{Name: "enemypentskin", String: ""}
-var cl_teambothskin = Cvar_t{Name: "teambothskin", String: ""}
-var cl_enemybothskin = Cvar_t{Name: "enemybothskin", String: ""}
+var cl_teamskin = cvar.Cvar_t{Name: "teamskin", String: ""}
+var cl_enemyskin = cvar.Cvar_t{Name: "enemyskin", String: ""}
+var cl_teamquadskin = cvar.Cvar_t{Name: "teamquadskin", String: ""}
+var cl_enemyquadskin = cvar.Cvar_t{Name: "enemyquadskin", String: ""}
+var cl_teampentskin = cvar.Cvar_t{Name: "teampentskin", String: ""}
+var cl_enemypentskin = cvar.Cvar_t{Name: "enemypentskin", String: ""}
+var cl_teambothskin = cvar.Cvar_t{Name: "teambothskin", String: ""}
+var cl_enemybothskin = cvar.Cvar_t{Name: "enemybothskin", String: ""}
 
 // the callback reads these cvars back, which Go rejects as an initialisation cycle in the literals
 func init() {
-	for _, v := range []*Cvar_t{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
+	for _, v := range []*cvar.Cvar_t{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
 		v.PostChangeCallback = OnChangeSkinForcing
 	}
 }
 
-var tp_soundtrigger = Cvar_t{Name: "tp_soundtrigger", String: "~"}
+var tp_soundtrigger = cvar.Cvar_t{Name: "tp_soundtrigger", String: "~"}
 
-var tp_name_axe = Cvar_t{Name: "tp_name_axe", String: "axe"}
-var tp_name_sg = Cvar_t{Name: "tp_name_sg", String: "sg"}
-var tp_name_ssg = Cvar_t{Name: "tp_name_ssg", String: "ssg"}
-var tp_name_ng = Cvar_t{Name: "tp_name_ng", String: "ng"}
-var tp_name_sng = Cvar_t{Name: "tp_name_sng", String: "sng"}
-var tp_name_gl = Cvar_t{Name: "tp_name_gl", String: "gl"}
-var tp_name_rl = Cvar_t{Name: "tp_name_rl", String: "rl"}
-var tp_name_lg = Cvar_t{Name: "tp_name_lg", String: "lg"}
-var tp_name_armortype_ra = Cvar_t{Name: "tp_name_armortype_ra", String: "r"}
-var tp_name_armortype_ya = Cvar_t{Name: "tp_name_armortype_ya", String: "y"}
-var tp_name_armortype_ga = Cvar_t{Name: "tp_name_armortype_ga", String: "g"}
-var tp_name_ra = Cvar_t{Name: "tp_name_ra", String: "ra"}
-var tp_name_ya = Cvar_t{Name: "tp_name_ya", String: "ya"}
-var tp_name_ga = Cvar_t{Name: "tp_name_ga", String: "ga"}
-var tp_name_quad = Cvar_t{Name: "tp_name_quad", String: "quad"}
-var tp_name_pent = Cvar_t{Name: "tp_name_pent", String: "pent"}
-var tp_name_ring = Cvar_t{Name: "tp_name_ring", String: "ring"}
-var tp_name_suit = Cvar_t{Name: "tp_name_suit", String: "suit"}
-var tp_name_shells = Cvar_t{Name: "tp_name_shells", String: "shells"}
-var tp_name_nails = Cvar_t{Name: "tp_name_nails", String: "nails"}
-var tp_name_rockets = Cvar_t{Name: "tp_name_rockets", String: "rockets"}
-var tp_name_cells = Cvar_t{Name: "tp_name_cells", String: "cells"}
-var tp_name_mh = Cvar_t{Name: "tp_name_mh", String: "mega"}
-var tp_name_health = Cvar_t{Name: "tp_name_health", String: "health"}
-var tp_name_armor = Cvar_t{Name: "tp_name_armor", String: "armor"}
-var tp_name_weapon = Cvar_t{Name: "tp_name_weapon", String: "weapon"}
-var tp_name_backpack = Cvar_t{Name: "tp_name_backpack", String: "pack"}
-var tp_name_flag = Cvar_t{Name: "tp_name_flag", String: "flag"}
-var tp_name_sentry = Cvar_t{Name: "tp_name_sentry", String: "sentry gun"}
-var tp_name_disp = Cvar_t{Name: "tp_name_disp", String: "dispenser"}
-var tp_name_rune1 = Cvar_t{Name: "tp_name_rune1", String: "resistance rune"}
-var tp_name_rune2 = Cvar_t{Name: "tp_name_rune2", String: "strength rune"}
-var tp_name_rune3 = Cvar_t{Name: "tp_name_rune3", String: "haste rune"}
-var tp_name_rune4 = Cvar_t{Name: "tp_name_rune4", String: "regeneration rune"}
-var tp_name_teammate = Cvar_t{Name: "tp_name_teammate", String: ""}
-var tp_name_enemy = Cvar_t{Name: "tp_name_enemy", String: "enemy"}
-var tp_name_eyes = Cvar_t{Name: "tp_name_eyes", String: "eyes"}
-var tp_name_quaded = Cvar_t{Name: "tp_name_quaded", String: "quaded"}
-var tp_name_pented = Cvar_t{Name: "tp_name_pented", String: "pented"}
-var tp_name_nothing = Cvar_t{Name: "tp_name_nothing", String: "nothing"}
-var tp_name_someplace = Cvar_t{Name: "tp_name_someplace", String: "someplace"}
-var tp_name_at = Cvar_t{Name: "tp_name_at", String: "at"}
-var tp_name_none = Cvar_t{Name: "tp_name_none", String: ""}
-var tp_name_separator = Cvar_t{Name: "tp_name_separator", String: "/"}
-var tp_weapon_order = Cvar_t{Name: "tp_weapon_order", String: "78654321"}
+var tp_name_axe = cvar.Cvar_t{Name: "tp_name_axe", String: "axe"}
+var tp_name_sg = cvar.Cvar_t{Name: "tp_name_sg", String: "sg"}
+var tp_name_ssg = cvar.Cvar_t{Name: "tp_name_ssg", String: "ssg"}
+var tp_name_ng = cvar.Cvar_t{Name: "tp_name_ng", String: "ng"}
+var tp_name_sng = cvar.Cvar_t{Name: "tp_name_sng", String: "sng"}
+var tp_name_gl = cvar.Cvar_t{Name: "tp_name_gl", String: "gl"}
+var tp_name_rl = cvar.Cvar_t{Name: "tp_name_rl", String: "rl"}
+var tp_name_lg = cvar.Cvar_t{Name: "tp_name_lg", String: "lg"}
+var tp_name_armortype_ra = cvar.Cvar_t{Name: "tp_name_armortype_ra", String: "r"}
+var tp_name_armortype_ya = cvar.Cvar_t{Name: "tp_name_armortype_ya", String: "y"}
+var tp_name_armortype_ga = cvar.Cvar_t{Name: "tp_name_armortype_ga", String: "g"}
+var tp_name_ra = cvar.Cvar_t{Name: "tp_name_ra", String: "ra"}
+var tp_name_ya = cvar.Cvar_t{Name: "tp_name_ya", String: "ya"}
+var tp_name_ga = cvar.Cvar_t{Name: "tp_name_ga", String: "ga"}
+var tp_name_quad = cvar.Cvar_t{Name: "tp_name_quad", String: "quad"}
+var tp_name_pent = cvar.Cvar_t{Name: "tp_name_pent", String: "pent"}
+var tp_name_ring = cvar.Cvar_t{Name: "tp_name_ring", String: "ring"}
+var tp_name_suit = cvar.Cvar_t{Name: "tp_name_suit", String: "suit"}
+var tp_name_shells = cvar.Cvar_t{Name: "tp_name_shells", String: "shells"}
+var tp_name_nails = cvar.Cvar_t{Name: "tp_name_nails", String: "nails"}
+var tp_name_rockets = cvar.Cvar_t{Name: "tp_name_rockets", String: "rockets"}
+var tp_name_cells = cvar.Cvar_t{Name: "tp_name_cells", String: "cells"}
+var tp_name_mh = cvar.Cvar_t{Name: "tp_name_mh", String: "mega"}
+var tp_name_health = cvar.Cvar_t{Name: "tp_name_health", String: "health"}
+var tp_name_armor = cvar.Cvar_t{Name: "tp_name_armor", String: "armor"}
+var tp_name_weapon = cvar.Cvar_t{Name: "tp_name_weapon", String: "weapon"}
+var tp_name_backpack = cvar.Cvar_t{Name: "tp_name_backpack", String: "pack"}
+var tp_name_flag = cvar.Cvar_t{Name: "tp_name_flag", String: "flag"}
+var tp_name_sentry = cvar.Cvar_t{Name: "tp_name_sentry", String: "sentry gun"}
+var tp_name_disp = cvar.Cvar_t{Name: "tp_name_disp", String: "dispenser"}
+var tp_name_rune1 = cvar.Cvar_t{Name: "tp_name_rune1", String: "resistance rune"}
+var tp_name_rune2 = cvar.Cvar_t{Name: "tp_name_rune2", String: "strength rune"}
+var tp_name_rune3 = cvar.Cvar_t{Name: "tp_name_rune3", String: "haste rune"}
+var tp_name_rune4 = cvar.Cvar_t{Name: "tp_name_rune4", String: "regeneration rune"}
+var tp_name_teammate = cvar.Cvar_t{Name: "tp_name_teammate", String: ""}
+var tp_name_enemy = cvar.Cvar_t{Name: "tp_name_enemy", String: "enemy"}
+var tp_name_eyes = cvar.Cvar_t{Name: "tp_name_eyes", String: "eyes"}
+var tp_name_quaded = cvar.Cvar_t{Name: "tp_name_quaded", String: "quaded"}
+var tp_name_pented = cvar.Cvar_t{Name: "tp_name_pented", String: "pented"}
+var tp_name_nothing = cvar.Cvar_t{Name: "tp_name_nothing", String: "nothing"}
+var tp_name_someplace = cvar.Cvar_t{Name: "tp_name_someplace", String: "someplace"}
+var tp_name_at = cvar.Cvar_t{Name: "tp_name_at", String: "at"}
+var tp_name_none = cvar.Cvar_t{Name: "tp_name_none", String: ""}
+var tp_name_separator = cvar.Cvar_t{Name: "tp_name_separator", String: "/"}
+var tp_weapon_order = cvar.Cvar_t{Name: "tp_weapon_order", String: "78654321"}
 
-var tp_name_status_green = Cvar_t{Name: "tp_name_status_green", String: "$G"}
-var tp_name_status_yellow = Cvar_t{Name: "tp_name_status_yellow", String: "$Y"}
-var tp_name_status_red = Cvar_t{Name: "tp_name_status_red", String: "$R"}
-var tp_name_status_blue = Cvar_t{Name: "tp_name_status_blue", String: "$B"}
+var tp_name_status_green = cvar.Cvar_t{Name: "tp_name_status_green", String: "$G"}
+var tp_name_status_yellow = cvar.Cvar_t{Name: "tp_name_status_yellow", String: "$Y"}
+var tp_name_status_red = cvar.Cvar_t{Name: "tp_name_status_red", String: "$R"}
+var tp_name_status_blue = cvar.Cvar_t{Name: "tp_name_status_blue", String: "$B"}
 
-var tp_need_ra = Cvar_t{Name: "tp_need_ra", String: "50"}
-var tp_need_ya = Cvar_t{Name: "tp_need_ya", String: "50"}
-var tp_need_ga = Cvar_t{Name: "tp_need_ga", String: "50"}
-var tp_need_health = Cvar_t{Name: "tp_need_health", String: "50"}
-var tp_need_weapon = Cvar_t{Name: "tp_need_weapon", String: "35687"}
-var tp_need_rl = Cvar_t{Name: "tp_need_rl", String: "1"}
-var tp_need_rockets = Cvar_t{Name: "tp_need_rockets", String: "5"}
-var tp_need_cells = Cvar_t{Name: "tp_need_cells", String: "20"}
-var tp_need_nails = Cvar_t{Name: "tp_need_nails", String: "40"}
-var tp_need_shells = Cvar_t{Name: "tp_need_shells", String: "10"}
+var tp_need_ra = cvar.Cvar_t{Name: "tp_need_ra", String: "50"}
+var tp_need_ya = cvar.Cvar_t{Name: "tp_need_ya", String: "50"}
+var tp_need_ga = cvar.Cvar_t{Name: "tp_need_ga", String: "50"}
+var tp_need_health = cvar.Cvar_t{Name: "tp_need_health", String: "50"}
+var tp_need_weapon = cvar.Cvar_t{Name: "tp_need_weapon", String: "35687"}
+var tp_need_rl = cvar.Cvar_t{Name: "tp_need_rl", String: "1"}
+var tp_need_rockets = cvar.Cvar_t{Name: "tp_need_rockets", String: "5"}
+var tp_need_cells = cvar.Cvar_t{Name: "tp_need_cells", String: "20"}
+var tp_need_nails = cvar.Cvar_t{Name: "tp_need_nails", String: "40"}
+var tp_need_shells = cvar.Cvar_t{Name: "tp_need_shells", String: "10"}
 
 var suppress bool
 
@@ -1528,7 +1529,7 @@ func TP_RecalculateColours() {
 	}
 }
 
-func OnChangeSkinForcing(v *Cvar_t) {
+func OnChangeSkinForcing(v *cvar.Cvar_t) {
 	TP_RecalculateSkins()
 }
 
@@ -1827,7 +1828,7 @@ func TP_LocationName(location qmath.Vec3_t) string {
 	var dist, mindist float32
 	var vec qmath.Vec3_t
 	var node, best *locdata_t
-	var v *Cvar_t
+	var v *cvar.Cvar_t
 
 	if locdata == nil || cls.state != ca_active {
 		return tp_name_someplace.String
@@ -1855,7 +1856,7 @@ func TP_LocationName(location qmath.Vec3_t) string {
 			ii += 10
 			for i = 0; i < NUM_LOCMACROS; i++ {
 				if qtext.Q_strncasecmp(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
-					if v = Cvar_FindVar(qtext.Va("loc_name_%s", locmacros[i].macro)); v != nil {
+					if v = cvar.Cvar_FindVar(qtext.Va("loc_name_%s", locmacros[i].macro)); v != nil {
 						value = v.String
 					} else {
 						value = locmacros[i].val

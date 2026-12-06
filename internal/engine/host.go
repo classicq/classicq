@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -62,7 +63,7 @@ func Host_Error(format string, a ...any) {
 
 	CL_Disconnect()
 
-	if !Host_initialized {
+	if !cvar.Host_initialized {
 		sys.Sys_Error("Host_Error: %s", str)
 	}
 
@@ -98,19 +99,19 @@ func Host_Frame(time float64) {
 func Cmd_ParseLegacyCmdLineCmds() {
 	for i := 1; i < sys.Com_argc; i++ {
 		if sys.Com_argv[i] == "-width" && i+1 < sys.Com_argc {
-			Cvar_Set(&vid_width, sys.Com_argv[i+1])
+			cvar.Cvar_Set(&vid_width, sys.Com_argv[i+1])
 		} else if sys.Com_argv[i] == "-height" && i+1 < sys.Com_argc {
-			Cvar_Set(&vid_height, sys.Com_argv[i+1])
+			cvar.Cvar_Set(&vid_height, sys.Com_argv[i+1])
 		} else if sys.Com_argv[i] == "-conwidth" && i+1 < sys.Com_argc {
-			Cvar_Set(&vid_conwidth, sys.Com_argv[i+1])
+			cvar.Cvar_Set(&vid_conwidth, sys.Com_argv[i+1])
 		} else if sys.Com_argv[i] == "-conheight" && i+1 < sys.Com_argc {
-			Cvar_Set(&vid_conheight, sys.Com_argv[i+1])
+			cvar.Cvar_Set(&vid_conheight, sys.Com_argv[i+1])
 		} else if sys.Com_argv[i] == "-fullscreen" {
-			Cvar_Set(&vid_fullscreen, "1")
+			cvar.Cvar_Set(&vid_fullscreen, "1")
 		} else if sys.Com_argv[i] == "-window" {
-			Cvar_Set(&vid_fullscreen, "0")
+			cvar.Cvar_Set(&vid_fullscreen, "0")
 		} else if sys.Com_argv[i] == "-nosound" {
-			Cvar_Set(&s_nosound, "1")
+			cvar.Cvar_Set(&s_nosound, "1")
 		}
 	}
 }
@@ -145,7 +146,7 @@ func Host_Init(argv []string) {
 
 	Cbuf_Init()
 	Cmd_Init()
-	Cvar_Init()
+	cvar.Cvar_Init()
 	COM_Init()
 	Cmd_AddCommand("path", FS_Path_f)
 
@@ -183,7 +184,7 @@ func Host_Init(argv []string) {
 	SB_CvarInit()
 	Ruleset_CvarInit()
 
-	Cvarsregged = 1
+	cvar.Cvarsregged = 1
 
 	console.Con_Init()
 
@@ -238,7 +239,7 @@ func Host_Init(argv []string) {
 		CL_SaveArgv(argv)
 	}
 
-	Host_initialized = true
+	cvar.Host_initialized = true
 
 	Cmd_EnableFunctionExecution()
 
@@ -282,7 +283,7 @@ func Host_Shutdown() {
 	Mouse_Shutdown()
 	console.Con_Shutdown()
 	COM_Shutdown()
-	Cvar_Shutdown()
+	cvar.Cvar_Shutdown()
 	Cmd_Shutdown()
 	Cbuf_Shutdown()
 	Host_ShutdownMemory()

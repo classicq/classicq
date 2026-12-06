@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -166,9 +167,9 @@ var post_contrast float32 = 1.0
 var post_blend [4]float32
 var crt_comp_gamma float32 = 1.0
 
-var r_crt_phosphor = Cvar_t{Name: "r_crt_phosphor", String: "0"}
-var r_crt_dotbloom = Cvar_t{Name: "r_crt_dotbloom", String: "0"}
-var vid_framesinflight = Cvar_t{Name: "vid_framesinflight", String: "1", Flags: CVAR_ARCHIVE}
+var r_crt_phosphor = cvar.Cvar_t{Name: "r_crt_phosphor", String: "0"}
+var r_crt_dotbloom = cvar.Cvar_t{Name: "r_crt_dotbloom", String: "0"}
+var vid_framesinflight = cvar.Cvar_t{Name: "vid_framesinflight", String: "1", Flags: cvar.CVAR_ARCHIVE}
 
 const (
 	sizeof_ui_vert_t    = uint32(unsafe.Sizeof(ui_vert_t{}))

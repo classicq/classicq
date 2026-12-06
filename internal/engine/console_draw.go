@@ -21,6 +21,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -28,9 +29,9 @@ import (
 // console.c: the cvars, the drawing and the edit line; the line store is in
 // console.go
 
-var con_notifylines = Cvar_t{Name: "con_notifylines", String: "9"}
-var con_notifytime = Cvar_t{Name: "con_notifytime", String: "120"}
-var con_parsecolors = Cvar_t{Name: "con_parsecolors", String: "1"}
+var con_notifylines = cvar.Cvar_t{Name: "con_notifylines", String: "9"}
+var con_notifytime = cvar.Cvar_t{Name: "con_notifytime", String: "120"}
+var con_parsecolors = cvar.Cvar_t{Name: "con_parsecolors", String: "1"}
 
 // The callback reads con_parsecolors through Con_Relayout, which Go rejects
 // as an initialization cycle in the literal above.
@@ -43,17 +44,17 @@ var con_cursorspeed = float32(4)
 const MAXCMDLINE = 256
 
 func Con_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&con_notifylines)
-	Cvar_Register(&con_notifytime)
-	Cvar_Register(&con_parsecolors)
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&con_notifylines)
+	cvar.Cvar_Register(&con_notifytime)
+	cvar.Cvar_Register(&con_parsecolors)
+	cvar.Cvar_ResetCurrentGroup()
 	console.Con_parsecolors = con_parsecolors.Value != 0
 
 	Cmd_AddCommand("clear", console.Con_Clear)
 }
 
-func con_parsecolors_callback(cvar *Cvar_t, value string) bool {
+func con_parsecolors_callback(cvar *cvar.Cvar_t, value string) bool {
 	cvar.Value = float32(qtext.Atof(value))
 	console.Con_parsecolors = cvar.Value != 0
 	console.Con_Relayout()

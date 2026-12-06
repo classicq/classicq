@@ -22,6 +22,7 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -29,8 +30,8 @@ import (
 // cl_logging.c: console logging to a file, by hand and per match
 
 var (
-	log_dir      = Cvar_t{Name: "log_dir", String: "", OnChange: OnChange_log_dir}
-	log_readable = Cvar_t{Name: "log_readable", String: "0"}
+	log_dir      = cvar.Cvar_t{Name: "log_dir", String: "", OnChange: OnChange_log_dir}
+	log_readable = cvar.Cvar_t{Name: "log_readable", String: "0"}
 )
 
 const LOG_FILENAME_MAXSIZE = qtext.MAX_OSPATH * 2
@@ -66,7 +67,7 @@ func Log_Stop() {
 	console.Con_log = nil
 }
 
-func OnChange_log_dir(v *Cvar_t, str string) bool {
+func OnChange_log_dir(v *cvar.Cvar_t, str string) bool {
 	if str == "" {
 		return false
 	}
@@ -82,7 +83,7 @@ func OnChange_log_dir(v *Cvar_t, str string) bool {
 	}
 
 	if processed != str {
-		Cvar_Set(v, processed)
+		cvar.Cvar_Set(v, processed)
 		return true
 	}
 
@@ -166,11 +167,11 @@ func Log_log_f() {
 }
 
 func Log_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
-	Cvar_Register(&log_dir)
-	Cvar_Register(&log_readable)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_CONSOLE)
+	cvar.Cvar_Register(&log_dir)
+	cvar.Cvar_Register(&log_readable)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("log", Log_log_f)
 }

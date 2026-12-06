@@ -24,6 +24,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -1262,7 +1263,7 @@ func R_SkyNameChanged(skyname string) {
 	R_SetSky(skyname)
 }
 
-func OnChange_r_skyname(v *Cvar_t, skyname string) bool {
+func OnChange_r_skyname(v *cvar.Cvar_t, skyname string) bool {
 	if !sky_initialised {
 		return false
 	}
@@ -1275,7 +1276,7 @@ func OnChange_r_skyname(v *Cvar_t, skyname string) bool {
 	return R_SetSky(skyname) != 0
 }
 
-var r_skyname = Cvar_t{Name: "r_skyname", String: "purple_chaos"}
+var r_skyname = cvar.Cvar_t{Name: "r_skyname", String: "purple_chaos"}
 
 func init() {
 	r_skyname.OnChange = OnChange_r_skyname
@@ -1291,9 +1292,9 @@ func R_LoadSky_f() {
 		}
 	case 2:
 		if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "none") == 0 {
-			Cvar_Set(&r_skyname, "")
+			cvar.Cvar_Set(&r_skyname, "")
 		} else {
-			Cvar_Set(&r_skyname, qtext.Cmd_Argv(1))
+			cvar.Cvar_Set(&r_skyname, qtext.Cmd_Argv(1))
 		}
 	default:
 		console.Com_Printf("Usage: %s <skybox>\n", qtext.Cmd_Argv(0))

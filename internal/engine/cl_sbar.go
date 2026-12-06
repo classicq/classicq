@@ -25,6 +25,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -69,23 +70,23 @@ var sbar_xofs int
 
 const SBAR_HEIGHT = 24
 
-var scr_centerSbar = Cvar_t{Name: "scr_centerSbar", String: "1"}
+var scr_centerSbar = cvar.Cvar_t{Name: "scr_centerSbar", String: "1"}
 
-var scr_compactHud = Cvar_t{Name: "scr_compactHud", String: "0"}
-var scr_compactHudAlign = Cvar_t{Name: "scr_compactHudAlign", String: "0"}
+var scr_compactHud = cvar.Cvar_t{Name: "scr_compactHud", String: "0"}
+var scr_compactHudAlign = cvar.Cvar_t{Name: "scr_compactHudAlign", String: "0"}
 
-var scr_drawHFrags = Cvar_t{Name: "scr_drawHFrags", String: "1"}
-var scr_drawVFrags = Cvar_t{Name: "scr_drawVFrags", String: "1"}
+var scr_drawHFrags = cvar.Cvar_t{Name: "scr_drawHFrags", String: "1"}
+var scr_drawVFrags = cvar.Cvar_t{Name: "scr_drawVFrags", String: "1"}
 
-var scr_scoreboard_teamsort = Cvar_t{Name: "scr_scoreboard_teamsort", String: "1"}
-var scr_scoreboard_forcecolors = Cvar_t{Name: "scr_scoreboard_forcecolors", String: "0"}
-var scr_scoreboard_showfrags = Cvar_t{Name: "scr_scoreboard_showfrags", String: "1"}
-var scr_scoreboard_drawtitle = Cvar_t{Name: "scr_scoreboard_drawtitle", String: "1"}
-var scr_scoreboard_borderless = Cvar_t{Name: "scr_scoreboard_borderless", String: "1"}
-var scr_scoreboard_titleseperator = Cvar_t{Name: "scr_scoreboard_titleseperator", String: "1"}
+var scr_scoreboard_teamsort = cvar.Cvar_t{Name: "scr_scoreboard_teamsort", String: "1"}
+var scr_scoreboard_forcecolors = cvar.Cvar_t{Name: "scr_scoreboard_forcecolors", String: "0"}
+var scr_scoreboard_showfrags = cvar.Cvar_t{Name: "scr_scoreboard_showfrags", String: "1"}
+var scr_scoreboard_drawtitle = cvar.Cvar_t{Name: "scr_scoreboard_drawtitle", String: "1"}
+var scr_scoreboard_borderless = cvar.Cvar_t{Name: "scr_scoreboard_borderless", String: "1"}
+var scr_scoreboard_titleseperator = cvar.Cvar_t{Name: "scr_scoreboard_titleseperator", String: "1"}
 
-var scr_scoreboard_fillalpha = Cvar_t{Name: "scr_scoreboard_fillalpha", String: "0"}
-var scr_scoreboard_fillcolored = Cvar_t{Name: "scr_scoreboard_fillcolored", String: "0"}
+var scr_scoreboard_fillalpha = cvar.Cvar_t{Name: "scr_scoreboard_fillalpha", String: "0"}
+var scr_scoreboard_fillcolored = cvar.Cvar_t{Name: "scr_scoreboard_fillcolored", String: "0"}
 
 /********************************** CONTROL **********************************/
 
@@ -128,24 +129,24 @@ func Sbar_Changed() {
 /************************************ INIT ************************************/
 
 func Sbar_CvarInit() {
-	Cvar_SetCurrentGroup(CVAR_GROUP_SBAR)
-	Cvar_Register(&scr_centerSbar)
+	cvar.Cvar_SetCurrentGroup(cvar.CVAR_GROUP_SBAR)
+	cvar.Cvar_Register(&scr_centerSbar)
 
-	Cvar_Register(&scr_compactHud)
-	Cvar_Register(&scr_compactHudAlign)
+	cvar.Cvar_Register(&scr_compactHud)
+	cvar.Cvar_Register(&scr_compactHudAlign)
 
-	Cvar_Register(&scr_drawHFrags)
-	Cvar_Register(&scr_drawVFrags)
-	Cvar_Register(&scr_scoreboard_teamsort)
-	Cvar_Register(&scr_scoreboard_forcecolors)
-	Cvar_Register(&scr_scoreboard_showfrags)
-	Cvar_Register(&scr_scoreboard_drawtitle)
-	Cvar_Register(&scr_scoreboard_borderless)
-	Cvar_Register(&scr_scoreboard_titleseperator)
-	Cvar_Register(&scr_scoreboard_fillalpha)
-	Cvar_Register(&scr_scoreboard_fillcolored)
+	cvar.Cvar_Register(&scr_drawHFrags)
+	cvar.Cvar_Register(&scr_drawVFrags)
+	cvar.Cvar_Register(&scr_scoreboard_teamsort)
+	cvar.Cvar_Register(&scr_scoreboard_forcecolors)
+	cvar.Cvar_Register(&scr_scoreboard_showfrags)
+	cvar.Cvar_Register(&scr_scoreboard_drawtitle)
+	cvar.Cvar_Register(&scr_scoreboard_borderless)
+	cvar.Cvar_Register(&scr_scoreboard_titleseperator)
+	cvar.Cvar_Register(&scr_scoreboard_fillalpha)
+	cvar.Cvar_Register(&scr_scoreboard_fillcolored)
 
-	Cvar_ResetCurrentGroup()
+	cvar.Cvar_ResetCurrentGroup()
 
 	Cmd_AddCommand("+showscores", Sbar_ShowScores)
 	Cmd_AddCommand("-showscores", Sbar_DontShowScores)
