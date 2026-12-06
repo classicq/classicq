@@ -27,6 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -974,26 +975,26 @@ func CL_Init() {
 	SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
 
 	cls.state = ca_disconnected
-	cls.gamedirfile = Com_gamedirfile
-	cls.gamedir = Com_gamedir
+	cls.gamedirfile = fs.Com_gamedirfile
+	cls.gamedir = fs.Com_gamedir
 
 	W_LoadWadFile("gfx.wad")
 
 	FChecks_Init()
 
-	host_basepal = FS_LoadMallocFile("gfx/palette.lmp")
+	host_basepal = fs.FS_LoadMallocFile("gfx/palette.lmp")
 	if host_basepal == nil {
 		sys.Sys_Error("Couldn't load gfx/palette.lmp")
 	}
-	FMod_CheckModel("gfx/palette.lmp", host_basepal, Com_filesize)
-	host_colormap = FS_LoadMallocFile("gfx/colormap.lmp")
+	FMod_CheckModel("gfx/palette.lmp", host_basepal, fs.Com_filesize)
+	host_colormap = fs.FS_LoadMallocFile("gfx/colormap.lmp")
 	if host_colormap == nil {
 		sys.Sys_Error("Couldn't load gfx/colormap.lmp")
 	}
-	FMod_CheckModel("gfx/colormap.lmp", host_colormap, Com_filesize)
+	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.Com_filesize)
 
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/qw", Com_basedir))
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq", Com_basedir))
+	sys.Sys_IO_Create_Directory(qtext.Va("%s/qw", fs.Com_basedir))
+	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq", fs.Com_basedir))
 
 	Key_Init()
 	V_Init()
@@ -1597,7 +1598,7 @@ func R_DrawFlat_Write_Config() {
 
 	model := cl.worldmodel
 
-	file := qtext.Va("%s/qw/%s.dfcfg", Com_basedir, mapname.String)
+	file := qtext.Va("%s/qw/%s.dfcfg", fs.Com_basedir, mapname.String)
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()

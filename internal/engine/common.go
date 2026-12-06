@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -205,7 +206,7 @@ func SZ_Print(buf *sizebuf_t, data string) {
 //============================================================================
 
 func COM_CheckRegistered() {
-	if FS_FileExists("gfx/pop.lmp") != 0 {
+	if fs.FS_FileExists("gfx/pop.lmp") != 0 {
 		cvar.Cvar_Set(&registered, "1")
 	}
 }

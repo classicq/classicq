@@ -24,6 +24,7 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -95,13 +96,13 @@ func readLumpinfo(b []byte) lumpinfo_t {
 }
 
 func W_LoadWadFile(filename string) {
-	wad_base = FS_LoadMallocFile(filename)
+	wad_base = fs.FS_LoadMallocFile(filename)
 	if wad_base == nil {
 		sys.Sys_Error("W_LoadWadFile: couldn't load %s", filename)
 	}
 
-	if Com_filesize > 512*1024*1024 {
-		sys.Sys_Error("Wad file %s is too large (%d bytes)\n", filename, Com_filesize)
+	if fs.Com_filesize > 512*1024*1024 {
+		sys.Sys_Error("Wad file %s is too large (%d bytes)\n", filename, fs.Com_filesize)
 	}
 
 	if len(wad_base) < sizeof_wadinfo_t || string(wad_base[:4]) != "WAD2" {
@@ -119,7 +120,7 @@ func W_LoadWadFile(filename string) {
 		sys.Sys_Error("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
 	}
 
-	if infotableofs >= Com_filesize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > Com_filesize {
+	if infotableofs >= fs.Com_filesize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > fs.Com_filesize {
 		sys.Sys_Error("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
@@ -149,7 +150,7 @@ func W_LoadWadFile(filename string) {
 		if i+1 != wad_numlumps {
 			lump_end = int(wad_lumps[i+1].filepos)
 		} else {
-			lump_end = Com_filesize
+			lump_end = fs.Com_filesize
 		}
 
 		// If the lump info table is somewhere inside the computed max size, crop it to the beginning of the lump info table
@@ -162,11 +163,11 @@ func W_LoadWadFile(filename string) {
 		}
 
 		// Now verify that the lump is inside the file and not inside the lump info table
-		if lump_p.filepos < 0 || int(lump_p.filepos) >= Com_filesize {
+		if lump_p.filepos < 0 || int(lump_p.filepos) >= fs.Com_filesize {
 			sys.Sys_Error("Wad file %s contains lump with invalid offset (%d)\n", filename, lump_p.filepos)
 		}
 
-		if int(lump_p.filepos+lump_p.size) >= Com_filesize {
+		if int(lump_p.filepos+lump_p.size) >= fs.Com_filesize {
 			sys.Sys_Error("Wad file %s contains out of bounds lump\n", filename)
 		}
 
@@ -311,10 +312,10 @@ func WAD3_LoadTextureWadFile(filename string) {
 	var file *os.File
 	var flen int
 
-	if file, flen = FS_FOpenFile(qtext.Va("textures/wad3/%s", filename)); flen == -1 {
-		if file, flen = FS_FOpenFile(qtext.Va("textures/halflife/%s", filename)); flen == -1 {
-			if file, flen = FS_FOpenFile(qtext.Va("textures/%s", filename)); flen == -1 {
-				if file, flen = FS_FOpenFile(filename); flen == -1 {
+	if file, flen = fs.FS_FOpenFile(qtext.Va("textures/wad3/%s", filename)); flen == -1 {
+		if file, flen = fs.FS_FOpenFile(qtext.Va("textures/halflife/%s", filename)); flen == -1 {
+			if file, flen = fs.FS_FOpenFile(qtext.Va("textures/%s", filename)); flen == -1 {
+				if file, flen = fs.FS_FOpenFile(filename); flen == -1 {
 					Host_Error("Couldn't load halflife wad \"%s\"\n", filename)
 				}
 			}

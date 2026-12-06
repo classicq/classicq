@@ -29,6 +29,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -1940,7 +1941,7 @@ func SB_Add_Filter_f() {
 }
 
 func SB_Write_Config() {
-	file := qtext.Va("%s/qw/%s.cfg", Com_basedir, qtext.Cmd_Argv(1))
+	file := qtext.Va("%s/qw/%s.cfg", fs.Com_basedir, qtext.Cmd_Argv(1))
 
 	f, err := os.Create(file)
 	if err != nil {

@@ -27,6 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -562,7 +563,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 	}
 
 	// load the file
-	buf := FS_LoadMallocFile(mod.name)
+	buf := fs.FS_LoadMallocFile(mod.name)
 	if buf == nil {
 		if crash {
 			Host_Error("Mod_LoadModel: %s not found", mod.name)
@@ -570,7 +571,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 		return nil
 	}
 
-	FMod_CheckModel(mod.name, buf, Com_filesize)
+	FMod_CheckModel(mod.name, buf, fs.Com_filesize)
 
 	// call the apropriate loader
 	mod.needload = false
@@ -820,7 +821,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 
 		if model.bspversion == HL_BSPVERSION {
 			if data := WAD3_LoadTexture(mt); data != nil {
-				Com_netpath = ""
+				fs.Com_netpath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
 					alpha_flag = TEX_ALPHA
@@ -966,26 +967,26 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 	}
 
 	*litfilename = qtext.Va("maps/lits/%s.lit", mapname)
-	f, flen := FS_FOpenFile(*litfilename)
+	f, flen := fs.FS_FOpenFile(*litfilename)
 
 	if flen == -1 {
 		*litfilename = qtext.Va("maps/%s.lit", mapname)
-		f, flen = FS_FOpenFile(*litfilename)
+		f, flen = fs.FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 {
 		*litfilename = qtext.Va("lits/%s.lit", mapname)
-		f, flen = FS_FOpenFile(*litfilename)
+		f, flen = fs.FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
 		*litfilename = qtext.Va("maps/%s.lit", groupname)
-		f, flen = FS_FOpenFile(*litfilename)
+		f, flen = fs.FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
 		*litfilename = qtext.Va("lits/%s.lit", groupname)
-		f, flen = FS_FOpenFile(*litfilename)
+		f, flen = fs.FS_FOpenFile(*litfilename)
 	}
 
 	if flen != -1 {
@@ -1943,7 +1944,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 
 	mod_base = buffer
 
-	bspx := Mod_LoadBSPX(Com_filesize, mod_base)
+	bspx := Mod_LoadBSPX(fs.Com_filesize, mod_base)
 	if bspx != nil {
 		Com_DPrintf("BSPX header in %s: %d lumps\n", mod.name, bspx.numlumps)
 		for j := range bspx.lumps {
@@ -2444,7 +2445,7 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 			name = pmodel_name
 		}
 
-		crc := checksum.CRC_Block(buffer[:Com_filesize])
+		crc := checksum.CRC_Block(buffer[:fs.Com_filesize])
 		st := fmt.Sprintf("%d", int(crc))
 		cls.userinfo = Info_SetValueForKey(cls.userinfo, name, st, MAX_INFO_STRING)
 

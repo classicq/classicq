@@ -22,6 +22,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -253,9 +254,9 @@ func V_Init() {
 	old_gamma = 42.42
 	old_contrast = 42.42
 
-	rgbmap := FS_LoadMallocFile("gfx/rgbmap")
+	rgbmap := fs.FS_LoadMallocFile("gfx/rgbmap")
 	if rgbmap != nil {
-		setuprgbmap(rgbmap, uint(Com_filesize))
+		setuprgbmap(rgbmap, uint(fs.Com_filesize))
 	}
 }
 

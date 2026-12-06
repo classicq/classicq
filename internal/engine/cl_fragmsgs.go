@@ -23,6 +23,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -179,7 +180,7 @@ func LoadFragFile(filename string, quiet bool) {
 	InitFragDefs()
 
 	fragfilename := qtext.COM_ForceExtension(qtext.Strlcpy(filename, qtext.MAX_OSPATH), ".dat")
-	buffer := FS_LoadMallocFile(fragfilename)
+	buffer := fs.FS_LoadMallocFile(fragfilename)
 	if buffer == nil {
 		if !quiet {
 			console.Com_Printf("Couldn't load fragfile \"%s\"\n", fragfilename)

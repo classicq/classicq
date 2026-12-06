@@ -29,6 +29,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -1289,7 +1290,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				soundname = qtext.COM_DefaultExtension(soundname, ".wav", qtext.MAX_OSPATH)
 
 				// make sure we have it on disk (FIXME)
-				if FS_FileExists(qtext.Va("sound/%s", soundname)) == 0 {
+				if fs.FS_FileExists(qtext.Va("sound/%s", soundname)) == 0 {
 					return string(b), false
 				}
 

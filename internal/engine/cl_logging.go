@@ -23,6 +23,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -50,7 +51,7 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
+		return qtext.Strlcpy(qtext.Va("%s/%s", fs.Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
 	}
 	return qtext.Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
@@ -93,7 +94,7 @@ func OnChange_log_dir(v *cvar.Cvar_t, str string) bool {
 func logOpen(fullname string) (*os.File, error) {
 	templog, err := os.Create(fullname)
 	if err != nil {
-		FS_CreatePath(fullname)
+		fs.FS_CreatePath(fullname)
 		templog, err = os.Create(fullname)
 	}
 	return templog, err
@@ -290,7 +291,7 @@ func Log_AutoLogging_SaveMatch() {
 	tempname := qtext.Va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
 
 	fullsavedname := qtext.Va("%s/%s", dir, log_auto_matchname)
-	num := Util_Extend_Filename(fullsavedname, exts)
+	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		console.Com_Printf("Error: no available filenames\n")
 		return
@@ -307,7 +308,7 @@ func Log_AutoLogging_SaveMatch() {
 	f.Close()
 
 	if err = sys.Sys_rename(tempname, fullsavedname); err != nil {
-		FS_CreatePath(fullsavedname)
+		fs.FS_CreatePath(fullsavedname)
 		err = sys.Sys_rename(tempname, fullsavedname)
 	}
 

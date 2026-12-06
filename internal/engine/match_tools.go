@@ -25,6 +25,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -780,7 +781,7 @@ var mt_tempdir string
 
 func MT_TempDirectory() string {
 	if mt_tempdir == "" {
-		mt_tempdir = qtext.Snprintf(qtext.MAX_OSPATH*2, "%s/classicq/temp", Com_basedir)
+		mt_tempdir = qtext.Snprintf(qtext.MAX_OSPATH*2, "%s/classicq/temp", fs.Com_basedir)
 	}
 
 	return mt_tempdir
@@ -1174,7 +1175,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq/temp", Com_basedir))
+	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq/temp", fs.Com_basedir))
 
 	MT_ClearClientState()
 

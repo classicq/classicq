@@ -23,6 +23,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -148,7 +149,7 @@ func Host_Init(argv []string) {
 	Cmd_Init()
 	cvar.Cvar_Init()
 	COM_Init()
-	Cmd_AddCommand("path", FS_Path_f)
+	Cmd_AddCommand("path", fs.FS_Path_f)
 
 	VID_CvarInit()
 	S_CvarInit()
@@ -188,9 +189,9 @@ func Host_Init(argv []string) {
 
 	console.Con_Init()
 
-	FS_InitFilesystem()
+	fs.FS_InitFilesystem()
 
-	if !dedicated && (FS_FileExists("gfx/palette.lmp") == 0 || FS_FileExists("gfx/pop.lmp") == 0) {
+	if !dedicated && (fs.FS_FileExists("gfx/palette.lmp") == 0 || fs.FS_FileExists("gfx/pop.lmp") == 0) {
 		sys.Sys_Error("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
@@ -204,10 +205,10 @@ func Host_Init(argv []string) {
 		Cbuf_Execute()
 	} else {
 		Cbuf_AddText("exec default.cfg\n")
-		if FS_FileExists("config.cfg") != 0 {
+		if fs.FS_FileExists("config.cfg") != 0 {
 			Cbuf_AddText("exec config.cfg\n")
 		}
-		if FS_FileExists("autoexec.cfg") != 0 {
+		if fs.FS_FileExists("autoexec.cfg") != 0 {
 			Cbuf_AddText("exec autoexec.cfg\n")
 		}
 		Cbuf_AddText("cfg_load default.cfg\n")
@@ -278,7 +279,7 @@ func Host_Shutdown() {
 	QLib_Shutdown()
 	CL_Shutdown()
 	Mod_Shutdown()
-	FS_ShutdownFilesystem()
+	fs.FS_ShutdownFilesystem()
 	NET_Shutdown()
 	Mouse_Shutdown()
 	console.Con_Shutdown()

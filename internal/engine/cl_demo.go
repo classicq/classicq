@@ -29,6 +29,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -758,7 +759,7 @@ func CL_Stop_f() {
 
 func CL_DemoDirectory() string {
 	if demo_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", Com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
+		return qtext.Strlcpy(qtext.Va("%s/%s", fs.Com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
 	}
 	return qtext.Strlcpy(cls.gamedir, qtext.MAX_OSPATH*2)
 }
@@ -844,7 +845,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 	} else {
 		strippedname := qtext.COM_CopyAndStripExtension(name, qtext.MAX_OSPATH*2)
 		fullname := qtext.Va("%s/%s", dir, strippedname)
-		num := Util_Extend_Filename(fullname, exts)
+		num := fs.Util_Extend_Filename(fullname, exts)
 		if num == -1 {
 			console.Com_Printf("Error: no available filenames\n")
 			return false
@@ -856,7 +857,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 
 	// open the demo file
 	if !CL_Demo_Open(fullname) {
-		FS_CreatePath(fullname)
+		fs.FS_CreatePath(fullname)
 		if !CL_Demo_Open(fullname) {
 			console.Com_Printf("Error: Couldn't open %s\n", fullname)
 			return false
@@ -987,7 +988,7 @@ func CL_AutoRecord_SaveMatch() {
 	dir := CL_DemoDirectory()
 	tempname := qtext.Va("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
 	fullsavedname := qtext.Va("%s/%s", dir, demo_auto_matchname)
-	num := Util_Extend_Filename(fullsavedname, exts)
+	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		console.Com_Printf("Error: no available filenames\n")
 		return
@@ -1002,7 +1003,7 @@ func CL_AutoRecord_SaveMatch() {
 	f.Close()
 
 	if err = sys.Sys_rename(tempname, fullsavedname); err != nil {
-		FS_CreatePath(fullsavedname)
+		fs.FS_CreatePath(fullsavedname)
 		err = sys.Sys_rename(tempname, fullsavedname)
 	}
 
@@ -1083,12 +1084,12 @@ func CL_Play_f() {
 			name = qtext.Strlcpy(qtext.Cmd_Argv(1), 2*qtext.MAX_OSPATH-4)
 			name = qtext.COM_DefaultExtension(name, e, 2*qtext.MAX_OSPATH)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(qtext.Va("%s/%s", Com_basedir, name[3:]))
-				if playbackfile == nil && Ro_data_path != "" && Ro_data_path != Com_basedir {
-					playbackfile, _ = os.Open(qtext.Va("%s/%s", Ro_data_path, name[3:]))
+				playbackfile, _ = os.Open(qtext.Va("%s/%s", fs.Com_basedir, name[3:]))
+				if playbackfile == nil && fs.Ro_data_path != "" && fs.Ro_data_path != fs.Com_basedir {
+					playbackfile, _ = os.Open(qtext.Va("%s/%s", fs.Ro_data_path, name[3:]))
 				}
 			} else {
-				playbackfile, _ = FS_FOpenFile(name)
+				playbackfile, _ = fs.FS_FOpenFile(name)
 			}
 		}
 

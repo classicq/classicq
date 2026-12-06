@@ -26,6 +26,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -324,13 +325,13 @@ func Cmd_Exec_f() {
 	}
 
 	name := qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH-4)
-	f := FS_LoadMallocFile(name)
+	f := fs.FS_LoadMallocFile(name)
 	if f == nil {
 		p := qtext.COM_SkipPath(name)
 		if !strings.Contains(p, ".") {
 			// no extension, so try the default (.cfg)
 			name += ".cfg"
-			f = FS_LoadMallocFile(name)
+			f = fs.FS_LoadMallocFile(name)
 		}
 		if f == nil {
 			console.Com_Printf("couldn't exec %s\n", qtext.Cmd_Argv(1))

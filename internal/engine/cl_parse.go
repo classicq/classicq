@@ -25,6 +25,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -154,7 +155,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 		return true
 	}
 
-	if FS_FileExists(filename) != 0 {
+	if fs.FS_FileExists(filename) != 0 {
 		// it exists, no need to download
 		return true
 	}
@@ -326,7 +327,7 @@ func cl_downloadPath(name string) string {
 
 func CL_OpenDownloadFile() bool {
 	name := qtext.Strlcpy(cl_downloadPath(cls.downloadtempname), 1024)
-	FS_CreatePath(name)
+	fs.FS_CreatePath(name)
 	f, err := os.Create(name)
 	if err == nil {
 		cls.download = f
@@ -670,7 +671,7 @@ func CL_StartUpload(filename string) {
 		CL_StopUpload()
 	}
 
-	f, size := FS_FileOpenRead(qtext.Va("%s/%s", Com_basedir, filename))
+	f, size := fs.FS_FileOpenRead(qtext.Va("%s/%s", fs.Com_basedir, filename))
 	if size == -1 {
 		return
 	}
@@ -759,12 +760,12 @@ func CL_ParseServerData() {
 		// save current config
 		CL_WriteConfiguration()
 		cls.gamedirfile = qtext.Strlcpy(str, qtext.MAX_QPATH)
-		cls.gamedir = qtext.Strlcpy(Com_basedir+"/"+cls.gamedirfile, qtext.MAX_OSPATH)
+		cls.gamedir = qtext.Strlcpy(fs.Com_basedir+"/"+cls.gamedirfile, qtext.MAX_OSPATH)
 		cflag = true
 	}
 
 	if !com_serveractive {
-		FS_SetGamedir(str)
+		fs.FS_SetGamedir(str)
 	}
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
@@ -773,7 +774,7 @@ func CL_ParseServerData() {
 		Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == Com_gamedirfile {
+			if cls.gamedirfile == fs.Com_gamedirfile {
 				Cbuf_AddText("exec config.cfg\n")
 			} else {
 				Cbuf_AddText(qtext.Va("exec ../%s/config.cfg\n", cls.gamedirfile))
@@ -787,7 +788,7 @@ func CL_ParseServerData() {
 		fn = qtext.Strlcpy(cls.gamedir+"/frontend.cfg", qtext.MAX_OSPATH)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == Com_gamedirfile {
+			if cls.gamedirfile == fs.Com_gamedirfile {
 				Cbuf_AddText("exec frontend.cfg\n")
 			} else {
 				Cbuf_AddText(qtext.Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))

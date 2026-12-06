@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -287,11 +288,11 @@ func Demo_ReadDirectory() {
 		demolist_count = 1
 	}
 
-	demoScanDirectory(Com_basedir, false)
+	demoScanDirectory(fs.Com_basedir, false)
 
 	// scan ro_data_path for shipped demos, dedupe by name
-	if Ro_data_path != "" && Ro_data_path != Com_basedir {
-		demoScanDirectory(Ro_data_path, true)
+	if fs.Ro_data_path != "" && fs.Ro_data_path != fs.Com_basedir {
+		demoScanDirectory(fs.Ro_data_path, true)
 	}
 
 	if demolist_count == 0 {

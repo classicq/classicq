@@ -28,6 +28,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -1673,7 +1674,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 	locname = qtext.Strlcat(locname, path, qtext.MAX_OSPATH)
 	locname = qtext.COM_DefaultExtension(locname, ".loc", qtext.MAX_OSPATH)
 
-	if buf = FS_LoadMallocFile(locname); buf == nil {
+	if buf = fs.FS_LoadMallocFile(locname); buf == nil {
 		if !quiet {
 			console.Com_Printf("Could not load %s\n", locname)
 		}

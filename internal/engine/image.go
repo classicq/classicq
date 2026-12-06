@@ -27,6 +27,7 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -297,11 +298,11 @@ func Image_MipReduce(in []byte, out []byte, width, height *int, bpp int) {
 func image_readFile(fin *os.File, filename string) []byte {
 	if fin == nil {
 		var flen int
-		if fin, flen = FS_FOpenFile(filename); flen == -1 {
+		if fin, flen = fs.FS_FOpenFile(filename); flen == -1 {
 			return nil
 		}
 	}
-	buf := make([]byte, Com_filesize)
+	buf := make([]byte, fs.Com_filesize)
 	n, _ := io.ReadFull(fin, buf)
 	fin.Close()
 	return buf[:n]
@@ -387,10 +388,10 @@ func image_pngLevel(compression int) png.CompressionLevel {
 }
 
 func image_createFile(filename string) *os.File {
-	name := qtext.Va("%s/%s", Com_basedir, filename)
+	name := qtext.Va("%s/%s", fs.Com_basedir, filename)
 	fp, err := os.Create(name)
 	if err != nil {
-		FS_CreatePath(name)
+		fs.FS_CreatePath(name)
 		if fp, err = os.Create(name); err != nil {
 			return nil
 		}
@@ -717,7 +718,7 @@ func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
 
 	copy(buffer[18:], pixels[:size])
 
-	return FS_WriteFile(filename, buffer)
+	return fs.FS_WriteFile(filename, buffer)
 }
 
 /************************************ PCX ************************************/
@@ -736,12 +737,12 @@ const (
 func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
 	if fin == nil {
 		var flen int
-		if fin, flen = FS_FOpenFile(filename); flen == -1 {
+		if fin, flen = fs.FS_FOpenFile(filename); flen == -1 {
 			return nil
 		}
 	}
 
-	pcxbuf := make([]byte, Com_filesize)
+	pcxbuf := make([]byte, fs.Com_filesize)
 	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
 		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.COM_SkipPath(filename))
 		fin.Close()
@@ -789,7 +790,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
-			if pix > Com_filesize {
+			if pix > fs.Com_filesize {
 				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 				return nil
 			}
@@ -799,7 +800,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
-				if pix > Com_filesize {
+				if pix > fs.Com_filesize {
 					Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 					return nil
 				}
@@ -822,7 +823,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 		}
 	}
 
-	if pix > Com_filesize {
+	if pix > fs.Com_filesize {
 		Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
@@ -869,7 +870,7 @@ func Image_WritePCX(filename string, data []byte, width, height int, palette []b
 	pcx = append(pcx, 0x0c)
 	pcx = append(pcx, palette[:768]...)
 
-	return FS_WriteFile(filename, pcx)
+	return fs.FS_WriteFile(filename, pcx)
 }
 
 /*********************************** INIT ************************************/

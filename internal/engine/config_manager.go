@@ -29,6 +29,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -556,7 +557,7 @@ func ResetConfigs(resetall bool) {
 
 	Cbuf_AddText("cl_warncmd 0\n")
 	Cbuf_AddText("exec default.cfg\n")
-	if FS_FileExists("autoexec.cfg") != 0 {
+	if fs.FS_FileExists("autoexec.cfg") != 0 {
 		Cbuf_AddText("exec autoexec.cfg\n")
 	}
 	Cbuf_AddText("cl_warncmd 1\n")
@@ -568,10 +569,10 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = qtext.Va("%s/classicq/configs/%s", Com_basedir, name)
+	outfile = qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
-		FS_CreatePath(outfile)
+		fs.FS_CreatePath(outfile)
 		if fh, err = os.Create(outfile); err != nil {
 			console.Com_ErrorPrintf("Couldn't write \"%s\".\n", name)
 			return
@@ -651,7 +652,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.Value != 0 {
-		filename_ext = qtext.Va("%s/classicq/configs/%s", Com_basedir, filename)
+		filename_ext = qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -690,7 +691,7 @@ func LoadConfig_f() {
 	namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", Com_basedir, filename))
+	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, filename))
 	if err != nil {
 		console.Com_Printf("Couldn't load config %s\n", filename)
 		return
