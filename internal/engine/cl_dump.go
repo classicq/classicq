@@ -33,26 +33,19 @@ var dump_osfile *os.File
 var dump_fps = 77
 var dump_seed = 1
 
-func Dump_Init() {
-	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < com_argc {
-		if v := Q_atoi(com_argv[i+1]); v > 0 {
-			dump_fps = v
-		}
+// Dump_Init opens the dump file; "" leaves the dump off. The host sets
+// dump_fps and dump_seed from the command line before.
+func Dump_Init(file string) error {
+	if file == "" {
+		return nil
 	}
-	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < com_argc {
-		dump_seed = Q_atoi(com_argv[i+1])
-	}
-
-	i := COM_CheckParm("-dump")
-	if i == 0 || i+1 >= com_argc {
-		return
-	}
-	f, err := os.Create(com_argv[i+1])
+	f, err := os.Create(file)
 	if err != nil {
-		Sys_Error("Dump_Init: can't create %s", com_argv[i+1])
+		return err
 	}
 	dump_osfile = f
 	dump_file = bufio.NewWriterSize(f, 1<<20)
+	return nil
 }
 
 func Dump_Active() bool {
@@ -84,12 +77,12 @@ func Dump_Header(demo string) {
 	fmt.Fprintf(dump_file, "H %s fps=%d seed=%d\n", demo, dump_fps, dump_seed)
 }
 
-// start of CL_ParseServerMessage
-func Dump_Message() {
+// start of CL_ParseServerMessage: the netchan sequence and the message size
+func Dump_Message(sequence, size int) {
 	if dump_file == nil {
 		return
 	}
-	fmt.Fprintf(dump_file, "M %d %d\n", cls.netchan.incoming_sequence, cl_net_message.cursize)
+	fmt.Fprintf(dump_file, "M %d %d\n", sequence, size)
 }
 
 // every svc_* taken out of the message

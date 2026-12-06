@@ -100,7 +100,21 @@ var cvarsregged int
 func Host_Init(argv []string) {
 	COM_InitArgv(argv)
 
-	Dump_Init()
+	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < com_argc {
+		if v := Q_atoi(com_argv[i+1]); v > 0 {
+			dump_fps = v
+		}
+	}
+	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < com_argc {
+		dump_seed = Q_atoi(com_argv[i+1])
+	}
+	dumpfile := ""
+	if i := COM_CheckParm("-dump"); i != 0 && i+1 < com_argc {
+		dumpfile = com_argv[i+1]
+	}
+	if err := Dump_Init(dumpfile); err != nil {
+		Sys_Error("Dump_Init: can't create %s", dumpfile)
+	}
 	if Dump_Active() {
 		srand(uint32(dump_seed))
 	} else {

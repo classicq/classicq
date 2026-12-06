@@ -1643,7 +1643,7 @@ func CL_ParseServerMessage() {
 
 	cls.demomessage.cursize = 0
 
-	Dump_Message()
+	Dump_Message(cls.netchan.incoming_sequence, cl_net_message.cursize)
 
 	CL_ParseClientdata()
 	CL_ClearProjectiles()
