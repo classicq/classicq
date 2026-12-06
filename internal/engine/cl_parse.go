@@ -1661,26 +1661,26 @@ func CL_ParseServerMessage() {
 		}
 
 		msg_svc_start := msg_readcount
-		cmd := MSG_ReadByte()
+		svc := MSG_ReadByte()
 
-		if cmd == -1 {
+		if svc == -1 {
 			msg_readcount++ // so the EOM showner has the right value
 			SHOWNET("END OF MESSAGE")
 			break
 		}
 
-		if cmd == svc_qizmovoice {
+		if svc == svc_qizmovoice {
 			SHOWNET("svc_qizmovoice")
-		} else if cmd < len(svc_strings) {
-			SHOWNET(svc_strings[cmd])
+		} else if svc < len(svc_strings) {
+			SHOWNET(svc_strings[svc])
 		}
 
-		Dump_Svc(cmd)
+		Dump_Svc(svc)
 
 		// other commands
-		switch cmd {
+		switch svc {
 		default:
-			Host_Error("CL_ParseServerMessage: Illegible server message %d\n", cmd)
+			Host_Error("CL_ParseServerMessage: Illegible server message %d\n", svc)
 
 		case svc_nop:
 
@@ -1971,7 +1971,7 @@ func CL_ParseServerMessage() {
 				SZ_Init(&cls.demomessage, cls.demomessage_data[:], len(cls.demomessage_data))
 				SZ_Write(&cls.demomessage, cl_net_message.data[:8])
 			}
-			if cmd == svc_deltapacketentities {
+			if svc == svc_deltapacketentities {
 				CL_WriteDemoEntities()
 			} else {
 				SZ_Write(&cls.demomessage, cl_net_message.data[msg_svc_start:msg_readcount])

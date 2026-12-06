@@ -405,7 +405,7 @@ func FindCommonSubString(s string) {
 }
 
 func CompleteCommand() {
-	var cmd string
+	var text string
 	line := &key_lines[edit_line]
 
 	if key_linepos < 2 || qtext.Isspace(line[key_linepos-1]) {
@@ -487,24 +487,24 @@ func CompleteCommand() {
 	}
 
 	if c+a+v == 1 {
-		cmd = Cmd_CompleteCommand(s)
-		if cmd == "" {
-			cmd = cvar.Cvar_CompleteVariable(s)
+		text = Cmd_CompleteCommand(s)
+		if text == "" {
+			text = cvar.Cvar_CompleteVariable(s)
 		}
-		if cmd == "" {
+		if text == "" {
 			return // this should never happen
 		}
 	} else if compl_clen != 0 {
-		cmd = compl_common[:compl_clen]
+		text = compl_common[:compl_clen]
 	} else {
 		CompleteName()
 		return
 	}
-	diff_len := len(cmd) - (end - start + 1)
+	diff_len := len(text) - (end - start + 1)
 	temp := qtext.Strlcpy(qtext.Cstr(line[end+1:]), MAXCMDLINE)
 	editLinePut(end+1+diff_len, temp, MAXCMDLINE-(end+1+diff_len))
-	for i := 0; start+i < MAXCMDLINE && i < len(cmd); i++ {
-		line[start+i] = cmd[i]
+	for i := 0; start+i < MAXCMDLINE && i < len(text); i++ {
+		line[start+i] = text[i]
 	}
 	key_linepos += diff_len
 	line[min(key_linepos+len(temp), MAXCMDLINE-1)] = 0
@@ -1369,27 +1369,27 @@ func Key_Event(key int, down bool) {
 	if !down {
 		kb := keybindings[key]
 		if kb != nil && qtext.At(*kb, 0) == '+' && keyactive[key] {
-			var cmd string
+			var text string
 			if ismovementcommand(*kb) {
-				cmd = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
+				text = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
 			} else {
-				cmd = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
+				text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 			}
 
-			Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
+			Cbuf_AddText(qtext.Strlcpy(text, 1024))
 			keyactive[key] = false
 		}
 		if keyshift[key] != key {
 			kb = keybindings[keyshift[key]]
 			if kb != nil && qtext.At(*kb, 0) == '+' && keyactive[keyshift[key]] {
-				var cmd string
+				var text string
 				if ismovementcommand(*kb) {
-					cmd = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
+					text = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
 				} else {
-					cmd = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
+					text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 				}
 
-				Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
+				Cbuf_AddText(qtext.Strlcpy(text, 1024))
 				keyactive[keyshift[key]] = false
 			}
 		}
@@ -1405,14 +1405,14 @@ func Key_Event(key int, down bool) {
 		if kb != nil {
 			if qtext.At(*kb, 0) == '+' {
 				// button commands add keynum as a parm
-				var cmd string
+				var text string
 				if ismovementcommand(*kb) {
-					cmd = fmt.Sprintf("%s %d %d\n", *kb, key, movementkey)
+					text = fmt.Sprintf("%s %d %d\n", *kb, key, movementkey)
 				} else {
-					cmd = fmt.Sprintf("%s %d\n", *kb, key)
+					text = fmt.Sprintf("%s %d\n", *kb, key)
 				}
 
-				Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
+				Cbuf_AddText(qtext.Strlcpy(text, 1024))
 				keyactive[key] = true
 			} else {
 				Cbuf_AddText(*kb)
