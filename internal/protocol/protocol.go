@@ -17,10 +17,7 @@
 
 package protocol
 
-const (
-	Version   = 28
-	CheckHash = 0x5157
-)
+const Version = 28
 
 const (
 	PortClient = 27001
@@ -44,9 +41,6 @@ const (
 	MaxLightStyles = 64
 	MaxModels      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
 	MaxSounds      = 256  // sound index is still a byte everywhere
-)
-
-const (
 	MaxStyleString = 64
 )
 
