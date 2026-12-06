@@ -22,6 +22,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 var svc_strings = []string{
@@ -166,7 +168,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 	cls.downloadname = filename
 	Com_Printf("Downloading %s...\n", cls.downloadname)
 	cls.downloadrate = 0
-	cls.downloadstarttime = Sys_DoubleTime()
+	cls.downloadstarttime = sys.Sys_DoubleTime()
 
 	// download to a temp name, and only rename to the real name when done,
 	// so if interrupted a runt file wont be left
@@ -343,7 +345,7 @@ func CL_CleanupActiveDownload(completed bool) {
 	if completed {
 		if cls.downloadtempname != cls.downloadname {
 			newn := strlcpy(cl_downloadPath(cls.downloadname), MAX_OSPATH)
-			if Sys_rename(oldn, newn) != nil {
+			if sys.Sys_rename(oldn, newn) != nil {
 				Com_Printf("failed to rename.\n")
 			}
 		}
@@ -412,7 +414,7 @@ func CL_SendChunkedDownloadRequests() {
 	}
 
 	if cls.netqw != nil {
-		now := Sys_DoubleTime()
+		now := sys.Sys_DoubleTime()
 		interval := float64(NetQW_GetFrameTime(cls.netqw)) / 1000000.0
 		if now-chunked_last_push_time < interval {
 			return
@@ -512,7 +514,7 @@ func CL_ChunkedDownloadData(chunknum int) {
 		// 64-bit math to avoid int32 wrap on files >21 MB
 		cls.downloadpercent = int((int64(chunked_received_bytes) * 100) / int64(chunked_size))
 	}
-	elapsed := Sys_DoubleTime() - cls.downloadstarttime
+	elapsed := sys.Sys_DoubleTime() - cls.downloadstarttime
 	if elapsed > 0 {
 		cls.downloadrate = int(float64(chunked_received_bytes) / 1024.0 / elapsed)
 	}
@@ -584,7 +586,7 @@ func CL_ParseQWDownload() {
 	cls.download.Write(cl_net_message.data[msg_readcount : msg_readcount+size])
 	msg_readcount += size
 
-	elapsed := Sys_DoubleTime() - cls.downloadstarttime
+	elapsed := sys.Sys_DoubleTime() - cls.downloadstarttime
 	bytes, _ := cls.download.Seek(0, io.SeekCurrent)
 	if elapsed > 0 && bytes > 0 {
 		cls.downloadrate = int(float64(bytes) / 1024.0 / elapsed)
@@ -1562,7 +1564,7 @@ func CL_MuzzleFlash() {
 				dl := CL_AllocDlight(-i)
 				AngleVectors(ent.angles, &forward, nil, nil)
 				VectorMA(ent.origin, 18, forward, &dl.origin)
-				dl.radius = float32(200 + (Rand() & 31))
+				dl.radius = float32(200 + (sys.Rand() & 31))
 				dl.minlight = 32
 				dl.die = float32(cl.time + 0.1)
 				dl.type_ = int(lt_muzzleflash)
@@ -1584,7 +1586,7 @@ func CL_MuzzleFlash() {
 	state := &cl.frames[mod].playerstate[i-1]
 	AngleVectors(state.viewangles, &forward, nil, nil)
 	VectorMA(state.origin, 18, forward, &dl.origin)
-	dl.radius = float32(200 + (Rand() & 31))
+	dl.radius = float32(200 + (sys.Rand() & 31))
 	dl.minlight = 32
 	dl.die = float32(cl.time + 0.1)
 	dl.type_ = int(lt_muzzleflash)

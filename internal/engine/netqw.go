@@ -23,6 +23,8 @@ import (
 	"math"
 	"sync"
 	"sync/atomic"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // netqw.c: the connection to the server runs on its own thread, which
@@ -83,11 +85,11 @@ type NetQW struct {
 	packetloss byte
 	hoststring string
 	userinfo   string
-	addr       Netaddr
+	addr       sys.Netaddr
 	done       chan struct{} // the thread
 	mutex      sync.Mutex
-	netdata    *SysNetData
-	socket     *SysSocket
+	netdata    *sys.SysNetData
+	socket     *sys.SysSocket
 
 	// QW connection state info
 	current_outgoing_sequence_number uint32
@@ -238,7 +240,7 @@ func WriteDeltaUsercmd(buf []byte, from, cmd *usercmd_t) uint {
 func NetQW_GenerateFrames(netqw *NetQW) {
 	var hej usercmd_t
 
-	curtime := Sys_IntTime()
+	curtime := sys.Sys_IntTime()
 
 	if netqw.state.Load() != state_connected {
 		return
@@ -284,7 +286,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		}
 
 		netqw.frames[framenum].cmd = hej
-		netqw.frames[framenum].senttime = Sys_DoubleTime()
+		netqw.frames[framenum].senttime = sys.Sys_DoubleTime()
 		netqw.frames[framenum].delta_sequence = -1
 
 		if netqw.last_received_entity_update_frame != -1 && netqw.current_outgoing_sequence_number-uint32(netqw.last_received_entity_update_frame) < UPDATE_BACKUP {
@@ -299,13 +301,13 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 }
 
 func NetQW_Thread_Init(netqw *NetQW) int {
-	netqw.netdata = Sys_Net_Init()
+	netqw.netdata = sys.Sys_Net_Init()
 	if netqw.netdata != nil {
 		b := NET_StringToAdr(netqw.netdata, netqw.hoststring, &netqw.addr)
 		if !b {
-			Sys_Printf("Unable to parse/resolve hoststring\n")
+			sys.Sys_Printf("Unable to parse/resolve hoststring\n")
 		} else {
-			netqw.socket = Sys_Net_CreateSocket(netqw.netdata, netqw.addr.Type_)
+			netqw.socket = sys.Sys_Net_CreateSocket(netqw.netdata, netqw.addr.Type_)
 			if netqw.socket != nil {
 				netqw.resendtime = 0
 				netqw.state.Store(state_sendchallenge)
@@ -318,23 +320,23 @@ func NetQW_Thread_Init(netqw *NetQW) int {
 			}
 		}
 
-		Sys_Net_Shutdown(netqw.netdata)
+		sys.Sys_Net_Shutdown(netqw.netdata)
 	}
 
 	return 0
 }
 
 func NetQW_Thread_Deinit(netqw *NetQW) {
-	Sys_Net_DeleteSocket(netqw.netdata, netqw.socket)
-	Sys_Net_Shutdown(netqw.netdata)
+	sys.Sys_Net_DeleteSocket(netqw.netdata, netqw.socket)
+	sys.Sys_Net_Shutdown(netqw.netdata)
 }
 
 func NetQW_Thread_QueuePacket(netqw *NetQW, buf []byte) {
 	sendpacket := &SendPacket{data: append([]byte(nil), buf...)}
 	if netqw.lag_ezcheat != 0 {
-		sendpacket.delayuntil = Sys_IntTime() + uint64(netqw.lag)
+		sendpacket.delayuntil = sys.Sys_IntTime() + uint64(netqw.lag)
 	} else {
-		sendpacket.delayuntil = Sys_IntTime() + uint64(netqw.lag/2)
+		sendpacket.delayuntil = sys.Sys_IntTime() + uint64(netqw.lag/2)
 	}
 
 	if netqw.sendpackettail != nil {
@@ -346,7 +348,7 @@ func NetQW_Thread_QueuePacket(netqw *NetQW, buf []byte) {
 	}
 }
 
-func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *Netaddr, force int) {
+func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *sys.Netaddr, force int) {
 	compressedbuf := &netqw.compressbuf
 
 	buflen := len(buf)
@@ -363,14 +365,14 @@ func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *Netaddr, force int) {
 			if netqw.lag != 0 && force == 0 {
 				NetQW_Thread_QueuePacket(netqw, compressedbuf[:i+10])
 			} else {
-				Sys_Net_Send(netqw.netdata, netqw.socket, compressedbuf[:i+10], &netqw.addr)
+				sys.Sys_Net_Send(netqw.netdata, netqw.socket, compressedbuf[:i+10], &netqw.addr)
 			}
 		}
 	} else {
 		if netqw.lag != 0 && force == 0 {
 			NetQW_Thread_QueuePacket(netqw, buf)
 		} else {
-			Sys_Net_Send(netqw.netdata, netqw.socket, buf, &netqw.addr)
+			sys.Sys_Net_Send(netqw.netdata, netqw.socket, buf, &netqw.addr)
 		}
 	}
 }
@@ -469,14 +471,14 @@ func netqwQueueClientPacket(netqw *NetQW, netpacket *NetPacket) {
 }
 
 func NetQW_Thread_DoReceive(netqw *NetQW) {
-	var addr Netaddr
+	var addr sys.Netaddr
 	var buf [1500]byte
 	var compressedbuf [1500]byte
 	var r int
 
 	for {
 		if netqw.state.Load() == state_connected && netqw.huffcontext != nil {
-			r = Sys_Net_Receive(netqw.netdata, netqw.socket, compressedbuf[:len(compressedbuf)-1], &addr)
+			r = sys.Sys_Net_Receive(netqw.netdata, netqw.socket, compressedbuf[:len(compressedbuf)-1], &addr)
 
 			// OOB packets (0xffffffff prefix) skip decompression
 			if r >= 4 && compressedbuf[0] == 0xff && compressedbuf[1] == 0xff && compressedbuf[2] == 0xff && compressedbuf[3] == 0xff {
@@ -492,15 +494,15 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 				}
 			}
 		} else {
-			r = Sys_Net_Receive(netqw.netdata, netqw.socket, buf[:len(buf)-1], &addr)
+			r = sys.Sys_Net_Receive(netqw.netdata, netqw.socket, buf[:len(buf)-1], &addr)
 		}
 
 		if r > 0 {
-			if !NET_CompareAdr(&addr, &netqw.addr) {
+			if !sys.NET_CompareAdr(&addr, &netqw.addr) {
 				continue
 			}
 
-			netqw.lastserverpackettime = Sys_IntTime()
+			netqw.lastserverpackettime = sys.Sys_IntTime()
 
 			if netqw.state.Load() == state_sendchallenge {
 				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 || buf[4] != S2C_CHALLENGE {
@@ -579,11 +581,11 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					copy(buf[1:], "new\x00")
 					NetQW_AppendReliableBuffer(netqw, buf[:5])
 
-					netqw.lastmovesendtime = Sys_IntTime() - uint64(netqw.microsecondsperframe)
+					netqw.lastmovesendtime = sys.Sys_IntTime() - uint64(netqw.microsecondsperframe)
 					netqw.movetimecounter = 0
 					netqw.state.Store(state_connected)
 				} else {
-					Sys_Printf("Unknown packet from server: %d\n", buf[4])
+					sys.Sys_Printf("Unknown packet from server: %d\n", buf[4])
 				}
 			} else {
 				if r < 4 {
@@ -621,7 +623,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 
 				netpacket := &NetPacket{usecount: 1, data: append([]byte(nil), buf[:r]...)}
 				if netqw.lag != 0 && netqw.lag_ezcheat == 0 {
-					netpacket.delayuntil = Sys_IntTime() + uint64(netqw.lag/2)
+					netpacket.delayuntil = sys.Sys_IntTime() + uint64(netqw.lag/2)
 				} else {
 					netpacket.delayuntil = 0
 				}
@@ -654,7 +656,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 	const getchallenge = "\xff\xff\xff\xff" + "getchallenge\n"
 	buf := &netqw.sendbuf
 
-	curtime := Sys_IntTime()
+	curtime := sys.Sys_IntTime()
 
 	// Just to avoid catastrophy with buggy Sys_IntTime() implementations
 	if netqw.lastmovesendtime+1000000 < curtime {
@@ -768,7 +770,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 	} else {
 		if netqw.resendtime <= curtime {
 			if netqw.state.Load() == state_sendchallenge {
-				Sys_Net_Send(netqw.netdata, netqw.socket, []byte(getchallenge), &netqw.addr)
+				sys.Sys_Net_Send(netqw.netdata, netqw.socket, []byte(getchallenge), &netqw.addr)
 			} else {
 				s := fmt.Sprintf("\xff\xff\xff\xff"+"connect %d %d %d \"%s\"\n", PROTOCOL_VERSION, netqw.qport, netqw.challenge, netqw.userinfo)
 
@@ -781,7 +783,7 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 				}
 
 				if len(s) < len(buf) {
-					Sys_Net_Send(netqw.netdata, netqw.socket, []byte(s), &netqw.addr)
+					sys.Sys_Net_Send(netqw.netdata, netqw.socket, []byte(s), &netqw.addr)
 				}
 			}
 
@@ -800,7 +802,7 @@ func NetQW_Thread(netqw *NetQW) {
 		for netqw.quit.Load() == 0 {
 			var waittime uint
 
-			curtime := Sys_IntTime()
+			curtime := sys.Sys_IntTime()
 
 			if netqw.state.Load() == state_connected {
 				netqw.mutex.Lock()
@@ -847,7 +849,7 @@ func NetQW_Thread(netqw *NetQW) {
 			}
 
 			for sendpacket := netqw.sendpackethead; sendpacket != nil && sendpacket.delayuntil <= curtime; sendpacket = netqw.sendpackethead {
-				Sys_Net_Send(netqw.netdata, netqw.socket, sendpacket.data, &netqw.addr)
+				sys.Sys_Net_Send(netqw.netdata, netqw.socket, sendpacket.data, &netqw.addr)
 
 				netqw.sendpackethead = sendpacket.next
 				if netqw.sendpackethead == nil {
@@ -874,7 +876,7 @@ func NetQW_Thread(netqw *NetQW) {
 					waittime = 50000
 				}
 
-				Sys_Net_Wait(netqw.netdata, netqw.socket, waittime)
+				sys.Sys_Net_Wait(netqw.netdata, netqw.socket, waittime)
 			}
 
 			NetQW_Thread_DoReceive(netqw)
@@ -989,7 +991,7 @@ func NetQW_GetPacketLength(netqw *NetQW) uint {
 
 	netqw.mutex.Lock()
 
-	if netqw.clientnetpackethead != nil && netqw.clientnetpackethead.delayuntil <= Sys_IntTime() {
+	if netqw.clientnetpackethead != nil && netqw.clientnetpackethead.delayuntil <= sys.Sys_IntTime() {
 		ret = uint(len(netqw.clientnetpackethead.data))
 	} else {
 		ret = 0
@@ -1005,7 +1007,7 @@ func NetQW_GetPacketData(netqw *NetQW) []byte {
 
 	netqw.mutex.Lock()
 
-	if netqw.clientnetpackethead != nil && netqw.clientnetpackethead.delayuntil <= Sys_IntTime() {
+	if netqw.clientnetpackethead != nil && netqw.clientnetpackethead.delayuntil <= sys.Sys_IntTime() {
 		ret = netqw.clientnetpackethead.data
 	} else {
 		ret = nil
@@ -1113,7 +1115,7 @@ func NetQW_SetLagEzcheat(netqw *NetQW, enabled int) {
 }
 
 func NetQW_GetTimeSinceLastPacketFromServer(netqw *NetQW) uint64 {
-	return Sys_IntTime() - netqw.lastserverpackettime
+	return sys.Sys_IntTime() - netqw.lastserverpackettime
 }
 
 func NetQW_GetExtensions(netqw *NetQW, ftex *uint32) bool {

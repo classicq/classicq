@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/sys"
+
 var box_hull hull_t
 var box_clipnodes [6]mclipnode_t
 var box_planes [6]mplane_t
@@ -62,7 +64,7 @@ func PM_HullForBox(mins, maxs vec3_t) *hull_t {
 func PM_HullPointContents(hull *hull_t, num int, p vec3_t) int {
 	for num >= 0 {
 		if num < hull.firstclipnode || num > hull.lastclipnode {
-			Sys_Error("PM_HullPointContents: bad node number")
+			sys.Sys_Error("PM_HullPointContents: bad node number")
 		}
 
 		node := &hull.clipnodes[num]
@@ -86,7 +88,7 @@ func PM_PointContents(p vec3_t) int {
 
 	for num >= 0 {
 		if num < hull.firstclipnode || num > hull.lastclipnode {
-			Sys_Error("PM_HullPointContents: bad node number")
+			sys.Sys_Error("PM_HullPointContents: bad node number")
 		}
 
 		node := &hull.clipnodes[num]
@@ -132,7 +134,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 vec3_
 	}
 
 	if num < hull.firstclipnode || num > hull.lastclipnode {
-		Sys_Error("PM_RecursiveHullCheck: bad node number")
+		sys.Sys_Error("PM_RecursiveHullCheck: bad node number")
 	}
 
 	// find the point distances

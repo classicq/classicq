@@ -1,6 +1,6 @@
 //go:build linux || darwin
 
-package engine
+package sys
 
 import "syscall"
 

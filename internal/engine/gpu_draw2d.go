@@ -22,6 +22,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // gpu_draw2d.c: the 2D batcher and the picture layer ported from gl_draw.c
@@ -380,7 +382,7 @@ func Draw_InitCharset() {
 	}
 
 	if char_texture == 0 {
-		Sys_Error("Draw_InitCharset: Couldn't load charset")
+		sys.Sys_Error("Draw_InitCharset: Couldn't load charset")
 	}
 }
 

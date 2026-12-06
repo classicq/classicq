@@ -21,6 +21,8 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq"
 	"github.com/classicq/classicq/internal/sdl"
 )
@@ -624,7 +626,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 	if gpu_device == nil {
 		gpu_device = sdl.CreateGPUDevice(
 			sdl.GPU_SHADERFORMAT_SPIRV|sdl.GPU_SHADERFORMAT_DXIL|sdl.GPU_SHADERFORMAT_MSL,
-			COM_CheckParm("-gpudebug") != 0,
+			sys.COM_CheckParm("-gpudebug") != 0,
 			nil)
 		if gpu_device == nil {
 			Com_Printf("SDL_CreateGPUDevice failed: %s\n", sdl.GetError())
@@ -1434,19 +1436,19 @@ func GPU_EndFrame() {
 
 	// test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
 	if autoshot_shotframe == -1 {
-		parm := COM_CheckParm("-autoshot")
+		parm := sys.COM_CheckParm("-autoshot")
 		autoshot_shotframe = 0
 		if parm != 0 {
 			autoshot_shotframe = 60
-			if parm+1 < Com_argc && at(Com_argv[parm+1], 0) != '-' && at(Com_argv[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, Q_atoi(Com_argv[parm+1]))
+			if parm+1 < sys.Com_argc && at(sys.Com_argv[parm+1], 0) != '-' && at(sys.Com_argv[parm+1], 0) != '+' {
+				autoshot_shotframe = max(10, Q_atoi(sys.Com_argv[parm+1]))
 			}
 		}
 	}
 	if autoshot_shotframe != 0 {
 		autoshot_frames++
 		// -testrestart exercises vid_restart mid-run
-		if COM_CheckParm("-testrestart") != 0 {
+		if sys.COM_CheckParm("-testrestart") != 0 {
 			if autoshot_frames == 150 {
 				Cbuf_AddText("menu_video\n")
 			}
@@ -1463,8 +1465,8 @@ func GPU_EndFrame() {
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
 		if autoshot_frames >= autoshot_shotframe {
 			step := 0
-			if parm := COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < Com_argc {
-				step = max(1, Q_atoi(Com_argv[parm+1]))
+			if parm := sys.COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < sys.Com_argc {
+				step = max(1, Q_atoi(sys.Com_argv[parm+1]))
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {

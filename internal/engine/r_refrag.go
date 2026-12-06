@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/sys"
+
 // r_refrag.c
 
 // node index like entity_t.topnode: leafs past numnodes, 0xffffffff for none
@@ -160,7 +162,7 @@ func R_StoreEfrags(ppefrag **efrag_t) {
 			}
 
 		default:
-			Sys_Error("R_StoreEfrags: Bad entity type %d", model.type_)
+			sys.Sys_Error("R_StoreEfrags: Bad entity type %d", model.type_)
 		}
 	}
 }

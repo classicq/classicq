@@ -21,6 +21,8 @@ import (
 	"io"
 	"os"
 	"sort"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // wad.h
@@ -92,30 +94,30 @@ func readLumpinfo(b []byte) lumpinfo_t {
 func W_LoadWadFile(filename string) {
 	wad_base = FS_LoadMallocFile(filename)
 	if wad_base == nil {
-		Sys_Error("W_LoadWadFile: couldn't load %s", filename)
+		sys.Sys_Error("W_LoadWadFile: couldn't load %s", filename)
 	}
 
 	if com_filesize > 512*1024*1024 {
-		Sys_Error("Wad file %s is too large (%d bytes)\n", filename, com_filesize)
+		sys.Sys_Error("Wad file %s is too large (%d bytes)\n", filename, com_filesize)
 	}
 
 	if len(wad_base) < sizeof_wadinfo_t || string(wad_base[:4]) != "WAD2" {
-		Sys_Error("Wad file %s doesn't have WAD2 id\n", filename)
+		sys.Sys_Error("Wad file %s doesn't have WAD2 id\n", filename)
 	}
 
 	wad_numlumps = int(leLong(wad_base[4:]))
 	infotableofs := int(leLong(wad_base[8:]))
 
 	if wad_numlumps >= 65536 {
-		Sys_Error("Wad file %s contains too many lumps (%d)\n", filename, wad_numlumps)
+		sys.Sys_Error("Wad file %s contains too many lumps (%d)\n", filename, wad_numlumps)
 	}
 
 	if infotableofs >= 512*1024*1024 {
-		Sys_Error("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
+		sys.Sys_Error("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
 	}
 
 	if infotableofs >= com_filesize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > com_filesize {
-		Sys_Error("Was file %s corrupt. Info table out of range.\n", filename)
+		sys.Sys_Error("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
 	wad_lumps = make([]lumpinfo_t, wad_numlumps)
@@ -132,11 +134,11 @@ func W_LoadWadFile(filename string) {
 		// W_CleanupName stops at the first NUL, so a full 16 byte name is
 		// the unterminated case
 		if len(lump_p.name) == 16 {
-			Sys_Error("Was file %s corrupt. Unterminated lump name.\n", filename)
+			sys.Sys_Error("Was file %s corrupt. Unterminated lump name.\n", filename)
 		}
 
 		if lump_p.size <= 0 || lump_p.size >= 512*1024*1024 {
-			Sys_Error("Wad file %s contains lump with invalid size (%d)\n", filename, lump_p.size)
+			sys.Sys_Error("Wad file %s contains lump with invalid size (%d)\n", filename, lump_p.size)
 		}
 
 		// Now find the largest possible size of the lump...
@@ -158,17 +160,17 @@ func W_LoadWadFile(filename string) {
 
 		// Now verify that the lump is inside the file and not inside the lump info table
 		if lump_p.filepos < 0 || int(lump_p.filepos) >= com_filesize {
-			Sys_Error("Wad file %s contains lump with invalid offset (%d)\n", filename, lump_p.filepos)
+			sys.Sys_Error("Wad file %s contains lump with invalid offset (%d)\n", filename, lump_p.filepos)
 		}
 
 		if int(lump_p.filepos+lump_p.size) >= com_filesize {
-			Sys_Error("Wad file %s contains out of bounds lump\n", filename)
+			sys.Sys_Error("Wad file %s contains out of bounds lump\n", filename)
 		}
 
 		tableend := infotableofs + wad_numlumps*sizeof_lumpinfo_t
 		if !((int(lump_p.filepos) <= infotableofs && int(lump_p.filepos+lump_p.size) <= infotableofs) ||
 			(int(lump_p.filepos) >= tableend && int(lump_p.filepos+lump_p.size) >= tableend)) {
-			Sys_Error("Wad file %s contains lump and info table overlap\n", filename)
+			sys.Sys_Error("Wad file %s contains lump and info table overlap\n", filename)
 		}
 
 		// SwapPic on TYP_QPIC lumps is a no-op on little endian
@@ -190,7 +192,7 @@ func W_GetLumpinfo(name string) *lumpinfo_t {
 		}
 	}
 
-	Sys_Error("W_GetLumpinfo: %s not found", name)
+	sys.Sys_Error("W_GetLumpinfo: %s not found", name)
 	return nil
 }
 
@@ -379,7 +381,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 func ConvertWad3ToRGBA(tex []byte) []byte {
 	offset := int(leLong(tex[24:]))
 	if offset == 0 {
-		Sys_Error("ConvertWad3ToRGBA: tex->offsets[0] == 0")
+		sys.Sys_Error("ConvertWad3ToRGBA: tex->offsets[0] == 0")
 	}
 
 	width := int(leLong(tex[16:]))

@@ -18,7 +18,11 @@
 
 package engine
 
-import "runtime"
+import (
+	"runtime"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 // modules.c: registry of the optional image libraries. PNG comes from the
 // standard library, so the registry only says what is available.
@@ -64,7 +68,7 @@ func QLib_Shutdown() {
 
 func QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
 	if module < 0 || module >= qlib_nummodules {
-		Sys_Error("QLib_isModuleLoaded: bad module %d", module)
+		sys.Sys_Error("QLib_isModuleLoaded: bad module %d", module)
 	}
 
 	registeredModules[module].loaded = true
@@ -73,7 +77,7 @@ func QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
 
 func QLib_isModuleLoaded(module qlib_id_t) bool {
 	if module < 0 || module >= qlib_nummodules {
-		Sys_Error("QLib_isModuleLoaded: bad module %d", module)
+		sys.Sys_Error("QLib_isModuleLoaded: bad module %d", module)
 	}
 
 	return registeredModules[module].loaded
@@ -85,8 +89,8 @@ func QLib_isModuleLoaded(module qlib_id_t) bool {
 func QLib_MissingModuleError(errortype int, libname, cmdline, features string) {
 	switch errortype {
 	case QLIB_ERROR_MODULE_MISSING_PROC:
-		Sys_Error("Broken \"%s"+QLIB_LIBRARY_EXTENSION+"\" library - required function missing.", libname)
+		sys.Sys_Error("Broken \"%s"+QLIB_LIBRARY_EXTENSION+"\" library - required function missing.", libname)
 	default:
-		Sys_Error("QLib_MissingModuleError: unknown error type (%d)", errortype)
+		sys.Sys_Error("QLib_MissingModuleError: unknown error type (%d)", errortype)
 	}
 }

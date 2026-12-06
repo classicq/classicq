@@ -23,6 +23,8 @@ import (
 	"math/bits"
 	"strings"
 	"sync"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // common.h
@@ -303,12 +305,12 @@ func SZ_Clear(buf *sizebuf_t) {
 func SZ_GetSpace(buf *sizebuf_t, length int) []byte {
 	if buf.cursize+length > buf.maxsize {
 		if !buf.allowoverflow {
-			Sys_Error("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.maxsize)
+			sys.Sys_Error("SZ_GetSpace: overflow without allowoverflow set (%d)", buf.maxsize)
 		}
 		if length > buf.maxsize {
-			Sys_Error("SZ_GetSpace: %d is > full buffer size", length)
+			sys.Sys_Error("SZ_GetSpace: %d is > full buffer size", length)
 		}
-		Sys_Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
+		sys.Sys_Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
 		SZ_Clear(buf)
 		buf.overflowed = true
 	}
@@ -804,7 +806,7 @@ func Com_Printf(format string, a ...any) {
 	}
 
 	// also echo to debugging console
-	Sys_Printf("%s", msg)
+	sys.Sys_Printf("%s", msg)
 
 	// write it to the scrollable buffer
 	Con_Print(msg)
@@ -824,7 +826,7 @@ func Com_ErrorPrintf(format string, a ...any) {
 		return
 	}
 
-	Sys_Printf("Error: %s", msg)
+	sys.Sys_Printf("Error: %s", msg)
 
 	Con_Print("&cf00Error: ")
 	Con_Print(msg)

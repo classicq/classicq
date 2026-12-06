@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"strings"
 	"unsafe"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 var con_notifylines = cvar_t{name: "con_notifylines", string: "9"}
@@ -206,7 +208,7 @@ func Con_LayoutLine(offset uint32) {
 		lines[lastline] = offset
 		linestartcolours[lastline] = linestartcolour
 
-		notifytimes[notifystart] = Sys_IntTime()
+		notifytimes[notifystart] = sys.Sys_IntTime()
 		notifystart++
 		notifystart %= MAXNOTIFYLINES
 
@@ -408,7 +410,7 @@ func Con_DrawConsole(pixellines int) {
 	tmpline := make([]byte, linelength+1)
 	copy(tmpline, edit)
 
-	if int(Sys_DoubleTime()*float64(con_cursorspeed))&1 != 0 {
+	if int(sys.Sys_DoubleTime()*float64(con_cursorspeed))&1 != 0 {
 		pos := uint32(key_linepos) - editlinepos
 		if tmpline[pos] == 0 {
 			linelength++
@@ -420,7 +422,7 @@ func Con_DrawConsole(pixellines int) {
 }
 
 func Con_DrawNotify() uint32 {
-	now := Sys_IntTime()
+	now := sys.Sys_IntTime()
 
 	notifytime := uint64(float64(con_notifytime.value) * 1000000)
 	maxnotifylines := uint32(con_notifylines.value)

@@ -19,7 +19,11 @@ package engine
 
 // snd_mem.c: sound caching
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 func ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 	var outcount int
@@ -286,7 +290,7 @@ func GetWavinfo(name string, wav []byte, wavlength int) wavinfo_t {
 
 	if info.samples != 0 {
 		if samples < info.samples {
-			Sys_Error("Sound %s has a bad loop length", name)
+			sys.Sys_Error("Sound %s has a bad loop length", name)
 		}
 	} else {
 		info.samples = samples

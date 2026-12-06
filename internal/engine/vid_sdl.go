@@ -22,6 +22,8 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq/internal/sdl"
 )
 
@@ -217,7 +219,7 @@ func pump_events(d *sdldisplay) {
 	for sdl.PollEvent(&ev) {
 		switch ev.Type() {
 		case sdl.EVENT_QUIT:
-			Sys_Quit()
+			sys.Sys_Quit()
 
 		case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP:
 			var k keynum_t
@@ -284,7 +286,7 @@ func Sys_Video_CvarInit() {
 }
 
 func Sys_Video_Init() int {
-	vid_nodisplay = COM_CheckParm("-nodisplay") != 0
+	vid_nodisplay = sys.COM_CheckParm("-nodisplay") != 0
 	if vid_nodisplay {
 		return 1
 	}

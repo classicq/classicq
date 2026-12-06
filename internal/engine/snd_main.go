@@ -18,6 +18,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/sys"
+
 // snd_dma.c -- main control for any streaming sound output device
 
 var soundcard *SoundCard
@@ -274,7 +276,7 @@ func S_FindName(name string) *sfx_t {
 	var sfx *sfx_t
 
 	if len(name) >= MAX_QPATH {
-		Sys_Error("Sound name too long: %s", name)
+		sys.Sys_Error("Sound name too long: %s", name)
 	}
 
 	// see if already loaded
@@ -285,7 +287,7 @@ func S_FindName(name string) *sfx_t {
 	}
 
 	if num_sfx == MAX_SFX {
-		Sys_Error("S_FindName: out of sfx_t")
+		sys.Sys_Error("S_FindName: out of sfx_t")
 	}
 
 	sfx = &known_sfx[i]
@@ -451,7 +453,7 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin vec3_t, fvol, atten
 			continue
 		}
 		if check.sfx == sfx && check.pos == 0 {
-			skip = Rand() % int(0.1*float64(soundcard.speed))
+			skip = sys.Rand() % int(0.1*float64(soundcard.speed))
 			if skip >= target_chan.end {
 				skip = target_chan.end - 1
 			}

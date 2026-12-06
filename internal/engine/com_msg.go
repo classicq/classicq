@@ -20,6 +20,8 @@ package engine
 import (
 	"encoding/binary"
 	"math"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 /********************************** WRITING **********************************/
@@ -133,7 +135,7 @@ func MSG_WriteDeltaUsercmd(buf *sizebuf_t, from, cmd *usercmd_t) {
 // Can delta from either a baseline or a previous packet_entity
 func MSG_WriteDeltaEntity(from, to *entity_state_t, msg *sizebuf_t, force bool) {
 	if to.number <= 0 && to.number >= 512 {
-		Sys_Error("MSG_WriteDeltaEntity: Number out of range")
+		sys.Sys_Error("MSG_WriteDeltaEntity: Number out of range")
 	}
 
 	// send an update

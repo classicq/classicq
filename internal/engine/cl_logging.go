@@ -20,6 +20,8 @@ package engine
 import (
 	"bufio"
 	"os"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // cl_logging.c: console logging to a file, by hand and per match
@@ -306,9 +308,9 @@ func Log_AutoLogging_SaveMatch() {
 
 	f.Close()
 
-	if err = Sys_rename(tempname, fullsavedname); err != nil {
+	if err = sys.Sys_rename(tempname, fullsavedname); err != nil {
 		FS_CreatePath(fullsavedname)
-		err = Sys_rename(tempname, fullsavedname)
+		err = sys.Sys_rename(tempname, fullsavedname)
 	}
 
 	if err == nil {

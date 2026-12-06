@@ -25,6 +25,8 @@ import (
 	"image/png"
 	"io"
 	"os"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // image.c. PNG goes through image/png instead of a dynamically loaded
@@ -188,7 +190,7 @@ func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwid
 	} else if bpp == 3 {
 		Image_Resample24(indata, inwidth, inheight, outdata, outwidth, outheight, quality)
 	} else {
-		Sys_Error("Image_Resample: unsupported bpp (%d)", bpp)
+		sys.Sys_Error("Image_Resample: unsupported bpp (%d)", bpp)
 	}
 }
 
@@ -225,7 +227,7 @@ func Image_MipReduce(in []byte, out []byte, width, height *int, bpp int) {
 					ip += nextrow
 				}
 			} else {
-				Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
+				sys.Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
 			}
 		} else {
 			if bpp == 4 {
@@ -250,7 +252,7 @@ func Image_MipReduce(in []byte, out []byte, width, height *int, bpp int) {
 					}
 				}
 			} else {
-				Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
+				sys.Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
 			}
 		}
 	} else if *height > 1 {
@@ -279,10 +281,10 @@ func Image_MipReduce(in []byte, out []byte, width, height *int, bpp int) {
 				ip += nextrow
 			}
 		} else {
-			Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
+			sys.Sys_Error("Image_MipReduce: unsupported bpp (%d)", bpp)
 		}
 	} else {
-		Sys_Error("Image_MipReduce: Input texture has dimensions %dx%d", *width, *height)
+		sys.Sys_Error("Image_MipReduce: Input texture has dimensions %dx%d", *width, *height)
 	}
 }
 

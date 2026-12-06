@@ -20,6 +20,8 @@ package engine
 import (
 	"fmt"
 	"sync"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // vid.h
@@ -230,7 +232,7 @@ func VID_Init(palette []byte) {
 	copy(vid_pal[:], palette)
 
 	if Sys_Video_Init() == 0 {
-		Sys_Error("Sys_Video_Init() failed")
+		sys.Sys_Error("Sys_Video_Init() failed")
 	}
 }
 
@@ -338,7 +340,7 @@ func VID_Open() {
 		return
 	}
 
-	Sys_Error("VID: Unable to open a display\n")
+	sys.Sys_Error("VID: Unable to open a display\n")
 }
 
 func VID_Close() {

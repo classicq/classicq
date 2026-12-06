@@ -24,6 +24,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq/internal/dump"
 
 	"github.com/classicq/classicq/internal/version"
@@ -342,7 +344,7 @@ func CL_UserinfoChanged(key, str string) {
 func CL_BeginServerConnect() {
 	Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(Rand()&0xffff), FTEX_SUPPORTED)
+	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), FTEX_SUPPORTED)
 	if cls.netqw != nil {
 		Com_Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.value*1000))
@@ -470,7 +472,7 @@ func CL_QTVPlay_f() {
 }
 
 func CL_DNS_f() {
-	var addr Netaddr
+	var addr sys.Netaddr
 
 	if Cmd_Argc() != 2 {
 		Com_Printf("Usage: %s <address>\n", Cmd_Argv(0))
@@ -482,7 +484,7 @@ func CL_DNS_f() {
 	if !NET_StringToAdr(nil, address, &addr) {
 		Com_Printf("Couldn't look up \"%s\"\n", address)
 	} else {
-		Com_Printf("IP: %s\n", NET_BaseAdrToString(&addr))
+		Com_Printf("IP: %s\n", sys.NET_BaseAdrToString(&addr))
 		if cname, ok := NET_GetHostnameForAddress(&addr); ok {
 			Com_Printf("Hostname: %s\n", cname)
 		}
@@ -553,7 +555,7 @@ func CL_Disconnect() {
 	}
 
 	cls.netchan = netchan_t{}
-	cls.server_adr = Netaddr{}
+	cls.server_adr = sys.Netaddr{}
 	cls.state = ca_disconnected
 
 	VID_SetMouseGrab(0)
@@ -625,9 +627,9 @@ func CL_ConnectionlessPacket() {
 
 	switch c {
 	case A2C_CLIENT_COMMAND: // remote command from gui front end
-		Com_Printf("%s: client command\n", NET_AdrToString(&cl_net_from))
+		Com_Printf("%s: client command\n", sys.NET_AdrToString(&cl_net_from))
 
-		if !NET_IsLocalAddress(&cl_net_from) {
+		if !sys.NET_IsLocalAddress(&cl_net_from) {
 			Com_Printf("Command packet from remote host.  Ignored.\n")
 			return
 		}
@@ -665,7 +667,7 @@ func CL_ConnectionlessPacket() {
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
-		Com_Printf("%s: print\n", NET_AdrToString(&cl_net_from))
+		Com_Printf("%s: print\n", sys.NET_AdrToString(&cl_net_from))
 		Com_Printf("%s", MSG_ReadString())
 
 	case svc_disconnect:
@@ -755,7 +757,7 @@ func CL_ReadPackets() {
 		}
 
 		if cl_net_message.cursize < 8 && !cls.mvdplayback {
-			Com_DPrintf("%s: Runt packet\n", NET_AdrToString(&cl_net_from))
+			Com_DPrintf("%s: Runt packet\n", sys.NET_AdrToString(&cl_net_from))
 			continue
 		}
 
@@ -974,17 +976,17 @@ func CL_Init() {
 
 	host_basepal = FS_LoadMallocFile("gfx/palette.lmp")
 	if host_basepal == nil {
-		Sys_Error("Couldn't load gfx/palette.lmp")
+		sys.Sys_Error("Couldn't load gfx/palette.lmp")
 	}
 	FMod_CheckModel("gfx/palette.lmp", host_basepal, com_filesize)
 	host_colormap = FS_LoadMallocFile("gfx/colormap.lmp")
 	if host_colormap == nil {
-		Sys_Error("Couldn't load gfx/colormap.lmp")
+		sys.Sys_Error("Couldn't load gfx/colormap.lmp")
 	}
 	FMod_CheckModel("gfx/colormap.lmp", host_colormap, com_filesize)
 
-	Sys_IO_Create_Directory(va("%s/qw", com_basedir))
-	Sys_IO_Create_Directory(va("%s/classicq", com_basedir))
+	sys.Sys_IO_Create_Directory(va("%s/qw", com_basedir))
+	sys.Sys_IO_Create_Directory(va("%s/classicq", com_basedir))
 
 	Key_Init()
 	V_Init()
@@ -1000,7 +1002,7 @@ func CL_Init() {
 	CL_InitClientVersionInfo()
 
 	if !CL_InitEnts() {
-		Sys_Error("CL_InitEnts() failed\n")
+		sys.Sys_Error("CL_InitEnts() failed\n")
 	}
 	CL_InitTEnts()
 
@@ -1008,7 +1010,7 @@ func CL_Init() {
 	CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
-	Com_Printf("System sleep granularity: %d us\n", Sleep_Init())
+	Com_Printf("System sleep granularity: %d us\n", sys.Sleep_Init())
 	M_Init()
 }
 
@@ -1063,7 +1065,7 @@ func CL_Frame(time float64) {
 	minframetime := CL_MinFrameTime()
 
 	if cl_extratime < minframetime {
-		Sleep_Sleep(uint((minframetime - cl_extratime) * 1000000))
+		sys.Sleep_Sleep(uint((minframetime - cl_extratime) * 1000000))
 		return
 	}
 
@@ -1077,7 +1079,7 @@ func CL_Frame(time float64) {
 	cls.framedev = cl_extratime
 
 	// Ugliest hack ever
-	movementkey = Rand()
+	movementkey = sys.Rand()
 
 	if Movie_IsCapturing() {
 		cls.frametime = Movie_StartFrame()
@@ -1101,7 +1103,7 @@ func CL_Frame(time float64) {
 	if dump.Dump_Active() {
 		cls.realtime += cls.frametime
 	} else {
-		cls.realtime = Sys_DoubleTime()
+		cls.realtime = sys.Sys_DoubleTime()
 	}
 
 	if cl.paused == 0 {

@@ -15,20 +15,17 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-//go:build !windows
+package sys
 
-package engine
+import (
+	"os"
+	"syscall"
+)
 
-import "time"
-
-var sys_start = time.Now()
-
-// Seconds since process start on a monotonic clock; C counts from system
-// boot, only differences are ever used.
-func Sys_DoubleTime() float64 {
-	return time.Since(sys_start).Seconds()
+func sysStderrHandleOK() bool {
+	return true
 }
 
-func Sys_IntTime() uint64 {
-	return uint64(time.Since(sys_start).Microseconds())
+func sysReplaceStderr(f *os.File) error {
+	return syscall.Dup3(int(f.Fd()), 2, 0)
 }

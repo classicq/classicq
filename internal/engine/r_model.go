@@ -23,6 +23,8 @@ import (
 	"io"
 	"math"
 	"strings"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // r_model.c, r_model.h and bspfile.h -- model loading and caching
@@ -432,7 +434,7 @@ func Mod_Extradata(mod *model_t) any {
 
 func Mod_PointInLeaf(p vec3_t, model *model_t) *mleaf_t {
 	if model == nil || model.nodes == nil {
-		Sys_Error("Mod_PointInLeaf: bad model")
+		sys.Sys_Error("Mod_PointInLeaf: bad model")
 	}
 
 	nodenum := uint32(0)
@@ -514,7 +516,7 @@ func Mod_FindName(name string) *model_t {
 	}
 
 	if searchname == "" {
-		Sys_Error("Mod_ForName: NULL name")
+		sys.Sys_Error("Mod_ForName: NULL name")
 	}
 
 	// search the currently loaded models
@@ -528,12 +530,12 @@ func Mod_FindName(name string) *model_t {
 
 	if p >= 0 {
 		if mod == nil {
-			Sys_Error("Mod_FindName: Submodel for non-existant model %s requested\n", searchname)
+			sys.Sys_Error("Mod_FindName: Submodel for non-existant model %s requested\n", searchname)
 		}
 
 		submodel := atoi(name[p+1:])
 		if !(submodel > 0 && submodel < mod.numsubmodels) {
-			Sys_Error("Mod_FindName: Requested submodel %d out of range\n", submodel)
+			sys.Sys_Error("Mod_FindName: Requested submodel %d out of range\n", submodel)
 		}
 
 		mod = &mod.submodels[submodel-1]
@@ -1277,7 +1279,7 @@ func Mod_LoadFaces(model *model_t, l *lump_t) {
 	count := int(l.filelen) / sizeof_dface_t
 
 	if count > 65535 {
-		Sys_Error("Mod_LoadFaces: count > 65535")
+		sys.Sys_Error("Mod_LoadFaces: count > 65535")
 	}
 
 	in := lumpData(l)
@@ -1828,7 +1830,7 @@ func Mod_LoadPlanes(model *model_t, l *lump_t) {
 	count := int(l.filelen) / sizeof_dplane_t
 
 	if count > 65535 {
-		Sys_Error("Mod_LoadPlanes: count > 65535")
+		sys.Sys_Error("Mod_LoadPlanes: count > 65535")
 	}
 
 	in := lumpData(l)

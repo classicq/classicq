@@ -15,11 +15,13 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+//go:build !windows && !linux && !darwin
+
+package sys
 
 import (
+	"errors"
 	"os"
-	"syscall"
 )
 
 func sysStderrHandleOK() bool {
@@ -27,5 +29,5 @@ func sysStderrHandleOK() bool {
 }
 
 func sysReplaceStderr(f *os.File) error {
-	return syscall.Dup2(int(f.Fd()), 2)
+	return errors.New("stderr redirection not supported")
 }

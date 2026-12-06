@@ -17,7 +17,11 @@
 
 package engine
 
-import "math"
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 var nullentitystate entity_state_t
 
@@ -67,7 +71,7 @@ func CL_InitEnts() bool {
 
 	for i := 0; i < int(cl_num_modelindices); i++ {
 		if cl_modelnames[i] == "" {
-			Sys_Error("cl_modelnames[%d] not initialized", i)
+			sys.Sys_Error("cl_modelnames[%d] not initialized", i)
 		}
 	}
 
@@ -134,7 +138,7 @@ func dlightColor(f float32, def dlighttype_t, random bool) dlighttype_t {
 	case int(f) == 5:
 		return lt_white
 	case int(f) == int(NUM_DLIGHTTYPES)-3 && random:
-		return colors[Rand()%(int(NUM_DLIGHTTYPES)-4)]
+		return colors[sys.Rand()%(int(NUM_DLIGHTTYPES)-4)]
 	}
 	return def
 }
@@ -591,7 +595,7 @@ func CL_LinkPacketEntities() {
 		if state.modelindex != cl_modelindices[mi_player] || r_powerupglow.value != 0 {
 			flicker := 0
 			if r_lightflicker.value != 0 {
-				flicker = Rand() & 31
+				flicker = sys.Rand() & 31
 			}
 			// spawn light flashes, even ones coming from invisible objects
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
@@ -1179,7 +1183,7 @@ func CL_LinkPlayers() {
 			}
 			flicker := 0
 			if r_lightflicker.value != 0 {
-				flicker = Rand() & 31
+				flicker = sys.Rand() & 31
 			}
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
 				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(lt_redblue), 0)

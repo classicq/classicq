@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/dump"
+import (
+	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/sys"
+)
 
 // Entry points for the cmd programs.
 
@@ -43,4 +46,4 @@ func DemoPlaying() bool      { return cls.demoplayback }
 func DumpMain() { Dump_Main() }
 
 // SysDoubleTime is the wall clock the main loop feeds to HostFrame.
-func SysDoubleTime() float64 { return Sys_DoubleTime() }
+func SysDoubleTime() float64 { return sys.Sys_DoubleTime() }

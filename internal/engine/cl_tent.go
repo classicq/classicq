@@ -17,7 +17,11 @@
 
 package engine
 
-import "math"
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 // cl_tent.c -- client side temporary entities
 
@@ -177,10 +181,10 @@ func cl_readTEntPos() vec3_t {
 }
 
 func cl_spikeSound(pos vec3_t) {
-	if Rand()%5 != 0 {
+	if sys.Rand()%5 != 0 {
 		S_StartSound(-1, 0, cl_sfx_tink1, pos, 1, 1)
 	} else {
-		rnd := Rand() & 3
+		rnd := sys.Rand() & 3
 		if rnd == 1 {
 			S_StartSound(-1, 0, cl_sfx_ric1, pos, 1, 1)
 		} else if rnd == 2 {
@@ -395,7 +399,7 @@ func CL_UpdateBeams() {
 			ent.model = b.model
 			ent.angles[0] = pitch
 			ent.angles[1] = yaw
-			ent.angles[2] = float32(Rand() % 360)
+			ent.angles[2] = float32(sys.Rand() % 360)
 
 			CL_AddEntity(&ent)
 

@@ -20,6 +20,8 @@ package engine
 import (
 	"time"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq/internal/dump"
 
 	"github.com/classicq/classicq/internal/version"
@@ -50,7 +52,7 @@ var host_inerror = false
 // This shuts down both the client and server
 func Host_Error(format string, a ...any) {
 	if host_inerror {
-		Sys_Error("Host_Error: recursively entered")
+		sys.Sys_Error("Host_Error: recursively entered")
 	}
 	host_inerror = true
 
@@ -63,7 +65,7 @@ func Host_Error(format string, a ...any) {
 	CL_Disconnect()
 
 	if !host_initialized {
-		Sys_Error("Host_Error: %s", str)
+		sys.Sys_Error("Host_Error: %s", str)
 	}
 
 	host_inerror = false
@@ -88,9 +90,9 @@ func Host_Frame(time float64) {
 		}
 	}()
 
-	Rand()
+	sys.Rand()
 
-	Curtime += time
+	sys.Curtime += time
 
 	CL_Frame(time) // will also call SV_Frame
 }
@@ -98,27 +100,27 @@ func Host_Frame(time float64) {
 var cvarsregged int
 
 func Host_Init(argv []string) {
-	COM_InitArgv(argv)
+	sys.COM_InitArgv(argv)
 
-	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < Com_argc {
-		if v := Q_atoi(Com_argv[i+1]); v > 0 {
+	if i := sys.COM_CheckParm("-dumpfps"); i != 0 && i+1 < sys.Com_argc {
+		if v := Q_atoi(sys.Com_argv[i+1]); v > 0 {
 			dump.Dump_fps = v
 		}
 	}
-	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < Com_argc {
-		dump.Dump_seed = Q_atoi(Com_argv[i+1])
+	if i := sys.COM_CheckParm("-dumpseed"); i != 0 && i+1 < sys.Com_argc {
+		dump.Dump_seed = Q_atoi(sys.Com_argv[i+1])
 	}
 	dumpfile := ""
-	if i := COM_CheckParm("-dump"); i != 0 && i+1 < Com_argc {
-		dumpfile = Com_argv[i+1]
+	if i := sys.COM_CheckParm("-dump"); i != 0 && i+1 < sys.Com_argc {
+		dumpfile = sys.Com_argv[i+1]
 	}
 	if err := dump.Dump_Init(dumpfile); err != nil {
-		Sys_Error("Dump_Init: can't create %s", dumpfile)
+		sys.Sys_Error("Dump_Init: can't create %s", dumpfile)
 	}
 	if dump.Dump_Active() {
-		Srand(uint32(dump.Dump_seed))
+		sys.Srand(uint32(dump.Dump_seed))
 	} else {
-		Srand(uint32(time.Now().Unix()))
+		sys.Srand(uint32(time.Now().Unix()))
 	}
 
 	Host_InitMemory()
@@ -161,7 +163,7 @@ func Host_Init(argv []string) {
 	M_CvarInit()
 	FMod_CvarInit()
 	FChecks_CvarInit()
-	Sys_CvarInit()
+	sys.Sys_CvarInit()
 	SB_CvarInit()
 	Lua_CvarInit()
 	Ruleset_CvarInit()
@@ -173,7 +175,7 @@ func Host_Init(argv []string) {
 	FS_InitFilesystem()
 
 	if !dedicated && (FS_FileExists("gfx/palette.lmp") == 0 || FS_FileExists("gfx/pop.lmp") == 0) {
-		Sys_Error("Missing id1/pak0.pak or id1/pak1.pak")
+		sys.Sys_Error("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
 	COM_CheckRegistered()
@@ -210,7 +212,7 @@ func Host_Init(argv []string) {
 
 	NET_Init()
 	QLib_Init()
-	Sys_Init()
+	sys.Sys_Init()
 	PM_Init()
 	Mod_Init()
 	Lua_Init()
@@ -243,7 +245,7 @@ func Host_Init(argv []string) {
 }
 
 func init() {
-	Sys_OnShutdown = Host_Shutdown
+	sys.Sys_OnShutdown = Host_Shutdown
 }
 
 var host_isdown = false
@@ -252,7 +254,7 @@ var host_isdown = false
 // to run quit through here before the final handoff to the sys code.
 func Host_Shutdown() {
 	if host_isdown {
-		Sys_Printf("recursive shutdown\n")
+		sys.Sys_Printf("recursive shutdown\n")
 		return
 	}
 	host_isdown = true
@@ -275,5 +277,5 @@ func Host_Shutdown() {
 
 func Host_Quit() {
 	Host_Shutdown()
-	Sys_Quit()
+	sys.Sys_Quit()
 }

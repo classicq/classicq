@@ -15,20 +15,20 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+//go:build !windows
 
-// The UCRT rand(), whose exact sequence matters.
+package sys
 
-const RAND_MAX = 0x7fff
+import "time"
 
-var rand_seed uint32 = 1
+var sys_start = time.Now()
 
-// UCRT generator: seed * 214013 + 2531011, upper bits out.
-func Srand(seed uint32) {
-	rand_seed = seed
+// Seconds since process start on a monotonic clock; C counts from system
+// boot, only differences are ever used.
+func Sys_DoubleTime() float64 {
+	return time.Since(sys_start).Seconds()
 }
 
-func Rand() int {
-	rand_seed = rand_seed*214013 + 2531011
-	return int((rand_seed >> 16) & 0x7fff)
+func Sys_IntTime() uint64 {
+	return uint64(time.Since(sys_start).Microseconds())
 }

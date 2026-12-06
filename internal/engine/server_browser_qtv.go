@@ -21,6 +21,8 @@ package engine
 import (
 	"sync"
 	"sync/atomic"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // server_browser_qtv.c: asks the QTV lookup service for the stream of a
@@ -73,9 +75,9 @@ func QTVR_Waiting(qtvr *qtvr_t) bool {
 
 func QTVR_Thread(qtvr *qtvr_t) {
 	var buf [128]byte
-	var serveraddr, addr Netaddr
+	var serveraddr, addr sys.Netaddr
 
-	netdata := Sys_Net_Init()
+	netdata := sys.Sys_Net_Init()
 
 	if netdata == nil {
 		Com_Printf("QTVR_Thread: Sys_Net_Init failed.\n")
@@ -83,17 +85,17 @@ func QTVR_Thread(qtvr *qtvr_t) {
 		if !NET_StringToAdr(netdata, qtvr.server, &serveraddr) {
 			Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 		} else {
-			socket := Sys_Net_CreateSocket(netdata, serveraddr.Type_)
+			socket := sys.Sys_Net_CreateSocket(netdata, serveraddr.Type_)
 
 			if socket == nil {
 				Com_Printf("QTVR_Create: could not create socket.\n")
 			} else {
-				Sys_Net_Send(netdata, socket, []byte(qtvr.request), &serveraddr)
+				sys.Sys_Net_Send(netdata, socket, []byte(qtvr.request), &serveraddr)
 
 				for qtvr.quit.Load() == 0 {
-					Sys_Net_Wait(netdata, socket, 50000)
+					sys.Sys_Net_Wait(netdata, socket, 50000)
 
-					if r := Sys_Net_Receive(netdata, socket, buf[:len(buf)-1], &addr); r > 0 {
+					if r := sys.Sys_Net_Receive(netdata, socket, buf[:len(buf)-1], &addr); r > 0 {
 						qtvr.mutex.Lock()
 						qtvr.retval = cbufStr(buf[:r], 0)
 						qtvr.status.Store(int32(QTVR_REPLY_RECIEVED))
@@ -103,11 +105,11 @@ func QTVR_Thread(qtvr *qtvr_t) {
 					}
 				}
 
-				Sys_Net_DeleteSocket(netdata, socket)
+				sys.Sys_Net_DeleteSocket(netdata, socket)
 			}
 		}
 
-		Sys_Net_Shutdown(netdata)
+		sys.Sys_Net_Shutdown(netdata)
 	}
 
 	if qtvr.getStatus() != QTVR_REPLY_RECIEVED {

@@ -26,6 +26,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq/internal/dump"
 )
 
@@ -135,7 +137,7 @@ func CL_Demo_Write(data []byte) {
 	size := len(data)
 	if democache_available {
 		if size > democache.maxsize {
-			Sys_Error("CL_Demo_Write: size > democache.maxsize")
+			sys.Sys_Error("CL_Demo_Write: size > democache.maxsize")
 		} else if size > democache.maxsize-democache.cursize {
 			Com_Printf("Warning: democache overflow...flushing\n")
 			overflow := size - (democache.maxsize - democache.cursize)
@@ -561,7 +563,7 @@ func CL_GetDemoMessage() bool {
 				return false                                       // already read this frame's message
 			}
 			if td_starttime == 0 && cls.state == ca_active {
-				td_starttime = float32(Sys_DoubleTime())
+				td_starttime = float32(sys.Sys_DoubleTime())
 				td_startframe = cls.framecount
 			}
 			cls.demotime = float64(demotime) // warp
@@ -997,9 +999,9 @@ func CL_AutoRecord_SaveMatch() {
 	}
 	f.Close()
 
-	if err = Sys_rename(tempname, fullsavedname); err != nil {
+	if err = sys.Sys_rename(tempname, fullsavedname); err != nil {
 		FS_CreatePath(fullsavedname)
-		err = Sys_rename(tempname, fullsavedname)
+		err = sys.Sys_rename(tempname, fullsavedname)
 	}
 
 	if err == nil {
@@ -1047,7 +1049,7 @@ func CL_StopPlayback() {
 		cls.timedemo = false
 
 		frames := cls.framecount - td_startframe - 1
-		time := float32(Sys_DoubleTime()) - td_starttime
+		time := float32(sys.Sys_DoubleTime()) - td_starttime
 		if time <= 0 {
 			time = 1
 		}
@@ -1235,8 +1237,8 @@ func CL_CvarDemoInit() {
 
 func CL_Demo_Init() {
 	democache_available = false
-	if parm := COM_CheckParm("-democache"); parm != 0 && parm+1 < Com_argc {
-		democache_size := Q_atoi(Com_argv[parm+1]) * 1024
+	if parm := sys.COM_CheckParm("-democache"); parm != 0 && parm+1 < sys.Com_argc {
+		democache_size := Q_atoi(sys.Com_argv[parm+1]) * 1024
 		democache_size = max(democache_size, DEMOCACHE_MINSIZE)
 		Com_Printf("Democache initialized (%.1fMB)\n", float32(democache_size)/(1024*1024))
 		SZ_Init(&democache, make([]byte, democache_size), democache_size)

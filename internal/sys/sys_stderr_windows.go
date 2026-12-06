@@ -15,19 +15,28 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-//go:build !windows && !linux && !darwin
-
-package engine
+package sys
 
 import (
-	"errors"
 	"os"
+	"syscall"
 )
 
+var sysSetStdHandle = sysKernel32.NewProc("SetStdHandle")
+
+// a GUI subsystem process without redirection has no standard handles
 func sysStderrHandleOK() bool {
-	return true
+	h, err := syscall.GetStdHandle(syscall.STD_ERROR_HANDLE)
+	return err == nil && h != 0 && h != syscall.InvalidHandle
 }
 
+// The runtime looks the handle up on every write, so panics follow it.
 func sysReplaceStderr(f *os.File) error {
-	return errors.New("stderr redirection not supported")
+	which := int32(syscall.STD_ERROR_HANDLE) // a negative constant passed as a DWORD
+	r, _, err := sysSetStdHandle.Call(uintptr(uint32(which)), f.Fd())
+	if r == 0 {
+		return err
+	}
+	os.Stderr = f
+	return nil
 }

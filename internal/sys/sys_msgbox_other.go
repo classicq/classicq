@@ -17,7 +17,7 @@
 
 //go:build !windows
 
-package engine
+package sys
 
 func sysMessageBox(title, text string) {
 }

@@ -22,6 +22,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // cvar flags
@@ -562,7 +564,7 @@ func Cvar_Delete(name string) bool {
 		prev = v
 	}
 
-	Sys_Error("Cvar list broken")
+	sys.Sys_Error("Cvar list broken")
 	return false
 }
 

@@ -20,6 +20,8 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/sys"
+
 	"github.com/classicq/classicq/internal/sdl"
 )
 
@@ -459,7 +461,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	} else if bpp == 4 {
 		R_Upload32(data, width, height, mode)
 	} else {
-		Sys_Error("R_LoadTexture: unsupported bpp %d", bpp)
+		sys.Sys_Error("R_LoadTexture: unsupported bpp %d", bpp)
 	}
 
 	return glt.texnum

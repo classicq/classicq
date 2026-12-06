@@ -23,6 +23,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // cmd.h -- Command buffer and command execution
@@ -269,20 +271,20 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 */
 
 func Cmd_ParseLegacyCmdLineCmds() {
-	for i := 1; i < Com_argc; i++ {
-		if Com_argv[i] == "-width" && i+1 < Com_argc {
-			Cvar_Set(&vid_width, Com_argv[i+1])
-		} else if Com_argv[i] == "-height" && i+1 < Com_argc {
-			Cvar_Set(&vid_height, Com_argv[i+1])
-		} else if Com_argv[i] == "-conwidth" && i+1 < Com_argc {
-			Cvar_Set(&vid_conwidth, Com_argv[i+1])
-		} else if Com_argv[i] == "-conheight" && i+1 < Com_argc {
-			Cvar_Set(&vid_conheight, Com_argv[i+1])
-		} else if Com_argv[i] == "-fullscreen" {
+	for i := 1; i < sys.Com_argc; i++ {
+		if sys.Com_argv[i] == "-width" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_width, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-height" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_height, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-conwidth" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_conwidth, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-conheight" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_conheight, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-fullscreen" {
 			Cvar_Set(&vid_fullscreen, "1")
-		} else if Com_argv[i] == "-window" {
+		} else if sys.Com_argv[i] == "-window" {
 			Cvar_Set(&vid_fullscreen, "0")
-		} else if Com_argv[i] == "-nosound" {
+		} else if sys.Com_argv[i] == "-nosound" {
 			Cvar_Set(&s_nosound, "1")
 		}
 	}
@@ -296,10 +298,10 @@ quake -nosound +cmd amlev1
 */
 func Cmd_StuffCmds_f() {
 	// build the combined string to parse from
-	if Com_argc <= 1 {
+	if sys.Com_argc <= 1 {
 		return
 	}
-	text := strings.Join(Com_argv[1:Com_argc], " ")
+	text := strings.Join(sys.Com_argv[1:sys.Com_argc], " ")
 
 	// pull out the commands
 	i := 0
@@ -525,7 +527,7 @@ func Cmd_DeleteAlias(name string) bool {
 		prev = a
 	}
 
-	Sys_Error("Cmd_DeleteAlias: alias list broken")
+	sys.Sys_Error("Cmd_DeleteAlias: alias list broken")
 	return false
 }
 
@@ -619,7 +621,7 @@ func Cmd_LegacyCommand() bool {
 	text := strlcpy(cmd.newname+" "+Cmd_Args(), 1024)
 
 	if cmd_legacy_recursive {
-		Sys_Error("Cmd_LegacyCommand: Called recursively")
+		sys.Sys_Error("Cmd_LegacyCommand: Called recursively")
 	}
 	cmd_legacy_recursive = true
 	Cmd_ExecuteString(text)
@@ -853,7 +855,7 @@ var macro_count = 0
 
 func Cmd_AddMacroEx(s string, f func() string, teamplay bool) {
 	if macro_count == MAX_MACROS {
-		Sys_Error("Cmd_AddMacro: macro_count == MAX_MACROS")
+		sys.Sys_Error("Cmd_AddMacro: macro_count == MAX_MACROS")
 	}
 	macro_commands[macro_count].name = strlcpy(s, 32)
 	macro_commands[macro_count].function = f

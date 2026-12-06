@@ -17,7 +17,11 @@
 
 package engine
 
-import "math"
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 // qtypes.h
 type (
@@ -236,7 +240,7 @@ func RotatePointAroundVector(dst *vec3_t, dir, point vec3_t, degrees float32) {
 }
 
 func BOPS_Error() {
-	Sys_Error("BoxOnPlaneSide:  Bad signbits")
+	sys.Sys_Error("BoxOnPlaneSide:  Bad signbits")
 }
 
 func b2i(b bool) int {
@@ -393,7 +397,7 @@ func FloorDivMod(numer, denom float64, quotient, rem *int) {
 	var x float64
 
 	if denom <= 0.0 {
-		Sys_Error("FloorDivMod: bad denominator %v", denom)
+		sys.Sys_Error("FloorDivMod: bad denominator %v", denom)
 	}
 
 	if numer >= 0.0 {

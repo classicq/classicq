@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 var cl_parseSay = cvar_t{name: "cl_parseSay", string: "1"}
@@ -201,7 +203,7 @@ func TP_ExecTrigger(trigger string) {
 		}
 	}
 	if i == num_f_triggers {
-		Sys_Error("Unknown f_trigger \"%s\"", trigger)
+		sys.Sys_Error("Unknown f_trigger \"%s\"", trigger)
 	}
 
 	if f_triggers[i].teamplay && tp_forceTriggers.value == 0 {
@@ -1179,7 +1181,7 @@ func TP_ParseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macro_string) >= MAX_MACRO_STRING-1 {
-				Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				sys.Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
 			}
 			buf = append(buf, macro_string...)
 			p += 4 // skip %[<char>]
@@ -1255,7 +1257,7 @@ func TP_ParseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macro_string) >= MAX_MACRO_STRING-1 {
-				Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				sys.Sys_Error("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
 			}
 			buf = append(buf, macro_string...)
 			p += 2 // skip % and letter

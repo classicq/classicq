@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/version"
+import (
+	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/version"
+)
 
 // cl_fchecks.c: answers to the f_version, f_skins, f_modified, f_server and
 // f_ruleset requests in chat
@@ -29,19 +32,19 @@ func FChecks_VersionResponse() {
 }
 
 func FChecks_FServerResponse() {
-	var adr Netaddr
+	var adr sys.Netaddr
 
 	if !NET_StringToAdr(nil, cls.servername, &adr) {
 		return
 	}
 
-	if adr.Type_ == NA_IPV4 && adr.Ipv4.Port == 0 {
+	if adr.Type_ == sys.NA_IPV4 && adr.Ipv4.Port == 0 {
 		adr.Ipv4.Port = uint16(BigShort(PORT_SERVER))
-	} else if adr.Type_ == NA_IPV6 && adr.Ipv6.Port == 0 {
+	} else if adr.Type_ == sys.NA_IPV6 && adr.Ipv6.Port == 0 {
 		adr.Ipv6.Port = uint16(BigShort(PORT_SERVER))
 	}
 
-	Cbuf_AddText(va("say classicQ f_server response: %s\n", NET_AdrToString(&adr)))
+	Cbuf_AddText(va("say classicQ f_server response: %s\n", sys.NET_AdrToString(&adr)))
 }
 
 func FChecks_SkinsResponse(fbskins float32) {
@@ -89,7 +92,7 @@ func FChecks_CheckFModRequest(s string) bool {
 }
 
 func FChecks_CheckFServerRequest(s string) bool {
-	var adr Netaddr
+	var adr sys.Netaddr
 
 	if cl.spectator != 0 || (f_server_reply_time != 0 && cls.realtime-float64(f_server_reply_time) < 20) {
 		return false

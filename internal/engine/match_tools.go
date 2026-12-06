@@ -22,6 +22,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // match_tools.c: match naming macros, automatic demo/log/screenshot per
@@ -624,11 +626,11 @@ func MT_NameForMatchInfo(matchinfo *matchinfo_t) string {
 	default:
 		if matchinfo.matchtype >= 0 && matchinfo.matchtype < mt_numtypes {
 			if matchcvars[matchinfo.matchtype].format == nil {
-				Sys_Error("MT_NameForMatchInfo: NULL format")
+				sys.Sys_Error("MT_NameForMatchInfo: NULL format")
 			}
 			format = matchcvars[matchinfo.matchtype].format.string
 		} else {
-			Sys_Error("Macro_Matchdesc : Unknown match type %d", matchinfo.matchtype)
+			sys.Sys_Error("Macro_Matchdesc : Unknown match type %d", matchinfo.matchtype)
 		}
 	}
 
@@ -1169,7 +1171,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	Sys_IO_Create_Directory(va("%s/classicq/temp", com_basedir))
+	sys.Sys_IO_Create_Directory(va("%s/classicq/temp", com_basedir))
 
 	MT_ClearClientState()
 

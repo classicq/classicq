@@ -18,7 +18,11 @@
 
 package engine
 
-import "math"
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/sys"
+)
 
 // gpu_rmain.c: 3D frame setup for the SDL_GPU renderer; records scene work, no GPU calls here
 
@@ -477,11 +481,11 @@ func R_RenderView() {
 	var time1, time2 float64
 
 	if r_worldentity.model == nil || cl.worldmodel == nil {
-		Sys_Error("R_RenderView: NULL worldmodel")
+		sys.Sys_Error("R_RenderView: NULL worldmodel")
 	}
 
 	if r_speeds.value != 0 {
-		time1 = Sys_DoubleTime()
+		time1 = sys.Sys_DoubleTime()
 		c_brush_polys = 0
 		c_alias_polys = 0
 	}
@@ -509,7 +513,7 @@ func R_RenderView() {
 	R_DrawViewModel()
 
 	if r_speeds.value != 0 {
-		time2 = Sys_DoubleTime()
+		time2 = sys.Sys_DoubleTime()
 		Com_Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
 	}
 }
@@ -582,13 +586,13 @@ func R_TimeRefresh_f() {
 		return
 	}
 
-	start := float32(Sys_DoubleTime())
+	start := float32(sys.Sys_DoubleTime())
 	for i := 0; i < 128; i++ {
 		r_refdef.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
 		SCR_UpdateScreen()
 	}
 
-	stop := float32(Sys_DoubleTime())
+	stop := float32(sys.Sys_DoubleTime())
 	time := stop - start
 	Com_Printf("%f seconds (%f fps)\n", time, 128/time)
 }

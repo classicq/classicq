@@ -20,6 +20,8 @@ package engine
 import (
 	"strings"
 	"sync/atomic"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 // httplist.c: server list fallback fetched over plain HTTP.
@@ -28,8 +30,8 @@ const HTTPLIST_TIMEOUT = 1500000
 const HTTPLIST_MAXRESPONSE = 256 * 1024
 
 // Numeric only, never resolves
-func HTTPList_ParseIPv4(token string, addr *Netaddr) bool {
-	*addr = Netaddr{}
+func HTTPList_ParseIPv4(token string, addr *sys.Netaddr) bool {
+	*addr = sys.Netaddr{}
 
 	p := 0
 	digit := func() bool { return p < len(token) && token[p] >= '0' && token[p] <= '9' }
@@ -80,15 +82,15 @@ func HTTPList_ParseIPv4(token string, addr *Netaddr) bool {
 		return false
 	}
 
-	addr.Type_ = NA_IPV4
+	addr.Type_ = sys.NA_IPV4
 	addr.Ipv4.Port = uint16(value)
 
 	return true
 }
 
 // Accepts any body containing quoted or line separated "a.b.c.d:port" entries
-func HTTPList_ParseBody(body string, addrs []Netaddr) uint {
-	var addr Netaddr
+func HTTPList_ParseBody(body string, addrs []sys.Netaddr) uint {
+	var addr sys.Netaddr
 	count := uint(0)
 	maxaddrs := uint(len(addrs))
 
@@ -107,7 +109,7 @@ func HTTPList_ParseBody(body string, addrs []Netaddr) uint {
 			if HTTPList_ParseIPv4(body[start:p], &addr) {
 				i := uint(0)
 				for ; i < count; i++ {
-					if NET_CompareAdr(&addrs[i], &addr) {
+					if sys.NET_CompareAdr(&addrs[i], &addr) {
 						break
 					}
 				}
@@ -123,8 +125,8 @@ func HTTPList_ParseBody(body string, addrs []Netaddr) uint {
 	return count
 }
 
-func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atomic.Uint32, deadline uint64) uint {
-	var hostaddr Netaddr
+func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, quit *atomic.Uint32, deadline uint64) uint {
+	var hostaddr sys.Netaddr
 
 	if !strings.HasPrefix(url, "http://") {
 		return 0
@@ -154,7 +156,7 @@ func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atom
 		resolvehost = snprintf(264, "%s:80", host)
 	}
 
-	if quit.Load() != 0 || Sys_IntTime() >= deadline {
+	if quit.Load() != 0 || sys.Sys_IntTime() >= deadline {
 		return 0
 	}
 
@@ -162,11 +164,11 @@ func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atom
 		return 0
 	}
 
-	if quit.Load() != 0 || Sys_IntTime() >= deadline {
+	if quit.Load() != 0 || sys.Sys_IntTime() >= deadline {
 		return 0
 	}
 
-	s := Sys_Net_TCPConnect(netdata, &hostaddr, HTTPLIST_TIMEOUT)
+	s := sys.Sys_Net_TCPConnect(netdata, &hostaddr, HTTPLIST_TIMEOUT)
 	if s == nil {
 		return 0
 	}
@@ -175,12 +177,12 @@ func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atom
 
 	request := snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
-	if Sys_Net_TCPSend(netdata, s, []byte(request)) > 0 {
+	if sys.Sys_Net_TCPSend(netdata, s, []byte(request)) > 0 {
 		response := make([]byte, HTTPLIST_MAXRESPONSE+1)
 		total := 0
 		closed := false
-		for total < HTTPLIST_MAXRESPONSE && quit.Load() == 0 && Sys_IntTime() < deadline {
-			r := Sys_Net_TCPReceive(netdata, s, response[total:HTTPLIST_MAXRESPONSE])
+		for total < HTTPLIST_MAXRESPONSE && quit.Load() == 0 && sys.Sys_IntTime() < deadline {
+			r := sys.Sys_Net_TCPReceive(netdata, s, response[total:HTTPLIST_MAXRESPONSE])
 			if r <= 0 {
 				if r == 0 {
 					closed = true
@@ -222,7 +224,7 @@ func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atom
 		}
 	}
 
-	Sys_Net_TCPClose(netdata, s)
+	sys.Sys_Net_TCPClose(netdata, s)
 
 	return count
 }

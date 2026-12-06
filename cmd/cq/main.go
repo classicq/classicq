@@ -27,6 +27,7 @@ import (
 
 	"github.com/classicq/classicq/internal/engine"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 func init() {
@@ -35,20 +36,20 @@ func init() {
 }
 
 func main() {
-	stderrpath := engine.Sys_CaptureStderr()
+	stderrpath := sys.Sys_CaptureStderr()
 
 	path, err := sdl.DefaultPath()
 	if err == nil {
 		err = sdl.Load(path)
 	}
 	if err != nil {
-		engine.Sys_StartupError("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
+		sys.Sys_StartupError("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
 	}
 
 	sdl.SetMainReady()
 
 	if !sdl.Init(0) {
-		engine.Sys_StartupError("SDL_Init failed: %s", sdl.GetError())
+		sys.Sys_StartupError("SDL_Init failed: %s", sdl.GetError())
 	}
 
 	startProfiles(os.Args)

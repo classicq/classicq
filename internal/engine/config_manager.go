@@ -26,6 +26,8 @@ import (
 	"io"
 	"os"
 	"sort"
+
+	"github.com/classicq/classicq/internal/sys"
 )
 
 var cfg_save_unchanged = cvar_t{name: "cfg_save_unchanged", string: "0"}
@@ -653,7 +655,7 @@ func SaveConfig_f() {
 				fh.Close()
 				os.Remove(backupname_ext)
 			}
-			Sys_rename(filename_ext, backupname_ext)
+			sys.Sys_rename(filename_ext, backupname_ext)
 		}
 	}
 
