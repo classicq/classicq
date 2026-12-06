@@ -423,7 +423,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	scale_dimensions(width, height, &scaled_width, &scaled_height, mode)
 
 	if identifier != "" {
-		crc = uint32(checksum.CRC_Block(data[:width*height*bpp]))
+		crc = uint32(checksum.CRC(data[:width*height*bpp]))
 		glt = find_texture(identifier)
 		if glt != nil {
 			if glt.width == width && glt.height == height &&

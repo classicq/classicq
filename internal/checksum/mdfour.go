@@ -29,24 +29,24 @@ package checksum
 
 // mdfour.c: MD4, used for the map checksums sent to the server.
 
-type mdfour struct {
+type md4 struct {
 	A, B, C, D uint32
 	totalN     uint32
 }
 
-func mdfour_F(X, Y, Z uint32) uint32 { return (X & Y) | (^X & Z) }
-func mdfour_G(X, Y, Z uint32) uint32 { return (X & Y) | (X & Z) | (Y & Z) }
-func mdfour_H(X, Y, Z uint32) uint32 { return X ^ Y ^ Z }
-func lshift(x uint32, s uint) uint32 { return (x << s) | (x >> (32 - s)) }
+func md4F(X, Y, Z uint32) uint32   { return (X & Y) | (^X & Z) }
+func md4G(X, Y, Z uint32) uint32   { return (X & Y) | (X & Z) | (Y & Z) }
+func md4H(X, Y, Z uint32) uint32   { return X ^ Y ^ Z }
+func rotl(x uint32, s uint) uint32 { return (x << s) | (x >> (32 - s)) }
 
 // this applies md4 to 64 byte chunks
-func mdfour64(m *mdfour, X *[16]uint32) {
+func md4Block(m *md4, X *[16]uint32) {
 	A, B, C, D := m.A, m.B, m.C, m.D
 	AA, BB, CC, DD := A, B, C, D
 
-	r1 := func(a, b, c, d uint32, k int, s uint) uint32 { return lshift(a+mdfour_F(b, c, d)+X[k], s) }
-	r2 := func(a, b, c, d uint32, k int, s uint) uint32 { return lshift(a+mdfour_G(b, c, d)+X[k]+0x5A827999, s) }
-	r3 := func(a, b, c, d uint32, k int, s uint) uint32 { return lshift(a+mdfour_H(b, c, d)+X[k]+0x6ED9EBA1, s) }
+	r1 := func(a, b, c, d uint32, k int, s uint) uint32 { return rotl(a+md4F(b, c, d)+X[k], s) }
+	r2 := func(a, b, c, d uint32, k int, s uint) uint32 { return rotl(a+md4G(b, c, d)+X[k]+0x5A827999, s) }
+	r3 := func(a, b, c, d uint32, k int, s uint) uint32 { return rotl(a+md4H(b, c, d)+X[k]+0x6ED9EBA1, s) }
 
 	A = r1(A, B, C, D, 0, 3)
 	D = r1(D, A, B, C, 1, 7)
@@ -107,20 +107,20 @@ func mdfour64(m *mdfour, X *[16]uint32) {
 	m.A, m.B, m.C, m.D = A, B, C, D
 }
 
-func copy64(M *[16]uint32, in []byte) {
+func load64(M *[16]uint32, in []byte) {
 	for i := 0; i < 16; i++ {
 		M[i] = uint32(in[i*4+3])<<24 | uint32(in[i*4+2])<<16 | uint32(in[i*4+1])<<8 | uint32(in[i*4+0])
 	}
 }
 
-func copy4(out []byte, x uint32) {
+func store32(out []byte, x uint32) {
 	out[0] = byte(x)
 	out[1] = byte(x >> 8)
 	out[2] = byte(x >> 16)
 	out[3] = byte(x >> 24)
 }
 
-func mdfour_begin(md *mdfour) {
+func md4Begin(md *md4) {
 	md.A = 0x67452301
 	md.B = 0xefcdab89
 	md.C = 0x98badcfe
@@ -128,7 +128,7 @@ func mdfour_begin(md *mdfour) {
 	md.totalN = 0
 }
 
-func mdfour_tail(m *mdfour, in []byte, n int) {
+func md4Tail(m *md4, in []byte, n int) {
 	var buf [128]byte
 	var M [16]uint32
 
@@ -139,56 +139,59 @@ func mdfour_tail(m *mdfour, in []byte, n int) {
 	buf[n] = 0x80
 
 	if n <= 55 {
-		copy4(buf[56:], b)
-		copy64(&M, buf[:])
-		mdfour64(m, &M)
+		store32(buf[56:], b)
+		load64(&M, buf[:])
+		md4Block(m, &M)
 	} else {
-		copy4(buf[120:], b)
-		copy64(&M, buf[:])
-		mdfour64(m, &M)
-		copy64(&M, buf[64:])
-		mdfour64(m, &M)
+		store32(buf[120:], b)
+		load64(&M, buf[:])
+		md4Block(m, &M)
+		load64(&M, buf[64:])
+		md4Block(m, &M)
 	}
 }
 
-func mdfour_update(md *mdfour, in []byte, n int) {
+func md4Update(md *md4, in []byte, n int) {
 	var M [16]uint32
 
 	for n >= 64 {
-		copy64(&M, in)
-		mdfour64(md, &M)
+		load64(&M, in)
+		md4Block(md, &M)
 		in = in[64:]
 		n -= 64
 		md.totalN += 64
 	}
-	mdfour_tail(md, in, n)
+	md4Tail(md, in, n)
 }
 
-func mdfour_result(md *mdfour, out []byte) {
-	copy4(out, md.A)
-	copy4(out[4:], md.B)
-	copy4(out[8:], md.C)
-	copy4(out[12:], md.D)
+func md4Result(md *md4, out []byte) {
+	store32(out, md.A)
+	store32(out[4:], md.B)
+	store32(out[8:], md.C)
+	store32(out[12:], md.D)
 }
 
-func Mdfour_sum(out []byte, in []byte, n int) {
-	var md mdfour
+func md4Sum(out []byte, in []byte, n int) {
+	var md md4
 
-	mdfour_begin(&md)
-	mdfour_update(&md, in, n)
-	mdfour_result(&md, out)
+	md4Begin(&md)
+	md4Update(&md, in, n)
+	md4Result(&md, out)
 }
 
-func Com_BlockChecksum(buffer []byte, length int) uint32 {
-	var digest [16]byte
+// MD4 is the digest of data.
+func MD4(data []byte) [16]byte {
+	var sum [16]byte
+	md4Sum(sum[:], data, len(data))
+	return sum
+}
 
-	Mdfour_sum(digest[:], buffer, length)
+// MD4Fold is the digest folded to 32 bits by xor, the checksum the client
+// reports for a map.
+func MD4Fold(data []byte) uint32 {
+	digest := MD4(data)
 	d := func(i int) uint32 {
 		return uint32(digest[i]) | uint32(digest[i+1])<<8 | uint32(digest[i+2])<<16 | uint32(digest[i+3])<<24
 	}
 	return d(0) ^ d(4) ^ d(8) ^ d(12)
-}
-
-func Com_BlockFullChecksum(buffer []byte, length int, outbuf []byte) {
-	Mdfour_sum(outbuf, buffer, length)
 }

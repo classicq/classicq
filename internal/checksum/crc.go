@@ -20,11 +20,11 @@ package checksum
 // 16 bit, non-reflected CRC with polynomial 0x1021 (CCITT as used by XMODEM).
 
 const (
-	CRC_INIT_VALUE = 0xffff
-	CRC_XOR_VALUE  = 0x0000
+	crcInit = 0xffff
+	crcXor  = 0x0000
 )
 
-var crctable = [256]uint16{
+var crcTable = [256]uint16{
 	0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
 	0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,
 	0x1231, 0x0210, 0x3273, 0x2252, 0x52b5, 0x4294, 0x72f7, 0x62d6,
@@ -59,10 +59,12 @@ var crctable = [256]uint16{
 	0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0,
 }
 
-func CRC_Block(start []byte) uint16 {
-	var crc uint16 = CRC_INIT_VALUE
+// CRC is the 16 bit CRC of Quake: CCITT polynomial, not reflected,
+// initial value 0xffff.
+func CRC(start []byte) uint16 {
+	var crc uint16 = crcInit
 	for _, b := range start {
-		crc = (crc << 8) ^ crctable[byte(crc>>8)^b]
+		crc = (crc << 8) ^ crcTable[byte(crc>>8)^b]
 	}
 	return crc
 }

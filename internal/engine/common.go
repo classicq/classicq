@@ -480,7 +480,7 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 
 	length += 4
 
-	crc := checksum.CRC_Block(chkb[:length])
+	crc := checksum.CRC(chkb[:length])
 	return byte(crc & 0xff)
 }
 
