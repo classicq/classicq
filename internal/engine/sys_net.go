@@ -19,7 +19,7 @@ type SysNetData struct{}
 
 type sysPacket struct {
 	data []byte // nil marks a receive error, C returns -1 then
-	from netaddr
+	from Netaddr
 }
 
 const sysPacketBuf = 2048
@@ -28,8 +28,8 @@ const sysPacketBuf = 2048
 var sysPacketPool = sync.Pool{New: func() any { return new([sysPacketBuf]byte) }}
 
 type SysSocket struct {
-	conn       *net.UDPConn
-	domain     netaddrtype
+	Conn       *net.UDPConn
+	domain     Netaddrtype
 	packets    chan sysPacket
 	closed     chan struct{}
 	pending    *sysPacket // taken by Sys_Net_Wait, handed out by the next receive
@@ -49,28 +49,28 @@ func Sys_Net_Init() *SysNetData {
 func Sys_Net_Shutdown(netdata *SysNetData) {
 }
 
-func sysNetFromIP(ip net.IP, port int, address *netaddr) {
-	*address = netaddr{}
+func sysNetFromIP(ip net.IP, port int, address *Netaddr) {
+	*address = Netaddr{}
 	if ip4 := ip.To4(); ip4 != nil {
-		address.type_ = NA_IPV4
-		copy(address.ipv4.address[:], ip4)
-		address.ipv4.port = uint16(port)
+		address.Type_ = NA_IPV4
+		copy(address.Ipv4.Address[:], ip4)
+		address.Ipv4.Port = uint16(port)
 		return
 	}
-	address.type_ = NA_IPV6
-	copy(address.ipv6.address[:], ip.To16())
-	address.ipv6.port = uint16(port)
+	address.Type_ = NA_IPV6
+	copy(address.Ipv6.Address[:], ip.To16())
+	address.Ipv6.Port = uint16(port)
 }
 
-func sysNetToUDPAddr(address *netaddr) *net.UDPAddr {
-	if address.type_ == NA_IPV4 {
-		return &net.UDPAddr{IP: net.IP(address.ipv4.address[:]), Port: int(address.ipv4.port)}
+func sysNetToUDPAddr(address *Netaddr) *net.UDPAddr {
+	if address.Type_ == NA_IPV4 {
+		return &net.UDPAddr{IP: net.IP(address.Ipv4.Address[:]), Port: int(address.Ipv4.Port)}
 	}
-	return &net.UDPAddr{IP: net.IP(address.ipv6.address[:]), Port: int(address.ipv6.port)}
+	return &net.UDPAddr{IP: net.IP(address.Ipv6.Address[:]), Port: int(address.Ipv6.Port)}
 }
 
 // the first address getaddrinfo returns, whatever its family
-func Sys_Net_ResolveName(netdata *SysNetData, name string, address *netaddr) bool {
+func Sys_Net_ResolveName(netdata *SysNetData, name string, address *Netaddr) bool {
 	ips, err := net.LookupIP(name)
 	if err != nil || len(ips) == 0 {
 		return false
@@ -82,16 +82,16 @@ func Sys_Net_ResolveName(netdata *SysNetData, name string, address *netaddr) boo
 
 // The second result is false where C returns false. net_win32.c has the
 // getnameinfo call commented out, so Windows never resolves.
-func Sys_Net_ResolveAddress(netdata *SysNetData, address *netaddr) (string, bool) {
+func Sys_Net_ResolveAddress(netdata *SysNetData, address *Netaddr) (string, bool) {
 	if runtime.GOOS == "windows" {
 		return "", false
 	}
 
 	var ip net.IP
-	if address.type_ == NA_IPV4 {
-		ip = net.IP(address.ipv4.address[:])
-	} else if address.type_ == NA_IPV6 {
-		ip = net.IP(address.ipv6.address[:])
+	if address.Type_ == NA_IPV4 {
+		ip = net.IP(address.Ipv4.Address[:])
+	} else if address.Type_ == NA_IPV6 {
+		ip = net.IP(address.Ipv6.Address[:])
 	} else {
 		return "", false
 	}
@@ -143,7 +143,7 @@ func sysSocketListen(s *SysSocket, port int) bool {
 		return false
 	}
 
-	s.conn = conn
+	s.Conn = conn
 	s.packets = make(chan sysPacket, 256)
 	s.closed = make(chan struct{})
 	s.pending = nil
@@ -153,14 +153,14 @@ func sysSocketListen(s *SysSocket, port int) bool {
 }
 
 func sysSocketClose(s *SysSocket) {
-	if s.conn != nil {
+	if s.Conn != nil {
 		close(s.closed)
-		s.conn.Close()
-		s.conn = nil
+		s.Conn.Close()
+		s.Conn = nil
 	}
 }
 
-func Sys_Net_CreateSocket(netdata *SysNetData, addrtype netaddrtype) *SysSocket {
+func Sys_Net_CreateSocket(netdata *SysNetData, addrtype Netaddrtype) *SysSocket {
 	if addrtype != NA_IPV4 && addrtype != NA_IPV6 {
 		return nil
 	}
@@ -184,12 +184,12 @@ func Sys_Net_Bind(netdata *SysNetData, socket *SysSocket, port uint16) bool {
 	return sysSocketListen(socket, int(port))
 }
 
-func Sys_Net_Send(netdata *SysNetData, socket *SysSocket, data []byte, address *netaddr) int {
-	if socket.conn == nil || address == nil {
+func Sys_Net_Send(netdata *SysNetData, socket *SysSocket, data []byte, address *Netaddr) int {
+	if socket.Conn == nil || address == nil {
 		return -1
 	}
 
-	r, err := socket.conn.WriteToUDP(data, sysNetToUDPAddr(address))
+	r, err := socket.Conn.WriteToUDP(data, sysNetToUDPAddr(address))
 	if err != nil {
 		return -1
 	}
@@ -197,7 +197,7 @@ func Sys_Net_Send(netdata *SysNetData, socket *SysSocket, data []byte, address *
 	return r
 }
 
-func Sys_Net_Receive(netdata *SysNetData, socket *SysSocket, data []byte, address *netaddr) int {
+func Sys_Net_Receive(netdata *SysNetData, socket *SysSocket, data []byte, address *Netaddr) int {
 	var p sysPacket
 
 	if socket.pending != nil {
@@ -250,8 +250,8 @@ func Sys_Net_Wait(netdata *SysNetData, socket *SysSocket, timeout_us uint) {
 	}
 }
 
-func Sys_Net_TCPConnect(netdata *SysNetData, address *netaddr, timeout_us uint) *SysTCPSocket {
-	if address.type_ != NA_IPV4 && address.type_ != NA_IPV6 {
+func Sys_Net_TCPConnect(netdata *SysNetData, address *Netaddr, timeout_us uint) *SysTCPSocket {
+	if address.Type_ != NA_IPV4 && address.Type_ != NA_IPV6 {
 		return nil
 	}
 

@@ -426,7 +426,7 @@ func FS_InitFilesystem() {
 	}
 
 	// -basedir has been a no-op for a long time; C adds the user path again.
-	if i := COM_CheckParm("-basedir"); i != 0 && i < com_argc-1 && user_data_path != "" {
+	if i := COM_CheckParm("-basedir"); i != 0 && i < Com_argc-1 && user_data_path != "" {
 		com_basedir = strings.ReplaceAll(com_basedir, "\\", "/")
 		fs_basedirs = append(fs_basedirs, user_data_path)
 	}
@@ -449,8 +449,8 @@ func FS_InitFilesystem() {
 	if i == 0 {
 		i = COM_CheckParm("+gamedir")
 	}
-	if i != 0 && i < com_argc-1 {
-		FS_SetGamedir(com_argv[i+1])
+	if i != 0 && i < Com_argc-1 {
+		FS_SetGamedir(Com_argv[i+1])
 	}
 }
 

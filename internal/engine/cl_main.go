@@ -342,7 +342,7 @@ func CL_UserinfoChanged(key, str string) {
 func CL_BeginServerConnect() {
 	Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(rand()&0xffff), FTEX_SUPPORTED)
+	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(Rand()&0xffff), FTEX_SUPPORTED)
 	if cls.netqw != nil {
 		Com_Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.value*1000))
@@ -357,7 +357,7 @@ func CL_BeginServerConnect() {
 		return
 	}
 
-	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.type_) {
+	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.Type_) {
 		Com_Printf("Unable to create socket\n")
 		return
 	}
@@ -470,7 +470,7 @@ func CL_QTVPlay_f() {
 }
 
 func CL_DNS_f() {
-	var addr netaddr
+	var addr Netaddr
 
 	if Cmd_Argc() != 2 {
 		Com_Printf("Usage: %s <address>\n", Cmd_Argv(0))
@@ -553,7 +553,7 @@ func CL_Disconnect() {
 	}
 
 	cls.netchan = netchan_t{}
-	cls.server_adr = netaddr{}
+	cls.server_adr = Netaddr{}
 	cls.state = ca_disconnected
 
 	VID_SetMouseGrab(0)
@@ -1077,7 +1077,7 @@ func CL_Frame(time float64) {
 	cls.framedev = cl_extratime
 
 	// Ugliest hack ever
-	movementkey = rand()
+	movementkey = Rand()
 
 	if Movie_IsCapturing() {
 		cls.frametime = Movie_StartFrame()

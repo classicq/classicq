@@ -24,24 +24,24 @@ const MAX_NUM_ARGVS = 50
 var largv [MAX_NUM_ARGVS + 1]string
 
 var (
-	com_argc int
-	com_argv []string
+	Com_argc int
+	Com_argv []string
 )
 
 // Adds the given string at the end of the current argument list
 func COM_AddParm(parm string) {
-	if com_argc >= MAX_NUM_ARGVS {
+	if Com_argc >= MAX_NUM_ARGVS {
 		return
 	}
-	largv[com_argc] = parm
-	com_argc++
+	largv[Com_argc] = parm
+	Com_argc++
 }
 
 // Returns the position (1 to argc-1) in the program's argument list
 // where the given parameter appears, or 0 if not present
 func COM_CheckParm(parm string) int {
-	for i := 1; i < com_argc; i++ {
-		if parm == com_argv[i] {
+	for i := 1; i < Com_argc; i++ {
+		if parm == Com_argv[i] {
 			return i
 		}
 	}
@@ -49,27 +49,27 @@ func COM_CheckParm(parm string) int {
 }
 
 func COM_Argc() int {
-	return com_argc
+	return Com_argc
 }
 
 func COM_Argv(arg int) string {
-	if arg < 0 || arg >= com_argc {
+	if arg < 0 || arg >= Com_argc {
 		return ""
 	}
-	return com_argv[arg]
+	return Com_argv[arg]
 }
 
 func COM_ClearArgv(arg int) {
-	if arg < 0 || arg >= com_argc {
+	if arg < 0 || arg >= Com_argc {
 		return
 	}
-	com_argv[arg] = ""
+	Com_argv[arg] = ""
 }
 
 func COM_InitArgv(argv []string) {
-	for com_argc = 0; com_argc < MAX_NUM_ARGVS && com_argc < len(argv); com_argc++ {
-		largv[com_argc] = argv[com_argc]
+	for Com_argc = 0; Com_argc < MAX_NUM_ARGVS && Com_argc < len(argv); Com_argc++ {
+		largv[Com_argc] = argv[Com_argc]
 	}
-	largv[com_argc] = ""
-	com_argv = largv[:]
+	largv[Com_argc] = ""
+	Com_argv = largv[:]
 }

@@ -81,8 +81,8 @@ func Classic_LoadParticleTextures() {
 }
 
 func Classic_InitParticles() int {
-	if i := COM_CheckParm("-particles"); i != 0 && i+1 < com_argc {
-		r_numparticles = Q_atoi(com_argv[i+1])
+	if i := COM_CheckParm("-particles"); i != 0 && i+1 < Com_argc {
+		r_numparticles = Q_atoi(Com_argv[i+1])
 		r_numparticles = bound(ABSOLUTE_MIN_PARTICLES, r_numparticles, ABSOLUTE_MAX_PARTICLES)
 	} else {
 		r_numparticles = DEFAULT_NUM_PARTICLES
@@ -124,18 +124,18 @@ func Classic_ParticleExplosion(org vec3_t) {
 
 		p.die = float32(cl.time + 5)
 		p.color = float32(ramp1[0])
-		p.ramp = float32(rand() & 3)
+		p.ramp = float32(Rand() & 3)
 		if i&1 != 0 {
 			p.type_ = pt_explode
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32((rand()%32)-16)
-				p.vel[j] = float32((rand() % 512) - 256)
+				p.org[j] = org[j] + float32((Rand()%32)-16)
+				p.vel[j] = float32((Rand() % 512) - 256)
 			}
 		} else {
 			p.type_ = pt_explode2
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32((rand()%32)-16)
-				p.vel[j] = float32((rand() % 512) - 256)
+				p.org[j] = org[j] + float32((Rand()%32)-16)
+				p.vel[j] = float32((Rand() % 512) - 256)
 			}
 		}
 	}
@@ -151,21 +151,21 @@ func Classic_BlobExplosion(org vec3_t) {
 		p.next = active_particles
 		active_particles = p
 
-		p.die = float32(cl.time + 1 + float64(rand()&8)*0.05)
+		p.die = float32(cl.time + 1 + float64(Rand()&8)*0.05)
 
 		if i&1 != 0 {
 			p.type_ = pt_blob
-			p.color = float32(66 + rand()%6)
+			p.color = float32(66 + Rand()%6)
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32((rand()%32)-16)
-				p.vel[j] = float32((rand() % 512) - 256)
+				p.org[j] = org[j] + float32((Rand()%32)-16)
+				p.vel[j] = float32((Rand() % 512) - 256)
 			}
 		} else {
 			p.type_ = pt_blob2
-			p.color = float32(150 + rand()%6)
+			p.color = float32(150 + Rand()%6)
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32((rand()%32)-16)
-				p.vel[j] = float32((rand() % 512) - 256)
+				p.org[j] = org[j] + float32((Rand()%32)-16)
+				p.vel[j] = float32((Rand() % 512) - 256)
 			}
 		}
 	}
@@ -188,11 +188,11 @@ func Classic_RunParticleEffect(org, dir vec3_t, color, count int) {
 		p.next = active_particles
 		active_particles = p
 
-		p.die = float32(cl.time + 0.1*float64(rand()%5))
-		p.color = float32((color &^ 7) + (rand() & 7))
+		p.die = float32(cl.time + 0.1*float64(Rand()%5))
+		p.color = float32((color &^ 7) + (Rand() & 7))
 		p.type_ = pt_grav
 		for j := 0; j < 3; j++ {
-			p.org[j] = org[j] + float32(scale*((rand()&15)-8))
+			p.org[j] = org[j] + float32(scale*((Rand()&15)-8))
 			p.vel[j] = dir[j] * 15
 		}
 	}
@@ -212,20 +212,20 @@ func Classic_LavaSplash(org vec3_t) {
 				p.next = active_particles
 				active_particles = p
 
-				p.die = float32(cl.time + 2 + float64(rand()&31)*0.02)
-				p.color = float32(224 + (rand() & 7))
+				p.die = float32(cl.time + 2 + float64(Rand()&31)*0.02)
+				p.color = float32(224 + (Rand() & 7))
 				p.type_ = pt_grav
 
-				dir[0] = float32(j*8 + (rand() & 7))
-				dir[1] = float32(i*8 + (rand() & 7))
+				dir[0] = float32(j*8 + (Rand() & 7))
+				dir[1] = float32(i*8 + (Rand() & 7))
 				dir[2] = 256
 
 				p.org[0] = org[0] + dir[0]
 				p.org[1] = org[1] + dir[1]
-				p.org[2] = org[2] + float32(rand()&63)
+				p.org[2] = org[2] + float32(Rand()&63)
 
 				VectorNormalizeFast(&dir)
-				vel := float32(50 + (rand() & 63))
+				vel := float32(50 + (Rand() & 63))
 				VectorScale(dir, vel, &p.vel)
 			}
 		}
@@ -246,20 +246,20 @@ func Classic_TeleportSplash(org vec3_t) {
 				p.next = active_particles
 				active_particles = p
 
-				p.die = float32(cl.time + 0.2 + float64(rand()&7)*0.02)
-				p.color = float32(7 + (rand() & 7))
+				p.die = float32(cl.time + 0.2 + float64(Rand()&7)*0.02)
+				p.color = float32(7 + (Rand() & 7))
 				p.type_ = pt_grav
 
 				dir[0] = float32(j * 8)
 				dir[1] = float32(i * 8)
 				dir[2] = float32(k * 8)
 
-				p.org[0] = org[0] + float32(i) + float32(rand()&3)
-				p.org[1] = org[1] + float32(j) + float32(rand()&3)
-				p.org[2] = org[2] + float32(k) + float32(rand()&3)
+				p.org[0] = org[0] + float32(i) + float32(Rand()&3)
+				p.org[1] = org[1] + float32(j) + float32(Rand()&3)
+				p.org[2] = org[2] + float32(k) + float32(Rand()&3)
 
 				VectorNormalizeFast(&dir)
-				vel := float32(50 + (rand() & 63))
+				vel := float32(50 + (Rand() & 63))
 				VectorScale(dir, vel, &p.vel)
 			}
 		}
@@ -301,23 +301,23 @@ func Classic_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_
 
 				switch type_ {
 				case GRENADE_TRAIL:
-					p.ramp = float32((rand() & 3) + 2)
+					p.ramp = float32((Rand() & 3) + 2)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.type_ = pt_fire
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()%6)-3)
+						p.org[j] = point[j] + float32((Rand()%6)-3)
 					}
 				case BLOOD_TRAIL:
 					p.type_ = pt_slowgrav
-					p.color = float32(67 + (rand() & 3))
+					p.color = float32(67 + (Rand() & 3))
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()%6)-3)
+						p.org[j] = point[j] + float32((Rand()%6)-3)
 					}
 				case BIG_BLOOD_TRAIL:
 					p.type_ = pt_slowgrav
-					p.color = float32(67 + (rand() & 3))
+					p.color = float32(67 + (Rand() & 3))
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()%6)-3)
+						p.org[j] = point[j] + float32((Rand()%6)-3)
 					}
 				case TRACER1_TRAIL, TRACER2_TRAIL:
 					p.die = float32(cl.time + 0.5)
@@ -339,25 +339,25 @@ func Classic_ParticleTrail(start, end vec3_t, trail_origin *vec3_t, type_ trail_
 						p.vel[1] = 90 * dir[0]
 					}
 				case VOOR_TRAIL:
-					p.color = float32(9*16 + 8 + (rand() & 3))
+					p.color = float32(9*16 + 8 + (Rand() & 3))
 					p.type_ = pt_static
 					p.die = float32(cl.time + 0.3)
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()&15)-8)
+						p.org[j] = point[j] + float32((Rand()&15)-8)
 					}
 				case ALT_ROCKET_TRAIL:
-					p.ramp = float32(rand() & 3)
+					p.ramp = float32(Rand() & 3)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.type_ = pt_fire
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()%6)-3)
+						p.org[j] = point[j] + float32((Rand()%6)-3)
 					}
 				default: // ROCKET_TRAIL
-					p.ramp = float32(rand() & 3)
+					p.ramp = float32(Rand() & 3)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.type_ = pt_fire
 					for j := 0; j < 3; j++ {
-						p.org[j] = point[j] + float32((rand()%6)-3)
+						p.org[j] = point[j] + float32((Rand()%6)-3)
 					}
 				}
 				VectorAdd(point, delta, &point)

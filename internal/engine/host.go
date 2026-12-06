@@ -88,9 +88,9 @@ func Host_Frame(time float64) {
 		}
 	}()
 
-	rand()
+	Rand()
 
-	curtime += time
+	Curtime += time
 
 	CL_Frame(time) // will also call SV_Frame
 }
@@ -100,25 +100,25 @@ var cvarsregged int
 func Host_Init(argv []string) {
 	COM_InitArgv(argv)
 
-	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < com_argc {
-		if v := Q_atoi(com_argv[i+1]); v > 0 {
+	if i := COM_CheckParm("-dumpfps"); i != 0 && i+1 < Com_argc {
+		if v := Q_atoi(Com_argv[i+1]); v > 0 {
 			dump.Dump_fps = v
 		}
 	}
-	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < com_argc {
-		dump.Dump_seed = Q_atoi(com_argv[i+1])
+	if i := COM_CheckParm("-dumpseed"); i != 0 && i+1 < Com_argc {
+		dump.Dump_seed = Q_atoi(Com_argv[i+1])
 	}
 	dumpfile := ""
-	if i := COM_CheckParm("-dump"); i != 0 && i+1 < com_argc {
-		dumpfile = com_argv[i+1]
+	if i := COM_CheckParm("-dump"); i != 0 && i+1 < Com_argc {
+		dumpfile = Com_argv[i+1]
 	}
 	if err := dump.Dump_Init(dumpfile); err != nil {
 		Sys_Error("Dump_Init: can't create %s", dumpfile)
 	}
 	if dump.Dump_Active() {
-		srand(uint32(dump.Dump_seed))
+		Srand(uint32(dump.Dump_seed))
 	} else {
-		srand(uint32(time.Now().Unix()))
+		Srand(uint32(time.Now().Unix()))
 	}
 
 	Host_InitMemory()

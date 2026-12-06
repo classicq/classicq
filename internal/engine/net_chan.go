@@ -52,7 +52,7 @@ type netchan_t struct {
 	drop_count int // dropped packets, cleared each level
 	good_count int // cleared each level
 
-	remote_address netaddr
+	remote_address Netaddr
 	qport          int
 
 	// bandwidth estimator
@@ -160,7 +160,7 @@ func Netchan_CvarInit() {
 }
 
 // Sends an out-of-band datagram
-func Netchan_OutOfBand(sock netsrc, adr netaddr, data []byte) {
+func Netchan_OutOfBand(sock netsrc, adr Netaddr, data []byte) {
 	var send sizebuf_t
 	var send_buf [MAX_MSGLEN + PACKET_HEADER]byte
 
@@ -178,13 +178,13 @@ func Netchan_OutOfBand(sock netsrc, adr netaddr, data []byte) {
 }
 
 // Sends a text message in an out-of-band datagram
-func Netchan_OutOfBandPrint(sock netsrc, adr netaddr, format string, a ...any) {
+func Netchan_OutOfBandPrint(sock netsrc, adr Netaddr, format string, a ...any) {
 	str := strlcpy(va(format, a...), 8192)
 	Netchan_OutOfBand(sock, adr, []byte(str))
 }
 
 // called to open a channel to a remote system
-func Netchan_Setup(sock netsrc, chann *netchan_t, adr netaddr, qport int) {
+func Netchan_Setup(sock netsrc, chann *netchan_t, adr Netaddr, qport int) {
 	huffcontext := chann.huffcontext
 	*chann = netchan_t{}
 	chann.huffcontext = huffcontext
@@ -192,7 +192,7 @@ func Netchan_Setup(sock netsrc, chann *netchan_t, adr netaddr, qport int) {
 	chann.sock = sock
 	chann.remote_address = adr
 	chann.qport = qport
-	chann.last_received = float32(curtime)
+	chann.last_received = float32(Curtime)
 
 	SZ_Init(&chann.message, chann.message_buf[:], len(chann.message_buf))
 	chann.message.allowoverflow = true
@@ -204,11 +204,11 @@ const MAX_BACKUP = 200
 
 // Returns true if the bandwidth choke isn't active
 func Netchan_CanPacket(chann *netchan_t) bool {
-	if chann.remote_address.type_ == NA_LOOPBACK {
+	if chann.remote_address.Type_ == NA_LOOPBACK {
 		return true // unlimited bandwidth for local client
 	}
 
-	if chann.cleartime < curtime+MAX_BACKUP*chann.rate {
+	if chann.cleartime < Curtime+MAX_BACKUP*chann.rate {
 		return true
 	}
 	return false
@@ -289,7 +289,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// send the datagram
 	i := chann.outgoing_sequence & (MAX_LATENT - 1)
 	chann.outgoing_size[i] = send.cursize
-	chann.outgoing_time[i] = curtime
+	chann.outgoing_time[i] = Curtime
 
 	// zoid, no input in demo playback mode
 	if !cls.demoplayback {
@@ -303,8 +303,8 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 		NET_SendPacket(chann.sock, send.data[:send.cursize], &chann.remote_address)
 	}
 
-	if chann.cleartime < curtime {
-		chann.cleartime = curtime + float64(send.cursize)*chann.rate
+	if chann.cleartime < Curtime {
+		chann.cleartime = Curtime + float64(send.cursize)*chann.rate
 	} else {
 		chann.cleartime += float64(send.cursize) * chann.rate
 	}
@@ -390,10 +390,10 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	chann.frame_latency = float32(float64(chann.frame_latency)*OLD_AVG +
 		float64(uint32(chann.outgoing_sequence)-sequence_ack)*(1.0-OLD_AVG))
 	chann.frame_rate = float32(float64(chann.frame_rate)*OLD_AVG +
-		(curtime-float64(chann.last_received))*(1.0-OLD_AVG))
+		(Curtime-float64(chann.last_received))*(1.0-OLD_AVG))
 	chann.good_count += 1
 
-	chann.last_received = float32(curtime)
+	chann.last_received = float32(Curtime)
 
 	if chann.huffcontext != nil {
 		offset := 8

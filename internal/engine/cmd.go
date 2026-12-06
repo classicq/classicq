@@ -269,20 +269,20 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 */
 
 func Cmd_ParseLegacyCmdLineCmds() {
-	for i := 1; i < com_argc; i++ {
-		if com_argv[i] == "-width" && i+1 < com_argc {
-			Cvar_Set(&vid_width, com_argv[i+1])
-		} else if com_argv[i] == "-height" && i+1 < com_argc {
-			Cvar_Set(&vid_height, com_argv[i+1])
-		} else if com_argv[i] == "-conwidth" && i+1 < com_argc {
-			Cvar_Set(&vid_conwidth, com_argv[i+1])
-		} else if com_argv[i] == "-conheight" && i+1 < com_argc {
-			Cvar_Set(&vid_conheight, com_argv[i+1])
-		} else if com_argv[i] == "-fullscreen" {
+	for i := 1; i < Com_argc; i++ {
+		if Com_argv[i] == "-width" && i+1 < Com_argc {
+			Cvar_Set(&vid_width, Com_argv[i+1])
+		} else if Com_argv[i] == "-height" && i+1 < Com_argc {
+			Cvar_Set(&vid_height, Com_argv[i+1])
+		} else if Com_argv[i] == "-conwidth" && i+1 < Com_argc {
+			Cvar_Set(&vid_conwidth, Com_argv[i+1])
+		} else if Com_argv[i] == "-conheight" && i+1 < Com_argc {
+			Cvar_Set(&vid_conheight, Com_argv[i+1])
+		} else if Com_argv[i] == "-fullscreen" {
 			Cvar_Set(&vid_fullscreen, "1")
-		} else if com_argv[i] == "-window" {
+		} else if Com_argv[i] == "-window" {
 			Cvar_Set(&vid_fullscreen, "0")
-		} else if com_argv[i] == "-nosound" {
+		} else if Com_argv[i] == "-nosound" {
 			Cvar_Set(&s_nosound, "1")
 		}
 	}
@@ -296,10 +296,10 @@ quake -nosound +cmd amlev1
 */
 func Cmd_StuffCmds_f() {
 	// build the combined string to parse from
-	if com_argc <= 1 {
+	if Com_argc <= 1 {
 		return
 	}
-	text := strings.Join(com_argv[1:com_argc], " ")
+	text := strings.Join(Com_argv[1:Com_argc], " ")
 
 	// pull out the commands
 	i := 0

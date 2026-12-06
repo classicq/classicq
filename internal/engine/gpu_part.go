@@ -373,46 +373,46 @@ func ColorForParticle(type_ part_type_t) *col_t {
 
 	switch type_ {
 	case p_spark:
-		color[0] = byte(224 + (rand() & 31))
-		color[1] = byte(100 + (rand() & 31))
+		color[0] = byte(224 + (Rand() & 31))
+		color[1] = byte(100 + (Rand() & 31))
 		color[2] = 0
 	case p_smoke:
 		color[0], color[1], color[2] = 255, 255, 255
 	case p_fire:
 		color[0], color[1], color[2] = 255, 142, 62
 	case p_bubble, p_staticbubble:
-		c := byte(192 + (rand() & 63))
+		c := byte(192 + (Rand() & 63))
 		color[0], color[1], color[2] = c, c, c
 	case p_teleflare, p_lavasplash:
-		c := byte(128 + (rand() & 127))
+		c := byte(128 + (Rand() & 127))
 		color[0], color[1], color[2] = c, c, c
 	case p_gunblast:
-		color[0] = byte(224 + (rand() & 31))
-		color[1] = byte(170 + (rand() & 31))
+		color[0] = byte(224 + (Rand() & 31))
+		color[1] = byte(170 + (Rand() & 31))
 		color[2] = 0
 	case p_chunk:
-		c := byte(32 + (rand() & 127))
+		c := byte(32 + (Rand() & 127))
 		color[0], color[1], color[2] = c, c, c
 	case p_shockwave:
-		c := byte(64 + (rand() & 31))
+		c := byte(64 + (Rand() & 31))
 		color[0], color[1], color[2] = c, c, c
 	case p_inferno_flame, p_inferno_trail:
 		color[0], color[1], color[2] = 255, 77, 13
 	case p_sparkray:
 		color[0], color[1], color[2] = 255, 102, 25
 	case p_dpsmoke:
-		c := byte(48 + (((rand() & 0xFF) * 48) >> 8))
+		c := byte(48 + (((Rand() & 0xFF) * 48) >> 8))
 		color[0], color[1], color[2] = c, c, c
 	case p_dpfire:
-		lambda := rand() & 0xFF
+		lambda := Rand() & 0xFF
 		color[0] = byte(160 + ((lambda * 48) >> 8))
 		color[1] = byte(16 + ((lambda * 148) >> 8))
 		color[2] = byte(16 + ((lambda * 16) >> 8))
 	case p_blood1, p_blood2:
-		c := byte(180 + (rand() & 63))
+		c := byte(180 + (Rand() & 63))
 		color[0], color[1], color[2] = c, c, c
 	case p_blood3:
-		color[0] = byte(100 + (rand() & 31))
+		color[0] = byte(100 + (Rand() & 31))
 		color[1], color[2] = 0, 0
 	default:
 		Sys_Error("ColorForParticle: unexpected type")
@@ -506,8 +506,8 @@ func R_Particles_TextureInit() {
 }
 
 func QMB_InitParticles() int {
-	if i := COM_CheckParm("-particles"); i != 0 && i+1 < com_argc {
-		qmb_numparticles = Q_atoi(com_argv[i+1])
+	if i := COM_CheckParm("-particles"); i != 0 && i+1 < Com_argc {
+		qmb_numparticles = Q_atoi(Com_argv[i+1])
 		qmb_numparticles = bound(qmb_absolute_min_particles, qmb_numparticles, qmb_absolute_max_particles)
 	} else {
 		qmb_numparticles = qmb_default_num_particles
@@ -794,7 +794,7 @@ func INIT_NEW_PARTICLE(pt *particle_type_t, color *col_t, size, time float32) *q
 	p.die = p.start + time
 	p.growth = 0
 	p.rotspeed = 0
-	p.texindex = byte(rand() % particle_textures[pt.texture].components)
+	p.texindex = byte(Rand() % particle_textures[pt.texture].components)
 	p.bounces = 0
 	p.color[0], p.color[1], p.color[2] = color[0], color[1], color[2]
 	return p
@@ -831,26 +831,26 @@ func AddParticle(type_ part_type_t, org vec3_t, count int, size, time float32, c
 			p.size = 1.175
 			p.org = org
 			tempSize := size * 2
-			p.vel[0] = float32((rand() % int(tempSize)) - (int(tempSize) / 2))
-			p.vel[1] = float32((rand() % int(tempSize)) - (int(tempSize) / 2))
-			p.vel[2] = float32((rand() % int(tempSize)) - (int(tempSize) / 3))
+			p.vel[0] = float32((Rand() % int(tempSize)) - (int(tempSize) / 2))
+			p.vel[1] = float32((Rand() % int(tempSize)) - (int(tempSize) / 2))
+			p.vel[2] = float32((Rand() % int(tempSize)) - (int(tempSize) / 3))
 		case p_smoke:
 			for j := 0; j < 3; j++ {
-				p.org[j] = float32(float64(org[j]) + float64((rand()&31)-16)/2.0)
+				p.org[j] = float32(float64(org[j]) + float64((Rand()&31)-16)/2.0)
 			}
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32(float64((rand()%10)-5) / 20.0)
+				p.vel[j] = float32(float64((Rand()%10)-5) / 20.0)
 			}
 		case p_fire:
 			p.org = org
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32(float64((rand()%160)-80) * (float64(size) / 25.0))
+				p.vel[j] = float32(float64((Rand()%160)-80) * (float64(size) / 25.0))
 			}
 		case p_bubble:
-			p.start = float32(float64(p.start) + float64(rand()&15)/36.0)
-			p.org[0] = org[0] + float32((rand()&31)-16)
-			p.org[1] = org[1] + float32((rand()&31)-16)
-			p.org[2] = org[2] + float32((rand()&63)-32)
+			p.start = float32(float64(p.start) + float64(Rand()&15)/36.0)
+			p.org[0] = org[0] + float32((Rand()&31)-16)
+			p.org[1] = org[1] + float32((Rand()&31)-16)
+			p.org[2] = org[2] + float32((Rand()&63)-32)
 			p.vel = vec3_t{}
 		case p_lavasplash:
 			p.org = org
@@ -858,23 +858,23 @@ func AddParticle(type_ part_type_t, org vec3_t, count int, size, time float32, c
 		case p_gunblast:
 			p.size = 1
 			p.org = org
-			p.vel[0] = float32((rand() & 127) - 64)
-			p.vel[1] = float32((rand() & 127) - 64)
-			p.vel[2] = float32((rand() & 127) - 10)
+			p.vel[0] = float32((Rand() & 127) - 64)
+			p.vel[1] = float32((Rand() & 127) - 64)
+			p.vel[2] = float32((Rand() & 127) - 10)
 		case p_chunk:
 			p.org = org
-			p.vel[0] = float32((rand() % 40) - 20)
-			p.vel[1] = float32((rand() % 40) - 20)
-			p.vel[2] = float32((rand() % 40) - 5)
+			p.vel[0] = float32((Rand() % 40) - 20)
+			p.vel[1] = float32((Rand() % 40) - 20)
+			p.vel[2] = float32((Rand() % 40) - 5)
 		case p_shockwave:
 			p.org = org
 			p.vel = dir
 		case p_inferno_trail:
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32(rand()&15) - 8
+				p.org[j] = org[j] + float32(Rand()&15) - 8
 			}
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32((rand() & 3) - 2)
+				p.vel[j] = float32((Rand() & 3) - 2)
 			}
 			p.growth = -1.5
 		case p_inferno_flame:
@@ -885,7 +885,7 @@ func AddParticle(type_ part_type_t, org vec3_t, count int, size, time float32, c
 			p.endorg = org
 			p.org = dir
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32((rand() & 127) - 64)
+				p.vel[j] = float32((Rand() & 127) - 64)
 			}
 			p.growth = -16
 		case p_staticbubble:
@@ -897,16 +897,16 @@ func AddParticle(type_ part_type_t, org vec3_t, count int, size, time float32, c
 			p.growth = 1.75
 		case p_blood1, p_blood2:
 			for j := 0; j < 3; j++ {
-				p.org[j] = org[j] + float32(rand()&15) - 8
+				p.org[j] = org[j] + float32(Rand()&15) - 8
 			}
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32((rand() & 63) - 32)
+				p.vel[j] = float32((Rand() & 63) - 32)
 			}
 		case p_blood3:
-			p.size = float32(float64(size*float32(rand()%20)) / 5.0)
+			p.size = float32(float64(size*float32(Rand()%20)) / 5.0)
 			p.org = org
 			for j := 0; j < 3; j++ {
-				p.vel[j] = float32((rand() % 40) - 20)
+				p.vel[j] = float32((Rand() % 40) - 20)
 			}
 		default:
 			Sys_Error("AddParticle: unexpected type")
@@ -974,33 +974,33 @@ func AddParticleTrail(type_ part_type_t, start, end vec3_t, size, time float32, 
 				case p_blood3:
 					p.org = point
 					for j := 0; j < 3; j++ {
-						p.org[j] = float32(float64(p.org[j]) + float64((rand()&15)-8)/8.0)
+						p.org[j] = float32(float64(p.org[j]) + float64((Rand()&15)-8)/8.0)
 					}
 					for j := 0; j < 3; j++ {
-						p.vel[j] = float32(float64((rand()&15)-8) / 2.0)
+						p.vel[j] = float32(float64((Rand()&15)-8) / 2.0)
 					}
-					p.size = float32(float64(size*float32(rand()%20)) / 10.0)
+					p.size = float32(float64(size*float32(Rand()%20)) / 10.0)
 					p.growth = 6
 				case p_smoke:
 					p.org = point
 					for j := 0; j < 3; j++ {
-						p.org[j] = float32(float64(p.org[j]) + float64((rand()&7)-4)/8.0)
+						p.org[j] = float32(float64(p.org[j]) + float64((Rand()&7)-4)/8.0)
 					}
 					p.vel[0], p.vel[1] = 0, 0
-					p.vel[2] = float32(rand() & 3)
+					p.vel[2] = float32(Rand() & 3)
 					p.growth = 4.5
-					p.rotspeed = float32((rand() & 63) + 96)
+					p.rotspeed = float32((Rand() & 63) + 96)
 				case p_dpsmoke:
 					p.org = point
 					for j := 0; j < 3; j++ {
-						p.vel[j] = float32((rand() % 10) - 5)
+						p.vel[j] = float32((Rand() % 10) - 5)
 					}
 					p.growth = 3
-					p.rotspeed = float32((rand() & 63) + 96)
+					p.rotspeed = float32((Rand() & 63) + 96)
 				case p_dpfire:
 					p.org = point
 					for j := 0; j < 3; j++ {
-						p.vel[j] = float32((rand() % 40) - 20)
+						p.vel[j] = float32((Rand() % 40) - 20)
 					}
 				default:
 					Sys_Error("AddParticleTrail: unexpected type")
@@ -1042,8 +1042,8 @@ func QMB_RunParticleEffect(org, dir vec3_t, col, count int) {
 		bloodcount := Q_rint(float64(count) / 28.0)
 		bloodcount = bound(2, bloodcount, 8)
 		for i := 0; i < bloodcount; i++ {
-			AddParticle(p_blood1, org, 1, 4.5, float32(2+float64(rand()&15)/16.0), nil, zerodir)
-			AddParticle(p_blood2, org, 1, 4.5, float32(2+float64(rand()&15)/16.0), nil, zerodir)
+			AddParticle(p_blood1, org, 1, 4.5, float32(2+float64(Rand()&15)/16.0), nil, zerodir)
+			AddParticle(p_blood2, org, 1, 4.5, float32(2+float64(Rand()&15)/16.0), nil, zerodir)
 		}
 		return
 	} else if col == 225 {
@@ -1056,10 +1056,10 @@ func QMB_RunParticleEffect(org, dir vec3_t, col, count int) {
 		}
 		scale = int(float64(scale) * 0.758)
 		for i := 0; i < (count >> 1); i++ {
-			neworg[0] = org[0] + float32(scale*((rand()&15)-8))
-			neworg[1] = org[1] + float32(scale*((rand()&15)-8))
-			neworg[2] = org[2] + float32(scale*((rand()&15)-8))
-			color[0] = byte(50 + (rand() & 63))
+			neworg[0] = org[0] + float32(scale*((Rand()&15)-8))
+			neworg[1] = org[1] + float32(scale*((Rand()&15)-8))
+			neworg[2] = org[2] + float32(scale*((Rand()&15)-8))
+			color[0] = byte(50 + (Rand() & 63))
 			AddParticle(p_blood3, org, 1, 1, 2.3, nil, zerodir)
 		}
 		return
@@ -1103,10 +1103,10 @@ func QMB_RunParticleEffect(org, dir vec3_t, col, count int) {
 		particlecount := max(1, count>>1)
 		AddParticle(p_gunblast, org, blastcount, float32(blastsize), blasttime, nil, zerodir)
 		for i := 0; i < particlecount; i++ {
-			neworg[0] = org[0] + float32(scale*((rand()&15)-8))
-			neworg[1] = org[1] + float32(scale*((rand()&15)-8))
-			neworg[2] = org[2] + float32(scale*((rand()&15)-8))
-			AddParticle(p_smoke, neworg, 1, 4, float32(float64(float32(0.825))+float64((rand()%10)-5)/40.0), nil, zerodir)
+			neworg[0] = org[0] + float32(scale*((Rand()&15)-8))
+			neworg[1] = org[1] + float32(scale*((Rand()&15)-8))
+			neworg[2] = org[2] + float32(scale*((Rand()&15)-8))
+			AddParticle(p_smoke, neworg, 1, 4, float32(float64(float32(0.825))+float64((Rand()%10)-5)/40.0), nil, zerodir)
 			if i%(particlecount/chunkcount) == 0 {
 				AddParticle(p_chunk, neworg, 1, 0.75, 3.75, nil, zerodir)
 			}
@@ -1159,9 +1159,9 @@ func QMB_BlobExplosion(org vec3_t) {
 
 	vel[2] = 0
 	for theta := float32(0); float64(theta) < 2*float64(math.Pi); theta = float32(float64(theta) + 2*float64(math.Pi)/70) {
-		color[0] = byte(60 + (rand() & 15))
-		color[1] = byte(65 + (rand() & 15))
-		color[2] = byte(200 + (rand() & 15))
+		color[0] = byte(60 + (Rand() & 15))
+		color[1] = byte(65 + (Rand() & 15))
+		color[2] = byte(200 + (Rand() & 15))
 
 		vel[0] = float32(math.Cos(float64(theta)) * 125)
 		vel[1] = float32(math.Sin(float64(theta)) * 125)
@@ -1186,19 +1186,19 @@ func QMB_LavaSplash(org vec3_t) {
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
-			dir[0] = float32(j*8 + (rand() & 7))
-			dir[1] = float32(i*8 + (rand() & 7))
+			dir[0] = float32(j*8 + (Rand() & 7))
+			dir[1] = float32(i*8 + (Rand() & 7))
 			dir[2] = 256
 
 			neworg[0] = org[0] + dir[0]
 			neworg[1] = org[1] + dir[1]
-			neworg[2] = org[2] + float32(rand()&63)
+			neworg[2] = org[2] + float32(Rand()&63)
 
 			VectorNormalizeFast(&dir)
-			vel := float32(50 + (rand() & 63))
+			vel := float32(50 + (Rand() & 63))
 			VectorScale(dir, vel, &dir)
 
-			AddParticle(p_lavasplash, neworg, 1, 4.5, float32(2.6+float64(rand()&31)*0.02), nil, dir)
+			AddParticle(p_lavasplash, neworg, 1, 4.5, float32(2.6+float64(Rand()&31)*0.02), nil, dir)
 		}
 	}
 }
@@ -1210,13 +1210,13 @@ func QMB_TeleportSplash(org vec3_t) {
 	for i := -12; i <= 12; i += 6 {
 		for j := -12; j <= 12; j += 6 {
 			for k := -24; k <= 32; k += 8 {
-				neworg[0] = org[0] + float32(i) + float32(rand()&3) - 1
-				neworg[1] = org[1] + float32(j) + float32(rand()&3) - 1
-				neworg[2] = org[2] + float32(k) + float32(rand()&3) - 1
-				angle[0] = float32((rand() & 15) - 7)
-				angle[1] = float32((rand() & 15) - 7)
-				angle[2] = float32((rand() % 160) - 80)
-				AddParticle(p_teleflare, neworg, 1, 1.8, float32(0.30+float64(rand()&7)*0.02), nil, angle)
+				neworg[0] = org[0] + float32(i) + float32(Rand()&3) - 1
+				neworg[1] = org[1] + float32(j) + float32(Rand()&3) - 1
+				neworg[2] = org[2] + float32(k) + float32(Rand()&3) - 1
+				angle[0] = float32((Rand() & 15) - 7)
+				angle[1] = float32((Rand() & 15) - 7)
+				angle[2] = float32((Rand() % 160) - 80)
+				AddParticle(p_teleflare, neworg, 1, 1.8, float32(0.30+float64(Rand()&7)*0.02), nil, angle)
 			}
 		}
 	}

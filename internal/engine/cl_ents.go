@@ -134,7 +134,7 @@ func dlightColor(f float32, def dlighttype_t, random bool) dlighttype_t {
 	case int(f) == 5:
 		return lt_white
 	case int(f) == int(NUM_DLIGHTTYPES)-3 && random:
-		return colors[rand()%(int(NUM_DLIGHTTYPES)-4)]
+		return colors[Rand()%(int(NUM_DLIGHTTYPES)-4)]
 	}
 	return def
 }
@@ -591,7 +591,7 @@ func CL_LinkPacketEntities() {
 		if state.modelindex != cl_modelindices[mi_player] || r_powerupglow.value != 0 {
 			flicker := 0
 			if r_lightflicker.value != 0 {
-				flicker = rand() & 31
+				flicker = Rand() & 31
 			}
 			// spawn light flashes, even ones coming from invisible objects
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
@@ -1179,7 +1179,7 @@ func CL_LinkPlayers() {
 			}
 			flicker := 0
 			if r_lightflicker.value != 0 {
-				flicker = rand() & 31
+				flicker = Rand() & 31
 			}
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
 				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(lt_redblue), 0)

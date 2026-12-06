@@ -841,7 +841,7 @@ func SCR_DrawMessageMode(y uint) {
 	temp := []byte(cstr(chat_buffer[:]))
 
 	// add the cursor frame
-	if int(curtime*float64(scr_con_cursorspeed))&1 != 0 {
+	if int(Curtime*float64(scr_con_cursorspeed))&1 != 0 {
 		if chat_linepos == len(temp) {
 			temp = append(temp, 0)
 		}

@@ -28,8 +28,8 @@ const HTTPLIST_TIMEOUT = 1500000
 const HTTPLIST_MAXRESPONSE = 256 * 1024
 
 // Numeric only, never resolves
-func HTTPList_ParseIPv4(token string, addr *netaddr) bool {
-	*addr = netaddr{}
+func HTTPList_ParseIPv4(token string, addr *Netaddr) bool {
+	*addr = Netaddr{}
 
 	p := 0
 	digit := func() bool { return p < len(token) && token[p] >= '0' && token[p] <= '9' }
@@ -48,7 +48,7 @@ func HTTPList_ParseIPv4(token string, addr *netaddr) bool {
 			p++
 		}
 
-		addr.ipv4.address[i] = byte(value)
+		addr.Ipv4.Address[i] = byte(value)
 
 		if i < 3 {
 			if p >= len(token) || token[p] != '.' {
@@ -80,15 +80,15 @@ func HTTPList_ParseIPv4(token string, addr *netaddr) bool {
 		return false
 	}
 
-	addr.type_ = NA_IPV4
-	addr.ipv4.port = uint16(value)
+	addr.Type_ = NA_IPV4
+	addr.Ipv4.Port = uint16(value)
 
 	return true
 }
 
 // Accepts any body containing quoted or line separated "a.b.c.d:port" entries
-func HTTPList_ParseBody(body string, addrs []netaddr) uint {
-	var addr netaddr
+func HTTPList_ParseBody(body string, addrs []Netaddr) uint {
+	var addr Netaddr
 	count := uint(0)
 	maxaddrs := uint(len(addrs))
 
@@ -123,8 +123,8 @@ func HTTPList_ParseBody(body string, addrs []netaddr) uint {
 	return count
 }
 
-func HTTPList_Fetch(netdata *SysNetData, url string, addrs []netaddr, quit *atomic.Uint32, deadline uint64) uint {
-	var hostaddr netaddr
+func HTTPList_Fetch(netdata *SysNetData, url string, addrs []Netaddr, quit *atomic.Uint32, deadline uint64) uint {
+	var hostaddr Netaddr
 
 	if !strings.HasPrefix(url, "http://") {
 		return 0

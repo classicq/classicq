@@ -29,8 +29,8 @@ var vid_gamma_table [256]byte
 func Check_Gamma(pal []byte) {
 	var palette [768]byte
 
-	if i := COM_CheckParm("-gamma"); i != 0 && i+1 < com_argc {
-		vid_gamma = float32(bound(0.3, float64(Q_atof(com_argv[i+1])), 1))
+	if i := COM_CheckParm("-gamma"); i != 0 && i+1 < Com_argc {
+		vid_gamma = float32(bound(0.3, float64(Q_atof(Com_argv[i+1])), 1))
 		Cvar_SetDefault(&v_gamma, vid_gamma)
 	} else {
 		vid_gamma = 1

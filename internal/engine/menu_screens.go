@@ -396,7 +396,7 @@ func M_Demos_Draw() {
 		}
 	}
 
-	M_DrawCharacter(8, 32+demo_cursor*8, 12+(int(curtime*4)&1))
+	M_DrawCharacter(8, 32+demo_cursor*8, 12+(int(Curtime*4)&1))
 
 	demoindex = demo_base + demo_cursor
 	if demolist[demoindex].type_ == dt_file {
@@ -627,18 +627,18 @@ func M_Setup_Draw() {
 		}
 	}
 
-	M_DrawCharacter(56, setup_cursor_table[setup_cursor], 12+(int(curtime*4)&1))
+	M_DrawCharacter(56, setup_cursor_table[setup_cursor], 12+(int(Curtime*4)&1))
 
 	if setup_cursor == 0 {
-		M_DrawCharacter(168+8*len(setup_name), setup_cursor_table[setup_cursor], 10+(int(curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_name), setup_cursor_table[setup_cursor], 10+(int(Curtime*4)&1))
 	}
 
 	if setup_cursor == 1 {
-		M_DrawCharacter(168+8*len(setup_team), setup_cursor_table[setup_cursor], 10+(int(curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_team), setup_cursor_table[setup_cursor], 10+(int(Curtime*4)&1))
 	}
 
 	if setup_cursor == 2 {
-		M_DrawCharacter(168+8*len(setup_name_short), setup_cursor_table[setup_cursor], 10+(int(curtime*4)&1))
+		M_DrawCharacter(168+8*len(setup_name_short), setup_cursor_table[setup_cursor], 10+(int(Curtime*4)&1))
 	}
 }
 
@@ -984,7 +984,7 @@ func M_Keydown(key int) {
 
 func M_PerFramePreRender() {
 	if m_state == m_video_verify {
-		if curtime >= video_verify_fail_time {
+		if Curtime >= video_verify_fail_time {
 			M_Menu_Video_Verify_Revert()
 			M_Menu_Video_Verify_Cleanup()
 			M_LeaveMenu(m_video)

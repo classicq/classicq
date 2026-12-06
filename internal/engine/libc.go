@@ -24,11 +24,11 @@ const RAND_MAX = 0x7fff
 var rand_seed uint32 = 1
 
 // UCRT generator: seed * 214013 + 2531011, upper bits out.
-func srand(seed uint32) {
+func Srand(seed uint32) {
 	rand_seed = seed
 }
 
-func rand() int {
+func Rand() int {
 	rand_seed = rand_seed*214013 + 2531011
 	return int((rand_seed >> 16) & 0x7fff)
 }

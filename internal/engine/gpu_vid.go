@@ -1438,8 +1438,8 @@ func GPU_EndFrame() {
 		autoshot_shotframe = 0
 		if parm != 0 {
 			autoshot_shotframe = 60
-			if parm+1 < com_argc && at(com_argv[parm+1], 0) != '-' && at(com_argv[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, Q_atoi(com_argv[parm+1]))
+			if parm+1 < Com_argc && at(Com_argv[parm+1], 0) != '-' && at(Com_argv[parm+1], 0) != '+' {
+				autoshot_shotframe = max(10, Q_atoi(Com_argv[parm+1]))
 			}
 		}
 	}
@@ -1463,8 +1463,8 @@ func GPU_EndFrame() {
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
 		if autoshot_frames >= autoshot_shotframe {
 			step := 0
-			if parm := COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < com_argc {
-				step = max(1, Q_atoi(com_argv[parm+1]))
+			if parm := COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < Com_argc {
+				step = max(1, Q_atoi(Com_argv[parm+1]))
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {

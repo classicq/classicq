@@ -357,7 +357,7 @@ func Menu_Draw(menu *Menu) {
 		menuitem = menuitem.next
 	}
 
-	M_DrawCharacter(int(menu.cursor_x), int(menu.selectableitemarray[menu.cursor].y), 12+(int(curtime*4)&1))
+	M_DrawCharacter(int(menu.cursor_x), int(menu.selectableitemarray[menu.cursor].y), 12+(int(Curtime*4)&1))
 }
 
 func Menu_ShowItem(menu *Menu, menuitem *MenuItem) {
@@ -802,7 +802,7 @@ func M_Main_Draw() {
 	M_DrawPic(ttl_mainpic, (320-96)/2, 4, 96, 24)
 	M_DrawPic(mainmenupic, 72, 32, 240, 112)
 
-	f = int(curtime*10) % 6
+	f = int(Curtime*10) % 6
 	M_DrawPic(menudotpic[f], 54, 32+m_main_cursor*20, 16, 24)
 }
 
@@ -1030,7 +1030,7 @@ func menuBindingsDraw(names [][2]string, cursor int, grab bool) {
 	if grab {
 		M_DrawCharacter(158, 48+cursor*8, '=')
 	} else {
-		M_DrawCharacter(158, 48+cursor*8, 12+(int(curtime*4)&1))
+		M_DrawCharacter(158, 48+cursor*8, 12+(int(Curtime*4)&1))
 	}
 }
 
@@ -1329,7 +1329,7 @@ func M_Menu_Video_Verify_f() {
 	Cvar_SetValue(&vid_fullscreen, 1)
 	VID_Restart()
 
-	video_verify_fail_time = curtime + 15
+	video_verify_fail_time = Curtime + 15
 
 	M_EnterMenu(m_video_verify)
 }
@@ -1349,7 +1349,7 @@ func M_Video_Verify_Draw() {
 	M_Print(160-(38*4), int(middle)-28, "If you can see this text, then press y")
 	M_Print(160-(36*4), int(middle)-20, "to verify that this video mode works")
 
-	timeremaining = int(video_verify_fail_time - curtime)
+	timeremaining = int(video_verify_fail_time - Curtime)
 	if timeremaining < 0 {
 		timeremaining = 0
 	}
@@ -1513,7 +1513,7 @@ func M_Video_Draw() {
 			}
 		}
 
-		M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(video_windowmodecursor-video_windowmodelistbegin)*8, 12+(int(curtime*4)&1))
+		M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(video_windowmodecursor-video_windowmodelistbegin)*8, 12+(int(Curtime*4)&1))
 	} else if video_typenum == 2 {
 		vidmodes = Sys_Video_GetModeList()
 		if vidmodes != nil {
@@ -1569,7 +1569,7 @@ func M_Video_Draw() {
 				video_fullscreenmodelistbegin = video_fullscreenmodecursor - modelines + 1
 			}
 
-			M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(video_fullscreenmodecursor-video_fullscreenmodelistbegin)*8, 12+(int(curtime*4)&1))
+			M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(video_fullscreenmodecursor-video_fullscreenmodelistbegin)*8, 12+(int(Curtime*4)&1))
 		}
 	}
 
@@ -1697,7 +1697,7 @@ func M_Menu_Quit_f() {
 		}
 		wasInMenus = (key_dest == key_menu)
 		m_quit_prevstate = m_state
-		rand() // keeps the rand() sequence of C, which picks a quit message here
+		Rand() // keeps the rand() sequence of C, which picks a quit message here
 		M_EnterMenu(m_quit)
 	} else {
 		Host_Quit()

@@ -58,11 +58,11 @@ func NET_StringDecToUInt(s string, maxvalue uint32) (int, uint32) {
 	return n, value
 }
 
-func NET_StringToIPv6(s string, a *netaddr) int {
+func NET_StringToIPv6(s string, a *Netaddr) int {
 	return 0
 }
 
-func NET_StringToIPv4(s string, a *netaddr) int {
+func NET_StringToIPv4(s string, a *Netaddr) int {
 	pos := 0
 	for i := 0; i < 4; i++ {
 		r, value := NET_StringDecToUInt(s[pos:], 255)
@@ -83,21 +83,21 @@ func NET_StringToIPv4(s string, a *netaddr) int {
 			pos++
 		}
 
-		a.ipv4.address[i] = byte(value)
+		a.Ipv4.Address[i] = byte(value)
 	}
 
-	a.type_ = NA_IPV4
+	a.Type_ = NA_IPV4
 
 	return pos
 }
 
-func NET_StringToNetAddrNoPort(sysnetdata *SysNetData, s string, a *netaddr) int {
+func NET_StringToNetAddrNoPort(sysnetdata *SysNetData, s string, a *Netaddr) int {
 	if sysnetdata == nil {
 		sysnetdata = netdata.sysnetdata
 	}
 
 	if s == "local" {
-		a.type_ = NA_LOOPBACK
+		a.Type_ = NA_LOOPBACK
 		return 5
 	}
 
@@ -121,12 +121,12 @@ func NET_StringToNetAddrNoPort(sysnetdata *SysNetData, s string, a *netaddr) int
 	return endofhostname
 }
 
-func NET_StringToAdr(sysnetdata *SysNetData, s string, a *netaddr) bool {
+func NET_StringToAdr(sysnetdata *SysNetData, s string, a *Netaddr) bool {
 	if sysnetdata == nil {
 		sysnetdata = netdata.sysnetdata
 	}
 
-	*a = netaddr{}
+	*a = Netaddr{}
 
 	n := NET_StringToNetAddrNoPort(sysnetdata, s, a)
 	if n == 0 {
@@ -152,10 +152,10 @@ func NET_StringToAdr(sysnetdata *SysNetData, s string, a *netaddr) bool {
 		return false
 	}
 
-	if a.type_ == NA_IPV4 {
-		a.ipv4.port = uint16(port)
-	} else if a.type_ == NA_IPV6 {
-		a.ipv6.port = uint16(port)
+	if a.Type_ == NA_IPV4 {
+		a.Ipv4.Port = uint16(port)
+	} else if a.Type_ == NA_IPV6 {
+		a.Ipv6.Port = uint16(port)
 	} else if port != 27500 {
 		return false
 	}
@@ -164,7 +164,7 @@ func NET_StringToAdr(sysnetdata *SysNetData, s string, a *netaddr) bool {
 }
 
 // The second result is false where C returns NULL.
-func NET_GetHostnameForAddress(addr *netaddr) (string, bool) {
+func NET_GetHostnameForAddress(addr *Netaddr) (string, bool) {
 	return Sys_Net_ResolveAddress(netdata.sysnetdata, addr)
 }
 
@@ -174,7 +174,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *netaddr) bool {
+func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *Netaddr) bool {
 	loop := &netdata.loopbacks[sock]
 
 	if loop.send-loop.get > MAX_LOOPBACK {
@@ -190,7 +190,7 @@ func NET_GetLoopPacket(sock netsrc, message *sizebuf_t, from *netaddr) bool {
 
 	copy(message.data, loop.msgs[i].data[:loop.msgs[i].datalen])
 	message.cursize = loop.msgs[i].datalen
-	*from = netaddr{type_: NA_LOOPBACK}
+	*from = Netaddr{Type_: NA_LOOPBACK}
 	return true
 }
 
@@ -221,7 +221,7 @@ func NET_ClearLoopback() {
 	netdata.loopbacks[1].get = 0
 }
 
-func NET_GetPacket(sock netsrc, message *sizebuf_t, from *netaddr) bool {
+func NET_GetPacket(sock netsrc, message *sizebuf_t, from *Netaddr) bool {
 	if NET_GetLoopPacket(sock, message, from) {
 		return true
 	}
@@ -246,8 +246,8 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *netaddr) bool {
 
 //=============================================================================
 
-func NET_SendPacket(sock netsrc, data []byte, to *netaddr) {
-	if to.type_ == NA_LOOPBACK {
+func NET_SendPacket(sock netsrc, data []byte, to *Netaddr) {
+	if to.Type_ == NA_LOOPBACK {
 		NET_SendLoopPacket(sock, data)
 		return
 	}
@@ -265,7 +265,7 @@ func NET_SendPacket(sock netsrc, data []byte, to *netaddr) {
 
 //=============================================================================
 
-func NET_OpenSocket(socknum netsrc, type_ netaddrtype) bool {
+func NET_OpenSocket(socknum netsrc, type_ Netaddrtype) bool {
 	if netdata.sockets[socknum] != nil {
 		Sys_Net_DeleteSocket(netdata.sysnetdata, netdata.sockets[socknum])
 	}
@@ -284,8 +284,8 @@ func NET_ServerConfig(enable bool) {
 		if netdata.sockets[NS_SERVER] == nil {
 			port := 0
 			i := COM_CheckParm("-port")
-			if i != 0 && i < com_argc {
-				port = atoi(com_argv[i+1])
+			if i != 0 && i < Com_argc {
+				port = atoi(Com_argv[i+1])
 			}
 			if port == 0 {
 				port = PORT_SERVER

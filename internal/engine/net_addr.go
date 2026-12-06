@@ -24,48 +24,48 @@ import (
 
 // sys_net.h
 
-type netaddrtype int
+type Netaddrtype int
 
 const (
-	NA_LOOPBACK netaddrtype = iota // Only used internally
+	NA_LOOPBACK Netaddrtype = iota // Only used internally
 	NA_IPV4
 	NA_IPV6
 	NA_NUMTYPES // Not a real type
 )
 
 type netaddr_ipv4 struct {
-	address [4]byte
-	port    uint16
+	Address [4]byte
+	Port    uint16
 }
 
 type netaddr_ipv6 struct {
-	address [16]byte
-	port    uint16
+	Address [16]byte
+	Port    uint16
 }
 
 // The C union holds one of the two; here both are present and type_ says
 // which one counts.
-type netaddr struct {
-	type_ netaddrtype
-	ipv4  netaddr_ipv4
-	ipv6  netaddr_ipv6
+type Netaddr struct {
+	Type_ Netaddrtype
+	Ipv4  netaddr_ipv4
+	Ipv6  netaddr_ipv6
 }
 
 const INADDR_LOOPBACK = 0x7f000001
 
-func NET_CompareBaseAdr(a, b *netaddr) bool {
-	if a.type_ != b.type_ {
+func NET_CompareBaseAdr(a, b *Netaddr) bool {
+	if a.Type_ != b.Type_ {
 		return false
 	}
 
-	if a.type_ == NA_LOOPBACK {
+	if a.Type_ == NA_LOOPBACK {
 		return true
-	} else if a.type_ == NA_IPV4 {
-		if a.ipv4.address == b.ipv4.address {
+	} else if a.Type_ == NA_IPV4 {
+		if a.Ipv4.Address == b.Ipv4.Address {
 			return true
 		}
-	} else if a.type_ == NA_IPV6 {
-		if a.ipv6.address == b.ipv6.address {
+	} else if a.Type_ == NA_IPV6 {
+		if a.Ipv6.Address == b.Ipv6.Address {
 			return true
 		}
 	}
@@ -73,19 +73,19 @@ func NET_CompareBaseAdr(a, b *netaddr) bool {
 	return false
 }
 
-func NET_CompareAdr(a, b *netaddr) bool {
-	if a.type_ != b.type_ {
+func NET_CompareAdr(a, b *Netaddr) bool {
+	if a.Type_ != b.Type_ {
 		return false
 	}
 
-	if a.type_ == NA_LOOPBACK {
+	if a.Type_ == NA_LOOPBACK {
 		return true
-	} else if a.type_ == NA_IPV4 {
-		if a.ipv4 == b.ipv4 {
+	} else if a.Type_ == NA_IPV4 {
+		if a.Ipv4 == b.Ipv4 {
 			return true
 		}
-	} else if a.type_ == NA_IPV6 {
-		if a.ipv6 == b.ipv6 {
+	} else if a.Type_ == NA_IPV6 {
+		if a.Ipv6 == b.Ipv6 {
 			return true
 		}
 	}
@@ -93,15 +93,15 @@ func NET_CompareAdr(a, b *netaddr) bool {
 	return false
 }
 
-func NET_IsLocalAddress(a *netaddr) bool {
-	if a.type_ != NA_IPV4 {
+func NET_IsLocalAddress(a *Netaddr) bool {
+	if a.Type_ != NA_IPV4 {
 		return false
 	}
 
-	if a.ipv4.address[0] == (INADDR_LOOPBACK>>24)&0xff &&
-		a.ipv4.address[1] == (INADDR_LOOPBACK>>16)&0xff &&
-		a.ipv4.address[2] == (INADDR_LOOPBACK>>8)&0xff &&
-		a.ipv4.address[3] == (INADDR_LOOPBACK>>0)&0xff {
+	if a.Ipv4.Address[0] == (INADDR_LOOPBACK>>24)&0xff &&
+		a.Ipv4.Address[1] == (INADDR_LOOPBACK>>16)&0xff &&
+		a.Ipv4.Address[2] == (INADDR_LOOPBACK>>8)&0xff &&
+		a.Ipv4.Address[3] == (INADDR_LOOPBACK>>0)&0xff {
 		return true
 	}
 
@@ -110,8 +110,8 @@ func NET_IsLocalAddress(a *netaddr) bool {
 
 // The output never gets near the 64 byte buffer of C, so the size juggling
 // is left out.
-func NET_IPv6ToString(a *netaddr, addport bool) string {
-	addr := &a.ipv6.address
+func NET_IPv6ToString(a *Netaddr, addport bool) string {
+	addr := &a.Ipv6.Address
 	biggestzeroblockstart := -1
 	biggestzeroblocksize := 0
 
@@ -149,29 +149,29 @@ func NET_IPv6ToString(a *netaddr, addport bool) string {
 	s.WriteByte(']')
 
 	if addport {
-		fmt.Fprintf(&s, ":%d", a.ipv6.port)
+		fmt.Fprintf(&s, ":%d", a.Ipv6.Port)
 	}
 
 	return s.String()
 }
 
-func NET_AdrToString(a *netaddr) string {
-	if a.type_ == NA_LOOPBACK {
+func NET_AdrToString(a *Netaddr) string {
+	if a.Type_ == NA_LOOPBACK {
 		return "loopback"
-	} else if a.type_ == NA_IPV4 {
-		return fmt.Sprintf("%d.%d.%d.%d:%d", a.ipv4.address[0], a.ipv4.address[1], a.ipv4.address[2], a.ipv4.address[3], a.ipv4.port)
-	} else if a.type_ == NA_IPV6 {
+	} else if a.Type_ == NA_IPV4 {
+		return fmt.Sprintf("%d.%d.%d.%d:%d", a.Ipv4.Address[0], a.Ipv4.Address[1], a.Ipv4.Address[2], a.Ipv4.Address[3], a.Ipv4.Port)
+	} else if a.Type_ == NA_IPV6 {
 		return NET_IPv6ToString(a, true)
 	}
 	return ""
 }
 
-func NET_BaseAdrToString(a *netaddr) string {
-	if a.type_ == NA_LOOPBACK {
+func NET_BaseAdrToString(a *Netaddr) string {
+	if a.Type_ == NA_LOOPBACK {
 		return "loopback"
-	} else if a.type_ == NA_IPV4 {
-		return fmt.Sprintf("%d.%d.%d.%d", a.ipv4.address[0], a.ipv4.address[1], a.ipv4.address[2], a.ipv4.address[3])
-	} else if a.type_ == NA_IPV6 {
+	} else if a.Type_ == NA_IPV4 {
+		return fmt.Sprintf("%d.%d.%d.%d", a.Ipv4.Address[0], a.Ipv4.Address[1], a.Ipv4.Address[2], a.Ipv4.Address[3])
+	} else if a.Type_ == NA_IPV6 {
 		return NET_IPv6ToString(a, false)
 	}
 	return ""

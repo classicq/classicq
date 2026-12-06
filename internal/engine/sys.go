@@ -30,9 +30,9 @@ import (
 
 // sys_sdl.c, the parts that need no SDL
 
-// curtime is the host clock: Host_Frame advances it, the subsystems time
+// Curtime is the host clock: Host_Frame advances it, the subsystems time
 // their work against it.
-var curtime float64
+var Curtime float64
 
 func Sys_Printf(format string, a ...any) {
 	fmt.Fprintf(os.Stdout, format, a...)

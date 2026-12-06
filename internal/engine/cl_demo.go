@@ -1235,8 +1235,8 @@ func CL_CvarDemoInit() {
 
 func CL_Demo_Init() {
 	democache_available = false
-	if parm := COM_CheckParm("-democache"); parm != 0 && parm+1 < com_argc {
-		democache_size := Q_atoi(com_argv[parm+1]) * 1024
+	if parm := COM_CheckParm("-democache"); parm != 0 && parm+1 < Com_argc {
+		democache_size := Q_atoi(Com_argv[parm+1]) * 1024
 		democache_size = max(democache_size, DEMOCACHE_MINSIZE)
 		Com_Printf("Democache initialized (%.1fMB)\n", float32(democache_size)/(1024*1024))
 		SZ_Init(&democache, make([]byte, democache_size), democache_size)

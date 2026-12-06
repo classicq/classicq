@@ -451,7 +451,7 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin vec3_t, fvol, atten
 			continue
 		}
 		if check.sfx == sfx && check.pos == 0 {
-			skip = rand() % int(0.1*float64(soundcard.speed))
+			skip = Rand() % int(0.1*float64(soundcard.speed))
 			if skip >= target_chan.end {
 				skip = target_chan.end - 1
 			}

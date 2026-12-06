@@ -83,7 +83,7 @@ type NetQW struct {
 	packetloss byte
 	hoststring string
 	userinfo   string
-	addr       netaddr
+	addr       Netaddr
 	done       chan struct{} // the thread
 	mutex      sync.Mutex
 	netdata    *SysNetData
@@ -305,7 +305,7 @@ func NetQW_Thread_Init(netqw *NetQW) int {
 		if !b {
 			Sys_Printf("Unable to parse/resolve hoststring\n")
 		} else {
-			netqw.socket = Sys_Net_CreateSocket(netqw.netdata, netqw.addr.type_)
+			netqw.socket = Sys_Net_CreateSocket(netqw.netdata, netqw.addr.Type_)
 			if netqw.socket != nil {
 				netqw.resendtime = 0
 				netqw.state.Store(state_sendchallenge)
@@ -346,7 +346,7 @@ func NetQW_Thread_QueuePacket(netqw *NetQW, buf []byte) {
 	}
 }
 
-func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *netaddr, force int) {
+func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *Netaddr, force int) {
 	compressedbuf := &netqw.compressbuf
 
 	buflen := len(buf)
@@ -469,7 +469,7 @@ func netqwQueueClientPacket(netqw *NetQW, netpacket *NetPacket) {
 }
 
 func NetQW_Thread_DoReceive(netqw *NetQW) {
-	var addr netaddr
+	var addr Netaddr
 	var buf [1500]byte
 	var compressedbuf [1500]byte
 	var r int

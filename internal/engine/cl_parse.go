@@ -1562,7 +1562,7 @@ func CL_MuzzleFlash() {
 				dl := CL_AllocDlight(-i)
 				AngleVectors(ent.angles, &forward, nil, nil)
 				VectorMA(ent.origin, 18, forward, &dl.origin)
-				dl.radius = float32(200 + (rand() & 31))
+				dl.radius = float32(200 + (Rand() & 31))
 				dl.minlight = 32
 				dl.die = float32(cl.time + 0.1)
 				dl.type_ = int(lt_muzzleflash)
@@ -1584,7 +1584,7 @@ func CL_MuzzleFlash() {
 	state := &cl.frames[mod].playerstate[i-1]
 	AngleVectors(state.viewangles, &forward, nil, nil)
 	VectorMA(state.origin, 18, forward, &dl.origin)
-	dl.radius = float32(200 + (rand() & 31))
+	dl.radius = float32(200 + (Rand() & 31))
 	dl.minlight = 32
 	dl.die = float32(cl.time + 0.1)
 	dl.type_ = int(lt_muzzleflash)

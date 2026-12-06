@@ -73,7 +73,7 @@ func QTVR_Waiting(qtvr *qtvr_t) bool {
 
 func QTVR_Thread(qtvr *qtvr_t) {
 	var buf [128]byte
-	var serveraddr, addr netaddr
+	var serveraddr, addr Netaddr
 
 	netdata := Sys_Net_Init()
 
@@ -83,7 +83,7 @@ func QTVR_Thread(qtvr *qtvr_t) {
 		if !NET_StringToAdr(netdata, qtvr.server, &serveraddr) {
 			Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 		} else {
-			socket := Sys_Net_CreateSocket(netdata, serveraddr.type_)
+			socket := Sys_Net_CreateSocket(netdata, serveraddr.Type_)
 
 			if socket == nil {
 				Com_Printf("QTVR_Create: could not create socket.\n")

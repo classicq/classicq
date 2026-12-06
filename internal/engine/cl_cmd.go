@@ -152,7 +152,7 @@ func CL_Pause_f() {
 // packet <destination> <contents>
 // Contents allows \n escape character
 func CL_Packet_f() {
-	var adr netaddr
+	var adr Netaddr
 
 	if Cmd_Argc() != 3 {
 		Com_Printf("packet <destination> <contents>\n")
@@ -169,11 +169,11 @@ func CL_Packet_f() {
 		return
 	}
 
-	if adr.type_ == NA_IPV4 && adr.ipv4.port == 0 {
-		adr.ipv4.port = uint16(BigShort(PORT_SERVER))
-	} else if adr.type_ == NA_IPV6 && adr.ipv6.port == 0 {
+	if adr.Type_ == NA_IPV4 && adr.Ipv4.Port == 0 {
+		adr.Ipv4.Port = uint16(BigShort(PORT_SERVER))
+	} else if adr.Type_ == NA_IPV6 && adr.Ipv6.Port == 0 {
 		// C tests the ipv4 half of the union here
-		adr.ipv6.port = uint16(BigShort(PORT_SERVER))
+		adr.Ipv6.Port = uint16(BigShort(PORT_SERVER))
 	}
 
 	send := make([]byte, 4, 2048)
@@ -205,7 +205,7 @@ func CL_Packet_f() {
 
 // Send the rest of the command line over as an unconnected command.
 func CL_Rcon_f() {
-	var to netaddr
+	var to Netaddr
 
 	message := "\xff\xff\xff\xff"
 	message = strlcat(message, "rcon ", 1024)
@@ -228,10 +228,10 @@ func CL_Rcon_f() {
 			return
 		}
 		NET_StringToAdr(nil, rcon_address.string, &to)
-		if to.type_ == NA_IPV4 && to.ipv4.port == 0 {
-			to.ipv4.port = uint16(BigShort(PORT_SERVER))
-		} else if to.type_ == NA_IPV6 && to.ipv6.port == 0 {
-			to.ipv6.port = uint16(BigShort(PORT_SERVER))
+		if to.Type_ == NA_IPV4 && to.Ipv4.Port == 0 {
+			to.Ipv4.Port = uint16(BigShort(PORT_SERVER))
+		} else if to.Type_ == NA_IPV6 && to.Ipv6.Port == 0 {
+			to.Ipv6.Port = uint16(BigShort(PORT_SERVER))
 		}
 	}
 
