@@ -69,7 +69,7 @@ var conwidth_user_set bool
 var conheight_user_set bool
 
 func vid_conwidth_callback(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.Q_atof(value)
+	v.Value = qtext.ParseFloat(value)
 
 	conwidth_user_set = v.Value > 0.5
 
@@ -79,7 +79,7 @@ func vid_conwidth_callback(v *cvar.Cvar_t, value string) bool {
 }
 
 func vid_conheight_callback(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.Q_atof(value)
+	v.Value = qtext.ParseFloat(value)
 
 	conheight_user_set = v.Value > 0.5
 

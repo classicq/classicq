@@ -88,7 +88,7 @@ func Classic_LoadParticleTextures() {
 
 func Classic_InitParticles() int {
 	if i := sys.Param("-particles"); i != 0 && i+1 < len(sys.Args()) {
-		r_numparticles = qtext.Q_atoi(sys.Args()[i+1])
+		r_numparticles = qtext.ParseInt(sys.Args()[i+1])
 		r_numparticles = qtext.Bound(ABSOLUTE_MIN_PARTICLES, r_numparticles, ABSOLUTE_MAX_PARTICLES)
 	} else {
 		r_numparticles = DEFAULT_NUM_PARTICLES

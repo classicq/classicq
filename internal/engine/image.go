@@ -20,6 +20,7 @@ package engine
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -317,7 +318,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 	}
 
 	if !bytes.HasPrefix(buf, png_signature) {
-		Com_DPrintf("Invalid PNG image %s\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("Invalid PNG image %s\n", qtext.FileName(filename))
 		return nil
 	}
 
@@ -328,7 +329,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 	width, height := cfg.Width, cfg.Height
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		Com_DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
 		return nil
 	}
 
@@ -388,7 +389,7 @@ func image_pngLevel(compression int) png.CompressionLevel {
 }
 
 func image_createFile(filename string) *os.File {
-	name := qtext.Va("%s/%s", fs.Com_basedir, filename)
+	name := fmt.Sprintf("%s/%s", fs.Com_basedir, filename)
 	fp, err := os.Create(name)
 	if err != nil {
 		fs.FS_CreatePath(name)
@@ -534,7 +535,7 @@ func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	tgaError := func(msg string) []byte {
 		if msg != "" {
-			Com_DPrintf(msg, qtext.COM_SkipPath(filename))
+			Com_DPrintf(msg, qtext.FileName(filename))
 		}
 		return nil
 	}
@@ -744,21 +745,21 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	pcxbuf := make([]byte, fs.Com_filesize)
 	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
-		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(filename))
 		fin.Close()
 		return nil
 	}
 	fin.Close()
 
 	if len(pcxbuf) < pcx_data {
-		Com_DPrintf("Invalid PCX image %s\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
 		return nil
 	}
 
 	pix := pcx_data
 
 	if pcxbuf[0] != 0x0a || pcxbuf[1] != 5 || pcxbuf[2] != 1 || pcxbuf[3] != 8 {
-		Com_DPrintf("Invalid PCX image %s\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
 		return nil
 	}
 
@@ -766,7 +767,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	height := int(leShort(pcxbuf[pcx_ymax:])) + 1
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		Com_DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
 		return nil
 	}
 
@@ -791,7 +792,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
 			if pix > fs.Com_filesize {
-				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
+				Com_DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
 				return nil
 			}
 
@@ -801,7 +802,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
 				if pix > fs.Com_filesize {
-					Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
+					Com_DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
 					return nil
 				}
 				dataByte = next()
@@ -810,7 +811,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 			}
 
 			if runLength+x > width+1 {
-				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
+				Com_DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
 				return nil
 			}
 
@@ -824,7 +825,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	}
 
 	if pix > fs.Com_filesize {
-		Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
+		Com_DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
 		return nil
 	}
 

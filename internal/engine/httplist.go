@@ -210,9 +210,9 @@ func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline 
 
 				havecontentlength := false
 				contentlength := uint64(0)
-				if i := qtext.Util_strcasestr(headers, "\ncontent-length:"); i >= 0 {
+				if i := qtext.IndexFold(headers, "\ncontent-length:"); i >= 0 {
 					havecontentlength = true
-					contentlength = qtext.Strtoul(headers[i+16:], 10)
+					contentlength = qtext.ParseUint(headers[i+16:], 10)
 				}
 
 				complete := closed

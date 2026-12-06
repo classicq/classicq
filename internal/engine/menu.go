@@ -1481,7 +1481,7 @@ func M_Video_Draw() {
 		if curmode != "" {
 			t = Sys_Video_GetModeDescription(curmode)
 			if t != "" {
-				modestring = qtext.Strlcpy(t, 40)
+				modestring = qtext.Truncate(t, 40)
 			}
 		}
 	} else {

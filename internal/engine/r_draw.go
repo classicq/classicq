@@ -162,7 +162,7 @@ func Draw_Alt_String(x, y int, str string) {
 }
 
 func HexToInt(c byte) int {
-	if qtext.Isdigit(c) {
+	if qtext.IsDigit(c) {
 		return int(c - '0')
 	} else if c >= 'a' && c <= 'f' {
 		return 10 + int(c-'a')

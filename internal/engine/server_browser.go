@@ -420,7 +420,7 @@ func SB_Refresh() {
 // str is the whole C buffer, the text ends at its first NUL
 func handle_textbox(key int, str []byte, position *int) {
 	size := len(str)
-	length := qtext.CbufEnd(str, 0)
+	length := qtext.BufEnd(str, 0)
 
 	if key == int(K_LEFTARROW) {
 		*position -= 1
@@ -511,7 +511,7 @@ func remove_colors(str string, size int) string {
 				break
 			}
 		}
-		new_string = append(new_string, qtext.Readablechars[qtext.At(str, ptr)])
+		new_string = append(new_string, qtext.Readable[qtext.At(str, ptr)])
 
 		ptr++
 		x++
@@ -530,7 +530,7 @@ func check_player_name(name string, server *QWServer) bool {
 	for i := uint32(0); i < server.numplayers; i++ {
 		if server.players[i].name != nil {
 			player_uncolored := remove_colors(*server.players[i].name, len(*server.players[i].name))
-			if qtext.Util_strcasestr(player_uncolored, player) >= 0 {
+			if qtext.IndexFold(player_uncolored, player) >= 0 {
 				return true
 			}
 		}
@@ -539,7 +539,7 @@ func check_player_name(name string, server *QWServer) bool {
 	for i := uint32(0); i < server.numspectators; i++ {
 		if server.spectators[i].name != nil {
 			player_uncolored := remove_colors(*server.spectators[i].name, len(*server.spectators[i].name))
-			if qtext.Util_strcasestr(player_uncolored, player) >= 0 {
+			if qtext.IndexFold(player_uncolored, player) >= 0 {
 				return true
 			}
 		}
@@ -553,17 +553,17 @@ func check_player(tab *tab_t, server *QWServer) bool {
 
 func check_text_hm(text string, server *QWServer) bool {
 	if server.hostname != nil {
-		if qtext.Util_strcasestr(*server.hostname, text) >= 0 {
+		if qtext.IndexFold(*server.hostname, text) >= 0 {
 			return true
 		}
 	}
 	if server.map_ != nil {
-		if qtext.Util_strcasestr(*server.map_, text) >= 0 {
+		if qtext.IndexFold(*server.map_, text) >= 0 {
 			return true
 		}
 	}
 	if server.gamedir != nil {
-		if qtext.Util_strcasestr(*server.gamedir, text) >= 0 {
+		if qtext.IndexFold(*server.gamedir, text) >= 0 {
 			return true
 		}
 	}
@@ -597,7 +597,7 @@ func activity_then_ping_compare(a, b int) int {
 		return ping_cmp
 	}
 
-	return qtext.Q_strcasecmp(*x.hostname, *y.hostname)
+	return qtext.CompareFold(*x.hostname, *y.hostname)
 }
 
 func sort_tab(tab *tab_t) {
@@ -906,7 +906,7 @@ func SB_Key(key int) {
 				tab.player_filter = ""
 				update = true
 			}
-			if entry := qtext.CbufStr(sb_player_filter_entry[:], 0); len(entry) > 0 {
+			if entry := qtext.BufString(sb_player_filter_entry[:], 0); len(entry) > 0 {
 				tab.player_filter = entry
 				update_tab(tab)
 			}
@@ -936,7 +936,7 @@ func SB_Key(key int) {
 				tab.text_filter = ""
 				update = true
 			}
-			if entry := qtext.CbufStr(sb_text_filter_entry[:], 0); len(entry) > 0 {
+			if entry := qtext.BufString(sb_text_filter_entry[:], 0); len(entry) > 0 {
 				tab.text_filter = entry
 				update_tab(tab)
 			}
@@ -1028,7 +1028,7 @@ func SB_Key(key int) {
 
 			if keydown[K_CTRL] {
 				cmd.Cbuf_AddText("spectator 1\n")
-				cmd.Cbuf_AddText(qtext.Va("connect %s\n", server.addr.String()))
+				cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
 				SB_Close()
 				return
 			}
@@ -1045,7 +1045,7 @@ func SB_Key(key int) {
 				cmd.Cbuf_AddText("spectator 0\n")
 			}
 
-			cmd.Cbuf_AddText(qtext.Va("connect %s\n", server.addr.String()))
+			cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
 			SB_Close()
 			return
 		}
@@ -1177,7 +1177,7 @@ func check_selected_type(type_ int) int {
 
 func SB_Filter_Insert_Handler(key int) {
 	if key == int(K_ENTER) {
-		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, qtext.CbufStr(sb_filter_insert_value[:], 0))
+		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, qtext.BufString(sb_filter_insert_value[:], 0))
 		sb_filter_insert = false
 		sb_filter_insert_value_position = 0
 		update_tab(tab_active)
@@ -1283,7 +1283,7 @@ func SB_Draw_Tabs() {
 	l := x
 	x = x/2 + 1
 
-	Draw_ColoredString((width/2-x)*8, 0, qtext.Va("&cf44<%-*s>", l, tab_active.name), 1)
+	Draw_ColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, tab_active.name), 1)
 	l = width/2 - x - 1
 	r := width/2 + x + 1
 
@@ -1335,7 +1335,7 @@ func SB_Draw_Filter_Insert() {
 		Draw_String(8, 32, filter_char_operators[sb_filter_insert_selected_type])
 	}
 
-	Draw_String(8, 40, qtext.CbufStr(sb_filter_insert_value[:], 0))
+	Draw_String(8, 40, qtext.BufString(sb_filter_insert_value[:], 0))
 	if sb_filter_insert_selected_box == 2 {
 		Draw_String(8+8*sb_filter_insert_value_position, 40, "_")
 	}
@@ -1352,17 +1352,17 @@ func SB_Draw_Filter() {
 		if i == sb_selected_filter {
 			Draw_String(0, 24+i*8, ">")
 		}
-		Draw_String(8, 24+i*8, qtext.Va("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
+		Draw_String(8, 24+i*8, fmt.Sprintf("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
 	}
 }
 
 func SB_Draw_Server_Insert() {
-	Draw_String(8, 24, qtext.Va("ip: %s", qtext.CbufStr(sb_server_insert_ip[:], 0)))
+	Draw_String(8, 24, fmt.Sprintf("ip: %s", qtext.BufString(sb_server_insert_ip[:], 0)))
 	if sb_server_insert_selected_box == 0 {
 		Draw_String(8+8*(sb_server_insert_ip_position+3), 24, "_")
 	}
 
-	Draw_String(8, 32, qtext.Va("port: %s", qtext.CbufStr(sb_server_insert_port[:], 0)))
+	Draw_String(8, 32, fmt.Sprintf("port: %s", qtext.BufString(sb_server_insert_port[:], 0)))
 	if sb_server_insert_selected_box == 1 {
 		Draw_String(8+8*(sb_server_insert_port_position+6), 32, "_")
 	}
@@ -1753,7 +1753,7 @@ func SB_Frame() {
 			proxy_stream, ok := QTVR_Get_Retval(qtvr)
 			qtv_connect_pending = false
 			if ok {
-				cmd.Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String))
+				cmd.Cbuf_AddText(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String))
 			} else {
 				console.Com_Printf("Sorry could not get a qtv reply.\n")
 			}
@@ -1864,51 +1864,51 @@ func SB_List_Tabs_f() {
 }
 
 func SB_Add_Tab_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s [tab name]\n", qtext.Argv(0))
 	}
 
 	sb_default_settings = false
-	sb_add_tab(qtext.Cmd_Argv(1))
+	sb_add_tab(qtext.Argv(1))
 }
 
 func SB_Del_Tab_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s [tab name]\n", qtext.Argv(0))
 	}
 
-	sb_del_tab_by_name(qtext.Cmd_Argv(1))
+	sb_del_tab_by_name(qtext.Argv(1))
 }
 
 func SB_Add_Filter_f() {
-	if qtext.Cmd_Argc() != 5 {
-		console.Com_Printf("Usage: %s [tab name] [filter name] [filter operator] [value]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 5 {
+		console.Com_Printf("Usage: %s [tab name] [filter name] [filter operator] [value]\n", qtext.Argv(0))
 	}
 
 	tab := tab_first
 	for tab != nil {
-		if tab.name == qtext.Cmd_Argv(1) {
+		if tab.name == qtext.Argv(1) {
 			break
 		}
 		tab = tab.next
 	}
 
 	if tab == nil {
-		console.Com_Printf("%s: tab %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
+		console.Com_Printf("%s: tab %s not found.\n", qtext.Argv(0), qtext.Argv(1))
 		return
 	}
 
 	filter := -1
 
 	for i := 0; i < SB_FILTER_TYPE_MAX; i++ {
-		if filter_types[i].name == qtext.Cmd_Argv(2) {
+		if filter_types[i].name == qtext.Argv(2) {
 			filter = i
 			break
 		}
 	}
 
 	if filter == -1 {
-		console.Com_Printf("%s: filter type %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(2))
+		console.Com_Printf("%s: filter type %s not found.\n", qtext.Argv(0), qtext.Argv(2))
 		console.Com_Printf("use sb_list_filter_types to get a list of available filters.\n")
 		return
 	}
@@ -1923,25 +1923,25 @@ func SB_Add_Filter_f() {
 	}
 
 	for i := range operators {
-		if operators[i] == qtext.Cmd_Argv(3) {
+		if operators[i] == qtext.Argv(3) {
 			operator = i
 			break
 		}
 	}
 
 	if operator == -1 {
-		console.Com_Printf("%s: filter operator %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(3))
+		console.Com_Printf("%s: filter operator %s not found.\n", qtext.Argv(0), qtext.Argv(3))
 		console.Com_Printf("use sb_list_filter_types to get a list of available filters and operators.\n")
 		return
 	}
 
 	sb_default_settings = false
 
-	SB_Add_Filter_To_Tab(tab, filter, operator, qtext.Cmd_Argv(4))
+	SB_Add_Filter_To_Tab(tab, filter, operator, qtext.Argv(4))
 }
 
 func SB_Write_Config() {
-	file := qtext.Va("%s/qw/%s.cfg", fs.Com_basedir, qtext.Cmd_Argv(1))
+	file := fmt.Sprintf("%s/qw/%s.cfg", fs.Com_basedir, qtext.Argv(1))
 
 	f, err := os.Create(file)
 	if err != nil {
@@ -1954,19 +1954,19 @@ func SB_Write_Config() {
 }
 
 func SB_Set_Clipboard_f() {
-	if qtext.Cmd_Argc() < 2 {
-		console.Com_Printf("Usage: %s [clip bord text]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() < 2 {
+		console.Com_Printf("Usage: %s [clip bord text]\n", qtext.Argv(0))
 	}
 
 	buf := ""
-	for i := 1; i < qtext.Cmd_Argc(); i++ {
-		buf = qtext.Strlcat(buf, qtext.Cmd_Argv(i), 512)
-		buf = qtext.Strlcat(buf, " ", 512)
+	for i := 1; i < qtext.Argc(); i++ {
+		buf = qtext.Append(buf, qtext.Argv(i), 512)
+		buf = qtext.Append(buf, " ", 512)
 	}
 
 	b := []byte(buf)
 	for i := range b {
-		b[i] = qtext.Readablechars[b[i]] & 127
+		b[i] = qtext.Readable[b[i]] & 127
 	}
 
 	VID_SetClipboardText(string(b))
@@ -2044,21 +2044,21 @@ func SB_Remove_Friend(name string) {
 }
 
 func SB_Add_Friend_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s friend\n", qtext.Argv(0))
 		return
 	}
 
-	SB_Add_Friend(qtext.Cmd_Argv(1))
+	SB_Add_Friend(qtext.Argv(1))
 }
 
 func SB_Remove_Friend_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s friend\n", qtext.Argv(0))
 		return
 	}
 
-	SB_Remove_Friend(qtext.Cmd_Argv(1))
+	SB_Remove_Friend(qtext.Argv(1))
 }
 
 func SB_Init() {
@@ -2075,34 +2075,34 @@ func Get_Tab_By_Name(name string) *tab_t {
 }
 
 func SB_Tab_Layout_f() {
-	if qtext.Cmd_Argc() < 3 {
-		console.Com_Printf("Usage: %s tab_name [ping players map hostname]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() < 3 {
+		console.Com_Printf("Usage: %s tab_name [ping players map hostname]\n", qtext.Argv(0))
 		return
 	}
 
-	tab := Get_Tab_By_Name(qtext.Cmd_Argv(1))
+	tab := Get_Tab_By_Name(qtext.Argv(1))
 	if tab == nil {
-		console.Com_Printf("could not find a tab with the name \"%s\"\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("could not find a tab with the name \"%s\"\n", qtext.Argv(1))
 		return
 	}
 
-	for i := 2; i < qtext.Cmd_Argc(); i++ {
-		if qtext.Cmd_Argv(i) != "ping" &&
-			qtext.Cmd_Argv(i) != "players" &&
-			qtext.Cmd_Argv(i) != "map" &&
-			qtext.Cmd_Argv(i) != "hostname" {
-			console.Com_Printf("%s is not a valid column type, valid types: ping players map hostname\n", qtext.Cmd_Argv(i))
+	for i := 2; i < qtext.Argc(); i++ {
+		if qtext.Argv(i) != "ping" &&
+			qtext.Argv(i) != "players" &&
+			qtext.Argv(i) != "map" &&
+			qtext.Argv(i) != "hostname" {
+			console.Com_Printf("%s is not a valid column type, valid types: ping players map hostname\n", qtext.Argv(i))
 			return
 		}
 	}
 
-	c := qtext.Cmd_Argc() - 2
+	c := qtext.Argc() - 2
 	tab.columns = c
 
 	tab.column_types = make([]tab_column_type, c)
 
 	for i := 0; i < c; i++ {
-		switch qtext.Cmd_Argv(2 + i) {
+		switch qtext.Argv(2 + i) {
 		case "ping":
 			tab.column_types[i].type_ = SBCT_PING
 		case "players":
@@ -2234,10 +2234,10 @@ func SB_Macro_Player_Names() string {
 			for i := uint32(0); i < current_selected_server.numplayers; i++ {
 				player := &current_selected_server.players[i]
 				if i != 0 {
-					buf = qtext.Strlcat(buf, " - ", 512)
+					buf = qtext.Append(buf, " - ", 512)
 				}
 				if player.name != nil {
-					buf = qtext.Strlcat(buf, *player.name, 512)
+					buf = qtext.Append(buf, *player.name, 512)
 				}
 			}
 			return buf

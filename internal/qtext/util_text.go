@@ -27,7 +27,7 @@ import (
 
 // utils.c: file names, colour codes and time strings
 
-func Util_Is_Valid_Filename(s string) bool {
+func ValidFileName(s string) bool {
 	const badchars = "?*:<>\""
 
 	if s == "" {
@@ -46,13 +46,13 @@ func Util_Is_Valid_Filename(s string) bool {
 	return true
 }
 
-func Util_Invalid_Filename_Msg(s string) string {
-	return Strlcpy(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
+func InvalidFileNameMsg(s string) string {
+	return Truncate(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
 }
 
 // Backslashes become slashes and a leading slash is dropped; C does it in
 // place, Go returns the result.
-func Util_Process_Filename(s string) string {
+func CleanFileName(s string) string {
 	s = strings.ReplaceAll(s, "\\", "/")
 	if At(s, 0) == '/' {
 		s = s[1:]
@@ -60,11 +60,11 @@ func Util_Process_Filename(s string) string {
 	return s
 }
 
-func ishex(c byte) bool {
+func isHex(c byte) bool {
 	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
 }
 
-func HEXTOINT(c byte) int {
+func hexVal(c byte) int {
 	switch {
 	case c >= '0' && c <= '9':
 		return int(c - '0')
@@ -76,16 +76,16 @@ func HEXTOINT(c byte) int {
 	return 0
 }
 
-func is_valid_color_info(s string, i int) bool {
-	return ishex(At(s, i)) && ishex(At(s, i+1)) && ishex(At(s, i+2))
+func validColorInfo(s string, i int) bool {
+	return isHex(At(s, i)) && isHex(At(s, i+1)) && isHex(At(s, i+2))
 }
 
 // Visible length of a string with &cRGB and &r colour codes.
-func Colored_String_Length(s string) int {
+func ColoredLen(s string) int {
 	count := 0
 	i := 0
 	for At(s, i) != 0 {
-		if s[i] == '&' && At(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
 			i += 5
 		} else if s[i] == '&' && At(s, i+1) == 'r' {
 			i += 2
@@ -99,15 +99,15 @@ func Colored_String_Length(s string) int {
 
 // Byte offset after maxlen visible characters; lastcolour, when not nil,
 // receives the colour in effect there.
-func Colored_String_Offset(s string, maxlen uint, lastcolour *uint16) int {
+func ColoredOffset(s string, maxlen uint, lastcolour *uint16) int {
 	count := uint(0)
 	i := 0
 	var colour uint16 = 0x0fff
 
 	for At(s, i) != 0 && count != maxlen {
-		if s[i] == '&' && At(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
 			if lastcolour != nil {
-				colour = uint16(HEXTOINT(s[i+2])<<8 | HEXTOINT(s[i+3])<<4 | HEXTOINT(s[i+4]))
+				colour = uint16(hexVal(s[i+2])<<8 | hexVal(s[i+3])<<4 | hexVal(s[i+4]))
 			}
 			i += 5
 		} else if s[i] == '&' && At(s, i+1) == 'r' {
@@ -126,7 +126,7 @@ func Colored_String_Offset(s string, maxlen uint, lastcolour *uint16) int {
 }
 
 // Parses "rgb:r,g,b" (case insensitive, up to the first space) into rgb.
-func ParseColourDescription(source string, rgb *[3]float32) bool {
+func ParseRGB(source string, rgb *[3]float32) bool {
 	var desc []byte
 
 	for i := 0; i < len(source) && source[i] != ' ' && i+1 < 64; i++ {
@@ -179,16 +179,16 @@ func ParseColourDescription(source string, rgb *[3]float32) bool {
 }
 
 // the HUD asks every frame, the result lives until the next call
-var hour_str [8]byte
+var hourBuf [8]byte
 
-func SecondsToHourString(print_time int) string {
+func HourString(print_time int) string {
 	tens_hours := (print_time / 36000) % 10
 	hours := (print_time / 3600) % 10
 	tens_minutes := (print_time / 600) % 6
 	minutes := (print_time / 60) % 10
 	tens_seconds := (print_time / 10) % 6
 	seconds := print_time % 10
-	b := strconv.AppendInt(hour_str[:0], int64(tens_hours), 10)
+	b := strconv.AppendInt(hourBuf[:0], int64(tens_hours), 10)
 	b = strconv.AppendInt(b, int64(hours), 10)
 	b = append(b, ':')
 	b = strconv.AppendInt(b, int64(tens_minutes), 10)
@@ -199,9 +199,9 @@ func SecondsToHourString(print_time int) string {
 	return unsafe.String(&b[0], len(b))
 }
 
-// Util_strcasestr returns the index of little in big, ignoring ASCII case,
+// IndexFold returns the index of little in big, ignoring ASCII case,
 // or -1. C returns a pointer into big.
-func Util_strcasestr(big, little string) int {
+func IndexFold(big, little string) int {
 	if little == "" {
 		return 0
 	}

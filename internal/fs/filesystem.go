@@ -104,7 +104,7 @@ func FS_FileOpenRead(path string) (*os.File, int) {
 
 // The filename will be prefixed by com_basedir
 func FS_WriteFile(filename string, data []byte) bool {
-	name := qtext.Strlcpy(Com_basedir+"/"+filename, qtext.MAX_OSPATH)
+	name := qtext.Truncate(Com_basedir+"/"+filename, qtext.MaxOSPath)
 
 	f, err := os.Create(name)
 	if err != nil {
@@ -162,11 +162,11 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 				}
 				f.Seek(int64(pakfile.filepos), io.SeekStart)
 				Com_filesize = int(pakfile.filelen)
-				Com_netpath = qtext.Strlcpy(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MAX_OSPATH)
+				Com_netpath = qtext.Truncate(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MaxOSPath)
 				return f, Com_filesize
 			}
 		} else {
-			Com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
+			Com_netpath = qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
 			f, err := os.Open(Com_netpath)
 			if err != nil {
 				continue
@@ -196,7 +196,7 @@ func FS_FileExists(filename string) int {
 				return 1
 			}
 		} else {
-			Com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
+			Com_netpath = qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
 			f, err := os.Open(Com_netpath)
 			if err != nil {
 				continue
@@ -307,7 +307,7 @@ var Fs_basedirs []string
 // Sets com_gamedir, adds the directory to the head of the path, then loads
 // and adds pak1.pak pak2.pak ...
 func FS_AddGameDirectory_NoReally(dir string) {
-	if len(dir)+1 >= qtext.MAX_OSPATH {
+	if len(dir)+1 >= qtext.MaxOSPath {
 		sys.Fatalf("Game directory path too long\n")
 		return
 	}
@@ -317,7 +317,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 		return
 	}
 
-	if len(dir)-p+1 >= qtext.MAX_QPATH {
+	if len(dir)-p+1 >= qtext.MaxQPath {
 		sys.Fatalf("Game directory path too long\n")
 		return
 	}
@@ -337,7 +337,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 
 	// add any pak files in the format pak0.pak pak1.pak, ...
 	for i := 0; ; i++ {
-		pakfile := qtext.Strlcpy(fmt.Sprintf("%s/pak%d.pak", dir, i), qtext.MAX_OSPATH)
+		pakfile := qtext.Truncate(fmt.Sprintf("%s/pak%d.pak", dir, i), qtext.MaxOSPath)
 		pak := FS_LoadPackFile(pakfile)
 		if pak == nil {
 			break
@@ -346,7 +346,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 	}
 
 	// classicq.pak (engine bundle)
-	pakfile := qtext.Strlcpy(dir+"/classicq.pak", qtext.MAX_OSPATH)
+	pakfile := qtext.Truncate(dir+"/classicq.pak", qtext.MaxOSPath)
 	if pak := FS_LoadPackFile(pakfile); pak != nil {
 		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
 	}
@@ -356,7 +356,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 
 func FS_AddGameDirectory(dir string) {
 	for _, base := range Fs_basedirs {
-		FS_AddGameDirectory_NoReally(qtext.Va("%s/%s", base, dir))
+		FS_AddGameDirectory_NoReally(fmt.Sprintf("%s/%s", base, dir))
 	}
 }
 
@@ -460,7 +460,7 @@ func FS_InitFilesystem() {
 		Fs_basedirs = append(Fs_basedirs, user_data_path)
 	}
 
-	Com_basedir = qtext.Strlcpy(Fs_basedirs[len(Fs_basedirs)-1], qtext.MAX_OSPATH)
+	Com_basedir = qtext.Truncate(Fs_basedirs[len(Fs_basedirs)-1], qtext.MaxOSPath)
 
 	FS_AddGameDirectory("id1")
 	FS_AddGameDirectory("classicq")

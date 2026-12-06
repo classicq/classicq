@@ -136,8 +136,8 @@ func S_InitDriver() {
 	soundcard = &SoundCard{}
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
 		if *sounddrivers[i].init != nil {
-			if qtext.Q_strcasecmp(s_driver.String, "auto") != 0 {
-				if qtext.Q_strcasecmp(sounddrivers[i].name, s_driver.String) != 0 {
+			if qtext.CompareFold(s_driver.String, "auto") != 0 {
+				if qtext.CompareFold(sounddrivers[i].name, s_driver.String) != 0 {
 					continue
 				}
 			}
@@ -157,7 +157,7 @@ func S_InitDriver() {
 
 	if !rc {
 		console.Com_ErrorPrintf("Unable to initialise sound output.\n")
-		if qtext.Q_strcasecmp(s_driver.String, "auto") != 0 {
+		if qtext.CompareFold(s_driver.String, "auto") != 0 {
 			console.Com_Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
 		soundcard = nil
@@ -282,7 +282,7 @@ func S_FindName(name string) *sfx_t {
 	var i int
 	var sfx *sfx_t
 
-	if len(name) >= qtext.MAX_QPATH {
+	if len(name) >= qtext.MaxQPath {
 		sys.Fatalf("Sound name too long: %s", name)
 	}
 
@@ -718,12 +718,12 @@ func S_Play_f() {
 	var name string
 	var sfx *sfx_t
 
-	for i = 1; i < qtext.Cmd_Argc(); i++ {
-		name = qtext.Cmd_Argv(i)
+	for i = 1; i < qtext.Argc(); i++ {
+		name = qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
 		}
-		name = qtext.COM_DefaultExtension(name, ".wav", 256)
+		name = qtext.DefaultExt(name, ".wav", 256)
 		sfx = S_PrecacheSound(name)
 		S_StartSound(s_play_hash, 0, sfx, listener_origin, 1.0, 0.0)
 		s_play_hash++
@@ -738,14 +738,14 @@ func S_PlayVol_f() {
 	var name string
 	var sfx *sfx_t
 
-	for i = 1; i+1 < qtext.Cmd_Argc(); i += 2 {
-		name = qtext.Cmd_Argv(i)
+	for i = 1; i+1 < qtext.Argc(); i += 2 {
+		name = qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
 		}
-		name = qtext.COM_DefaultExtension(name, ".wav", 256)
+		name = qtext.DefaultExt(name, ".wav", 256)
 		sfx = S_PrecacheSound(name)
-		vol = qtext.Q_atof(qtext.Cmd_Argv(i + 1))
+		vol = qtext.ParseFloat(qtext.Argv(i + 1))
 		S_StartSound(s_playvol_hash, 0, sfx, listener_origin, vol, 0.0)
 		s_playvol_hash++
 	}

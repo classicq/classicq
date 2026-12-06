@@ -37,7 +37,7 @@ import (
 const KEYQ_SIZE = 256
 
 func OnChange_vid_vsync(v *cvar.Cvar_t, value string) bool {
-	v.Value = qtext.Q_atof(value)
+	v.Value = qtext.ParseFloat(value)
 	GPU_SetVsync(int(v.Value))
 	return false
 }
@@ -409,7 +409,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	}
 
 	if mode != "" {
-		d.mode = qtext.Strlcpy(mode, 64)
+		d.mode = qtext.Truncate(mode, 64)
 	} else {
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 	}

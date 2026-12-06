@@ -1,21 +1,21 @@
 package qtext
 
-var Readablechars = [256]byte{
+var Readable = [256]byte{
 	'.', '_', '_', '_', '_', '.', '_', '_', '_', '_', 10, '_', 10, '>', '.', '.',
 	'[', ']', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '_', '_', '_',
 }
 
-func ReadableChars_Init() {
+func init() {
 	for i := 32; i < 127; i++ {
-		Readablechars[i] = byte(i)
-		Readablechars[128+i] = byte(i)
+		Readable[i] = byte(i)
+		Readable[128+i] = byte(i)
 	}
-	Readablechars[127] = '_'
-	Readablechars[128+127] = '_'
+	Readable[127] = '_'
+	Readable[128+127] = '_'
 	for i := 0; i < 32; i++ {
-		Readablechars[128+i] = Readablechars[i]
+		Readable[128+i] = Readable[i]
 	}
-	Readablechars[128] = '_'
-	Readablechars[10+128] = '_'
-	Readablechars[12+128] = '_'
+	Readable[128] = '_'
+	Readable[10+128] = '_'
+	Readable[12+128] = '_'
 }

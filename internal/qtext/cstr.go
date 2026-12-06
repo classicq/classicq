@@ -34,8 +34,8 @@ func At(s string, i int) byte {
 	return 0
 }
 
-// Cstr reads b as a NUL-terminated C string.
-func Cstr(b []byte) string {
+// CString reads b as a NUL-terminated C string.
+func CString(b []byte) string {
 	for i, c := range b {
 		if c == 0 {
 			return string(b[:i])
@@ -44,8 +44,8 @@ func Cstr(b []byte) string {
 	return string(b)
 }
 
-// Strlcpy truncates src to fit a buffer of size bytes including the NUL.
-func Strlcpy(src string, size int) string {
+// Truncate truncates src to fit a buffer of size bytes including the NUL.
+func Truncate(src string, size int) string {
 	if size <= 0 {
 		return ""
 	}
@@ -55,8 +55,8 @@ func Strlcpy(src string, size int) string {
 	return src
 }
 
-// Strlcat appends src to dst within a buffer of size bytes including the NUL.
-func Strlcat(dst, src string, size int) string {
+// Append appends src to dst within a buffer of size bytes including the NUL.
+func Append(dst, src string, size int) string {
 	if len(dst) >= size {
 		return dst
 	}
@@ -67,7 +67,7 @@ func Strlcat(dst, src string, size int) string {
 	return dst + src
 }
 
-func Isdigit(c byte) bool {
+func IsDigit(c byte) bool {
 	return c >= '0' && c <= '9'
 }
 
@@ -148,15 +148,15 @@ func Bound[T cmp.Ordered](a, b, c T) T {
 	return b
 }
 
-func Isalnum(c byte) bool {
-	return Isdigit(c) || (c|32 >= 'a' && c|32 <= 'z')
+func IsAlnum(c byte) bool {
+	return IsDigit(c) || (c|32 >= 'a' && c|32 <= 'z')
 }
 
-func Isspace(c byte) bool {
+func IsSpace(c byte) bool {
 	return c == ' ' || (c >= '\t' && c <= '\r')
 }
 
-func Tolower(c byte) byte {
+func ToLower(c byte) byte {
 	if c >= 'A' && c <= 'Z' {
 		return c + 'a' - 'A'
 	}
@@ -174,14 +174,14 @@ func Snprintf(size int, format string, a ...any) string {
 
 // scratchf is snprintf into one reused buffer: the result lives until the
 // next call, so use it right away. scratchfb hands out the bytes.
-var scratch_buf []byte
+var scratchBuf []byte
 
 func Scratchfb(size int, format string, a ...any) []byte {
-	scratch_buf = fmt.Appendf(scratch_buf[:0], format, a...)
-	if len(scratch_buf) > size-1 {
-		scratch_buf = scratch_buf[:size-1]
+	scratchBuf = fmt.Appendf(scratchBuf[:0], format, a...)
+	if len(scratchBuf) > size-1 {
+		scratchBuf = scratchBuf[:size-1]
 	}
-	return scratch_buf
+	return scratchBuf
 }
 
 func Scratchf(size int, format string, a ...any) string {
@@ -190,7 +190,7 @@ func Scratchf(size int, format string, a ...any) string {
 }
 
 // strncmp(a, b, n) == 0
-func Strneq(a, b string, n int) bool {
+func EqualN(a, b string, n int) bool {
 	if len(a) > n {
 		a = a[:n]
 	}
@@ -201,18 +201,18 @@ func Strneq(a, b string, n int) bool {
 }
 
 // Q_strncpyz(dst, s + p, n + 1): up to n bytes of s from offset p
-func Cstrn(s string, p, n int) string {
+func Substr(s string, p, n int) string {
 	if p >= len(s) {
 		return ""
 	}
-	return Strlcpy(s[p:], n+1)
+	return Truncate(s[p:], n+1)
 }
 
 // strtoul: leading whitespace, optional sign, base 0 picks 8, 10 or 16 from
 // the prefix, stops at the first non-digit
-func Strtoul(s string, base int) uint64 {
+func ParseUint(s string, base int) uint64 {
 	i := 0
-	for i < len(s) && Isspace(s[i]) {
+	for i < len(s) && IsSpace(s[i]) {
 		i++
 	}
 	neg := false
@@ -255,22 +255,22 @@ func Strtoul(s string, base int) uint64 {
 
 // C strings living in a byte buffer: a string runs from an index to the
 // next NUL or the end of the buffer.
-func CbufEnd(b []byte, i int) int {
+func BufEnd(b []byte, i int) int {
 	for i < len(b) && b[i] != 0 {
 		i++
 	}
 	return i
 }
 
-func CbufStr(b []byte, i int) string {
+func BufString(b []byte, i int) string {
 	if i >= len(b) {
 		return ""
 	}
-	return string(b[i:CbufEnd(b, i)])
+	return string(b[i:BufEnd(b, i)])
 }
 
 // strchr, -1 when c is not before the terminator
-func CbufChr(b []byte, i int, c byte) int {
+func BufIndexByte(b []byte, i int, c byte) int {
 	for ; i < len(b) && b[i] != 0; i++ {
 		if b[i] == c {
 			return i
@@ -279,7 +279,7 @@ func CbufChr(b []byte, i int, c byte) int {
 	return -1
 }
 
-func CbufAt(b []byte, i int) byte {
+func BufAt(b []byte, i int) byte {
 	if i < 0 || i >= len(b) {
 		return 0
 	}

@@ -111,20 +111,20 @@ func Ignorelist_Del(slot int) bool {
 }
 
 func Ignore_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [userid | name]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
 
-	slot := Player_StringtoSlot(qtext.Cmd_Argv(1))
+	slot := Player_StringtoSlot(qtext.Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(qtext.Cmd_Argv(1)))
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
-		console.Com_Printf("%s : no player with name %s\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
+		console.Com_Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
 		if Ignorelist_Add(slot) {
 			console.Com_Printf("Added user %s to ignore list\n", cl.players[slot].name)
@@ -135,33 +135,33 @@ func Ignore_f() {
 }
 
 func IgnoreList_f() {
-	if qtext.Cmd_Argc() != 1 {
-		console.Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 1 {
+		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
 	} else {
 		Display_Ignorelist()
 	}
 }
 
 func Ignore_ID_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [userid]\n", qtext.Argv(0))
 		return
 	}
-	arg := qtext.Cmd_Argv(1)
+	arg := qtext.Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !qtext.Isdigit(arg[i]) {
-			console.Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
+		if !qtext.IsDigit(arg[i]) {
+			console.Com_Printf("Usage: %s [userid]\n", qtext.Argv(0))
 			return
 		}
 	}
-	userid := qtext.Q_atoi(arg)
+	userid := qtext.ParseInt(arg)
 	slot := Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), userid)
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
 		return
 	}
 	if Ignorelist_Add(slot) {
@@ -172,20 +172,20 @@ func Ignore_ID_f() {
 }
 
 func Unignore_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [userid | name]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
 
-	slot := Player_StringtoSlot(qtext.Cmd_Argv(1))
+	slot := Player_StringtoSlot(qtext.Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(qtext.Cmd_Argv(1)))
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
-		console.Com_Printf("%s : no player with name %s\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
+		console.Com_Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
 		if Ignorelist_Del(slot) {
 			console.Com_Printf("Removed user %s from ignore list\n", cl.players[slot].name)
@@ -196,25 +196,25 @@ func Unignore_f() {
 }
 
 func Unignore_ID_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [userid]\n", qtext.Argv(0))
 		return
 	}
-	arg := qtext.Cmd_Argv(1)
+	arg := qtext.Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !qtext.Isdigit(arg[i]) {
-			console.Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
+		if !qtext.IsDigit(arg[i]) {
+			console.Com_Printf("Usage: %s [userid]\n", qtext.Argv(0))
 			return
 		}
 	}
-	userid := qtext.Q_atoi(arg)
+	userid := qtext.ParseInt(arg)
 	slot := Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), userid)
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
 		return
 	}
 	if Ignorelist_Del(slot) {
@@ -225,20 +225,20 @@ func Unignore_ID_f() {
 }
 
 func Ignoreteam_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [team]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [team]\n", qtext.Argv(0))
 		return
 	}
-	arg := qtext.Cmd_Argv(1)
+	arg := qtext.Argv(1)
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 && arg == cl.players[i].team {
 			j := 0
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
-				if qtext.Strneq(arg, ignoreteamlist[j], 16) {
+				if qtext.EqualN(arg, ignoreteamlist[j], 16) {
 					console.Com_Printf("Team %s is already ignored\n", arg)
 					return
 				}
@@ -250,7 +250,7 @@ func Ignoreteam_f() {
 
 			// C writes past the array when the list is full
 			if j < MAX_TEAMIGNORELIST {
-				ignoreteamlist[j] = qtext.Strlcpy(arg, 17)
+				ignoreteamlist[j] = qtext.Truncate(arg, 17)
 			}
 
 			if j+1 < MAX_TEAMIGNORELIST {
@@ -263,29 +263,29 @@ func Ignoreteam_f() {
 		}
 	}
 
-	console.Com_Printf("%s : no team with name %s\n", qtext.Cmd_Argv(0), arg)
+	console.Com_Printf("%s : no team with name %s\n", qtext.Argv(0), arg)
 }
 
 func Unignoreteam_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		console.Com_Printf("Usage: %s [team]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [team]\n", qtext.Argv(0))
 		return
 	}
 
-	arg := qtext.Cmd_Argv(1)
+	arg := qtext.Argv(1)
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if qtext.Strneq(arg, ignoreteamlist[i], 16) {
+		if qtext.EqualN(arg, ignoreteamlist[i], 16) {
 			j := i
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
 			}
 
 			j--
 			if j > i {
-				ignoreteamlist[i] = qtext.Strlcpy(ignoreteamlist[j], 17)
+				ignoreteamlist[i] = qtext.Truncate(ignoreteamlist[j], 17)
 			}
 
 			ignoreteamlist[j] = ""
@@ -299,8 +299,8 @@ func Unignoreteam_f() {
 }
 
 func UnignoreAll_f() {
-	if qtext.Cmd_Argc() != 1 {
-		console.Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 1 {
+		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 
@@ -312,8 +312,8 @@ func UnignoreAll_f() {
 }
 
 func UnignoreteamAll_f() {
-	if qtext.Cmd_Argc() != 1 {
-		console.Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 1 {
+		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 	ignoreteamlist[0] = ""
@@ -342,12 +342,12 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 
 	length := qtext.Bound(0, q-p+1, MAX_INFO_STRING-1)
 
-	name := qtext.Cstrn(s, p, length)
+	name := qtext.Substr(s, p, length)
 	if !cls.demoplayback && name == Player_MyName() {
 		return NO_IGNORE_NO_ADD
 	}
 	for i := 0; i < FLOODLIST_SIZE; i++ {
-		if floodlist[i].data != "" && qtext.Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.Value) {
+		if floodlist[i].data != "" && qtext.EqualN(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.Value) {
 			return IGNORE_NO_ADD
 		}
 	}
@@ -356,7 +356,7 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 }
 
 func Ignore_Flood_Add(s string) {
-	floodlist[floodindex].data = qtext.Strlcpy(s, 2048)
+	floodlist[floodindex].data = qtext.Truncate(s, 2048)
 	floodlist[floodindex].time = float32(cls.realtime)
 	floodindex++
 	if floodindex == FLOODLIST_SIZE {
@@ -390,7 +390,7 @@ func Ignore_Message(s string, flags, offset int) bool {
 	}
 
 	length := qtext.Bound(0, q-p+1, 31)
-	name := qtext.Cstrn(s, p, length)
+	name := qtext.Substr(s, p, length)
 
 	slot := Player_NametoSlot(name)
 	if slot == PLAYER_NAME_NOMATCH {
@@ -415,7 +415,7 @@ func Ignore_Message(s string, flags, offset int) bool {
 	}
 
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if qtext.Strneq(cl.players[slot].team, ignoreteamlist[i], 16) {
+		if qtext.EqualN(cl.players[slot].team, ignoreteamlist[i], 16) {
 			return true
 		}
 	}

@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"fmt"
 	"runtime"
 	"time"
 
@@ -64,36 +65,36 @@ func Movie_Stop() {
 }
 
 func Movie_Demo_Capture_f() {
-	error_ := qtext.Va("Usage: %s <start time | stop>\n", qtext.Cmd_Argv(0))
-	argc := qtext.Cmd_Argc()
+	error_ := fmt.Sprintf("Usage: %s <start time | stop>\n", qtext.Argv(0))
+	argc := qtext.Argc()
 	if argc != 2 && argc != 3 {
 		console.Com_Printf("%s", error_)
 		return
 	}
 	if argc == 2 {
-		if qtext.Q_strncasecmp("stop", qtext.Cmd_Argv(1), 4) != 0 {
+		if qtext.CompareFoldN("stop", qtext.Argv(1), 4) != 0 {
 			console.Com_Printf("%s", error_)
 		} else if Movie_IsCapturing() {
 			Movie_Stop()
 		} else {
-			console.Com_Printf("%s : Not capturing\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("%s : Not capturing\n", qtext.Argv(0))
 		}
 		return
 	}
-	if qtext.Q_strncasecmp("start", qtext.Cmd_Argv(1), 5) != 0 {
+	if qtext.CompareFoldN("start", qtext.Argv(1), 5) != 0 {
 		console.Com_Printf("%s", error_)
 		return
 	} else if Movie_IsCapturing() {
-		console.Com_Printf("%s : Already capturing\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Already capturing\n", qtext.Argv(0))
 		return
 	}
 	if !cls.demoplayback || cls.timedemo {
-		console.Com_Printf("%s : Must be playing a demo to capture\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Must be playing a demo to capture\n", qtext.Argv(0))
 		return
 	}
-	time_ := float64(qtext.Q_atof(qtext.Cmd_Argv(2)))
+	time_ := float64(qtext.ParseFloat(qtext.Argv(2)))
 	if time_ <= 0 {
-		console.Com_Printf("%s : Time argument must be positive\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Time argument must be positive\n", qtext.Argv(0))
 		return
 	}
 	Movie_Start(time_)
@@ -159,9 +160,9 @@ func OnChange_movie_dir(v *cvar.Cvar_t, str string) bool {
 	// C cleans the incoming string in place; here the cleaned value goes
 	// in through a nested Cvar_Set, which skips OnChange, and the original
 	// is vetoed.
-	processed := qtext.Util_Process_Filename(str)
-	if !qtext.Util_Is_Valid_Filename(processed) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("demo_capture_dir"))
+	processed := qtext.CleanFileName(str)
+	if !qtext.ValidFileName(processed) {
+		console.Com_Printf("%s", qtext.InvalidFileNameMsg("demo_capture_dir"))
 		return true
 	}
 

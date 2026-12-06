@@ -51,18 +51,18 @@ func init() {
 
 func Cmd_ForwardToServer() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
 	// lowercase command
-	qtext.Cmd_argv[0] = asciiLower(qtext.Cmd_argv[0])
+	qtext.SetArgv(0, asciiLower(qtext.Argv(0)))
 
 	var buf string
-	if qtext.Cmd_Argc() > 1 {
-		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Cmd_Argv(0), qtext.Cmd_Args())
+	if qtext.Argc() > 1 {
+		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Argv(0), qtext.Args())
 	} else {
-		buf = fmt.Sprintf("%c%s", clc_stringcmd, qtext.Cmd_Argv(0))
+		buf = fmt.Sprintf("%c%s", clc_stringcmd, qtext.Argv(0))
 	}
 
 	if len(buf) < 1500 {
@@ -73,11 +73,11 @@ func Cmd_ForwardToServer() {
 // don't forward the first argument
 func CL_ForwardToServer_f() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
-	if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "snap") == 0 {
+	if qtext.CompareFold(qtext.Argv(1), "snap") == 0 {
 		SCR_RSShot_f()
 		return
 	}
@@ -86,8 +86,8 @@ func CL_ForwardToServer_f() {
 		return // not really connected
 	}
 
-	if qtext.Cmd_Argc() > 1 {
-		buf := fmt.Sprintf("%c%s", clc_stringcmd, qtext.Cmd_Args())
+	if qtext.Argc() > 1 {
+		buf := fmt.Sprintf("%c%s", clc_stringcmd, qtext.Args())
 		if len(buf) < 1500 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -98,20 +98,20 @@ func CL_ForwardToServer_f() {
 func CL_Say_f() {
 	qizmo := false
 
-	if qtext.Cmd_Argc() < 2 {
+	if qtext.Argc() < 2 {
 		return
 	}
 
 	if cls.state == ca_disconnected || cls.netqw == nil {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
 	// lowercase command
-	qtext.Cmd_argv[0] = asciiLower(qtext.Cmd_argv[0])
+	qtext.SetArgv(0, asciiLower(qtext.Argv(0)))
 
 	if CL_ConnectedToProxy() {
-		s := strings.TrimLeft(qtext.Cmd_Argv(1), " ")
+		s := strings.TrimLeft(qtext.Argv(1), " ")
 		if strings.HasPrefix(s, ".stuff") || strings.HasPrefix(s, ",stuff") || strings.Contains(s, ":stuff") {
 			return
 		}
@@ -129,14 +129,14 @@ func CL_Say_f() {
 		}
 	}
 
-	s := TP_ParseMacroString(qtext.Cmd_Args())
+	s := TP_ParseMacroString(qtext.Args())
 	s = TP_ParseFunChars(s, true)
 
 	var buf string
 	if qtext.At(s, 0) != 0 && qtext.At(s, 0) < 32 {
-		buf = fmt.Sprintf("%c%s \"%s\"", clc_stringcmd, qtext.Cmd_Argv(0), s)
+		buf = fmt.Sprintf("%c%s \"%s\"", clc_stringcmd, qtext.Argv(0), s)
 	} else {
-		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Cmd_Argv(0), s)
+		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
@@ -164,7 +164,7 @@ func CL_Pause_f() {
 func CL_Packet_f() {
 	var adr sys.Addr
 
-	if qtext.Cmd_Argc() != 3 {
+	if qtext.Argc() != 3 {
 		console.Com_Printf("packet <destination> <contents>\n")
 		return
 	}
@@ -174,7 +174,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if !NET_StringToAdr(qtext.Cmd_Argv(1), &adr) {
+	if !NET_StringToAdr(qtext.Argv(1), &adr) {
 		console.Com_Printf("Bad address\n")
 		return
 	}
@@ -189,7 +189,7 @@ func CL_Packet_f() {
 	send := make([]byte, 4, 2048)
 	send[0], send[1], send[2], send[3] = 0xFF, 0xFF, 0xFF, 0xFF
 
-	in := qtext.Cmd_Argv(2)
+	in := qtext.Argv(2)
 	i := 0
 	for qtext.At(in, i) != 0 && len(send) < 2048-2 {
 		if in[i] == '\\' && qtext.At(in, i+1) != 0 {
@@ -218,16 +218,16 @@ func CL_Rcon_f() {
 	var to sys.Addr
 
 	message := "\xff\xff\xff\xff"
-	message = qtext.Strlcat(message, "rcon ", 1024)
+	message = qtext.Append(message, "rcon ", 1024)
 
 	if rcon_password.String != "" {
-		message = qtext.Strlcat(message, rcon_password.String, 1024)
-		message = qtext.Strlcat(message, " ", 1024)
+		message = qtext.Append(message, rcon_password.String, 1024)
+		message = qtext.Append(message, " ", 1024)
 	}
 
-	for i := 1; i < qtext.Cmd_Argc(); i++ {
-		message = qtext.Strlcat(message, qtext.Cmd_Argv(i), 1024)
-		message = qtext.Strlcat(message, " ", 1024)
+	for i := 1; i < qtext.Argc(); i++ {
+		message = qtext.Append(message, qtext.Argv(i), 1024)
+		message = qtext.Append(message, " ", 1024)
 	}
 
 	if cls.state >= ca_connected {
@@ -254,12 +254,12 @@ func CL_Download_f() {
 		return
 	}
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <datafile>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <datafile>\n", qtext.Argv(0))
 		return
 	}
 
-	cls.downloadname = qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH)
+	cls.downloadname = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	for p := 0; ; {
 		q := strings.IndexByte(cls.downloadname[p:], '/')
 		if q < 0 {
@@ -271,25 +271,25 @@ func CL_Download_f() {
 	cls.downloadtempname = cls.downloadname
 	cls.downloadtype = dl_single
 
-	buf := fmt.Sprintf("%cdownload %s", clc_stringcmd, qtext.Cmd_Argv(1))
+	buf := fmt.Sprintf("%cdownload %s", clc_stringcmd, qtext.Argv(1))
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 	}
 }
 
 func CL_User_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <username / userid>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <username / userid>\n", qtext.Argv(0))
 		return
 	}
 
-	uid := qtext.Atoi(qtext.Cmd_Argv(1))
+	uid := qtext.Atoi(qtext.Argv(1))
 
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name == "" {
 			continue
 		}
-		if cl.players[i].userid == uid || cl.players[i].name == qtext.Cmd_Argv(1) {
+		if cl.players[i].userid == uid || cl.players[i].name == qtext.Argv(1) {
 			Info_Print(cl.players[i].userinfo)
 			return
 		}
@@ -314,7 +314,7 @@ func CL_Users_f() {
 func CL_Color_f() {
 	var top, bottom int
 
-	if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 1 {
 		console.Com_Printf("\"color\" is \"%s %s\"\n",
 			Info_ValueForKey(cls.userinfo, "topcolor"),
 			Info_ValueForKey(cls.userinfo, "bottomcolor"))
@@ -322,12 +322,12 @@ func CL_Color_f() {
 		return
 	}
 
-	if qtext.Cmd_Argc() == 2 {
-		top = qtext.Atoi(qtext.Cmd_Argv(1))
+	if qtext.Argc() == 2 {
+		top = qtext.Atoi(qtext.Argv(1))
 		bottom = top
 	} else {
-		top = qtext.Atoi(qtext.Cmd_Argv(1))
-		bottom = qtext.Atoi(qtext.Cmd_Argv(2))
+		top = qtext.Atoi(qtext.Argv(1))
+		bottom = qtext.Atoi(qtext.Argv(2))
 	}
 
 	top &= 15
@@ -346,12 +346,12 @@ func CL_Color_f() {
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc
 func CL_FullInfo_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("fullinfo <complete info string>\n")
 		return
 	}
 
-	s := qtext.Cmd_Argv(1)
+	s := qtext.Argv(1)
 	i := 0
 	if qtext.At(s, i) == '\\' {
 		i++
@@ -379,7 +379,7 @@ func CL_FullInfo_f() {
 			i++
 		}
 
-		if qtext.Q_strcasecmp(key, pmodel_name) == 0 || qtext.Q_strcasecmp(key, emodel_name) == 0 {
+		if qtext.CompareFold(key, pmodel_name) == 0 || qtext.CompareFold(key, emodel_name) == 0 {
 			continue
 		}
 
@@ -389,27 +389,27 @@ func CL_FullInfo_f() {
 
 // Allow clients to change userinfo
 func CL_SetInfo_f() {
-	if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 1 {
 		Info_Print(cls.userinfo)
 		return
 	}
-	if qtext.Cmd_Argc() != 3 {
-		console.Com_Printf("Usage: %s [ <key> <value> ]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 3 {
+		console.Com_Printf("Usage: %s [ <key> <value> ]\n", qtext.Argv(0))
 		return
 	}
-	if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), pmodel_name) == 0 || qtext.Cmd_Argv(1) == emodel_name {
+	if qtext.CompareFold(qtext.Argv(1), pmodel_name) == 0 || qtext.Argv(1) == emodel_name {
 		return
 	}
 
-	cls.userinfo = Info_SetValueForKey(cls.userinfo, qtext.Cmd_Argv(1), qtext.Cmd_Argv(2), MAX_INFO_STRING)
+	cls.userinfo = Info_SetValueForKey(cls.userinfo, qtext.Argv(1), qtext.Argv(2), MAX_INFO_STRING)
 	if cls.state >= ca_connected {
 		Cmd_ForwardToServer()
 	}
 }
 
 func CL_UserInfo_f() {
-	if qtext.Cmd_Argc() != 1 {
-		console.Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 1 {
+		console.Com_Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 	Info_Print(cls.userinfo)
@@ -427,14 +427,14 @@ func CL_Serverinfo_f() {
 	if cls.state >= ca_onserver {
 		Info_Print(cl.serverinfo)
 	} else {
-		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 	}
 }
 
 //============================================================================
 
 func CL_WriteConfig(name string) {
-	f, err := os.Create(qtext.Va("%s/%s", cls.gamedir, name))
+	f, err := os.Create(fmt.Sprintf("%s/%s", cls.gamedir, name))
 	if err != nil {
 		console.Com_Printf("Couldn't write %s.\n", name)
 		return
@@ -459,13 +459,13 @@ func CL_WriteConfiguration() {
 
 // Writes key bindings and archived cvars to a custom config file
 func CL_WriteConfig_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
-	name := qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH)
-	name = qtext.COM_ForceExtension(name, ".cfg")
+	name := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	name = qtext.ForceExt(name, ".cfg")
 	console.Com_Printf("Writing %s\n", name)
 	CL_WriteConfig(name)
 }
@@ -555,11 +555,11 @@ func CL_Changing_f() {
 
 // Sent by server when serverinfo changes
 func CL_FullServerinfo_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		return
 	}
 
-	cl.serverinfo = qtext.Strlcpy(qtext.Cmd_Argv(1), MAX_SERVERINFO_STRING)
+	cl.serverinfo = qtext.Truncate(qtext.Argv(1), MAX_SERVERINFO_STRING)
 
 	if Info_ValueForKey(cl.serverinfo, "*cheats") != "" {
 		console.Com_Printf("== Cheats are enabled ==\n")
@@ -569,14 +569,14 @@ func CL_FullServerinfo_f() {
 }
 
 func CL_Fov_f() {
-	if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 1 {
 		console.Com_Printf("\"fov\" is \"%s\"\n", scr_fov.String)
 		return
 	}
-	if qtext.Q_atof(qtext.Cmd_Argv(1)) == 90.0 && default_fov.Value != 0 {
+	if qtext.ParseFloat(qtext.Argv(1)) == 90.0 && default_fov.Value != 0 {
 		cvar.Cvar_SetValue(&scr_fov, default_fov.Value)
 	} else {
-		cvar.Cvar_Set(&scr_fov, qtext.Cmd_Argv(1))
+		cvar.Cvar_Set(&scr_fov, qtext.Argv(1))
 	}
 }
 
@@ -588,8 +588,8 @@ func CL_R_DrawViewModel_f() {
 }
 
 func InterceptServerRateSet() {
-	if qtext.Cmd_Argc() == 2 {
-		CL_UserinfoChanged("rate", qtext.Cmd_Argv(1))
+	if qtext.Argc() == 2 {
+		CL_UserinfoChanged("rate", qtext.Argv(1))
 	}
 }
 
@@ -610,7 +610,7 @@ var svcmds = []svcmd_t{
 
 // Called by Cmd_ExecuteString if cbuf_current == cbuf_svc
 func CL_CheckServerCommand() bool {
-	s := qtext.Cmd_Argv(0)
+	s := qtext.Argv(0)
 	for i := range svcmds {
 		cmd := &svcmds[i]
 		if s == cmd.name {

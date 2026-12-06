@@ -90,7 +90,7 @@ func TP_MsgTrigger_f() {
 	var name string
 	var trig *msg_trigger_t
 
-	c = qtext.Cmd_Argc()
+	c = qtext.Argc()
 
 	if c > 5 {
 		console.Com_Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
@@ -108,7 +108,7 @@ func TP_MsgTrigger_f() {
 		return
 	}
 
-	name = qtext.Cmd_Argv(1)
+	name = qtext.Argv(1)
 	if len(name) > 31 {
 		console.Com_Printf("trigger name too long\n")
 		return
@@ -125,7 +125,7 @@ func TP_MsgTrigger_f() {
 	}
 
 	if c >= 3 {
-		if len(qtext.Cmd_Argv(2)) > 63 {
+		if len(qtext.Argv(2)) > 63 {
 			console.Com_Printf("trigger string too long\n")
 			return
 		}
@@ -139,12 +139,12 @@ func TP_MsgTrigger_f() {
 			trig.level = PRINT_HIGH
 		}
 
-		trig.string = qtext.Strlcpy(qtext.Cmd_Argv(2), 64)
-		if c == 5 && qtext.Q_strcasecmp(qtext.Cmd_Argv(3), "-l") == 0 {
-			if qtext.Cmd_Argv(4) == "t" {
+		trig.string = qtext.Truncate(qtext.Argv(2), 64)
+		if c == 5 && qtext.CompareFold(qtext.Argv(3), "-l") == 0 {
+			if qtext.Argv(4) == "t" {
 				trig.level = 4
 			} else {
-				trig.level = qtext.Q_atoi(qtext.Cmd_Argv(4))
+				trig.level = qtext.ParseInt(qtext.Argv(4))
 				if uint(trig.level) > PRINT_CHAT {
 					trig.level = PRINT_HIGH
 				}
@@ -191,7 +191,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 			}
 
 			if str, ok := cmd.Cmd_AliasString(t.name); ok {
-				vars.lasttrigger_match = qtext.Strlcpy(s, 256)
+				vars.lasttrigger_match = qtext.Truncate(s, 256)
 				cmd.Cbuf_AddTextEx(cmd.Cbuf_safe, str)
 			} else {
 				console.Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
@@ -245,12 +245,12 @@ func TP_NewMap() {
 	if mapname_ != tp_last_map { // map name has changed
 		TP_ClearLocs() // clear loc file
 		if tp_loadlocs.Value != 0 && cl.deathmatch != 0 && !cls.demoplayback {
-			if !TP_LoadLocFile(qtext.Va("%s.loc", mapname_), true) {
+			if !TP_LoadLocFile(fmt.Sprintf("%s.loc", mapname_), true) {
 				if groupname = TP_GetMapGroupName(mapname_, &system); groupname != "" && !system {
-					TP_LoadLocFile(qtext.Va("%s.loc", groupname), true)
+					TP_LoadLocFile(fmt.Sprintf("%s.loc", groupname), true)
 				}
 			}
-			tp_last_map = qtext.Strlcpy(mapname_, qtext.MAX_QPATH)
+			tp_last_map = qtext.Truncate(mapname_, qtext.MaxQPath)
 		} else {
 			tp_last_map = ""
 		}
@@ -438,7 +438,7 @@ func FlagCommand(flags *int, defaultflags int) {
 	var p, str string
 	removeflag := false
 
-	c = qtext.Cmd_Argc()
+	c = qtext.Argc()
 	if c == 1 {
 		if *flags == 0 {
 			str = "none"
@@ -446,26 +446,26 @@ func FlagCommand(flags *int, defaultflags int) {
 		for i = 0; i < NUM_ITEMFLAGS; i++ {
 			if *flags&(1<<i) != 0 {
 				if str != "" {
-					str = qtext.Strlcat(str, " ", 255)
+					str = qtext.Append(str, " ", 255)
 				}
-				str = qtext.Strlcat(str, pknames[i], 255)
+				str = qtext.Append(str, pknames[i], 255)
 			}
 		}
 		console.Com_Printf("%s\n", str)
 		return
 	}
 
-	if c == 2 && qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "none") == 0 {
+	if c == 2 && qtext.CompareFold(qtext.Argv(1), "none") == 0 {
 		*flags = 0
 		return
 	}
 
-	if qtext.At(qtext.Cmd_Argv(1), 0) != '+' && qtext.At(qtext.Cmd_Argv(1), 0) != '-' {
+	if qtext.At(qtext.Argv(1), 0) != '+' && qtext.At(qtext.Argv(1), 0) != '-' {
 		*flags = 0
 	}
 
 	for i = 1; i < c; i++ {
-		p = qtext.Cmd_Argv(i)
+		p = qtext.Argv(i)
 		if qtext.At(p, 0) == '+' {
 			removeflag = false
 			p = p[1:]
@@ -476,26 +476,26 @@ func FlagCommand(flags *int, defaultflags int) {
 
 		flag = 0
 		for j = 0; j < NUM_ITEMFLAGS; j++ {
-			if qtext.Q_strncasecmp(p, pknames[j], 3) == 0 {
+			if qtext.CompareFoldN(p, pknames[j], 3) == 0 {
 				flag = 1 << j
 				break
 			}
 		}
 
 		if flag == 0 {
-			if qtext.Q_strcasecmp(p, "armor") == 0 {
+			if qtext.CompareFold(p, "armor") == 0 {
 				flag = it_armor
-			} else if qtext.Q_strcasecmp(p, "weapons") == 0 {
+			} else if qtext.CompareFold(p, "weapons") == 0 {
 				flag = it_weapons
-			} else if qtext.Q_strcasecmp(p, "powerups") == 0 {
+			} else if qtext.CompareFold(p, "powerups") == 0 {
 				flag = it_powerups
-			} else if qtext.Q_strcasecmp(p, "ammo") == 0 {
+			} else if qtext.CompareFold(p, "ammo") == 0 {
 				flag = it_ammo
-			} else if qtext.Q_strcasecmp(p, "players") == 0 {
+			} else if qtext.CompareFold(p, "players") == 0 {
 				flag = it_players
-			} else if qtext.Q_strcasecmp(p, "default") == 0 {
+			} else if qtext.CompareFold(p, "default") == 0 {
 				flag = defaultflags
-			} else if qtext.Q_strcasecmp(p, "all") == 0 {
+			} else if qtext.CompareFold(p, "all") == 0 {
 				flag = (1 << NUM_ITEMFLAGS) - 1
 			}
 		}
@@ -634,7 +634,7 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	}
 
 	if bestent != nil {
-		vars.nearestitemloc = qtext.Strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.nearestitemloc = qtext.Truncate(TP_LocationName(bestent.origin), MAX_LOC_NAME)
 	} else {
 		vars.nearestitemloc = ""
 	}
@@ -707,8 +707,8 @@ func ExecTookTrigger(s string, flag int, org qmath.Vec3) {
 	}
 
 	vars.tooktime = cls.realtime
-	vars.tookname = qtext.Strlcpy(s, 32)
-	vars.tookloc = qtext.Strlcpy(TP_LocationName(org), MAX_LOC_NAME)
+	vars.tookname = qtext.Truncate(s, 32)
+	vars.tookloc = qtext.Truncate(TP_LocationName(org), MAX_LOC_NAME)
 
 	if tookflags_dmm&flag != 0 && CheckTrigger() {
 		TP_ExecTrigger("f_took")
@@ -942,7 +942,7 @@ func TP_FindPoint() {
 	}
 
 	nothing := func() {
-		vars.pointname = qtext.Strlcpy(tp_name_nothing.String, 32)
+		vars.pointname = qtext.Truncate(tp_name_nothing.String, 32)
 		vars.pointloc = ""
 		vars.pointtype = POINT_TYPE_ITEM
 	}
@@ -1094,7 +1094,7 @@ func TP_FindPoint() {
 				if name != "" {
 					sep = " "
 				}
-				name = qtext.Va("%s%s%s", name, sep, Skin_To_TFSkin(Info_ValueForKey(bestinfo.userinfo, "skin")))
+				name = fmt.Sprintf("%s%s%s", name, sep, Skin_To_TFSkin(Info_ValueForKey(bestinfo.userinfo, "skin")))
 			}
 		} else {
 			teammate = (cl.teamplay != 0 && bestinfo.team == TP_PlayerTeam())
@@ -1110,22 +1110,22 @@ func TP_FindPoint() {
 			}
 		}
 		if beststate.effects&EF_BLUE != 0 {
-			buf = qtext.Strlcat(buf, tp_name_quaded.String, 256)
+			buf = qtext.Append(buf, tp_name_quaded.String, 256)
 		}
 		if beststate.effects&EF_RED != 0 {
 			sep := ""
 			if buf != "" {
 				sep = " "
 			}
-			buf = qtext.Strlcat(buf, qtext.Va("%s%s", sep, tp_name_pented.String), 256)
+			buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, tp_name_pented.String), 256)
 		}
 		sep := ""
 		if buf != "" {
 			sep = " "
 		}
-		buf = qtext.Strlcat(buf, qtext.Va("%s%s", sep, name), 256)
-		vars.pointname = qtext.Strlcpy(buf, 32)
-		vars.pointloc = qtext.Strlcpy(TP_LocationName(beststate.origin), MAX_LOC_NAME)
+		buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, name), 256)
+		vars.pointname = qtext.Truncate(buf, 32)
+		vars.pointloc = qtext.Truncate(TP_LocationName(beststate.origin), MAX_LOC_NAME)
 
 		if teammate && !eyes {
 			vars.pointtype = POINT_TYPE_TEAMMATE
@@ -1154,8 +1154,8 @@ func TP_FindPoint() {
 		} else {
 			vars.pointtype = POINT_TYPE_ITEM
 		}
-		vars.pointname = qtext.Strlcpy(p, 32)
-		vars.pointloc = qtext.Strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.pointname = qtext.Truncate(p, 32)
+		vars.pointloc = qtext.Truncate(TP_LocationName(bestent.origin), MAX_LOC_NAME)
 	} else {
 		nothing()
 	}
@@ -1259,7 +1259,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 		for j = i - 1; j >= 0; j-- {
 			// quick check for chars that cannot be used
 			// as sound triggers but might be part of a file name
-			if qtext.Isalnum(b[j]) {
+			if qtext.IsAlnum(b[j]) {
 				continue // file name or chat
 			}
 
@@ -1272,7 +1272,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				if length == 0 {
 					break
 				}
-				if length >= qtext.MAX_QPATH {
+				if length >= qtext.MaxQPath {
 					break
 				}
 
@@ -1288,10 +1288,10 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 					return string(b), false
 				}
 
-				soundname = qtext.COM_DefaultExtension(soundname, ".wav", qtext.MAX_OSPATH)
+				soundname = qtext.DefaultExt(soundname, ".wav", qtext.MaxOSPath)
 
 				// make sure we have it on disk (FIXME)
-				if fs.FS_FileExists(qtext.Va("sound/%s", soundname)) == 0 {
+				if fs.FS_FileExists(fmt.Sprintf("sound/%s", soundname)) == 0 {
 					return string(b), false
 				}
 
@@ -1346,7 +1346,7 @@ func TP_FilterMessage(s string) (string, bool) {
 	}
 
 	for j = 0; j < num_filters; j++ {
-		if qtext.Q_strcasecmp(s[i+1:len_-1], filter_strings[j]) == 0 {
+		if qtext.CompareFold(s[i+1:len_-1], filter_strings[j]) == 0 {
 			// strip the filter from message
 			if i != 0 && s[i-1] == ' ' {
 				// there's a space just before the filter, remove it
@@ -1364,7 +1364,7 @@ func TP_MsgFilter_f() {
 	var c, i int
 	var s string
 
-	if c = qtext.Cmd_Argc(); c == 1 {
+	if c = qtext.Argc(); c == 1 {
 		if num_filters == 0 {
 			console.Com_Printf("No filters defined\n")
 			return
@@ -1380,14 +1380,14 @@ func TP_MsgFilter_f() {
 		return
 	}
 
-	if c == 2 && (qtext.Cmd_Argv(1) == "" || qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "clear") == 0) {
+	if c == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
 		num_filters = 0
 		return
 	}
 
 	num_filters = 0
 	for i = 1; i < c; i++ {
-		s = qtext.Cmd_Argv(i)
+		s = qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
 			console.Com_Printf("A filter must start with \"#\"\n")
 			return
@@ -1396,7 +1396,7 @@ func TP_MsgFilter_f() {
 			console.Com_Printf("A filter may not contain spaces\n")
 			return
 		}
-		filter_strings[num_filters] = qtext.Strlcpy(s[1:], MAX_FILTER_LENGTH+1)
+		filter_strings[num_filters] = qtext.Truncate(s[1:], MAX_FILTER_LENGTH+1)
 		num_filters++
 		if num_filters >= 8 {
 			break

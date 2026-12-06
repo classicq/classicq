@@ -93,7 +93,7 @@ func Con_BufferStringLength(offset uint32) uint32 {
 
 // The stitched line as a C string.
 func ConStitched() string {
-	return qtext.Cstr(Stitchbuffer)
+	return qtext.CString(Stitchbuffer)
 }
 
 func Con_BufferColouredStringLength(offset uint32) uint32 {
@@ -101,11 +101,11 @@ func Con_BufferColouredStringLength(offset uint32) uint32 {
 	if offset+n > Consize {
 		if Stitchbuffer != nil {
 			s := ConStitched()
-			return uint32(qtext.Colored_String_Length(s[uint32(len(s))-n:]))
+			return uint32(qtext.ColoredLen(s[uint32(len(s))-n:]))
 		}
 		return 0
 	}
-	return uint32(qtext.Colored_String_Length(string(Conbuf[offset : offset+n])))
+	return uint32(qtext.ColoredLen(string(Conbuf[offset : offset+n])))
 }
 
 func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
@@ -113,11 +113,11 @@ func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolo
 	if offset+n > Consize {
 		if Stitchbuffer != nil {
 			s := ConStitched()
-			return uint32(qtext.Colored_String_Offset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
+			return uint32(qtext.ColoredOffset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
 		}
 		return n
 	}
-	return uint32(qtext.Colored_String_Offset(string(Conbuf[offset:offset+n]), uint(maxlen), lastcolour))
+	return uint32(qtext.ColoredOffset(string(Conbuf[offset:offset+n]), uint(maxlen), lastcolour))
 }
 
 func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {

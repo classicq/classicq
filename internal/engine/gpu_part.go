@@ -514,7 +514,7 @@ func R_Particles_TextureInit() {
 
 func QMB_InitParticles() int {
 	if i := sys.Param("-particles"); i != 0 && i+1 < len(sys.Args()) {
-		qmb_numparticles = qtext.Q_atoi(sys.Args()[i+1])
+		qmb_numparticles = qtext.ParseInt(sys.Args()[i+1])
 		qmb_numparticles = qtext.Bound(qmb_absolute_min_particles, qmb_numparticles, qmb_absolute_max_particles)
 	} else {
 		qmb_numparticles = qmb_default_num_particles

@@ -134,7 +134,7 @@ var scr_erase_center int
 
 // Called for important messages that should stay in the center of the screen for a few moments
 func SCR_CenterPrint(str string) {
-	scr_centerstring = qtext.Strlcpy(str, 1024)
+	scr_centerstring = qtext.Truncate(str, 1024)
 	scr_centertime_off = scr_centertime.Value
 	scr_centertime_start = float32(cl.time)
 
@@ -613,7 +613,7 @@ func SCR_DrawClock() {
 		} else {
 			t = float32(cls.realtime)
 		}
-		str = qtext.SecondsToHourString(int(t))
+		str = qtext.HourString(int(t))
 	}
 
 	x := elementX(&scr_clock_x, str)
@@ -630,20 +630,20 @@ func SCR_DrawGameClock() {
 	}
 
 	if scr_gameclock.Value == 2 || scr_gameclock.Value == 4 {
-		timelimit = 60 * qtext.Q_atof(Info_ValueForKey(cl.serverinfo, "timelimit"))
+		timelimit = 60 * qtext.ParseFloat(Info_ValueForKey(cl.serverinfo, "timelimit"))
 	} else {
 		timelimit = 0
 	}
 
 	if cl.countdown || cl.standby {
-		str = qtext.SecondsToHourString(int(timelimit))
+		str = qtext.HourString(int(timelimit))
 	} else {
 		// abs() takes an int in C, so the difference is truncated first
 		d := int(float64(timelimit) - cl.gametime)
 		if d < 0 {
 			d = -d
 		}
-		str = qtext.SecondsToHourString(d)
+		str = qtext.HourString(d)
 	}
 
 	if colon := strings.IndexByte(str, ':'); (scr_gameclock.Value == 3 || scr_gameclock.Value == 4) && colon >= 0 {
@@ -665,9 +665,9 @@ func SCR_DrawDemoClock() {
 	}
 
 	if scr_democlock.Value == 2 {
-		str = qtext.SecondsToHourString(int(cls.demotime))
+		str = qtext.HourString(int(cls.demotime))
 	} else {
-		str = qtext.SecondsToHourString(int(cls.demotime - demostarttime))
+		str = qtext.HourString(int(cls.demotime - demostarttime))
 	}
 
 	x := elementX(&scr_democlock_x, str)
@@ -846,7 +846,7 @@ func SCR_DrawMessageMode(y uint) {
 	}
 
 	// FIXME: clean this up
-	temp := []byte(qtext.Cstr(chat_buffer[:]))
+	temp := []byte(qtext.CString(chat_buffer[:]))
 
 	// add the cursor frame
 	if int(sys.CurTime*float64(scr_con_cursorspeed))&1 != 0 {
@@ -1246,15 +1246,15 @@ func SShot_ExtForFormat(format image_format_t) string {
 
 // JPEG is not supported (USE_JPEG=0), so it never matches here
 func SShot_FormatForName(name string) image_format_t {
-	ext := qtext.COM_FileExtension(name)
+	ext := qtext.Ext(name)
 
-	if qtext.Q_strcasecmp(ext, "tga") == 0 {
+	if qtext.CompareFold(ext, "tga") == 0 {
 		return IMAGE_TGA
-	} else if qtext.Q_strcasecmp(ext, "png") == 0 {
+	} else if qtext.CompareFold(ext, "png") == 0 {
 		return IMAGE_PNG
-	} else if qtext.Q_strcasecmp(scr_sshot_format.String, "tga") == 0 {
+	} else if qtext.CompareFold(scr_sshot_format.String, "tga") == 0 {
 		return IMAGE_TGA
-	} else if qtext.Q_strcasecmp(scr_sshot_format.String, "png") == 0 {
+	} else if qtext.CompareFold(scr_sshot_format.String, "png") == 0 {
 		return IMAGE_PNG
 	}
 	return IMAGE_PNG
@@ -1323,7 +1323,7 @@ func SCR_Screenshot(name string) int {
 		name = name[1:]
 	}
 	format := SShot_FormatForName(name)
-	name = qtext.COM_ForceExtension(name, SShot_ExtForFormat(format))
+	name = qtext.ForceExt(name, SShot_ExtForFormat(format))
 	buffersize := glwidth * glheight * 3
 
 	buffer := make([]byte, buffersize)
@@ -1363,16 +1363,16 @@ func SCR_ScreenShot_f() {
 		sshot_dir = cls.gamedirfile
 	}
 
-	if qtext.Cmd_Argc() == 2 {
-		name = qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH)
-	} else if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 2 {
+		name = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	} else if qtext.Argc() == 1 {
 		// find a file name to save it to
 
-		if qtext.Q_strcasecmp(scr_sshot_format.String, "tga") == 0 {
+		if qtext.CompareFold(scr_sshot_format.String, "tga") == 0 {
 			ext = "tga"
 		}
 
-		if qtext.Q_strcasecmp(scr_sshot_format.String, "png") == 0 {
+		if qtext.CompareFold(scr_sshot_format.String, "png") == 0 {
 			ext = "png"
 		}
 		if ext == "" {
@@ -1382,7 +1382,7 @@ func SCR_ScreenShot_f() {
 		i := 0
 		for i = 0; i < 999; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
-			f, err := os.Open(qtext.Va("%s/%s/%s", fs.Com_basedir, sshot_dir, name))
+			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.Com_basedir, sshot_dir, name))
 			if err != nil {
 				break // file doesn't exist
 			}
@@ -1393,7 +1393,7 @@ func SCR_ScreenShot_f() {
 			return
 		}
 	} else {
-		console.Com_Printf("Usage: %s [filename]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [filename]\n", qtext.Argv(0))
 		return
 	}
 
@@ -1402,7 +1402,7 @@ func SCR_ScreenShot_f() {
 		filename = filename[1:]
 	}
 
-	success := SCR_Screenshot(qtext.Va("%s/%s", sshot_dir, filename))
+	success := SCR_Screenshot(fmt.Sprintf("%s/%s", sshot_dir, filename))
 	if success != SSHOT_FAILED_QUIET {
 		verb := "Couldn't write"
 		if success == SSHOT_SUCCESS {
@@ -1451,7 +1451,7 @@ func SCR_RSShot_f() {
 		CL_StartUpload(filename)
 	}
 
-	os.Remove(qtext.Va("%s/%s", fs.Com_basedir, filename))
+	os.Remove(fmt.Sprintf("%s/%s", fs.Com_basedir, filename))
 }
 
 func SCR_CheckAutoScreenshot() {
@@ -1480,15 +1480,15 @@ func SCR_CheckAutoScreenshot() {
 	}
 	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
 
-	fullsavedname := qtext.Va("%s/%s", sshot_dir, auto_matchname)
+	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, auto_matchname)
 	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		console.Com_Printf("Error: no available filenames\n")
 		return
 	}
 
-	savedname := qtext.Strlcpy(fmt.Sprintf("%s_%03d%s", auto_matchname, num, ext), 2*qtext.MAX_OSPATH)
-	fullsavedname = qtext.Va("%s/%s", sshot_dir, savedname)
+	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d%s", auto_matchname, num, ext), 2*qtext.MaxOSPath)
+	fullsavedname = fmt.Sprintf("%s/%s", sshot_dir, savedname)
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {
 		console.Com_Printf("Match scoreboard saved to %s\n", savedname)
@@ -1498,7 +1498,7 @@ func SCR_CheckAutoScreenshot() {
 func SCR_AutoScreenshot(matchname string) {
 	if cl.intermission == 1 {
 		scr_autosshot_countdown = vid.numpages
-		auto_matchname = qtext.Strlcpy(matchname, 2*qtext.MAX_OSPATH)
+		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }
 

@@ -18,6 +18,8 @@
 package engine
 
 import (
+	"fmt"
+
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -30,7 +32,7 @@ import (
 var f_ruleset_reply_time, f_mod_reply_time, f_version_reply_time, f_skins_reply_time, f_server_reply_time float32
 
 func FChecks_VersionResponse() {
-	cmd.Cbuf_AddText(qtext.Va("say %s %s:"+version.Arch+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
+	cmd.Cbuf_AddText(fmt.Sprintf("say %s %s:"+version.Arch+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
 }
 
 func FChecks_FServerResponse() {
@@ -46,11 +48,11 @@ func FChecks_FServerResponse() {
 		adr.V6.Port = uint16(BigShort(PORT_SERVER))
 	}
 
-	cmd.Cbuf_AddText(qtext.Va("say classicQ f_server response: %s\n", adr.String()))
+	cmd.Cbuf_AddText(fmt.Sprintf("say classicQ f_server response: %s\n", adr.String()))
 }
 
 func FChecks_SkinsResponse(fbskins float32) {
-	cmd.Cbuf_AddText(qtext.Va("say All skins %d%% fullbright\n", int(fbskins*100)))
+	cmd.Cbuf_AddText(fmt.Sprintf("say All skins %d%% fullbright\n", int(fbskins*100)))
 }
 
 func FChecks_VersionRequest(s string) bool {
@@ -114,7 +116,7 @@ func FChecks_CheckFRulesetRequest(s string) bool {
 	}
 
 	if Util_F_Match(s, "f_ruleset") {
-		cmd.Cbuf_AddText(qtext.Va("say classicQ Ruleset: %s\n", Ruleset_GetName()))
+		cmd.Cbuf_AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", Ruleset_GetName()))
 		f_ruleset_reply_time = float32(cls.realtime)
 		return true
 	}

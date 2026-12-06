@@ -29,7 +29,7 @@ var cl_nopred = cvar.Cvar_t{Name: "cl_nopred", String: "0"}
 var cl_pushlatency = cvar.Cvar_t{Name: "pushlatency", String: "-999", OnChange: OnChange_cl_pushlatency}
 
 func OnChange_cl_pushlatency(v *cvar.Cvar_t, value string) bool {
-	newvalue := qtext.Q_atof(value)
+	newvalue := qtext.ParseFloat(value)
 	newvalue = min(newvalue, 0)
 	cvar.Cvar_SetValue(v, newvalue)
 	return true

@@ -319,22 +319,22 @@ func Cmd_StuffCmds_f() {
 }
 
 func Cmd_Exec_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("exec <filename> : execute a script file\n")
 		return
 	}
 
-	name := qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH-4)
+	name := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath-4)
 	f := fs.FS_LoadMallocFile(name)
 	if f == nil {
-		p := qtext.COM_SkipPath(name)
+		p := qtext.FileName(name)
 		if !strings.Contains(p, ".") {
 			// no extension, so try the default (.cfg)
 			name += ".cfg"
 			f = fs.FS_LoadMallocFile(name)
 		}
 		if f == nil {
-			console.Com_Printf("couldn't exec %s\n", qtext.Cmd_Argv(1))
+			console.Com_Printf("couldn't exec %s\n", qtext.Argv(1))
 			return
 		}
 	}
@@ -343,18 +343,18 @@ func Cmd_Exec_f() {
 	}
 
 	if Cbuf_current == Cbuf_svc {
-		Cbuf_AddText(qtext.Cstr(f))
+		Cbuf_AddText(qtext.CString(f))
 		Cbuf_AddText("\n")
 	} else {
 		Cbuf_InsertText("\n")
-		Cbuf_InsertText(qtext.Cstr(f))
+		Cbuf_InsertText(qtext.CString(f))
 	}
 }
 
 // Just prints the rest of the line to the console
 func Cmd_Echo_f() {
-	for i := 1; i < qtext.Cmd_Argc(); i++ {
-		console.Com_Printf("%s ", qtext.Cmd_Argv(i))
+	for i := 1; i < qtext.Argc(); i++ {
+		console.Com_Printf("%s ", qtext.Argv(i))
 	}
 	console.Com_Printf("\n")
 }
@@ -369,9 +369,9 @@ var cmd_alias_hash [32]*Cmd_alias_t
 var Cmd_alias *Cmd_alias_t
 
 func Cmd_FindAlias(name string) *Cmd_alias_t {
-	key := qtext.Com_HashKey(name)
+	key := qtext.Hash(name)
 	for alias := cmd_alias_hash[key]; alias != nil; alias = alias.hash_next {
-		if qtext.Q_strcasecmp(name, alias.Name) == 0 {
+		if qtext.CompareFold(name, alias.Name) == 0 {
 			return alias
 		}
 	}
@@ -380,9 +380,9 @@ func Cmd_FindAlias(name string) *Cmd_alias_t {
 
 // The second result is false where C returns NULL.
 func Cmd_AliasString(name string) (string, bool) {
-	key := qtext.Com_HashKey(name)
+	key := qtext.Hash(name)
 	for alias := cmd_alias_hash[key]; alias != nil; alias = alias.hash_next {
-		if qtext.Q_strcasecmp(name, alias.Name) == 0 {
+		if qtext.CompareFold(name, alias.Name) == 0 {
 			return alias.Value, true
 		}
 	}
@@ -390,36 +390,36 @@ func Cmd_AliasString(name string) (string, bool) {
 }
 
 func Cmd_Viewalias_f() {
-	if qtext.Cmd_Argc() < 2 {
+	if qtext.Argc() < 2 {
 		console.Com_Printf("viewalias <aliasname> : view body of alias\n")
 		return
 	}
 
-	alias := Cmd_FindAlias(qtext.Cmd_Argv(1))
+	alias := Cmd_FindAlias(qtext.Argv(1))
 	if alias != nil {
-		console.Com_Printf("%s : \"%s\"\n", qtext.Cmd_Argv(1), alias.Value)
+		console.Com_Printf("%s : \"%s\"\n", qtext.Argv(1), alias.Value)
 	} else {
-		console.Com_Printf("No such alias: %s\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("No such alias: %s\n", qtext.Argv(1))
 	}
 }
 
 func Cmd_AliasCompare(a1, a2 *Cmd_alias_t) int {
 	if qtext.At(a1.Name, 0) == '+' {
 		if qtext.At(a2.Name, 0) == '+' {
-			return qtext.Q_strcasecmp(a1.Name[1:], a2.Name[1:])
+			return qtext.CompareFold(a1.Name[1:], a2.Name[1:])
 		}
 		return -1
 	} else if qtext.At(a1.Name, 0) == '-' {
 		if qtext.At(a2.Name, 0) == '+' {
 			return 1
 		} else if qtext.At(a2.Name, 0) == '-' {
-			return qtext.Q_strcasecmp(a1.Name[1:], a2.Name[1:])
+			return qtext.CompareFold(a1.Name[1:], a2.Name[1:])
 		}
 		return -1
 	} else if qtext.At(a2.Name, 0) == '+' || qtext.At(a2.Name, 0) == '-' {
 		return 1
 	}
-	return qtext.Q_strcasecmp(a1.Name, a2.Name)
+	return qtext.CompareFold(a1.Name, a2.Name)
 }
 
 const MAX_SORTED_ALIASES = 512
@@ -440,25 +440,25 @@ func Cmd_AliasList_f() {
 
 // Creates a new command that executes a command string (possibly ; separated)
 func Cmd_Alias_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c == 1 {
-		console.Com_Printf("%s <name> <command> : create or modify an alias\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s <name> <command> : create or modify an alias\n", qtext.Argv(0))
 		console.Com_Printf("aliaslist : list all aliases\n")
 		return
 	}
 
-	s := qtext.Cmd_Argv(1)
+	s := qtext.Argv(1)
 	if len(s) >= MAX_ALIAS_NAME {
 		console.Com_Printf("Alias name is too long\n")
 		return
 	}
 
-	key := qtext.Com_HashKey(s)
+	key := qtext.Hash(s)
 
 	// if the alias already exists, reuse it
 	var a *Cmd_alias_t
 	for a = cmd_alias_hash[key]; a != nil; a = a.hash_next {
-		if qtext.Q_strcasecmp(a.Name, s) == 0 {
+		if qtext.CompareFold(a.Name, s) == 0 {
 			break
 		}
 	}
@@ -473,27 +473,27 @@ func Cmd_Alias_f() {
 	a.Name = s
 
 	a.Flags = 0
-	if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "aliasa") == 0 {
+	if qtext.CompareFold(qtext.Argv(0), "aliasa") == 0 {
 		a.Flags |= ALIAS_ARCHIVE
 	}
 	if Cbuf_current == Cbuf_svc {
 		a.Flags |= ALIAS_SERVER
 	}
-	if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "tempalias") == 0 {
+	if qtext.CompareFold(qtext.Argv(0), "tempalias") == 0 {
 		a.Flags |= ALIAS_TEMP
 	}
 
 	// copy the rest of the command line
-	a.Value = qtext.Cmd_MakeArgs(2)
+	a.Value = qtext.ArgsFrom(2)
 }
 
 func Cmd_DeleteAlias(name string) bool {
-	key := qtext.Com_HashKey(name)
+	key := qtext.Hash(name)
 
 	var prev *Cmd_alias_t
 	var a *Cmd_alias_t
 	for a = cmd_alias_hash[key]; a != nil; a = a.hash_next {
-		if qtext.Q_strcasecmp(a.Name, name) == 0 {
+		if qtext.CompareFold(a.Name, name) == 0 {
 			// unlink from hash
 			if prev != nil {
 				prev.hash_next = a.hash_next
@@ -511,7 +511,7 @@ func Cmd_DeleteAlias(name string) bool {
 
 	prev = nil
 	for a = Cmd_alias; a != nil; a = a.Next {
-		if qtext.Q_strcasecmp(a.Name, name) == 0 {
+		if qtext.CompareFold(a.Name, name) == 0 {
 			// unlink from alias list
 			if prev != nil {
 				prev.Next = a.Next
@@ -528,12 +528,12 @@ func Cmd_DeleteAlias(name string) bool {
 }
 
 func Cmd_UnAlias_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("unalias <alias>: erase an existing alias\n")
 		return
 	}
 
-	s := qtext.Cmd_Argv(1)
+	s := qtext.Argv(1)
 	if len(s) >= MAX_ALIAS_NAME {
 		console.Com_Printf("Alias name is too long\n")
 		return
@@ -589,7 +589,7 @@ func Cmd_AddLegacyCommand(oldname, newname string) {
 
 func Cmd_IsLegacyCommand(oldname string) bool {
 	for cmd := legacycmds; cmd != nil; cmd = cmd.next {
-		if qtext.Q_strcasecmp(cmd.oldname, oldname) == 0 {
+		if qtext.CompareFold(cmd.oldname, oldname) == 0 {
 			return true
 		}
 	}
@@ -601,7 +601,7 @@ var cmd_legacy_recursive = false
 func Cmd_LegacyCommand() bool {
 	var cmd *legacycmd_t
 	for cmd = legacycmds; cmd != nil; cmd = cmd.next {
-		if qtext.Q_strcasecmp(cmd.oldname, qtext.Cmd_Argv(0)) == 0 {
+		if qtext.CompareFold(cmd.oldname, qtext.Argv(0)) == 0 {
 			break
 		}
 	}
@@ -614,7 +614,7 @@ func Cmd_LegacyCommand() bool {
 	}
 
 	// build new command string
-	text := qtext.Strlcpy(cmd.newname+" "+qtext.Cmd_Args(), 1024)
+	text := qtext.Truncate(cmd.newname+" "+qtext.Args(), 1024)
 
 	if cmd_legacy_recursive {
 		sys.Fatalf("Cmd_LegacyCommand: Called recursively")
@@ -645,11 +645,11 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 		return
 	}
 
-	key := qtext.Com_HashKey(cmd_name)
+	key := qtext.Hash(cmd_name)
 
 	// fail if the command already exists
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
+		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
 			console.Com_Printf("Cmd_AddCommand: %s already defined\n", cmd_name)
 			return
 		}
@@ -667,9 +667,9 @@ func init() {
 }
 
 func Cmd_Exists(cmd_name string) bool {
-	key := qtext.Com_HashKey(cmd_name)
+	key := qtext.Hash(cmd_name)
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
+		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
 			return true
 		}
 	}
@@ -677,9 +677,9 @@ func Cmd_Exists(cmd_name string) bool {
 }
 
 func Cmd_FindCommand(cmd_name string) *cmd_function_t {
-	key := qtext.Com_HashKey(cmd_name)
+	key := qtext.Hash(cmd_name)
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
+		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
 			return cmd
 		}
 	}
@@ -695,24 +695,24 @@ func Cmd_CompleteCommand(partial string) string {
 
 	// check for exact match
 	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
-		if qtext.Q_strcasecmp(partial, cmd.Name) == 0 {
+		if qtext.CompareFold(partial, cmd.Name) == 0 {
 			return cmd.Name
 		}
 	}
 	for alias := Cmd_alias; alias != nil; alias = alias.Next {
-		if qtext.Q_strcasecmp(partial, alias.Name) == 0 {
+		if qtext.CompareFold(partial, alias.Name) == 0 {
 			return alias.Name
 		}
 	}
 
 	// check for partial match
 	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
-		if qtext.Q_strncasecmp(partial, cmd.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, cmd.Name, uint(n)) == 0 {
 			return cmd.Name
 		}
 	}
 	for alias := Cmd_alias; alias != nil; alias = alias.Next {
-		if qtext.Q_strncasecmp(partial, alias.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, alias.Name, uint(n)) == 0 {
 			return alias.Name
 		}
 	}
@@ -727,7 +727,7 @@ func Cmd_CompleteCountPossible(partial string) int {
 	}
 	c := 0
 	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
-		if qtext.Q_strncasecmp(partial, cmd.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, cmd.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -741,7 +741,7 @@ func Cmd_AliasCompleteCountPossible(partial string) int {
 	}
 	c := 0
 	for alias := Cmd_alias; alias != nil; alias = alias.Next {
-		if qtext.Q_strncasecmp(partial, alias.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, alias.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -776,7 +776,7 @@ func Cmd_AddMacroEx(s string, f func() string, teamplay bool) {
 	if macro_count == MAX_MACROS {
 		sys.Fatalf("Cmd_AddMacro: macro_count == MAX_MACROS")
 	}
-	macro_commands[macro_count].name = qtext.Strlcpy(s, 32)
+	macro_commands[macro_count].name = qtext.Truncate(s, 32)
 	macro_commands[macro_count].function = f
 	macro_commands[macro_count].teamplay = teamplay
 	macro_count++
@@ -790,7 +790,7 @@ func Cmd_AddMacro(s string, f func() string) {
 func Cmd_MacroString(s string, macro_length *int) (string, bool) {
 	for i := 0; i < macro_count; i++ {
 		macro := &macro_commands[i]
-		if qtext.Q_strncasecmp(s, macro.name, uint(len(macro.name))) == 0 {
+		if qtext.CompareFoldN(s, macro.name, uint(len(macro.name))) == 0 {
 			if Cbuf_current == Cbuf_main && macro.teamplay {
 				Cbuf_current = cbuf_formatted_comms
 			}
@@ -910,7 +910,7 @@ var formatted_comms_commands = []string{
 
 func cmdInList(list []string, name string) bool {
 	for _, s := range list {
-		if qtext.Q_strcasecmp(name, s) == 0 {
+		if qtext.CompareFold(name, s) == 0 {
 			return true
 		}
 	}
@@ -924,9 +924,9 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	defer func() { Cbuf_current = oldcontext }()
 
 	buf := Cmd_ExpandString(text, 2048)
-	qtext.Cmd_TokenizeString(buf)
+	qtext.Tokenize(buf)
 
-	if qtext.Cmd_Argc() == 0 {
+	if qtext.Argc() == 0 {
 		return // no tokens
 	}
 
@@ -937,16 +937,16 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// check functions
-	if cmd := Cmd_FindCommand(qtext.Cmd_argv[0]); cmd != nil {
-		if can_execute_functions || qtext.Cmd_argv[0] == "cfg_load" || qtext.Cmd_argv[0] == "exec" || qtext.Cmd_argv[0] == "alias" {
+	if cmd := Cmd_FindCommand(qtext.Argv(0)); cmd != nil {
+		if can_execute_functions || qtext.Argv(0) == "cfg_load" || qtext.Argv(0) == "exec" || qtext.Argv(0) == "alias" {
 			if Cbuf_current == Cbuf_safe {
-				if !cmdInList(msgtrigger_commands, qtext.Cmd_argv[0]) {
-					console.Com_Printf("\"%s\" cannot be used in message triggers\n", qtext.Cmd_argv[0])
+				if !cmdInList(msgtrigger_commands, qtext.Argv(0)) {
+					console.Com_Printf("\"%s\" cannot be used in message triggers\n", qtext.Argv(0))
 					return
 				}
 			} else if Cbuf_current == cbuf_formatted_comms {
-				if !cmdInList(formatted_comms_commands, qtext.Cmd_argv[0]) {
-					console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
+				if !cmdInList(formatted_comms_commands, qtext.Argv(0)) {
+					console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Argv(0))
 					return
 				}
 			}
@@ -965,11 +965,11 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// some bright guy decided to use "skill" as a mod command in Custom TF, sigh
-	if !(qtext.Cmd_Argv(0) == "skill" && qtext.Cmd_argc == 1 && Cmd_FindAlias("skill") != nil) {
+	if !(qtext.Argv(0) == "skill" && qtext.Argc() == 1 && Cmd_FindAlias("skill") != nil) {
 		// check cvars
-		if cvar.Cvar_FindVar(qtext.Cmd_Argv(0)) != nil {
+		if cvar.Cvar_FindVar(qtext.Argv(0)) != nil {
 			if Cbuf_current == cbuf_formatted_comms {
-				console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
+				console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Argv(0))
 				return
 			}
 			if cvar.Cvar_Command() {
@@ -979,7 +979,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// check aliases
-	if a := Cmd_FindAlias(qtext.Cmd_argv[0]); a != nil {
+	if a := Cmd_FindAlias(qtext.Argv(0)); a != nil {
 		if Cbuf_current == Cbuf_svc {
 			Cbuf_AddText(a.Value)
 			Cbuf_AddText("\n")
@@ -993,9 +993,9 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
-			if qtext.Cmd_Argc() > 1 && !strings.ContainsAny(a.Value, " \t") &&
+			if qtext.Argc() > 1 && !strings.ContainsAny(a.Value, " \t") &&
 				(cvar.Cvar_FindVar(a.Value) != nil || (Cmd_FindCommand(a.Value) != nil && qtext.At(a.Value, 0) != '+' && qtext.At(a.Value, 0) != '-')) {
-				Cbuf_InsertTextEx(inserttarget, qtext.Cmd_Args())
+				Cbuf_InsertTextEx(inserttarget, qtext.Args())
 				Cbuf_InsertTextEx(inserttarget, " ")
 			}
 			Cbuf_InsertTextEx(inserttarget, a.Value)
@@ -1009,7 +1009,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 
 	if Cbuf_current != Cbuf_svc {
 		if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
-			console.Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("Unknown command \"%s\"\n", qtext.Argv(0))
 		}
 	}
 }
@@ -1026,36 +1026,36 @@ func is_numeric(c string) bool {
 }
 
 func Cmd_If_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c < 5 {
 		console.Com_Printf("Usage: if <expr1> <op> <expr2> <command> [else <command>]\n")
 		return
 	}
 
 	var result bool
-	op := qtext.Cmd_Argv(2)
+	op := qtext.Argv(2)
 	if op == "==" || op == "=" || op == "!=" || op == "<>" {
-		if is_numeric(qtext.Cmd_Argv(1)) && is_numeric(qtext.Cmd_Argv(3)) {
-			result = qtext.Q_atof(qtext.Cmd_Argv(1)) == qtext.Q_atof(qtext.Cmd_Argv(3))
+		if is_numeric(qtext.Argv(1)) && is_numeric(qtext.Argv(3)) {
+			result = qtext.ParseFloat(qtext.Argv(1)) == qtext.ParseFloat(qtext.Argv(3))
 		} else {
-			result = qtext.Cmd_Argv(1) == qtext.Cmd_Argv(3)
+			result = qtext.Argv(1) == qtext.Argv(3)
 		}
 
 		if op[0] != '=' {
 			result = !result
 		}
 	} else if op == ">" {
-		result = qtext.Q_atof(qtext.Cmd_Argv(1)) > qtext.Q_atof(qtext.Cmd_Argv(3))
+		result = qtext.ParseFloat(qtext.Argv(1)) > qtext.ParseFloat(qtext.Argv(3))
 	} else if op == "<" {
-		result = qtext.Q_atof(qtext.Cmd_Argv(1)) < qtext.Q_atof(qtext.Cmd_Argv(3))
+		result = qtext.ParseFloat(qtext.Argv(1)) < qtext.ParseFloat(qtext.Argv(3))
 	} else if op == ">=" {
-		result = qtext.Q_atof(qtext.Cmd_Argv(1)) >= qtext.Q_atof(qtext.Cmd_Argv(3))
+		result = qtext.ParseFloat(qtext.Argv(1)) >= qtext.ParseFloat(qtext.Argv(3))
 	} else if op == "<=" {
-		result = qtext.Q_atof(qtext.Cmd_Argv(1)) <= qtext.Q_atof(qtext.Cmd_Argv(3))
+		result = qtext.ParseFloat(qtext.Argv(1)) <= qtext.ParseFloat(qtext.Argv(3))
 	} else if op == "isin" {
-		result = strings.Contains(qtext.Cmd_Argv(3), qtext.Cmd_Argv(1))
+		result = strings.Contains(qtext.Argv(3), qtext.Argv(1))
 	} else if op == "!isin" {
-		result = !strings.Contains(qtext.Cmd_Argv(3), qtext.Cmd_Argv(1))
+		result = !strings.Contains(qtext.Argv(3), qtext.Argv(1))
 	} else {
 		console.Com_Printf("unknown operator: %s\n", op)
 		console.Com_Printf("valid operators are ==, =, !=, <>, >, <, >=, <=, isin, !isin\n")
@@ -1065,21 +1065,21 @@ func Cmd_If_f() {
 	buf := ""
 	if result {
 		for i := 4; i < c; i++ {
-			if i == 4 && qtext.Q_strcasecmp(qtext.Cmd_Argv(i), "then") == 0 {
+			if i == 4 && qtext.CompareFold(qtext.Argv(i), "then") == 0 {
 				continue
 			}
-			if qtext.Q_strcasecmp(qtext.Cmd_Argv(i), "else") == 0 {
+			if qtext.CompareFold(qtext.Argv(i), "else") == 0 {
 				break
 			}
 			if buf != "" {
-				buf = qtext.Strlcat(buf, " ", 1024)
+				buf = qtext.Append(buf, " ", 1024)
 			}
-			buf = qtext.Strlcat(buf, qtext.Cmd_Argv(i), 1024)
+			buf = qtext.Append(buf, qtext.Argv(i), 1024)
 		}
 	} else {
 		i := 4
 		for ; i < c; i++ {
-			if qtext.Q_strcasecmp(qtext.Cmd_Argv(i), "else") == 0 {
+			if qtext.CompareFold(qtext.Argv(i), "else") == 0 {
 				break
 			}
 		}
@@ -1088,13 +1088,13 @@ func Cmd_If_f() {
 		}
 		for i++; i < c; i++ {
 			if buf != "" {
-				buf = qtext.Strlcat(buf, " ", 1024)
+				buf = qtext.Append(buf, " ", 1024)
 			}
-			buf = qtext.Strlcat(buf, qtext.Cmd_Argv(i), 1024)
+			buf = qtext.Append(buf, qtext.Argv(i), 1024)
 		}
 	}
 
-	buf = qtext.Strlcat(buf, "\n", 1024)
+	buf = qtext.Append(buf, "\n", 1024)
 	if Cbuf_current != nil {
 		Cbuf_InsertTextEx(Cbuf_current, buf)
 	} else {
@@ -1105,9 +1105,9 @@ func Cmd_If_f() {
 // Returns the position (1 to argc - 1) in the command's argument list where
 // the given parameter apears, or 0 if not present
 func Cmd_CheckParm(parm string) int {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	for i := 1; i < c; i++ {
-		if qtext.Q_strcasecmp(parm, qtext.Cmd_Argv(i)) == 0 {
+		if qtext.CompareFold(parm, qtext.Argv(i)) == 0 {
 			return i
 		}
 	}

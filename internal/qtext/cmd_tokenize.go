@@ -20,49 +20,56 @@ package qtext
 
 // cmd.c: the tokenized command line, read by every command handler
 
-const MAX_ARGS = 80
+const maxArgs = 80
 
 var (
-	Cmd_argc int
-	Cmd_argv [MAX_ARGS]string
-	cmd_args string
+	tokArgc int
+	tokArgv [maxArgs]string
+	tokArgs string
 )
 
-func Cmd_Argc() int {
-	return Cmd_argc
+func Argc() int {
+	return tokArgc
 }
 
-func Cmd_Argv(arg int) string {
-	if arg >= Cmd_argc {
+func Argv(arg int) string {
+	if arg >= tokArgc {
 		return ""
 	}
-	return Cmd_argv[arg]
+	return tokArgv[arg]
+}
+
+// SetArgv replaces one token; the client lowercases the command it forwards.
+func SetArgv(arg int, s string) {
+	if arg < tokArgc {
+		tokArgv[arg] = s
+	}
 }
 
 // Returns a single string containing argv(1) to argv(argc() - 1)
-func Cmd_Args() string {
-	return cmd_args
+func Args() string {
+	return tokArgs
 }
 
 // Returns a single string containing argv(start) to argv(argc() - 1)
 // Unlike Cmd_Args, shrinks spaces between argvs
-func Cmd_MakeArgs(start int) string {
+func ArgsFrom(start int) string {
 	text := ""
-	c := Cmd_Argc()
+	c := Argc()
 	for i := start; i < c; i++ {
 		if i > start {
-			text = Strlcat(text, " ", 1024)
+			text = Append(text, " ", 1024)
 		}
-		text = Strlcat(text, Cmd_Argv(i), 1024)
+		text = Append(text, Argv(i), 1024)
 	}
 	return text
 }
 
 // Parses the given string into command line tokens.
-func Cmd_TokenizeString(text string) {
+func Tokenize(text string) {
 	idx := 0
-	Cmd_argc = 0
-	cmd_args = ""
+	tokArgc = 0
+	tokArgs = ""
 
 	i := 0
 	for {
@@ -80,23 +87,23 @@ func Cmd_TokenizeString(text string) {
 			return
 		}
 
-		if Cmd_argc == 1 {
-			cmd_args = text[i:]
+		if tokArgc == 1 {
+			tokArgs = text[i:]
 		}
 
-		rest, ok := COM_Parse(text[i:])
+		token, rest, ok := Parse(text[i:])
 		if !ok {
 			return
 		}
 		i = len(text) - len(rest)
 
-		if Cmd_argc < MAX_ARGS {
-			if idx+len(Com_token) >= 1024 {
+		if tokArgc < maxArgs {
+			if idx+len(token) >= 1024 {
 				break
 			}
-			Cmd_argv[Cmd_argc] = Com_token
-			idx += len(Com_token) + 1
-			Cmd_argc++
+			tokArgv[tokArgc] = token
+			idx += len(token) + 1
+			tokArgc++
 		}
 	}
 }

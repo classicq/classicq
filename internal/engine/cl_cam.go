@@ -511,21 +511,21 @@ func CL_Track_f() {
 		return
 	}
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <name | userid>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <name | userid>\n", qtext.Argv(0))
 		return
 	}
 
-	arg := qtext.Cmd_Argv(1)
+	arg := qtext.Argv(1)
 	slot := Player_GetSlot(arg)
 	if slot == PLAYER_NAME_NOMATCH {
-		console.Com_Printf("%s : no such player %s\n", qtext.Cmd_Argv(0), arg)
+		console.Com_Printf("%s : no such player %s\n", qtext.Argv(0), arg)
 		return
 	} else if slot == PLAYER_ID_NOMATCH {
-		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(arg))
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(arg))
 		return
 	} else if slot < 0 || slot >= MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
-		console.Com_Printf("%s : no such player\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : no such player\n", qtext.Argv(0))
 		return
 	}
 

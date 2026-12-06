@@ -233,7 +233,7 @@ func TP_ExecTrigger(trigger string) {
 
 	if alias = cmd.Cmd_FindAlias(trigger); alias != nil {
 		if Ruleset_AllowFTrigger(trigger) {
-			cmd.Cbuf_AddTextEx(cmd.Cbuf_main, qtext.Va("%s\n", alias.Value))
+			cmd.Cbuf_AddTextEx(cmd.Cbuf_main, fmt.Sprintf("%s\n", alias.Value))
 		}
 	}
 }
@@ -247,9 +247,9 @@ var macro_buf = ""
 // the "separator, then the name" step the item macros repeat
 func macroAppend(name string) {
 	if macro_buf != "" {
-		macro_buf = qtext.Strlcat(macro_buf, tp_name_separator.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Append(macro_buf, tp_name_separator.String, MAX_MACRO_VALUE)
 	}
-	macro_buf = qtext.Strlcat(macro_buf, name, MAX_MACRO_VALUE)
+	macro_buf = qtext.Append(macro_buf, name, MAX_MACRO_VALUE)
 }
 
 func Macro_Quote_f() string {
@@ -469,7 +469,7 @@ func Macro_Powerups() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_QUAD != 0 {
-		macro_buf = qtext.Strlcpy(tp_name_quad.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_quad.String, MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
@@ -487,14 +487,14 @@ func Macro_Powerups() string {
 	}
 
 	if macro_buf == "" {
-		macro_buf = qtext.Strlcpy(tp_name_none.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_none.String, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
 }
 
 func Macro_Location() string {
-	vars.lastreportedloc = qtext.Strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
+	vars.lastreportedloc = qtext.Truncate(TP_LocationName(cl.simorg), MAX_LOC_NAME)
 	return vars.lastreportedloc
 }
 
@@ -507,9 +507,9 @@ func Macro_LastDeath() string {
 
 func Macro_Last_Location() string {
 	if vars.deathtrigger_time != 0 && cls.realtime-vars.deathtrigger_time <= 5 {
-		vars.lastreportedloc = qtext.Strlcpy(vars.lastdeathloc, MAX_LOC_NAME)
+		vars.lastreportedloc = qtext.Truncate(vars.lastdeathloc, MAX_LOC_NAME)
 	} else {
-		vars.lastreportedloc = qtext.Strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
+		vars.lastreportedloc = qtext.Truncate(TP_LocationName(cl.simorg), MAX_LOC_NAME)
 	}
 	return vars.lastreportedloc
 }
@@ -534,9 +534,9 @@ func Macro_Date() string {
 // returns the last item picked up
 func Macro_Took() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Strlcpy(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = qtext.Strlcpy(vars.tookname, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(vars.tookname, MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -544,9 +544,9 @@ func Macro_Took() string {
 // returns location of the last item picked up
 func Macro_TookLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Strlcpy(tp_name_someplace.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_someplace.String, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = qtext.Strlcpy(vars.tookloc, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(vars.tookloc, MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -554,9 +554,9 @@ func Macro_TookLoc() string {
 // %i macro - last item picked up in "name at location" style
 func Macro_TookAtLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = qtext.Strlcpy(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = qtext.Strlcpy(qtext.Va("%s %s %s", vars.tookname, tp_name_at.String, vars.tookloc), MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(fmt.Sprintf("%s %s %s", vars.tookname, tp_name_at.String, vars.tookloc), MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -578,7 +578,7 @@ func Macro_PointLocation() string {
 
 func Macro_LastPointAtLoc() string {
 	if vars.pointtime == 0 || cls.realtime-vars.pointtime > TP_POINT_EXPIRE_TIME {
-		macro_buf = qtext.Strlcpy(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
 	} else {
 		loc := vars.pointloc
 		if loc == "" {
@@ -598,7 +598,7 @@ func Macro_Weapons() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
-		macro_buf = qtext.Strlcpy(tp_name_lg.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_lg.String, MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
@@ -624,26 +624,26 @@ func Macro_Weapons() string {
 	}
 
 	if macro_buf == "" {
-		macro_buf = qtext.Strlcpy(tp_name_none.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_none.String, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
 }
 
 func Skin_To_TFSkin(myskin string) string {
-	if !cl.teamfortress || cl.spectator != 0 || qtext.Q_strncasecmp(myskin, "tf_", 3) != 0 {
-		macro_buf = qtext.Strlcpy(myskin, MAX_MACRO_VALUE)
+	if !cl.teamfortress || cl.spectator != 0 || qtext.CompareFoldN(myskin, "tf_", 3) != 0 {
+		macro_buf = qtext.Truncate(myskin, MAX_MACRO_VALUE)
 	} else {
-		if qtext.Q_strcasecmp(myskin, "tf_demo") == 0 {
-			macro_buf = qtext.Strlcpy("demoman", MAX_MACRO_VALUE)
-		} else if qtext.Q_strcasecmp(myskin, "tf_eng") == 0 {
-			macro_buf = qtext.Strlcpy("engineer", MAX_MACRO_VALUE)
-		} else if qtext.Q_strcasecmp(myskin, "tf_snipe") == 0 {
-			macro_buf = qtext.Strlcpy("sniper", MAX_MACRO_VALUE)
-		} else if qtext.Q_strcasecmp(myskin, "tf_sold") == 0 {
-			macro_buf = qtext.Strlcpy("soldier", MAX_MACRO_VALUE)
+		if qtext.CompareFold(myskin, "tf_demo") == 0 {
+			macro_buf = qtext.Truncate("demoman", MAX_MACRO_VALUE)
+		} else if qtext.CompareFold(myskin, "tf_eng") == 0 {
+			macro_buf = qtext.Truncate("engineer", MAX_MACRO_VALUE)
+		} else if qtext.CompareFold(myskin, "tf_snipe") == 0 {
+			macro_buf = qtext.Truncate("sniper", MAX_MACRO_VALUE)
+		} else if qtext.CompareFold(myskin, "tf_sold") == 0 {
+			macro_buf = qtext.Truncate("soldier", MAX_MACRO_VALUE)
 		} else {
-			macro_buf = qtext.Strlcpy(myskin[3:], MAX_MACRO_VALUE)
+			macro_buf = qtext.Truncate(myskin[3:], MAX_MACRO_VALUE)
 		}
 	}
 	return macro_buf
@@ -687,7 +687,7 @@ func Macro_Need() string {
 		(cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ra.Value) ||
 		(cl.stats[STAT_ITEMS]&(IT_ARMOR1|IT_ARMOR2|IT_ARMOR3) == 0 &&
 			(tp_need_ga.Value != 0 || tp_need_ya.Value != 0 || tp_need_ra.Value != 0)) {
-		macro_buf = qtext.Strlcpy(tp_name_armor.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_armor.String, MAX_MACRO_VALUE)
 	}
 
 	// check health
@@ -785,7 +785,7 @@ func Macro_Need() string {
 
 done:
 	if macro_buf == "" {
-		macro_buf = qtext.Strlcpy(tp_name_nothing.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_nothing.String, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -864,11 +864,11 @@ const (
 
 func Macro_LastSeenPowerup() string {
 	if vars.enemy_powerups_time == 0 || cls.realtime-vars.enemy_powerups_time > 5 {
-		macro_buf = qtext.Strlcpy(tp_name_quad.String, MAX_MACRO_VALUE)
+		macro_buf = qtext.Truncate(tp_name_quad.String, MAX_MACRO_VALUE)
 	} else {
 		macro_buf = ""
 		if vars.enemy_powerups&TP_QUAD != 0 {
-			macro_buf = qtext.Strlcat(macro_buf, tp_name_quad.String, MAX_MACRO_VALUE)
+			macro_buf = qtext.Append(macro_buf, tp_name_quad.String, MAX_MACRO_VALUE)
 		}
 		if vars.enemy_powerups&TP_PENT != 0 {
 			macroAppend(tp_name_pent.String)
@@ -911,7 +911,7 @@ func TP_PrintHiddenMessage(buf *string) {
 		return
 	}
 
-	team = qtext.Q_strcasecmp("say_team", qtext.Cmd_Argv(0)) == 0
+	team = qtext.CompareFold("say_team", qtext.Argv(0)) == 0
 
 	if length >= 2 && b[0] == '"' && b[length-1] == '"' {
 		b = b[1 : length-1]
@@ -1306,7 +1306,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 			var i int
 			// check for $x10, $x8a, etc
 			ok := true
-			c = qtext.Tolower(qtext.At(s, p+2))
+			c = qtext.ToLower(qtext.At(s, p+2))
 			if c >= '0' && c <= '9' {
 				i = int(c-'0') << 4
 			} else if c >= 'a' && c <= 'f' {
@@ -1315,7 +1315,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 				ok = false
 			}
 			if ok {
-				c = qtext.Tolower(qtext.At(s, p+3))
+				c = qtext.ToLower(qtext.At(s, p+3))
 				if c >= '0' && c <= '9' {
 					i += int(c - '0')
 				} else if c >= 'a' && c <= 'f' {
@@ -1467,7 +1467,7 @@ func TP_CalculateSkinForPlayer(slot uint) {
 		}
 	}
 
-	cl.players[slot].skin = qtext.Strlcpy(skin, 64)
+	cl.players[slot].skin = qtext.Truncate(skin, 64)
 }
 
 func TP_CalculateColoursForPlayer(slot uint) {
@@ -1555,28 +1555,28 @@ var cl_enemybottomcolor int
 func TP_ColorForcing(topcolor, bottomcolor *int) {
 	var top, bottom int
 
-	if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 1 {
 		if *topcolor < 0 {
-			console.Com_Printf("\"%s\" is \"off\"\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("\"%s\" is \"off\"\n", qtext.Argv(0))
 		} else {
-			console.Com_Printf("\"%s\" is \"%d %d\"\n", qtext.Cmd_Argv(0), *topcolor, *bottomcolor)
+			console.Com_Printf("\"%s\" is \"%d %d\"\n", qtext.Argv(0), *topcolor, *bottomcolor)
 		}
 		return
 	}
 
-	if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "off") == 0 {
+	if qtext.CompareFold(qtext.Argv(1), "off") == 0 {
 		*topcolor = -1
 
 		TP_RecalculateColours()
 		return
 	}
 
-	if qtext.Cmd_Argc() == 2 {
-		top = qtext.Atoi(qtext.Cmd_Argv(1))
+	if qtext.Argc() == 2 {
+		top = qtext.Atoi(qtext.Argv(1))
 		bottom = top
 	} else {
-		top = qtext.Atoi(qtext.Cmd_Argv(1))
-		bottom = qtext.Atoi(qtext.Cmd_Argv(2))
+		top = qtext.Atoi(qtext.Argv(1))
+		bottom = qtext.Atoi(qtext.Argv(2))
 	}
 
 	top &= 15
@@ -1668,12 +1668,12 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 	}
 
 	locname = "locs/"
-	if len(path)+len(locname)+2+4 > qtext.MAX_OSPATH {
+	if len(path)+len(locname)+2+4 > qtext.MaxOSPath {
 		console.Com_Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
 		return false
 	}
-	locname = qtext.Strlcat(locname, path, qtext.MAX_OSPATH)
-	locname = qtext.COM_DefaultExtension(locname, ".loc", qtext.MAX_OSPATH)
+	locname = qtext.Append(locname, path, qtext.MaxOSPath)
+	locname = qtext.DefaultExt(locname, ".loc", qtext.MaxOSPath)
 
 	if buf = fs.FS_LoadMallocFile(locname); buf == nil {
 		if !quiet {
@@ -1774,12 +1774,12 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 
 	if loc_numentries != 0 {
 		if !quiet {
-			console.Com_Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.COM_SkipPath(locname), loc_numentries)
+			console.Com_Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.FileName(locname), loc_numentries)
 		}
 	} else {
 		TP_ClearLocs()
 		if !quiet {
-			console.Com_Printf("Locfile \"%s\" was empty\n", qtext.COM_SkipPath(locname))
+			console.Com_Printf("Locfile \"%s\" was empty\n", qtext.FileName(locname))
 		}
 	}
 
@@ -1787,11 +1787,11 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 }
 
 func TP_LoadLocFile_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("loadloc <filename> : load a loc file\n")
 		return
 	}
-	TP_LoadLocFile(qtext.Cmd_Argv(1), false)
+	TP_LoadLocFile(qtext.Argv(1), false)
 }
 
 type locmacro_t struct {
@@ -1854,11 +1854,11 @@ func TP_LocationName(location qmath.Vec3) string {
 
 	in = best.name
 	for ii < len(in) && len(out) < MAX_LOC_NAME-1 {
-		if qtext.Q_strncasecmp(in[ii:], "$loc_name_", 10) == 0 {
+		if qtext.CompareFoldN(in[ii:], "$loc_name_", 10) == 0 {
 			ii += 10
 			for i = 0; i < NUM_LOCMACROS; i++ {
-				if qtext.Q_strncasecmp(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
-					if v = cvar.Cvar_FindVar(qtext.Va("loc_name_%s", locmacros[i].macro)); v != nil {
+				if qtext.CompareFoldN(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
+					if v = cvar.Cvar_FindVar(fmt.Sprintf("loc_name_%s", locmacros[i].macro)); v != nil {
 						value = v.String
 					} else {
 						value = locmacros[i].val

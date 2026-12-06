@@ -194,10 +194,10 @@ func V_cshift_f() {
 		return
 	}
 
-	cshift_empty.destcolor[0] = qtext.Atoi(qtext.Cmd_Argv(1))
-	cshift_empty.destcolor[1] = qtext.Atoi(qtext.Cmd_Argv(2))
-	cshift_empty.destcolor[2] = qtext.Atoi(qtext.Cmd_Argv(3))
-	cshift_empty.percent = qtext.Atoi(qtext.Cmd_Argv(4))
+	cshift_empty.destcolor[0] = qtext.Atoi(qtext.Argv(1))
+	cshift_empty.destcolor[1] = qtext.Atoi(qtext.Argv(2))
+	cshift_empty.destcolor[2] = qtext.Atoi(qtext.Argv(3))
+	cshift_empty.percent = qtext.Atoi(qtext.Argv(4))
 }
 
 func V_BonusFlash_f() {

@@ -140,7 +140,7 @@ var cl_vidinitialised bool
 var cl_net_message_buffer [MAX_MSGLEN * 2]byte
 
 func net_maxfps_callback(v *cvar.Cvar_t, str string) bool {
-	value := qtext.Q_atof(str)
+	value := qtext.ParseFloat(str)
 	maxfps := cl.maxfps
 	if maxfps == 0 {
 		maxfps = 72
@@ -158,7 +158,7 @@ func net_maxfps_callback(v *cvar.Cvar_t, str string) bool {
 }
 
 func net_lag_callback(v *cvar.Cvar_t, str string) bool {
-	value := qtext.Q_atof(str)
+	value := qtext.ParseFloat(str)
 	if cls.netqw != nil {
 		NetQW_SetLag(cls.netqw, uint(value*1000))
 	}
@@ -166,7 +166,7 @@ func net_lag_callback(v *cvar.Cvar_t, str string) bool {
 }
 
 func net_lag_ezcheat_callback(v *cvar.Cvar_t, str string) bool {
-	value := qtext.Q_atof(str)
+	value := qtext.ParseFloat(str)
 	if cls.netqw != nil {
 		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(value != 0))
 	}
@@ -216,7 +216,7 @@ var fversion_osnames = []string{
 func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 	i := 0
 	for ; i < len(validclientnames); i++ {
-		if qtext.Q_strcasecmp(validclientnames[i], str) == 0 {
+		if qtext.CompareFold(validclientnames[i], str) == 0 {
 			break
 		}
 	}
@@ -229,7 +229,7 @@ func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 		return true
 	}
 
-	if qtext.Q_strcasecmp(str, validclientnames[imitatedclientnum]) == 0 {
+	if qtext.CompareFold(str, validclientnames[imitatedclientnum]) == 0 {
 		return false
 	}
 
@@ -245,7 +245,7 @@ func cl_imitate_client_callback(v *cvar.Cvar_t, str string) bool {
 func cl_imitate_os_callback(v *cvar.Cvar_t, str string) bool {
 	i := 0
 	for ; i < len(validosnames); i++ {
-		if qtext.Q_strcasecmp(validosnames[i], str) == 0 {
+		if qtext.CompareFold(validosnames[i], str) == 0 {
 			break
 		}
 	}
@@ -277,7 +277,7 @@ func CL_Macro_ConnectionType() string {
 	} else {
 		s = "player"
 	}
-	return qtext.Strlcpy(s, 16)
+	return qtext.Truncate(s, 16)
 }
 
 func CL_Macro_Demoplayback() string {
@@ -289,7 +289,7 @@ func CL_Macro_Demoplayback() string {
 	} else {
 		s = "0"
 	}
-	return qtext.Strlcpy(s, 16)
+	return qtext.Truncate(s, 16)
 }
 
 func CL_Macro_Serverstatus() string {
@@ -301,7 +301,7 @@ func CL_Macro_Serverstatus() string {
 	} else {
 		s = "normal"
 	}
-	return qtext.Strlcpy(s, 16)
+	return qtext.Truncate(s, 16)
 }
 
 func CL_ClientState() int {
@@ -316,7 +316,7 @@ func CL_MakeActive() {
 	}
 
 	if !cls.demoplayback {
-		VID_SetCaption(qtext.Va("classicQ: %s", cls.servername))
+		VID_SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
 	}
 
 	console.Con_ClearNotify()
@@ -376,18 +376,18 @@ func CL_BeginServerConnect() {
 }
 
 func CL_Connect_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <server>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <server>\n", qtext.Argv(0))
 		return
 	}
 
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
 	if proxy {
-		cmd.Cbuf_AddText(qtext.Va("say ,connect %s", qtext.Cmd_Argv(1)))
+		cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s", qtext.Argv(1)))
 	} else {
 		Host_EndGame()
-		cls.servername = qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH)
+		cls.servername = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 		CL_BeginServerConnect()
 	}
 }
@@ -417,18 +417,18 @@ func CL_Join_f() {
 
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
-	if qtext.Cmd_Argc() > 2 {
-		console.Com_Printf("Usage: %s [server]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() > 2 {
+		console.Com_Printf("Usage: %s [server]\n", qtext.Argv(0))
 		return
 	}
 
 	cvar.Cvar_Set(&spectator, "")
 
-	if qtext.Cmd_Argc() == 2 {
+	if qtext.Argc() == 2 {
 		if proxy {
-			cmd.Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
 		} else {
-			cmd.Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
 		cmd.Cbuf_AddText("cmd join\n")
@@ -447,8 +447,8 @@ func CL_Observe_f() {
 
 	proxy := cl_useproxy.Value != 0 && CL_ConnectedToProxy()
 
-	if qtext.Cmd_Argc() > 2 {
-		console.Com_Printf("Usage: %s [server]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() > 2 {
+		console.Com_Printf("Usage: %s [server]\n", qtext.Argv(0))
 		return
 	}
 
@@ -456,11 +456,11 @@ func CL_Observe_f() {
 		cvar.Cvar_SetValue(&spectator, 1)
 	}
 
-	if qtext.Cmd_Argc() == 2 {
+	if qtext.Argc() == 2 {
 		if proxy {
-			cmd.Cbuf_AddText(qtext.Va("say ,connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
 		} else {
-			cmd.Cbuf_AddText(qtext.Va("connect %s\n", qtext.Cmd_Argv(1)))
+			cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
 		cmd.Cbuf_AddText("cmd observe\n")
@@ -472,24 +472,24 @@ func CL_Observe_f() {
 }
 
 func CL_QTVPlay_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <stream>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <stream>\n", qtext.Argv(0))
 		return
 	}
 
-	buf := qtext.Strlcpy(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", qtext.Cmd_Argv(1)), 512)
+	buf := qtext.Truncate(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", qtext.Argv(1)), 512)
 	cmd.Cbuf_AddText(buf)
 }
 
 func CL_DNS_f() {
 	var addr sys.Addr
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <address>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <address>\n", qtext.Argv(0))
 		return
 	}
 
-	address := qtext.Strlcpy(qtext.Cmd_Argv(1), 128)
+	address := qtext.Truncate(qtext.Argv(1), 128)
 
 	if !NET_StringToAdr(address, &addr) {
 		console.Com_Printf("Couldn't look up \"%s\"\n", address)
@@ -644,7 +644,7 @@ func CL_ConnectionlessPacket() {
 			return
 		}
 
-		cmdtext := qtext.Strlcpy(MSG_ReadString(), 2048)
+		cmdtext := qtext.Truncate(MSG_ReadString(), 2048)
 
 		s := strings.Trim(MSG_ReadString(), " \t\n\v\f\r")
 
@@ -995,8 +995,8 @@ func CL_Init() {
 	}
 	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.Com_filesize)
 
-	sys.Mkdir(qtext.Va("%s/qw", fs.Com_basedir))
-	sys.Mkdir(qtext.Va("%s/classicq", fs.Com_basedir))
+	sys.Mkdir(fmt.Sprintf("%s/qw", fs.Com_basedir))
+	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.Com_basedir))
 
 	Key_Init()
 	V_Init()
@@ -1007,7 +1007,7 @@ func CL_Init() {
 	S_Init()
 	CDAudio_Init()
 
-	cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*z_ext", qtext.Va("%d", SUPPORTED_EXTENSIONS), MAX_SERVERINFO_STRING)
+	cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*z_ext", fmt.Sprintf("%d", SUPPORTED_EXTENSIONS), MAX_SERVERINFO_STRING)
 
 	CL_InitClientVersionInfo()
 
@@ -1274,18 +1274,18 @@ func r_drawflat_enable_callback(v *cvar.Cvar_t, str string) bool {
 }
 
 func r_drawflat_walls_callback(v *cvar.Cvar_t, str string) bool {
-	ts := qtext.Tokenize_String(str)
+	ts := qtext.Split(str)
 	if ts == nil {
 		return true
 	}
 
-	if ts.Count != 1 && ts.Count != 3 {
+	if len(ts) != 1 && len(ts) != 3 {
 		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
-	if ts.Count == 1 {
-		if ts.Tokens[0] != "off" {
+	if len(ts) == 1 {
+		if ts[0] != "off" {
 			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
@@ -1293,10 +1293,10 @@ func r_drawflat_walls_callback(v *cvar.Cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.Count == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[2]), 1))
+	if len(ts) == 3 {
+		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
 		draw_flat[0][0] = r
 		draw_flat[0][1] = g
@@ -1310,18 +1310,18 @@ func r_drawflat_walls_callback(v *cvar.Cvar_t, str string) bool {
 }
 
 func r_drawflat_floors_ceilings_callback(v *cvar.Cvar_t, str string) bool {
-	ts := qtext.Tokenize_String(str)
+	ts := qtext.Split(str)
 	if ts == nil {
 		return true
 	}
 
-	if ts.Count != 1 && ts.Count != 3 {
+	if len(ts) != 1 && len(ts) != 3 {
 		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
-	if ts.Count == 1 {
-		if ts.Tokens[0] != "off" {
+	if len(ts) == 1 {
+		if ts[0] != "off" {
 			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
@@ -1330,10 +1330,10 @@ func r_drawflat_floors_ceilings_callback(v *cvar.Cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.Count == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[2]), 1))
+	if len(ts) == 3 {
+		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
 		draw_flat[1][0] = r
 		draw_flat[1][1] = g
@@ -1348,18 +1348,18 @@ func r_drawflat_floors_ceilings_callback(v *cvar.Cvar_t, str string) bool {
 }
 
 func r_drawflat_slopes_callback(v *cvar.Cvar_t, str string) bool {
-	ts := qtext.Tokenize_String(str)
+	ts := qtext.Split(str)
 	if ts == nil {
 		return true
 	}
 
-	if ts.Count != 1 && ts.Count != 3 {
+	if len(ts) != 1 && len(ts) != 3 {
 		console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 		return true
 	}
 
-	if ts.Count == 1 {
-		if ts.Tokens[0] != "off" {
+	if len(ts) == 1 {
+		if ts[0] != "off" {
 			console.Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
@@ -1368,10 +1368,10 @@ func r_drawflat_slopes_callback(v *cvar.Cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.Count == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts.Tokens[2]), 1))
+	if len(ts) == 3 {
+		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
 		draw_flat[2][0] = r
 		draw_flat[2][1] = g
@@ -1438,7 +1438,7 @@ func R_DrawFlatShoot_f() {
 	var vec, vec1 qmath.Vec3
 	var color [3]float32
 
-	if qtext.Cmd_Argc() != 4 {
+	if qtext.Argc() != 4 {
 		console.Com_Printf("Usage: r_drawflat_shoot [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
 	}
@@ -1448,9 +1448,9 @@ func R_DrawFlatShoot_f() {
 		return
 	}
 
-	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(1)), 1))
-	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(2)), 1))
-	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(3)), 1))
+	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(1)), 1))
+	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
+	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	model := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
@@ -1522,26 +1522,26 @@ func R_DrawFlat_f() {
 	var limit [6]float32
 	var color [3]float32
 
-	if qtext.Cmd_Argc() != 10 {
+	if qtext.Argc() != 10 {
 		console.Com_Printf("Usage: r_drawflat [x_lower_limit] [x_upper_limit] [y_lower_limit] [y_upper_limit] [z_lower_limit] [z_upper_limit] [r] [g] [b], limits go from -1 to 1, colors should be in the range of 0 to 1.\n")
 		return
 	}
 
-	limit[0] = float32(qtext.Atof(qtext.Cmd_Argv(1)))
-	limit[1] = float32(qtext.Atof(qtext.Cmd_Argv(2)))
-	limit[2] = float32(qtext.Atof(qtext.Cmd_Argv(3)))
-	limit[3] = float32(qtext.Atof(qtext.Cmd_Argv(4)))
-	limit[4] = float32(qtext.Atof(qtext.Cmd_Argv(5)))
-	limit[5] = float32(qtext.Atof(qtext.Cmd_Argv(6)))
-	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(7)), 1))
-	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(8)), 1))
-	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(9)), 1))
+	limit[0] = float32(qtext.Atof(qtext.Argv(1)))
+	limit[1] = float32(qtext.Atof(qtext.Argv(2)))
+	limit[2] = float32(qtext.Atof(qtext.Argv(3)))
+	limit[3] = float32(qtext.Atof(qtext.Argv(4)))
+	limit[4] = float32(qtext.Atof(qtext.Argv(5)))
+	limit[5] = float32(qtext.Atof(qtext.Argv(6)))
+	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(7)), 1))
+	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(8)), 1))
+	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(9)), 1))
 
 	R_Draw_Flat(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
 }
 
 func R_DrawFlat_Set_f() {
-	if qtext.Cmd_Argc() != 5 {
+	if qtext.Argc() != 5 {
 		console.Com_Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
 	}
@@ -1553,10 +1553,10 @@ func R_DrawFlat_Set_f() {
 
 	model := cl.worldmodel
 
-	surface := qtext.Atoi(qtext.Cmd_Argv(1))
-	r := float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(2)), 1))
-	g := float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(3)), 1))
-	b := float32(qtext.Bound(0, qtext.Atof(qtext.Cmd_Argv(4)), 1))
+	surface := qtext.Atoi(qtext.Argv(1))
+	r := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
+	g := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
+	b := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
 	if surface < 0 || surface >= model.numsurfaces {
 		console.Com_Printf("Surface out of range.\n")
@@ -1576,14 +1576,14 @@ func R_DrawFlat_Unset_f() {
 		return
 	}
 
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("Usage: r_drawflat_unset [surface number]\n")
 		return
 	}
 
 	model := cl.worldmodel
 
-	surface := qtext.Atoi(qtext.Cmd_Argv(1))
+	surface := qtext.Atoi(qtext.Argv(1))
 
 	if surface < 0 || surface >= model.numsurfaces {
 		console.Com_Printf("Surface out of range.\n")
@@ -1600,15 +1600,15 @@ func R_DrawFlat_Write_Config() {
 
 	model := cl.worldmodel
 
-	file := qtext.Va("%s/qw/%s.dfcfg", fs.Com_basedir, mapname.String)
+	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.Com_basedir, mapname.String)
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()
-		if qtext.Cmd_Argc() != 2 {
+		if qtext.Argc() != 2 {
 			console.Com_Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", mapname.String)
 			return
 		} else {
-			if qtext.Cmd_Argv(1) != "overwrite" {
+			if qtext.Argv(1) != "overwrite" {
 				console.Com_Printf("If you really want to overwrite please spell overwrite right.\n")
 				return
 			}
@@ -1647,5 +1647,5 @@ func R_DrawFlat_NewMap() {
 		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
 	}
 
-	cmd.Cbuf_AddText(qtext.Va("exec %s.dfcfg\n", mapname.String))
+	cmd.Cbuf_AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname.String))
 }

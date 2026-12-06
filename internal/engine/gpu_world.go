@@ -19,6 +19,7 @@
 package engine
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"unsafe"
@@ -1217,15 +1218,15 @@ func R_SetSky(skyname string) int {
 	var imagewidth, imageheight uint
 
 	for i := 0; i < 6; i++ {
-		data[i] = R_LoadImagePixels(qtext.Va("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+		data[i] = R_LoadImagePixels(fmt.Sprintf("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(qtext.Va("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(qtext.Va("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(fmt.Sprintf("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(qtext.Va("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
 			console.Com_Printf("Couldn't load skybox \"%s\"\n", skyname)
@@ -1283,7 +1284,7 @@ func init() {
 }
 
 func R_LoadSky_f() {
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 1:
 		if r_skyboxloaded {
 			console.Com_Printf("Current skybox is \"%s\"\n", r_skyname.String)
@@ -1291,13 +1292,13 @@ func R_LoadSky_f() {
 			console.Com_Printf("No skybox has been set\n")
 		}
 	case 2:
-		if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "none") == 0 {
+		if qtext.CompareFold(qtext.Argv(1), "none") == 0 {
 			cvar.Cvar_Set(&r_skyname, "")
 		} else {
-			cvar.Cvar_Set(&r_skyname, qtext.Cmd_Argv(1))
+			cvar.Cvar_Set(&r_skyname, qtext.Argv(1))
 		}
 	default:
-		console.Com_Printf("Usage: %s <skybox>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <skybox>\n", qtext.Argv(0))
 	}
 }
 

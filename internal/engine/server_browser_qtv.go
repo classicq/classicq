@@ -95,7 +95,7 @@ func QTVR_Thread(qtvr *qtvr_t) {
 
 				if r := socket.Receive(buf[:len(buf)-1], &addr); r > 0 {
 					qtvr.mutex.Lock()
-					qtvr.retval = qtext.CbufStr(buf[:r], 0)
+					qtvr.retval = qtext.BufString(buf[:r], 0)
 					qtvr.status.Store(int32(QTVR_REPLY_RECIEVED))
 					qtvr.mutex.Unlock()
 

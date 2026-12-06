@@ -38,13 +38,13 @@ const (
 func StringToRGB(s string) [4]byte {
 	var rgb [4]byte
 
-	qtext.Cmd_TokenizeString(s)
-	if qtext.Cmd_Argc() == 3 {
-		rgb[0] = byte(qtext.Q_atoi(qtext.Cmd_Argv(0)))
-		rgb[1] = byte(qtext.Q_atoi(qtext.Cmd_Argv(1)))
-		rgb[2] = byte(qtext.Q_atoi(qtext.Cmd_Argv(2)))
+	qtext.Tokenize(s)
+	if qtext.Argc() == 3 {
+		rgb[0] = byte(qtext.ParseInt(qtext.Argv(0)))
+		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
+		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
 	} else {
-		col := d_8to24table[byte(qtext.Q_atoi(s))]
+		col := d_8to24table[byte(qtext.ParseInt(s))]
 		rgb[0] = byte(col)
 		rgb[1] = byte(col >> 8)
 		rgb[2] = byte(col >> 16)
@@ -129,16 +129,16 @@ func Utils_TF_ColorToTeam(color int) string {
 }
 
 func Utils_TF_TeamToColor(team string) int {
-	if qtext.Q_strcasecmp(team, Utils_TF_ColorToTeam(13)) == 0 {
+	if qtext.CompareFold(team, Utils_TF_ColorToTeam(13)) == 0 {
 		return 13
 	}
-	if qtext.Q_strcasecmp(team, Utils_TF_ColorToTeam(4)) == 0 {
+	if qtext.CompareFold(team, Utils_TF_ColorToTeam(4)) == 0 {
 		return 4
 	}
-	if qtext.Q_strcasecmp(team, Utils_TF_ColorToTeam(12)) == 0 {
+	if qtext.CompareFold(team, Utils_TF_ColorToTeam(12)) == 0 {
 		return 12
 	}
-	if qtext.Q_strcasecmp(team, Utils_TF_ColorToTeam(11)) == 0 {
+	if qtext.CompareFold(team, Utils_TF_ColorToTeam(11)) == 0 {
 		return 11
 	}
 	return 0
@@ -199,7 +199,7 @@ func Player_IdtoSlot(id int) int {
 
 func Player_StringtoSlot(arg string) int {
 	for i := 0; i < MAX_CLIENTS; i++ {
-		if cl.players[i].name != "" && qtext.Strneq(arg, cl.players[i].name, MAX_SCOREBOARDNAME-1) {
+		if cl.players[i].name != "" && qtext.EqualN(arg, cl.players[i].name, MAX_SCOREBOARDNAME-1) {
 			return i
 		}
 	}
@@ -209,11 +209,11 @@ func Player_StringtoSlot(arg string) int {
 	}
 
 	for i := 0; i < len(arg); i++ {
-		if !qtext.Isdigit(arg[i]) {
+		if !qtext.IsDigit(arg[i]) {
 			return PLAYER_NAME_NOMATCH
 		}
 	}
-	if slot := Player_IdtoSlot(qtext.Q_atoi(arg)); slot >= 0 {
+	if slot := Player_IdtoSlot(qtext.ParseInt(arg)); slot >= 0 {
 		return slot
 	}
 	return PLAYER_ID_NOMATCH
@@ -221,7 +221,7 @@ func Player_StringtoSlot(arg string) int {
 
 func Player_NametoSlot(name string) int {
 	for i := 0; i < MAX_CLIENTS; i++ {
-		if cl.players[i].name != "" && qtext.Strneq(Info_ValueForKey(cl.players[i].userinfo, "name"), name, 31) {
+		if cl.players[i].name != "" && qtext.EqualN(Info_ValueForKey(cl.players[i].userinfo, "name"), name, 31) {
 			return i
 		}
 	}
@@ -253,12 +253,12 @@ func Player_GetSlot(arg string) int {
 	}
 
 	for i := 1; i < len(arg); i++ {
-		if !qtext.Isdigit(arg[i]) {
+		if !qtext.IsDigit(arg[i]) {
 			return PLAYER_NAME_NOMATCH
 		}
 	}
 
-	if response = Player_NumtoSlot(qtext.Q_atoi(arg[1:])); response >= 0 {
+	if response = Player_NumtoSlot(qtext.ParseInt(arg[1:])); response >= 0 {
 		return response
 	}
 
@@ -285,9 +285,9 @@ func Util_F_Match(_msg, f_request string) bool {
 	}
 	status := 0
 	for i := len(f_request); i < len(s); i++ {
-		if qtext.Isdigit(s[i]) && status <= 1 {
+		if qtext.IsDigit(s[i]) && status <= 1 {
 			status = 1
-		} else if qtext.Isspace(s[i]) {
+		} else if qtext.IsSpace(s[i]) {
 			if status == 1 {
 				status = 2
 			}

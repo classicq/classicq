@@ -20,6 +20,7 @@ package engine
 
 import (
 	"encoding/binary"
+	"fmt"
 	"io"
 	"math"
 	"os"
@@ -281,7 +282,7 @@ func CL_WriteStartupData() {
 
 	// send server info string
 	MSG_WriteByte(&buf, svc_stufftext)
-	MSG_WriteString(&buf, qtext.Va("fullserverinfo \"%s\"\n", cl.serverinfo))
+	MSG_WriteString(&buf, fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
 
 	// flush packet
 	CL_WriteStartupDemoMessage(&buf, seq)
@@ -409,7 +410,7 @@ func CL_WriteStartupData() {
 	}
 
 	MSG_WriteByte(&buf, svc_stufftext)
-	MSG_WriteString(&buf, qtext.Va("cmd spawn %d 0\n", cl.servercount))
+	MSG_WriteString(&buf, fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
 
 	if buf.cursize != 0 {
 		CL_WriteStartupDemoMessage(&buf, seq)
@@ -712,10 +713,10 @@ func OnChange_demo_dir(v *cvar.Cvar_t, str string) bool {
 	// C cleans the incoming string in place; here the cleaned value goes
 	// in through a nested Cvar_Set, which skips OnChange, and the original
 	// is vetoed.
-	processed := qtext.Util_Process_Filename(str)
+	processed := qtext.CleanFileName(str)
 
-	if !qtext.Util_Is_Valid_Filename(processed) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.Name))
+	if !qtext.ValidFileName(processed) {
+		console.Com_Printf("%s", qtext.InvalidFileNameMsg(v.Name))
 		return true
 	}
 
@@ -760,13 +761,13 @@ func CL_Stop_f() {
 
 func CL_DemoDirectory() string {
 	if demo_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", fs.Com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, demo_dir.String), qtext.MaxOSPath*2)
 	}
-	return qtext.Strlcpy(cls.gamedir, qtext.MAX_OSPATH*2)
+	return qtext.Truncate(cls.gamedir, qtext.MaxOSPath*2)
 }
 
 func CL_Record_f() {
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 1:
 		if autorecording {
 			console.Com_Printf("Auto demo recording is in progress\n")
@@ -791,15 +792,15 @@ func CL_Record_f() {
 		if cls.demorecording {
 			CL_Stop_f()
 		}
-		if !qtext.Util_Is_Valid_Filename(qtext.Cmd_Argv(1)) {
-			console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(qtext.Cmd_Argv(1)))
+		if !qtext.ValidFileName(qtext.Argv(1)) {
+			console.Com_Printf("%s", qtext.InvalidFileNameMsg(qtext.Argv(1)))
 			return
 		}
 
 		// open the demo file
-		nameext := qtext.Strlcpy(qtext.Cmd_Argv(1), qtext.MAX_OSPATH*2)
-		nameext = qtext.COM_ForceExtension(nameext, ".qwd")
-		name := qtext.Strlcpy(cls.gamedir+"/"+nameext, qtext.MAX_OSPATH*2)
+		nameext := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
+		nameext = qtext.ForceExt(nameext, ".qwd")
+		name := qtext.Truncate(cls.gamedir+"/"+nameext, qtext.MaxOSPath*2)
 		if !CL_Demo_Open(name) {
 			console.Com_Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
@@ -808,10 +809,10 @@ func CL_Record_f() {
 		if cls.state == ca_active {
 			CL_WriteStartupData()
 		}
-		demoname = qtext.Strlcpy(nameext, 2*qtext.MAX_OSPATH)
+		demoname = qtext.Truncate(nameext, 2*qtext.MaxOSPath)
 		console.Com_Printf("Recording to %s\n", nameext)
 	default:
-		console.Com_Printf("Usage: %s [demoname]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [demoname]\n", qtext.Argv(0))
 	}
 }
 
@@ -833,28 +834,28 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 	if cls.demorecording {
 		CL_Stop_f()
 	}
-	if !qtext.Util_Is_Valid_Filename(name) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(name))
+	if !qtext.ValidFileName(name) {
+		console.Com_Printf("%s", qtext.InvalidFileNameMsg(name))
 		return false
 	}
 
-	name = qtext.COM_ForceExtension(name, ".qwd")
+	name = qtext.ForceExt(name, ".qwd")
 
 	var extendedname string
 	if autorecord {
-		extendedname = qtext.Strlcpy(name, qtext.MAX_OSPATH*2)
+		extendedname = qtext.Truncate(name, qtext.MaxOSPath*2)
 	} else {
-		strippedname := qtext.COM_CopyAndStripExtension(name, qtext.MAX_OSPATH*2)
-		fullname := qtext.Va("%s/%s", dir, strippedname)
+		strippedname := qtext.TruncateStripExt(name, qtext.MaxOSPath*2)
+		fullname := fmt.Sprintf("%s/%s", dir, strippedname)
 		num := fs.Util_Extend_Filename(fullname, exts)
 		if num == -1 {
 			console.Com_Printf("Error: no available filenames\n")
 			return false
 		}
-		extendedname = qtext.Strlcpy(qtext.Va("%s_%03d.qwd", strippedname, num), qtext.MAX_OSPATH*2)
+		extendedname = qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", strippedname, num), qtext.MaxOSPath*2)
 	}
 
-	fullname := qtext.Va("%s/%s", dir, extendedname)
+	fullname := fmt.Sprintf("%s/%s", dir, extendedname)
 
 	// open the demo file
 	if !CL_Demo_Open(fullname) {
@@ -870,7 +871,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 
 	if !autorecord {
 		console.Com_Printf("Recording to %s\n", extendedname)
-		demoname = qtext.Strlcpy(extendedname, 2*qtext.MAX_OSPATH)
+		demoname = qtext.Truncate(extendedname, 2*qtext.MaxOSPath)
 	}
 
 	return true
@@ -879,13 +880,13 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 func CL_EasyRecord_f() {
 	var name string
 
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 1:
 		name = MT_MatchName()
 	case 2:
-		name = qtext.Cmd_Argv(1)
+		name = qtext.Argv(1)
 	default:
-		console.Com_Printf("Usage: %s [demoname]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [demoname]\n", qtext.Argv(0))
 		return
 	}
 
@@ -955,7 +956,7 @@ func CL_AutoRecord_StartMatch(demoname string) {
 		}
 	}
 
-	demo_auto_matchname = qtext.Strlcpy(demoname, 2*qtext.MAX_OSPATH)
+	demo_auto_matchname = qtext.Truncate(demoname, 2*qtext.MaxOSPath)
 
 	if !CL_RecordDemo(MT_TempDirectory(), TEMP_DEMO_NAME, true) {
 		console.Com_Printf("Auto demo recording failed to start!\n")
@@ -987,15 +988,15 @@ func CL_AutoRecord_SaveMatch() {
 	temp_demo_ready = false
 
 	dir := CL_DemoDirectory()
-	tempname := qtext.Va("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
-	fullsavedname := qtext.Va("%s/%s", dir, demo_auto_matchname)
+	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
+	fullsavedname := fmt.Sprintf("%s/%s", dir, demo_auto_matchname)
 	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		console.Com_Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Strlcpy(qtext.Va("%s_%03d.qwd", demo_auto_matchname, num), 2*qtext.MAX_OSPATH)
-	fullsavedname = qtext.Va("%s/%s", dir, savedname)
+	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", demo_auto_matchname, num), 2*qtext.MaxOSPath)
+	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
 	if err != nil {
@@ -1064,15 +1065,15 @@ func CL_StopPlayback() {
 func CL_Play_f() {
 	ext := []string{".qwd", ".mvd"}
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <demoname>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <demoname>\n", qtext.Argv(0))
 		return
 	}
 
 	Host_EndGame()
 
-	name := qtext.Strlcpy(qtext.Cmd_Argv(1), 2*qtext.MAX_OSPATH-4)
-	if runtime.GOOS == "windows" && len(name) > 4 && qtext.Q_strcasecmp(name[len(name)-4:], ".qwz") == 0 {
+	name := qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
+	if runtime.GOOS == "windows" && len(name) > 4 && qtext.CompareFold(name[len(name)-4:], ".qwz") == 0 {
 		PlayQWZDemo()
 		if playbackfile == nil && !qwz_playback {
 			return
@@ -1082,12 +1083,12 @@ func CL_Play_f() {
 			if playbackfile != nil {
 				break
 			}
-			name = qtext.Strlcpy(qtext.Cmd_Argv(1), 2*qtext.MAX_OSPATH-4)
-			name = qtext.COM_DefaultExtension(name, e, 2*qtext.MAX_OSPATH)
+			name = qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
+			name = qtext.DefaultExt(name, e, 2*qtext.MaxOSPath)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(qtext.Va("%s/%s", fs.Com_basedir, name[3:]))
+				playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.Com_basedir, name[3:]))
 				if playbackfile == nil && fs.Ro_data_path != "" && fs.Ro_data_path != fs.Com_basedir {
-					playbackfile, _ = os.Open(qtext.Va("%s/%s", fs.Ro_data_path, name[3:]))
+					playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.Ro_data_path, name[3:]))
 				}
 			} else {
 				playbackfile, _ = fs.FS_FOpenFile(name)
@@ -1095,17 +1096,17 @@ func CL_Play_f() {
 		}
 
 		if playbackfile == nil {
-			console.Com_Printf("Error: Couldn't open %s\n", qtext.Cmd_Argv(1))
+			console.Com_Printf("Error: Couldn't open %s\n", qtext.Argv(1))
 			return
 		}
 
-		console.Com_Printf("Playing demo from %s\n", qtext.COM_SkipPath(name))
+		console.Com_Printf("Playing demo from %s\n", qtext.FileName(name))
 	}
 
-	dump.Header(qtext.COM_SkipPath(name))
+	dump.Header(qtext.FileName(name))
 
 	cls.demoplayback = true
-	cls.mvdplayback = qtext.Q_strcasecmp(name[len(name)-3:], "mvd") == 0
+	cls.mvdplayback = qtext.CompareFold(name[len(name)-3:], "mvd") == 0
 	cls.state = ca_demostart
 	Netchan_Setup(NS_CLIENT, &cls.netchan, cl_net_from, 0)
 	cls.demotime = 0
@@ -1125,7 +1126,7 @@ func CL_Play_f() {
 }
 
 func CL_TimeDemo_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("timedemo <demoname> : gets demo speeds\n")
 		return
 	}
@@ -1151,11 +1152,11 @@ func CL_TimeDemo_f() {
 //=============================================================================
 
 func CL_Demo_SetSpeed_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s [speed %%]\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s [speed %%]\n", qtext.Argv(0))
 		return
 	}
-	cvar.Cvar_SetValue(&cl_demospeed, float32(qtext.Atof(qtext.Cmd_Argv(1))/100.0))
+	cvar.Cvar_SetValue(&cl_demospeed, float32(qtext.Atof(qtext.Argv(1))/100.0))
 }
 
 func CL_Demo_Jump_f() {
@@ -1173,20 +1174,20 @@ func CL_Demo_Jump_f() {
 		return
 	}
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf(usage_message, qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf(usage_message, qtext.Argv(0))
 		return
 	}
 
-	text := qtext.Cmd_Argv(1)
+	text := qtext.Argv(1)
 	if qtext.At(text, 0) == '-' {
 		text = text[1:]
 		relative = -1
 	} else if qtext.At(text, 0) == '+' {
 		text = text[1:]
 		relative = 1
-	} else if !qtext.Isdigit(qtext.At(text, 0)) {
-		console.Com_Printf(usage_message, qtext.Cmd_Argv(0))
+	} else if !qtext.IsDigit(qtext.At(text, 0)) {
+		console.Com_Printf(usage_message, qtext.Argv(0))
 		return
 	}
 
@@ -1194,12 +1195,12 @@ func CL_Demo_Jump_f() {
 	for i := 0; i < len(text); i++ {
 		if text[i] == ':' {
 			seen_col++
-		} else if !qtext.Isdigit(text[i]) {
-			console.Com_Printf(usage_message, qtext.Cmd_Argv(0))
+		} else if !qtext.IsDigit(text[i]) {
+			console.Com_Printf(usage_message, qtext.Argv(0))
 			return
 		}
 		if seen_col >= 2 {
-			console.Com_Printf(usage_message, qtext.Cmd_Argv(0))
+			console.Com_Printf(usage_message, qtext.Argv(0))
 			return
 		}
 	}
@@ -1242,7 +1243,7 @@ func CL_CvarDemoInit() {
 func CL_Demo_Init() {
 	democache_available = false
 	if parm := sys.Param("-democache"); parm != 0 && parm+1 < len(sys.Args()) {
-		democache_size := qtext.Q_atoi(sys.Args()[parm+1]) * 1024
+		democache_size := qtext.ParseInt(sys.Args()[parm+1]) * 1024
 		democache_size = max(democache_size, DEMOCACHE_MINSIZE)
 		console.Com_Printf("Democache initialized (%.1fMB)\n", float32(democache_size)/(1024*1024))
 		SZ_Init(&democache, make([]byte, democache_size), democache_size)

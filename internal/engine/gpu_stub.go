@@ -38,7 +38,7 @@ func Check_Gamma(pal []byte) {
 	var palette [768]byte
 
 	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
-		vid_gamma = float32(qtext.Bound(0.3, float64(qtext.Q_atof(sys.Args()[i+1])), 1))
+		vid_gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
 		cvar.Cvar_SetDefault(&v_gamma, vid_gamma)
 	} else {
 		vid_gamma = 1

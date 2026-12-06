@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"fmt"
 	"runtime"
 	"unsafe"
 
@@ -1446,7 +1447,7 @@ func GPU_EndFrame() {
 		if parm != 0 {
 			autoshot_shotframe = 60
 			if parm+1 < len(sys.Args()) && qtext.At(sys.Args()[parm+1], 0) != '-' && qtext.At(sys.Args()[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, qtext.Q_atoi(sys.Args()[parm+1]))
+				autoshot_shotframe = max(10, qtext.ParseInt(sys.Args()[parm+1]))
 			}
 		}
 	}
@@ -1471,11 +1472,11 @@ func GPU_EndFrame() {
 		if autoshot_frames >= autoshot_shotframe {
 			step := 0
 			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {
-				step = max(1, qtext.Q_atoi(sys.Args()[parm+1]))
+				step = max(1, qtext.ParseInt(sys.Args()[parm+1]))
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					cmd.Cbuf_AddText(qtext.Va("screenshot autoshot_%d\n", autoshot_frames))
+					cmd.Cbuf_AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoshot_frames))
 				}
 				if autoshot_frames == autoshot_shotframe+10*step {
 					Host_Quit()

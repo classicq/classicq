@@ -109,10 +109,10 @@ func MYISLOWER(c int) bool {
 // first non-space character of msg1
 func fragmsgKey(s string) int {
 	i := 0
-	for i < len(s) && qtext.Isspace(s[i]&127) {
+	for i < len(s) && qtext.IsSpace(s[i]&127) {
 		i++
 	}
-	return int(qtext.Tolower(qtext.At(s, i) & 127))
+	return int(qtext.ToLower(qtext.At(s, i) & 127))
 }
 
 func Compare_FragMsg(f1, f2 *fragmsg_t) int {
@@ -126,7 +126,7 @@ func Compare_FragMsg(f1, f2 *fragmsg_t) int {
 		if a != b {
 			return a - b
 		}
-		return -1 * qtext.Q_strcasecmp(s1, s2)
+		return -1 * qtext.CompareFold(s1, s2)
 	}
 	if MYISLOWER(a) {
 		return 1
@@ -137,7 +137,7 @@ func Compare_FragMsg(f1, f2 *fragmsg_t) int {
 	if a != b {
 		return a - b
 	}
-	return -1 * qtext.Q_strcasecmp(s1, s2)
+	return -1 * qtext.CompareFold(s1, s2)
 }
 
 func Build_FragMsg_Indices() {
@@ -180,7 +180,7 @@ func LoadFragFile(filename string, quiet bool) {
 
 	InitFragDefs()
 
-	fragfilename := qtext.COM_ForceExtension(qtext.Strlcpy(filename, qtext.MAX_OSPATH), ".dat")
+	fragfilename := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
 	buffer := fs.FS_LoadMallocFile(fragfilename)
 	if buffer == nil {
 		if !quiet {
@@ -214,50 +214,50 @@ func LoadFragFile(filename string, quiet bool) {
 nextline:
 	for lineidx, text := range strings.Split(string(buffer), "\n") {
 		line := lineidx + 1
-		qtext.Cmd_TokenizeString(text)
+		qtext.Tokenize(text)
 
-		if c = qtext.Cmd_Argc(); c == 0 {
+		if c = qtext.Argc(); c == 0 {
 			continue
 		}
 
-		if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "#FRAGFILE") == 0 {
+		if qtext.CompareFold(qtext.Argv(0), "#FRAGFILE") == 0 {
 			if !checkargs(line, 3) {
 				continue
 			}
-			if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "VERSION") == 0 {
+			if qtext.CompareFold(qtext.Argv(1), "VERSION") == 0 {
 				if gotversion {
 					console.Com_Printf("Fragfile error (line %d): VERSION redefined\n", line)
 					aborted = true
 					break
 				}
-				token = qtext.Cmd_Argv(2)
-				if qtext.Q_strcasecmp(token, FRAGFILE_VERSION) == 0 {
-					fragdefs.version = int(100 * qtext.Q_atof(token))
+				token = qtext.Argv(2)
+				if qtext.CompareFold(token, FRAGFILE_VERSION) == 0 {
+					fragdefs.version = int(100 * qtext.ParseFloat(token))
 					gotversion = true
 				} else {
 					console.Com_Printf("Error: fragfile version (\"%s\") unsupported \n", token)
 					aborted = true
 					break
 				}
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "GAMEDIR") == 0 {
+			} else if qtext.CompareFold(qtext.Argv(1), "GAMEDIR") == 0 {
 				if !checkVersionDefined() {
 					aborted = true
 					break
 				}
-				if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "ANY") == 0 {
+				if qtext.CompareFold(qtext.Argv(2), "ANY") == 0 {
 					fragdefs.gamedir = ""
 				} else {
-					fragdefs.gamedir = qtext.Cmd_Argv(2)
+					fragdefs.gamedir = qtext.Argv(2)
 				}
 			} else {
 				if !checkVersionDefined() {
 					aborted = true
 					break
 				}
-				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Cmd_Argv(1))
+				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
 				continue
 			}
-		} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "#META") == 0 {
+		} else if qtext.CompareFold(qtext.Argv(0), "#META") == 0 {
 			if !checkVersionDefined() {
 				aborted = true
 				break
@@ -265,36 +265,36 @@ nextline:
 			if !checkargs(line, 3) {
 				continue
 			}
-			if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "TITLE") == 0 {
-				fragdefs.title = qtext.Cmd_Argv(2)
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "AUTHOR") == 0 {
-				fragdefs.author = qtext.Cmd_Argv(2)
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "DESCRIPTION") == 0 {
-				fragdefs.description = qtext.Cmd_Argv(2)
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "EMAIL") == 0 {
-				fragdefs.email = qtext.Cmd_Argv(2)
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "WEBPAGE") == 0 {
-				fragdefs.webpage = qtext.Cmd_Argv(2)
+			if qtext.CompareFold(qtext.Argv(1), "TITLE") == 0 {
+				fragdefs.title = qtext.Argv(2)
+			} else if qtext.CompareFold(qtext.Argv(1), "AUTHOR") == 0 {
+				fragdefs.author = qtext.Argv(2)
+			} else if qtext.CompareFold(qtext.Argv(1), "DESCRIPTION") == 0 {
+				fragdefs.description = qtext.Argv(2)
+			} else if qtext.CompareFold(qtext.Argv(1), "EMAIL") == 0 {
+				fragdefs.email = qtext.Argv(2)
+			} else if qtext.CompareFold(qtext.Argv(1), "WEBPAGE") == 0 {
+				fragdefs.webpage = qtext.Argv(2)
 			} else {
-				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Cmd_Argv(1))
+				console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
 				continue
 			}
-		} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "#DEFINE") == 0 {
+		} else if qtext.CompareFold(qtext.Argv(0), "#DEFINE") == 0 {
 			if !checkVersionDefined() {
 				aborted = true
 				break
 			}
-			if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "WEAPON_CLASS") == 0 || qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "WC") == 0 {
+			if qtext.CompareFold(qtext.Argv(1), "WEAPON_CLASS") == 0 || qtext.CompareFold(qtext.Argv(1), "WC") == 0 {
 				if !checkargs2(line, 4, 5) {
 					continue
 				}
-				token = qtext.Cmd_Argv(2)
-				if qtext.Q_strcasecmp(token, "NOWEAPON") == 0 || qtext.Q_strcasecmp(token, "NONE") == 0 || qtext.Q_strcasecmp(token, "NULL") == 0 {
+				token = qtext.Argv(2)
+				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
 					console.Com_Printf("Fragfile warning (line %d): \"%s\" is a reserved keyword\n", line, token)
 					continue
 				}
 				for i = 1; i < num_wclasses; i++ {
-					if qtext.Q_strcasecmp(token, wclasses[i].keyword) == 0 {
+					if qtext.CompareFold(token, wclasses[i].keyword) == 0 {
 						console.Com_Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, wclasses[i].keyword)
 						continue nextline
 					}
@@ -304,55 +304,55 @@ nextline:
 					continue
 				}
 				wclasses[num_wclasses].keyword = token
-				wclasses[num_wclasses].name = qtext.Cmd_Argv(3)
+				wclasses[num_wclasses].name = qtext.Argv(3)
 				// C overwrites the name here and never fills shortname
 				if c == 5 {
-					wclasses[num_wclasses].name = qtext.Cmd_Argv(4)
+					wclasses[num_wclasses].name = qtext.Argv(4)
 				}
 				num_wclasses++
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "OBITUARY") == 0 || qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "OBIT") == 0 {
-				if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "PLAYER_DEATH") == 0 {
+			} else if qtext.CompareFold(qtext.Argv(1), "OBITUARY") == 0 || qtext.CompareFold(qtext.Argv(1), "OBIT") == 0 {
+				if qtext.CompareFold(qtext.Argv(2), "PLAYER_DEATH") == 0 {
 					if !checkargs(line, 5) {
 						continue
 					}
 					msgtype = mt_death
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "PLAYER_SUICIDE") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "PLAYER_SUICIDE") == 0 {
 					if !checkargs(line, 5) {
 						continue
 					}
 					msgtype = mt_suicide
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_FRAGS_UNKNOWN") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGS_UNKNOWN") == 0 {
 					if !checkargs(line, 5) {
 						continue
 					}
 					msgtype = mt_frag
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_TEAMKILLS_UNKNOWN") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLS_UNKNOWN") == 0 {
 					if !checkargs(line, 5) {
 						continue
 					}
 					msgtype = mt_tkill
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_FRAGS_Y") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGS_Y") == 0 {
 					if !checkargs2(line, 5, 6) {
 						continue
 					}
 					msgtype = mt_frags
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_FRAGGED_BY_Y") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGGED_BY_Y") == 0 {
 					if !checkargs2(line, 5, 6) {
 						continue
 					}
 					msgtype = mt_fragged
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_TEAMKILLS_Y") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLS_Y") == 0 {
 					if !checkargs2(line, 5, 6) {
 						continue
 					}
 					msgtype = mt_tkills
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_TEAMKILLED_BY_Y") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLED_BY_Y") == 0 {
 					if !checkargs2(line, 5, 6) {
 						continue
 					}
 					msgtype = mt_tkilled
 				} else {
-					console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Cmd_Argv(2))
+					console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
 				}
 
@@ -365,17 +365,17 @@ nextline:
 					continue
 				}
 
-				if len(qtext.Cmd_Argv(4)) >= MAX_FRAGMSG_LENGTH || (c == 6 && len(qtext.Cmd_Argv(5)) >= MAX_FRAGMSG_LENGTH) {
+				if len(qtext.Argv(4)) >= MAX_FRAGMSG_LENGTH || (c == 6 && len(qtext.Argv(5)) >= MAX_FRAGMSG_LENGTH) {
 					console.Com_Printf("Fragfile warning (line %d): Message token cannot exceed %d characters\n", line, MAX_FRAGMSG_LENGTH-1)
 					continue
 				}
 
-				token = qtext.Cmd_Argv(3)
-				if qtext.Q_strcasecmp(token, "NOWEAPON") == 0 || qtext.Q_strcasecmp(token, "NONE") == 0 || qtext.Q_strcasecmp(token, "NULL") == 0 {
+				token = qtext.Argv(3)
+				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
 					fragdefs.msgdata[fragdefs.num_fragmsgs].wclass_index = 0
 				} else {
 					for i = 1; i < num_wclasses; i++ {
-						if qtext.Q_strcasecmp(token, wclasses[i].keyword) == 0 {
+						if qtext.CompareFold(token, wclasses[i].keyword) == 0 {
 							fragdefs.msgdata[fragdefs.num_fragmsgs].wclass_index = i
 							break
 						}
@@ -387,31 +387,31 @@ nextline:
 				}
 
 				fragdefs.msgdata[fragdefs.num_fragmsgs].type_ = msgtype
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Cmd_Argv(4)
+				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Argv(4)
 				fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = ""
 				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = c == 6
 				if c == 6 {
-					fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = qtext.Cmd_Argv(5)
+					fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = qtext.Argv(5)
 				}
 				fragdefs.num_fragmsgs++
-			} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "FLAG_ALERT") == 0 || qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "FLAG_MSG") == 0 {
+			} else if qtext.CompareFold(qtext.Argv(1), "FLAG_ALERT") == 0 || qtext.CompareFold(qtext.Argv(1), "FLAG_MSG") == 0 {
 				if !checkargs(line, 4) {
 					continue
 				}
-				if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_TOUCHES_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_GETS_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_TAKES_FLAG") == 0 {
+				if qtext.CompareFold(qtext.Argv(2), "X_TOUCHES_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_GETS_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_TAKES_FLAG") == 0 {
 					msgtype = mt_flagtouch
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_DROPS_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_FUMBLES_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_LOSES_FLAG") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_DROPS_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_FUMBLES_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_LOSES_FLAG") == 0 {
 					msgtype = mt_flagdrop
-				} else if qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_CAPTURES_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_CAPS_FLAG") == 0 ||
-					qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "X_SCORES") == 0 {
+				} else if qtext.CompareFold(qtext.Argv(2), "X_CAPTURES_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_CAPS_FLAG") == 0 ||
+					qtext.CompareFold(qtext.Argv(2), "X_SCORES") == 0 {
 					msgtype = mt_flagcap
 				} else {
-					console.Com_Printf("Fragfile warning (line/ %d): unexpected token \"%s\"\n", line, qtext.Cmd_Argv(2))
+					console.Com_Printf("Fragfile warning (line/ %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
 				}
 
@@ -424,7 +424,7 @@ nextline:
 					continue
 				}
 				fragdefs.msgdata[fragdefs.num_fragmsgs].type_ = msgtype
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Cmd_Argv(3)
+				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Argv(3)
 				fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = ""
 				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = false
 				fragdefs.num_fragmsgs++
@@ -436,7 +436,7 @@ nextline:
 				aborted = true
 				break
 			}
-			console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Cmd_Argv(0))
+			console.Com_Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(0))
 			continue
 		}
 	}
@@ -465,11 +465,11 @@ nextline:
 }
 
 func Load_FragFile_f() {
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 2:
-		LoadFragFile(qtext.Cmd_Argv(1), false)
+		LoadFragFile(qtext.Argv(1), false)
 	default:
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
 	}
 }
 
@@ -508,12 +508,12 @@ func Stats_ParsePrintLine(s string) {
 		}
 		name1 := Info_ValueForKey(player1.userinfo, "name")
 		p1len = min(len(name1), 31)
-		if qtext.Strneq(s, name1, p1len) {
+		if qtext.EqualN(s, name1, p1len) {
 			t := p1len
-			for t < len(s) && qtext.Isspace(s[t]&127) {
+			for t < len(s) && qtext.IsSpace(s[t]&127) {
 				t++
 			}
-			k = int(qtext.Tolower(qtext.At(s, t) & 127))
+			k = int(qtext.ToLower(qtext.At(s, t) & 127))
 			if MYISLOWER(k) {
 				start_search = fragmsg1_indexes[k-'a']
 				if k == 'z' {
@@ -535,7 +535,7 @@ func Stats_ParsePrintLine(s string) {
 			for j = start_search; j < end_Search; j++ {
 				fragmsg = fragdefs.fragmsgs[j]
 				msg1len = len(fragmsg.msg1)
-				if qtext.Strneq(s[p1len:], fragmsg.msg1, msg1len) {
+				if qtext.EqualN(s[p1len:], fragmsg.msg1, msg1len) {
 					if fragmsg.type_ == mt_fragged || fragmsg.type_ == mt_frags ||
 						fragmsg.type_ == mt_tkills || fragmsg.type_ == mt_tkilled {
 						for k = 0; k < MAX_CLIENTS; k++ {
@@ -546,7 +546,7 @@ func Stats_ParsePrintLine(s string) {
 							}
 							name2 := Info_ValueForKey(player2.userinfo, "name")
 							p2len = min(len(name2), 31)
-							if qtext.Strneq(s[start:], name2, p2len) {
+							if qtext.EqualN(s[start:], name2, p2len) {
 								if fragmsg.hasmsg2 {
 									start = p1len + msg1len + p2len
 									if start >= len(s) {
@@ -554,7 +554,7 @@ func Stats_ParsePrintLine(s string) {
 									}
 
 									msg2len = len(fragmsg.msg2)
-									if qtext.Strneq(s[start:], fragmsg.msg2, msg2len) {
+									if qtext.EqualN(s[start:], fragmsg.msg2, msg2len) {
 										goto foundmatch
 									}
 								} else {
@@ -667,9 +667,9 @@ func Stats_Reset() {
 var stats_last_gamedir string
 
 func Stats_NewMap() {
-	if stats_last_gamedir == "" || qtext.Q_strcasecmp(stats_last_gamedir, cls.gamedirfile) != 0 {
+	if stats_last_gamedir == "" || qtext.CompareFold(stats_last_gamedir, cls.gamedirfile) != 0 {
 		if cl_loadFragfiles.Value != 0 {
-			stats_last_gamedir = qtext.Strlcpy(cls.gamedirfile, qtext.MAX_OSPATH)
+			stats_last_gamedir = qtext.Truncate(cls.gamedirfile, qtext.MaxOSPath)
 			LoadFragFile("fragfile", true)
 		} else {
 			InitFragDefs()

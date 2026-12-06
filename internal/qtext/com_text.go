@@ -18,15 +18,14 @@
 package qtext
 
 import (
-	"fmt"
 	"strings"
 )
 
 // common.c: the string side
 
 const (
-	MAX_QPATH  = 64  // max length of a quake game pathname
-	MAX_OSPATH = 128 // max length of a filesystem pathname
+	MaxQPath  = 64  // max length of a quake game pathname
+	MaxOSPath = 128 // max length of a filesystem pathname
 )
 
 /*
@@ -35,7 +34,7 @@ const (
 ============================================================================
 */
 
-func Q_atoi(str string) int {
+func ParseInt(str string) int {
 	var val int32
 	var sign int32
 	i := 0
@@ -81,7 +80,7 @@ func Q_atoi(str string) int {
 	}
 }
 
-func Q_atof(str string) float32 {
+func ParseFloat(str string) float32 {
 	var val float64
 	var sign int
 	i := 0
@@ -144,7 +143,7 @@ func Q_atof(str string) float32 {
 	return float32(val * float64(sign))
 }
 
-func Com_HashKey(name string) int {
+func Hash(name string) int {
 	var v uint32
 	for i := 0; i < len(name); i++ {
 		v += uint32(name[i]) &^ 32 // make it case insensitive
@@ -152,7 +151,7 @@ func Com_HashKey(name string) int {
 	return int(v % 32)
 }
 
-func COM_SkipPath(pathname string) string {
+func FileName(pathname string) string {
 	last := 0
 	for i := 0; i < len(pathname); i++ {
 		if pathname[i] == '/' {
@@ -162,21 +161,21 @@ func COM_SkipPath(pathname string) string {
 	return pathname[last:]
 }
 
-func COM_StripExtension(s string) string {
+func StripExt(s string) string {
 	if dot := strings.LastIndexByte(s, '.'); dot >= 0 {
 		return s[:dot]
 	}
 	return s
 }
 
-func COM_CopyAndStripExtension(in string, maxlength int) string {
+func TruncateStripExt(in string, maxlength int) string {
 	if dot := strings.LastIndexByte(in, '.'); dot >= 0 && dot+1 < maxlength {
 		maxlength = dot + 1
 	}
-	return Strlcpy(in, maxlength)
+	return Truncate(in, maxlength)
 }
 
-func COM_FileExtension(in string) string {
+func Ext(in string) string {
 	dot := strings.LastIndexByte(in, '.')
 	if dot < 0 {
 		return ""
@@ -189,36 +188,33 @@ func COM_FileExtension(in string) string {
 }
 
 // If path doesn't have a .EXT, append extension (extension should include the .)
-func COM_DefaultExtension(path, extension string, path_size int) string {
+func DefaultExt(path, extension string, path_size int) string {
 	for i := len(path) - 1; i > 0 && path[i] != '/'; i-- {
 		if path[i] == '.' {
 			return path // it has an extension
 		}
 	}
-	return Strlcat(path, extension, path_size)
+	return Append(path, extension, path_size)
 }
 
 // If path doesn't have an extension or has a different extension, append(!)
 // the specified extension (should include the .)
-func COM_ForceExtension(path, extension string) string {
+func ForceExt(path, extension string) string {
 	if strings.HasSuffix(path, extension) {
 		return path
 	}
-	return Strlcat(path, extension, MAX_OSPATH)
+	return Append(path, extension, MaxOSPath)
 }
 
-const MAX_COM_TOKEN = 1024
+const maxToken = 1024
 
-var Com_token string
-
-// Parse a token out of a string. The second result is false where C
-// returns NULL: end of data or a nil input.
-func COM_Parse(data string) (string, bool) {
+// Parse takes the next token off data: a quoted string or a run of
+// characters up to the next space, after any whitespace and // comments.
+// ok is false at the end of the data.
+func Parse(data string) (token, rest string, ok bool) {
 	var c byte
 	i := 0
 	buf := make([]byte, 0, 64)
-
-	Com_token = ""
 
 skipwhite:
 	for {
@@ -230,7 +226,7 @@ skipwhite:
 	}
 
 	if c == 0 {
-		return "", false // end of file;
+		return "", "", false
 	}
 
 	// skip // comments
@@ -244,26 +240,25 @@ skipwhite:
 	// handle quoted strings specially
 	if c == '"' {
 		i++
-		for len(buf) < MAX_COM_TOKEN-1 {
+		for len(buf) < maxToken-1 {
 			c = At(data, i)
 			i++
 			if c == '"' || c == 0 {
 				if c == 0 {
 					i--
 				}
-				Com_token = string(buf)
-				return data[i:], true
+				return string(buf), data[i:], true
 			}
 			buf = append(buf, c)
 		}
 	}
 
-	if len(buf) < MAX_COM_TOKEN-1 {
+	if len(buf) < maxToken-1 {
 		// parse a regular word
 		for {
 			buf = append(buf, c)
 			i++
-			if len(buf) >= MAX_COM_TOKEN-1 {
+			if len(buf) >= maxToken-1 {
 				break
 			}
 			c = At(data, i)
@@ -273,12 +268,5 @@ skipwhite:
 		}
 	}
 
-	Com_token = string(buf)
-	return data[i:], true
-}
-
-// does a varargs printf into a temp buffer, so I don't need to have varargs
-// versions of all text functions.
-func Va(format string, a ...any) string {
-	return fmt.Sprintf(format, a...)
+	return string(buf), data[i:], true
 }

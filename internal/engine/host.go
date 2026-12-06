@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -57,7 +58,7 @@ func Host_Error(format string, a ...any) {
 	}
 	host_inerror = true
 
-	str := qtext.Strlcpy(qtext.Va(format, a...), 1024)
+	str := qtext.Truncate(fmt.Sprintf(format, a...), 1024)
 
 	console.Com_Printf("\n===========================\n")
 	console.Com_Printf("Host_Error: %s\n", str)
@@ -122,12 +123,12 @@ func Host_Init(argv []string) {
 	sys.InitArgs(argv)
 
 	if i := sys.Param("-dumpfps"); i != 0 && i+1 < len(sys.Args()) {
-		if v := qtext.Q_atoi(sys.Args()[i+1]); v > 0 {
+		if v := qtext.ParseInt(sys.Args()[i+1]); v > 0 {
 			dump.FPS = v
 		}
 	}
 	if i := sys.Param("-dumpseed"); i != 0 && i+1 < len(sys.Args()) {
-		dump.Seed = qtext.Q_atoi(sys.Args()[i+1])
+		dump.Seed = qtext.ParseInt(sys.Args()[i+1])
 	}
 	dumpfile := ""
 	if i := sys.Param("-dump"); i != 0 && i+1 < len(sys.Args()) {
@@ -143,8 +144,6 @@ func Host_Init(argv []string) {
 	}
 
 	Host_InitMemory()
-
-	qtext.ReadableChars_Init()
 
 	cmd.Cbuf_Init()
 	cmd.Cmd_Init()

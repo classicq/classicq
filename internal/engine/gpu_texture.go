@@ -330,13 +330,13 @@ func GPU_PrefsForTexturemode() int {
 	s := gl_texturemode.String
 	prefs := 0
 
-	if qtext.Q_strcasecmp(s, "gl_nearest") != 0 && qtext.Q_strncasecmp(s, "gl_nearest_", 11) != 0 {
+	if qtext.CompareFold(s, "gl_nearest") != 0 && qtext.CompareFoldN(s, "gl_nearest_", 11) != 0 {
 		prefs |= GPU_TEXPREF_LINEAR
 	}
 
-	if qtext.Q_strcasecmp(s, "gl_nearest_mipmap_nearest") == 0 || qtext.Q_strcasecmp(s, "gl_linear_mipmap_nearest") == 0 {
+	if qtext.CompareFold(s, "gl_nearest_mipmap_nearest") == 0 || qtext.CompareFold(s, "gl_linear_mipmap_nearest") == 0 {
 		prefs |= GPU_TEXPREF_MIP_NEAREST
-	} else if qtext.Q_strcasecmp(s, "gl_nearest_mipmap_linear") == 0 || qtext.Q_strcasecmp(s, "gl_linear_mipmap_linear") == 0 {
+	} else if qtext.CompareFold(s, "gl_nearest_mipmap_linear") == 0 || qtext.CompareFold(s, "gl_linear_mipmap_linear") == 0 {
 		prefs |= GPU_TEXPREF_MIP_LINEAR
 	}
 
@@ -408,7 +408,7 @@ func R_Upload8(data []byte, width, height int, mode int) {
 
 func find_texture(identifier string) *gltexture_t {
 	for i := 0; i < numgltextures; i++ {
-		if qtext.Strlcpy(identifier, 64) == gltextures[i].identifier {
+		if qtext.Truncate(identifier, 64) == gltextures[i].identifier {
 			return &gltextures[i]
 		}
 	}
@@ -446,7 +446,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 		glt = &gltextures[numgltextures]
 		numgltextures++
 		*glt = gltexture_t{}
-		glt.identifier = qtext.Strlcpy(identifier, 64)
+		glt.identifier = qtext.Truncate(identifier, 64)
 		glt.texnum = texture_extension_number
 		texture_extension_number++
 	}
@@ -472,27 +472,27 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 }
 
 func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth, imageheight *uint, mode int) []byte {
-	basename := []byte(qtext.COM_CopyAndStripExtension(filename, qtext.MAX_QPATH))
+	basename := []byte(qtext.TruncateStripExt(filename, qtext.MaxQPath))
 	for i := range basename {
 		if basename[i] == '*' {
 			basename[i] = '#'
 		}
 	}
 
-	name := qtext.Strlcpy(string(basename)+".tga", qtext.MAX_QPATH)
+	name := qtext.Truncate(string(basename)+".tga", qtext.MaxQPath)
 	pixels := Image_LoadTGA(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
-	name = qtext.Strlcpy(string(basename)+".png", qtext.MAX_QPATH)
+	name = qtext.Truncate(string(basename)+".png", qtext.MaxQPath)
 	pixels = Image_LoadPNG(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
 	if mode&TEX_COMPLAIN != 0 {
-		console.Com_Printf("Couldn't load %s image\n", qtext.COM_SkipPath(filename))
+		console.Com_Printf("Couldn't load %s image\n", qtext.FileName(filename))
 	}
 
 	return nil

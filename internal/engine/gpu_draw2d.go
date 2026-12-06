@@ -239,7 +239,7 @@ func SetupFontSmoothing() {
 
 func OnChange_gl_smoothfont(v *cvar.Cvar_t, value string) bool {
 	if drawgl_inited != 0 {
-		v.Value = qtext.Q_atof(value)
+		v.Value = qtext.ParseFloat(value)
 
 		SetupFontSmoothing()
 	}
@@ -256,7 +256,7 @@ func Crosshair_LoadImage(s string) {
 	customcrosshair_loaded &^= CROSSHAIR_IMAGE
 
 	if s != "" {
-		pic := Draw_LoadPicture(qtext.Va("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
+		pic := Draw_LoadPicture(fmt.Sprintf("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
 		if pic != nil {
 			// force NEAREST, keep clamp
 			GPU_Texture_SetPrefs(pic.texnum, GPU_TEXPREF_CLAMP)
@@ -301,10 +301,10 @@ func customCrosshair_Init() {
 			return
 		}
 		c := data[p]
-		if qtext.Isspace(c) {
+		if qtext.IsSpace(c) {
 			continue
 		}
-		if qtext.Tolower(c) != 'x' && qtext.Tolower(c) != 'o' {
+		if qtext.ToLower(c) != 'x' && qtext.ToLower(c) != 'o' {
 			console.Com_Printf("Invalid format in crosshair.txt (Only X's and O's and whitespace permitted)\n")
 			return
 		}
@@ -325,7 +325,7 @@ func Draw_SizeChanged() {
 }
 
 func Draw_LoadCharset(name string) int {
-	if qtext.Q_strcasecmp(name, "original") == 0 {
+	if qtext.CompareFold(name, "original") == 0 {
 		var buf [128 * 256]byte
 
 		// blank rows between character rows keep LINEAR from bleeding
@@ -340,7 +340,7 @@ func Draw_LoadCharset(name string) int {
 			dest += 128 * 8 * 2
 		}
 		char_texture = R_LoadTexture("pic:charset", 128, 256, buf[:], TEX_ALPHA, 1)
-	} else if texnum := R_LoadCharsetImage(qtext.Va("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
+	} else if texnum := R_LoadCharsetImage(fmt.Sprintf("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
 		char_texture = texnum
 	} else {
 		console.Com_Printf("Couldn't load charset \"%s\"\n", name)
@@ -361,13 +361,13 @@ func OnChange_gl_consolefont(v *cvar.Cvar_t, value string) bool {
 }
 
 func Draw_LoadCharset_f() {
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 1:
 		console.Com_Printf("Current charset is \"%s\"\n", gl_consolefont.String)
 	case 2:
-		cvar.Cvar_Set(&gl_consolefont, qtext.Cmd_Argv(1))
+		cvar.Cvar_Set(&gl_consolefont, qtext.Argv(1))
 	default:
-		console.Com_Printf("Usage: %s <charset>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <charset>\n", qtext.Argv(0))
 	}
 }
 
@@ -822,7 +822,7 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 	} else {
 		namelen := len(name)
 
-		newname := qtext.COM_CopyAndStripExtension(name, namelen+1)
+		newname := qtext.TruncateStripExt(name, namelen+1)
 
 		newdata = Image_LoadTGA(nil, newname+".tga", 0, 0, &width, &height)
 		if newdata == nil {

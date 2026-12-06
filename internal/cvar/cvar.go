@@ -172,9 +172,9 @@ var Cvar_vars *Cvar_t
 var cvar_viewdefault = Cvar_t{Name: "cvar_viewdefault", String: "1"}
 
 func Cvar_FindVar(var_name string) *Cvar_t {
-	key := qtext.Com_HashKey(var_name)
+	key := qtext.Hash(var_name)
 	for v := cvar_hash[key]; v != nil; v = v.hash_next {
-		if qtext.Q_strcasecmp(var_name, v.Name) == 0 {
+		if qtext.CompareFold(var_name, v.Name) == 0 {
 			return v
 		}
 	}
@@ -189,15 +189,15 @@ func Cvar_ResetVar(v *Cvar_t) {
 }
 
 func Cvar_Reset_f() {
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <variable>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <variable>\n", qtext.Argv(0))
 		return
 	}
-	s := qtext.Cmd_Argv(1)
+	s := qtext.Argv(1)
 	if v := Cvar_FindVar(s); v != nil {
 		Cvar_ResetVar(v)
 	} else {
-		console.Com_Printf("%s : No variable with name %s\n", qtext.Cmd_Argv(0), s)
+		console.Com_Printf("%s : No variable with name %s\n", qtext.Argv(0), s)
 	}
 }
 
@@ -228,7 +228,7 @@ func Cvar_VariableValue(var_name string) float32 {
 	if v == nil {
 		return 0
 	}
-	return qtext.Q_atof(v.String)
+	return qtext.ParseFloat(v.String)
 }
 
 func Cvar_VariableString(var_name string) string {
@@ -248,14 +248,14 @@ func Cvar_CompleteVariable(partial string) string {
 
 	// check exact match
 	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
-		if qtext.Q_strcasecmp(partial, cvar.Name) == 0 {
+		if qtext.CompareFold(partial, cvar.Name) == 0 {
 			return cvar.Name
 		}
 	}
 
 	// check partial match
 	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
-		if qtext.Q_strncasecmp(partial, cvar.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			return cvar.Name
 		}
 	}
@@ -270,7 +270,7 @@ func Cvar_CompleteCountPossible(partial string) int {
 	}
 	c := 0
 	for cvar := Cvar_vars; cvar != nil; cvar = cvar.Next {
-		if qtext.Q_strncasecmp(partial, cvar.Name, uint(n)) == 0 {
+		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -296,7 +296,7 @@ func Cvar_Set(v *Cvar_t, value string) {
 		return
 	}
 
-	floatvalue := qtext.Q_atof(value)
+	floatvalue := qtext.ParseFloat(value)
 
 	if Cvar_validate != nil && !Cvar_validate(v, value, floatvalue) {
 		console.Com_Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
@@ -364,12 +364,12 @@ func Cvar_AddGroup(name string) *Cvar_group_t {
 	}
 
 	for g := Cvar_groups; g != nil; g = g.Next {
-		if qtext.Q_strcasecmp(g.Name, name) == 0 {
+		if qtext.CompareFold(g.Name, name) == 0 {
 			return g
 		}
 	}
 
-	newgroup := &Cvar_group_t{Name: qtext.Strlcpy(name, 65)}
+	newgroup := &Cvar_group_t{Name: qtext.Truncate(name, 65)}
 	newgroup.Next = Cvar_groups
 	Cvar_groups = newgroup
 	return newgroup
@@ -424,17 +424,17 @@ func Cvar_Register(v *Cvar_t) {
 	v.Defaultvalue = v.String
 	if old != nil {
 		v.Flags |= old.Flags &^ CVAR_USER_CREATED
-		s := qtext.Strlcpy(old.String, 512)
+		s := qtext.Truncate(old.String, 512)
 		Cvar_Delete(old.Name)
 		if v.Flags&CVAR_ROM == 0 {
 			v.String = s
 		}
 	}
 
-	v.Value = qtext.Q_atof(v.String)
+	v.Value = qtext.ParseFloat(v.String)
 
 	// link the variable in
-	key := qtext.Com_HashKey(v.Name)
+	key := qtext.Hash(v.Name)
 	v.hash_next = cvar_hash[key]
 	cvar_hash[key] = v
 	v.Next = Cvar_vars
@@ -451,12 +451,12 @@ func Cvar_Register(v *Cvar_t) {
 
 func Cvar_Command() bool {
 	// check variables
-	v := Cvar_FindVar(qtext.Cmd_Argv(0))
+	v := Cvar_FindVar(qtext.Argv(0))
 	if v == nil {
 		return false
 	}
 
-	if qtext.Cmd_Argc() == 1 {
+	if qtext.Argc() == 1 {
 		if cvar_viewdefault.Value != 0 {
 			console.Com_Printf("%s : default value is \"%s\"\n", v.Name, v.Defaultvalue)
 			console.Com_Printf("%*s current value is \"%s\"\n", len(v.Name)+2, "", v.String)
@@ -464,7 +464,7 @@ func Cvar_Command() bool {
 			console.Com_Printf("\"%s\" is \"%s\"\n", v.Name, v.String)
 		}
 	} else {
-		Cvar_Set(v, qtext.Cmd_MakeArgs(1))
+		Cvar_Set(v, qtext.ArgsFrom(1))
 	}
 
 	return true
@@ -489,14 +489,14 @@ func Cvar_WriteVariables(f io.Writer) {
 }
 
 func Cvar_Toggle_f() {
-	if qtext.Cmd_Argc() != 2 {
+	if qtext.Argc() != 2 {
 		console.Com_Printf("toggle <cvar> : toggle a cvar on/off\n")
 		return
 	}
 
-	v := Cvar_FindVar(qtext.Cmd_Argv(1))
+	v := Cvar_FindVar(qtext.Argv(1))
 	if v == nil {
-		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
 	}
 
@@ -540,7 +540,7 @@ func Cvar_Create(name, str string, cvarflags int) *Cvar_t {
 	v.Next = Cvar_vars
 	Cvar_vars = v
 
-	key := qtext.Com_HashKey(name)
+	key := qtext.Hash(name)
 	v.hash_next = cvar_hash[key]
 	cvar_hash[key] = v
 
@@ -548,19 +548,19 @@ func Cvar_Create(name, str string, cvarflags int) *Cvar_t {
 	v.String = str
 	v.Defaultvalue = str
 	v.Flags = cvarflags
-	v.Value = qtext.Q_atof(v.String)
+	v.Value = qtext.ParseFloat(v.String)
 
 	return v
 }
 
 // returns true if the cvar was found (and deleted)
 func Cvar_Delete(name string) bool {
-	key := qtext.Com_HashKey(name)
+	key := qtext.Hash(name)
 
 	var prev *Cvar_t
 	var v *Cvar_t
 	for v = cvar_hash[key]; v != nil; v = v.hash_next {
-		if qtext.Q_strcasecmp(v.Name, name) == 0 {
+		if qtext.CompareFold(v.Name, name) == 0 {
 			// unlink from hash
 			if prev != nil {
 				prev.hash_next = v.hash_next
@@ -578,7 +578,7 @@ func Cvar_Delete(name string) bool {
 
 	prev = nil
 	for v = Cvar_vars; v != nil; v = v.Next {
-		if qtext.Q_strcasecmp(v.Name, name) == 0 {
+		if qtext.CompareFold(v.Name, name) == 0 {
 			// unlink from cvar list
 			if prev != nil {
 				prev.Next = v.Next
@@ -597,22 +597,22 @@ func Cvar_Delete(name string) bool {
 var cvar_seta = false
 
 func Cvar_Set_f() {
-	if qtext.Cmd_Argc() != 3 {
-		console.Com_Printf("Usage: %s <cvar> <value>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 3 {
+		console.Com_Printf("Usage: %s <cvar> <value>\n", qtext.Argv(0))
 		return
 	}
 
-	var_name := qtext.Cmd_Argv(1)
+	var_name := qtext.Argv(1)
 	v := Cvar_FindVar(var_name)
 
 	if v != nil {
-		Cvar_Set(v, qtext.Cmd_Argv(2))
+		Cvar_Set(v, qtext.Argv(2))
 	} else {
 		if Cvar_cmdExists != nil && Cvar_cmdExists(var_name) {
 			console.Com_Printf("\"%s\" is a command\n", var_name)
 			return
 		}
-		v = Cvar_Create(var_name, qtext.Cmd_Argv(2), CVAR_USER_CREATED|CVAR_CHANGED)
+		v = Cvar_Create(var_name, qtext.Argv(2), CVAR_USER_CREATED|CVAR_CHANGED)
 	}
 
 	if cvar_seta {
@@ -627,21 +627,21 @@ func Cvar_Seta_f() {
 }
 
 func Cvar_Inc_f() {
-	c := qtext.Cmd_Argc()
+	c := qtext.Argc()
 	if c != 2 && c != 3 {
 		console.Com_Printf("inc <cvar> [value]\n")
 		return
 	}
 
-	v := Cvar_FindVar(qtext.Cmd_Argv(1))
+	v := Cvar_FindVar(qtext.Argv(1))
 	if v == nil {
-		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("Unknown variable \"%s\"\n", qtext.Argv(1))
 		return
 	}
 
 	var delta float32 = 1
 	if c == 3 {
-		delta = float32(qtext.Atof(qtext.Cmd_Argv(2)))
+		delta = float32(qtext.Atof(qtext.Argv(2)))
 	}
 	Cvar_SetValue(v, v.Value+delta)
 }

@@ -283,7 +283,7 @@ func DumpAliases(f io.Writer) {
 		partner = false
 		for j = minus_index; j >= 0 && j < minus_index+minus_count; j++ {
 			b = sorted_aliases[j]
-			if qtext.Q_strcasecmp(b.Name[1:], a.Name[1:]) == 0 {
+			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
 				dumpAlias(f, a, maxlen)
 				dumpAlias(f, b, maxlen)
 				printed = true
@@ -309,7 +309,7 @@ func DumpAliases(f io.Writer) {
 		partner = false
 		for j = 0; j < minus_index; j++ {
 			b = sorted_aliases[j]
-			if qtext.Q_strcasecmp(b.Name[1:], a.Name[1:]) == 0 {
+			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
 				partner = true
 				break
 			}
@@ -398,12 +398,12 @@ func DumpMisc(f io.Writer) {
 	fmt.Fprintf(f, "\n")
 
 	if cl.teamfortress {
-		if qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "ec"), "on") == 0 ||
-			qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_class"), "on") == 0 {
+		if qtext.CompareFold(Info_ValueForKey(cls.userinfo, "ec"), "on") == 0 ||
+			qtext.CompareFold(Info_ValueForKey(cls.userinfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "em"), "on") == 0 ||
-			qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(Info_ValueForKey(cls.userinfo, "em"), "on") == 0 ||
+			qtext.CompareFold(Info_ValueForKey(cls.userinfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
@@ -570,7 +570,7 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, name)
+	outfile = fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
 		fs.FS_CreatePath(outfile)
@@ -632,19 +632,19 @@ func SaveConfig_f() {
 	var filename, filename_ext, backupname_ext string
 	var namebuf string
 
-	if qtext.Cmd_Argc() > 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() > 2 {
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
-	if qtext.Cmd_Argc() == 2 {
-		namebuf = qtext.Strlcpy(qtext.COM_SkipPath(qtext.Cmd_Argv(1)), qtext.MAX_OSPATH)
-		namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
+	if qtext.Argc() == 2 {
+		namebuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
+		namebuf = qtext.ForceExt(namebuf, ".cfg")
 		filename = namebuf
 		saveconfig_call_count = 0
 	} else {
 		if saveconfig_call_count == 0 {
-			console.Com_Printf("please call %s again to save your current setup as default\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("please call %s again to save your current setup as default\n", qtext.Argv(0))
 			saveconfig_call_count++
 			return
 		}
@@ -653,7 +653,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.Value != 0 {
-		filename_ext = qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, filename)
+		filename_ext = fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -670,8 +670,8 @@ func SaveConfig_f() {
 }
 
 func ResetConfigs_f() {
-	if qtext.Cmd_Argc() != 1 {
-		console.Com_Printf("Usage: %s \n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 1 {
+		console.Com_Printf("Usage: %s \n", qtext.Argv(0))
 		return
 	}
 
@@ -683,16 +683,16 @@ func LoadConfig_f() {
 	var filename string
 	var namebuf string
 
-	if qtext.Cmd_Argc() != 2 {
-		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+	if qtext.Argc() != 2 {
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
-	namebuf = qtext.Strlcpy(qtext.COM_SkipPath(qtext.Cmd_Argv(1)), qtext.MAX_OSPATH)
-	namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
+	namebuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
+	namebuf = qtext.ForceExt(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", fs.Com_basedir, filename))
+	fh, err := os.Open(fmt.Sprintf("%s/classicq/configs/%s", fs.Com_basedir, filename))
 	if err != nil {
 		console.Com_Printf("Couldn't load config %s\n", filename)
 		return
@@ -706,7 +706,7 @@ func LoadConfig_f() {
 	console.Com_Printf("Loading config %s ...\n", filename)
 
 	cmd.Cbuf_AddText("cl_warncmd 0\n")
-	cmd.Cbuf_AddText(qtext.Va("exec configs/%s\n", filename))
+	cmd.Cbuf_AddText(fmt.Sprintf("exec configs/%s\n", filename))
 	cmd.Cbuf_AddText("cl_warncmd 1\n")
 }
 

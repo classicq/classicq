@@ -19,6 +19,7 @@ package engine
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -36,7 +37,7 @@ var (
 	log_readable = cvar.Cvar_t{Name: "log_readable", String: "0"}
 )
 
-const LOG_FILENAME_MAXSIZE = qtext.MAX_OSPATH * 2
+const LOG_FILENAME_MAXSIZE = qtext.MaxOSPath * 2
 
 var (
 	logfile     *os.File
@@ -52,9 +53,9 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", fs.Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
+		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
 	}
-	return qtext.Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
+	return qtext.Truncate(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
 func Log_Stop() {
@@ -77,9 +78,9 @@ func OnChange_log_dir(v *cvar.Cvar_t, str string) bool {
 	// C cleans the incoming string in place; here the cleaned value goes
 	// in through a nested Cvar_Set, which skips OnChange, and the original
 	// is vetoed.
-	processed := qtext.Util_Process_Filename(str)
-	if !qtext.Util_Is_Valid_Filename(processed) {
-		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.Name))
+	processed := qtext.CleanFileName(str)
+	if !qtext.ValidFileName(processed) {
+		console.Com_Printf("%s", qtext.InvalidFileNameMsg(v.Name))
 
 		return true
 	}
@@ -102,7 +103,7 @@ func logOpen(fullname string) (*os.File, error) {
 }
 
 func Log_log_f() {
-	switch qtext.Cmd_Argc() {
+	switch qtext.Argc() {
 	case 1:
 		if autologging {
 			console.Com_Printf("Auto console logging is in progress\n")
@@ -114,7 +115,7 @@ func Log_log_f() {
 
 		return
 	case 2:
-		if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "stop") == 0 {
+		if qtext.CompareFold(qtext.Argv(1), "stop") == 0 {
 			if autologging {
 				Log_AutoLogging_StopMatch()
 			} else {
@@ -140,16 +141,16 @@ func Log_log_f() {
 			console.Com_Printf("Stopped logging to %s\n", logfilename)
 		}
 
-		logfilename = qtext.Strlcpy(qtext.Cmd_Argv(1), LOG_FILENAME_MAXSIZE-4)
-		logfilename = qtext.Util_Process_Filename(logfilename)
-		if !qtext.Util_Is_Valid_Filename(logfilename) {
-			console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("filename"))
+		logfilename = qtext.Truncate(qtext.Argv(1), LOG_FILENAME_MAXSIZE-4)
+		logfilename = qtext.CleanFileName(logfilename)
+		if !qtext.ValidFileName(logfilename) {
+			console.Com_Printf("%s", qtext.InvalidFileNameMsg("filename"))
 
 			return
 		}
 
-		logfilename = qtext.COM_ForceExtension(logfilename, ".log")
-		fulllogname := qtext.Va("%s/%s", Log_LogDirectory(), logfilename)
+		logfilename = qtext.ForceExt(logfilename, ".log")
+		fulllogname := fmt.Sprintf("%s/%s", Log_LogDirectory(), logfilename)
 		templog, err := logOpen(fulllogname)
 		if err != nil {
 			console.Com_Printf("Error: Couldn't open %s\n", logfilename)
@@ -162,7 +163,7 @@ func Log_log_f() {
 		logwriter = bufio.NewWriter(templog)
 		console.Con_log = logwriter
 	default:
-		console.Com_Printf("Usage: %s [filename | stop]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [filename | stop]\n", qtext.Argv(0))
 
 		return
 	}
@@ -249,10 +250,10 @@ func Log_AutoLogging_StartMatch(logname string) {
 		}
 	}
 
-	log_auto_matchname = qtext.Strlcpy(logname, 2*qtext.MAX_OSPATH)
+	log_auto_matchname = qtext.Truncate(logname, 2*qtext.MaxOSPath)
 
-	extendedname := qtext.COM_ForceExtension(qtext.Strlcpy(TEMP_LOG_NAME, qtext.MAX_OSPATH*2), ".log")
-	fullname := qtext.Va("%s/%s", MT_TempDirectory(), extendedname)
+	extendedname := qtext.ForceExt(qtext.Truncate(TEMP_LOG_NAME, qtext.MaxOSPath*2), ".log")
+	fullname := fmt.Sprintf("%s/%s", MT_TempDirectory(), extendedname)
 
 	templog, err := logOpen(fullname)
 	if err != nil {
@@ -289,17 +290,17 @@ func Log_AutoLogging_SaveMatch() {
 	temp_log_ready = false
 
 	dir := Log_LogDirectory()
-	tempname := qtext.Va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
+	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
 
-	fullsavedname := qtext.Va("%s/%s", dir, log_auto_matchname)
+	fullsavedname := fmt.Sprintf("%s/%s", dir, log_auto_matchname)
 	num := fs.Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		console.Com_Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Snprintf(2*qtext.MAX_OSPATH, "%s_%03d.log", log_auto_matchname, num)
+	savedname := qtext.Snprintf(2*qtext.MaxOSPath, "%s_%03d.log", log_auto_matchname, num)
 
-	fullsavedname = qtext.Va("%s/%s", dir, savedname)
+	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
 	if err != nil {

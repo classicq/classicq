@@ -154,7 +154,7 @@ func Con_DrawConsole(pixellines int) {
 		console.Editlinepos = uint32(key_linepos) - console.Textcolumns + 1
 	}
 
-	edit := qtext.Cstr(key_lines[edit_line][console.Editlinepos:])
+	edit := qtext.CString(key_lines[edit_line][console.Editlinepos:])
 	linelength := uint32(len(edit))
 	if linelength > console.Textcolumns {
 		linelength = console.Textcolumns
