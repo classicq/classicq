@@ -499,7 +499,3 @@ func FS_Path_f() {
 		}
 	}
 }
-
-func FS_Init() {
-	Cmd_AddCommand("path", FS_Path_f)
-}

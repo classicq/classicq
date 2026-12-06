@@ -146,7 +146,7 @@ func Host_Init(argv []string) {
 	Cmd_Init()
 	Cvar_Init()
 	COM_Init()
-	FS_Init()
+	Cmd_AddCommand("path", FS_Path_f)
 
 	VID_CvarInit()
 	S_CvarInit()
