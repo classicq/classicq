@@ -666,6 +666,10 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 	cmd_hash_array[key] = cmd
 }
 
+func init() {
+	Cvar_cmdExists = Cmd_Exists
+}
+
 func Cmd_Exists(cmd_name string) bool {
 	key := qtext.Com_HashKey(cmd_name)
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
@@ -1133,6 +1137,13 @@ func Cmd_Init() {
 	Cmd_AddCommand("cmdlist", Cmd_CmdList_f)
 	Cmd_AddCommand("if", Cmd_If_f)
 	Cmd_AddCommand("macrolist", Cmd_MacroList_f)
+
+	// the cvar commands, where Cvar_Init used to register them
+	Cmd_AddCommand("cvarlist", Cvar_CvarList_f)
+	Cmd_AddCommand("toggle", Cvar_Toggle_f)
+	Cmd_AddCommand("set", Cvar_Set_f)
+	Cmd_AddCommand("inc", Cvar_Inc_f)
+	Cmd_AddCommand("cvar_reset", Cvar_Reset_f)
 }
 
 func Cmd_Shutdown() {

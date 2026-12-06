@@ -151,6 +151,14 @@ var (
 	host_initialized bool // true if into command execution
 )
 
+// set at init by the packages above: the command registry, the client's
+// userinfo and the ruleset check
+var (
+	Cvar_cmdExists  func(name string) bool
+	Cvar_onUserinfo func(key, value string)
+	Cvar_validate   func(v *cvar_t, value string, floatvalue float32) bool
+)
+
 // read by the layers below the client
 var (
 	developer  = cvar_t{name: "developer", string: "0"}
@@ -289,7 +297,7 @@ func Cvar_Set(v *cvar_t, value string) {
 
 	floatvalue := qtext.Q_atof(value)
 
-	if !Ruleset_ValidateCvarChange(v, value, floatvalue) {
+	if Cvar_validate != nil && !Cvar_validate(v, value, floatvalue) {
 		Com_Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.name, value)
 		return
 	}
@@ -309,7 +317,9 @@ func Cvar_Set(v *cvar_t, value string) {
 	v.value = floatvalue
 
 	if v.flags&CVAR_USERINFO != 0 {
-		CL_UserinfoChanged(v.name, v.string)
+		if Cvar_onUserinfo != nil {
+			Cvar_onUserinfo(v.name, v.string)
+		}
 	}
 
 	if v.PostChangeCallback != nil {
@@ -405,7 +415,7 @@ func Cvar_Register(v *cvar_t) {
 	}
 
 	// check for overlap with a command
-	if Cmd_Exists(v.name) {
+	if Cvar_cmdExists != nil && Cvar_cmdExists(v.name) {
 		Com_Printf("Cvar_Register: %s is a command\n", v.name)
 		return
 	}
@@ -432,7 +442,9 @@ func Cvar_Register(v *cvar_t) {
 	Cvar_AddCvarToGroup(v)
 
 	if v.flags&CVAR_USERINFO != 0 {
-		CL_UserinfoChanged(v.name, v.string)
+		if Cvar_onUserinfo != nil {
+			Cvar_onUserinfo(v.name, v.string)
+		}
 	}
 }
 
@@ -595,7 +607,7 @@ func Cvar_Set_f() {
 	if v != nil {
 		Cvar_Set(v, qtext.Cmd_Argv(2))
 	} else {
-		if Cmd_Exists(var_name) {
+		if Cvar_cmdExists != nil && Cvar_cmdExists(var_name) {
 			Com_Printf("\"%s\" is a command\n", var_name)
 			return
 		}
@@ -634,12 +646,6 @@ func Cvar_Inc_f() {
 }
 
 func Cvar_Init() {
-	Cmd_AddCommand("cvarlist", Cvar_CvarList_f)
-	Cmd_AddCommand("toggle", Cvar_Toggle_f)
-	Cmd_AddCommand("set", Cvar_Set_f)
-	Cmd_AddCommand("inc", Cvar_Inc_f)
-	Cmd_AddCommand("cvar_reset", Cvar_Reset_f)
-
 	Cvar_SetCurrentGroup(CVAR_GROUP_CONSOLE)
 	Cvar_Register(&cvar_viewdefault)
 	Cvar_ResetCurrentGroup()

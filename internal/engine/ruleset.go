@@ -152,6 +152,10 @@ func Ruleset_AllowPacketCmd() bool {
 	return ruleset.AllowPacketCmd()
 }
 
+func init() {
+	Cvar_validate = Ruleset_ValidateCvarChange
+}
+
 func Ruleset_ValidateCvarChange(cvar *cvar_t, newstringvalue string, newfloatvalue float32) bool {
 	return ruleset.ValidateCvarChange(cvar, newstringvalue, newfloatvalue)
 }

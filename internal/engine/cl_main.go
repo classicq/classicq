@@ -324,6 +324,10 @@ func CL_MakeActive() {
 }
 
 // Cvar system calls this when a CVAR_USERINFO cvar changes
+func init() {
+	Cvar_onUserinfo = CL_UserinfoChanged
+}
+
 func CL_UserinfoChanged(key, str string) {
 	s := TP_ParseFunChars(str, false)
 
