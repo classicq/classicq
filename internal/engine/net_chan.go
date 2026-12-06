@@ -45,18 +45,18 @@ const (
 	MAX_LATENT = 32
 )
 
-type netchan_t struct {
+type Netchan_t struct {
 	fatal_error bool
 
 	sock netsrc
 
 	dropped int // between last packet and previous
 
-	last_received float32 // for timeouts
+	Last_received float32 // for timeouts
 
 	// the statistics are cleared at each client begin, because
 	// the server connecting process gives a bogus picture of the data
-	frame_latency float32 // rolling average
+	Frame_latency float32 // rolling average
 	frame_rate    float32
 
 	drop_count int // dropped packets, cleared each level
@@ -70,18 +70,18 @@ type netchan_t struct {
 	rate      float64 // seconds / byte
 
 	// sequencing variables
-	incoming_sequence              int
-	incoming_acknowledged          int
+	Incoming_sequence              int
+	Incoming_acknowledged          int
 	incoming_reliable_acknowledged int // single bit
 
 	incoming_reliable_sequence int // single bit, maintained local
 
-	outgoing_sequence      int
+	Outgoing_sequence      int
 	reliable_sequence      int // single bit
 	last_reliable_sequence int // sequence number of last send
 
 	// reliable staging and holding areas
-	message     protocol.Buffer // writing buffer to send to server
+	Message     protocol.Buffer // writing buffer to send to server
 	message_buf [protocol.MaxMsgLen]byte
 
 	reliable_length int
@@ -191,18 +191,18 @@ func Netchan_OutOfBandPrint(sock netsrc, adr sys.Addr, format string, a ...any) 
 }
 
 // called to open a channel to a remote system
-func Netchan_Setup(sock netsrc, chann *netchan_t, adr sys.Addr, qport int) {
+func Netchan_Setup(sock netsrc, chann *Netchan_t, adr sys.Addr, qport int) {
 	huffcontext := chann.huffcontext
-	*chann = netchan_t{}
+	*chann = Netchan_t{}
 	chann.huffcontext = huffcontext
 
 	chann.sock = sock
 	chann.remote_address = adr
 	chann.qport = qport
-	chann.last_received = float32(sys.CurTime)
+	chann.Last_received = float32(sys.CurTime)
 
-	chann.message.Init(chann.message_buf[:])
-	chann.message.AllowOverflow = true
+	chann.Message.Init(chann.message_buf[:])
+	chann.Message.AllowOverflow = true
 
 	chann.rate = 1.0 / 2500
 }
@@ -210,7 +210,7 @@ func Netchan_Setup(sock netsrc, chann *netchan_t, adr sys.Addr, qport int) {
 const MAX_BACKUP = 200
 
 // Returns true if the bandwidth choke isn't active
-func Netchan_CanPacket(chann *netchan_t) bool {
+func Netchan_CanPacket(chann *Netchan_t) bool {
 	if chann.remote_address.Type == sys.Loopback {
 		return true // unlimited bandwidth for local client
 	}
@@ -222,7 +222,7 @@ func Netchan_CanPacket(chann *netchan_t) bool {
 }
 
 // Returns true if the bandwidth choke isn't
-func Netchan_CanReliable(chann *netchan_t) bool {
+func Netchan_CanReliable(chann *Netchan_t) bool {
 	if chann.reliable_length != 0 {
 		return false // waiting for ack
 	}
@@ -234,11 +234,11 @@ var netchan_last_error_time float64
 // tries to send an unreliable message to a connection, and handles the
 // transmition / retransmition of the reliable messages.
 // A 0 length will still generate a packet and deal with the reliable messages.
-func Netchan_Transmit(chann *netchan_t, data []byte) {
+func Netchan_Transmit(chann *Netchan_t, data []byte) {
 	var send protocol.Buffer
 	var send_buf [protocol.MaxMsgLen + PACKET_HEADER]byte
 
-	if chann.message.Overflowed { // check for message overflow
+	if chann.Message.Overflowed { // check for message overflow
 		current_time := sys.Seconds()
 
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
@@ -253,15 +253,15 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// if the remote side dropped the last reliable message, resend it
 	send_reliable := false
 
-	if chann.incoming_acknowledged > chann.last_reliable_sequence && chann.incoming_reliable_acknowledged != chann.reliable_sequence {
+	if chann.Incoming_acknowledged > chann.last_reliable_sequence && chann.incoming_reliable_acknowledged != chann.reliable_sequence {
 		send_reliable = true
 	}
 
 	// if the reliable transmit buffer is empty, copy the current message out
-	if chann.reliable_length == 0 && chann.message.Size != 0 {
-		copy(chann.reliable_buf[:], chann.message_buf[:chann.message.Size])
-		chann.reliable_length = chann.message.Size
-		chann.message.Size = 0
+	if chann.reliable_length == 0 && chann.Message.Size != 0 {
+		copy(chann.reliable_buf[:], chann.message_buf[:chann.Message.Size])
+		chann.reliable_length = chann.Message.Size
+		chann.Message.Size = 0
 		chann.reliable_sequence ^= 1
 		send_reliable = true
 	}
@@ -269,10 +269,10 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// write the packet header
 	send.Init(send_buf[:])
 
-	w1 := uint32(chann.outgoing_sequence) | uint32(qmath.Btoi(send_reliable))<<31
-	w2 := uint32(chann.incoming_sequence) | uint32(chann.incoming_reliable_sequence)<<31
+	w1 := uint32(chann.Outgoing_sequence) | uint32(qmath.Btoi(send_reliable))<<31
+	w2 := uint32(chann.Incoming_sequence) | uint32(chann.incoming_reliable_sequence)<<31
 
-	chann.outgoing_sequence++
+	chann.Outgoing_sequence++
 
 	send.WriteInt32(int(int32(w1)))
 	send.WriteInt32(int(int32(w2)))
@@ -285,7 +285,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	// copy the reliable message to the packet first
 	if send_reliable {
 		send.Write(chann.reliable_buf[:chann.reliable_length])
-		chann.last_reliable_sequence = chann.outgoing_sequence
+		chann.last_reliable_sequence = chann.Outgoing_sequence
 	}
 
 	// add the unreliable part if space is available
@@ -294,7 +294,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	}
 
 	// send the datagram
-	i := chann.outgoing_sequence & (MAX_LATENT - 1)
+	i := chann.Outgoing_sequence & (MAX_LATENT - 1)
 	chann.outgoing_size[i] = send.Size
 	chann.outgoing_time[i] = sys.CurTime
 
@@ -315,9 +315,9 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 
 	if showpackets.Float() != 0 {
 		console.Printf("--> s=%d(%d) a=%d(%d) %d\n",
-			chann.outgoing_sequence,
+			chann.Outgoing_sequence,
 			qmath.Btoi(send_reliable),
-			chann.incoming_sequence,
+			chann.Incoming_sequence,
 			chann.incoming_reliable_sequence,
 			send.Size)
 	}
@@ -325,7 +325,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 
 // called when the current net_message is from remote_address
 // modifies net_message so that it points to the packet payload
-func Netchan_Process(chann *netchan_t, message *protocol.Buffer) bool {
+func Netchan_Process(chann *Netchan_t, message *protocol.Buffer) bool {
 	// get sequence numbers
 	message.BeginReading()
 	sequence := uint32(message.ReadInt32())
@@ -352,18 +352,18 @@ func Netchan_Process(chann *netchan_t, message *protocol.Buffer) bool {
 	}
 
 	// discard stale or duplicated packets
-	if sequence <= uint32(chann.incoming_sequence) {
+	if sequence <= uint32(chann.Incoming_sequence) {
 		if showdrop.Float() != 0 {
 			console.Printf("%s:Out of order packet %d at %d\n",
 				chann.remote_address.String(),
 				sequence,
-				chann.incoming_sequence)
+				chann.Incoming_sequence)
 		}
 		return false
 	}
 
 	// dropped packets don't keep the message from being used
-	chann.dropped = int(int32(sequence - uint32(chann.incoming_sequence+1)))
+	chann.dropped = int(int32(sequence - uint32(chann.Incoming_sequence+1)))
 	if chann.dropped > 0 {
 		chann.drop_count += 1
 
@@ -382,8 +382,8 @@ func Netchan_Process(chann *netchan_t, message *protocol.Buffer) bool {
 	}
 
 	// if this message contains a reliable message, bump incoming_reliable_sequence
-	chann.incoming_sequence = int(sequence)
-	chann.incoming_acknowledged = int(sequence_ack)
+	chann.Incoming_sequence = int(sequence)
+	chann.Incoming_acknowledged = int(sequence_ack)
 	chann.incoming_reliable_acknowledged = int(reliable_ack)
 	if reliable_message != 0 {
 		chann.incoming_reliable_sequence ^= 1
@@ -391,13 +391,13 @@ func Netchan_Process(chann *netchan_t, message *protocol.Buffer) bool {
 
 	// the message can now be read from the current message pointer
 	// update statistics counters
-	chann.frame_latency = float32(float64(chann.frame_latency)*OLD_AVG +
-		float64(uint32(chann.outgoing_sequence)-sequence_ack)*(1.0-OLD_AVG))
+	chann.Frame_latency = float32(float64(chann.Frame_latency)*OLD_AVG +
+		float64(uint32(chann.Outgoing_sequence)-sequence_ack)*(1.0-OLD_AVG))
 	chann.frame_rate = float32(float64(chann.frame_rate)*OLD_AVG +
-		(sys.CurTime-float64(chann.last_received))*(1.0-OLD_AVG))
+		(sys.CurTime-float64(chann.Last_received))*(1.0-OLD_AVG))
 	chann.good_count += 1
 
-	chann.last_received = float32(sys.CurTime)
+	chann.Last_received = float32(sys.CurTime)
 
 	if chann.huffcontext != nil {
 		offset := 8

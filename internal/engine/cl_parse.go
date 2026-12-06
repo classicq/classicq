@@ -126,7 +126,7 @@ var parsecounttime float64
 var packet_latency [NET_TIMINGS]int
 
 func CL_CalcNet() int {
-	for i := cls.netchan.outgoing_sequence - protocol.UpdateBackup + 1; i <= cls.netchan.outgoing_sequence; i++ {
+	for i := cls.netchan.Outgoing_sequence - protocol.UpdateBackup + 1; i <= cls.netchan.Outgoing_sequence; i++ {
 		frame := &cl.frames[i&protocol.UpdateMask]
 		if frame.receivedtime == -1 {
 			packet_latency[i&NET_TIMINGSMASK] = 9999 // dropped
@@ -144,10 +144,10 @@ func CL_CalcNet() int {
 	lost, packetcount := 0, 0
 	for a := 0; a < NET_TIMINGS; a++ {
 		if cl_oldPL.Float() == 0 && a < protocol.UpdateBackup && (cls.realtime-
-			cl.frames[(cls.netchan.outgoing_sequence-a)&protocol.UpdateMask].senttime) < float64(cls.latency) {
+			cl.frames[(cls.netchan.Outgoing_sequence-a)&protocol.UpdateMask].senttime) < float64(cls.latency) {
 			continue
 		}
-		i := (cls.netchan.outgoing_sequence - a) & NET_TIMINGSMASK
+		i := (cls.netchan.Outgoing_sequence - a) & NET_TIMINGSMASK
 		if packet_latency[i] == 9999 {
 			lost++
 		}
@@ -645,8 +645,8 @@ func CL_NextUpload() {
 	r := min(upload_size-upload_pos, 768)
 	buffer := upload_data[upload_pos : upload_pos+r]
 
-	cls.netchan.message.WriteUint8(protocol.ClcUpload)
-	cls.netchan.message.WriteInt16(r)
+	cls.netchan.Message.WriteUint8(protocol.ClcUpload)
+	cls.netchan.Message.WriteInt16(r)
 
 	upload_pos += r
 	size := upload_size
@@ -654,8 +654,8 @@ func CL_NextUpload() {
 		size = 1
 	}
 	percent := upload_pos * 100 / size
-	cls.netchan.message.WriteUint8(percent)
-	cls.netchan.message.Write(buffer)
+	cls.netchan.Message.WriteUint8(percent)
+	cls.netchan.Message.Write(buffer)
 
 	Com_DPrintf("UPLOAD: %6d: %d written\n", upload_pos-r, r)
 
@@ -822,7 +822,7 @@ func CL_ParseServerData() {
 	if cls.mvdplayback {
 		olddemotime = cl_net_message.ReadFloat32()
 		nextdemotime = olddemotime
-		cls.netchan.last_received = olddemotime
+		cls.netchan.Last_received = olddemotime
 		cl.playernum = protocol.MaxClients - 1
 		cl.spectator = 1
 		for i := 0; i < protocol.UpdateBackup; i++ {
@@ -1076,7 +1076,7 @@ func CL_ParseClientdata() {
 	// calculate simulated time of message
 	oldparsecountmod = parsecountmod
 
-	newparsecount := cls.netchan.incoming_acknowledged
+	newparsecount := cls.netchan.Incoming_acknowledged
 	if cls.mvdplayback {
 		cl.oldparsecount = newparsecount - 1
 	} else {
@@ -1664,7 +1664,7 @@ func CL_ParseServerMessage() {
 
 	cls.demomessage.Size = 0
 
-	dump.Message(cls.netchan.incoming_sequence, cl_net_message.Size)
+	dump.Message(cls.netchan.Incoming_sequence, cl_net_message.Size)
 
 	CL_ParseClientdata()
 	CL_ClearProjectiles()
@@ -1901,7 +1901,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcChokeCount: // some preceding packets were choked
 			i = cl_net_message.ReadUint8()
-			for j = cls.netchan.incoming_acknowledged - 1; i > 0 && j > cls.netchan.outgoing_sequence-protocol.UpdateBackup; j-- {
+			for j = cls.netchan.Incoming_acknowledged - 1; i > 0 && j > cls.netchan.Outgoing_sequence-protocol.UpdateBackup; j-- {
 				if cl.frames[j&protocol.UpdateMask].receivedtime != -3 {
 					cl.frames[j&protocol.UpdateMask].receivedtime = -2
 					i--

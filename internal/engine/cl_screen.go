@@ -1425,8 +1425,8 @@ func SCR_RSShot_f() {
 	}
 
 	if scr_allowsnap.Float() == 0 {
-		cls.netchan.message.WriteUint8(protocol.ClcStringCmd)
-		cls.netchan.message.Print("snap\n")
+		cls.netchan.Message.WriteUint8(protocol.ClcStringCmd)
+		cls.netchan.Message.Print("snap\n")
 		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}

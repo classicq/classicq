@@ -169,7 +169,7 @@ var (
 func CL_LerpMove() {
 	var from, to int
 
-	seq := cls.netchan.outgoing_sequence
+	seq := cls.netchan.Outgoing_sequence
 	physframe := seq != lerp_last_seq
 
 	if seq < lerp_last_seq || seq-lerp_last_seq > protocol.UpdateBackup/2 {
@@ -263,7 +263,7 @@ func CL_PredictMove() {
 		return
 	}
 
-	if cls.netchan.outgoing_sequence-cl.validsequence >= protocol.UpdateBackup-1 {
+	if cls.netchan.Outgoing_sequence-cl.validsequence >= protocol.UpdateBackup-1 {
 		return
 	}
 
@@ -296,14 +296,14 @@ func CL_PredictMove() {
 	// run frames until to->senttime >= playertime
 
 	if cl.validsequence >= 0 {
-		for i := cl.validsequence; i < cls.netchan.outgoing_sequence-1; i++ {
+		for i := cl.validsequence; i < cls.netchan.Outgoing_sequence-1; i++ {
 			from := &cl.frames[i&protocol.UpdateMask]
 			to = &cl.frames[(i+1)&protocol.UpdateMask]
 			CL_PredictUsercmd(&from.playerstate[cl.playernum], &to.playerstate[cl.playernum], &to.cmd)
 		}
 	}
 
-	to = &cl.frames[(cls.netchan.outgoing_sequence-1)&protocol.UpdateMask]
+	to = &cl.frames[(cls.netchan.Outgoing_sequence-1)&protocol.UpdateMask]
 	pmove.numphysent = oldphysent
 	cl.simorg = to.playerstate[cl.playernum].origin
 	cl.simvel = to.playerstate[cl.playernum].velocity

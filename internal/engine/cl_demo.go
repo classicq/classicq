@@ -193,7 +193,7 @@ func CL_WriteDemoMessage(msg *protocol.Buffer) {
 func CL_WriteDemoEntities() {
 	cls.demomessage.WriteUint8(protocol.SvcPacketEntities)
 
-	pe := &cl.frames[cls.netchan.incoming_sequence&protocol.UpdateMask].packet_entities
+	pe := &cl.frames[cls.netchan.Incoming_sequence&protocol.UpdateMask].packet_entities
 	for ent_index := 0; ent_index < pe.Count; ent_index++ {
 		ent := &pe.Entities[ent_index]
 		cls.demomessage.WriteDeltaEntity(&cl_entities[ent.Number].baseline, ent, true)
@@ -223,8 +223,8 @@ func CL_WriteSetDemoMessage() {
 
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
 	CL_Demo_Write([]byte{protocol.DemSet})
-	CL_Demo_Write(i32le(int32(cls.netchan.outgoing_sequence)))
-	CL_Demo_Write(i32le(int32(cls.netchan.incoming_sequence)))
+	CL_Demo_Write(i32le(int32(cls.netchan.Outgoing_sequence)))
+	CL_Demo_Write(i32le(int32(cls.netchan.Incoming_sequence)))
 	CL_Demo_Flush()
 }
 
@@ -540,10 +540,10 @@ func CL_GetDemoMessage() bool {
 			demotime = float32(float64(demo_prevtime) + float64(newtime)*0.001)
 			if cls.demotime-float64(nextdemotime) > 0.0001 && nextdemotime != demotime {
 				olddemotime = nextdemotime
-				cls.netchan.incoming_sequence++
-				cls.netchan.incoming_acknowledged++
-				cls.netchan.frame_latency = 0
-				cls.netchan.last_received = float32(cls.demotime) // just to happy timeout check
+				cls.netchan.Incoming_sequence++
+				cls.netchan.Incoming_acknowledged++
+				cls.netchan.Frame_latency = 0
+				cls.netchan.Last_received = float32(cls.demotime) // just to happy timeout check
 				nextdemotime = demotime
 			}
 		} else {
@@ -603,14 +603,14 @@ func CL_GetDemoMessage() bool {
 		switch c & 7 {
 		case protocol.DemCmd:
 			// user sent input
-			i := cls.netchan.outgoing_sequence & protocol.UpdateMask
+			i := cls.netchan.Outgoing_sequence & protocol.UpdateMask
 			pcmd := &cl.frames[i].cmd
 			var raw [sizeof_usercmd_t]byte
 			CL_Demo_Read(raw[:])
 			usercmdFromBytes(raw[:], pcmd)
 			cl.frames[i].senttime = cls.realtime
 			cl.frames[i].receivedtime = -1 // we haven't gotten a reply yet
-			cls.netchan.outgoing_sequence++
+			cls.netchan.Outgoing_sequence++
 			var angles [12]byte
 			CL_Demo_Read(angles[:])
 			for j := 0; j < 3; j++ {
@@ -629,11 +629,11 @@ func CL_GetDemoMessage() bool {
 
 		case protocol.DemSet:
 			CL_Demo_Read(b4[:])
-			cls.netchan.outgoing_sequence = int(lei32(b4[:]))
+			cls.netchan.Outgoing_sequence = int(lei32(b4[:]))
 			CL_Demo_Read(b4[:])
-			cls.netchan.incoming_sequence = int(lei32(b4[:]))
+			cls.netchan.Incoming_sequence = int(lei32(b4[:]))
 			if cls.mvdplayback {
-				cls.netchan.incoming_acknowledged = cls.netchan.incoming_sequence
+				cls.netchan.Incoming_acknowledged = cls.netchan.Incoming_sequence
 			}
 			continue
 

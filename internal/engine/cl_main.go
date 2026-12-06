@@ -518,7 +518,7 @@ func CL_ClearState() {
 	// wipe the entire cl structure
 	cl = clientState_t{}
 
-	cls.netchan.message.Clear()
+	cls.netchan.Message.Clear()
 
 	// clear other arrays
 	cl_efrags = [MAX_EFRAGS]efrag_t{}
@@ -565,7 +565,7 @@ func CL_Disconnect() {
 		Netchan_Transmit(&cls.netchan, final)
 	}
 
-	cls.netchan = netchan_t{}
+	cls.netchan = Netchan_t{}
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
@@ -694,7 +694,7 @@ func CL_DoNetQWStuff() {
 	var startframe, numframes uint
 
 	NetQW_GenerateFrames(cls.netqw)
-	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.outgoing_sequence, &startframe, &numframes)
+	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.Outgoing_sequence, &startframe, &numframes)
 
 	for numframes != 0 {
 		Cam_FinishMove(&cl.frames[startframe].cmd)
@@ -776,8 +776,8 @@ func CL_ReadPackets() {
 			cl_net_message.BeginReading()
 		} else {
 			cl_net_message.BeginReading()
-			cls.netchan.incoming_sequence = cl_net_message.ReadInt32() & 0x7fffffff
-			cls.netchan.incoming_acknowledged = cl_net_message.ReadInt32() & 0x7fffffff
+			cls.netchan.Incoming_sequence = cl_net_message.ReadInt32() & 0x7fffffff
+			cls.netchan.Incoming_acknowledged = cl_net_message.ReadInt32() & 0x7fffffff
 		}
 
 		CL_ParseServerMessage()
@@ -1165,7 +1165,7 @@ func CL_Frame(dt float64) {
 			Cam_Track(&cmd)
 		}
 	} else if cls.mvdplayback {
-		frame := &cl.frames[cls.netchan.outgoing_sequence&protocol.UpdateMask]
+		frame := &cl.frames[cls.netchan.Outgoing_sequence&protocol.UpdateMask]
 		cmd := &frame.cmd
 		frame.senttime = cls.realtime
 		frame.receivedtime = -1
@@ -1180,7 +1180,7 @@ func CL_Frame(dt float64) {
 		CL_FinishMove(cmd)
 		Cam_FinishMove(cmd)
 
-		cls.netchan.outgoing_sequence++
+		cls.netchan.Outgoing_sequence++
 	}
 
 	TP_Frame()

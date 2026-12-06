@@ -323,13 +323,13 @@ func CL_UpdateBeams() {
 
 				if cl_trueLightning.Float() == 2 {
 					frametime := NetQW_GetFrameTime(cls.netqw)
-					if uint(cls.netchan.outgoing_sequence) > attack_outgoing_sequence {
-						mytime := uint64(uint(cls.netchan.outgoing_sequence-1)-attack_outgoing_sequence) * frametime
+					if uint(cls.netchan.Outgoing_sequence) > attack_outgoing_sequence {
+						mytime := uint64(uint(cls.netchan.Outgoing_sequence-1)-attack_outgoing_sequence) * frametime
 						mytime = mytime - (mytime % 100000) + (frametime - 1)
 						myseqnum := attack_outgoing_sequence + uint(mytime/frametime)
 						destangles = cl.frames[myseqnum&protocol.UpdateMask].cmd.Angles
 					} else {
-						destangles = cl.frames[(cls.netchan.outgoing_sequence-1)&protocol.UpdateMask].cmd.Angles
+						destangles = cl.frames[(cls.netchan.Outgoing_sequence-1)&protocol.UpdateMask].cmd.Angles
 					}
 				} else {
 					destangles = cl.simangles
