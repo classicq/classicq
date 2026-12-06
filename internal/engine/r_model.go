@@ -184,13 +184,6 @@ const (
 	SURF_DRAWALPHA  = 1 << 7
 )
 
-type mplane_t struct {
-	normal   vec3_t
-	dist     float32
-	type_    byte // for texture axis selection and fast side tests
-	signbits byte // signx + signy<<1 + signz<<1
-}
-
 type mvertex_t struct {
 	position vec3_t
 }

@@ -41,6 +41,14 @@ const M_PI = 3.14159265358979323846
 func DEG2RAD(a float64) float64 { return (a * M_PI) / 180.0 }
 func RAD2DEG(a float64) float64 { return (a * 180.0) / M_PI }
 
+// a BSP plane, gl_model.h
+type mplane_t struct {
+	normal   vec3_t
+	dist     float32
+	type_    byte // for texture axis selection and fast side tests
+	signbits byte // signx + signy<<1 + signz<<1
+}
+
 const NANMASK = 255 << 23
 
 func IS_NAN(x float32) bool {
