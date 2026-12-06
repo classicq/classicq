@@ -61,9 +61,9 @@ func Cmd_ForwardToServer() {
 
 	var buf string
 	if qtext.Argc() > 1 {
-		buf = fmt.Sprintf("%c%s %s", protocol.Clc_stringcmd, qtext.Argv(0), qtext.Args())
+		buf = fmt.Sprintf("%c%s %s", protocol.ClcStringCmd, qtext.Argv(0), qtext.Args())
 	} else {
-		buf = fmt.Sprintf("%c%s", protocol.Clc_stringcmd, qtext.Argv(0))
+		buf = fmt.Sprintf("%c%s", protocol.ClcStringCmd, qtext.Argv(0))
 	}
 
 	if len(buf) < 1500 {
@@ -88,7 +88,7 @@ func CL_ForwardToServer_f() {
 	}
 
 	if qtext.Argc() > 1 {
-		buf := fmt.Sprintf("%c%s", protocol.Clc_stringcmd, qtext.Args())
+		buf := fmt.Sprintf("%c%s", protocol.ClcStringCmd, qtext.Args())
 		if len(buf) < 1500 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -135,9 +135,9 @@ func CL_Say_f() {
 
 	var buf string
 	if qtext.At(s, 0) != 0 && qtext.At(s, 0) < 32 {
-		buf = fmt.Sprintf("%c%s \"%s\"", protocol.Clc_stringcmd, qtext.Argv(0), s)
+		buf = fmt.Sprintf("%c%s \"%s\"", protocol.ClcStringCmd, qtext.Argv(0), s)
 	} else {
-		buf = fmt.Sprintf("%c%s %s", protocol.Clc_stringcmd, qtext.Argv(0), s)
+		buf = fmt.Sprintf("%c%s %s", protocol.ClcStringCmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
@@ -181,10 +181,10 @@ func CL_Packet_f() {
 	}
 
 	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = uint16(BigShort(protocol.PORT_SERVER))
+		adr.V4.Port = uint16(BigShort(protocol.PortServer))
 	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
 		// C tests the ipv4 half of the union here
-		adr.V6.Port = uint16(BigShort(protocol.PORT_SERVER))
+		adr.V6.Port = uint16(BigShort(protocol.PortServer))
 	}
 
 	send := make([]byte, 4, 2048)
@@ -240,9 +240,9 @@ func CL_Rcon_f() {
 		}
 		NET_StringToAdr(rcon_address.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
-			to.V4.Port = uint16(BigShort(protocol.PORT_SERVER))
+			to.V4.Port = uint16(BigShort(protocol.PortServer))
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
-			to.V6.Port = uint16(BigShort(protocol.PORT_SERVER))
+			to.V6.Port = uint16(BigShort(protocol.PortServer))
 		}
 	}
 
@@ -272,7 +272,7 @@ func CL_Download_f() {
 	cls.downloadtempname = cls.downloadname
 	cls.downloadtype = dl_single
 
-	buf := fmt.Sprintf("%cdownload %s", protocol.Clc_stringcmd, qtext.Argv(1))
+	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
 		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 	}
@@ -286,12 +286,12 @@ func CL_User_f() {
 
 	uid := qtext.Atoi(qtext.Argv(1))
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" {
 			continue
 		}
 		if cl.players[i].userid == uid || cl.players[i].name == qtext.Argv(1) {
-			protocol.Info_Print(cl.players[i].userinfo)
+			protocol.InfoPrint(cl.players[i].userinfo)
 			return
 		}
 	}
@@ -302,7 +302,7 @@ func CL_Users_f() {
 	c := 0
 	console.Printf("userid frags name\n")
 	console.Printf("------ ----- ----\n")
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" {
 			console.Printf("%6d %4d %s\n", cl.players[i].userid, cl.players[i].frags, cl.players[i].name)
 			c++
@@ -317,8 +317,8 @@ func CL_Color_f() {
 
 	if qtext.Argc() == 1 {
 		console.Printf("\"color\" is \"%s %s\"\n",
-			protocol.Info_ValueForKey(cls.userinfo, "topcolor"),
-			protocol.Info_ValueForKey(cls.userinfo, "bottomcolor"))
+			protocol.InfoValue(cls.userinfo, "topcolor"),
+			protocol.InfoValue(cls.userinfo, "bottomcolor"))
 		console.Printf("color <0-13> [0-13]\n")
 		return
 	}
@@ -384,14 +384,14 @@ func CL_FullInfo_f() {
 			continue
 		}
 
-		cls.userinfo = protocol.Info_SetValueForKey(cls.userinfo, key, value, protocol.MAX_INFO_STRING)
+		cls.userinfo = protocol.InfoSet(cls.userinfo, key, value, protocol.MaxInfoString)
 	}
 }
 
 // Allow clients to change userinfo
 func CL_SetInfo_f() {
 	if qtext.Argc() == 1 {
-		protocol.Info_Print(cls.userinfo)
+		protocol.InfoPrint(cls.userinfo)
 		return
 	}
 	if qtext.Argc() != 3 {
@@ -402,7 +402,7 @@ func CL_SetInfo_f() {
 		return
 	}
 
-	cls.userinfo = protocol.Info_SetValueForKey(cls.userinfo, qtext.Argv(1), qtext.Argv(2), protocol.MAX_INFO_STRING)
+	cls.userinfo = protocol.InfoSet(cls.userinfo, qtext.Argv(1), qtext.Argv(2), protocol.MaxInfoString)
 	if cls.state >= ca_connected {
 		Cmd_ForwardToServer()
 	}
@@ -413,7 +413,7 @@ func CL_UserInfo_f() {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
-	protocol.Info_Print(cls.userinfo)
+	protocol.InfoPrint(cls.userinfo)
 }
 
 func CL_Quit_f() {
@@ -426,7 +426,7 @@ func CL_Quit_f() {
 
 func CL_Serverinfo_f() {
 	if cls.state >= ca_onserver {
-		protocol.Info_Print(cl.serverinfo)
+		protocol.InfoPrint(cl.serverinfo)
 	} else {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 	}
@@ -474,7 +474,7 @@ func CL_WriteConfig_f() {
 func Skin_Skins_f() {
 	if cls.state == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
 		if cls.netqw != nil {
-			buf := fmt.Sprintf("%cbegin %d", protocol.Clc_stringcmd, cl.servercount)
+			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, cl.servercount)
 			if len(buf) < 128 {
 				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 			}
@@ -560,9 +560,9 @@ func CL_FullServerinfo_f() {
 		return
 	}
 
-	cl.serverinfo = qtext.Truncate(qtext.Argv(1), protocol.MAX_SERVERINFO_STRING)
+	cl.serverinfo = qtext.Truncate(qtext.Argv(1), protocol.MaxServerInfoString)
 
-	if protocol.Info_ValueForKey(cl.serverinfo, "*cheats") != "" {
+	if protocol.InfoValue(cl.serverinfo, "*cheats") != "" {
 		console.Printf("== Cheats are enabled ==\n")
 	}
 

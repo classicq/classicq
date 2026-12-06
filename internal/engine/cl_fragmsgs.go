@@ -475,10 +475,10 @@ func Load_FragFile_f() {
 }
 
 type fragstats_t struct {
-	deaths     [protocol.MAX_CLIENTS]int
-	teamdeaths [protocol.MAX_CLIENTS]int
-	kills      [protocol.MAX_CLIENTS]int
-	teamkills  [protocol.MAX_CLIENTS]int
+	deaths     [protocol.MaxClients]int
+	teamdeaths [protocol.MaxClients]int
+	kills      [protocol.MaxClients]int
+	teamkills  [protocol.MaxClients]int
 	wdeaths    [MAX_WEAPON_CLASSES]int
 	wkills     [MAX_WEAPON_CLASSES]int
 
@@ -493,7 +493,7 @@ type fragstats_t struct {
 }
 
 var (
-	fragstats                                 [protocol.MAX_CLIENTS]fragstats_t
+	fragstats                                 [protocol.MaxClients]fragstats_t
 	flag_dropped, flag_touched, flag_captured bool
 )
 
@@ -502,12 +502,12 @@ func Stats_ParsePrintLine(s string) {
 	var fragmsg *fragmsg_t
 	var player1, player2 *player_info_t
 
-	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MaxClients; i++ {
 		player1 = &cl.players[i]
 		if player1.name == "" || player1.spectator != 0 {
 			continue
 		}
-		name1 := protocol.Info_ValueForKey(player1.userinfo, "name")
+		name1 := protocol.InfoValue(player1.userinfo, "name")
 		p1len = min(len(name1), 31)
 		if qtext.EqualN(s, name1, p1len) {
 			t := p1len
@@ -539,13 +539,13 @@ func Stats_ParsePrintLine(s string) {
 				if qtext.EqualN(s[p1len:], fragmsg.msg1, msg1len) {
 					if fragmsg.type_ == mt_fragged || fragmsg.type_ == mt_frags ||
 						fragmsg.type_ == mt_tkills || fragmsg.type_ == mt_tkilled {
-						for k = 0; k < protocol.MAX_CLIENTS; k++ {
+						for k = 0; k < protocol.MaxClients; k++ {
 							start := p1len + msg1len
 							player2 = &cl.players[k]
 							if player2.name == "" || player2.spectator != 0 {
 								continue
 							}
-							name2 := protocol.Info_ValueForKey(player2.userinfo, "name")
+							name2 := protocol.InfoValue(player2.userinfo, "name")
 							p2len = min(len(name2), 31)
 							if qtext.EqualN(s[start:], name2, p2len) {
 								if fragmsg.hasmsg2 {
@@ -642,7 +642,7 @@ func Stats_ParsePrint(s string, level int) {
 		return
 	}
 
-	if level != protocol.PRINT_MEDIUM && level != protocol.PRINT_HIGH {
+	if level != protocol.PrintMedium && level != protocol.PrintHigh {
 		return
 	}
 
@@ -661,7 +661,7 @@ func Stats_ParsePrint(s string, level int) {
 }
 
 func Stats_Reset() {
-	fragstats = [protocol.MAX_CLIENTS]fragstats_t{}
+	fragstats = [protocol.MaxClients]fragstats_t{}
 	flag_touched, flag_dropped, flag_captured = false, false, false
 }
 
@@ -681,13 +681,13 @@ func Stats_NewMap() {
 }
 
 func Stats_EnterSlot(num int) {
-	if num < 0 || num >= protocol.MAX_CLIENTS {
+	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	fragstats[num] = fragstats_t{}
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -701,7 +701,7 @@ func Stats_EnterSlot(num int) {
 }
 
 func Stats_GetBasicStats(num int, playerstats []int) {
-	if num < 0 || num >= protocol.MAX_CLIENTS {
+	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
@@ -712,7 +712,7 @@ func Stats_GetBasicStats(num int, playerstats []int) {
 }
 
 func Stats_GetWeaponKills(num, count int, weaponstats []int) int {
-	if num < 0 || num >= protocol.MAX_CLIENTS {
+	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
@@ -728,7 +728,7 @@ func Stats_GetWeaponKills(num, count int, weaponstats []int) int {
 }
 
 func Stats_GetWeaponKill(num int, weapon string) int {
-	if num < 0 || num >= protocol.MAX_CLIENTS {
+	if num < 0 || num >= protocol.MaxClients {
 		return 0
 	}
 
@@ -747,7 +747,7 @@ func Stats_GetWeaponKill(num int, weapon string) int {
 }
 
 func Stats_GetFlagStats(num int, playerstats []int) {
-	if num < 0 || num >= protocol.MAX_CLIENTS {
+	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 

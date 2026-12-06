@@ -29,7 +29,7 @@ import (
 const MAX_LOOPBACK = 4 // must be a power of two
 
 type loopmsg struct {
-	data    [protocol.MAX_MSGLEN * 2]byte
+	data    [protocol.MaxMsgLen * 2]byte
 	datalen int
 }
 
@@ -172,7 +172,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-func NET_GetLoopPacket(sock netsrc, message *protocol.Sizebuf_t, from *sys.Addr) bool {
+func NET_GetLoopPacket(sock netsrc, message *protocol.Buffer, from *sys.Addr) bool {
 	loop := &netdata.loopbacks[sock]
 
 	if loop.send-loop.get > MAX_LOOPBACK {
@@ -187,7 +187,7 @@ func NET_GetLoopPacket(sock netsrc, message *protocol.Sizebuf_t, from *sys.Addr)
 	loop.get++
 
 	copy(message.Data, loop.msgs[i].data[:loop.msgs[i].datalen])
-	message.Cursize = loop.msgs[i].datalen
+	message.Size = loop.msgs[i].datalen
 	*from = sys.Addr{Type: sys.Loopback}
 	return true
 }
@@ -219,7 +219,7 @@ func NET_ClearLoopback() {
 	netdata.loopbacks[1].get = 0
 }
 
-func NET_GetPacket(sock netsrc, message *protocol.Sizebuf_t, from *sys.Addr) bool {
+func NET_GetPacket(sock netsrc, message *protocol.Buffer, from *sys.Addr) bool {
 	if NET_GetLoopPacket(sock, message, from) {
 		return true
 	}
@@ -229,7 +229,7 @@ func NET_GetPacket(sock netsrc, message *protocol.Sizebuf_t, from *sys.Addr) boo
 		return false
 	}
 
-	ret := net_socket.Receive(message.Data[:message.Maxsize], from)
+	ret := net_socket.Receive(message.Data[:message.MaxSize], from)
 	if ret <= 0 {
 		if ret < 0 {
 			console.Printf("NET_GetPacket: Network error.\n")
@@ -237,7 +237,7 @@ func NET_GetPacket(sock netsrc, message *protocol.Sizebuf_t, from *sys.Addr) boo
 		return false
 	}
 
-	message.Cursize = ret
+	message.Size = ret
 
 	return true
 }
@@ -286,7 +286,7 @@ func NET_ServerConfig(enable bool) {
 				port = qtext.Atoi(sys.Args()[i+1])
 			}
 			if port == 0 {
-				port = protocol.PORT_SERVER
+				port = protocol.PortServer
 			}
 
 			netdata.sockets[NS_SERVER] = sys.NewSocket(sys.IPv4)

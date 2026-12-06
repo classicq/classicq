@@ -62,7 +62,7 @@ func TP_DumpTriggers(f io.Writer) {
 	var t *msg_trigger_t
 
 	for t = msg_triggers; t != nil; t = t.next {
-		if t.level == protocol.PRINT_HIGH {
+		if t.level == protocol.PrintHigh {
 			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.string)
 		} else {
 			level := byte('0' + t.level)
@@ -137,7 +137,7 @@ func TP_MsgTrigger_f() {
 			trig.next = msg_triggers
 			msg_triggers = trig
 			trig.name = name
-			trig.level = protocol.PRINT_HIGH
+			trig.level = protocol.PrintHigh
 		}
 
 		trig.string = qtext.Truncate(qtext.Argv(2), 64)
@@ -146,8 +146,8 @@ func TP_MsgTrigger_f() {
 				trig.level = 4
 			} else {
 				trig.level = qtext.ParseInt(qtext.Argv(4))
-				if uint(trig.level) > protocol.PRINT_CHAT {
-					trig.level = protocol.PRINT_HIGH
+				if uint(trig.level) > protocol.PrintChat {
+					trig.level = protocol.PrintHigh
 				}
 			}
 		}
@@ -182,12 +182,12 @@ func TP_SearchForMsgTriggers(s string, level int) {
 
 	for t = msg_triggers; t != nil; t = t.next {
 		if (t.level == level || (t.level == 3 && level == 4)) && t.string != "" && strings.Contains(s, t.string) {
-			if level == protocol.PRINT_CHAT && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
+			if level == protocol.PrintChat && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
 				strings.Contains(s, "f_server") || strings.Contains(s, "f_speed") || strings.Contains(s, "f_modified")) {
 				continue // don't let llamas fake proxy replies
 			}
 
-			if cl.teamfortress && level == protocol.PRINT_HIGH && TP_IsFlagMessage(s) {
+			if cl.teamfortress && level == protocol.PrintHigh && TP_IsFlagMessage(s) {
 				continue
 			}
 
@@ -204,7 +204,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 /************************* BASIC MATCH INFO FUNCTIONS *************************/
 
 func TP_PlayerName() string {
-	return protocol.Info_ValueForKey(cl.players[cl.playernum].userinfo, "name")
+	return protocol.InfoValue(cl.players[cl.playernum].userinfo, "name")
 }
 
 func TP_PlayerTeam() string {
@@ -215,7 +215,7 @@ func TP_CountPlayers() int {
 	var i int
 	count := 0
 
-	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
 			count++
 		}
@@ -293,12 +293,12 @@ func TP_CategorizeMessage(s string, offset *int) int {
 		return 0
 	}
 
-	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MaxClients; i++ {
 		player = &cl.players[i]
 		if player.name == "" {
 			continue
 		}
-		name = protocol.Info_ValueForKey(player.userinfo, "name")
+		name = protocol.InfoValue(player.userinfo, "name")
 		len_ = qtext.Bound(0, len(name), 31)
 		// check messagemode1
 		if len_+2 <= msglen && s[len_] == ':' && s[len_+1] == ' ' && name[:len_] == s[:len_] {
@@ -577,13 +577,13 @@ var tp_items = []item_t{
 
 var NUMITEMS = len(tp_items)
 
-var model2item [protocol.MAX_MODELS]*item_t
+var model2item [protocol.MaxModels]*item_t
 
 func TP_FindModelNumbers() {
 	var i, j int
 	var s string
 
-	for i = 0; i < protocol.MAX_MODELS; i++ {
+	for i = 0; i < protocol.MaxModels; i++ {
 		model2item[i] = nil
 		s = cl.model_name[i]
 		if s == "" {
@@ -602,23 +602,23 @@ func TP_FindModelNumbers() {
 // for armors, returns skinnum+1 on success
 func FindNearestItem(flags int, pitem **item_t) int {
 	var frame *frame_t
-	var pak *protocol.Packet_entities_t
-	var ent, bestent *protocol.Entity_state_t
+	var pak *protocol.PacketEntities
+	var ent, bestent *protocol.EntityState
 	var i int
 	var bestdist, dist float32
 	var org, v qmath.Vec3
 	var item *item_t
 
-	org = cl.frames[cl.validsequence&protocol.UPDATE_MASK].playerstate[cl.playernum].origin
+	org = cl.frames[cl.validsequence&protocol.UpdateMask].playerstate[cl.playernum].origin
 
 	// look in previous frame
-	frame = &cl.frames[cl.oldvalidsequence&protocol.UPDATE_MASK]
+	frame = &cl.frames[cl.oldvalidsequence&protocol.UpdateMask]
 	pak = &frame.packet_entities
 	bestdist = 100 * 100
 	*pitem = nil
-	for i = 0; i < pak.Num_entities; i++ {
+	for i = 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = model2item[ent.Modelindex]
+		item = model2item[ent.ModelIndex]
 		if item == nil || item.itemflag&flags == 0 {
 			continue
 		}
@@ -641,11 +641,11 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	}
 
 	if bestent != nil && (*pitem).itemflag == it_armor {
-		return bestent.Skinnum + 1 // 1 = green, 2 = yellow, 3 = red
+		return bestent.SkinNum + 1 // 1 = green, 2 = yellow, 3 = red
 	}
 
 	if bestent != nil {
-		return bestent.Modelindex
+		return bestent.ModelIndex
 	}
 	return 0
 }
@@ -681,7 +681,7 @@ func CheckTrigger() bool {
 
 	count = 0
 	myteam = cl.players[cl.playernum].team
-	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MaxClients; i++ {
 		player = &cl.players[i]
 		if player.name != "" && player.spectator == 0 && i != cl.playernum && player.team == myteam {
 			count++
@@ -751,7 +751,7 @@ func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	}
 	if cl.spectator == 0 && !cl.teamfortress && playerSlot(info) == cl.playernum {
 		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) == 0 {
-			ExecTookTrigger(tp_name_flag.String(), it_flag, cl.frames[cl.validsequence&protocol.UPDATE_MASK].playerstate[cl.playernum].origin)
+			ExecTookTrigger(tp_name_flag.String(), it_flag, cl.frames[cl.validsequence&protocol.UpdateMask].playerstate[cl.playernum].origin)
 		} else if state.effects&(EF_FLAG1|EF_FLAG2) == 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) != 0 {
 			vars.lastdrop_time = cls.realtime
 			vars.lastdroploc = Macro_Location()
@@ -796,18 +796,18 @@ func TP_CheckPickupSound(s string, org qmath.Vec3) {
 	if s == "weapons/pkup.wav" {
 		if FindNearestItem(it_weapons, &item) != 0 {
 			ExecTookTrigger(item.cvar.String(), item.itemflag, org)
-		} else if vars.stat_framecounts[protocol.STAT_ITEMS] == cls.framecount {
-			if vars.items&^vars.olditems&protocol.IT_LIGHTNING != 0 {
+		} else if vars.stat_framecounts[protocol.StatItems] == cls.framecount {
+			if vars.items&^vars.olditems&protocol.ItemLightning != 0 {
 				ExecTookTrigger(tp_name_lg.String(), it_lg, cl.simorg)
-			} else if vars.items&^vars.olditems&protocol.IT_ROCKET_LAUNCHER != 0 {
+			} else if vars.items&^vars.olditems&protocol.ItemRocketLauncher != 0 {
 				ExecTookTrigger(tp_name_rl.String(), it_rl, cl.simorg)
-			} else if vars.items&^vars.olditems&protocol.IT_GRENADE_LAUNCHER != 0 {
+			} else if vars.items&^vars.olditems&protocol.ItemGrenadeLauncher != 0 {
 				ExecTookTrigger(tp_name_gl.String(), it_gl, cl.simorg)
-			} else if vars.items&^vars.olditems&protocol.IT_SUPER_NAILGUN != 0 {
+			} else if vars.items&^vars.olditems&protocol.ItemSuperNailgun != 0 {
 				ExecTookTrigger(tp_name_sng.String(), it_sng, cl.simorg)
-			} else if vars.items&^vars.olditems&protocol.IT_NAILGUN != 0 {
+			} else if vars.items&^vars.olditems&protocol.ItemNailgun != 0 {
 				ExecTookTrigger(tp_name_ng.String(), it_ng, cl.simorg)
-			} else if vars.items&^vars.olditems&protocol.IT_SUPER_SHOTGUN != 0 {
+			} else if vars.items&^vars.olditems&protocol.ItemSuperShotgun != 0 {
 				ExecTookTrigger(tp_name_ssg.String(), it_ssg, cl.simorg)
 			}
 		}
@@ -819,13 +819,13 @@ func TP_CheckPickupSound(s string, org qmath.Vec3) {
 		var armor_updated bool
 		var armortype int
 
-		armor_updated = (vars.stat_framecounts[protocol.STAT_ARMOR] == cls.framecount)
+		armor_updated = (vars.stat_framecounts[protocol.StatArmor] == cls.framecount)
 		armortype = FindNearestItem(it_armor, &item)
-		if armortype == 1 || (armortype == 0 && armor_updated && cl.stats[protocol.STAT_ARMOR] == 100) {
+		if armortype == 1 || (armortype == 0 && armor_updated && cl.stats[protocol.StatArmor] == 100) {
 			ExecTookTrigger(tp_name_ga.String(), it_ga, org)
-		} else if armortype == 2 || (armortype == 0 && armor_updated && cl.stats[protocol.STAT_ARMOR] == 150) {
+		} else if armortype == 2 || (armortype == 0 && armor_updated && cl.stats[protocol.StatArmor] == 150) {
 			ExecTookTrigger(tp_name_ya.String(), it_ya, org)
-		} else if armortype == 3 || (armortype == 0 && armor_updated && cl.stats[protocol.STAT_ARMOR] == 200) {
+		} else if armortype == 3 || (armortype == 0 && armor_updated && cl.stats[protocol.StatArmor] == 200) {
 			ExecTookTrigger(tp_name_ra.String(), it_ra, org)
 		}
 		return
@@ -927,11 +927,11 @@ func TP_RankPoint(visitem *item_vis_t) float32 {
 }
 
 func TP_FindPoint() {
-	var pak *protocol.Packet_entities_t
-	var ent *protocol.Entity_state_t
+	var pak *protocol.PacketEntities
+	var ent *protocol.EntityState
 	var i, j, pointflags_dmm int
 	var best, rank float32 = -1, 0
-	var bestent *protocol.Entity_state_t
+	var bestent *protocol.EntityState
 	var ang qmath.Vec3
 	var item, bestitem *item_t
 	var state, beststate *player_state_t
@@ -975,20 +975,20 @@ func TP_FindPoint() {
 		}
 	}
 
-	pak = &cl.frames[cl.validsequence&protocol.UPDATE_MASK].packet_entities
-	for i = 0; i < pak.Num_entities; i++ {
+	pak = &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities
+	for i = 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = model2item[ent.Modelindex]
+		item = model2item[ent.ModelIndex]
 		if item == nil || item.itemflag&pointflags_dmm == 0 {
 			continue
 		}
 		// special check for armors; the C switch falls through, so green needs
 		// all three flags and yellow the last two
 		if item.itemflag == (it_ra | it_ya | it_ga) {
-			if ent.Skinnum == 0 && pointflags_dmm&it_ga == 0 {
+			if ent.SkinNum == 0 && pointflags_dmm&it_ga == 0 {
 				continue
 			}
-			if (ent.Skinnum == 0 || ent.Skinnum == 1) && pointflags_dmm&it_ya == 0 {
+			if (ent.SkinNum == 0 || ent.SkinNum == 1) && pointflags_dmm&it_ya == 0 {
 				continue
 			}
 			if pointflags_dmm&it_ra == 0 {
@@ -1017,8 +1017,8 @@ func TP_FindPoint() {
 		}
 	}
 
-	for j = 0; j < protocol.MAX_CLIENTS; j++ {
-		state = &cl.frames[cl.parsecount&protocol.UPDATE_MASK].playerstate[j]
+	for j = 0; j < protocol.MaxClients; j++ {
+		state = &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[j]
 		info = &cl.players[j]
 		if state.messagenum != cl.parsecount || j == cl.playernum || info.spectator != 0 {
 			continue
@@ -1095,7 +1095,7 @@ func TP_FindPoint() {
 				if name != "" {
 					sep = " "
 				}
-				name = fmt.Sprintf("%s%s%s", name, sep, Skin_To_TFSkin(protocol.Info_ValueForKey(bestinfo.userinfo, "skin")))
+				name = fmt.Sprintf("%s%s%s", name, sep, Skin_To_TFSkin(protocol.InfoValue(bestinfo.userinfo, "skin")))
 			}
 		} else {
 			teammate = (cl.teamplay != 0 && bestinfo.team == TP_PlayerTeam())
@@ -1138,7 +1138,7 @@ func TP_FindPoint() {
 
 		if bestitem.cvar == nil {
 			// armors are special
-			switch bestent.Skinnum {
+			switch bestent.SkinNum {
 			case 0:
 				p = tp_name_ga.String()
 			case 1:
@@ -1181,10 +1181,10 @@ func TP_ParseWeaponModel(model *model_t) {
 }
 
 func TP_StatChanged(stat, value int) {
-	effects := cl.frames[cl.parsecount&protocol.UPDATE_MASK].playerstate[cl.playernum].effects
+	effects := cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[cl.playernum].effects
 
 	switch stat {
-	case protocol.STAT_HEALTH:
+	case protocol.StatHealth:
 		if value > 0 {
 			if vars.health <= 0 {
 				if cl.teamfortress {
@@ -1206,7 +1206,7 @@ func TP_StatChanged(stat, value int) {
 			vars.last_numfriendlies = vars.numfriendlies
 
 			if CheckTrigger() {
-				if cl.teamfortress && cl.stats[protocol.STAT_ITEMS]&(protocol.IT_KEY1|protocol.IT_KEY2) != 0 {
+				if cl.teamfortress && cl.stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
 					TP_ExecTrigger("f_flagdeath")
 				} else if effects&(EF_FLAG1|EF_FLAG2) != 0 {
 					TP_ExecTrigger("f_flagdeath")
@@ -1216,22 +1216,22 @@ func TP_StatChanged(stat, value int) {
 			}
 		}
 		vars.health = value
-	case protocol.STAT_ITEMS:
-		if value&^vars.items&(protocol.IT_KEY1|protocol.IT_KEY2) != 0 {
+	case protocol.StatItems:
+		if value&^vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
 			if cl.teamfortress && cl.spectator == 0 {
-				ExecTookTrigger(tp_name_flag.String(), it_flag, cl.frames[cl.validsequence&protocol.UPDATE_MASK].playerstate[cl.playernum].origin)
+				ExecTookTrigger(tp_name_flag.String(), it_flag, cl.frames[cl.validsequence&protocol.UpdateMask].playerstate[cl.playernum].origin)
 			}
 		}
-		if cl.spectator == 0 && cl.teamfortress && ^value&vars.items&(protocol.IT_KEY1|protocol.IT_KEY2) != 0 {
+		if cl.spectator == 0 && cl.teamfortress && ^value&vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
 			vars.lastdrop_time = cls.realtime
 			vars.lastdroploc = Macro_Location()
 		}
 		vars.olditems = vars.items
 		vars.items = value
-	case protocol.STAT_ACTIVEWEAPON:
-		if cl.stats[protocol.STAT_ACTIVEWEAPON] != vars.activeweapon {
+	case protocol.StatActiveWeapon:
+		if cl.stats[protocol.StatActiveWeapon] != vars.activeweapon {
 			TP_ExecTrigger("f_weaponchange")
-			vars.activeweapon = cl.stats[protocol.STAT_ACTIVEWEAPON]
+			vars.activeweapon = cl.stats[protocol.StatActiveWeapon]
 		}
 	}
 	vars.stat_framecounts[stat] = cls.framecount

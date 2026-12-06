@@ -399,12 +399,12 @@ func DumpMisc(f io.Writer) {
 	fmt.Fprintf(f, "\n")
 
 	if cl.teamfortress {
-		if qtext.CompareFold(protocol.Info_ValueForKey(cls.userinfo, "ec"), "on") == 0 ||
-			qtext.CompareFold(protocol.Info_ValueForKey(cls.userinfo, "exec_class"), "on") == 0 {
+		if qtext.CompareFold(protocol.InfoValue(cls.userinfo, "ec"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cls.userinfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.CompareFold(protocol.Info_ValueForKey(cls.userinfo, "em"), "on") == 0 ||
-			qtext.CompareFold(protocol.Info_ValueForKey(cls.userinfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(protocol.InfoValue(cls.userinfo, "em"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cls.userinfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
@@ -479,10 +479,10 @@ func ResetTeamplayCommands() {
 
 func ResetMiscCommands() {
 	cmd.AddText("mapgroup clear\n")
-	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "ec")
-	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "exec_class")
-	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "em")
-	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "exec_map")
+	cls.userinfo = protocol.InfoRemove(cls.userinfo, "ec")
+	cls.userinfo = protocol.InfoRemove(cls.userinfo, "exec_class")
+	cls.userinfo = protocol.InfoRemove(cls.userinfo, "em")
+	cls.userinfo = protocol.InfoRemove(cls.userinfo, "exec_map")
 }
 
 /************************************ PRINTING FUNCTIONS ************************************/

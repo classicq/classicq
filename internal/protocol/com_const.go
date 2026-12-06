@@ -19,77 +19,75 @@ package protocol
 
 // common.h
 const (
-	MAX_MSGLEN   = 1450 // max length of a reliable message
-	MAX_DATAGRAM = 1450 // max length of unreliable message
+	MaxMsgLen   = 1450 // max length of a reliable message
+	MaxDatagram = 1450 // max length of unreliable message
 
 	// per-level limits
-	MAX_LIGHTSTYLES = 64
-	MAX_MODELS      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
-	MAX_SOUNDS      = 256  // sound index is still a byte everywhere
+	MaxLightStyles = 64
+	MaxModels      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
+	MaxSounds      = 256  // sound index is still a byte everywhere
 
-	SAVEGAME_COMMENT_LENGTH = 39
-
-	MAX_STYLESTRING = 64
+	MaxStyleString = 64
 
 	// stats are integers communicated to the client by the server
-	MAX_CL_STATS       = 32
-	STAT_HEALTH        = 0
-	STAT_WEAPON        = 2
-	STAT_AMMO          = 3
-	STAT_ARMOR         = 4
-	STAT_SHELLS        = 6
-	STAT_NAILS         = 7
-	STAT_ROCKETS       = 8
-	STAT_CELLS         = 9
-	STAT_ACTIVEWEAPON  = 10
-	STAT_TOTALSECRETS  = 11
-	STAT_TOTALMONSTERS = 12
-	STAT_SECRETS       = 13 // bumped on client side by svc_foundsecret
-	STAT_MONSTERS      = 14 // bumped by svc_killedmonster
-	STAT_ITEMS         = 15
-	STAT_VIEWHEIGHT    = 16 // Z_EXT_VIEWHEIGHT protocol extension
-	STAT_TIME          = 17 // Z_EXT_SERVERTIME protocol extension
+	MaxStats          = 32
+	StatHealth        = 0
+	StatWeapon        = 2
+	StatAmmo          = 3
+	StatArmor         = 4
+	StatShells        = 6
+	StatNails         = 7
+	StatRockets       = 8
+	StatCells         = 9
+	StatActiveWeapon  = 10
+	StatTotalSecrets  = 11
+	StatTotalMonsters = 12
+	StatSecrets       = 13 // bumped on client side by svc_foundsecret
+	StatMonsters      = 14 // bumped by svc_killedmonster
+	StatItems         = 15
+	StatViewHeight    = 16 // Z_EXT_VIEWHEIGHT protocol extension
+	StatTime          = 17 // Z_EXT_SERVERTIME protocol extension
 
 	// item flags
-	IT_SHOTGUN          = 1
-	IT_SUPER_SHOTGUN    = 2
-	IT_NAILGUN          = 4
-	IT_SUPER_NAILGUN    = 8
-	IT_GRENADE_LAUNCHER = 16
-	IT_ROCKET_LAUNCHER  = 32
-	IT_LIGHTNING        = 64
-	IT_SUPER_LIGHTNING  = 128
-	IT_SHELLS           = 256
-	IT_NAILS            = 512
-	IT_ROCKETS          = 1024
-	IT_CELLS            = 2048
-	IT_AXE              = 4096
-	IT_ARMOR1           = 8192
-	IT_ARMOR2           = 16384
-	IT_ARMOR3           = 32768
-	IT_SUPERHEALTH      = 65536
-	IT_KEY1             = 131072
-	IT_KEY2             = 262144
-	IT_INVISIBILITY     = 524288
-	IT_INVULNERABILITY  = 1048576
-	IT_SUIT             = 2097152
-	IT_QUAD             = 4194304
-	IT_SIGIL1           = 1 << 28
-	IT_SIGIL2           = 1 << 29
-	IT_SIGIL3           = 1 << 30
-	IT_SIGIL4           = 1 << 31
+	ItemShotgun         = 1
+	ItemSuperShotgun    = 2
+	ItemNailgun         = 4
+	ItemSuperNailgun    = 8
+	ItemGrenadeLauncher = 16
+	ItemRocketLauncher  = 32
+	ItemLightning       = 64
+	ItemSuperLightning  = 128
+	ItemShells          = 256
+	ItemNails           = 512
+	ItemRockets         = 1024
+	ItemCells           = 2048
+	ItemAxe             = 4096
+	ItemArmor1          = 8192
+	ItemArmor2          = 16384
+	ItemArmor3          = 32768
+	ItemSuperHealth     = 65536
+	ItemKey1            = 131072
+	ItemKey2            = 262144
+	ItemInvisibility    = 524288
+	ItemInvulnerability = 1048576
+	ItemSuit            = 2097152
+	ItemQuad            = 4194304
+	ItemSigil1          = 1 << 28
+	ItemSigil2          = 1 << 29
+	ItemSigil3          = 1 << 30
+	ItemSigil4          = 1 << 31
 
 	// print flags
-	PRINT_LOW    = 0 // pickup messages
-	PRINT_MEDIUM = 1 // death messages
-	PRINT_HIGH   = 2 // critical messages
-	PRINT_CHAT   = 3 // chat messages
+	PrintLow    = 0 // pickup messages
+	PrintMedium = 1 // death messages
+	PrintHigh   = 2 // critical messages
+	PrintChat   = 3 // chat messages
 
 	// game types sent by serverinfo
-	GAME_COOP       = 0
-	GAME_DEATHMATCH = 1
+	GameCoop       = 0
+	GameDeathmatch = 1
 
-	MAX_INFO_STRING       = 196
-	MAX_SERVERINFO_STRING = 512
-	MAX_LOCALINFO_STRING  = 32768
+	MaxInfoString       = 196
+	MaxServerInfoString = 512
+	MaxLocalInfoString  = 32768
 )

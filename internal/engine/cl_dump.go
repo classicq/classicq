@@ -65,21 +65,21 @@ func Dump_Frame() {
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(cl.simorg), hv(cl.simvel), hv(cl.simangles), hv(cl.viewangles))
 
 	fmt.Fprintf(w, "S")
-	for i := 0; i < protocol.MAX_CL_STATS; i++ {
+	for i := 0; i < protocol.MaxStats; i++ {
 		fmt.Fprintf(w, " %d", cl.stats[i])
 	}
 	fmt.Fprintf(w, "\n")
 
-	pe := &cl.frames[cl.validsequence&protocol.UPDATE_MASK].packet_entities
-	fmt.Fprintf(w, "E %d\n", pe.Num_entities)
-	for i := 0; i < pe.Num_entities; i++ {
+	pe := &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities
+	fmt.Fprintf(w, "E %d\n", pe.Count)
+	for i := 0; i < pe.Count; i++ {
 		s := &pe.Entities[i]
 		fmt.Fprintf(w, "e %d %d %d %d %d %d %s %s\n",
-			s.Number, s.Modelindex, s.Frame, s.Skinnum, s.Colormap, s.Effects, hv(s.Origin), hv(s.Angles))
+			s.Number, s.ModelIndex, s.Frame, s.SkinNum, s.Colormap, s.Effects, hv(s.Origin), hv(s.Angles))
 	}
 
-	frame := &cl.frames[cl.parsecount&protocol.UPDATE_MASK]
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	frame := &cl.frames[cl.parsecount&protocol.UpdateMask]
+	for i := 0; i < protocol.MaxClients; i++ {
 		s := &frame.playerstate[i]
 		if s.messagenum != cl.parsecount {
 			continue

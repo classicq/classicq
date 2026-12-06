@@ -345,7 +345,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	if ent.scoreboard != nil {
 		// C takes the player index from the pointer difference
-		for i := 0; i < protocol.MAX_CLIENTS; i++ {
+		for i := 0; i < protocol.MaxClients; i++ {
 			if ent.scoreboard != &cl.players[i] {
 				continue
 			}
@@ -449,7 +449,7 @@ func R_DrawAliasModel(ent *entity_t) {
 var r_viewmodel_gun entity_t
 
 func R_DrawViewModel() {
-	if r_drawentities.Float() == 0 || cl.viewent.current.Modelindex == 0 {
+	if r_drawentities.Float() == 0 || cl.viewent.current.ModelIndex == 0 {
 		return
 	}
 
@@ -459,10 +459,10 @@ func R_DrawViewModel() {
 	currententity = gun
 
 	// skip on stale weapon modelindex during map-change
-	if cent.current.Modelindex >= protocol.MAX_MODELS {
+	if cent.current.ModelIndex >= protocol.MaxModels {
 		return
 	}
-	gun.model = cl.model_precache[cent.current.Modelindex]
+	gun.model = cl.model_precache[cent.current.ModelIndex]
 	if gun.model == nil {
 		return
 	}
@@ -471,13 +471,13 @@ func R_DrawViewModel() {
 	gun.angles = cent.current.Angles
 	gun.flags = RF_WEAPONMODEL | RF_NOSHADOW
 	if r_lerpmuzzlehack.Float() != 0 {
-		if cent.current.Modelindex != cl_modelindices[mi_vaxe] &&
-			cent.current.Modelindex != cl_modelindices[mi_vbio] &&
-			cent.current.Modelindex != cl_modelindices[mi_vgrap] &&
-			cent.current.Modelindex != cl_modelindices[mi_vknife] &&
-			cent.current.Modelindex != cl_modelindices[mi_vknife2] &&
-			cent.current.Modelindex != cl_modelindices[mi_vmedi] &&
-			cent.current.Modelindex != cl_modelindices[mi_vspan] {
+		if cent.current.ModelIndex != cl_modelindices[mi_vaxe] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vbio] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vgrap] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vknife] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vknife2] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vmedi] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vspan] {
 			gun.flags |= RF_LIMITLERP
 			r_lerpdistance = 135
 		}

@@ -258,7 +258,7 @@ func VID_Restart() {
 	VID_Close()
 	VID_Open()
 
-	for i := 1; i < protocol.MAX_MODELS; i++ {
+	for i := 1; i < protocol.MaxModels; i++ {
 		if cl.model_name[i] == "" {
 			break
 		}

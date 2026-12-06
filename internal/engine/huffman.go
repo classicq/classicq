@@ -145,14 +145,14 @@ func Huff_DecompressPacket(huffcontext *HuffContext, inbuf []byte, outbuf []byte
 
 	// the decoder peeks up to two bytes past the data, as C does in its
 	// larger scratch buffer
-	var encmsg [protocol.MAX_MSGLEN + 1 + 4]byte
+	var encmsg [protocol.MaxMsgLen + 1 + 4]byte
 	copy(encmsg[:], inbuf[1:])
 
 	bits := (inbuflen-1)*8 - uint(inbuf[0])
 
 	var outlen uint
 	i := 0
-	for outlen < bits && i < protocol.MAX_MSGLEN && i < len(outbuf) {
+	for outlen < bits && i < protocol.MaxMsgLen && i < len(outbuf) {
 		outbuf[i] = huffdecbyte(ht.huffdectable, encmsg[:], &outlen)
 		i++
 	}

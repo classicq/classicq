@@ -56,12 +56,12 @@ func StringToRGB(s string) [4]byte {
 
 func Utils_TF_ColorToTeam_Failsafe(color int) string {
 	var i, j int
-	var teamcounts [protocol.MAX_CLIENTS]int // 8 in C, which overflows past eight teams
+	var teamcounts [protocol.MaxClients]int // 8 in C, which overflows past eight teams
 	numteamsseen := 0
 	best := -1
-	var teams [protocol.MAX_CLIENTS]string
+	var teams [protocol.MaxClients]string
 
-	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -97,31 +97,31 @@ func Utils_TF_ColorToTeam(color int) string {
 
 	switch color {
 	case 13:
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "team1"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "team1"); s != "" {
 			return s
 		}
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "t1"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "t1"); s != "" {
 			return s
 		}
 	case 4:
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "team2"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "team2"); s != "" {
 			return s
 		}
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "t2"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "t2"); s != "" {
 			return s
 		}
 	case 12:
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "team3"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "team3"); s != "" {
 			return s
 		}
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "t3"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "t3"); s != "" {
 			return s
 		}
 	case 11:
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "team4"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "team4"); s != "" {
 			return s
 		}
-		if s = protocol.Info_ValueForKey(cl.serverinfo, "t4"); s != "" {
+		if s = protocol.InfoValue(cl.serverinfo, "t4"); s != "" {
 			return s
 		}
 	}
@@ -173,8 +173,8 @@ func Player_Compare(p1, p2 int) int {
 }
 
 func Player_NumtoSlot(num int) int {
-	players := make([]int, 0, protocol.MAX_CLIENTS)
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	players := make([]int, 0, protocol.MaxClients)
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" {
 			players = append(players, i)
 		}
@@ -190,7 +190,7 @@ func Player_NumtoSlot(num int) int {
 }
 
 func Player_IdtoSlot(id int) int {
-	for j := 0; j < protocol.MAX_CLIENTS; j++ {
+	for j := 0; j < protocol.MaxClients; j++ {
 		if cl.players[j].name != "" && cl.players[j].userid == id {
 			return j
 		}
@@ -199,7 +199,7 @@ func Player_IdtoSlot(id int) int {
 }
 
 func Player_StringtoSlot(arg string) int {
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && qtext.EqualN(arg, cl.players[i].name, MAX_SCOREBOARDNAME-1) {
 			return i
 		}
@@ -221,8 +221,8 @@ func Player_StringtoSlot(arg string) int {
 }
 
 func Player_NametoSlot(name string) int {
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
-		if cl.players[i].name != "" && qtext.EqualN(protocol.Info_ValueForKey(cl.players[i].userinfo, "name"), name, 31) {
+	for i := 0; i < protocol.MaxClients; i++ {
+		if cl.players[i].name != "" && qtext.EqualN(protocol.InfoValue(cl.players[i].userinfo, "name"), name, 31) {
 			return i
 		}
 	}
@@ -230,7 +230,7 @@ func Player_NametoSlot(name string) int {
 }
 
 func Player_SlottoId(slot int) int {
-	if slot >= 0 && slot < protocol.MAX_CLIENTS && cl.players[slot].name != "" {
+	if slot >= 0 && slot < protocol.MaxClients && cl.players[slot].name != "" {
 		return cl.players[slot].userid
 	}
 	return -1
@@ -238,9 +238,9 @@ func Player_SlottoId(slot int) int {
 
 func Player_MyName() string {
 	if cls.demoplayback {
-		return protocol.Info_ValueForKey(cls.userinfo, "name")
+		return protocol.InfoValue(cls.userinfo, "name")
 	}
-	return protocol.Info_ValueForKey(cl.players[cl.playernum].userinfo, "name")
+	return protocol.InfoValue(cl.players[cl.playernum].userinfo, "name")
 }
 
 func Player_GetSlot(arg string) int {

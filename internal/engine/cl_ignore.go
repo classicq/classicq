@@ -69,7 +69,7 @@ func IsIgnored(slot int) bool {
 func Display_Ignorelist() {
 	console.Printf("\x02" + "User Ignore List:\n")
 	tp := console.NewTable(true)
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].ignored {
 			tp.Add(cl.players[i].name)
 		}
@@ -235,7 +235,7 @@ func Ignoreteam_f() {
 		return
 	}
 	arg := qtext.Argv(1)
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 && arg == cl.players[i].team {
 			j := 0
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
@@ -305,7 +305,7 @@ func UnignoreAll_f() {
 		return
 	}
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		cl.players[i].ignored = false
 	}
 
@@ -341,7 +341,7 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 		return NO_IGNORE_NO_ADD
 	}
 
-	length := qtext.Bound(0, q-p+1, protocol.MAX_INFO_STRING-1)
+	length := qtext.Bound(0, q-p+1, protocol.MaxInfoString-1)
 
 	name := qtext.Substr(s, p, length)
 	if !cls.demoplayback && name == Player_MyName() {
@@ -462,7 +462,7 @@ func Ignore_Init() {
 }
 
 func Ignore_PreNewMap() {
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].ignored {
 			ignored_names = append(ignored_names, cl.players[i].name)
 		}

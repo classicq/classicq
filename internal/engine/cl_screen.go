@@ -565,7 +565,7 @@ func SCR_DrawSpeed() {
 	if cl.spectator == 0 || cls.demoplayback || mynum == cl.playernum {
 		vel = cl.simvel
 	} else {
-		vel = cl.frames[cl.validsequence&protocol.UPDATE_MASK].playerstate[mynum].velocity
+		vel = cl.frames[cl.validsequence&protocol.UpdateMask].playerstate[mynum].velocity
 	}
 
 	vel[2] = 0
@@ -631,7 +631,7 @@ func SCR_DrawGameClock() {
 	}
 
 	if scr_gameclock.Float() == 2 || scr_gameclock.Float() == 4 {
-		timelimit = 60 * qtext.ParseFloat(protocol.Info_ValueForKey(cl.serverinfo, "timelimit"))
+		timelimit = 60 * qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "timelimit"))
 	} else {
 		timelimit = 0
 	}
@@ -823,7 +823,7 @@ func SCR_DrawDownload(vislines uint) {
 	}
 	dlbar = append(dlbar, '\x82')
 
-	if cls.ftexsupported&protocol.FTEX_CHUNKEDDOWNLOADS != 0 {
+	if cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
 		dlbar = append(dlbar, fmt.Sprintf(" %4d KB/s", cls.downloadrate)...)
 	} else {
 		dlbar = append(dlbar, fmt.Sprintf(" %02d%%\x87", cls.downloadpercent)...)
@@ -960,7 +960,7 @@ type autoid_player_t struct {
 	player *player_info_t
 }
 
-var autoids [protocol.MAX_CLIENTS]autoid_player_t
+var autoids [protocol.MaxClients]autoid_player_t
 var autoid_count int
 
 func SCR_SetupAutoID() {
@@ -997,8 +997,8 @@ func SCR_SetupAutoID() {
 	visitem.up = vup
 	visitem.vieworg = r_origin
 
-	for j := 0; j < protocol.MAX_CLIENTS; j++ {
-		state := &cl.frames[cl.parsecount&protocol.UPDATE_MASK].playerstate[j]
+	for j := 0; j < protocol.MaxClients; j++ {
+		state := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[j]
 		info := &cl.players[j]
 
 		if state.messagenum != cl.parsecount || j == cl.playernum || j == tracknum || info.spectator != 0 {
@@ -1425,8 +1425,8 @@ func SCR_RSShot_f() {
 	}
 
 	if scr_allowsnap.Float() == 0 {
-		protocol.MSG_WriteByte(&cls.netchan.message, protocol.Clc_stringcmd)
-		protocol.SZ_Print(&cls.netchan.message, "snap\n")
+		cls.netchan.message.WriteUint8(protocol.ClcStringCmd)
+		cls.netchan.message.Print("snap\n")
 		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}

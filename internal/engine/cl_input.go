@@ -240,28 +240,28 @@ func IN_MoverightUp() {
 var idleweaponlist [8]byte
 
 var weaponindex = [8]uint16{
-	protocol.IT_AXE,
-	protocol.IT_SHOTGUN,
-	protocol.IT_SUPER_SHOTGUN,
-	protocol.IT_NAILGUN,
-	protocol.IT_SUPER_NAILGUN,
-	protocol.IT_GRENADE_LAUNCHER,
-	protocol.IT_ROCKET_LAUNCHER,
-	protocol.IT_LIGHTNING,
+	protocol.ItemAxe,
+	protocol.ItemShotgun,
+	protocol.ItemSuperShotgun,
+	protocol.ItemNailgun,
+	protocol.ItemSuperNailgun,
+	protocol.ItemGrenadeLauncher,
+	protocol.ItemRocketLauncher,
+	protocol.ItemLightning,
 }
 
 var ammoindex = [8]struct {
 	statindex byte
 	minamount byte
 }{
-	{protocol.STAT_SHELLS, 0}, // hah
-	{protocol.STAT_SHELLS, 1},
-	{protocol.STAT_SHELLS, 2},
-	{protocol.STAT_NAILS, 1},
-	{protocol.STAT_NAILS, 2},
-	{protocol.STAT_ROCKETS, 1},
-	{protocol.STAT_ROCKETS, 1},
-	{protocol.STAT_CELLS, 1},
+	{protocol.StatShells, 0}, // hah
+	{protocol.StatShells, 1},
+	{protocol.StatShells, 2},
+	{protocol.StatNails, 1},
+	{protocol.StatNails, 2},
+	{protocol.StatRockets, 1},
+	{protocol.StatRockets, 1},
+	{protocol.StatCells, 1},
 }
 
 func CheckWeaponAvailable(index int) bool {
@@ -271,7 +271,7 @@ func CheckWeaponAvailable(index int) bool {
 
 	index--
 
-	if cl.stats[protocol.STAT_ITEMS]&int(weaponindex[index]) != 0 && cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
+	if cl.stats[protocol.StatItems]&int(weaponindex[index]) != 0 && cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
 		return true
 	}
 
@@ -365,7 +365,7 @@ func IN_WeaponDown() {
 		}
 	}
 
-	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[protocol.STAT_HEALTH] > 0 && cl.intermission == 0)) {
+	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[protocol.StatHealth] > 0 && cl.intermission == 0)) {
 		return
 	}
 
@@ -413,7 +413,7 @@ func IN_WeaponUp() {
 func IN_JumpDown() {
 	condition := cls.state == ca_active && cl_smartjump.Float() != 0
 
-	if condition && cl.stats[protocol.STAT_HEALTH] > 0 &&
+	if condition && cl.stats[protocol.StatHealth] > 0 &&
 		!cls.demoplayback && cl.spectator == 0 &&
 		cl.waterlevel >= 2 &&
 		(!cl.teamfortress || in_forward.state&1 == 0) {
@@ -491,19 +491,19 @@ func CL_Rotate_f() {
 }
 
 // Send the intended movement message to the server
-func CL_BaseMove(cmd *protocol.Usercmd_t) {
-	*cmd = protocol.Usercmd_t{}
+func CL_BaseMove(cmd *protocol.UserCmd) {
+	*cmd = protocol.UserCmd{}
 
 	cmd.Angles = cl.viewangles
 
-	cmd.Sidemove = int16(float32(cmd.Sidemove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
-	cmd.Sidemove = int16(float32(cmd.Sidemove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
+	cmd.SideMove = int16(float32(cmd.SideMove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
+	cmd.SideMove = int16(float32(cmd.SideMove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
 
-	cmd.Upmove = int16(float32(cmd.Upmove) + cl_upspeed.Float()*CL_KeyState(&in_up))
-	cmd.Upmove = int16(float32(cmd.Upmove) - cl_upspeed.Float()*CL_KeyState(&in_down))
+	cmd.UpMove = int16(float32(cmd.UpMove) + cl_upspeed.Float()*CL_KeyState(&in_up))
+	cmd.UpMove = int16(float32(cmd.UpMove) - cl_upspeed.Float()*CL_KeyState(&in_down))
 
-	cmd.Forwardmove = int16(float32(cmd.Forwardmove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
-	cmd.Forwardmove = int16(float32(cmd.Forwardmove) - cl_backspeed.Float()*CL_KeyState(&in_back))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) - cl_backspeed.Float()*CL_KeyState(&in_back))
 }
 
 func MakeShort(i int) int16 {
@@ -518,7 +518,7 @@ func MakeShort(i int) int16 {
 
 var cl_extramsec float64
 
-func CL_FinishMove(cmd *protocol.Usercmd_t) {
+func CL_FinishMove(cmd *protocol.UserCmd) {
 	var frametime float32
 
 	if Movie_IsCapturing() && movie_steadycam.Float() != 0 {
@@ -567,9 +567,9 @@ func CL_FinishMove(cmd *protocol.Usercmd_t) {
 	}
 
 	// chop down so no extra bits are kept that the server wouldn't get
-	cmd.Forwardmove = MakeShort(int(cmd.Forwardmove))
-	cmd.Sidemove = MakeShort(int(cmd.Sidemove))
-	cmd.Upmove = MakeShort(int(cmd.Upmove))
+	cmd.ForwardMove = MakeShort(int(cmd.ForwardMove))
+	cmd.SideMove = MakeShort(int(cmd.SideMove))
+	cmd.UpMove = MakeShort(int(cmd.UpMove))
 
 	for i := 0; i < 3; i++ {
 		cmd.Angles[i] = float32(float64(qmath.Rint(float64(cmd.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))

@@ -77,7 +77,7 @@ type playermove_t struct {
 	physents   [MAX_PHYSENTS]physent_t // 0 should be the world
 
 	// input
-	cmd protocol.Usercmd_t
+	cmd protocol.UserCmd
 
 	// results
 	numtouch   int
@@ -504,13 +504,13 @@ func PM_WaterMove() {
 
 	// user intentions
 	for i := 0; i < 3; i++ {
-		wishvel[i] = pm_forward[i]*float32(pmove.cmd.Forwardmove) + pm_right[i]*float32(pmove.cmd.Sidemove)
+		wishvel[i] = pm_forward[i]*float32(pmove.cmd.ForwardMove) + pm_right[i]*float32(pmove.cmd.SideMove)
 	}
 
-	if pmove.pm_type != PM_FLY && pmove.cmd.Forwardmove == 0 && pmove.cmd.Sidemove == 0 && pmove.cmd.Upmove == 0 {
+	if pmove.pm_type != PM_FLY && pmove.cmd.ForwardMove == 0 && pmove.cmd.SideMove == 0 && pmove.cmd.UpMove == 0 {
 		wishvel[2] -= 60 // drift towards bottom
 	} else {
-		wishvel[2] += float32(pmove.cmd.Upmove)
+		wishvel[2] += float32(pmove.cmd.UpMove)
 	}
 
 	wishdir = wishvel
@@ -532,10 +532,10 @@ func PM_FlyMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	for i := 0; i < 3; i++ {
-		wishvel[i] = pm_forward[i]*float32(pmove.cmd.Forwardmove) + pm_right[i]*float32(pmove.cmd.Sidemove)
+		wishvel[i] = pm_forward[i]*float32(pmove.cmd.ForwardMove) + pm_right[i]*float32(pmove.cmd.SideMove)
 	}
 
-	wishvel[2] += float32(pmove.cmd.Upmove)
+	wishvel[2] += float32(pmove.cmd.UpMove)
 
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()
@@ -553,8 +553,8 @@ func PM_FlyMove() {
 func PM_AirMove() {
 	var wishvel, wishdir qmath.Vec3
 
-	fmove := float32(pmove.cmd.Forwardmove)
-	smove := float32(pmove.cmd.Sidemove)
+	fmove := float32(pmove.cmd.ForwardMove)
+	smove := float32(pmove.cmd.SideMove)
 
 	pm_forward[2] = 0
 	pm_right[2] = 0
@@ -681,7 +681,7 @@ func PM_CheckJump() {
 		return
 	}
 
-	if pmove.cmd.Buttons&protocol.BUTTON_JUMP == 0 {
+	if pmove.cmd.Buttons&protocol.ButtonJump == 0 {
 		pmove.jump_held = false
 		return
 	}
@@ -826,8 +826,8 @@ func PM_SpectatorMove() {
 	}
 
 	// accelerate
-	fmove := float32(pmove.cmd.Forwardmove)
-	smove := float32(pmove.cmd.Sidemove)
+	fmove := float32(pmove.cmd.ForwardMove)
+	smove := float32(pmove.cmd.SideMove)
 
 	pm_forward.Normalize()
 	pm_right.Normalize()
@@ -835,7 +835,7 @@ func PM_SpectatorMove() {
 	for i := 0; i < 3; i++ {
 		wishvel[i] = pm_forward[i]*fmove + pm_right[i]*smove
 	}
-	wishvel[2] += float32(pmove.cmd.Upmove)
+	wishvel[2] += float32(pmove.cmd.UpMove)
 
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()

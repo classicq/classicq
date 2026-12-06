@@ -22,290 +22,290 @@ import "github.com/classicq/classicq/internal/qmath"
 // protocol.h -- communications protocols
 
 const (
-	PROTOCOL_VERSION = 28
-	QW_CHECK_HASH    = 0x5157
+	Version   = 28
+	CheckHash = 0x5157
 )
 
 const (
-	PORT_CLIENT = 27001
-	PORT_MASTER = 27000
-	PORT_SERVER = 27500
+	PortClient = 27001
+	PortMaster = 27000
+	PortServer = 27500
 )
 
 // out of band message id bytes
 // M = master, S = server, C = client, A = any
 const (
-	S2C_CHALLENGE      = 'c'
-	S2C_CONNECTION     = 'j'
-	A2A_PING           = 'k' // respond with an A2A_ACK
-	A2A_ACK            = 'l' // general acknowledgement without info
-	A2A_NACK           = 'm' // [+ comment] general failure
-	A2A_ECHO           = 'e' // for echoing
-	A2C_PRINT          = 'n' // print a message on client
-	S2M_HEARTBEAT      = 'a' // + serverinfo + userlist + fraglist
-	A2C_CLIENT_COMMAND = 'B' // + command line
-	S2M_SHUTDOWN       = 'C'
+	S2CChallenge     = 'c'
+	S2CConnection    = 'j'
+	A2APing          = 'k' // respond with an A2A_ACK
+	A2AAck           = 'l' // general acknowledgement without info
+	A2ANack          = 'm' // [+ comment] general failure
+	A2AEcho          = 'e' // for echoing
+	A2CPrint         = 'n' // print a message on client
+	S2MHeartbeat     = 'a' // + serverinfo + userlist + fraglist
+	A2CClientCommand = 'B' // + command line
+	S2MShutdown      = 'C'
 )
 
 // server to client
 const (
-	svc_bad                 = 0
-	Svc_nop                 = 1
-	Svc_disconnect          = 2
-	Svc_updatestat          = 3  // [byte] [byte]
-	svc_setview             = 5  // [short] entity number
-	Svc_sound               = 6  // <see code>
-	Svc_time                = 7  // [float] server time
-	Svc_print               = 8  // [byte] id [string] null terminated string
-	Svc_stufftext           = 9  // [string] stuffed into client's console buffer
-	Svc_setangle            = 10 // [angle3] set the view angle to this absolute value
-	Svc_serverdata          = 11 // [long] protocol ...
-	Svc_lightstyle          = 12 // [byte] [string]
-	Svc_updatefrags         = 14 // [byte] [short]
-	Svc_stopsound           = 16 // <see code>
-	Svc_damage              = 19
-	Svc_spawnstatic         = 20
-	Svc_spawnbaseline       = 22
-	Svc_temp_entity         = 23 // variable
-	Svc_setpause            = 24 // [byte] on / off
-	Svc_centerprint         = 26 // [string] to put in center of the screen
-	Svc_killedmonster       = 27
-	Svc_foundsecret         = 28
-	Svc_spawnstaticsound    = 29 // [coord3] [byte] samp [byte] vol [byte] aten
-	Svc_intermission        = 30 // [vec3_t] origin [vec3_t] angle
-	Svc_finale              = 31 // [string] text
-	Svc_cdtrack             = 32 // [byte] track
-	Svc_sellscreen          = 33
-	Svc_smallkick           = 34 // set client punchangle to 2
-	Svc_bigkick             = 35 // set client punchangle to 4
-	Svc_updateping          = 36 // [byte] [short]
-	Svc_updateentertime     = 37 // [byte] [float]
-	Svc_updatestatlong      = 38 // [byte] [long]
-	Svc_muzzleflash         = 39 // [short] entity
-	Svc_updateuserinfo      = 40 // [byte] slot [long] uid [string] userinfo
-	Svc_download            = 41 // [short] size [size bytes]
-	Svc_playerinfo          = 42 // variable
-	Svc_nails               = 43 // [byte] num [48 bits] xyzpy 12 12 12 4 8
-	Svc_chokecount          = 44 // [byte] packets choked
-	Svc_modellist           = 45 // [strings]
-	Svc_soundlist           = 46 // [strings]
-	Svc_packetentities      = 47 // [...]
-	Svc_deltapacketentities = 48 // [...]
-	Svc_maxspeed            = 49 // maxspeed change, for prediction
-	Svc_entgravity          = 50 // gravity change, for prediction
-	Svc_setinfo             = 51 // setinfo on a client
-	Svc_serverinfo          = 52 // serverinfo
-	Svc_updatepl            = 53 // [byte] [byte]
-	Svc_nails2              = 54
+	SvcBad                 = 0
+	SvcNop                 = 1
+	SvcDisconnect          = 2
+	SvcUpdateStat          = 3  // [byte] [byte]
+	SvcSetView             = 5  // [short] entity number
+	SvcSound               = 6  // <see code>
+	SvcTime                = 7  // [float] server time
+	SvcPrint               = 8  // [byte] id [string] null terminated string
+	SvcStuffText           = 9  // [string] stuffed into client's console buffer
+	SvcSetAngle            = 10 // [angle3] set the view angle to this absolute value
+	SvcServerData          = 11 // [long] protocol ...
+	SvcLightStyle          = 12 // [byte] [string]
+	SvcUpdateFrags         = 14 // [byte] [short]
+	SvcStopSound           = 16 // <see code>
+	SvcDamage              = 19
+	SvcSpawnStatic         = 20
+	SvcSpawnBaseline       = 22
+	SvcTempEntity          = 23 // variable
+	SvcSetPause            = 24 // [byte] on / off
+	SvcCenterPrint         = 26 // [string] to put in center of the screen
+	SvcKilledMonster       = 27
+	SvcFoundSecret         = 28
+	SvcSpawnStaticSound    = 29 // [coord3] [byte] samp [byte] vol [byte] aten
+	SvcIntermission        = 30 // [vec3_t] origin [vec3_t] angle
+	SvcFinale              = 31 // [string] text
+	SvcCDTrack             = 32 // [byte] track
+	SvcSellScreen          = 33
+	SvcSmallKick           = 34 // set client punchangle to 2
+	SvcBigKick             = 35 // set client punchangle to 4
+	SvcUpdatePing          = 36 // [byte] [short]
+	SvcUpdateEnterTime     = 37 // [byte] [float]
+	SvcUpdateStatLong      = 38 // [byte] [long]
+	SvcMuzzleFlash         = 39 // [short] entity
+	SvcUpdateUserInfo      = 40 // [byte] slot [long] uid [string] userinfo
+	SvcDownload            = 41 // [short] size [size bytes]
+	SvcPlayerInfo          = 42 // variable
+	SvcNails               = 43 // [byte] num [48 bits] xyzpy 12 12 12 4 8
+	SvcChokeCount          = 44 // [byte] packets choked
+	SvcModelList           = 45 // [strings]
+	SvcSoundList           = 46 // [strings]
+	SvcPacketEntities      = 47 // [...]
+	SvcDeltaPacketEntities = 48 // [...]
+	SvcMaxSpeed            = 49 // maxspeed change, for prediction
+	SvcEntGravity          = 50 // gravity change, for prediction
+	SvcSetInfo             = 51 // setinfo on a client
+	SvcServerInfo          = 52 // serverinfo
+	SvcUpdatePL            = 53 // [byte] [byte]
+	SvcNails2              = 54
 )
 
 // FTE extensions
 const (
-	Svcfte_spawnstatic2    = 21 // FTEX_SPAWNBASELINE2 (FTE_PEXT_SPAWNSTATIC2)
-	Svcfte_lightstylecol   = 57 // FTEX_LIGHTSTYLECOLOUR
-	Svcfte_modellistshort  = 60 // FTEX_MODELDOUBLE
-	Svcfte_spawnbaseline2  = 66 // FTEX_SPAWNSTATIC2 || FTEX_REPLACEMENTDELTAS
-	Svcfte_updatestatfloat = 79 // FTEX_CSQC
+	SvcFTESpawnStatic2    = 21 // FTEX_SPAWNBASELINE2 (FTE_PEXT_SPAWNSTATIC2)
+	SvcFTELightStyleCol   = 57 // FTEX_LIGHTSTYLECOLOUR
+	SvcFTEModelListShort  = 60 // FTEX_MODELDOUBLE
+	SvcFTESpawnBaseline2  = 66 // FTEX_SPAWNSTATIC2 || FTEX_REPLACEMENTDELTAS
+	SvcFTEUpdateStatFloat = 79 // FTEX_CSQC
 )
 
 // Qizmo extensions
-const Svc_qizmovoice = 83
+const SvcQizmoVoice = 83
 
 // client to server
 const (
-	clc_bad       = 0
-	clc_nop       = 1
-	Clc_move      = 3 // [[usercmd_t]
-	Clc_stringcmd = 4 // [string] message
-	Clc_delta     = 5 // [byte] sequence number, requests delta compression of message
-	Clc_tmove     = 6 // teleport request, spectator only
-	Clc_upload    = 7 // teleport request, spectator only
+	ClcBad       = 0
+	ClcNop       = 1
+	ClcMove      = 3 // [[usercmd_t]
+	ClcStringCmd = 4 // [string] message
+	ClcDelta     = 5 // [byte] sequence number, requests delta compression of message
+	ClcTMove     = 6 // teleport request, spectator only
+	ClcUpload    = 7 // teleport request, spectator only
 )
 
 // playerinfo flags from server
 // playerinfo always sends: playernum, flags, origin[] and framenumber
 const (
-	PF_MSEC        = 1 << 0
-	PF_COMMAND     = 1 << 1
-	PF_VELOCITY1   = 1 << 2
-	PF_VELOCITY2   = 1 << 3
-	PF_VELOCITY3   = 1 << 4
-	PF_MODEL       = 1 << 5
-	PF_SKINNUM     = 1 << 6
-	PF_EFFECTS     = 1 << 7
-	PF_WEAPONFRAME = 1 << 8  // only sent for view player
-	PF_DEAD        = 1 << 9  // don't block movement any more
-	PF_GIB         = 1 << 10 // offset the view height differently
+	PFMsec        = 1 << 0
+	PFCommand     = 1 << 1
+	PFVelocity1   = 1 << 2
+	PFVelocity2   = 1 << 3
+	PFVelocity3   = 1 << 4
+	PFModel       = 1 << 5
+	PFSkinNum     = 1 << 6
+	PFEffects     = 1 << 7
+	PFWeaponFrame = 1 << 8  // only sent for view player
+	PFDead        = 1 << 9  // don't block movement any more
+	PFGib         = 1 << 10 // offset the view height differently
 
 	// bits 11..13 are player move type bits
-	PF_PMC_SHIFT = 11
-	PF_PMC_MASK  = 7
+	PFPMCShift = 11
+	PFPMCMask  = 7
 
-	PF_EXTRA_PFS = 1 << 15
-	PF_TRANS_Z   = 1 << 17
+	PFExtraPFS = 1 << 15
+	PFTransZ   = 1 << 17
 )
 
 // player move types
 const (
-	PMC_NORMAL           = 0 // normal ground movement
-	PMC_NORMAL_JUMP_HELD = 1 // a fake move type for jump debouncing
-	PMC_OLD_SPECTATOR    = 2 // fly through walls (QW compatibility mode)
-	PMC_SPECTATOR        = 3 // fly through walls
-	PMC_FLY              = 4 // fly, bump into walls
+	PMCNormal         = 0 // normal ground movement
+	PMCNormalJumpHeld = 1 // a fake move type for jump debouncing
+	PMCOldSpectator   = 2 // fly through walls (QW compatibility mode)
+	PMCSpectator      = 3 // fly through walls
+	PMCFly            = 4 // fly, bump into walls
 )
 
 // if the high bit of the client to server byte is set, the low bits are
 // client move cmd bits
 // ms and angle2 are always sent, the others are optional
 const (
-	CM_ANGLE1  = 1 << 0
-	CM_ANGLE3  = 1 << 1
-	CM_FORWARD = 1 << 2
-	CM_SIDE    = 1 << 3
-	CM_UP      = 1 << 4
-	CM_BUTTONS = 1 << 5
-	CM_IMPULSE = 1 << 6
-	CM_ANGLE2  = 1 << 7
+	CMAngle1  = 1 << 0
+	CMAngle3  = 1 << 1
+	CMForward = 1 << 2
+	CMSide    = 1 << 3
+	CMUp      = 1 << 4
+	CMButtons = 1 << 5
+	CMImpulse = 1 << 6
+	CMAngle2  = 1 << 7
 )
 
 const (
-	DF_ORIGIN      = 1
-	DF_ANGLES      = 1 << 3
-	DF_EFFECTS     = 1 << 6
-	DF_SKINNUM     = 1 << 7
-	DF_DEAD        = 1 << 8
-	DF_GIB         = 1 << 9
-	DF_WEAPONFRAME = 1 << 10
-	DF_MODEL       = 1 << 11
+	DFOrigin      = 1
+	DFAngles      = 1 << 3
+	DFEffects     = 1 << 6
+	DFSkinNum     = 1 << 7
+	DFDead        = 1 << 8
+	DFGib         = 1 << 9
+	DFWeaponFrame = 1 << 10
+	DFModel       = 1 << 11
 )
 
 // the first 16 bits of a packetentities update holds 9 bits of entity number
 // and 7 bits of flags
 const (
-	U_ORIGIN1  = 1 << 9
-	U_ORIGIN2  = 1 << 10
-	U_ORIGIN3  = 1 << 11
-	U_ANGLE2   = 1 << 12
-	U_FRAME    = 1 << 13
-	U_REMOVE   = 1 << 14 // REMOVE this entity, don't add it
-	U_MOREBITS = 1 << 15
+	UOrigin1  = 1 << 9
+	UOrigin2  = 1 << 10
+	UOrigin3  = 1 << 11
+	UAngle2   = 1 << 12
+	UFrame    = 1 << 13
+	URemove   = 1 << 14 // REMOVE this entity, don't add it
+	UMoreBits = 1 << 15
 
 	// if MOREBITS is set, these additional flags are read in next
-	U_ANGLE1   = 1 << 0
-	U_ANGLE3   = 1 << 1
-	U_MODEL    = 1 << 2
-	U_COLORMAP = 1 << 3
-	U_SKIN     = 1 << 4
-	U_EFFECTS  = 1 << 5
-	U_SOLID    = 1 << 6 // the entity should be solid for prediction
+	UAngle1   = 1 << 0
+	UAngle3   = 1 << 1
+	UModel    = 1 << 2
+	UColormap = 1 << 3
+	USkin     = 1 << 4
+	UEffects  = 1 << 5
+	USolid    = 1 << 6 // the entity should be solid for prediction
 )
 
 // FTE extensions
 const (
-	FTE_U_EVENMORE = 1 << 7
+	FTEUEvenMore = 1 << 7
 
-	FTE_U2_SCALE      = 1 << 0
-	FTE_U2_TRANS      = 1 << 1
-	FTE_U2_FATNESS    = 1 << 2
-	FTE_U2_MODELDBL   = 1 << 3
-	FTE_U2_UNUSED1    = 1 << 4
-	FTE_U2_ENTITYDBL  = 1 << 5
-	FTE_U2_ENTITYDBL2 = 1 << 6
-	FTE_U2_YETMORE    = 1 << 7
-	FTE_U2_DRAWFLAGS  = 1 << 8
-	FTE_U2_ABSLIGHT   = 1 << 9
-	FTE_U2_COLOURMOD  = 1 << 10
-	FTE_U2_DPFLAGS    = 1 << 11
-	FTE_U2_TAGINFO    = 1 << 12
-	FTE_U2_LIGHT      = 1 << 13
-	FTE_U2_EFFECT16   = 1 << 14
-	FTE_U2_FARMORE    = 1 << 15
+	FTEU2Scale      = 1 << 0
+	FTEU2Trans      = 1 << 1
+	FTEU2Fatness    = 1 << 2
+	FTEU2ModelDbl   = 1 << 3
+	FTEU2Unused1    = 1 << 4
+	FTEU2EntityDbl  = 1 << 5
+	FTEU2EntityDbl2 = 1 << 6
+	FTEU2YetMore    = 1 << 7
+	FTEU2DrawFlags  = 1 << 8
+	FTEU2AbsLight   = 1 << 9
+	FTEU2ColourMod  = 1 << 10
+	FTEU2DPFlags    = 1 << 11
+	FTEU2TagInfo    = 1 << 12
+	FTEU2Light      = 1 << 13
+	FTEU2Effect16   = 1 << 14
+	FTEU2FarMore    = 1 << 15
 )
 
 // a sound with no channel is a local only sound
 // the sound field has bits 0-2: channel, 3-12: entity
 const (
-	SND_VOLUME      = 1 << 15 // a byte
-	SND_ATTENUATION = 1 << 14 // a byte
+	SndVolume      = 1 << 15 // a byte
+	SndAttenuation = 1 << 14 // a byte
 
-	DEFAULT_SOUND_PACKET_VOLUME      = 255
-	DEFAULT_SOUND_PACKET_ATTENUATION = 1.0
+	DefaultSoundVolume      = 255
+	DefaultSoundAttenuation = 1.0
 )
 
 // temp entity events
 const (
-	TE_SPIKE          = 0
-	TE_SUPERSPIKE     = 1
-	TE_GUNSHOT        = 2
-	TE_EXPLOSION      = 3
-	TE_TAREXPLOSION   = 4
-	TE_LIGHTNING1     = 5
-	TE_LIGHTNING2     = 6
-	TE_WIZSPIKE       = 7
-	TE_KNIGHTSPIKE    = 8
-	TE_LIGHTNING3     = 9
-	TE_LAVASPLASH     = 10
-	TE_TELEPORT       = 11
-	TE_BLOOD          = 12
-	TE_LIGHTNINGBLOOD = 13
+	TESpike          = 0
+	TESuperSpike     = 1
+	TEGunshot        = 2
+	TEExplosion      = 3
+	TETarExplosion   = 4
+	TELightning1     = 5
+	TELightning2     = 6
+	TEWizSpike       = 7
+	TEKnightSpike    = 8
+	TELightning3     = 9
+	TELavaSplash     = 10
+	TETeleport       = 11
+	TEBlood          = 12
+	TELightningBlood = 13
 )
 
 // ZQuake protocol extensions (*z_ext serverinfo key)
 const (
-	Z_EXT_PM_TYPE        = 1 << 0
-	Z_EXT_PM_TYPE_NEW    = 1 << 1
-	Z_EXT_SERVERTIME     = 1 << 3
-	Z_EXT_JOIN_OBSERVE   = 1 << 5
-	SUPPORTED_EXTENSIONS = Z_EXT_PM_TYPE | Z_EXT_PM_TYPE_NEW | Z_EXT_SERVERTIME | Z_EXT_JOIN_OBSERVE
+	ZExtPMType      = 1 << 0
+	ZExtPMTypeNew   = 1 << 1
+	ZExtServerTime  = 1 << 3
+	ZExtJoinObserve = 1 << 5
+	ZExtSupported   = ZExtPMType | ZExtPMTypeNew | ZExtServerTime | ZExtJoinObserve
 )
 
 const (
-	QW_PROTOEXT_HUFF = 0x46465548
-	QW_PROTOEXT_FTEX = 0x58455446
-	QW_PROTOEXT_FTE2 = 0x32455446
-	QW_PROTOEXT_MVD1 = 0x3144564D // 'MVD1' little-endian, mvdsv 2017+
+	ExtHuff = 0x46465548
+	ExtFTEX = 0x58455446
+	ExtFTE2 = 0x32455446
+	ExtMVD1 = 0x3144564D // 'MVD1' little-endian, mvdsv 2017+
 )
 
 // MVD-specific extensions (QW_PROTOEXT_MVD1)
 const (
-	MVD_PEXT1_FLOATCOORDS       = 1 << 0
-	MVD_PEXT1_HIGHLAGTELEPORT   = 1 << 1
-	MVD_PEXT1_SERVERSIDEWEAPON  = 1 << 2
-	MVD_PEXT1_DEBUG_ANTILAG     = 1 << 3
-	MVD_PEXT1_DEBUG_WEAPON      = 1 << 4
-	MVD_PEXT1_HIDDEN_MESSAGES   = 1 << 5
-	MVD_PEXT1_SERVERSIDEWEAPON2 = 1 << 6
-	MVD_PEXT1_ANTILAG_CLIENTPOS = 1 << 7
+	MVD1FloatCoords       = 1 << 0
+	MVD1HighLagTeleport   = 1 << 1
+	MVD1ServerSideWeapon  = 1 << 2
+	MVD1DebugAntilag      = 1 << 3
+	MVD1DebugWeapon       = 1 << 4
+	MVD1HiddenMessages    = 1 << 5
+	MVD1ServerSideWeapon2 = 1 << 6
+	MVD1AntilagClientPos  = 1 << 7
 )
 
 const (
-	FTEX_SCALE            = 0x00000002
-	FTEX_LIGHTSTYLECOLOUR = 0x00000004
-	FTEX_TRANS            = 0x00000008
-	FTEX_FATNESS          = 0x00000100
-	FTEX_MODELDOUBLE      = 0x00001000
-	FTEX_ENTITYDBL        = 0x00002000
-	FTEX_ENTITYDBL2       = 0x00004000
-	FTEX_FLOATCOORDS      = 0x00008000
-	FTEX_COLOURMOD        = 0x00080000
-	FTEX_SPAWNBASELINE2   = 0x00400000
-	FTEX_CHUNKEDDOWNLOADS = 0x20000000
-	FTEX_CSQC             = 0x40000000
+	FTEXScale            = 0x00000002
+	FTEXLightStyleColour = 0x00000004
+	FTEXTrans            = 0x00000008
+	FTEXFatness          = 0x00000100
+	FTEXModelDouble      = 0x00001000
+	FTEXEntityDbl        = 0x00002000
+	FTEXEntityDbl2       = 0x00004000
+	FTEXFloatCoords      = 0x00008000
+	FTEXColourMod        = 0x00080000
+	FTEXSpawnBaseline2   = 0x00400000
+	FTEXChunkedDownloads = 0x20000000
+	FTEXCSQC             = 0x40000000
 
-	FTEX_SUPPORTED = FTEX_FLOATCOORDS |
-		FTEX_CHUNKEDDOWNLOADS |
-		FTEX_MODELDOUBLE |
-		FTEX_SPAWNBASELINE2 |
-		FTEX_TRANS |
-		FTEX_COLOURMOD |
-		FTEX_SCALE |
-		FTEX_FATNESS |
-		FTEX_LIGHTSTYLECOLOUR |
-		FTEX_ENTITYDBL |
-		FTEX_ENTITYDBL2
+	FTEXSupported = FTEXFloatCoords |
+		FTEXChunkedDownloads |
+		FTEXModelDouble |
+		FTEXSpawnBaseline2 |
+		FTEXTrans |
+		FTEXColourMod |
+		FTEXScale |
+		FTEXFatness |
+		FTEXLightStyleColour |
+		FTEXEntityDbl |
+		FTEXEntityDbl2
 
-	FTE2_SUPPORTED = 0
-	MVD1_SUPPORTED = 0
+	FTE2Supported = 0
+	MVD1Supported = 0
 )
 
 /*
@@ -315,56 +315,56 @@ const (
 */
 
 const (
-	MAX_CLIENTS   = 32
-	UPDATE_BACKUP = 64 // copies of entity_state_t to keep buffered (must be power of two)
-	UPDATE_MASK   = UPDATE_BACKUP - 1
+	MaxClients   = 32
+	UpdateBackup = 64 // copies of entity_state_t to keep buffered (must be power of two)
+	UpdateMask   = UpdateBackup - 1
 )
 
-// Entity_state_t is the information conveyed from the server in an update
+// EntityState is the information conveyed from the server in an update
 // message
-type Entity_state_t struct {
+type EntityState struct {
 	Number     int // edict index
 	Flags      int // nolerp, etc
 	Origin     qmath.Vec3
 	Angles     qmath.Vec3
-	Modelindex int
+	ModelIndex int
 	Frame      int
 	Colormap   int
-	Skinnum    int
+	SkinNum    int
 	Effects    int
 }
 
 const (
-	MAX_MVD_PACKET_ENTITIES = 300
-	MAX_PACKET_ENTITIES     = 64
+	MaxMVDPacketEntities = 300
+	MaxPacketEntities    = 64
 )
 
-type Packet_entities_t struct {
-	Num_entities int
-	Entities     [MAX_MVD_PACKET_ENTITIES]Entity_state_t
+type PacketEntities struct {
+	Count    int
+	Entities [MaxMVDPacketEntities]EntityState
 }
 
-type Usercmd_t struct {
+type UserCmd struct {
 	Msec                          byte
 	Angles                        qmath.Vec3
-	Forwardmove, Sidemove, Upmove int16
+	ForwardMove, SideMove, UpMove int16
 	Buttons                       byte
 	Impulse                       byte
 }
 
 // usercmd button bits
 const (
-	BUTTON_ATTACK = 1 << 0
-	BUTTON_JUMP   = 1 << 1
-	BUTTON_USE    = 1 << 2
+	ButtonAttack = 1 << 0
+	ButtonJump   = 1 << 1
+	ButtonUse    = 1 << 2
 )
 
 const (
-	Dem_cmd      = 0
-	Dem_read     = 1
-	Dem_set      = 2
-	Dem_multiple = 3
-	Dem_single   = 4
-	Dem_stats    = 5
-	Dem_all      = 6
+	DemCmd      = 0
+	DemRead     = 1
+	DemSet      = 2
+	DemMultiple = 3
+	DemSingle   = 4
+	DemStats    = 5
+	DemAll      = 6
 )

@@ -32,7 +32,7 @@ import (
 
 // Searches the string for the given key and returns the associated value,
 // or an empty string.
-func Info_ValueForKey(s, key string) string {
+func InfoValue(s, key string) string {
 	i := 0
 	if qtext.At(s, i) == '\\' {
 		i++
@@ -45,7 +45,7 @@ func Info_ValueForKey(s, key string) string {
 			}
 			i++
 		}
-		pkey := s[start:i]
+		k := s[start:i]
 		i++
 
 		start = i
@@ -54,7 +54,7 @@ func Info_ValueForKey(s, key string) string {
 		}
 		value := s[start:i]
 
-		if key == pkey {
+		if key == k {
 			return value
 		}
 
@@ -65,7 +65,7 @@ func Info_ValueForKey(s, key string) string {
 	}
 }
 
-func Info_RemoveKey(s, key string) string {
+func InfoRemove(s, key string) string {
 	if strings.Contains(key, "\\") {
 		console.Printf("Can't use a key with a \\\n")
 		return s
@@ -77,21 +77,21 @@ func Info_RemoveKey(s, key string) string {
 		if qtext.At(s, i) == '\\' {
 			i++
 		}
-		kstart := i
+		keyStart := i
 		for qtext.At(s, i) != '\\' {
 			if qtext.At(s, i) == 0 {
 				return s
 			}
 			i++
 		}
-		pkey := s[kstart:i]
+		k := s[keyStart:i]
 		i++
 
 		for qtext.At(s, i) != '\\' && qtext.At(s, i) != 0 {
 			i++
 		}
 
-		if key == pkey {
+		if key == k {
 			return s[:start] + s[i:]
 		}
 
@@ -101,29 +101,29 @@ func Info_RemoveKey(s, key string) string {
 	}
 }
 
-func Info_RemovePrefixedKeys(start string, prefix byte) string {
+func InfoRemovePrefixed(start string, prefix byte) string {
 	s := start
 	i := 0
 	for {
 		if qtext.At(s, i) == '\\' {
 			i++
 		}
-		kstart := i
+		keyStart := i
 		for qtext.At(s, i) != '\\' {
 			if qtext.At(s, i) == 0 {
 				return s
 			}
 			i++
 		}
-		pkey := s[kstart:i]
+		k := s[keyStart:i]
 		i++
 
 		for qtext.At(s, i) != '\\' && qtext.At(s, i) != 0 {
 			i++
 		}
 
-		if qtext.At(pkey, 0) == prefix {
-			s = Info_RemoveKey(s, pkey)
+		if qtext.At(k, 0) == prefix {
+			s = InfoRemove(s, k)
 			i = 0
 		}
 
@@ -133,7 +133,7 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 	}
 }
 
-func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
+func InfoSetStar(s, key, value string, maxSize int) string {
 	if strings.Contains(key, "\\") || strings.Contains(value, "\\") {
 		console.Printf("Can't use keys or values with a \\\n")
 		return s
@@ -149,23 +149,23 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 		return s
 	}
 
-	if v := Info_ValueForKey(s, key); v != "" {
+	if v := InfoValue(s, key); v != "" {
 		// key exists, make sure we have enough room for new value, if we
 		// don't, don't change it!
-		if len(value)-len(v)+len(s) >= maxsize {
+		if len(value)-len(v)+len(s) >= maxSize {
 			console.Printf("Info string length exceeded\n")
 			return s
 		}
 	}
 
-	s = Info_RemoveKey(s, key)
+	s = InfoRemove(s, key)
 	if value == "" {
 		return s
 	}
 
 	pair := "\\" + key + "\\" + value
 
-	if len(pair)+len(s) >= maxsize {
+	if len(pair)+len(s) >= maxSize {
 		console.Printf("Info string length exceeded\n")
 		return s
 	}
@@ -180,17 +180,17 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 	return string(out)
 }
 
-func Info_SetValueForKey(s, key, value string, maxsize int) string {
+func InfoSet(s, key, value string, maxSize int) string {
 	if qtext.At(key, 0) == '*' {
 		console.Printf("Can't set * keys\n")
 		return s
 	}
-	return Info_SetValueForStarKey(s, key, value, maxsize)
+	return InfoSetStar(s, key, value, maxSize)
 }
 
-const INFO_PRINT_FIRST_COLUMN_WIDTH = 20
+const infoKeyWidth = 20
 
-func Info_Print(s string) {
+func InfoPrint(s string) {
 	i := 0
 	if qtext.At(s, i) == '\\' {
 		i++
@@ -201,8 +201,8 @@ func Info_Print(s string) {
 			i++
 		}
 		key := s[start:i]
-		if len(key) < INFO_PRINT_FIRST_COLUMN_WIDTH {
-			key += strings.Repeat(" ", INFO_PRINT_FIRST_COLUMN_WIDTH-len(key))
+		if len(key) < infoKeyWidth {
+			key += strings.Repeat(" ", infoKeyWidth-len(key))
 		}
 		console.Printf("%s", key)
 

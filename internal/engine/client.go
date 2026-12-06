@@ -28,7 +28,7 @@ import (
 // client.h
 
 var cl_net_from sys.Addr
-var cl_net_message protocol.Sizebuf_t
+var cl_net_message protocol.Buffer
 
 const MAX_PROJECTILES = 32
 
@@ -37,8 +37,8 @@ const MAX_PROJECTILES = 32
 type player_state_t struct {
 	messagenum int // all players won't be updated each frame
 
-	state_time float64            // not the same as the packet time, because player commands come asyncronously
-	command    protocol.Usercmd_t // last command for prediction
+	state_time float64          // not the same as the packet time, because player commands come asyncronously
+	command    protocol.UserCmd // last command for prediction
 
 	origin     qmath.Vec3
 	viewangles qmath.Vec3 // only for demos, not from server
@@ -81,7 +81,7 @@ type player_info_t struct {
 
 	ignored bool // for ignore
 
-	stats [protocol.MAX_CL_STATS]int
+	stats [protocol.MaxStats]int
 
 	userinfo string
 	team     string
@@ -96,20 +96,20 @@ type interpolate_t struct {
 
 type frame_t struct {
 	// generated on client side
-	cmd            protocol.Usercmd_t // cmd that generated the frame
-	senttime       float64            // time cmd was sent off
-	delta_sequence int                // sequence number to delta from, -1 = full update
+	cmd            protocol.UserCmd // cmd that generated the frame
+	senttime       float64          // time cmd was sent off
+	delta_sequence int              // sequence number to delta from, -1 = full update
 
 	// received from server
-	receivedtime    float64                              // time message was received, or -1
-	playerstate     [protocol.MAX_CLIENTS]player_state_t // message received that reflects performing the usercmd
-	packet_entities protocol.Packet_entities_t
+	receivedtime    float64                             // time message was received, or -1
+	playerstate     [protocol.MaxClients]player_state_t // message received that reflects performing the usercmd
+	packet_entities protocol.PacketEntities
 	invalid         bool // true if the packet_entities delta was invalid
 }
 
 type centity_t struct {
-	baseline     protocol.Entity_state_t
-	current      protocol.Entity_state_t
+	baseline     protocol.EntityState
+	current      protocol.EntityState
 	lerp_origin  qmath.Vec3
 	trail_origin qmath.Vec3
 	flags        int
@@ -247,8 +247,8 @@ type clientPersistent_t struct {
 	demorecording    bool
 	demoplayback     bool
 	timedemo         bool
-	demomessage_data [protocol.MAX_MSGLEN * 2]byte
-	demomessage      protocol.Sizebuf_t
+	demomessage_data [protocol.MaxMsgLen * 2]byte
+	demomessage      protocol.Buffer
 
 	latency float32 // rolling average
 
@@ -296,12 +296,12 @@ type clientState_t struct {
 	last_ping_request float64 // while showing scoreboard
 
 	// sentcmds[cl.netchan.outgoing_sequence & UPDATE_MASK] = cmd
-	frames [protocol.UPDATE_BACKUP]frame_t
+	frames [protocol.UpdateBackup]frame_t
 
 	// information for local display
-	stats        [protocol.MAX_CL_STATS]int // health, etc
-	item_gettime [32]float32                // cl.time of acquiring item, for blinking
-	faceanimtime float32                    // use anim frame if cl.time < this
+	stats        [protocol.MaxStats]int // health, etc
+	item_gettime [32]float32            // cl.time of acquiring item, for blinking
+	faceanimtime float32                // use anim frame if cl.time < this
 
 	cshifts [NUM_CSHIFTS]cshift_t // color shifts for damage, powerups and content types
 
@@ -335,10 +335,10 @@ type clientState_t struct {
 	solo_completed_time int // to draw on intermission screen
 
 	// information that is static for the entire time connected to a server
-	model_name     [protocol.MAX_MODELS]string
-	sound_name     [protocol.MAX_SOUNDS]string
-	model_precache [protocol.MAX_MODELS]*model_t
-	sound_precache [protocol.MAX_SOUNDS]*sfx_t
+	model_name     [protocol.MaxModels]string
+	sound_name     [protocol.MaxSounds]string
+	model_precache [protocol.MaxModels]*model_t
+	sound_precache [protocol.MaxSounds]*sfx_t
 
 	levelname     string // for display on solo scoreboard
 	playernum     int
@@ -355,7 +355,7 @@ type clientState_t struct {
 	viewent centity_t // weapon model
 
 	// all player information
-	players [protocol.MAX_CLIENTS]player_info_t
+	players [protocol.MaxClients]player_info_t
 
 	// sprint buffer
 	sprint_level int
@@ -402,7 +402,7 @@ const CL_MAX_EDICTS = 2048
 
 var cl_entities [CL_MAX_EDICTS]centity_t
 var cl_efrags [MAX_EFRAGS]efrag_t
-var cl_lightstyle [protocol.MAX_LIGHTSTYLES]lightstyle_t
+var cl_lightstyle [protocol.MaxLightStyles]lightstyle_t
 var cl_dlights [MAX_DLIGHTS]dlight_t
 var cl_dlight_active [MAX_DLIGHTS / 32]uint32
 

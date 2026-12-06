@@ -105,9 +105,9 @@ func MT_PlayerTeam() string {
 func MT_EnemyName() string {
 	myname := MT_PlayerName()
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
-			name := protocol.Info_ValueForKey(cl.players[i].userinfo, "name")
+			name := protocol.InfoValue(cl.players[i].userinfo, "name")
 			if name != myname {
 				return name
 			}
@@ -120,7 +120,7 @@ func MT_EnemyName() string {
 func MT_EnemyTeam() string {
 	myteam := MT_PlayerTeam()
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
 			team := cl.players[i].team
 			if team != "" && team != myteam {
@@ -139,7 +139,7 @@ func MT_CountPlayers() int {
 func MT_CountTeamMembers(team string) int {
 	count := 0
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -154,7 +154,7 @@ func MT_CountTeamMembers(team string) int {
 func MT_NameAndClean_TeamMembers(team string) string {
 	namebuf := ""
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -178,7 +178,7 @@ func MT_MapName() string {
 func MT_GetPlayerNames() (name1, name2 string) {
 	var s1, s2 *string
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -201,14 +201,14 @@ func MT_GetPlayerNames() (name1, name2 string) {
 	return
 }
 
-func MT_GetTeamNames(teams *[protocol.MAX_CLIENTS]string, max int) int {
+func MT_GetTeamNames(teams *[protocol.MaxClients]string, max int) int {
 	count := 0
 
 	// C clears only sizeof(pointer) bytes here and leaves the rest of the
 	// caller's array as it was
-	*teams = [protocol.MAX_CLIENTS]string{}
+	*teams = [protocol.MaxClients]string{}
 
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}
@@ -235,7 +235,7 @@ func MT_GetTeamNames(teams *[protocol.MAX_CLIENTS]string, max int) int {
 }
 
 func MT_Serverinfo_Race() string {
-	return qtext.Truncate(protocol.Info_ValueForKey(cl.serverinfo, "race"), qtext.MaxOSPath)
+	return qtext.Truncate(protocol.InfoValue(cl.serverinfo, "race"), qtext.MaxOSPath)
 }
 
 type matchtype_t int
@@ -382,24 +382,24 @@ func MT_GetMatchType(matchinfo *matchinfo_t) matchtype_t {
 var mt_matchinfo matchinfo_t
 
 func MT_GetMatchInfo() *matchinfo_t {
-	var teamnames [protocol.MAX_CLIENTS]string
+	var teamnames [protocol.MaxClients]string
 
 	mt_matchinfo = matchinfo_t{}
 	matchinfo := &mt_matchinfo
-	numteams := MT_GetTeamNames(&teamnames, protocol.MAX_CLIENTS)
+	numteams := MT_GetTeamNames(&teamnames, protocol.MaxClients)
 
 	matchinfo.spectator = cl.spectator != 0
-	matchinfo.myname = qtext.Truncate(MT_PlayerName(), protocol.MAX_INFO_STRING)
+	matchinfo.myname = qtext.Truncate(MT_PlayerName(), protocol.MaxInfoString)
 
 	if cl.spectator != 0 {
 		matchinfo.player1, matchinfo.player2 = MT_GetPlayerNames()
-		matchinfo.team1 = qtext.Truncate(teamnames[0], protocol.MAX_INFO_STRING)
-		matchinfo.team2 = qtext.Truncate(teamnames[1], protocol.MAX_INFO_STRING)
+		matchinfo.team1 = qtext.Truncate(teamnames[0], protocol.MaxInfoString)
+		matchinfo.team2 = qtext.Truncate(teamnames[1], protocol.MaxInfoString)
 	} else {
-		matchinfo.player1 = qtext.Truncate(MT_PlayerName(), protocol.MAX_INFO_STRING)
-		matchinfo.player2 = qtext.Truncate(MT_EnemyName(), protocol.MAX_INFO_STRING)
-		matchinfo.team1 = qtext.Truncate(MT_PlayerTeam(), protocol.MAX_INFO_STRING)
-		matchinfo.team2 = qtext.Truncate(MT_EnemyTeam(), protocol.MAX_INFO_STRING)
+		matchinfo.player1 = qtext.Truncate(MT_PlayerName(), protocol.MaxInfoString)
+		matchinfo.player2 = qtext.Truncate(MT_EnemyName(), protocol.MaxInfoString)
+		matchinfo.team1 = qtext.Truncate(MT_PlayerTeam(), protocol.MaxInfoString)
+		matchinfo.team2 = qtext.Truncate(MT_EnemyTeam(), protocol.MaxInfoString)
 	}
 
 	matchinfo.team1count = MT_CountTeamMembers(matchinfo.team1)
@@ -408,11 +408,11 @@ func MT_GetMatchInfo() *matchinfo_t {
 	matchinfo.team1names = qtext.Truncate(MT_NameAndClean_TeamMembers(matchinfo.team1), MAX_STATIC_STRING)
 	matchinfo.team2names = qtext.Truncate(MT_NameAndClean_TeamMembers(matchinfo.team2), MAX_STATIC_STRING)
 
-	matchinfo.myname = qtext.Truncate(MT_CleanString(matchinfo.myname, false), protocol.MAX_INFO_STRING)
-	matchinfo.player1 = qtext.Truncate(MT_CleanString(matchinfo.player1, false), protocol.MAX_INFO_STRING)
-	matchinfo.player2 = qtext.Truncate(MT_CleanString(matchinfo.player2, false), protocol.MAX_INFO_STRING)
-	matchinfo.team1 = qtext.Truncate(MT_CleanString(matchinfo.team1, false), protocol.MAX_INFO_STRING)
-	matchinfo.team2 = qtext.Truncate(MT_CleanString(matchinfo.team2, false), protocol.MAX_INFO_STRING)
+	matchinfo.myname = qtext.Truncate(MT_CleanString(matchinfo.myname, false), protocol.MaxInfoString)
+	matchinfo.player1 = qtext.Truncate(MT_CleanString(matchinfo.player1, false), protocol.MaxInfoString)
+	matchinfo.player2 = qtext.Truncate(MT_CleanString(matchinfo.player2, false), protocol.MaxInfoString)
+	matchinfo.team1 = qtext.Truncate(MT_CleanString(matchinfo.team1, false), protocol.MaxInfoString)
+	matchinfo.team2 = qtext.Truncate(MT_CleanString(matchinfo.team2, false), protocol.MaxInfoString)
 
 	for i := 0; i < numteams; i++ {
 		matchinfo.multiteamnames = qtext.Append(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
@@ -436,9 +436,9 @@ func MT_GetMatchInfo() *matchinfo_t {
 
 	matchinfo.numplayers = MT_CountPlayers()
 
-	matchinfo.timelimit = qtext.ParseInt(protocol.Info_ValueForKey(cl.serverinfo, "timelimit"))
-	matchinfo.fraglimit = qtext.ParseInt(protocol.Info_ValueForKey(cl.serverinfo, "fraglimit"))
-	matchinfo.teamplay = qtext.ParseInt(protocol.Info_ValueForKey(cl.serverinfo, "teamplay"))
+	matchinfo.timelimit = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "timelimit"))
+	matchinfo.fraglimit = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "fraglimit"))
+	matchinfo.teamplay = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "teamplay"))
 	matchinfo.deathmatch = cl.deathmatch
 
 	matchinfo.mapname = qtext.Truncate(MT_MapName(), qtext.MaxOSPath)
@@ -837,7 +837,7 @@ func MT_TakeScreenshot() {
 
 	// make sure there are actually some frags on the board, and somebody besides us
 	have_opponent := false
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
 			continue
 		}

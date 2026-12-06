@@ -70,28 +70,28 @@ func lei32(b []byte) int32   { return int32(binary.LittleEndian.Uint32(b)) }
 // angles, the three shorts, buttons and impulse. Demos store it raw.
 const sizeof_usercmd_t = 24
 
-func usercmdBytes(cmd *protocol.Usercmd_t) []byte {
+func usercmdBytes(cmd *protocol.UserCmd) []byte {
 	b := make([]byte, sizeof_usercmd_t)
 	b[0] = cmd.Msec
 	for i := 0; i < 3; i++ {
 		binary.LittleEndian.PutUint32(b[4+4*i:], math.Float32bits(cmd.Angles[i]))
 	}
-	binary.LittleEndian.PutUint16(b[16:], uint16(cmd.Forwardmove))
-	binary.LittleEndian.PutUint16(b[18:], uint16(cmd.Sidemove))
-	binary.LittleEndian.PutUint16(b[20:], uint16(cmd.Upmove))
+	binary.LittleEndian.PutUint16(b[16:], uint16(cmd.ForwardMove))
+	binary.LittleEndian.PutUint16(b[18:], uint16(cmd.SideMove))
+	binary.LittleEndian.PutUint16(b[20:], uint16(cmd.UpMove))
 	b[22] = cmd.Buttons
 	b[23] = cmd.Impulse
 	return b
 }
 
-func usercmdFromBytes(b []byte, cmd *protocol.Usercmd_t) {
+func usercmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 	cmd.Msec = b[0]
 	for i := 0; i < 3; i++ {
 		cmd.Angles[i] = lef32(b[4+4*i:])
 	}
-	cmd.Forwardmove = int16(binary.LittleEndian.Uint16(b[16:]))
-	cmd.Sidemove = int16(binary.LittleEndian.Uint16(b[18:]))
-	cmd.Upmove = int16(binary.LittleEndian.Uint16(b[20:]))
+	cmd.ForwardMove = int16(binary.LittleEndian.Uint16(b[16:]))
+	cmd.SideMove = int16(binary.LittleEndian.Uint16(b[18:]))
+	cmd.UpMove = int16(binary.LittleEndian.Uint16(b[20:]))
 	cmd.Buttons = b[22]
 	cmd.Impulse = b[23]
 }
@@ -116,12 +116,12 @@ const (
 	DEMOCACHE_FLUSHSIZE = 1024 * 1024
 )
 
-var democache protocol.Sizebuf_t
+var democache protocol.Buffer
 var democache_available = false
 
 func CL_Demo_Open(name string) bool {
 	if democache_available {
-		protocol.SZ_Clear(&democache)
+		democache.Clear()
 	}
 	f, err := os.Create(name)
 	if err != nil {
@@ -133,7 +133,7 @@ func CL_Demo_Open(name string) bool {
 
 func CL_Demo_Close() {
 	if democache_available {
-		recordfile.Write(democache.Data[:democache.Cursize])
+		recordfile.Write(democache.Data[:democache.Size])
 	}
 	recordfile.Close()
 	recordfile = nil
@@ -142,20 +142,20 @@ func CL_Demo_Close() {
 func CL_Demo_Write(data []byte) {
 	size := len(data)
 	if democache_available {
-		if size > democache.Maxsize {
+		if size > democache.MaxSize {
 			sys.Fatalf("CL_Demo_Write: size > democache.maxsize")
-		} else if size > democache.Maxsize-democache.Cursize {
+		} else if size > democache.MaxSize-democache.Size {
 			console.Printf("Warning: democache overflow...flushing\n")
-			overflow := size - (democache.Maxsize - democache.Cursize)
+			overflow := size - (democache.MaxSize - democache.Size)
 			if overflow <= DEMOCACHE_FLUSHSIZE {
-				overflow = min(DEMOCACHE_FLUSHSIZE, democache.Cursize)
+				overflow = min(DEMOCACHE_FLUSHSIZE, democache.Size)
 			}
 			recordfile.Write(democache.Data[:overflow])
-			copy(democache.Data, democache.Data[overflow:democache.Cursize])
-			democache.Cursize -= overflow
-			protocol.SZ_Write(&democache, data)
+			copy(democache.Data, democache.Data[overflow:democache.Size])
+			democache.Size -= overflow
+			democache.Write(data)
 		} else {
-			protocol.SZ_Write(&democache, data)
+			democache.Write(data)
 		}
 	} else {
 		recordfile.Write(data)
@@ -167,9 +167,9 @@ func CL_Demo_Flush() {
 }
 
 // Writes the current user cmd
-func CL_WriteDemoCmd(pcmd *protocol.Usercmd_t) {
+func CL_WriteDemoCmd(pcmd *protocol.UserCmd) {
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.Dem_cmd})
+	CL_Demo_Write([]byte{protocol.DemCmd})
 
 	CL_Demo_Write(usercmdBytes(pcmd))
 
@@ -182,37 +182,37 @@ func CL_WriteDemoCmd(pcmd *protocol.Usercmd_t) {
 }
 
 // Dumps the current net message, prefixed by the length and view angles
-func CL_WriteDemoMessage(msg *protocol.Sizebuf_t) {
+func CL_WriteDemoMessage(msg *protocol.Buffer) {
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.Dem_read})
-	CL_Demo_Write(i32le(int32(msg.Cursize)))
-	CL_Demo_Write(msg.Data[:msg.Cursize])
+	CL_Demo_Write([]byte{protocol.DemRead})
+	CL_Demo_Write(i32le(int32(msg.Size)))
+	CL_Demo_Write(msg.Data[:msg.Size])
 	CL_Demo_Flush()
 }
 
 func CL_WriteDemoEntities() {
-	protocol.MSG_WriteByte(&cls.demomessage, protocol.Svc_packetentities)
+	cls.demomessage.WriteUint8(protocol.SvcPacketEntities)
 
-	pe := &cl.frames[cls.netchan.incoming_sequence&protocol.UPDATE_MASK].packet_entities
-	for ent_index := 0; ent_index < pe.Num_entities; ent_index++ {
+	pe := &cl.frames[cls.netchan.incoming_sequence&protocol.UpdateMask].packet_entities
+	for ent_index := 0; ent_index < pe.Count; ent_index++ {
 		ent := &pe.Entities[ent_index]
-		protocol.MSG_WriteDeltaEntity(&cl_entities[ent.Number].baseline, ent, &cls.demomessage, true)
+		cls.demomessage.WriteDeltaEntity(&cl_entities[ent.Number].baseline, ent, true)
 	}
 
-	protocol.MSG_WriteShort(&cls.demomessage, 0) // end of packetentities
+	cls.demomessage.WriteInt16(0) // end of packetentities
 }
 
-func CL_WriteStartupDemoMessage(msg *protocol.Sizebuf_t, seq int) {
+func CL_WriteStartupDemoMessage(msg *protocol.Buffer, seq int) {
 	if !cls.demorecording {
 		return
 	}
 
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.Dem_read})
-	CL_Demo_Write(i32le(int32(msg.Cursize + 8)))
+	CL_Demo_Write([]byte{protocol.DemRead})
+	CL_Demo_Write(i32le(int32(msg.Size + 8)))
 	CL_Demo_Write(i32le(int32(seq)))
 	CL_Demo_Write(i32le(int32(seq)))
-	CL_Demo_Write(msg.Data[:msg.Cursize])
+	CL_Demo_Write(msg.Data[:msg.Size])
 	CL_Demo_Flush()
 }
 
@@ -222,7 +222,7 @@ func CL_WriteSetDemoMessage() {
 	}
 
 	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.Dem_set})
+	CL_Demo_Write([]byte{protocol.DemSet})
 	CL_Demo_Write(i32le(int32(cls.netchan.outgoing_sequence)))
 	CL_Demo_Write(i32le(int32(cls.netchan.incoming_sequence)))
 	CL_Demo_Flush()
@@ -230,261 +230,261 @@ func CL_WriteSetDemoMessage() {
 
 // write startup data to demo (called when demo started and cls.state == ca_active)
 func CL_WriteStartupData() {
-	var buf protocol.Sizebuf_t
-	var buf_data [protocol.MAX_MSGLEN * 2]byte
+	var buf protocol.Buffer
+	var buf_data [protocol.MaxMsgLen * 2]byte
 	seq := 1
 
 	// send the serverdata
-	protocol.SZ_Init(&buf, buf_data[:], len(buf_data))
+	buf.Init(buf_data[:])
 
-	protocol.MSG_WriteByte(&buf, protocol.Svc_serverdata)
+	buf.WriteUint8(protocol.SvcServerData)
 	// Unlike C, keep the negotiated extensions: without them playback reads
 	// playerinfo and coords in the vanilla layout and the demo is illegible.
 	if cls.ftexsupported != 0 {
-		protocol.MSG_WriteLong(&buf, protocol.QW_PROTOEXT_FTEX)
-		protocol.MSG_WriteLong(&buf, int(cls.ftexsupported))
+		buf.WriteInt32(protocol.ExtFTEX)
+		buf.WriteInt32(int(cls.ftexsupported))
 	}
 	if cls.fte2supported != 0 {
-		protocol.MSG_WriteLong(&buf, protocol.QW_PROTOEXT_FTE2)
-		protocol.MSG_WriteLong(&buf, int(cls.fte2supported))
+		buf.WriteInt32(protocol.ExtFTE2)
+		buf.WriteInt32(int(cls.fte2supported))
 	}
 	if cls.mvdprotocolextensions1 != 0 {
-		protocol.MSG_WriteLong(&buf, protocol.QW_PROTOEXT_MVD1)
-		protocol.MSG_WriteLong(&buf, int(cls.mvdprotocolextensions1))
+		buf.WriteInt32(protocol.ExtMVD1)
+		buf.WriteInt32(int(cls.mvdprotocolextensions1))
 	}
-	protocol.MSG_WriteLong(&buf, protocol.PROTOCOL_VERSION)
-	protocol.MSG_WriteLong(&buf, cl.servercount)
-	protocol.MSG_WriteString(&buf, cls.gamedirfile)
+	buf.WriteInt32(protocol.Version)
+	buf.WriteInt32(cl.servercount)
+	buf.WriteString(cls.gamedirfile)
 
 	if cl.spectator != 0 {
-		protocol.MSG_WriteByte(&buf, cl.playernum|128)
+		buf.WriteUint8(cl.playernum | 128)
 	} else {
-		protocol.MSG_WriteByte(&buf, cl.playernum)
+		buf.WriteUint8(cl.playernum)
 	}
 
 	// send full levelname
-	protocol.MSG_WriteString(&buf, cl.levelname)
+	buf.WriteString(cl.levelname)
 
 	// send the movevars
-	protocol.MSG_WriteFloat(&buf, movevars.gravity)
-	protocol.MSG_WriteFloat(&buf, movevars.stopspeed)
-	protocol.MSG_WriteFloat(&buf, cl.maxspeed)
-	protocol.MSG_WriteFloat(&buf, movevars.spectatormaxspeed)
-	protocol.MSG_WriteFloat(&buf, movevars.accelerate)
-	protocol.MSG_WriteFloat(&buf, movevars.airaccelerate)
-	protocol.MSG_WriteFloat(&buf, movevars.wateraccelerate)
-	protocol.MSG_WriteFloat(&buf, movevars.friction)
-	protocol.MSG_WriteFloat(&buf, movevars.waterfriction)
-	protocol.MSG_WriteFloat(&buf, cl.entgravity)
+	buf.WriteFloat32(movevars.gravity)
+	buf.WriteFloat32(movevars.stopspeed)
+	buf.WriteFloat32(cl.maxspeed)
+	buf.WriteFloat32(movevars.spectatormaxspeed)
+	buf.WriteFloat32(movevars.accelerate)
+	buf.WriteFloat32(movevars.airaccelerate)
+	buf.WriteFloat32(movevars.wateraccelerate)
+	buf.WriteFloat32(movevars.friction)
+	buf.WriteFloat32(movevars.waterfriction)
+	buf.WriteFloat32(cl.entgravity)
 
 	// send music
-	protocol.MSG_WriteByte(&buf, protocol.Svc_cdtrack)
-	protocol.MSG_WriteByte(&buf, 0) // none in demos
+	buf.WriteUint8(protocol.SvcCDTrack)
+	buf.WriteUint8(0) // none in demos
 
 	// send server info string
-	protocol.MSG_WriteByte(&buf, protocol.Svc_stufftext)
-	protocol.MSG_WriteString(&buf, fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
+	buf.WriteUint8(protocol.SvcStuffText)
+	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
 
 	// flush packet
 	CL_WriteStartupDemoMessage(&buf, seq)
 	seq++
-	protocol.SZ_Clear(&buf)
+	buf.Clear()
 
 	// soundlist
-	protocol.MSG_WriteByte(&buf, protocol.Svc_soundlist)
-	protocol.MSG_WriteByte(&buf, 0)
+	buf.WriteUint8(protocol.SvcSoundList)
+	buf.WriteUint8(0)
 
 	n := 0
-	for n+1 < protocol.MAX_SOUNDS && cl.sound_name[n+1] != "" {
-		protocol.MSG_WriteString(&buf, cl.sound_name[n+1])
-		if buf.Cursize > protocol.MAX_MSGLEN/2 {
-			protocol.MSG_WriteByte(&buf, 0)
-			protocol.MSG_WriteByte(&buf, n)
+	for n+1 < protocol.MaxSounds && cl.sound_name[n+1] != "" {
+		buf.WriteString(cl.sound_name[n+1])
+		if buf.Size > protocol.MaxMsgLen/2 {
+			buf.WriteUint8(0)
+			buf.WriteUint8(n)
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
-			protocol.SZ_Clear(&buf)
-			protocol.MSG_WriteByte(&buf, protocol.Svc_soundlist)
-			protocol.MSG_WriteByte(&buf, n+1)
+			buf.Clear()
+			buf.WriteUint8(protocol.SvcSoundList)
+			buf.WriteUint8(n + 1)
 		}
 		n++
 	}
 
-	if buf.Cursize != 0 {
-		protocol.MSG_WriteByte(&buf, 0)
-		protocol.MSG_WriteByte(&buf, 0)
+	if buf.Size != 0 {
+		buf.WriteUint8(0)
+		buf.WriteUint8(0)
 		CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
-		protocol.SZ_Clear(&buf)
+		buf.Clear()
 	}
 
 	// modellist
-	protocol.MSG_WriteByte(&buf, protocol.Svc_modellist)
-	protocol.MSG_WriteByte(&buf, 0)
+	buf.WriteUint8(protocol.SvcModelList)
+	buf.WriteUint8(0)
 
 	n = 0
-	for n+1 < protocol.MAX_MODELS && cl.model_name[n+1] != "" {
+	for n+1 < protocol.MaxModels && cl.model_name[n+1] != "" {
 		s := cl.model_name[n+1]
 		// To convert Fodquake's internal "foo.bsp*1" representation back into "*1"
 		if s2 := strings.LastIndexByte(s, '*'); s2 >= 0 {
 			s = s[s2:]
 		}
-		protocol.MSG_WriteString(&buf, s)
-		if buf.Cursize > protocol.MAX_MSGLEN/2 {
-			protocol.MSG_WriteByte(&buf, 0)
-			protocol.MSG_WriteByte(&buf, n)
+		buf.WriteString(s)
+		if buf.Size > protocol.MaxMsgLen/2 {
+			buf.WriteUint8(0)
+			buf.WriteUint8(n)
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
-			protocol.SZ_Clear(&buf)
-			protocol.MSG_WriteByte(&buf, protocol.Svc_modellist)
-			protocol.MSG_WriteByte(&buf, n+1)
+			buf.Clear()
+			buf.WriteUint8(protocol.SvcModelList)
+			buf.WriteUint8(n + 1)
 		}
 		n++
 	}
 
-	if buf.Cursize != 0 {
-		protocol.MSG_WriteByte(&buf, 0)
-		protocol.MSG_WriteByte(&buf, 0)
+	if buf.Size != 0 {
+		buf.WriteUint8(0)
+		buf.WriteUint8(0)
 		CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
-		protocol.SZ_Clear(&buf)
+		buf.Clear()
 	}
 
 	// spawnstatic
 	for sent := cl.first_static; sent != nil; sent = sent.next {
 		ent := &sent.ent
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_spawnstatic)
+		buf.WriteUint8(protocol.SvcSpawnStatic)
 
 		j := 1
-		for ; j < protocol.MAX_MODELS; j++ {
+		for ; j < protocol.MaxModels; j++ {
 			if ent.model == cl.model_precache[j] {
 				break
 			}
 		}
-		if j == protocol.MAX_MODELS {
-			protocol.MSG_WriteByte(&buf, 0)
+		if j == protocol.MaxModels {
+			buf.WriteUint8(0)
 		} else {
-			protocol.MSG_WriteByte(&buf, j)
+			buf.WriteUint8(j)
 		}
 
-		protocol.MSG_WriteByte(&buf, ent.frame)
-		protocol.MSG_WriteByte(&buf, 0)
-		protocol.MSG_WriteByte(&buf, ent.skinnum)
+		buf.WriteUint8(ent.frame)
+		buf.WriteUint8(0)
+		buf.WriteUint8(ent.skinnum)
 		for j := 0; j < 3; j++ {
-			protocol.MSG_WriteCoord(&buf, ent.origin[j])
-			protocol.MSG_WriteAngle(&buf, ent.angles[j])
+			buf.WriteCoord(ent.origin[j])
+			buf.WriteAngle(ent.angles[j])
 		}
 
-		if buf.Cursize > protocol.MAX_MSGLEN/2 {
+		if buf.Size > protocol.MaxMsgLen/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
-			protocol.SZ_Clear(&buf)
+			buf.Clear()
 		}
 	}
 
 	// static sounds are skipped in demos, life is hard
 
 	// baselines
-	var blankes protocol.Entity_state_t
+	var blankes protocol.EntityState
 	for i := 0; i < CL_MAX_EDICTS; i++ {
 		es := &cl_entities[i].baseline
 
 		if *es != blankes {
-			protocol.MSG_WriteByte(&buf, protocol.Svc_spawnbaseline)
-			protocol.MSG_WriteShort(&buf, i)
+			buf.WriteUint8(protocol.SvcSpawnBaseline)
+			buf.WriteInt16(i)
 
-			protocol.MSG_WriteByte(&buf, es.Modelindex)
-			protocol.MSG_WriteByte(&buf, es.Frame)
-			protocol.MSG_WriteByte(&buf, es.Colormap)
-			protocol.MSG_WriteByte(&buf, es.Skinnum)
+			buf.WriteUint8(es.ModelIndex)
+			buf.WriteUint8(es.Frame)
+			buf.WriteUint8(es.Colormap)
+			buf.WriteUint8(es.SkinNum)
 			for j := 0; j < 3; j++ {
-				protocol.MSG_WriteCoord(&buf, es.Origin[j])
-				protocol.MSG_WriteAngle(&buf, es.Angles[j])
+				buf.WriteCoord(es.Origin[j])
+				buf.WriteAngle(es.Angles[j])
 			}
 
-			if buf.Cursize > protocol.MAX_MSGLEN/2 {
+			if buf.Size > protocol.MaxMsgLen/2 {
 				CL_WriteStartupDemoMessage(&buf, seq)
 				seq++
-				protocol.SZ_Clear(&buf)
+				buf.Clear()
 			}
 		}
 	}
 
-	protocol.MSG_WriteByte(&buf, protocol.Svc_stufftext)
-	protocol.MSG_WriteString(&buf, fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
+	buf.WriteUint8(protocol.SvcStuffText)
+	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
 
-	if buf.Cursize != 0 {
+	if buf.Size != 0 {
 		CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
-		protocol.SZ_Clear(&buf)
+		buf.Clear()
 	}
 
 	// send current status of all other players
-	for i := 0; i < protocol.MAX_CLIENTS; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		player := &cl.players[i]
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_updatefrags)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteShort(&buf, player.frags)
+		buf.WriteUint8(protocol.SvcUpdateFrags)
+		buf.WriteUint8(i)
+		buf.WriteInt16(player.frags)
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_updateping)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteShort(&buf, player.ping)
+		buf.WriteUint8(protocol.SvcUpdatePing)
+		buf.WriteUint8(i)
+		buf.WriteInt16(player.ping)
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_updatepl)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteByte(&buf, int(player.pl))
+		buf.WriteUint8(protocol.SvcUpdatePL)
+		buf.WriteUint8(i)
+		buf.WriteUint8(int(player.pl))
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_updateentertime)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteFloat(&buf, float32(cls.realtime-float64(player.entertime)))
+		buf.WriteUint8(protocol.SvcUpdateEnterTime)
+		buf.WriteUint8(i)
+		buf.WriteFloat32(float32(cls.realtime - float64(player.entertime)))
 
-		protocol.MSG_WriteByte(&buf, protocol.Svc_updateuserinfo)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteLong(&buf, player.userid)
-		protocol.MSG_WriteString(&buf, player.userinfo)
+		buf.WriteUint8(protocol.SvcUpdateUserInfo)
+		buf.WriteUint8(i)
+		buf.WriteInt32(player.userid)
+		buf.WriteString(player.userinfo)
 
-		if buf.Cursize > protocol.MAX_MSGLEN/2 {
+		if buf.Size > protocol.MaxMsgLen/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
-			protocol.SZ_Clear(&buf)
+			buf.Clear()
 		}
 	}
 
 	// send all current light styles
-	for i := 0; i < protocol.MAX_LIGHTSTYLES; i++ {
+	for i := 0; i < protocol.MaxLightStyles; i++ {
 		if cl_lightstyle[i].length == 0 {
 			continue // don't send empty lightstyle strings
 		}
-		protocol.MSG_WriteByte(&buf, protocol.Svc_lightstyle)
-		protocol.MSG_WriteByte(&buf, i)
-		protocol.MSG_WriteString(&buf, cl_lightstyle[i].map_)
+		buf.WriteUint8(protocol.SvcLightStyle)
+		buf.WriteUint8(i)
+		buf.WriteString(cl_lightstyle[i].map_)
 	}
 
-	for i := 0; i < protocol.MAX_CL_STATS; i++ {
+	for i := 0; i < protocol.MaxStats; i++ {
 		if cl.stats[i] == 0 {
 			continue // no need to send zero values
 		}
 		if cl.stats[i] >= 0 && cl.stats[i] <= 255 {
-			protocol.MSG_WriteByte(&buf, protocol.Svc_updatestat)
-			protocol.MSG_WriteByte(&buf, i)
-			protocol.MSG_WriteByte(&buf, cl.stats[i])
+			buf.WriteUint8(protocol.SvcUpdateStat)
+			buf.WriteUint8(i)
+			buf.WriteUint8(cl.stats[i])
 		} else {
-			protocol.MSG_WriteByte(&buf, protocol.Svc_updatestatlong)
-			protocol.MSG_WriteByte(&buf, i)
-			protocol.MSG_WriteLong(&buf, cl.stats[i])
+			buf.WriteUint8(protocol.SvcUpdateStatLong)
+			buf.WriteUint8(i)
+			buf.WriteInt32(cl.stats[i])
 		}
-		if buf.Cursize > protocol.MAX_MSGLEN/2 {
+		if buf.Size > protocol.MaxMsgLen/2 {
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
-			protocol.SZ_Clear(&buf)
+			buf.Clear()
 		}
 	}
 
 	// get the client to check and download skins
 	// when that is completed, a begin command will be issued
-	protocol.MSG_WriteByte(&buf, protocol.Svc_stufftext)
-	protocol.MSG_WriteString(&buf, "skins\n")
+	buf.WriteUint8(protocol.SvcStuffText)
+	buf.WriteString("skins\n")
 
 	CL_WriteStartupDemoMessage(&buf, seq)
 
@@ -601,9 +601,9 @@ func CL_GetDemoMessage() bool {
 
 		readit := false
 		switch c & 7 {
-		case protocol.Dem_cmd:
+		case protocol.DemCmd:
 			// user sent input
-			i := cls.netchan.outgoing_sequence & protocol.UPDATE_MASK
+			i := cls.netchan.outgoing_sequence & protocol.UpdateMask
 			pcmd := &cl.frames[i].cmd
 			var raw [sizeof_usercmd_t]byte
 			CL_Demo_Read(raw[:])
@@ -624,10 +624,10 @@ func CL_GetDemoMessage() bool {
 			}
 			continue
 
-		case protocol.Dem_read:
+		case protocol.DemRead:
 			readit = true
 
-		case protocol.Dem_set:
+		case protocol.DemSet:
 			CL_Demo_Read(b4[:])
 			cls.netchan.outgoing_sequence = int(lei32(b4[:]))
 			CL_Demo_Read(b4[:])
@@ -637,25 +637,25 @@ func CL_GetDemoMessage() bool {
 			}
 			continue
 
-		case protocol.Dem_multiple:
+		case protocol.DemMultiple:
 			CL_Demo_Read(b4[:])
 			cls.lastto = int(lei32(b4[:]))
-			cls.lasttype = protocol.Dem_multiple
+			cls.lasttype = protocol.DemMultiple
 			readit = true
 
-		case protocol.Dem_single:
+		case protocol.DemSingle:
 			cls.lastto = int(c >> 3)
-			cls.lasttype = protocol.Dem_single
+			cls.lasttype = protocol.DemSingle
 			readit = true
 
-		case protocol.Dem_stats:
+		case protocol.DemStats:
 			cls.lastto = int(c >> 3)
-			cls.lasttype = protocol.Dem_stats
+			cls.lasttype = protocol.DemStats
 			readit = true
 
-		case protocol.Dem_all:
+		case protocol.DemAll:
 			cls.lastto = 0
-			cls.lasttype = protocol.Dem_all
+			cls.lasttype = protocol.DemAll
 			readit = true
 
 		default:
@@ -666,28 +666,28 @@ func CL_GetDemoMessage() bool {
 		if readit {
 			// get the next message
 			CL_Demo_Read(b4[:])
-			cl_net_message.Cursize = int(lei32(b4[:]))
-			if cl_net_message.Cursize > cl_net_message.Maxsize {
+			cl_net_message.Size = int(lei32(b4[:]))
+			if cl_net_message.Size > cl_net_message.MaxSize {
 				Com_DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				Host_EndGame()
 				Host_Abort()
 			}
-			if cl_net_message.Cursize < 0 {
+			if cl_net_message.Size < 0 {
 				Host_Error("Unexpected end of demo")
 			}
-			if cl_net_message.Cursize == 0 {
+			if cl_net_message.Size == 0 {
 				continue
 			}
-			CL_Demo_Read(cl_net_message.Data[:cl_net_message.Cursize])
+			CL_Demo_Read(cl_net_message.Data[:cl_net_message.Size])
 
 			if cls.mvdplayback {
 				switch cls.lasttype {
-				case protocol.Dem_multiple:
+				case protocol.DemMultiple:
 					tracknum := Cam_TrackNum()
 					if tracknum == -1 || cls.lastto&(1<<uint(tracknum)) == 0 {
 						continue
 					}
-				case protocol.Dem_single:
+				case protocol.DemSingle:
 					tracknum := Cam_TrackNum()
 					if tracknum == -1 || cls.lastto != spec_track {
 						continue
@@ -736,10 +736,10 @@ func CL_StopRecording() {
 	}
 
 	// write a disconnect message to the demo file
-	protocol.SZ_Clear(&cl_net_message)
-	protocol.MSG_WriteLong(&cl_net_message, -1) // -1 sequence means out of band
-	protocol.MSG_WriteByte(&cl_net_message, protocol.Svc_disconnect)
-	protocol.MSG_WriteString(&cl_net_message, "EndOfDemo")
+	cl_net_message.Clear()
+	cl_net_message.WriteInt32(-1) // -1 sequence means out of band
+	cl_net_message.WriteUint8(protocol.SvcDisconnect)
+	cl_net_message.WriteString("EndOfDemo")
 	CL_WriteDemoMessage(&cl_net_message)
 
 	// finish up
@@ -1247,7 +1247,7 @@ func CL_Demo_Init() {
 		democache_size := qtext.ParseInt(sys.Args()[parm+1]) * 1024
 		democache_size = max(democache_size, DEMOCACHE_MINSIZE)
 		console.Printf("Democache initialized (%.1fMB)\n", float32(democache_size)/(1024*1024))
-		protocol.SZ_Init(&democache, make([]byte, democache_size), democache_size)
+		democache.Init(make([]byte, democache_size))
 		democache_available = true
 	}
 }

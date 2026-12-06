@@ -22,7 +22,7 @@ import "github.com/classicq/classicq/internal/checksum"
 // Only the first 512 bytes of the table are initialized, the rest is just
 // zeros. This is an idiocy in QW but we can't change this, or checksums will
 // not match.
-var chktbl = [1024]byte{
+var sequenceTable = [1024]byte{
 	0x78, 0xd2, 0x94, 0xe3, 0x41, 0xec, 0xd6, 0xd5, 0xcb, 0xfc, 0xdb, 0x8a, 0x4b, 0xcc, 0x85, 0x01,
 	0x23, 0xd2, 0xe5, 0xf2, 0x29, 0xa7, 0x45, 0x94, 0x4a, 0x62, 0xe3, 0xa5, 0x6f, 0x3f, 0xe1, 0x7a,
 	0x64, 0xed, 0x5c, 0x99, 0x29, 0x87, 0xa8, 0x78, 0x59, 0x0d, 0xaa, 0x0f, 0x25, 0x0a, 0x5c, 0x58,
@@ -58,8 +58,8 @@ var chktbl = [1024]byte{
 }
 
 // For proxy protecting
-func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
-	p := chktbl[uint32(sequence)%uint32(len(chktbl)-4):]
+func SequenceCRC(base []byte, length int, sequence int) byte {
+	p := sequenceTable[uint32(sequence)%uint32(len(sequenceTable)-4):]
 
 	if length > 60 {
 		length = 60

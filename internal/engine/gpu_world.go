@@ -96,7 +96,7 @@ type worldvb_t struct {
 	litverts uint32
 }
 
-var worldvbs [protocol.MAX_MODELS]worldvb_t
+var worldvbs [protocol.MaxModels]worldvb_t
 var num_worldvbs int
 
 func surfacesKey(model *model_t) *msurface_t {
@@ -126,7 +126,7 @@ func World_Shutdown() {
 	for i := 0; i < num_worldvbs; i++ {
 		GPU_ReleaseBuffer(worldvbs[i].buf)
 	}
-	worldvbs = [protocol.MAX_MODELS]worldvb_t{}
+	worldvbs = [protocol.MaxModels]worldvb_t{}
 	num_worldvbs = 0
 	current_vb = nil
 
@@ -2196,7 +2196,7 @@ func World_BuildModelBuffer(m *model_t) {
 		console.Printf("Model \"%s\" has %d verts, not building a vertex buffer\n", m.name, total)
 		return
 	}
-	if num_worldvbs >= protocol.MAX_MODELS {
+	if num_worldvbs >= protocol.MaxModels {
 		return
 	}
 
@@ -2281,7 +2281,7 @@ func R_BuildLightmaps() {
 
 	World_Shutdown()
 
-	for j := 1; j < protocol.MAX_MODELS; j++ {
+	for j := 1; j < protocol.MaxModels; j++ {
 		m := cl.model_precache[j]
 		if m == nil {
 			break
