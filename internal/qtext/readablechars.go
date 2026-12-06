@@ -1,4 +1,4 @@
-package engine
+package qtext
 
 var Readablechars = [256]byte{
 	'.', '_', '_', '_', '_', '.', '_', '_', '_', '_', 10, '_', 10, '>', '.', '.',

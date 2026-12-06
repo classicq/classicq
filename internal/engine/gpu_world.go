@@ -23,6 +23,8 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -942,9 +944,9 @@ func R_UpdateFlatColours(model *model_t) {
 	}
 
 	for i := uint32(0); i < vb.litverts; i++ {
-		vb.verts[i].rgba[0] = byte(Bound(float32(0), model.vertcolours[i*3+0], 1) * 255)
-		vb.verts[i].rgba[1] = byte(Bound(float32(0), model.vertcolours[i*3+1], 1) * 255)
-		vb.verts[i].rgba[2] = byte(Bound(float32(0), model.vertcolours[i*3+2], 1) * 255)
+		vb.verts[i].rgba[0] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+0], 1) * 255)
+		vb.verts[i].rgba[1] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+1], 1) * 255)
+		vb.verts[i].rgba[2] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+2], 1) * 255)
 		vb.verts[i].rgba[3] = 255
 	}
 
@@ -1216,15 +1218,15 @@ func R_SetSky(skyname string) int {
 	var imagewidth, imageheight uint
 
 	for i := 0; i < 6; i++ {
-		data[i] = R_LoadImagePixels(Va("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+		data[i] = R_LoadImagePixels(qtext.Va("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(Va("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(qtext.Va("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(Va("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(qtext.Va("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(Va("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(qtext.Va("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
 			Com_Printf("Couldn't load skybox \"%s\"\n", skyname)
@@ -1282,7 +1284,7 @@ func init() {
 }
 
 func R_LoadSky_f() {
-	switch Cmd_Argc() {
+	switch qtext.Cmd_Argc() {
 	case 1:
 		if r_skyboxloaded {
 			Com_Printf("Current skybox is \"%s\"\n", r_skyname.string)
@@ -1290,13 +1292,13 @@ func R_LoadSky_f() {
 			Com_Printf("No skybox has been set\n")
 		}
 	case 2:
-		if Q_strcasecmp(Cmd_Argv(1), "none") == 0 {
+		if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "none") == 0 {
 			Cvar_Set(&r_skyname, "")
 		} else {
-			Cvar_Set(&r_skyname, Cmd_Argv(1))
+			Cvar_Set(&r_skyname, qtext.Cmd_Argv(1))
 		}
 	default:
-		Com_Printf("Usage: %s <skybox>\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s <skybox>\n", qtext.Cmd_Argv(0))
 	}
 }
 
@@ -1641,8 +1643,8 @@ func MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
 	s = (s + 1) * 0.5
 	t = (t + 1) * 0.5
 
-	s = float32(Bound(1.0/512, float64(s), 511.0/512))
-	t = float32(Bound(1.0/512, float64(t), 511.0/512))
+	s = float32(qtext.Bound(1.0/512, float64(s), 511.0/512))
+	t = float32(qtext.Bound(1.0/512, float64(t), 511.0/512))
 
 	t = 1 - t
 	out.pos[0] = v[0]

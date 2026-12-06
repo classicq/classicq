@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -27,7 +29,7 @@ var cl_nopred = cvar_t{name: "cl_nopred", string: "0"}
 var cl_pushlatency = cvar_t{name: "pushlatency", string: "-999", OnChange: OnChange_cl_pushlatency}
 
 func OnChange_cl_pushlatency(cvar *cvar_t, value string) bool {
-	newvalue := Q_atof(value)
+	newvalue := qtext.Q_atof(value)
 	newvalue = min(newvalue, 0)
 	Cvar_SetValue(cvar, newvalue)
 	return true
@@ -237,7 +239,7 @@ func CL_LerpMove() {
 
 	for i := 0; i < 3; i++ {
 		cl.simorg[i] = float32(float64(lerp_origin[from][i]) +
-			float64(lerp_origin[to][i]-lerp_origin[from][i])*Bound(0.0, (simtime-lerp_times[from])/span, 1.0))
+			float64(lerp_origin[to][i]-lerp_origin[from][i])*qtext.Bound(0.0, (simtime-lerp_times[from])/span, 1.0))
 	}
 }
 

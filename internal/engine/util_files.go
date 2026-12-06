@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 // utils.c: the free file name search over the base directory
@@ -39,7 +41,7 @@ func Util_Extend_Filename(filename string, ext []string) int {
 	}
 
 	var base string
-	if At(filename, 0) == '/' || filepath.IsAbs(filename) {
+	if qtext.At(filename, 0) == '/' || filepath.IsAbs(filename) {
 		base = filename
 	} else {
 		base = com_basedir + "/" + filename

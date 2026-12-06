@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -507,21 +509,21 @@ func CL_Track_f() {
 		return
 	}
 
-	if Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <name | userid>\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 2 {
+		Com_Printf("Usage: %s <name | userid>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	arg := Cmd_Argv(1)
+	arg := qtext.Cmd_Argv(1)
 	slot := Player_GetSlot(arg)
 	if slot == PLAYER_NAME_NOMATCH {
-		Com_Printf("%s : no such player %s\n", Cmd_Argv(0), arg)
+		Com_Printf("%s : no such player %s\n", qtext.Cmd_Argv(0), arg)
 		return
 	} else if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", Cmd_Argv(0), Q_atoi(arg))
+		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(arg))
 		return
 	} else if slot < 0 || slot >= MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
-		Com_Printf("%s : no such player\n", Cmd_Argv(0))
+		Com_Printf("%s : no such player\n", qtext.Cmd_Argv(0))
 		return
 	}
 

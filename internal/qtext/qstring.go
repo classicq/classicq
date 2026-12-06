@@ -1,4 +1,4 @@
-package engine
+package qtext
 
 // char is signed on x86, so bytes with the high bit set
 // compare as negative numbers.

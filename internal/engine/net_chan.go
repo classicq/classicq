@@ -20,6 +20,8 @@ package engine
 import (
 	"encoding/binary"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -185,7 +187,7 @@ func Netchan_OutOfBand(sock netsrc, adr sys.Netaddr, data []byte) {
 
 // Sends a text message in an out-of-band datagram
 func Netchan_OutOfBandPrint(sock netsrc, adr sys.Netaddr, format string, a ...any) {
-	str := Strlcpy(Va(format, a...), 8192)
+	str := qtext.Strlcpy(qtext.Va(format, a...), 8192)
 	Netchan_OutOfBand(sock, adr, []byte(str))
 }
 

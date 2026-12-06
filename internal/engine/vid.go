@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -66,7 +68,7 @@ var conwidth_user_set bool
 var conheight_user_set bool
 
 func vid_conwidth_callback(v *cvar_t, value string) bool {
-	v.value = Q_atof(value)
+	v.value = qtext.Q_atof(value)
 
 	conwidth_user_set = v.value > 0.5
 
@@ -76,7 +78,7 @@ func vid_conwidth_callback(v *cvar_t, value string) bool {
 }
 
 func vid_conheight_callback(v *cvar_t, value string) bool {
-	v.value = Q_atof(value)
+	v.value = qtext.Q_atof(value)
 
 	conheight_user_set = v.value > 0.5
 
@@ -86,7 +88,7 @@ func vid_conheight_callback(v *cvar_t, value string) bool {
 }
 
 func in_grab_windowed_mouse_callback(v *cvar_t, value string) bool {
-	v.value = float32(Atof(value))
+	v.value = float32(qtext.Atof(value))
 
 	refresh_mouse_grab_state()
 

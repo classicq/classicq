@@ -23,6 +23,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -64,7 +66,7 @@ func MT_CleanString(str string, allow_spaces_and_slashes bool) string {
 	}
 
 	cleanchar := func(c byte) byte {
-		r := Readablechars[c]
+		r := qtext.Readablechars[c]
 		if r < ' ' || strings.IndexByte(disallowed, r) >= 0 {
 			return '_'
 		}
@@ -85,7 +87,7 @@ func MT_CleanString(str string, allow_spaces_and_slashes bool) string {
 		}
 	}
 
-	return Util_Process_Filename(string(out))
+	return qtext.Util_Process_Filename(string(out))
 }
 
 func MT_PlayerName() string {
@@ -155,10 +157,10 @@ func MT_NameAndClean_TeamMembers(team string) string {
 
 		if cl.players[i].team == team {
 			if namebuf != "" {
-				namebuf = Strlcat(namebuf, match_name_and.string, MAX_STATIC_STRING)
+				namebuf = qtext.Strlcat(namebuf, match_name_and.string, MAX_STATIC_STRING)
 			}
 
-			namebuf = Strlcat(namebuf, MT_CleanString(cl.players[i].name, false), MAX_STATIC_STRING)
+			namebuf = qtext.Strlcat(namebuf, MT_CleanString(cl.players[i].name, false), MAX_STATIC_STRING)
 		}
 	}
 
@@ -166,7 +168,7 @@ func MT_NameAndClean_TeamMembers(team string) string {
 }
 
 func MT_MapName() string {
-	return Strlcpy(TP_MapName(), MAX_OSPATH)
+	return qtext.Strlcpy(TP_MapName(), qtext.MAX_OSPATH)
 }
 
 func MT_GetPlayerNames() (name1, name2 string) {
@@ -229,7 +231,7 @@ func MT_GetTeamNames(teams *[MAX_CLIENTS]string, max int) int {
 }
 
 func MT_Serverinfo_Race() string {
-	return Strlcpy(Info_ValueForKey(cl.serverinfo, "race"), MAX_OSPATH)
+	return qtext.Strlcpy(Info_ValueForKey(cl.serverinfo, "race"), qtext.MAX_OSPATH)
 }
 
 type matchtype_t int
@@ -317,7 +319,7 @@ func MT_GetMatchType(matchinfo *matchinfo_t) matchtype_t {
 		return mt_empty
 	}
 
-	if Q_strcasecmp(matchinfo.gamedir, "qw") == 0 && MT_Serverinfo_Race() == matchinfo.mapname {
+	if qtext.Q_strcasecmp(matchinfo.gamedir, "qw") == 0 && MT_Serverinfo_Race() == matchinfo.mapname {
 		return mt_race
 	}
 
@@ -383,35 +385,35 @@ func MT_GetMatchInfo() *matchinfo_t {
 	numteams := MT_GetTeamNames(&teamnames, MAX_CLIENTS)
 
 	matchinfo.spectator = cl.spectator != 0
-	matchinfo.myname = Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
+	matchinfo.myname = qtext.Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
 
 	if cl.spectator != 0 {
 		matchinfo.player1, matchinfo.player2 = MT_GetPlayerNames()
-		matchinfo.team1 = Strlcpy(teamnames[0], MAX_INFO_STRING)
-		matchinfo.team2 = Strlcpy(teamnames[1], MAX_INFO_STRING)
+		matchinfo.team1 = qtext.Strlcpy(teamnames[0], MAX_INFO_STRING)
+		matchinfo.team2 = qtext.Strlcpy(teamnames[1], MAX_INFO_STRING)
 	} else {
-		matchinfo.player1 = Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
-		matchinfo.player2 = Strlcpy(MT_EnemyName(), MAX_INFO_STRING)
-		matchinfo.team1 = Strlcpy(MT_PlayerTeam(), MAX_INFO_STRING)
-		matchinfo.team2 = Strlcpy(MT_EnemyTeam(), MAX_INFO_STRING)
+		matchinfo.player1 = qtext.Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
+		matchinfo.player2 = qtext.Strlcpy(MT_EnemyName(), MAX_INFO_STRING)
+		matchinfo.team1 = qtext.Strlcpy(MT_PlayerTeam(), MAX_INFO_STRING)
+		matchinfo.team2 = qtext.Strlcpy(MT_EnemyTeam(), MAX_INFO_STRING)
 	}
 
 	matchinfo.team1count = MT_CountTeamMembers(matchinfo.team1)
 	matchinfo.team2count = MT_CountTeamMembers(matchinfo.team2)
 	matchinfo.numteams = numteams
-	matchinfo.team1names = Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team1), MAX_STATIC_STRING)
-	matchinfo.team2names = Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team2), MAX_STATIC_STRING)
+	matchinfo.team1names = qtext.Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team1), MAX_STATIC_STRING)
+	matchinfo.team2names = qtext.Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team2), MAX_STATIC_STRING)
 
-	matchinfo.myname = Strlcpy(MT_CleanString(matchinfo.myname, false), MAX_INFO_STRING)
-	matchinfo.player1 = Strlcpy(MT_CleanString(matchinfo.player1, false), MAX_INFO_STRING)
-	matchinfo.player2 = Strlcpy(MT_CleanString(matchinfo.player2, false), MAX_INFO_STRING)
-	matchinfo.team1 = Strlcpy(MT_CleanString(matchinfo.team1, false), MAX_INFO_STRING)
-	matchinfo.team2 = Strlcpy(MT_CleanString(matchinfo.team2, false), MAX_INFO_STRING)
+	matchinfo.myname = qtext.Strlcpy(MT_CleanString(matchinfo.myname, false), MAX_INFO_STRING)
+	matchinfo.player1 = qtext.Strlcpy(MT_CleanString(matchinfo.player1, false), MAX_INFO_STRING)
+	matchinfo.player2 = qtext.Strlcpy(MT_CleanString(matchinfo.player2, false), MAX_INFO_STRING)
+	matchinfo.team1 = qtext.Strlcpy(MT_CleanString(matchinfo.team1, false), MAX_INFO_STRING)
+	matchinfo.team2 = qtext.Strlcpy(MT_CleanString(matchinfo.team2, false), MAX_INFO_STRING)
 
 	for i := 0; i < numteams; i++ {
-		matchinfo.multiteamnames = Strlcat(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
+		matchinfo.multiteamnames = qtext.Strlcat(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
 		if i < numteams-1 {
-			matchinfo.multiteamnames = Strlcat(matchinfo.multiteamnames, match_name_versus.string, MAX_STATIC_STRING)
+			matchinfo.multiteamnames = qtext.Strlcat(matchinfo.multiteamnames, match_name_versus.string, MAX_STATIC_STRING)
 		}
 	}
 
@@ -421,22 +423,22 @@ func MT_GetMatchInfo() *matchinfo_t {
 		if teamnames[i] != "" {
 			maxteamsize = max(maxteamsize, teamsize)
 		}
-		matchinfo.multiteamcounts = Strlcat(matchinfo.multiteamcounts, Va("%d", teamsize), 128)
+		matchinfo.multiteamcounts = qtext.Strlcat(matchinfo.multiteamcounts, qtext.Va("%d", teamsize), 128)
 		if i < numteams-1 {
-			matchinfo.multiteamcounts = Strlcat(matchinfo.multiteamcounts, match_name_on.string, 128)
+			matchinfo.multiteamcounts = qtext.Strlcat(matchinfo.multiteamcounts, match_name_on.string, 128)
 		}
 	}
 	matchinfo.maxteamsize = maxteamsize
 
 	matchinfo.numplayers = MT_CountPlayers()
 
-	matchinfo.timelimit = Q_atoi(Info_ValueForKey(cl.serverinfo, "timelimit"))
-	matchinfo.fraglimit = Q_atoi(Info_ValueForKey(cl.serverinfo, "fraglimit"))
-	matchinfo.teamplay = Q_atoi(Info_ValueForKey(cl.serverinfo, "teamplay"))
+	matchinfo.timelimit = qtext.Q_atoi(Info_ValueForKey(cl.serverinfo, "timelimit"))
+	matchinfo.fraglimit = qtext.Q_atoi(Info_ValueForKey(cl.serverinfo, "fraglimit"))
+	matchinfo.teamplay = qtext.Q_atoi(Info_ValueForKey(cl.serverinfo, "teamplay"))
 	matchinfo.deathmatch = cl.deathmatch
 
-	matchinfo.mapname = Strlcpy(MT_MapName(), MAX_OSPATH)
-	matchinfo.gamedir = Strlcpy(cls.gamedirfile, MAX_OSPATH)
+	matchinfo.mapname = qtext.Strlcpy(MT_MapName(), qtext.MAX_OSPATH)
+	matchinfo.gamedir = qtext.Strlcpy(cls.gamedirfile, qtext.MAX_OSPATH)
 
 	matchinfo.matchtype = MT_GetMatchType(matchinfo)
 
@@ -454,8 +456,8 @@ func MT_GetMatchInfo() *matchinfo_t {
 }
 
 func MT_Macrolist_f() {
-	if Cmd_Argc() != 1 {
-		Com_Printf("%s: no arguments expected\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 1 {
+		Com_Printf("%s: no arguments expected\n", qtext.Cmd_Argv(0))
 	}
 
 	Com_Printf("\x02The following macros can be used to name your matches\n")
@@ -539,7 +541,7 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 					temp = matchinfo.myname
 				}
 				if cl.spectator != 0 {
-					temp = Va("%s%s", temp, match_name_spec.string)
+					temp = qtext.Va("%s%s", temp, match_name_spec.string)
 				}
 			case 'p':
 				temp = matchinfo.player1
@@ -557,18 +559,18 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 				temp = matchinfo.team2names
 			case 'O':
 				if matchinfo.teamplay != 0 {
-					temp = Va("%d", matchinfo.team1count)
+					temp = qtext.Va("%d", matchinfo.team1count)
 				} else {
 					temp = "1"
 				}
 			case 'E':
 				if matchinfo.teamplay != 0 {
-					temp = Va("%d", matchinfo.team2count)
+					temp = qtext.Va("%d", matchinfo.team2count)
 				} else {
-					temp = Va("%d", matchinfo.numplayers-1)
+					temp = qtext.Va("%d", matchinfo.numplayers-1)
 				}
 			case 'C':
-				temp = Va("%d", matchinfo.numplayers)
+				temp = qtext.Va("%d", matchinfo.numplayers)
 			case 'a':
 				temp = matchinfo.multiteamcounts
 			case 'b':
@@ -576,13 +578,13 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'v':
 				temp = match_name_versus.string
 			case 'T':
-				temp = Va("%d", matchinfo.timelimit)
+				temp = qtext.Va("%d", matchinfo.timelimit)
 			case 'F':
-				temp = Va("%d", matchinfo.fraglimit)
+				temp = qtext.Va("%d", matchinfo.fraglimit)
 			case 'N':
-				temp = Va("%d", matchinfo.teamplay)
+				temp = qtext.Va("%d", matchinfo.teamplay)
 			case 'D':
-				temp = Va("%d", matchinfo.deathmatch)
+				temp = qtext.Va("%d", matchinfo.deathmatch)
 			case 'M':
 				temp = matchinfo.mapname
 			case 'G':
@@ -602,9 +604,9 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'S':
 				temp = matchinfo.second
 			default:
-				temp = Va("%%%c", c)
+				temp = qtext.Va("%%%c", c)
 			}
-			buf = append(buf, Strlcpy(temp, MAX_STATIC_STRING-len(buf))...)
+			buf = append(buf, qtext.Strlcpy(temp, MAX_STATIC_STRING-len(buf))...)
 		} else {
 			buf = append(buf, c)
 		}
@@ -645,7 +647,7 @@ func Macro_MatchName() string {
 }
 
 func MT_MatchName() string {
-	return Strlcpy(Macro_MatchName(), MAX_STATIC_STRING)
+	return qtext.Strlcpy(Macro_MatchName(), MAX_STATIC_STRING)
 }
 
 const MT_SCOREBOARD_SHOWIME = 4
@@ -721,11 +723,11 @@ func MT_StartMatch() {
 
 	if cls.state < ca_active {
 		matchstate.matchtype = mt_empty
-		matchstate.matchname = Strlcpy("No match in progress", 2*MAX_OSPATH)
+		matchstate.matchname = qtext.Strlcpy("No match in progress", 2*qtext.MAX_OSPATH)
 	} else {
 		matchinfo := MT_GetMatchInfo()
 		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = Strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
+		matchstate.matchname = qtext.Strlcpy(MT_NameForMatchInfo(matchinfo), 2*qtext.MAX_OSPATH)
 	}
 
 	CL_AutoRecord_StartMatch(matchstate.matchname)
@@ -777,7 +779,7 @@ var mt_tempdir string
 
 func MT_TempDirectory() string {
 	if mt_tempdir == "" {
-		mt_tempdir = Snprintf(MAX_OSPATH*2, "%s/classicq/temp", com_basedir)
+		mt_tempdir = qtext.Snprintf(qtext.MAX_OSPATH*2, "%s/classicq/temp", com_basedir)
 	}
 
 	return mt_tempdir
@@ -807,15 +809,15 @@ func MT_SaveMatch_f() {
 }
 
 func MT_Match_ForceStart_f() {
-	switch Cmd_Argc() {
+	switch qtext.Cmd_Argc() {
 	case 1:
 		if cls.state != ca_active || cls.demoplayback {
-			Com_Printf("You must be connected to a server before using \"%s\"\n", Cmd_Argv(0))
+			Com_Printf("You must be connected to a server before using \"%s\"\n", qtext.Cmd_Argv(0))
 			return
 		}
 		MT_StartMatch()
 	default:
-		Com_Printf("%s : no arguments expected\n", Cmd_Argv(0))
+		Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
 	}
 }
 
@@ -847,7 +849,7 @@ func MT_TakeScreenshot() {
 	if matchstate.status == 0 {
 		matchinfo := MT_GetMatchInfo()
 		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = Strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
+		matchstate.matchname = qtext.Strlcpy(MT_NameForMatchInfo(matchinfo), 2*qtext.MAX_OSPATH)
 	}
 	SCR_AutoScreenshot(matchstate.matchname)
 }
@@ -877,7 +879,7 @@ func FIRSTUSERGROUP() *mapgroup_t {
 
 func GetGroupWithName(groupname string) *mapgroup_t {
 	for node := mapgroups; node != nil; node = node.next {
-		if Q_strcasecmp(node.groupname, groupname) == 0 {
+		if qtext.Q_strcasecmp(node.groupname, groupname) == 0 {
 			return node
 		}
 	}
@@ -887,7 +889,7 @@ func GetGroupWithName(groupname string) *mapgroup_t {
 func GetGroupWithMember(member string) *mapgroup_t {
 	for node := mapgroups; node != nil; node = node.next {
 		for j := 0; j < node.nummembers; j++ {
-			if Q_strcasecmp(node.members[j], member) == 0 {
+			if qtext.Q_strcasecmp(node.members[j], member) == 0 {
 				return node
 			}
 		}
@@ -936,7 +938,7 @@ func DeleteGroupMember(group *mapgroup_t, member string) {
 
 	i := 0
 	for ; i < group.nummembers; i++ {
-		if Q_strcasecmp(member, group.members[i]) == 0 {
+		if qtext.Q_strcasecmp(member, group.members[i]) == 0 {
 			break
 		}
 	}
@@ -958,19 +960,19 @@ func AddGroupMember(group *mapgroup_t, member string) {
 	}
 
 	for i := 0; i < group.nummembers; i++ {
-		if Q_strcasecmp(member, group.members[i]) == 0 {
+		if qtext.Q_strcasecmp(member, group.members[i]) == 0 {
 			return
 		}
 	}
 
-	group.members[group.nummembers] = Strlcpy(member, MAX_QPATH)
+	group.members[group.nummembers] = qtext.Strlcpy(member, qtext.MAX_QPATH)
 	group.nummembers++
 }
 
 func MT_MapGroup_f() {
 	removeflag := false
 
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		if FIRSTUSERGROUP() == nil {
 			Com_Printf("No map groups defined\n")
@@ -986,9 +988,9 @@ func MT_MapGroup_f() {
 		return
 	}
 
-	groupname := Cmd_Argv(1)
+	groupname := qtext.Cmd_Argv(1)
 
-	if c == 2 && Q_strcasecmp(groupname, "clear") == 0 {
+	if c == 2 && qtext.Q_strcasecmp(groupname, "clear") == 0 {
 		var tempnode *mapgroup_t
 		for node := FIRSTUSERGROUP(); node != nil; node = tempnode {
 			tempnode = node.next
@@ -997,7 +999,7 @@ func MT_MapGroup_f() {
 		return
 	}
 
-	if !Util_Is_Valid_Filename(groupname) {
+	if !qtext.Util_Is_Valid_Filename(groupname) {
 		Com_Printf("Error: %s is not a valid map group name\n", groupname)
 		return
 	}
@@ -1022,7 +1024,7 @@ func MT_MapGroup_f() {
 		return
 	}
 
-	if c == 3 && Q_strcasecmp(Cmd_Argv(2), "clear") == 0 {
+	if c == 3 && qtext.Q_strcasecmp(qtext.Cmd_Argv(2), "clear") == 0 {
 		if group == nil {
 			Com_Printf("\"%s\" is not a map group name\n", groupname)
 		} else {
@@ -1033,7 +1035,7 @@ func MT_MapGroup_f() {
 
 	if group == nil {
 		group = &mapgroup_t{}
-		group.groupname = Strlcpy(groupname, MAX_QPATH)
+		group.groupname = qtext.Strlcpy(groupname, qtext.MAX_QPATH)
 		group.system = !mapgroups_init
 		if mapgroups != nil {
 			tempnode := mapgroups
@@ -1045,18 +1047,18 @@ func MT_MapGroup_f() {
 			mapgroups = group
 		}
 	} else {
-		member := Cmd_Argv(2)
-		if At(member, 0) != '+' && At(member, 0) != '-' {
+		member := qtext.Cmd_Argv(2)
+		if qtext.At(member, 0) != '+' && qtext.At(member, 0) != '-' {
 			ResetGroupMembers(group)
 		}
 	}
 
 	for i := 2; i < c; i++ {
-		member := Cmd_Argv(i)
-		if At(member, 0) == '+' {
+		member := qtext.Cmd_Argv(i)
+		if qtext.At(member, 0) == '+' {
 			removeflag = false
 			member = member[1:]
-		} else if At(member, 0) == '-' {
+		} else if qtext.At(member, 0) == '-' {
 			removeflag = true
 			member = member[1:]
 		}
@@ -1083,7 +1085,7 @@ func MT_MapGroup_f() {
 }
 
 func MT_AddMapGroups() {
-	Cmd_TokenizeString("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
+	qtext.Cmd_TokenizeString("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
 	MT_MapGroup_f()
 
 	tempnode := mapgroups
@@ -1171,7 +1173,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	sys.Sys_IO_Create_Directory(Va("%s/classicq/temp", com_basedir))
+	sys.Sys_IO_Create_Directory(qtext.Va("%s/classicq/temp", com_basedir))
 
 	MT_ClearClientState()
 

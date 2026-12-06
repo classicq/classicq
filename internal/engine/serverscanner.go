@@ -23,6 +23,8 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -212,14 +214,14 @@ func ServerScanner_Thread_QueryMasters(serverscanner *ServerScanner) {
 
 // Drop TeamFortress, QWFWD proxies, QTV streamers
 func is_unwanted_server(server *QWServer) bool {
-	if server.gamedir != nil && Q_strcasecmp(*server.gamedir, "fortress") == 0 {
+	if server.gamedir != nil && qtext.Q_strcasecmp(*server.gamedir, "fortress") == 0 {
 		return true
 	}
 	if server.hostname != nil {
-		if Util_strcasestr(*server.hostname, "qwfwd") >= 0 {
+		if qtext.Util_strcasestr(*server.hostname, "qwfwd") >= 0 {
 			return true
 		}
-		if Util_strcasestr(*server.hostname, "qtv") >= 0 {
+		if qtext.Util_strcasestr(*server.hostname, "qtv") >= 0 {
 			return true
 		}
 	}
@@ -254,10 +256,10 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 	data[p] = 0
 
 	p = 1
-	for CbufAt(data, p) != 0 {
+	for qtext.CbufAt(data, p) != 0 {
 		key := p
 
-		p = CbufChr(data, key, '\\')
+		p = qtext.CbufChr(data, key, '\\')
 		if p < 0 {
 			break
 		}
@@ -265,25 +267,25 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 		data[p] = 0
 		value := p + 1
 
-		p = CbufChr(data, value, '\\')
+		p = qtext.CbufChr(data, value, '\\')
 		if p >= 0 {
 			data[p] = 0
 			p++
 		} else {
-			p = CbufEnd(data, value)
+			p = qtext.CbufEnd(data, value)
 		}
 
-		k := CbufStr(data, key)
-		v := CbufStr(data, value)
+		k := qtext.CbufStr(data, key)
+		v := qtext.CbufStr(data, value)
 
 		k = strings.TrimPrefix(k, "*")
 		switch k {
 		case "maxclients":
-			qwserver.pub.maxclients = uint32(Strtoul(v, 0))
+			qwserver.pub.maxclients = uint32(qtext.Strtoul(v, 0))
 		case "maxspectators":
-			qwserver.pub.maxspectators = uint32(Strtoul(v, 0))
+			qwserver.pub.maxspectators = uint32(qtext.Strtoul(v, 0))
 		case "teamplay":
-			qwserver.pub.teamplay = uint32(Strtoul(v, 0))
+			qwserver.pub.teamplay = uint32(qtext.Strtoul(v, 0))
 		case "map":
 			s := v
 			qwserver.pub.map_ = &s
@@ -335,104 +337,104 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 
 		data[p] = 0
 
-		p2 := CbufChr(data, 0, ' ')
+		p2 := qtext.CbufChr(data, 0, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		frags[i] = int32(Atoi(CbufStr(data, p2)))
+		frags[i] = int32(qtext.Atoi(qtext.CbufStr(data, p2)))
 
-		p2 = CbufChr(data, p2, ' ')
+		p2 = qtext.CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		time_[i] = int32(Atoi(CbufStr(data, p2)))
+		time_[i] = int32(qtext.Atoi(qtext.CbufStr(data, p2)))
 
-		p2 = CbufChr(data, p2, ' ')
+		p2 = qtext.CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		ping[i] = uint32(int32(Atoi(CbufStr(data, p2))))
+		ping[i] = uint32(int32(qtext.Atoi(qtext.CbufStr(data, p2))))
 
-		p2 = CbufChr(data, p2, ' ')
+		p2 = qtext.CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		if CbufAt(data, p2) != '"' {
+		if qtext.CbufAt(data, p2) != '"' {
 			break
 		}
 
 		p2++
 		nameat := p2
 
-		p2 = CbufChr(data, p2, '"')
+		p2 = qtext.CbufChr(data, p2, '"')
 		if p2 < 0 {
 			break
 		}
 
 		data[p2] = 0
 		p2++
-		if CbufAt(data, p2) != ' ' {
+		if qtext.CbufAt(data, p2) != ' ' {
 			break
 		}
 
 		p2++
 
-		if CbufAt(data, p2) != '"' {
+		if qtext.CbufAt(data, p2) != '"' {
 			break
 		}
 
 		p2++
 
-		p2 = CbufChr(data, p2, '"')
+		p2 = qtext.CbufChr(data, p2, '"')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		if CbufAt(data, p2) != 0 {
+		if qtext.CbufAt(data, p2) != 0 {
 			p2++
 		}
 
-		topcolour[i] = uint32(int32(Atoi(CbufStr(data, p2))))
+		topcolour[i] = uint32(int32(qtext.Atoi(qtext.CbufStr(data, p2))))
 
-		p2 = CbufChr(data, p2, ' ')
+		p2 = qtext.CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		bottomcolour[i] = uint32(int32(Atoi(CbufStr(data, p2))))
+		bottomcolour[i] = uint32(int32(qtext.Atoi(qtext.CbufStr(data, p2))))
 
-		p2 = CbufChr(data, p2, ' ')
+		p2 = qtext.CbufChr(data, p2, ' ')
 		if p2 >= 0 {
 			p2++
 		}
 
-		if p2 >= 0 && CbufAt(data, p2) == '"' {
+		if p2 >= 0 && qtext.CbufAt(data, p2) == '"' {
 			p2++
 			teamat := p2
 
-			p2 = CbufChr(data, p2, '"')
+			p2 = qtext.CbufChr(data, p2, '"')
 			if p2 < 0 {
 				break
 			}
 
 			data[p2] = 0
-			t := CbufStr(data, teamat)
+			t := qtext.CbufStr(data, teamat)
 			team[i] = &t
 		} else {
 			team[i] = nil
 		}
 
-		n := CbufStr(data, nameat)
+		n := qtext.CbufStr(data, nameat)
 		if strings.HasPrefix(n, "\\s\\") {
 			numspectators++
 			spectator[i] = true

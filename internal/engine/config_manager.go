@@ -27,6 +27,8 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -258,12 +260,12 @@ func DumpAliases(f io.Writer) {
 	minus_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if At(a.name, 0) == '-' {
+		if qtext.At(a.name, 0) == '-' {
 			if minus_index == -1 {
 				minus_index = i
 			}
 			minus_count++
-		} else if At(a.name, 0) != '+' {
+		} else if qtext.At(a.name, 0) != '+' {
 			break
 		}
 	}
@@ -272,14 +274,14 @@ func DumpAliases(f io.Writer) {
 	lonely_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if At(a.name, 0) != '+' {
+		if qtext.At(a.name, 0) != '+' {
 			break
 		}
 
 		partner = false
 		for j = minus_index; j >= 0 && j < minus_index+minus_count; j++ {
 			b = sorted_aliases[j]
-			if Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
+			if qtext.Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
 				dumpAlias(f, a, maxlen)
 				dumpAlias(f, b, maxlen)
 				printed = true
@@ -305,7 +307,7 @@ func DumpAliases(f io.Writer) {
 		partner = false
 		for j = 0; j < minus_index; j++ {
 			b = sorted_aliases[j]
-			if Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
+			if qtext.Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
 				partner = true
 				break
 			}
@@ -324,7 +326,7 @@ func DumpAliases(f io.Writer) {
 	}
 	for ; i < count; i++ {
 		a = sorted_aliases[i]
-		if minus_index != -1 || At(a.name, 0) != '+' {
+		if minus_index != -1 || qtext.At(a.name, 0) != '+' {
 			if printed {
 				fmt.Fprintf(f, "\n")
 			}
@@ -394,12 +396,12 @@ func DumpMisc(f io.Writer) {
 	fmt.Fprintf(f, "\n")
 
 	if cl.teamfortress {
-		if Q_strcasecmp(Info_ValueForKey(cls.userinfo, "ec"), "on") == 0 ||
-			Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_class"), "on") == 0 {
+		if qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "ec"), "on") == 0 ||
+			qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if Q_strcasecmp(Info_ValueForKey(cls.userinfo, "em"), "on") == 0 ||
-			Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_map"), "on") == 0 {
+		if qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "em"), "on") == 0 ||
+			qtext.Q_strcasecmp(Info_ValueForKey(cls.userinfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
@@ -496,7 +498,7 @@ func Config_PrintLine(f io.Writer, title string, width int) {
 	buf := make([]byte, CONFIG_WIDTH)
 	var title_len, i int
 
-	width = Bound(1, width, CONFIG_WIDTH<<3)
+	width = qtext.Bound(1, width, CONFIG_WIDTH<<3)
 	for i = 0; i < width; i++ {
 		buf[i] = '/'
 		buf[CONFIG_WIDTH-1-i] = '/'
@@ -566,7 +568,7 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = Va("%s/classicq/configs/%s", com_basedir, name)
+	outfile = qtext.Va("%s/classicq/configs/%s", com_basedir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
 		FS_CreatePath(outfile)
@@ -628,19 +630,19 @@ func SaveConfig_f() {
 	var filename, filename_ext, backupname_ext string
 	var namebuf string
 
-	if Cmd_Argc() > 2 {
-		Com_Printf("Usage: %s <filename>\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() > 2 {
+		Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	if Cmd_Argc() == 2 {
-		namebuf = Strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
-		namebuf = COM_ForceExtension(namebuf, ".cfg")
+	if qtext.Cmd_Argc() == 2 {
+		namebuf = qtext.Strlcpy(qtext.COM_SkipPath(qtext.Cmd_Argv(1)), qtext.MAX_OSPATH)
+		namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
 		filename = namebuf
 		saveconfig_call_count = 0
 	} else {
 		if saveconfig_call_count == 0 {
-			Com_Printf("please call %s again to save your current setup as default\n", Cmd_Argv(0))
+			Com_Printf("please call %s again to save your current setup as default\n", qtext.Cmd_Argv(0))
 			saveconfig_call_count++
 			return
 		}
@@ -649,7 +651,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.value != 0 {
-		filename_ext = Va("%s/classicq/configs/%s", com_basedir, filename)
+		filename_ext = qtext.Va("%s/classicq/configs/%s", com_basedir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -666,8 +668,8 @@ func SaveConfig_f() {
 }
 
 func ResetConfigs_f() {
-	if Cmd_Argc() != 1 {
-		Com_Printf("Usage: %s \n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 1 {
+		Com_Printf("Usage: %s \n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -679,16 +681,16 @@ func LoadConfig_f() {
 	var filename string
 	var namebuf string
 
-	if Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <filename>\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 2 {
+		Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	namebuf = Strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
-	namebuf = COM_ForceExtension(namebuf, ".cfg")
+	namebuf = qtext.Strlcpy(qtext.COM_SkipPath(qtext.Cmd_Argv(1)), qtext.MAX_OSPATH)
+	namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(Va("%s/classicq/configs/%s", com_basedir, filename))
+	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", com_basedir, filename))
 	if err != nil {
 		Com_Printf("Couldn't load config %s\n", filename)
 		return
@@ -702,7 +704,7 @@ func LoadConfig_f() {
 	Com_Printf("Loading config %s ...\n", filename)
 
 	Cbuf_AddText("cl_warncmd 0\n")
-	Cbuf_AddText(Va("exec configs/%s\n", filename))
+	Cbuf_AddText(qtext.Va("exec configs/%s\n", filename))
 	Cbuf_AddText("cl_warncmd 1\n")
 }
 

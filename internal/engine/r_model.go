@@ -24,6 +24,8 @@ import (
 	"math"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/checksum"
 
 	"github.com/classicq/classicq/internal/qmath"
@@ -530,7 +532,7 @@ func Mod_FindName(name string) *model_t {
 			sys.Sys_Error("Mod_FindName: Submodel for non-existant model %s requested\n", searchname)
 		}
 
-		submodel := Atoi(name[p+1:])
+		submodel := qtext.Atoi(name[p+1:])
 		if !(submodel > 0 && submodel < mod.numsubmodels) {
 			sys.Sys_Error("Mod_FindName: Requested submodel %d out of range\n", submodel)
 		}
@@ -625,17 +627,17 @@ func leLong(b []byte) int32    { return int32(binary.LittleEndian.Uint32(b)) }
 func leShort(b []byte) int16   { return int16(binary.LittleEndian.Uint16(b)) }
 
 func ISTURBTEX(model *model_t, name string) bool {
-	return (model.bspversion == Q1_BSPVERSION && At(name, 0) == '*') ||
-		(model.bspversion == HL_BSPVERSION && At(name, 0) == '!')
+	return (model.bspversion == Q1_BSPVERSION && qtext.At(name, 0) == '*') ||
+		(model.bspversion == HL_BSPVERSION && qtext.At(name, 0) == '!')
 }
 
 func ISSKYTEX(name string) bool {
-	return At(name, 0) == 's' && At(name, 1) == 'k' && At(name, 2) == 'y'
+	return qtext.At(name, 0) == 's' && qtext.At(name, 1) == 'k' && qtext.At(name, 2) == 'y'
 }
 
 // '{' prefix = fence-style texture (palette 255 = transparent), all Q1 BSPs
 func ISALPHATEX(model *model_t, name string) bool {
-	return At(name, 0) == '{'
+	return qtext.At(name, 0) == '{'
 }
 
 func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
@@ -658,31 +660,31 @@ func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
 	groupname := TP_GetMapGroupName(mapname, nil)
 
 	if model.isworldmodel {
-		if tx.gl_texturenum = R_LoadTextureImage(Va("textures/%s/%s", mapname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
+		if tx.gl_texturenum = R_LoadTextureImage(qtext.Va("textures/%s/%s", mapname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
 			if !ISTURBTEX(model, name) {
-				tx.fb_texturenum = R_LoadTextureImage(Va("textures/%s/%s_luma", mapname, name), Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
+				tx.fb_texturenum = R_LoadTextureImage(qtext.Va("textures/%s/%s_luma", mapname, name), qtext.Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		} else {
 			if groupname != "" {
-				if tx.gl_texturenum = R_LoadTextureImage(Va("textures/%s/%s", groupname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
+				if tx.gl_texturenum = R_LoadTextureImage(qtext.Va("textures/%s/%s", groupname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
 					if !ISTURBTEX(model, name) {
-						tx.fb_texturenum = R_LoadTextureImage(Va("textures/%s/%s_luma", groupname, name), Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
+						tx.fb_texturenum = R_LoadTextureImage(qtext.Va("textures/%s/%s_luma", groupname, name), qtext.Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 					}
 				}
 			}
 		}
 	} else {
-		if tx.gl_texturenum = R_LoadTextureImage(Va("textures/bmodels/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
+		if tx.gl_texturenum = R_LoadTextureImage(qtext.Va("textures/bmodels/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
 			if !ISTURBTEX(model, name) {
-				tx.fb_texturenum = R_LoadTextureImage(Va("textures/bmodels/%s_luma", name), Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
+				tx.fb_texturenum = R_LoadTextureImage(qtext.Va("textures/bmodels/%s_luma", name), qtext.Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		}
 	}
 
 	if tx.gl_texturenum == 0 {
-		if tx.gl_texturenum = R_LoadTextureImage(Va("textures/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
+		if tx.gl_texturenum = R_LoadTextureImage(qtext.Va("textures/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
 			if !ISTURBTEX(model, name) {
-				tx.fb_texturenum = R_LoadTextureImage(Va("textures/%s_luma", name), Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
+				tx.fb_texturenum = R_LoadTextureImage(qtext.Va("textures/%s_luma", name), qtext.Va("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		}
 	}
@@ -759,10 +761,10 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		tx := &txblock[i]
 		model.textures[i] = tx
 
-		mtname := Cstr(mt[:16])
+		mtname := qtext.Cstr(mt[:16])
 		tx.name = mtname
 		if tx.name == "" {
-			tx.name = Strlcpy(fmt.Sprintf("unnamed%d", i), 16)
+			tx.name = qtext.Strlcpy(fmt.Sprintf("unnamed%d", i), 16)
 			Com_DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", model.name, tx.name)
 		}
 
@@ -851,14 +853,14 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 		tx.gl_texturenum = R_LoadTexture(texname, width, height, data, texmode|brighten_flag|alpha_flag, 1)
 		if !ISTURBTEX(model, tx.name) && Img_HasFullbrights(data, width*height) {
-			tx.fb_texturenum = R_LoadTexture(Va("@fb_%s", texname), width, height, data, texmode|TEX_FULLBRIGHT, 1)
+			tx.fb_texturenum = R_LoadTexture(qtext.Va("@fb_%s", texname), width, height, data, texmode|TEX_FULLBRIGHT, 1)
 		}
 	}
 
 	// sequence the animations
 	for i := 0; i < nummiptex; i++ {
 		tx := model.textures[i]
-		if tx == nil || At(tx.name, 0) != '+' {
+		if tx == nil || qtext.At(tx.name, 0) != '+' {
 			continue
 		}
 		if tx.anim_next != nil {
@@ -869,7 +871,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		anims = [10]*texture_t{}
 		altanims = [10]*texture_t{}
 
-		max := int(At(tx.name, 1))
+		max := int(qtext.At(tx.name, 1))
 		altmax := 0
 		if max >= 'a' && max <= 'z' {
 			max -= 'a' - 'A'
@@ -890,14 +892,14 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 
 		for j := i + 1; j < nummiptex; j++ {
 			tx2 := model.textures[j]
-			if tx2 == nil || At(tx2.name, 0) != '+' {
+			if tx2 == nil || qtext.At(tx2.name, 0) != '+' {
 				continue
 			}
 			if tx2.name[2:] != tx.name[2:] {
 				continue
 			}
 
-			num := int(At(tx2.name, 1))
+			num := int(qtext.At(tx2.name, 1))
 			if num >= 'a' && num <= 'z' {
 				num -= 'a' - 'A'
 			}
@@ -960,30 +962,30 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 	mapname := TP_MapName()
 	groupname := TP_GetMapGroupName(mapname, &system)
 
-	if name != Va("maps/%s.bsp", mapname) {
+	if name != qtext.Va("maps/%s.bsp", mapname) {
 		return nil
 	}
 
-	*litfilename = Va("maps/lits/%s.lit", mapname)
+	*litfilename = qtext.Va("maps/lits/%s.lit", mapname)
 	f, flen := FS_FOpenFile(*litfilename)
 
 	if flen == -1 {
-		*litfilename = Va("maps/%s.lit", mapname)
+		*litfilename = qtext.Va("maps/%s.lit", mapname)
 		f, flen = FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 {
-		*litfilename = Va("lits/%s.lit", mapname)
+		*litfilename = qtext.Va("lits/%s.lit", mapname)
 		f, flen = FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
-		*litfilename = Va("maps/%s.lit", groupname)
+		*litfilename = qtext.Va("maps/%s.lit", groupname)
 		f, flen = FS_FOpenFile(*litfilename)
 	}
 
 	if flen == -1 && groupname != "" && !system {
-		*litfilename = Va("lits/%s.lit", groupname)
+		*litfilename = qtext.Va("lits/%s.lit", groupname)
 		f, flen = FS_FOpenFile(*litfilename)
 	}
 
@@ -991,7 +993,7 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 		var buf [8]byte
 
 		if _, err := io.ReadFull(f, buf[:]); flen <= 8 || err != nil || string(buf[:4]) != "QLIT" {
-			Com_Printf("Corrupt .lit file (%s)...ignoring\n", COM_SkipPath(*litfilename))
+			Com_Printf("Corrupt .lit file (%s)...ignoring\n", qtext.COM_SkipPath(*litfilename))
 		} else if lit_ver := leLong(buf[4:]); lit_ver != 1 {
 			Com_Printf("Unknown .lit file version (v%d)\n", lit_ver)
 		} else {
@@ -1029,7 +1031,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 	// check for a .lit file (highest priority for backwards compat)
 	data := LoadColoredLighting(model.name, &litfilename, &litlength)
 	if data != nil && int(l.filelen)*3 != litlength {
-		Com_Printf("Warning: .lit file (%s) has incorrect size\n", COM_SkipPath(litfilename))
+		Com_Printf("Warning: .lit file (%s) has incorrect size\n", qtext.COM_SkipPath(litfilename))
 		data = nil
 	}
 	if data != nil {
@@ -1394,38 +1396,38 @@ func Mod_ParseWadsFromEntityLump(data string) {
 	if data == "" {
 		return
 	}
-	if data, ok = COM_Parse(data); !ok {
+	if data, ok = qtext.COM_Parse(data); !ok {
 		return
 	}
 
-	if At(Com_token, 0) != '{' {
+	if qtext.At(qtext.Com_token, 0) != '{' {
 		return // error
 	}
 
 	for {
-		if data, ok = COM_Parse(data); !ok {
+		if data, ok = qtext.COM_Parse(data); !ok {
 			return // error
 		}
 
-		if At(Com_token, 0) == '}' {
+		if qtext.At(qtext.Com_token, 0) == '}' {
 			break // end of worldspawn
 		}
 
-		key := Com_token
-		if At(key, 0) == '_' {
+		key := qtext.Com_token
+		if qtext.At(key, 0) == '_' {
 			key = key[1:]
 		}
-		key = Strlcpy(key, 1024)
+		key = qtext.Strlcpy(key, 1024)
 
 		for len(key) > 0 && key[len(key)-1] == ' ' { // remove trailing spaces
 			key = key[:len(key)-1]
 		}
 
-		if data, ok = COM_Parse(data); !ok {
+		if data, ok = qtext.COM_Parse(data); !ok {
 			return // error
 		}
 
-		value := Strlcpy(Com_token, 1024)
+		value := qtext.Strlcpy(qtext.Com_token, 1024)
 
 		if key == "sky" || key == "skyname" {
 			Cvar_Set(&r_skyname, value)
@@ -1439,12 +1441,12 @@ func Mod_ParseWadsFromEntityLump(data string) {
 					break
 				}
 			}
-			if At(value, i) == 0 {
+			if qtext.At(value, i) == 0 {
 				continue
 			}
 			for ; i < 1024; i++ {
 				// ignore path - the \\ check is for HalfLife... stupid windoze 'programmers'...
-				c := At(value, i)
+				c := qtext.At(value, i)
 				if c == '\\' || c == '/' || c == ':' {
 					j = i + 1
 				} else if c == ';' || c == 0 {
@@ -1469,7 +1471,7 @@ func Mod_LoadEntities(model *model_t, l *lump_t) {
 	model.entities = make([]byte, l.filelen)
 	copy(model.entities, lumpData(l))
 	if model.bspversion == HL_BSPVERSION && !dedicated {
-		Mod_ParseWadsFromEntityLump(Cstr(model.entities))
+		Mod_ParseWadsFromEntityLump(qtext.Cstr(model.entities))
 	}
 }
 
@@ -1916,7 +1918,7 @@ func Mod_LoadBSPX(filesize int, mod_base []byte) *bspx_header_t {
 	for i := range xheader.lumps {
 		b := mod_base[xofs+sizeof_bspx_header_t+i*sizeof_bspx_lump_t:]
 		lump := &xheader.lumps[i]
-		lump.lumpname = Cstr(b[:24])
+		lump.lumpname = qtext.Cstr(b[:24])
 		lump.fileofs = leLong(b[24:])
 		lump.filelen = leLong(b[28:])
 		if lump.fileofs < 0 || lump.filelen < 0 || uint32(lump.fileofs+lump.filelen) > uint32(filesize) {
@@ -1938,7 +1940,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 		Host_Error("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.name, mod.bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
 	}
 
-	mod.isworldmodel = mod.name == Va("maps/%s.bsp", mapname.string)
+	mod.isworldmodel = mod.name == qtext.Va("maps/%s.bsp", mapname.string)
 
 	mod_base = buffer
 
@@ -2185,7 +2187,7 @@ var poseverts [MAXALIASFRAMES][]byte
 var posenum int
 
 func Mod_LoadAliasFrame(pheader *aliashdr_t, pin []byte, frame *maliasframedesc_t) []byte {
-	frame.name = Cstr(pin[8:24])
+	frame.name = qtext.Cstr(pin[8:24])
 	frame.firstpose = posenum
 	frame.numposes = 1
 
@@ -2313,11 +2315,11 @@ func Mod_LoadExternalSkin(model *model_t, identifier string, fb_texnum *int) int
 		texmode |= TEX_NOSCALE
 	}
 
-	loadpath := Strlcpy(fmt.Sprintf("textures/models/%s", identifier), 64)
+	loadpath := qtext.Strlcpy(fmt.Sprintf("textures/models/%s", identifier), 64)
 	texnum := R_LoadTextureImage(loadpath, identifier, 0, 0, texmode)
 
 	if texnum == 0 {
-		loadpath = Strlcpy(fmt.Sprintf("textures/%s", identifier), 64)
+		loadpath = qtext.Strlcpy(fmt.Sprintf("textures/%s", identifier), 64)
 		texnum = R_LoadTextureImage(loadpath, identifier, 0, 0, texmode)
 	}
 
@@ -2347,7 +2349,7 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 
 	s := pheader.skinwidth * pheader.skinheight
 
-	basename := COM_CopyAndStripExtension(COM_SkipPath(model.name), 64)
+	basename := qtext.COM_CopyAndStripExtension(qtext.COM_SkipPath(model.name), 64)
 
 	texmode := TEX_MIPMAP
 	if gl_scaleModelTextures.value == 0 && !model.isworldmodel {
@@ -2363,14 +2365,14 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 				Skin_SetDefault(pskintype[4:4+s], uint(pheader.skinwidth), uint(pheader.skinheight))
 			}
 
-			identifier := Strlcpy(fmt.Sprintf("%s_%d", basename, i), 64)
+			identifier := qtext.Strlcpy(fmt.Sprintf("%s_%d", basename, i), 64)
 
 			gl_texnum, fb_texnum = 0, 0
 			if gl_texnum = Mod_LoadExternalSkin(model, identifier, &fb_texnum); gl_texnum == 0 {
 				gl_texnum = R_LoadTexture(identifier, pheader.skinwidth, pheader.skinheight, pskintype[4:4+s], texmode, 1)
 
 				if Img_HasFullbrights(pskintype[4:], pheader.skinwidth*pheader.skinheight) {
-					fb_texnum = R_LoadTexture(Va("@fb_%s", identifier), pheader.skinwidth, pheader.skinheight, pskintype[4:4+s], texmode|TEX_FULLBRIGHT, 1)
+					fb_texnum = R_LoadTexture(qtext.Va("@fb_%s", identifier), pheader.skinwidth, pheader.skinheight, pskintype[4:4+s], texmode|TEX_FULLBRIGHT, 1)
 				}
 			}
 
@@ -2392,14 +2394,14 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 			for j = 0; j < groupskins; j++ {
 				Mod_FloodFillSkin(skin, pheader.skinwidth, pheader.skinheight)
 
-				identifier := Strlcpy(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
+				identifier := qtext.Strlcpy(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
 
 				gl_texnum, fb_texnum = 0, 0
 				if gl_texnum = Mod_LoadExternalSkin(model, identifier, &fb_texnum); gl_texnum == 0 {
 					gl_texnum = R_LoadTexture(identifier, pheader.skinwidth, pheader.skinheight, pskintype[:s], texmode, 1)
 
 					if Img_HasFullbrights(pskintype, pheader.skinwidth*pheader.skinheight) {
-						fb_texnum = R_LoadTexture(Va("@fb_%s", identifier), pheader.skinwidth, pheader.skinheight, pskintype[:s], texmode|TEX_FULLBRIGHT, 1)
+						fb_texnum = R_LoadTexture(qtext.Va("@fb_%s", identifier), pheader.skinwidth, pheader.skinheight, pskintype[:s], texmode|TEX_FULLBRIGHT, 1)
 					}
 				}
 
@@ -2640,11 +2642,11 @@ func Mod_LoadExternalSpriteSkin(model *model_t, identifier string, framenum int)
 		texmode |= TEX_NOSCALE
 	}
 
-	loadpath := Strlcpy(fmt.Sprintf("textures/sprites/%s", identifier), 64)
+	loadpath := qtext.Strlcpy(fmt.Sprintf("textures/sprites/%s", identifier), 64)
 	texnum := R_LoadTextureImage(loadpath, identifier, 0, 0, texmode)
 
 	if texnum == 0 {
-		loadpath = Strlcpy(fmt.Sprintf("textures/%s", identifier), 64)
+		loadpath = qtext.Strlcpy(fmt.Sprintf("textures/%s", identifier), 64)
 		texnum = R_LoadTextureImage(loadpath, identifier, 0, 0, texmode)
 	}
 
@@ -2659,7 +2661,7 @@ func Mod_LoadSpriteFrame(model *model_t, pin []byte, ppframe **mspriteframe_t, f
 		texmode |= TEX_NOSCALE
 	}
 
-	basename := COM_CopyAndStripExtension(COM_SkipPath(model.name), 64)
+	basename := qtext.COM_CopyAndStripExtension(qtext.COM_SkipPath(model.name), 64)
 
 	width := int(leLong(pin[8:]))
 	height := int(leLong(pin[12:]))
@@ -2679,7 +2681,7 @@ func Mod_LoadSpriteFrame(model *model_t, pin []byte, ppframe **mspriteframe_t, f
 	pspriteframe.left = float32(origin[0])
 	pspriteframe.right = float32(width + origin[0])
 
-	identifier := Strlcpy(fmt.Sprintf("sprites/%s_%d", basename, framenum), 64)
+	identifier := qtext.Strlcpy(fmt.Sprintf("sprites/%s_%d", basename, framenum), 64)
 	texnum := Mod_LoadExternalSpriteSkin(model, identifier, framenum)
 	if texnum == 0 {
 		texnum = R_LoadTexture(identifier, width, height, pin[sizeof_dspriteframe_t:sizeof_dspriteframe_t+size], texmode, 1)

@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qtext"
+
 var baseskin = cvar_t{name: "baseskin", string: "base"}
 var noskins = cvar_t{name: "noskins", string: "0"}
 
@@ -110,15 +112,15 @@ func Skin_GetSource(skinname string) *SkinSource {
 
 	ok := true
 
-	if ParseColourDescription(skinname, &source.colours) {
+	if qtext.ParseColourDescription(skinname, &source.colours) {
 		source.type_ = SKINSOURCE_SOLIDCOLOUR
 	} else if source.data = nil; skinname != "" && func() bool {
-		source.data = Image_LoadPNG(nil, Va("skins/%s.png", skinname), 0, 0, &source.width, &source.height)
+		source.data = Image_LoadPNG(nil, qtext.Va("skins/%s.png", skinname), 0, 0, &source.width, &source.height)
 		return source.data != nil
 	}() {
 		source.type_ = SKINSOURCE_TEXTURE_TRUECOLOUR
 	} else if skinname != "" && func() bool {
-		source.data = Image_LoadPCX(nil, Va("skins/%s.pcx", skinname), 0, 0, &source.width, &source.height)
+		source.data = Image_LoadPCX(nil, qtext.Va("skins/%s.pcx", skinname), 0, 0, &source.width, &source.height)
 		return source.data != nil
 	}() {
 		Skin_SetupTexture(source)

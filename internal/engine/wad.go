@@ -22,6 +22,8 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/checksum"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -68,7 +70,7 @@ func W_CleanupName(in string) string {
 	var out []byte
 
 	for i := 0; i < 16; i++ {
-		c := At(in, i)
+		c := qtext.At(in, i)
 		if c == 0 {
 			break
 		}
@@ -310,9 +312,9 @@ func WAD3_LoadTextureWadFile(filename string) {
 	var file *os.File
 	var flen int
 
-	if file, flen = FS_FOpenFile(Va("textures/wad3/%s", filename)); flen == -1 {
-		if file, flen = FS_FOpenFile(Va("textures/halflife/%s", filename)); flen == -1 {
-			if file, flen = FS_FOpenFile(Va("textures/%s", filename)); flen == -1 {
+	if file, flen = FS_FOpenFile(qtext.Va("textures/wad3/%s", filename)); flen == -1 {
+		if file, flen = FS_FOpenFile(qtext.Va("textures/halflife/%s", filename)); flen == -1 {
+			if file, flen = FS_FOpenFile(qtext.Va("textures/%s", filename)); flen == -1 {
 				if file, flen = FS_FOpenFile(filename); flen == -1 {
 					Host_Error("Couldn't load halflife wad \"%s\"\n", filename)
 				}
@@ -371,7 +373,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 			}
 		}
 		if j == len(texwadlump) {
-			texwadlump = append(texwadlump, texwadlump_t{name: Strlcpy(lump_p.name, MAX_QPATH)})
+			texwadlump = append(texwadlump, texwadlump_t{name: qtext.Strlcpy(lump_p.name, qtext.MAX_QPATH)})
 		}
 		texwadlump[j].file = file
 		texwadlump[j].position = int(lump_p.filepos)
@@ -417,7 +419,7 @@ func WAD3_LoadTexture(mt []byte) []byte {
 		return ConvertWad3ToRGBA(mt)
 	}
 
-	texname := W_CleanupName(Cstr(mt[:16]))
+	texname := W_CleanupName(qtext.Cstr(mt[:16]))
 	for i := range texwadlump {
 		if texname != texwadlump[i].name {
 			continue

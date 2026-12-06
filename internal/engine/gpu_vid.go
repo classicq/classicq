@@ -21,6 +21,8 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -1442,8 +1444,8 @@ func GPU_EndFrame() {
 		autoshot_shotframe = 0
 		if parm != 0 {
 			autoshot_shotframe = 60
-			if parm+1 < sys.Com_argc && At(sys.Com_argv[parm+1], 0) != '-' && At(sys.Com_argv[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, Q_atoi(sys.Com_argv[parm+1]))
+			if parm+1 < sys.Com_argc && qtext.At(sys.Com_argv[parm+1], 0) != '-' && qtext.At(sys.Com_argv[parm+1], 0) != '+' {
+				autoshot_shotframe = max(10, qtext.Q_atoi(sys.Com_argv[parm+1]))
 			}
 		}
 	}
@@ -1468,11 +1470,11 @@ func GPU_EndFrame() {
 		if autoshot_frames >= autoshot_shotframe {
 			step := 0
 			if parm := sys.COM_CheckParm("-autoshotstep"); parm != 0 && parm+1 < sys.Com_argc {
-				step = max(1, Q_atoi(sys.Com_argv[parm+1]))
+				step = max(1, qtext.Q_atoi(sys.Com_argv[parm+1]))
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					Cbuf_AddText(Va("screenshot autoshot_%d\n", autoshot_frames))
+					Cbuf_AddText(qtext.Va("screenshot autoshot_%d\n", autoshot_frames))
 				}
 				if autoshot_frames == autoshot_shotframe+10*step {
 					Host_Quit()

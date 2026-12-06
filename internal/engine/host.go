@@ -20,6 +20,8 @@ package engine
 import (
 	"time"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 
 	"github.com/classicq/classicq/internal/dump"
@@ -56,7 +58,7 @@ func Host_Error(format string, a ...any) {
 	}
 	host_inerror = true
 
-	str := Strlcpy(Va(format, a...), 1024)
+	str := qtext.Strlcpy(qtext.Va(format, a...), 1024)
 
 	Com_Printf("\n===========================\n")
 	Com_Printf("Host_Error: %s\n", str)
@@ -103,12 +105,12 @@ func Host_Init(argv []string) {
 	sys.COM_InitArgv(argv)
 
 	if i := sys.COM_CheckParm("-dumpfps"); i != 0 && i+1 < sys.Com_argc {
-		if v := Q_atoi(sys.Com_argv[i+1]); v > 0 {
+		if v := qtext.Q_atoi(sys.Com_argv[i+1]); v > 0 {
 			dump.Dump_fps = v
 		}
 	}
 	if i := sys.COM_CheckParm("-dumpseed"); i != 0 && i+1 < sys.Com_argc {
-		dump.Dump_seed = Q_atoi(sys.Com_argv[i+1])
+		dump.Dump_seed = qtext.Q_atoi(sys.Com_argv[i+1])
 	}
 	dumpfile := ""
 	if i := sys.COM_CheckParm("-dump"); i != 0 && i+1 < sys.Com_argc {
@@ -125,7 +127,7 @@ func Host_Init(argv []string) {
 
 	Host_InitMemory()
 
-	ReadableChars_Init()
+	qtext.ReadableChars_Init()
 
 	Cbuf_Init()
 	Cmd_Init()

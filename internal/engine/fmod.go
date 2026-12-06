@@ -17,7 +17,11 @@
 
 package engine
 
-import "crypto/md5"
+import (
+	"crypto/md5"
+
+	"github.com/classicq/classicq/internal/qtext"
+)
 
 // fmod.c: md5 check of the stock models, sounds and lumps for f_modified
 
@@ -93,7 +97,7 @@ func FMod_CheckModel(name string, buf []byte, len_ int) {
 
 	i := 0
 	for ; i < CHECKEDFILESCOUNT; i++ {
-		if Q_strcasecmp(name, CheckedFiles[i].name) == 0 {
+		if qtext.Q_strcasecmp(name, CheckedFiles[i].name) == 0 {
 			break
 		}
 	}
@@ -104,7 +108,7 @@ func FMod_CheckModel(name string, buf []byte, len_ int) {
 	out := md5.Sum(buf[:len_])
 
 	// the same name can be listed with more than one accepted sum
-	for j := i; j < CHECKEDFILESCOUNT && Q_strcasecmp(name, CheckedFiles[j].name) == 0; j++ {
+	for j := i; j < CHECKEDFILESCOUNT && qtext.Q_strcasecmp(name, CheckedFiles[j].name) == 0; j++ {
 		modified = out != CheckedFiles[j].md5sum
 		if !modified {
 			break
@@ -132,7 +136,7 @@ func FMod_Response() {
 	for i := 0; i < CHECKEDFILESCOUNT; i++ {
 		if CheckedFiles[i].checked && CheckedFiles[i].modified {
 			if len(buf) < 240 {
-				buf += Va(" %s", COM_SkipPath(CheckedFiles[i].name))
+				buf += qtext.Va(" %s", qtext.COM_SkipPath(CheckedFiles[i].name))
 				count++
 			} else {
 				buf += " & more..."
@@ -149,5 +153,5 @@ func FMod_Response() {
 	if cls.state == ca_disconnected {
 		verb = "echo"
 	}
-	Cbuf_AddText(Va("%s %s\n", verb, buf))
+	Cbuf_AddText(qtext.Va("%s %s\n", verb, buf))
 }

@@ -20,6 +20,8 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/checksum"
 
 	"github.com/classicq/classicq/internal/qmath"
@@ -304,7 +306,7 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 
 	// NPOT is native now, only picmip and the size cap remain
 	if mode&TEX_MIPMAP != 0 && mode&TEX_NOSCALE == 0 {
-		shift := int(Bound(float32(0), gl_picmip.value, float32(16)))
+		shift := int(qtext.Bound(float32(0), gl_picmip.value, float32(16)))
 		w >>= shift
 		h >>= shift
 		if float32(w) > gl_max_size.value {
@@ -330,13 +332,13 @@ func GPU_PrefsForTexturemode() int {
 	s := gl_texturemode.string
 	prefs := 0
 
-	if Q_strcasecmp(s, "gl_nearest") != 0 && Q_strncasecmp(s, "gl_nearest_", 11) != 0 {
+	if qtext.Q_strcasecmp(s, "gl_nearest") != 0 && qtext.Q_strncasecmp(s, "gl_nearest_", 11) != 0 {
 		prefs |= GPU_TEXPREF_LINEAR
 	}
 
-	if Q_strcasecmp(s, "gl_nearest_mipmap_nearest") == 0 || Q_strcasecmp(s, "gl_linear_mipmap_nearest") == 0 {
+	if qtext.Q_strcasecmp(s, "gl_nearest_mipmap_nearest") == 0 || qtext.Q_strcasecmp(s, "gl_linear_mipmap_nearest") == 0 {
 		prefs |= GPU_TEXPREF_MIP_NEAREST
-	} else if Q_strcasecmp(s, "gl_nearest_mipmap_linear") == 0 || Q_strcasecmp(s, "gl_linear_mipmap_linear") == 0 {
+	} else if qtext.Q_strcasecmp(s, "gl_nearest_mipmap_linear") == 0 || qtext.Q_strcasecmp(s, "gl_linear_mipmap_linear") == 0 {
 		prefs |= GPU_TEXPREF_MIP_LINEAR
 	}
 
@@ -408,7 +410,7 @@ func R_Upload8(data []byte, width, height int, mode int) {
 
 func find_texture(identifier string) *gltexture_t {
 	for i := 0; i < numgltextures; i++ {
-		if Strlcpy(identifier, 64) == gltextures[i].identifier {
+		if qtext.Strlcpy(identifier, 64) == gltextures[i].identifier {
 			return &gltextures[i]
 		}
 	}
@@ -446,7 +448,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 		glt = &gltextures[numgltextures]
 		numgltextures++
 		*glt = gltexture_t{}
-		glt.identifier = Strlcpy(identifier, 64)
+		glt.identifier = qtext.Strlcpy(identifier, 64)
 		glt.texnum = texture_extension_number
 		texture_extension_number++
 	}
@@ -472,27 +474,27 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 }
 
 func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth, imageheight *uint, mode int) []byte {
-	basename := []byte(COM_CopyAndStripExtension(filename, MAX_QPATH))
+	basename := []byte(qtext.COM_CopyAndStripExtension(filename, qtext.MAX_QPATH))
 	for i := range basename {
 		if basename[i] == '*' {
 			basename[i] = '#'
 		}
 	}
 
-	name := Strlcpy(string(basename)+".tga", MAX_QPATH)
+	name := qtext.Strlcpy(string(basename)+".tga", qtext.MAX_QPATH)
 	pixels := Image_LoadTGA(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
-	name = Strlcpy(string(basename)+".png", MAX_QPATH)
+	name = qtext.Strlcpy(string(basename)+".png", qtext.MAX_QPATH)
 	pixels = Image_LoadPNG(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
 	if mode&TEX_COMPLAIN != 0 {
-		Com_Printf("Couldn't load %s image\n", COM_SkipPath(filename))
+		Com_Printf("Couldn't load %s image\n", qtext.COM_SkipPath(filename))
 	}
 
 	return nil

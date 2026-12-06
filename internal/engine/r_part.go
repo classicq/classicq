@@ -19,6 +19,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -87,8 +88,8 @@ func Classic_LoadParticleTextures() {
 
 func Classic_InitParticles() int {
 	if i := sys.COM_CheckParm("-particles"); i != 0 && i+1 < sys.Com_argc {
-		r_numparticles = Q_atoi(sys.Com_argv[i+1])
-		r_numparticles = Bound(ABSOLUTE_MIN_PARTICLES, r_numparticles, ABSOLUTE_MAX_PARTICLES)
+		r_numparticles = qtext.Q_atoi(sys.Com_argv[i+1])
+		r_numparticles = qtext.Bound(ABSOLUTE_MIN_PARTICLES, r_numparticles, ABSOLUTE_MAX_PARTICLES)
 	} else {
 		r_numparticles = DEFAULT_NUM_PARTICLES
 	}

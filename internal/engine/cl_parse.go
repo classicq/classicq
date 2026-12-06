@@ -23,6 +23,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -174,7 +176,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 
 	// download to a temp name, and only rename to the real name when done,
 	// so if interrupted a runt file wont be left
-	cls.downloadtempname = COM_CopyAndStripExtension(cls.downloadname, MAX_OSPATH) + ".tmp"
+	cls.downloadtempname = qtext.COM_CopyAndStripExtension(cls.downloadname, qtext.MAX_OSPATH) + ".tmp"
 
 	buf := fmt.Sprintf("%cdownload %s", clc_stringcmd, cls.downloadname)
 	if len(buf) < 1500 {
@@ -202,7 +204,7 @@ func Model_NextDownload() {
 	}
 
 	if !com_serveractive {
-		mapnamestr := COM_CopyAndStripExtension(COM_SkipPath(cl.model_name[1]), MAX_QPATH)
+		mapnamestr := qtext.COM_CopyAndStripExtension(qtext.COM_SkipPath(cl.model_name[1]), qtext.MAX_QPATH)
 		Cvar_ForceSet(&mapname, mapnamestr)
 		R_PreMapLoad()
 	}
@@ -277,7 +279,7 @@ func Sound_NextDownload() {
 	cls.downloadtype = dl_sound
 	for ; cls.downloadnumber < MAX_SOUNDS && cl.sound_name[cls.downloadnumber] != ""; cls.downloadnumber++ {
 		s := cl.sound_name[cls.downloadnumber]
-		if !CL_CheckOrDownloadFile(Va("sound/%s", s)) {
+		if !CL_CheckOrDownloadFile(qtext.Va("sound/%s", s)) {
 			return // started a download
 		}
 	}
@@ -323,7 +325,7 @@ func cl_downloadPath(name string) string {
 }
 
 func CL_OpenDownloadFile() bool {
-	name := Strlcpy(cl_downloadPath(cls.downloadtempname), 1024)
+	name := qtext.Strlcpy(cl_downloadPath(cls.downloadtempname), 1024)
 	FS_CreatePath(name)
 	f, err := os.Create(name)
 	if err == nil {
@@ -342,11 +344,11 @@ func CL_CleanupActiveDownload(completed bool) {
 	cls.download.Close()
 	cls.download = nil
 
-	oldn := Strlcpy(cl_downloadPath(cls.downloadtempname), MAX_OSPATH)
+	oldn := qtext.Strlcpy(cl_downloadPath(cls.downloadtempname), qtext.MAX_OSPATH)
 
 	if completed {
 		if cls.downloadtempname != cls.downloadname {
-			newn := Strlcpy(cl_downloadPath(cls.downloadname), MAX_OSPATH)
+			newn := qtext.Strlcpy(cl_downloadPath(cls.downloadname), qtext.MAX_OSPATH)
 			if sys.Sys_rename(oldn, newn) != nil {
 				Com_Printf("failed to rename.\n")
 			}
@@ -668,7 +670,7 @@ func CL_StartUpload(filename string) {
 		CL_StopUpload()
 	}
 
-	f, size := FS_FileOpenRead(Va("%s/%s", com_basedir, filename))
+	f, size := FS_FileOpenRead(qtext.Va("%s/%s", com_basedir, filename))
 	if size == -1 {
 		return
 	}
@@ -741,7 +743,7 @@ func CL_ParseServerData() {
 	// game directory
 	str := MSG_ReadString()
 
-	cl.teamfortress = Q_strcasecmp(str, "fortress") == 0
+	cl.teamfortress = qtext.Q_strcasecmp(str, "fortress") == 0
 	if cl.teamfortress {
 		cbuf_current = cbuf_svc // hack
 		Cvar_SetValue(&v_iyaw_cycle, 2)
@@ -753,11 +755,11 @@ func CL_ParseServerData() {
 		Cvar_SetValue(&v_idlescale, 0)
 	}
 
-	if Q_strcasecmp(cls.gamedirfile, str) != 0 {
+	if qtext.Q_strcasecmp(cls.gamedirfile, str) != 0 {
 		// save current config
 		CL_WriteConfiguration()
-		cls.gamedirfile = Strlcpy(str, MAX_QPATH)
-		cls.gamedir = Strlcpy(com_basedir+"/"+cls.gamedirfile, MAX_OSPATH)
+		cls.gamedirfile = qtext.Strlcpy(str, qtext.MAX_QPATH)
+		cls.gamedir = qtext.Strlcpy(com_basedir+"/"+cls.gamedirfile, qtext.MAX_OSPATH)
 		cflag = true
 	}
 
@@ -767,14 +769,14 @@ func CL_ParseServerData() {
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
 	if cfg_legacy_exec.value != 0 && (cflag || cfg_legacy_exec.value >= 2) {
-		fn := Strlcpy(cls.gamedir+"/config.cfg", MAX_OSPATH)
+		fn := qtext.Strlcpy(cls.gamedir+"/config.cfg", qtext.MAX_OSPATH)
 		Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == com_gamedirfile {
 				Cbuf_AddText("exec config.cfg\n")
 			} else {
-				Cbuf_AddText(Va("exec ../%s/config.cfg\n", cls.gamedirfile))
+				Cbuf_AddText(qtext.Va("exec ../%s/config.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.value == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/config.cfg"); err == nil {
@@ -782,13 +784,13 @@ func CL_ParseServerData() {
 				Cbuf_AddText("exec config.cfg\n")
 			}
 		}
-		fn = Strlcpy(cls.gamedir+"/frontend.cfg", MAX_OSPATH)
+		fn = qtext.Strlcpy(cls.gamedir+"/frontend.cfg", qtext.MAX_OSPATH)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == com_gamedirfile {
 				Cbuf_AddText("exec frontend.cfg\n")
 			} else {
-				Cbuf_AddText(Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))
+				Cbuf_AddText(qtext.Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.value == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/frontend.cfg"); err == nil {
@@ -819,7 +821,7 @@ func CL_ParseServerData() {
 
 	// get the full level name
 	str = MSG_ReadString()
-	cl.levelname = Strlcpy(str, 40)
+	cl.levelname = qtext.Strlcpy(str, 40)
 
 	// get the movevars
 	movevars.gravity = MSG_ReadFloat()
@@ -863,7 +865,7 @@ func CL_ParseSoundlist() {
 		if numsounds == MAX_SOUNDS {
 			Host_Error("Server sent too many sound_precache")
 		}
-		cl.sound_name[numsounds] = Strlcpy(str, MAX_QPATH)
+		cl.sound_name[numsounds] = qtext.Strlcpy(str, qtext.MAX_QPATH)
 	}
 
 	n := MSG_ReadByte()
@@ -905,9 +907,9 @@ func CL_ParseModellist(extended int) {
 			if nummodels == 1 {
 				Host_Error("Server sent submodel too soon")
 			}
-			cl.model_name[nummodels] = Strlcpy(cl.model_name[1]+str, MAX_QPATH)
+			cl.model_name[nummodels] = qtext.Strlcpy(cl.model_name[1]+str, qtext.MAX_QPATH)
 		} else {
-			cl.model_name[nummodels] = Strlcpy(str, MAX_QPATH)
+			cl.model_name[nummodels] = qtext.Strlcpy(str, qtext.MAX_QPATH)
 			for i := 0; i < int(cl_num_modelindices); i++ {
 				if cl_modelnames[i] == cl.model_name[nummodels] {
 					cl_modelindices[i] = nummodels
@@ -1090,15 +1092,15 @@ func CL_ParseClientdata() {
 
 // allkeys stands for the NULL key of C: everything changed
 func CL_ProcessUserInfo(slot int, player *player_info_t, key string, allkeys bool) {
-	player.name = Strlcpy(Info_ValueForKey(player.userinfo, "name"), MAX_SCOREBOARDNAME)
+	player.name = qtext.Strlcpy(Info_ValueForKey(player.userinfo, "name"), MAX_SCOREBOARDNAME)
 
 	if player.name == "" && player.userid != 0 && len(player.userinfo) >= MAX_INFO_STRING-17 {
 		// somebody's trying to hide himself by overloading userinfo
 		player.name = " "
 	}
 
-	player.real_topcolor = byte(Atoi(Info_ValueForKey(player.userinfo, "topcolor")))
-	player.real_bottomcolor = byte(Atoi(Info_ValueForKey(player.userinfo, "bottomcolor")))
+	player.real_topcolor = byte(qtext.Atoi(Info_ValueForKey(player.userinfo, "topcolor")))
+	player.real_bottomcolor = byte(qtext.Atoi(Info_ValueForKey(player.userinfo, "bottomcolor")))
 	player.team = Info_ValueForKey(player.userinfo, "team")
 
 	if Info_ValueForKey(player.userinfo, "*spectator") != "" {
@@ -1167,7 +1169,7 @@ func CL_UpdateUserinfo() {
 	was_empty_slot := player.name == ""
 
 	player.userid = MSG_ReadLong()
-	player.userinfo = Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
+	player.userinfo = qtext.Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
 
 	CL_ProcessUserInfo(slot, player, "", true)
 
@@ -1186,8 +1188,8 @@ func CL_SetInfo() {
 
 	player := &cl.players[slot]
 
-	key := Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
-	value := Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
+	key := qtext.Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
+	value := qtext.Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
 
 	if !cl.teamfortress { // don't allow cheating in TF
 		Com_DPrintf("SETINFO %s: %s=%s\n", player.name, key, value)
@@ -1204,7 +1206,7 @@ func CL_ProcessServerInfo() {
 
 	// game type (sbar code checks it) (GAME_DEATHMATCH default)
 	if p := Info_ValueForKey(cl.serverinfo, "deathmatch"); p != "" {
-		if Atoi(p) != 0 {
+		if qtext.Atoi(p) != 0 {
 			cl.gametype = GAME_DEATHMATCH
 		} else {
 			cl.gametype = GAME_COOP
@@ -1214,7 +1216,7 @@ func CL_ProcessServerInfo() {
 	}
 
 	// server side fps restriction
-	cl.maxfps = Q_atof(Info_ValueForKey(cl.serverinfo, "maxfps"))
+	cl.maxfps = qtext.Q_atof(Info_ValueForKey(cl.serverinfo, "maxfps"))
 	maxfps := cl.maxfps
 	if maxfps == 0 {
 		maxfps = 72
@@ -1236,16 +1238,16 @@ func CL_ProcessServerInfo() {
 		cl.truelightning = 1
 		fpd = 0
 	} else if cl.spectator != 0 {
-		cl.watervis = Atoi(Info_ValueForKey(cl.serverinfo, "watervis")) != 0
+		cl.watervis = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "watervis")) != 0
 		cl.allow_lumas = true
 		cl.fbskins = 1
 		cl.truelightning = 1
-		fpd = Atoi(Info_ValueForKey(cl.serverinfo, "fpd"))
+		fpd = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "fpd"))
 	} else {
-		cl.watervis = Atoi(Info_ValueForKey(cl.serverinfo, "watervis")) != 0
+		cl.watervis = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "watervis")) != 0
 		cl.allow_lumas = Info_ValueForKey(cl.serverinfo, "24bit_fbs") == "1"
 		if fbskins := Info_ValueForKey(cl.serverinfo, "fbskins"); fbskins != "" {
-			cl.fbskins = Bound(float32(0), Q_atof(fbskins), float32(1))
+			cl.fbskins = qtext.Bound(float32(0), qtext.Q_atof(fbskins), float32(1))
 		} else if cl.teamfortress {
 			cl.fbskins = 0
 		} else {
@@ -1256,16 +1258,16 @@ func CL_ProcessServerInfo() {
 			truelightning = Info_ValueForKey(cl.serverinfo, "truelightning")
 		}
 		if truelightning != "" {
-			cl.truelightning = Bound(float32(0), Q_atof(truelightning), float32(1))
+			cl.truelightning = qtext.Bound(float32(0), qtext.Q_atof(truelightning), float32(1))
 		} else {
 			cl.truelightning = 1
 		}
-		fpd = Atoi(Info_ValueForKey(cl.serverinfo, "fpd"))
+		fpd = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "fpd"))
 	}
 
 	p := Info_ValueForKey(cl.serverinfo, "status")
-	standby := Q_strcasecmp(p, "standby") == 0
-	countdown := Q_strcasecmp(p, "countdown") == 0
+	standby := qtext.Q_strcasecmp(p, "standby") == 0
+	countdown := qtext.Q_strcasecmp(p, "countdown") == 0
 
 	if (cl.standby || cl.countdown) && !(standby || countdown) {
 		cl.gametime = 0
@@ -1276,20 +1278,20 @@ func CL_ProcessServerInfo() {
 	cl.countdown = countdown
 
 	if minlight := Info_ValueForKey(cl.serverinfo, "minlight"); minlight != "" {
-		cl.minlight = Bound(0, Q_atoi(minlight), 255)
+		cl.minlight = qtext.Bound(0, qtext.Q_atoi(minlight), 255)
 	} else {
 		cl.minlight = 4
 	}
 
 	// ZQuake extension bits
-	cl.z_ext = Atoi(Info_ValueForKey(cl.serverinfo, "*z_ext"))
+	cl.z_ext = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "*z_ext"))
 
 	// movement vars for prediction
-	cl.bunnyspeedcap = Q_atof(Info_ValueForKey(cl.serverinfo, "pm_bunnyspeedcap"))
-	movevars.slidefix = Q_atoi(Info_ValueForKey(cl.serverinfo, "pm_slidefix"))
-	movevars.airstep = Q_atoi(Info_ValueForKey(cl.serverinfo, "pm_airstep"))
+	cl.bunnyspeedcap = qtext.Q_atof(Info_ValueForKey(cl.serverinfo, "pm_bunnyspeedcap"))
+	movevars.slidefix = qtext.Q_atoi(Info_ValueForKey(cl.serverinfo, "pm_slidefix"))
+	movevars.airstep = qtext.Q_atoi(Info_ValueForKey(cl.serverinfo, "pm_airstep"))
 	if p := Info_ValueForKey(cl.serverinfo, "pm_ktjump"); p != "" {
-		movevars.ktjump = Q_atof(p)
+		movevars.ktjump = qtext.Q_atof(p)
 	} else if cl.teamfortress {
 		movevars.ktjump = 0
 	} else {
@@ -1297,8 +1299,8 @@ func CL_ProcessServerInfo() {
 	}
 
 	// deathmatch and teamplay
-	cl.deathmatch = Atoi(Info_ValueForKey(cl.serverinfo, "deathmatch"))
-	teamplay := Atoi(Info_ValueForKey(cl.serverinfo, "teamplay"))
+	cl.deathmatch = qtext.Atoi(Info_ValueForKey(cl.serverinfo, "deathmatch"))
+	teamplay := qtext.Atoi(Info_ValueForKey(cl.serverinfo, "teamplay"))
 
 	// update skins if needed
 	skin_refresh := (teamplay == 0) != (cl.teamplay == 0) || ((fpd^cl.fpd)&(FPD_NO_FORCE_COLOR|FPD_NO_FORCE_SKIN)) != 0
@@ -1311,8 +1313,8 @@ func CL_ProcessServerInfo() {
 }
 
 func CL_ParseServerInfoChange() {
-	key := Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
-	value := Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
+	key := qtext.Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
+	value := qtext.Strlcpy(MSG_ReadString(), MAX_INFO_STRING)
 
 	Com_DPrintf("SERVERINFO: %s=%s\n", key, value)
 
@@ -1347,27 +1349,27 @@ func SkipQTVLeadingProxies(s string) (string, bool) {
 	last := ""
 	found := false
 	i := 0
-	for At(s, i) != 0 {
-		if s[i] == '#' && At(s, i+1) >= '0' && At(s, i+1) <= '9' {
+	for qtext.At(s, i) != 0 {
+		if s[i] == '#' && qtext.At(s, i+1) >= '0' && qtext.At(s, i+1) <= '9' {
 			i++
-			for At(s, i) >= '0' && At(s, i) <= '9' {
+			for qtext.At(s, i) >= '0' && qtext.At(s, i) <= '9' {
 				i++
 			}
-			if At(s, i) == ':' {
+			if qtext.At(s, i) == ':' {
 				i++
 				name := i
-				if At(s, i) != ' ' {
-					for At(s, i) != 0 && s[i] != ':' {
+				if qtext.At(s, i) != ' ' {
+					for qtext.At(s, i) != 0 && s[i] != ':' {
 						i++
 					}
-					if At(s, i) == ':' {
+					if qtext.At(s, i) == ':' {
 						last = s[name:]
 						found = true
 						if qtv_skipchained.value == 0 {
 							break
 						}
 						i++
-						if At(s, i) == ' ' {
+						if qtext.At(s, i) == ' ' {
 							i++
 						}
 						continue
@@ -1395,7 +1397,7 @@ func CL_ParsePrint() {
 		column := qtvtmp
 		if col := strings.IndexByte(qtvtmp, ':'); col >= 0 {
 			column = qtvtmp[col:]
-			name = Strlcpy(qtvtmp, Bound(1, col+1, 1024))
+			name = qtext.Strlcpy(qtvtmp, qtext.Bound(1, col+1, 1024))
 		}
 
 		var qtvstr string
@@ -1406,7 +1408,7 @@ func CL_ParsePrint() {
 		} else {
 			qtvstr = fmt.Sprintf("%s%s%s\n", TP_ParseFunChars(qtv_chatprefix.string, false), name, column)
 		}
-		s = Strlcpy(qtvstr, 2048)
+		s = qtext.Strlcpy(qtvstr, 2048)
 	}
 
 	if level == PRINT_CHAT {
@@ -1464,17 +1466,17 @@ func CL_ParsePrint() {
 		}
 	}
 
-	if cl.sprint_buf != "" && (level != cl.sprint_level || At(s, 0) == 1 || At(s, 0) == 2) {
+	if cl.sprint_buf != "" && (level != cl.sprint_level || qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2) {
 		FlushString(cl.sprint_buf, cl.sprint_level, false, 0)
 		cl.sprint_buf = ""
 	}
 
-	if At(s, 0) == 1 || At(s, 0) == 2 {
+	if qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2 {
 		FlushString(s, level, flags == 2, offset)
 		return
 	}
 
-	cl.sprint_buf = Strlcat(cl.sprint_buf, s, 2048)
+	cl.sprint_buf = qtext.Strlcat(cl.sprint_buf, s, 2048)
 	cl.sprint_level = level
 
 	if p := strings.LastIndexByte(cl.sprint_buf, '\n'); p >= 0 {
@@ -1494,7 +1496,7 @@ func CL_ParseStufftext() {
 	} else if strings.HasPrefix(s, "alias _y") {
 		Cbuf_AddTextEx(cbuf_svc, "alias _y \"wait;-attack;wait;wait;+attack;wait;wait;-attack;wait\"\n")
 	} else if s == "cmd snap" || (strings.HasPrefix(s, "r_skyname ") && !strings.Contains(s, "\n")) {
-		Cbuf_AddTextEx(cbuf_svc, Va("%s\n", s))
+		Cbuf_AddTextEx(cbuf_svc, qtext.Va("%s\n", s))
 	} else {
 		Cbuf_AddTextEx(cbuf_svc, s)
 	}
@@ -1733,7 +1735,7 @@ func CL_ParseServerMessage() {
 			if i >= MAX_LIGHTSTYLES {
 				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_lightstyle[i].map_ = Strlcpy(MSG_ReadString(), MAX_STYLESTRING)
+			cl_lightstyle[i].map_ = qtext.Strlcpy(MSG_ReadString(), MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
 		case svc_sound:
@@ -1934,7 +1936,7 @@ func CL_ParseServerMessage() {
 				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			MSG_ReadByte() // Discard the colour
-			cl_lightstyle[i].map_ = Strlcpy(MSG_ReadString(), MAX_STYLESTRING)
+			cl_lightstyle[i].map_ = qtext.Strlcpy(MSG_ReadString(), MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
 		case svcfte_spawnstatic2:

@@ -21,6 +21,8 @@ import (
 	"bufio"
 	"os"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -31,7 +33,7 @@ var (
 	log_readable = cvar_t{name: "log_readable", string: "0"}
 )
 
-const LOG_FILENAME_MAXSIZE = MAX_OSPATH * 2
+const LOG_FILENAME_MAXSIZE = qtext.MAX_OSPATH * 2
 
 var (
 	logfile     *os.File
@@ -47,9 +49,9 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.string != "" {
-		return Strlcpy(Va("%s/%s", com_basedir, log_dir.string), LOG_FILENAME_MAXSIZE)
+		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, log_dir.string), LOG_FILENAME_MAXSIZE)
 	}
-	return Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
+	return qtext.Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
 func Log_Stop() {
@@ -71,9 +73,9 @@ func OnChange_log_dir(v *cvar_t, str string) bool {
 	// C cleans the incoming string in place; here the cleaned value goes
 	// in through a nested Cvar_Set, which skips OnChange, and the original
 	// is vetoed.
-	processed := Util_Process_Filename(str)
-	if !Util_Is_Valid_Filename(processed) {
-		Com_Printf("%s", Util_Invalid_Filename_Msg(v.name))
+	processed := qtext.Util_Process_Filename(str)
+	if !qtext.Util_Is_Valid_Filename(processed) {
+		Com_Printf("%s", qtext.Util_Invalid_Filename_Msg(v.name))
 
 		return true
 	}
@@ -96,7 +98,7 @@ func logOpen(fullname string) (*os.File, error) {
 }
 
 func Log_log_f() {
-	switch Cmd_Argc() {
+	switch qtext.Cmd_Argc() {
 	case 1:
 		if autologging {
 			Com_Printf("Auto console logging is in progress\n")
@@ -108,7 +110,7 @@ func Log_log_f() {
 
 		return
 	case 2:
-		if Q_strcasecmp(Cmd_Argv(1), "stop") == 0 {
+		if qtext.Q_strcasecmp(qtext.Cmd_Argv(1), "stop") == 0 {
 			if autologging {
 				Log_AutoLogging_StopMatch()
 			} else {
@@ -134,16 +136,16 @@ func Log_log_f() {
 			Com_Printf("Stopped logging to %s\n", logfilename)
 		}
 
-		logfilename = Strlcpy(Cmd_Argv(1), LOG_FILENAME_MAXSIZE-4)
-		logfilename = Util_Process_Filename(logfilename)
-		if !Util_Is_Valid_Filename(logfilename) {
-			Com_Printf("%s", Util_Invalid_Filename_Msg("filename"))
+		logfilename = qtext.Strlcpy(qtext.Cmd_Argv(1), LOG_FILENAME_MAXSIZE-4)
+		logfilename = qtext.Util_Process_Filename(logfilename)
+		if !qtext.Util_Is_Valid_Filename(logfilename) {
+			Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("filename"))
 
 			return
 		}
 
-		logfilename = COM_ForceExtension(logfilename, ".log")
-		fulllogname := Va("%s/%s", Log_LogDirectory(), logfilename)
+		logfilename = qtext.COM_ForceExtension(logfilename, ".log")
+		fulllogname := qtext.Va("%s/%s", Log_LogDirectory(), logfilename)
 		templog, err := logOpen(fulllogname)
 		if err != nil {
 			Com_Printf("Error: Couldn't open %s\n", logfilename)
@@ -155,7 +157,7 @@ func Log_log_f() {
 		logfile = templog
 		logwriter = bufio.NewWriter(templog)
 	default:
-		Com_Printf("Usage: %s [filename | stop]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [filename | stop]\n", qtext.Cmd_Argv(0))
 
 		return
 	}
@@ -250,10 +252,10 @@ func Log_AutoLogging_StartMatch(logname string) {
 		}
 	}
 
-	log_auto_matchname = Strlcpy(logname, 2*MAX_OSPATH)
+	log_auto_matchname = qtext.Strlcpy(logname, 2*qtext.MAX_OSPATH)
 
-	extendedname := COM_ForceExtension(Strlcpy(TEMP_LOG_NAME, MAX_OSPATH*2), ".log")
-	fullname := Va("%s/%s", MT_TempDirectory(), extendedname)
+	extendedname := qtext.COM_ForceExtension(qtext.Strlcpy(TEMP_LOG_NAME, qtext.MAX_OSPATH*2), ".log")
+	fullname := qtext.Va("%s/%s", MT_TempDirectory(), extendedname)
 
 	templog, err := logOpen(fullname)
 	if err != nil {
@@ -289,17 +291,17 @@ func Log_AutoLogging_SaveMatch() {
 	temp_log_ready = false
 
 	dir := Log_LogDirectory()
-	tempname := Va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
+	tempname := qtext.Va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
 
-	fullsavedname := Va("%s/%s", dir, log_auto_matchname)
+	fullsavedname := qtext.Va("%s/%s", dir, log_auto_matchname)
 	num := Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		Com_Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := Snprintf(2*MAX_OSPATH, "%s_%03d.log", log_auto_matchname, num)
+	savedname := qtext.Snprintf(2*qtext.MAX_OSPATH, "%s_%03d.log", log_auto_matchname, num)
 
-	fullsavedname = Va("%s/%s", dir, savedname)
+	fullsavedname = qtext.Va("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
 	if err != nil {

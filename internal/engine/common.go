@@ -24,6 +24,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -263,13 +265,13 @@ var (
 // or an empty string.
 func Info_ValueForKey(s, key string) string {
 	i := 0
-	if At(s, i) == '\\' {
+	if qtext.At(s, i) == '\\' {
 		i++
 	}
 	for {
 		start := i
-		for At(s, i) != '\\' {
-			if At(s, i) == 0 {
+		for qtext.At(s, i) != '\\' {
+			if qtext.At(s, i) == 0 {
 				return ""
 			}
 			i++
@@ -278,7 +280,7 @@ func Info_ValueForKey(s, key string) string {
 		i++
 
 		start = i
-		for At(s, i) != '\\' && At(s, i) != 0 {
+		for qtext.At(s, i) != '\\' && qtext.At(s, i) != 0 {
 			i++
 		}
 		value := s[start:i]
@@ -287,7 +289,7 @@ func Info_ValueForKey(s, key string) string {
 			return value
 		}
 
-		if At(s, i) == 0 {
+		if qtext.At(s, i) == 0 {
 			return ""
 		}
 		i++
@@ -303,12 +305,12 @@ func Info_RemoveKey(s, key string) string {
 	i := 0
 	for {
 		start := i
-		if At(s, i) == '\\' {
+		if qtext.At(s, i) == '\\' {
 			i++
 		}
 		kstart := i
-		for At(s, i) != '\\' {
-			if At(s, i) == 0 {
+		for qtext.At(s, i) != '\\' {
+			if qtext.At(s, i) == 0 {
 				return s
 			}
 			i++
@@ -316,7 +318,7 @@ func Info_RemoveKey(s, key string) string {
 		pkey := s[kstart:i]
 		i++
 
-		for At(s, i) != '\\' && At(s, i) != 0 {
+		for qtext.At(s, i) != '\\' && qtext.At(s, i) != 0 {
 			i++
 		}
 
@@ -324,7 +326,7 @@ func Info_RemoveKey(s, key string) string {
 			return s[:start] + s[i:]
 		}
 
-		if At(s, i) == 0 {
+		if qtext.At(s, i) == 0 {
 			return s
 		}
 	}
@@ -334,12 +336,12 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 	s := start
 	i := 0
 	for {
-		if At(s, i) == '\\' {
+		if qtext.At(s, i) == '\\' {
 			i++
 		}
 		kstart := i
-		for At(s, i) != '\\' {
-			if At(s, i) == 0 {
+		for qtext.At(s, i) != '\\' {
+			if qtext.At(s, i) == 0 {
 				return s
 			}
 			i++
@@ -347,16 +349,16 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 		pkey := s[kstart:i]
 		i++
 
-		for At(s, i) != '\\' && At(s, i) != 0 {
+		for qtext.At(s, i) != '\\' && qtext.At(s, i) != 0 {
 			i++
 		}
 
-		if At(pkey, 0) == prefix {
+		if qtext.At(pkey, 0) == prefix {
 			s = Info_RemoveKey(s, pkey)
 			i = 0
 		}
 
-		if At(s, i) == 0 {
+		if qtext.At(s, i) == 0 {
 			return s
 		}
 	}
@@ -410,7 +412,7 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 }
 
 func Info_SetValueForKey(s, key, value string, maxsize int) string {
-	if At(key, 0) == '*' {
+	if qtext.At(key, 0) == '*' {
 		Com_Printf("Can't set * keys\n")
 		return s
 	}
@@ -421,12 +423,12 @@ const INFO_PRINT_FIRST_COLUMN_WIDTH = 20
 
 func Info_Print(s string) {
 	i := 0
-	if At(s, i) == '\\' {
+	if qtext.At(s, i) == '\\' {
 		i++
 	}
-	for At(s, i) != 0 {
+	for qtext.At(s, i) != 0 {
 		start := i
-		for At(s, i) != 0 && At(s, i) != '\\' {
+		for qtext.At(s, i) != 0 && qtext.At(s, i) != '\\' {
 			i++
 		}
 		key := s[start:i]
@@ -435,18 +437,18 @@ func Info_Print(s string) {
 		}
 		Com_Printf("%s", key)
 
-		if At(s, i) == 0 {
+		if qtext.At(s, i) == 0 {
 			Com_Printf("MISSING VALUE\n")
 			return
 		}
 
 		i++
 		start = i
-		for At(s, i) != 0 && At(s, i) != '\\' {
+		for qtext.At(s, i) != 0 && qtext.At(s, i) != '\\' {
 			i++
 		}
 		value := s[start:i]
-		if At(s, i) != 0 {
+		if qtext.At(s, i) != 0 {
 			i++
 		}
 		Com_Printf("%s\n", value)

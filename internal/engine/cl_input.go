@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/qmath"
+import (
+	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
+)
 
 // cl_input.c -- builds an intended movement command to send to the server
 
@@ -73,7 +76,7 @@ func checkmovementruleset() bool {
 		return true
 	}
 
-	if Atoi(Cmd_Argv(2)) != movementkey {
+	if qtext.Atoi(qtext.Cmd_Argv(2)) != movementkey {
 		Com_Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
@@ -84,9 +87,9 @@ func checkmovementruleset() bool {
 func KeyDown(b *kbutton_t) {
 	var k int
 
-	c := Cmd_Argv(1)
+	c := qtext.Cmd_Argv(1)
 	if c != "" {
-		k = Atoi(c)
+		k = qtext.Atoi(c)
 	} else {
 		k = -1 // typed manually at the console for continuous down
 	}
@@ -113,9 +116,9 @@ func KeyDown(b *kbutton_t) {
 func KeyUp(b *kbutton_t) {
 	var k int
 
-	c := Cmd_Argv(1)
+	c := qtext.Cmd_Argv(1)
 	if c != "" {
-		k = Atoi(c)
+		k = qtext.Atoi(c)
 	} else {
 		// typed manually at the console, assume for unsticking, so clear all
 		b.down[0] = 0
@@ -334,7 +337,7 @@ func IN_UseUp() {
 }
 
 func IN_WeaponDown() {
-	if Cmd_Argc() < 2 {
+	if qtext.Cmd_Argc() < 2 {
 		Com_Printf("Usage: +weapon <weapon preference list>\n")
 		return
 	}
@@ -342,8 +345,8 @@ func IN_WeaponDown() {
 	idleindex := 0
 	weapon := 0
 
-	for index, max := 1, Cmd_Argc(); index < max; index++ {
-		num := Q_atoi(Cmd_Argv(index))
+	for index, max := 1, qtext.Cmd_Argc(); index < max; index++ {
+		num := qtext.Q_atoi(qtext.Cmd_Argv(index))
 		if num < 0 {
 			if idleindex < len(idleweaponlist) {
 				idleweaponlist[idleindex] = byte(-num)
@@ -363,9 +366,9 @@ func IN_WeaponDown() {
 	}
 
 	if idleindex == 0 {
-		Cmd_TokenizeString(cl_weaponswitch.string)
-		for index, max := 0, Cmd_Argc(); index < max; index++ {
-			num := Q_atoi(Cmd_Argv(index))
+		qtext.Cmd_TokenizeString(cl_weaponswitch.string)
+		for index, max := 0, qtext.Cmd_Argc(); index < max; index++ {
+			num := qtext.Q_atoi(qtext.Cmd_Argv(index))
 			if idleindex < len(idleweaponlist) {
 				idleweaponlist[idleindex] = byte(num)
 				idleindex++
@@ -435,16 +438,16 @@ func IN_JumpUp() {
 
 // Tonik -->
 func IN_Impulse() {
-	best := Q_atoi(Cmd_Argv(1))
+	best := qtext.Q_atoi(qtext.Cmd_Argv(1))
 
 	if best >= 1 && best <= 8 {
 		cl_preselectedweapon = 0
 	}
 
-	if Cmd_Argc() > 2 {
+	if qtext.Cmd_Argc() > 2 {
 		best = 0
-		for i := Cmd_Argc() - 1; i > 0; i-- {
-			imp := Q_atoi(Cmd_Argv(i))
+		for i := qtext.Cmd_Argc() - 1; i > 0; i-- {
+			imp := qtext.Q_atoi(qtext.Cmd_Argv(i))
 			if CheckWeaponAvailable(imp) {
 				best = imp
 			}
@@ -467,8 +470,8 @@ func IN_Impulse() {
 func CL_Rotate_f() {
 	var angles qmath.Vec3_t
 
-	if Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <degrees>\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 2 {
+		Com_Printf("Usage: %s <degrees>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -478,7 +481,7 @@ func CL_Rotate_f() {
 
 	angles[qmath.PITCH] = 0
 	angles[qmath.ROLL] = 0
-	angles[qmath.YAW] = float32(Atof(Cmd_Argv(1)))
+	angles[qmath.YAW] = float32(qtext.Atof(qtext.Cmd_Argv(1)))
 
 	Mouse_AddViewAngles(angles)
 }

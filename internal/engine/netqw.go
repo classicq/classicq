@@ -24,6 +24,8 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -526,7 +528,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					ftex_wishlist := netqw.ftex
 					netqw.ftex = 0
 
-					netqw.challenge = Atoi(string(buf[5 : 5+i]))
+					netqw.challenge = qtext.Atoi(string(buf[5 : 5+i]))
 
 					if len_ != 0 {
 						p++

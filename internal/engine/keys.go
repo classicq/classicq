@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 // keys.h
@@ -349,7 +351,7 @@ var keynames = []keyname_t{
 
 // the edit line as a C string
 func editLine() string {
-	return Cstr(key_lines[edit_line][:])
+	return qtext.Cstr(key_lines[edit_line][:])
 }
 
 // Q_strncpyz into the edit line at pos with a buffer of size bytes left
@@ -357,7 +359,7 @@ func editLinePut(pos int, s string, size int) {
 	if size <= 0 || pos >= MAXCMDLINE {
 		return
 	}
-	s = Strlcpy(s, size)
+	s = qtext.Strlcpy(s, size)
 	line := key_lines[edit_line][pos:]
 	n := copy(line, s)
 	if n < len(line) {
@@ -372,7 +374,7 @@ func editLinePut(pos int, s string, size int) {
 */
 
 func CheckForCommand() bool {
-	command := Strlcpy(editLine()[1:], 256)
+	command := qtext.Strlcpy(editLine()[1:], 256)
 	s := 0
 	for s < len(command) && int8(command[s]) > ' ' {
 		s++
@@ -391,10 +393,10 @@ var compl_len int
 
 func FindCommonSubString(s string) {
 	if compl_clen == 0 {
-		compl_common = Strlcpy(s, 64)
+		compl_common = qtext.Strlcpy(s, 64)
 		compl_clen = len(compl_common)
 	} else {
-		for compl_clen > compl_len && Q_strncasecmp(s, compl_common, uint(compl_clen)) != 0 {
+		for compl_clen > compl_len && qtext.Q_strncasecmp(s, compl_common, uint(compl_clen)) != 0 {
 			compl_clen--
 		}
 	}
@@ -404,18 +406,18 @@ func CompleteCommand() {
 	var cmd string
 	line := &key_lines[edit_line]
 
-	if key_linepos < 2 || Isspace(line[key_linepos-1]) {
+	if key_linepos < 2 || qtext.Isspace(line[key_linepos-1]) {
 		return
 	}
 
 	start := key_linepos - 1
-	for start >= 1 && !Isspace(line[start]) {
+	for start >= 1 && !qtext.Isspace(line[start]) {
 		start--
 	}
 	if start == 0 {
 		start = 1
 	}
-	if Isspace(line[start]) {
+	if qtext.Isspace(line[start]) {
 		start++
 	}
 	end := key_linepos - 1
@@ -424,7 +426,7 @@ func CompleteCommand() {
 	token := string(line[start : start+size])
 
 	s := token
-	if At(s, 0) == '\\' || At(s, 0) == '/' {
+	if qtext.At(s, 0) == '\\' || qtext.At(s, 0) == '/' {
 		s = s[1:]
 		start++
 	}
@@ -446,7 +448,7 @@ func CompleteCommand() {
 			Com_Printf("\x02" + "Commands:\n")
 			tp := TablePrint_Begin(1)
 			for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
-				if Q_strncasecmp(s, cmd.name, uint(compl_len)) == 0 {
+				if qtext.Q_strncasecmp(s, cmd.name, uint(compl_len)) == 0 {
 					TablePrint_AddItem(tp, cmd.name)
 					FindCommonSubString(cmd.name)
 				}
@@ -459,7 +461,7 @@ func CompleteCommand() {
 			Com_Printf("\x02" + "Variables:\n")
 			tp := TablePrint_Begin(1)
 			for v := cvar_vars; v != nil; v = v.next {
-				if Q_strncasecmp(s, v.name, uint(compl_len)) == 0 {
+				if qtext.Q_strncasecmp(s, v.name, uint(compl_len)) == 0 {
 					TablePrint_AddItem(tp, v.name)
 					FindCommonSubString(v.name)
 				}
@@ -472,7 +474,7 @@ func CompleteCommand() {
 			Com_Printf("\x02" + "Aliases:\n")
 			tp := TablePrint_Begin(1)
 			for alias := cmd_alias; alias != nil; alias = alias.next {
-				if Q_strncasecmp(s, alias.name, uint(compl_len)) == 0 {
+				if qtext.Q_strncasecmp(s, alias.name, uint(compl_len)) == 0 {
 					TablePrint_AddItem(tp, alias.name)
 					FindCommonSubString(alias.name)
 				}
@@ -497,7 +499,7 @@ func CompleteCommand() {
 		return
 	}
 	diff_len := len(cmd) - (end - start + 1)
-	temp := Strlcpy(Cstr(line[end+1:]), MAXCMDLINE)
+	temp := qtext.Strlcpy(qtext.Cstr(line[end+1:]), MAXCMDLINE)
 	editLinePut(end+1+diff_len, temp, MAXCMDLINE-(end+1+diff_len))
 	for i := 0; start+i < MAXCMDLINE && i < len(cmd); i++ {
 		line[start+i] = cmd[i]
@@ -527,7 +529,7 @@ func RemoveColors(name string) string {
 
 	b := []byte(name)
 	for i := range b {
-		b[i] = Readablechars[b[i]] & 127
+		b[i] = qtext.Readablechars[b[i]] & 127
 		if strings.IndexByte(disallowed, b[i]) >= 0 {
 			b[i] = '_'
 		}
@@ -547,11 +549,11 @@ func FindBestNick(s string) int {
 
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" {
-			name := Strlcpy(cl.players[i].name, MAX_SCOREBOARDNAME)
+			name := qtext.Strlcpy(cl.players[i].name, MAX_SCOREBOARDNAME)
 			name = RemoveColors(name)
 			b := []byte(name)
 			for j := range b {
-				b[j] = Tolower(b[j])
+				b[j] = qtext.Tolower(b[j])
 			}
 			name = string(b)
 			if match := strings.Index(name, s); match >= 0 && (best == -1 || match < best) {
@@ -587,7 +589,7 @@ func CompleteName() {
 
 	best := FindBestNick(s)
 	if best >= 0 {
-		t := Strlcpy(cl.players[best].name, MAXCMDLINE)
+		t := qtext.Strlcpy(cl.players[best].name, MAXCMDLINE)
 
 		for i := 0; i < len(t); i++ {
 			if (127 & t[i]) == ' ' {
@@ -599,7 +601,7 @@ func CompleteName() {
 		}
 		diff := len(t) - len(s)
 
-		tail := Cstr(line[q:])
+		tail := qtext.Cstr(line[q:])
 		editLinePut(q+diff, tail, MAXCMDLINE-(q+diff))
 		copy(line[p:], t)
 		key_linepos += diff
@@ -631,7 +633,7 @@ func AdjustConsoleHeight(delta int) {
 // Interactive line editing and console scrollback
 func Key_Console(key int) {
 	line := &key_lines[edit_line]
-	lineLen := func() int { return len(Cstr(line[:])) }
+	lineLen := func() int { return len(qtext.Cstr(line[:])) }
 
 	switch keynum_t(key) {
 	case K_ENTER:
@@ -645,26 +647,26 @@ func Key_Console(key int) {
 			} else {
 				Cbuf_AddText("say ")
 			}
-			Cbuf_AddText(Cstr(line[1:]))
+			Cbuf_AddText(qtext.Cstr(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
-			Cbuf_AddText(Cstr(line[2:])) // skip the ]/
+			Cbuf_AddText(qtext.Cstr(line[2:])) // skip the ]/
 		} else if cl_chatmode.value != 1 && CheckForCommand() {
-			Cbuf_AddText(Cstr(line[1:])) // valid command
+			Cbuf_AddText(qtext.Cstr(line[1:])) // valid command
 		} else if (cls.state >= ca_connected && cl_chatmode.value == 2) || cl_chatmode.value == 1 {
 			if cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
 				Cbuf_AddText("say ")
-				Cbuf_AddText(Cstr(line[1:]))
+				Cbuf_AddText(qtext.Cstr(line[1:]))
 			}
 		} else {
-			Cbuf_AddText(Cstr(line[1:])) // skip the ]
+			Cbuf_AddText(qtext.Cstr(line[1:])) // skip the ]
 		}
 
 		if lf {
 			Cbuf_AddText("\n")
 		}
-		Com_Printf("%s\n", Cstr(line[:]))
+		Com_Printf("%s\n", qtext.Cstr(line[:]))
 		edit_line = (edit_line + 1) & 31
 		history_line = edit_line
 		key_lines[edit_line][0] = ']'
@@ -815,7 +817,7 @@ func Key_Console(key int) {
 				length = MAXCMDLINE - 1 - lineLen()
 			}
 			if length > 0 { // insert the string
-				tail := Cstr(line[key_linepos:])
+				tail := qtext.Cstr(line[key_linepos:])
 				copy(line[key_linepos:], clipText[:length])
 				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
 				key_linepos += length
@@ -828,7 +830,7 @@ func Key_Console(key int) {
 
 	if key == 'u' && keydown[K_CTRL] {
 		if key_linepos > 1 {
-			tail := Cstr(line[key_linepos:])
+			tail := qtext.Cstr(line[key_linepos:])
 			editLinePut(1, tail, MAXCMDLINE-1)
 			key_linepos = 1
 		}
@@ -904,7 +906,7 @@ var chat_buffer [MAXCMDLINE]byte
 var chat_linepos int
 
 func Key_Message(key int) {
-	chatLen := func() int { return len(Cstr(chat_buffer[:])) }
+	chatLen := func() int { return len(qtext.Cstr(chat_buffer[:])) }
 
 	switch keynum_t(key) {
 	case K_ENTER:
@@ -914,7 +916,7 @@ func Key_Message(key int) {
 			} else {
 				Cbuf_AddText("say \"")
 			}
-			Cbuf_AddText(Cstr(chat_buffer[:]))
+			Cbuf_AddText(qtext.Cstr(chat_buffer[:]))
 			Cbuf_AddText("\"\n")
 		}
 		key_dest = key_game
@@ -968,13 +970,13 @@ func Key_Message(key int) {
 	if (key == 'V' || key == 'v') && keydown[K_CTRL] {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			line := &key_lines[edit_line]
-			lineLen := len(Cstr(line[:]))
+			lineLen := len(qtext.Cstr(line[:]))
 			length := len(clipText)
 			if length+lineLen > MAXCMDLINE-1 {
 				length = MAXCMDLINE - 1 - lineLen
 			}
 			if length > 0 { // insert the string
-				tail := Cstr(line[key_linepos:])
+				tail := qtext.Cstr(line[key_linepos:])
 				copy(line[key_linepos:], clipText[:length])
 				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
 				key_linepos += length
@@ -1014,7 +1016,7 @@ func Key_StringToKeynum(str string) int {
 	}
 
 	for i := range keynames {
-		if Q_strcasecmp(str, keynames[i].name) == 0 {
+		if qtext.Q_strcasecmp(str, keynames[i].name) == 0 {
 			return keynames[i].keynum
 		}
 	}
@@ -1070,14 +1072,14 @@ func Key_Unbind(keynum int) {
 }
 
 func Key_Unbind_f() {
-	if Cmd_Argc() != 2 {
-		Com_Printf("Usage:  %s <key> : remove commands from a key\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 2 {
+		Com_Printf("Usage:  %s <key> : remove commands from a key\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	b := Key_StringToKeynum(Cmd_Argv(1))
+	b := Key_StringToKeynum(qtext.Cmd_Argv(1))
 	if b == -1 {
-		Com_Printf("\"%s\" isn't a valid key\n", Cmd_Argv(1))
+		Com_Printf("\"%s\" isn't a valid key\n", qtext.Cmd_Argv(1))
 		return
 	}
 
@@ -1120,34 +1122,34 @@ func Key_IsLeftRightSameBind(b int) bool {
 }
 
 func Key_Bind_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 
 	if c < 2 {
-		Com_Printf("Usage: %s <key> [command] : attach a command to a key\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s <key> [command] : attach a command to a key\n", qtext.Cmd_Argv(0))
 		return
 	}
-	b := Key_StringToKeynum(Cmd_Argv(1))
+	b := Key_StringToKeynum(qtext.Cmd_Argv(1))
 	if b == -1 {
-		Com_Printf("\"%s\" isn't a valid key\n", Cmd_Argv(1))
+		Com_Printf("\"%s\" isn't a valid key\n", qtext.Cmd_Argv(1))
 		return
 	}
 	if c == 2 {
 		if (b == int(K_CTRL) || b == int(K_ALT) || b == int(K_SHIFT) || b == int(K_WIN)) && (keybindings[b+1] != nil || keybindings[b+2] != nil) {
 			if keybindings[b+1] != nil && keybindings[b+2] != nil && *keybindings[b+1] == *keybindings[b+2] {
-				Com_Printf("\"%s\" = \"%s\"\n", Cmd_Argv(1), *keybindings[b+1])
+				Com_Printf("\"%s\" = \"%s\"\n", qtext.Cmd_Argv(1), *keybindings[b+1])
 			} else {
 				Key_PrintBindInfo(b+1, "")
 				Key_PrintBindInfo(b+2, "")
 			}
 		} else {
 			//		and the following should print "ctrl (etc) is not bound" since K_CTRL cannot be bound
-			Key_PrintBindInfo(b, Cmd_Argv(1))
+			Key_PrintBindInfo(b, qtext.Cmd_Argv(1))
 		}
 		return
 	}
 
 	// copy the rest of the command line
-	Key_SetBinding(b, Cmd_MakeArgs(2))
+	Key_SetBinding(b, qtext.Cmd_MakeArgs(2))
 }
 
 func Key_BindList_f() {
@@ -1257,7 +1259,7 @@ func Key_Init() {
 func ismovementcommand(s string) bool {
 	/* World's ugliest hack */
 
-	if At(s, 0) != '+' && At(s, 0) != '-' {
+	if qtext.At(s, 0) != '+' && qtext.At(s, 0) != '-' {
 		return false
 	}
 
@@ -1364,7 +1366,7 @@ func Key_Event(key int, down bool) {
 	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
 	if !down {
 		kb := keybindings[key]
-		if kb != nil && At(*kb, 0) == '+' && keyactive[key] {
+		if kb != nil && qtext.At(*kb, 0) == '+' && keyactive[key] {
 			var cmd string
 			if ismovementcommand(*kb) {
 				cmd = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
@@ -1372,12 +1374,12 @@ func Key_Event(key int, down bool) {
 				cmd = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 			}
 
-			Cbuf_AddText(Strlcpy(cmd, 1024))
+			Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
 			keyactive[key] = false
 		}
 		if keyshift[key] != key {
 			kb = keybindings[keyshift[key]]
-			if kb != nil && At(*kb, 0) == '+' && keyactive[keyshift[key]] {
+			if kb != nil && qtext.At(*kb, 0) == '+' && keyactive[keyshift[key]] {
 				var cmd string
 				if ismovementcommand(*kb) {
 					cmd = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, movementkey)
@@ -1385,7 +1387,7 @@ func Key_Event(key int, down bool) {
 					cmd = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 				}
 
-				Cbuf_AddText(Strlcpy(cmd, 1024))
+				Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
 				keyactive[keyshift[key]] = false
 			}
 		}
@@ -1399,7 +1401,7 @@ func Key_Event(key int, down bool) {
 		(key_dest == key_game && (cls.state == ca_active || !consolekeys[key])) {
 		kb := keybindings[key]
 		if kb != nil {
-			if At(*kb, 0) == '+' {
+			if qtext.At(*kb, 0) == '+' {
 				// button commands add keynum as a parm
 				var cmd string
 				if ismovementcommand(*kb) {
@@ -1408,7 +1410,7 @@ func Key_Event(key int, down bool) {
 					cmd = fmt.Sprintf("%s %d\n", *kb, key)
 				}
 
-				Cbuf_AddText(Strlcpy(cmd, 1024))
+				Cbuf_AddText(qtext.Strlcpy(cmd, 1024))
 				keyactive[key] = true
 			} else {
 				Cbuf_AddText(*kb)

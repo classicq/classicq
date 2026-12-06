@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qtext"
+
 // cl_ignore.c: per-player, per-team, spectator and flood ignoring of chat
 
 // ignore.h
@@ -104,20 +106,20 @@ func Ignorelist_Del(slot int) bool {
 }
 
 func Ignore_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [userid | name]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [userid | name]\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	slot := Player_StringtoSlot(Cmd_Argv(1))
+	slot := Player_StringtoSlot(qtext.Cmd_Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", Cmd_Argv(0), Q_atoi(Cmd_Argv(1)))
+		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(qtext.Cmd_Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
-		Com_Printf("%s : no player with name %s\n", Cmd_Argv(0), Cmd_Argv(1))
+		Com_Printf("%s : no player with name %s\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
 	} else {
 		if Ignorelist_Add(slot) {
 			Com_Printf("Added user %s to ignore list\n", cl.players[slot].name)
@@ -128,33 +130,33 @@ func Ignore_f() {
 }
 
 func IgnoreList_f() {
-	if Cmd_Argc() != 1 {
-		Com_Printf("%s : no arguments expected\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 1 {
+		Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
 	} else {
 		Display_Ignorelist()
 	}
 }
 
 func Ignore_ID_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
 		return
 	}
-	arg := Cmd_Argv(1)
+	arg := qtext.Cmd_Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !Isdigit(arg[i]) {
-			Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
+		if !qtext.Isdigit(arg[i]) {
+			Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
 			return
 		}
 	}
-	userid := Q_atoi(arg)
+	userid := qtext.Q_atoi(arg)
 	slot := Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", Cmd_Argv(0), userid)
+		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), userid)
 		return
 	}
 	if Ignorelist_Add(slot) {
@@ -165,20 +167,20 @@ func Ignore_ID_f() {
 }
 
 func Unignore_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [userid | name]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [userid | name]\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	slot := Player_StringtoSlot(Cmd_Argv(1))
+	slot := Player_StringtoSlot(qtext.Cmd_Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", Cmd_Argv(0), Q_atoi(Cmd_Argv(1)))
+		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(qtext.Cmd_Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
-		Com_Printf("%s : no player with name %s\n", Cmd_Argv(0), Cmd_Argv(1))
+		Com_Printf("%s : no player with name %s\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
 	} else {
 		if Ignorelist_Del(slot) {
 			Com_Printf("Removed user %s from ignore list\n", cl.players[slot].name)
@@ -189,25 +191,25 @@ func Unignore_f() {
 }
 
 func Unignore_ID_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
 		return
 	}
-	arg := Cmd_Argv(1)
+	arg := qtext.Cmd_Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !Isdigit(arg[i]) {
-			Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
+		if !qtext.Isdigit(arg[i]) {
+			Com_Printf("Usage: %s [userid]\n", qtext.Cmd_Argv(0))
 			return
 		}
 	}
-	userid := Q_atoi(arg)
+	userid := qtext.Q_atoi(arg)
 	slot := Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", Cmd_Argv(0), userid)
+		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), userid)
 		return
 	}
 	if Ignorelist_Del(slot) {
@@ -218,20 +220,20 @@ func Unignore_ID_f() {
 }
 
 func Ignoreteam_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [team]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [team]\n", qtext.Cmd_Argv(0))
 		return
 	}
-	arg := Cmd_Argv(1)
+	arg := qtext.Cmd_Argv(1)
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 && arg == cl.players[i].team {
 			j := 0
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
-				if Strneq(arg, ignoreteamlist[j], 16) {
+				if qtext.Strneq(arg, ignoreteamlist[j], 16) {
 					Com_Printf("Team %s is already ignored\n", arg)
 					return
 				}
@@ -243,7 +245,7 @@ func Ignoreteam_f() {
 
 			// C writes past the array when the list is full
 			if j < MAX_TEAMIGNORELIST {
-				ignoreteamlist[j] = Strlcpy(arg, 17)
+				ignoreteamlist[j] = qtext.Strlcpy(arg, 17)
 			}
 
 			if j+1 < MAX_TEAMIGNORELIST {
@@ -256,29 +258,29 @@ func Ignoreteam_f() {
 		}
 	}
 
-	Com_Printf("%s : no team with name %s\n", Cmd_Argv(0), arg)
+	Com_Printf("%s : no team with name %s\n", qtext.Cmd_Argv(0), arg)
 }
 
 func Unignoreteam_f() {
-	c := Cmd_Argc()
+	c := qtext.Cmd_Argc()
 	if c == 1 {
 		Display_Ignorelist()
 		return
 	} else if c != 2 {
-		Com_Printf("Usage: %s [team]\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s [team]\n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	arg := Cmd_Argv(1)
+	arg := qtext.Cmd_Argv(1)
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if Strneq(arg, ignoreteamlist[i], 16) {
+		if qtext.Strneq(arg, ignoreteamlist[i], 16) {
 			j := i
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
 			}
 
 			j--
 			if j > i {
-				ignoreteamlist[i] = Strlcpy(ignoreteamlist[j], 17)
+				ignoreteamlist[i] = qtext.Strlcpy(ignoreteamlist[j], 17)
 			}
 
 			ignoreteamlist[j] = ""
@@ -292,8 +294,8 @@ func Unignoreteam_f() {
 }
 
 func UnignoreAll_f() {
-	if Cmd_Argc() != 1 {
-		Com_Printf("%s : no arguments expected\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 1 {
+		Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -305,8 +307,8 @@ func UnignoreAll_f() {
 }
 
 func UnignoreteamAll_f() {
-	if Cmd_Argc() != 1 {
-		Com_Printf("%s : no arguments expected\n", Cmd_Argv(0))
+	if qtext.Cmd_Argc() != 1 {
+		Com_Printf("%s : no arguments expected\n", qtext.Cmd_Argv(0))
 		return
 	}
 	ignoreteamlist[0] = ""
@@ -333,14 +335,14 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 		return NO_IGNORE_NO_ADD
 	}
 
-	length := Bound(0, q-p+1, MAX_INFO_STRING-1)
+	length := qtext.Bound(0, q-p+1, MAX_INFO_STRING-1)
 
-	name := Cstrn(s, p, length)
+	name := qtext.Cstrn(s, p, length)
 	if !cls.demoplayback && name == Player_MyName() {
 		return NO_IGNORE_NO_ADD
 	}
 	for i := 0; i < FLOODLIST_SIZE; i++ {
-		if floodlist[i].data != "" && Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.value) {
+		if floodlist[i].data != "" && qtext.Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.value) {
 			return IGNORE_NO_ADD
 		}
 	}
@@ -349,7 +351,7 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 }
 
 func Ignore_Flood_Add(s string) {
-	floodlist[floodindex].data = Strlcpy(s, 2048)
+	floodlist[floodindex].data = qtext.Strlcpy(s, 2048)
 	floodlist[floodindex].time = float32(cls.realtime)
 	floodindex++
 	if floodindex == FLOODLIST_SIZE {
@@ -382,8 +384,8 @@ func Ignore_Message(s string, flags, offset int) bool {
 		return false
 	}
 
-	length := Bound(0, q-p+1, 31)
-	name := Cstrn(s, p, length)
+	length := qtext.Bound(0, q-p+1, 31)
+	name := qtext.Cstrn(s, p, length)
 
 	slot := Player_NametoSlot(name)
 	if slot == PLAYER_NAME_NOMATCH {
@@ -408,7 +410,7 @@ func Ignore_Message(s string, flags, offset int) bool {
 	}
 
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if Strneq(cl.players[slot].team, ignoreteamlist[i], 16) {
+		if qtext.Strneq(cl.players[slot].team, ignoreteamlist[i], 16) {
 			return true
 		}
 	}

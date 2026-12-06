@@ -18,7 +18,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/version"
+import (
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/version"
+)
 
 var scr_conalpha = cvar_t{name: "scr_conalpha", string: "0.8"}
 var scr_menualpha = cvar_t{name: "scr_menualpha", string: "0.7"}
@@ -133,7 +136,7 @@ func Draw_String_Length(x, y int, str string, length int) {
 	Draw_BeginTextRendering()
 
 	for i := 0; length > 0; i, length = i+1, length-1 {
-		Draw_Character(x, y, At(str, i))
+		Draw_Character(x, y, qtext.At(str, i))
 		x += 8
 	}
 
@@ -158,7 +161,7 @@ func Draw_Alt_String(x, y int, str string) {
 }
 
 func HexToInt(c byte) int {
-	if Isdigit(c) {
+	if qtext.Isdigit(c) {
 		return int(c - '0')
 	} else if c >= 'a' && c <= 'f' {
 		return 10 + int(c-'a')
@@ -174,7 +177,7 @@ func Draw_ColoredString(x, y int, text string, red int) {
 
 	for i := 0; i < len(text); i++ {
 		if text[i] == '&' {
-			if At(text, i+1) == 'c' && At(text, i+2) != 0 && At(text, i+3) != 0 && At(text, i+4) != 0 {
+			if qtext.At(text, i+1) == 'c' && qtext.At(text, i+2) != 0 && qtext.At(text, i+3) != 0 && qtext.At(text, i+4) != 0 {
 				r := HexToInt(text[i+2])
 				g := HexToInt(text[i+3])
 				b := HexToInt(text[i+4])
@@ -185,7 +188,7 @@ func Draw_ColoredString(x, y int, text string, red int) {
 					i += 4
 					continue
 				}
-			} else if At(text, i+1) == 'r' {
+			} else if qtext.At(text, i+1) == 'r' {
 				if scr_coloredText.value != 0 {
 					DrawImp_SetTextColor(15, 15, 15)
 				}
@@ -213,11 +216,11 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 
 	i := 0
 	for length != 0 {
-		if At(text, i) == '&' {
-			if At(text, i+1) == 'c' && At(text, i+2) != 0 && At(text, i+3) != 0 && At(text, i+4) != 0 {
-				r := HexToInt(At(text, i+2))
-				g := HexToInt(At(text, i+3))
-				b := HexToInt(At(text, i+4))
+		if qtext.At(text, i) == '&' {
+			if qtext.At(text, i+1) == 'c' && qtext.At(text, i+2) != 0 && qtext.At(text, i+3) != 0 && qtext.At(text, i+4) != 0 {
+				r := HexToInt(qtext.At(text, i+2))
+				g := HexToInt(qtext.At(text, i+3))
+				b := HexToInt(qtext.At(text, i+4))
 				if r >= 0 && g >= 0 && b >= 0 {
 					if scr_coloredText.value != 0 {
 						DrawImp_SetTextColor(r, g, b)
@@ -226,7 +229,7 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 					length -= 5
 					continue
 				}
-			} else if At(text, i+1) == 'r' {
+			} else if qtext.At(text, i+1) == 'r' {
 				if scr_coloredText.value != 0 {
 					DrawImp_SetTextColor(15, 15, 15)
 				}
@@ -236,7 +239,7 @@ func Draw_ColoredString_Length(x, y int, text string, red int, length int, start
 			}
 		}
 
-		num := int(At(text, i)) & 255
+		num := int(qtext.At(text, i)) & 255
 		if scr_coloredText.value == 0 && red != 0 {
 			num |= 128
 		}

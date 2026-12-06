@@ -22,6 +22,8 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -97,7 +99,7 @@ func Con_BufferStringLength(offset uint32) uint32 {
 
 // The stitched line as a C string.
 func conStitched() string {
-	return Cstr(stitchbuffer)
+	return qtext.Cstr(stitchbuffer)
 }
 
 func Con_BufferColouredStringLength(offset uint32) uint32 {
@@ -105,11 +107,11 @@ func Con_BufferColouredStringLength(offset uint32) uint32 {
 	if offset+n > consize {
 		if stitchbuffer != nil {
 			s := conStitched()
-			return uint32(Colored_String_Length(s[uint32(len(s))-n:]))
+			return uint32(qtext.Colored_String_Length(s[uint32(len(s))-n:]))
 		}
 		return 0
 	}
-	return uint32(Colored_String_Length(string(conbuf[offset : offset+n])))
+	return uint32(qtext.Colored_String_Length(string(conbuf[offset : offset+n])))
 }
 
 func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
@@ -117,11 +119,11 @@ func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolo
 	if offset+n > consize {
 		if stitchbuffer != nil {
 			s := conStitched()
-			return uint32(Colored_String_Offset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
+			return uint32(qtext.Colored_String_Offset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
 		}
 		return n
 	}
-	return uint32(Colored_String_Offset(string(conbuf[offset:offset+n]), uint(maxlen), lastcolour))
+	return uint32(qtext.Colored_String_Offset(string(conbuf[offset:offset+n]), uint(maxlen), lastcolour))
 }
 
 func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
@@ -277,7 +279,7 @@ func Con_CvarInit() {
 }
 
 func con_parsecolors_callback(cvar *cvar_t, value string) bool {
-	cvar.value = float32(Atof(value))
+	cvar.value = float32(qtext.Atof(value))
 	Con_Relayout()
 	return false
 }
@@ -399,7 +401,7 @@ func Con_DrawConsole(pixellines int) {
 		editlinepos = uint32(key_linepos) - textcolumns + 1
 	}
 
-	edit := Cstr(key_lines[edit_line][editlinepos:])
+	edit := qtext.Cstr(key_lines[edit_line][editlinepos:])
 	linelength := uint32(len(edit))
 	if linelength > textcolumns {
 		linelength = textcolumns
@@ -486,7 +488,7 @@ func Con_Print(txt string) {
 		return
 	}
 
-	if At(txt, 0) == 1 || At(txt, 0) == 2 {
+	if qtext.At(txt, 0) == 1 || qtext.At(txt, 0) == 2 {
 		// OMGWTFBBQ
 		b := []byte(txt[1:])
 		for k := range b {

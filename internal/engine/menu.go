@@ -23,6 +23,8 @@ package engine
 import (
 	"fmt"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -506,7 +508,7 @@ func MenuItemCvarRange_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
 
 	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
 
-	position = (Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value, menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
+	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value, menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
 	if menuitemcvarrange.step < 0 {
 		position = 1 - position
 	}
@@ -524,10 +526,10 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 
 	switch key {
 	case int(K_ENTER), int(K_RIGHTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	case int(K_LEFTARROW):
-		Cvar_SetValue(menuitemcvarrange.cvar, Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		Cvar_SetValue(menuitemcvarrange.cvar, qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.value-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	default:
 		return
@@ -708,7 +710,7 @@ func MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 		slider_chars = 5
 	}
 
-	position = float32(Bound(min_, v, max_)-min_) / float32(max_-min_)
+	position = float32(qtext.Bound(min_, v, max_)-min_) / float32(max_-min_)
 
 	M_DrawCharacter(int(extra_x), int(menuitem.y), 128)
 	for i = 0; i < slider_chars-2; i++ {
@@ -717,7 +719,7 @@ func MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 	M_DrawCharacter(int(extra_x)+8+i*8, int(menuitem.y), 130)
 	M_DrawCharacter(int(float32(extra_x+8)+(position*float32((slider_chars-3)*8))), int(menuitem.y), 131)
 
-	buf = Snprintf(16, "%d", v)
+	buf = qtext.Snprintf(16, "%d", v)
 	M_Print(int(extra_x)+(slider_chars+1)*8, int(menuitem.y), buf)
 }
 
@@ -1360,7 +1362,7 @@ func M_Video_Verify_Draw() {
 		timeremaining = 0
 	}
 
-	buf = Snprintf(40, "Reverting in %d seconds", timeremaining)
+	buf = qtext.Snprintf(40, "Reverting in %d seconds", timeremaining)
 
 	M_PrintWhite(160-(len(buf)*4), int(middle)-4, buf)
 
@@ -1478,7 +1480,7 @@ func M_Video_Draw() {
 		if curmode != "" {
 			t = Sys_Video_GetModeDescription(curmode)
 			if t != "" {
-				modestring = Strlcpy(t, 40)
+				modestring = qtext.Strlcpy(t, 40)
 			}
 		}
 	} else {

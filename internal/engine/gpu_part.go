@@ -24,6 +24,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -513,8 +515,8 @@ func R_Particles_TextureInit() {
 
 func QMB_InitParticles() int {
 	if i := sys.COM_CheckParm("-particles"); i != 0 && i+1 < sys.Com_argc {
-		qmb_numparticles = Q_atoi(sys.Com_argv[i+1])
-		qmb_numparticles = Bound(qmb_absolute_min_particles, qmb_numparticles, qmb_absolute_max_particles)
+		qmb_numparticles = qtext.Q_atoi(sys.Com_argv[i+1])
+		qmb_numparticles = qtext.Bound(qmb_absolute_min_particles, qmb_numparticles, qmb_absolute_max_particles)
 	} else {
 		qmb_numparticles = qmb_default_num_particles
 	}
@@ -1046,7 +1048,7 @@ func QMB_RunParticleEffect(org, dir qmath.Vec3_t, col, count int) {
 
 	if col == 73 {
 		bloodcount := qmath.Q_rint(float64(count) / 28.0)
-		bloodcount = Bound(2, bloodcount, 8)
+		bloodcount = qtext.Bound(2, bloodcount, 8)
 		for i := 0; i < bloodcount; i++ {
 			AddParticle(p_blood1, org, 1, 4.5, float32(2+float64(sys.Rand()&15)/16.0), nil, zerodir)
 			AddParticle(p_blood2, org, 1, 4.5, float32(2+float64(sys.Rand()&15)/16.0), nil, zerodir)

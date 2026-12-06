@@ -22,6 +22,8 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -36,7 +38,7 @@ import (
 const KEYQ_SIZE = 256
 
 func OnChange_vid_vsync(v *cvar_t, value string) bool {
-	v.value = Q_atof(value)
+	v.value = qtext.Q_atof(value)
 	GPU_SetVsync(int(v.value))
 	return false
 }
@@ -408,7 +410,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	}
 
 	if mode != "" {
-		d.mode = Strlcpy(mode, 64)
+		d.mode = qtext.Strlcpy(mode, 64)
 	} else {
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 	}

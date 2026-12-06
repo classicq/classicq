@@ -23,6 +23,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -234,7 +236,7 @@ func SetupFontSmoothing() {
 
 func OnChange_gl_smoothfont(v *cvar_t, value string) bool {
 	if drawgl_inited != 0 {
-		v.value = Q_atof(value)
+		v.value = qtext.Q_atof(value)
 
 		SetupFontSmoothing()
 	}
@@ -251,7 +253,7 @@ func Crosshair_LoadImage(s string) {
 	customcrosshair_loaded &^= CROSSHAIR_IMAGE
 
 	if s != "" {
-		pic := Draw_LoadPicture(Va("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
+		pic := Draw_LoadPicture(qtext.Va("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
 		if pic != nil {
 			// force NEAREST, keep clamp
 			GPU_Texture_SetPrefs(pic.texnum, GPU_TEXPREF_CLAMP)
@@ -296,10 +298,10 @@ func customCrosshair_Init() {
 			return
 		}
 		c := data[p]
-		if Isspace(c) {
+		if qtext.Isspace(c) {
 			continue
 		}
-		if Tolower(c) != 'x' && Tolower(c) != 'o' {
+		if qtext.Tolower(c) != 'x' && qtext.Tolower(c) != 'o' {
 			Com_Printf("Invalid format in crosshair.txt (Only X's and O's and whitespace permitted)\n")
 			return
 		}
@@ -320,7 +322,7 @@ func Draw_SizeChanged() {
 }
 
 func Draw_LoadCharset(name string) int {
-	if Q_strcasecmp(name, "original") == 0 {
+	if qtext.Q_strcasecmp(name, "original") == 0 {
 		var buf [128 * 256]byte
 
 		// blank rows between character rows keep LINEAR from bleeding
@@ -335,7 +337,7 @@ func Draw_LoadCharset(name string) int {
 			dest += 128 * 8 * 2
 		}
 		char_texture = R_LoadTexture("pic:charset", 128, 256, buf[:], TEX_ALPHA, 1)
-	} else if texnum := R_LoadCharsetImage(Va("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
+	} else if texnum := R_LoadCharsetImage(qtext.Va("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
 		char_texture = texnum
 	} else {
 		Com_Printf("Couldn't load charset \"%s\"\n", name)
@@ -356,13 +358,13 @@ func OnChange_gl_consolefont(v *cvar_t, value string) bool {
 }
 
 func Draw_LoadCharset_f() {
-	switch Cmd_Argc() {
+	switch qtext.Cmd_Argc() {
 	case 1:
 		Com_Printf("Current charset is \"%s\"\n", gl_consolefont.string)
 	case 2:
-		Cvar_Set(&gl_consolefont, Cmd_Argv(1))
+		Cvar_Set(&gl_consolefont, qtext.Cmd_Argv(1))
 	default:
-		Com_Printf("Usage: %s <charset>\n", Cmd_Argv(0))
+		Com_Printf("Usage: %s <charset>\n", qtext.Cmd_Argv(0))
 	}
 }
 
@@ -526,7 +528,7 @@ func Draw_RecalcCrosshair() {
 	crosshaircolour[0] = c[0]
 	crosshaircolour[1] = c[1]
 	crosshaircolour[2] = c[2]
-	crosshaircolour[3] = byte(Bound(float32(0), gl_crosshairalpha.value, float32(1)) * 255)
+	crosshaircolour[3] = byte(qtext.Bound(float32(0), gl_crosshairalpha.value, float32(1)) * 255)
 
 	if customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
 		crosshairtexnum = crosshairpic.texnum
@@ -546,8 +548,8 @@ func Draw_RecalcCrosshair() {
 		ofs1 = 3.5
 		ofs2 = 4.5
 	}
-	ofs1 *= float32(vid.conwidth/320) * Bound(float32(0), crosshairsize.value, float32(20))
-	ofs2 *= float32(vid.conwidth/320) * Bound(float32(0), crosshairsize.value, float32(20))
+	ofs1 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.value, float32(20))
+	ofs2 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.value, float32(20))
 
 	crosshair_x0 = x - ofs1
 	crosshair_y0 = y - ofs1
@@ -580,7 +582,7 @@ func Draw_Crosshair() {
 func Draw_AlphaFillRGB(x, y, w, h int, r, g, b, alpha float32) {
 	var col [4]byte
 
-	alpha = Bound(float32(0), alpha, float32(1))
+	alpha = qtext.Bound(float32(0), alpha, float32(1))
 
 	if alpha == 0 {
 		return
@@ -611,7 +613,7 @@ func Draw_Fill(x, y, w, h int, c int) {
 func Draw_FadeScreen() {
 	var col [4]byte
 
-	alpha := Bound(float32(0), scr_menualpha.value, float32(1))
+	alpha := qtext.Bound(float32(0), scr_menualpha.value, float32(1))
 	if alpha == 0 {
 		return
 	}
@@ -817,7 +819,7 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 	} else {
 		namelen := len(name)
 
-		newname := COM_CopyAndStripExtension(name, namelen+1)
+		newname := qtext.COM_CopyAndStripExtension(name, namelen+1)
 
 		newdata = Image_LoadTGA(nil, newname+".tga", 0, 0, &width, &height)
 		if newdata == nil {
@@ -894,10 +896,10 @@ func Draw_DrawPicture(picture *Picture, x, y int, width, height uint) {
 func Draw_DrawPictureModulated(picture *Picture, x, y int, width, height uint, r, g, b, alpha float32) {
 	var col [4]byte
 
-	col[0] = byte(Bound(float32(0), r, float32(1)) * 255)
-	col[1] = byte(Bound(float32(0), g, float32(1)) * 255)
-	col[2] = byte(Bound(float32(0), b, float32(1)) * 255)
-	col[3] = byte(Bound(float32(0), alpha, float32(1)) * 255)
+	col[0] = byte(qtext.Bound(float32(0), r, float32(1)) * 255)
+	col[1] = byte(qtext.Bound(float32(0), g, float32(1)) * 255)
+	col[2] = byte(qtext.Bound(float32(0), b, float32(1)) * 255)
+	col[3] = byte(qtext.Bound(float32(0), alpha, float32(1)) * 255)
 
 	Draw2D_Quad(picture.texnum, 0,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),

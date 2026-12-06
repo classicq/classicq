@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -241,7 +243,7 @@ func CL_ParseTEnt() {
 		if r_explosionlight.value != 0 {
 			dl := CL_AllocDlight(0)
 			dl.origin = pos
-			dl.radius = 150 + 200*Bound(float32(0), r_explosionlight.value, float32(1))
+			dl.radius = 150 + 200*qtext.Bound(float32(0), r_explosionlight.value, float32(1))
 			dl.die = float32(cl.time + 0.5)
 			dl.decay = 300
 			dl.type_ = int(dlightColor(r_explosionlightcolor.value, lt_explosion, true))
@@ -303,7 +305,7 @@ func CL_UpdateBeams() {
 	var dist, org qmath.Vec3_t
 	var yaw, pitch float32
 
-	truelightning := Bound(float32(0), cl_trueLightning.value, cl.truelightning)
+	truelightning := qtext.Bound(float32(0), cl_trueLightning.value, cl.truelightning)
 
 	// update lightning
 	for i := 0; i < MAX_BEAMS; i++ {
@@ -315,7 +317,7 @@ func CL_UpdateBeams() {
 		// if coming from the player, update the start position
 		if b.entity == cl.viewplayernum+1 {
 			b.start = cl.simorg
-			b.start[2] += cl.crouch + Bound(float32(-7), v_viewheight.value, float32(4))
+			b.start[2] += cl.crouch + qtext.Bound(float32(-7), v_viewheight.value, float32(4))
 			if cl_trueLightning.value != 0 {
 				var forward, v, org, ang qmath.Vec3_t
 				var destangles qmath.Vec3_t

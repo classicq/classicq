@@ -26,6 +26,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -314,7 +316,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 	}
 
 	if !bytes.HasPrefix(buf, png_signature) {
-		Com_DPrintf("Invalid PNG image %s\n", COM_SkipPath(filename))
+		Com_DPrintf("Invalid PNG image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 
@@ -325,7 +327,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 	width, height := cfg.Width, cfg.Height
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		Com_DPrintf("PNG image %s exceeds maximum supported dimensions\n", COM_SkipPath(filename))
+		Com_DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 
@@ -372,7 +374,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 
 // zlib levels 0..9 onto the four the standard encoder knows
 func image_pngLevel(compression int) png.CompressionLevel {
-	switch c := Bound(0, compression, 9); {
+	switch c := qtext.Bound(0, compression, 9); {
 	case c == 0:
 		return png.NoCompression
 	case c <= 3:
@@ -385,7 +387,7 @@ func image_pngLevel(compression int) png.CompressionLevel {
 }
 
 func image_createFile(filename string) *os.File {
-	name := Va("%s/%s", com_basedir, filename)
+	name := qtext.Va("%s/%s", com_basedir, filename)
 	fp, err := os.Create(name)
 	if err != nil {
 		FS_CreatePath(name)
@@ -531,7 +533,7 @@ func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	tgaError := func(msg string) []byte {
 		if msg != "" {
-			Com_DPrintf(msg, COM_SkipPath(filename))
+			Com_DPrintf(msg, qtext.COM_SkipPath(filename))
 		}
 		return nil
 	}
@@ -741,21 +743,21 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	pcxbuf := make([]byte, com_filesize)
 	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
-		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", COM_SkipPath(filename))
+		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.COM_SkipPath(filename))
 		fin.Close()
 		return nil
 	}
 	fin.Close()
 
 	if len(pcxbuf) < pcx_data {
-		Com_DPrintf("Invalid PCX image %s\n", COM_SkipPath(filename))
+		Com_DPrintf("Invalid PCX image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 
 	pix := pcx_data
 
 	if pcxbuf[0] != 0x0a || pcxbuf[1] != 5 || pcxbuf[2] != 1 || pcxbuf[3] != 8 {
-		Com_DPrintf("Invalid PCX image %s\n", COM_SkipPath(filename))
+		Com_DPrintf("Invalid PCX image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 
@@ -763,7 +765,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	height := int(leShort(pcxbuf[pcx_ymax:])) + 1
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		Com_DPrintf("PCX image %s exceeds maximum supported dimensions\n", COM_SkipPath(filename))
+		Com_DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 
@@ -788,7 +790,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
 			if pix > com_filesize {
-				Com_DPrintf("Malformed PCX image %s\n", COM_SkipPath(filename))
+				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 				return nil
 			}
 
@@ -798,7 +800,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
 				if pix > com_filesize {
-					Com_DPrintf("Malformed PCX image %s\n", COM_SkipPath(filename))
+					Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 					return nil
 				}
 				dataByte = next()
@@ -807,7 +809,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 			}
 
 			if runLength+x > width+1 {
-				Com_DPrintf("Malformed PCX image %s\n", COM_SkipPath(filename))
+				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 				return nil
 			}
 
@@ -821,7 +823,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	}
 
 	if pix > com_filesize {
-		Com_DPrintf("Malformed PCX image %s\n", COM_SkipPath(filename))
+		Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}
 

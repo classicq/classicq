@@ -30,6 +30,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 
 	"github.com/classicq/classicq/internal/version"
@@ -86,7 +88,7 @@ func M_MultiPlayer_Draw() {
 //=============================================================================
 /* DEMO MENU */
 
-const MAX_DEMO_NAME = MAX_OSPATH
+const MAX_DEMO_NAME = qtext.MAX_OSPATH
 const MAX_DEMO_FILES = 2048
 const DEMO_MAXLINES = 17
 
@@ -137,7 +139,7 @@ func Demo_SortCompare(d1, d2 *direntry_t) int {
 	}
 
 	if d1.type_ == dt_dir {
-		return Q_strcasecmp(d1.name, d2.name)
+		return qtext.Q_strcasecmp(d1.name, d2.name)
 	}
 
 	if demo_reversesort {
@@ -148,7 +150,7 @@ func Demo_SortCompare(d1, d2 *direntry_t) int {
 
 	switch demo_sorttype {
 	case ds_name:
-		return sign * Q_strcasecmp(d1.name, d2.name)
+		return sign * qtext.Q_strcasecmp(d1.name, d2.name)
 	case ds_size:
 		return sign * (d1.size - d2.size)
 	case ds_time:
@@ -197,10 +199,10 @@ func Demo_PositionCursor() {
 
 // the Win32 scan also lists qwz and reads nFileSizeLow; the POSIX scan uses stat
 func demoExtension(ext string) bool {
-	if Q_strcasecmp(ext, ".qwd") == 0 || Q_strcasecmp(ext, ".mvd") == 0 {
+	if qtext.Q_strcasecmp(ext, ".qwd") == 0 || qtext.Q_strcasecmp(ext, ".mvd") == 0 {
 		return true
 	}
-	return runtime.GOOS == "windows" && Q_strcasecmp(ext, ".qwz") == 0
+	return runtime.GOOS == "windows" && qtext.Q_strcasecmp(ext, ".qwz") == 0
 }
 
 func demoFileSize(size int64) int {
@@ -242,7 +244,7 @@ func demoScanDirectory(base string, dedupe bool) {
 			t = info.ModTime()
 		}
 
-		name = Strlcpy(e.Name(), MAX_DEMO_NAME)
+		name = qtext.Strlcpy(e.Name(), MAX_DEMO_NAME)
 
 		if dedupe {
 			dup := false
@@ -319,7 +321,7 @@ func M_Menu_Demos_f() {
 			}
 			if s != "" {
 				demo_currentdir = "/"
-				demo_currentdir = Strlcat(demo_currentdir, s, MAX_OSPATH)
+				demo_currentdir = qtext.Strlcat(demo_currentdir, s, qtext.MAX_OSPATH)
 
 				for demo_currentdir[len(demo_currentdir)-1] == '/' || demo_currentdir[len(demo_currentdir)-1] == '\\' {
 					demo_currentdir = demo_currentdir[:len(demo_currentdir)-1]
@@ -363,7 +365,7 @@ func M_Demos_Draw() {
 
 	M_Print(140, 8, "DEMOS")
 	if demo_currentdir != "" {
-		demoname_scroll = Strlcpy(demo_currentdir, 38+1)
+		demoname_scroll = qtext.Strlcpy(demo_currentdir, 38+1)
 	} else {
 		demoname_scroll = "/"
 	}
@@ -373,15 +375,15 @@ func M_Demos_Draw() {
 	for i = 0; i < demolist_count-demo_base && i < DEMO_MAXLINES; i++ {
 		d = demolist[demo_base+i]
 		y = 32 + 8*i
-		demoname = Strlcpy(d.name, DEMOLIST_NAME_WIDTH)
+		demoname = qtext.Strlcpy(d.name, DEMOLIST_NAME_WIDTH)
 
 		switch d.type_ {
 		case dt_file:
 			M_Print(24, y, demoname)
 			if d.size > 99999*1024 {
-				demosize = Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dM", d.size>>20)
+				demosize = qtext.Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dM", d.size>>20)
 			} else {
-				demosize = Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dK", d.size>>10)
+				demosize = qtext.Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dK", d.size>>10)
 			}
 			demosize = Demo_FormatSize(demosize)
 			M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, demosize)
@@ -408,18 +410,18 @@ func M_Demos_Draw() {
 			last_demo_time = time_
 			frac = 0
 			scroll_index = 0
-			last_demo_name = Snprintf(MAX_DEMO_NAME+7, "%s  ***  ", demolist[demoindex].name)
+			last_demo_name = qtext.Snprintf(MAX_DEMO_NAME+7, "%s  ***  ", demolist[demoindex].name)
 			last_demo_length = len(last_demo_name)
 		} else {
 
 			elapsed = float32(3.5 * math.Max(float64(time_-last_demo_time)-0.75, 0))
 			scroll_index = int(elapsed)
-			frac = Bound(0, elapsed-float32(scroll_index), 1)
+			frac = qtext.Bound(0, elapsed-float32(scroll_index), 1)
 			scroll_index = scroll_index % last_demo_length
 		}
 
 		if last_demo_length <= 38+7 {
-			demoname_scroll = Strlcpy(demolist[demoindex].name, 38+1)
+			demoname_scroll = qtext.Strlcpy(demolist[demoindex].name, 38+1)
 			M_PrintWhite(160-len(demoname_scroll)*4, 40+8*DEMO_MAXLINES, demoname_scroll)
 		} else {
 			b := make([]byte, 38)
@@ -443,7 +445,7 @@ func M_Demos_Key(key int) {
 		if key == int(K_BACKSPACE) {
 			m_topmenu = m_none
 		}
-		demo_prevdemo = Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
+		demo_prevdemo = qtext.Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
 		M_LeaveMenu(m_multiplayer)
 
 	case int(K_UPARROW):
@@ -512,12 +514,12 @@ func M_Demos_Key(key int) {
 		if demolist[demo_base+demo_cursor].type_ != dt_file {
 			if demolist[demo_base+demo_cursor].type_ == dt_up {
 				if p := strings.LastIndexByte(demo_currentdir, '/'); p != -1 {
-					demo_prevdemo = Strlcpy(demo_currentdir[p+1:], MAX_DEMO_NAME)
+					demo_prevdemo = qtext.Strlcpy(demo_currentdir[p+1:], MAX_DEMO_NAME)
 					demo_currentdir = demo_currentdir[:p]
 				}
 			} else {
-				demo_currentdir = Strlcat(demo_currentdir, "/", MAX_OSPATH)
-				demo_currentdir = Strlcat(demo_currentdir, demolist[demo_base+demo_cursor].name, MAX_OSPATH)
+				demo_currentdir = qtext.Strlcat(demo_currentdir, "/", qtext.MAX_OSPATH)
+				demo_currentdir = qtext.Strlcat(demo_currentdir, demolist[demo_base+demo_cursor].name, qtext.MAX_OSPATH)
 			}
 			demo_cursor = 0
 			Demo_ReadDirectory()
@@ -526,11 +528,11 @@ func M_Demos_Key(key int) {
 			m_state = m_none
 			VID_SetMouseGrab(1)
 			if keydown[K_CTRL] {
-				Cbuf_AddText(Va("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				Cbuf_AddText(qtext.Va("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
-				Cbuf_AddText(Va("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				Cbuf_AddText(qtext.Va("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			}
-			demo_prevdemo = Strlcpy(demolist[demo_base+demo_cursor].name, MAX_DEMO_NAME)
+			demo_prevdemo = qtext.Strlcpy(demolist[demo_base+demo_cursor].name, MAX_DEMO_NAME)
 		}
 
 	case 'n', 's', 't':
@@ -551,12 +553,12 @@ func M_Demos_Key(key int) {
 			demo_sorttype = sort_target
 			demo_reversesort = false
 		}
-		demo_prevdemo = Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
+		demo_prevdemo = qtext.Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
 		Demo_SortDemos()
 		Demo_PositionCursor()
 
 	case int(K_SPACE):
-		demo_prevdemo = Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
+		demo_prevdemo = qtext.Strlcpy(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
 		Demo_ReadDirectory()
 	}
 }
@@ -577,14 +579,14 @@ const NUM_SETUP_CMDS = 6
 
 func M_Menu_Setup_f() {
 	M_EnterMenu(m_setup)
-	setup_name = Strlcpy(name.string, 16)
-	setup_team = Strlcpy(team.string, 16)
+	setup_name = qtext.Strlcpy(name.string, 16)
+	setup_team = qtext.Strlcpy(team.string, 16)
 	{
 		src := name_short.string
 		for src != "" && src[0] == ' ' {
 			src = src[1:]
 		}
-		setup_name_short = Strlcpy(src, 16)
+		setup_name_short = qtext.Strlcpy(src, 16)
 		if len(setup_name_short) > 3 {
 			setup_name_short = setup_name_short[:3]
 		}
@@ -699,9 +701,9 @@ func M_Setup_Key(k int) {
 	case int(K_ENTER):
 		Cvar_Set(&name, setup_name)
 		Cvar_Set(&team, setup_team)
-		Cvar_Set(&name_short, Va("%3s", setup_name_short))
-		Cvar_Set(&topcolor, Va("%d", setup_top))
-		Cvar_Set(&bottomcolor, Va("%d", setup_bottom))
+		Cvar_Set(&name_short, qtext.Va("%3s", setup_name_short))
+		Cvar_Set(&topcolor, qtext.Va("%d", setup_top))
+		Cvar_Set(&bottomcolor, qtext.Va("%d", setup_bottom))
 		m_entersound = true
 		M_Menu_MultiPlayer_f()
 

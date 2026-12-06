@@ -25,6 +25,8 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -157,8 +159,8 @@ func Sbar_Init() {
 	var i int
 
 	for i = 0; i < 10; i++ {
-		sb_nums[0][i] = Draw_LoadPicture(Va("wad:num_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_nums[1][i] = Draw_LoadPicture(Va("wad:anum_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_nums[0][i] = Draw_LoadPicture(qtext.Va("wad:num_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_nums[1][i] = Draw_LoadPicture(qtext.Va("wad:anum_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	sb_nums[0][10] = Draw_LoadPicture("wad:num_minus", DRAW_LOADPICTURE_DUMMYFALLBACK)
@@ -184,13 +186,13 @@ func Sbar_Init() {
 	sb_weapons[1][6] = Draw_LoadPicture("wad:inv2_lightng", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	for i = 0; i < 5; i++ {
-		sb_weapons[2+i][0] = Draw_LoadPicture(Va("wad:inva%d_shotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][1] = Draw_LoadPicture(Va("wad:inva%d_sshotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][2] = Draw_LoadPicture(Va("wad:inva%d_nailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][3] = Draw_LoadPicture(Va("wad:inva%d_snailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][4] = Draw_LoadPicture(Va("wad:inva%d_rlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][5] = Draw_LoadPicture(Va("wad:inva%d_srlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][6] = Draw_LoadPicture(Va("wad:inva%d_lightng", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][0] = Draw_LoadPicture(qtext.Va("wad:inva%d_shotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][1] = Draw_LoadPicture(qtext.Va("wad:inva%d_sshotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][2] = Draw_LoadPicture(qtext.Va("wad:inva%d_nailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][3] = Draw_LoadPicture(qtext.Va("wad:inva%d_snailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][4] = Draw_LoadPicture(qtext.Va("wad:inva%d_rlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][5] = Draw_LoadPicture(qtext.Va("wad:inva%d_srlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][6] = Draw_LoadPicture(qtext.Va("wad:inva%d_lightng", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	sb_ammo[0] = Draw_LoadPicture("wad:sb_shells", DRAW_LOADPICTURE_DUMMYFALLBACK)
@@ -397,7 +399,7 @@ func Sbar_DrawNum(x, y, num, digits, color int) {
 }
 
 func Sbar_ColorForMap(m int) int {
-	m = Bound(0, m, 13)
+	m = qtext.Bound(0, m, 13)
 
 	return 16*m + 8
 }
@@ -527,7 +529,7 @@ func Sbar_SortTeams() {
 		}
 
 		// find his team in the list
-		t = Strlcpy(s.team, SCR_TEAM_T_MAXTEAMSIZE)
+		t = qtext.Strlcpy(s.team, SCR_TEAM_T_MAXTEAMSIZE)
 		if t == "" {
 			continue // not on team
 		}
@@ -557,10 +559,10 @@ func Sbar_SortTeams() {
 			} else {
 				teams[j].topcolor, teams[j].bottomcolor = sbarPlayerColors(s)
 			}
-			teams[j].team = Strlcpy(t, SCR_TEAM_T_MAXTEAMSIZE)
+			teams[j].team = qtext.Strlcpy(t, SCR_TEAM_T_MAXTEAMSIZE)
 
 			// strncmp over sizeof(t) - 1 characters
-			if !Sbar_IsSpectator(mynum) && Strlcpy(cl.players[mynum].team, SCR_TEAM_T_MAXTEAMSIZE) == t {
+			if !Sbar_IsSpectator(mynum) && qtext.Strlcpy(cl.players[mynum].team, SCR_TEAM_T_MAXTEAMSIZE) == t {
 				teams[j].myteam = true
 			} else {
 				teams[j].myteam = false
@@ -623,7 +625,7 @@ func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 
 	if p1.spectator != 0 {
 		if p2.spectator != 0 {
-			return Q_strcasecmp(p1.name, p2.name)
+			return qtext.Q_strcasecmp(p1.name, p2.name)
 		}
 		return 1
 	} else if p2.spectator != 0 {
@@ -662,7 +664,7 @@ func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 		if frag_comp = p2.frags - p1.frags; frag_comp != 0 {
 			return frag_comp
 		}
-		return Q_strcasecmp(p1.name, p2.name)
+		return qtext.Q_strcasecmp(p1.name, p2.name)
 	}
 }
 
@@ -761,7 +763,7 @@ func Sbar_DrawInventory() {
 
 	// ammo counts
 	for i = 0; i < 4; i++ {
-		b := Scratchfb(6, "%3d", cl.stats[STAT_SHELLS+i])
+		b := qtext.Scratchfb(6, "%3d", cl.stats[STAT_SHELLS+i])
 		if b[0] != ' ' {
 			b[0] = 18 + b[0] - '0'
 		}
@@ -836,12 +838,12 @@ func Sbar_DrawFrags_DrawCell(x, y, topcolor, bottomcolor, frags int, brackets bo
 
 	// draw number
 	if brackets {
-		num = Scratchf(6, "%c%3d%c", 16, frags, 17)
+		num = qtext.Scratchf(6, "%c%3d%c", 16, frags, 17)
 
 		Sbar_DrawString(x*8+4, -24, num)
 		Sbar_DrawCharacter(x*8+0, -24, 16)
 	} else {
-		num = Scratchf(6, "%3d", frags)
+		num = qtext.Scratchf(6, "%3d", frags)
 
 		Sbar_DrawString((x+1)*8+4, -24, num)
 	}
@@ -882,8 +884,8 @@ func Sbar_DrawFrags() {
 			}
 
 			top, bottom = sbarPlayerColors(s)
-			top = Bound(0, top, 13)
-			bottom = Bound(0, bottom, 13)
+			top = qtext.Bound(0, top, 13)
+			bottom = qtext.Bound(0, bottom, 13)
 
 			Sbar_DrawFrags_DrawCell(x, y, top, bottom, s.frags, k == mynum)
 
@@ -928,8 +930,8 @@ func Sbar_DrawFrags() {
 			s = &cl.players[mynum]
 
 			top, bottom = sbarPlayerColors(s)
-			top = Bound(0, top, 13)
-			bottom = Bound(0, bottom, 13)
+			top = qtext.Bound(0, top, 13)
+			bottom = qtext.Bound(0, bottom, 13)
 
 			Sbar_DrawFrags_DrawCell(x, y, top, bottom, s.frags, true)
 		}
@@ -957,7 +959,7 @@ func Sbar_DrawFace() {
 	}
 
 	f = cl.stats[STAT_HEALTH] / 20
-	f = Bound(0, f, 4)
+	f = qtext.Bound(0, f, 4)
 
 	if cl.time <= float64(cl.faceanimtime) {
 		anim = 1
@@ -1037,7 +1039,7 @@ func Sbar_DrawCompact() {
 
 	align = qmath.B2i(scr_compactHudAlign.value != 0)
 	for i = 0; i < 4; i++ {
-		str = Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
+		str = qtext.Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
 		if cl.stats[STAT_SHELLS+i] < 5 {
 			Sbar_DrawAltString(align*8*(3-len(str))+174+32*i, 3, str)
 		} else {
@@ -1083,7 +1085,7 @@ func Sbar_DrawCompact_TF() {
 	}
 	Sbar_DrawNum(86, 0, cl.stats[STAT_HEALTH], 3, qmath.B2i(cl.stats[STAT_HEALTH] <= 25))
 	for i = 0; i < 4; i++ {
-		str = Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
+		str = qtext.Scratchf(4, "%d", cl.stats[STAT_SHELLS+i])
 		y := 3
 		if i >= 2 {
 			y = 14
@@ -1181,16 +1183,18 @@ const (
 	RANK_WIDTH_TEAM = -8 + 208 + (MAX_SCOREBOARDNAME * 8)
 )
 
-func SCOREBOARD_ALPHA() float64        { return 0.5 * float64(Bound(0, scr_scoreboard_fillalpha.value, 1)) }
-func SCOREBOARD_HEADINGALPHA() float32 { return Bound(0, scr_scoreboard_fillalpha.value, 1) }
+func SCOREBOARD_ALPHA() float64 {
+	return 0.5 * float64(qtext.Bound(0, scr_scoreboard_fillalpha.value, 1))
+}
+func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.value, 1) }
 
 // the scoreboard name buffer is MAX_SCOREBOARDNAME, shortened further by leftover pixels
 func sbarScoreboardName(s *player_info_t, leftover int) string {
-	name := Strlcpy(s.name, MAX_SCOREBOARDNAME)
+	name := qtext.Strlcpy(s.name, MAX_SCOREBOARDNAME)
 	if leftover > 0 {
 		truncate := (leftover / 8) + qmath.B2i(leftover%8 != 0)
 
-		truncate = Bound(0, truncate, MAX_SCOREBOARDNAME-1)
+		truncate = qtext.Bound(0, truncate, MAX_SCOREBOARDNAME-1)
 		if len(name) > MAX_SCOREBOARDNAME-1-truncate {
 			name = name[:MAX_SCOREBOARDNAME-1-truncate]
 		}
@@ -1264,7 +1268,7 @@ func Sbar_DeathmatchOverlay() {
 	rank_width += statswidth
 
 	leftover = rank_width
-	rank_width = Bound(0, rank_width, int(vid.conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(vid.conwidth)-16)
 	leftover = max(0, leftover-rank_width)
 	xofs = (int(vid.conwidth) - rank_width) >> 1
 
@@ -1387,7 +1391,7 @@ func Sbar_DeathmatchOverlay() {
 			p = 999
 		}
 
-		num = Scratchf(12, "&cAAD%4d", p)
+		num = qtext.Scratchf(12, "&cAAD%4d", p)
 		Draw_ColoredString(x, y, num, 0)
 		x += 32 // move it forward, ready to print next column
 
@@ -1395,10 +1399,10 @@ func Sbar_DeathmatchOverlay() {
 		p = int(s.pl)
 
 		if p > 25 {
-			num = Scratchf(12, "&cD33%3d", p)
+			num = qtext.Scratchf(12, "&cD33%3d", p)
 			Draw_ColoredString(x, y, num, 1)
 		} else {
-			num = Scratchf(12, "&cDB0%3d", p)
+			num = qtext.Scratchf(12, "&cDB0%3d", p)
 			Draw_ColoredString(x, y, num, 0)
 		}
 
@@ -1450,10 +1454,10 @@ func Sbar_DeathmatchOverlay() {
 
 			// team
 			if cl.teamplay != 0 {
-				team = Strlcpy(s.team, 5)
-				scorerow = Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.frags, br, team, name)
+				team = qtext.Strlcpy(s.team, 5)
+				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.frags, br, team, name)
 			} else {
-				scorerow = Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.frags, br, name)
+				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.frags, br, name)
 			}
 
 			Draw_String(x, y, scorerow)
@@ -1467,16 +1471,16 @@ func Sbar_DeathmatchOverlay() {
 				scorerow = ""
 
 				if stats_team != 0 {
-					scorerow = Scratchf(64, " &c0B4%3d  &cF60%3d &cF00%3d ", playerstats[0], playerstats[2], playerstats[1])
+					scorerow = qtext.Scratchf(64, " &c0B4%3d  &cF60%3d &cF00%3d ", playerstats[0], playerstats[2], playerstats[1])
 				} else {
-					scorerow = Scratchf(64, " &c0B4%3d  &cF00%3d ", playerstats[0], playerstats[1])
+					scorerow = qtext.Scratchf(64, " &c0B4%3d  &cF00%3d ", playerstats[0], playerstats[1])
 				}
 
 				if stats_touches != 0 {
-					scorerow += Va("  &cFD0%2d ", playerstats[4])
+					scorerow += qtext.Va("  &cFD0%2d ", playerstats[4])
 				}
 				if stats_caps != 0 {
-					scorerow += Va("  &c24F%2d ", playerstats[6])
+					scorerow += qtext.Va("  &c24F%2d ", playerstats[6])
 				}
 
 				Draw_ColoredString(x+stats_xoffset-9*8, y, scorerow, 0)
@@ -1509,7 +1513,7 @@ func Sbar_TeamOverlay() int {
 	} else {
 		rank_width = RANK_WIDTH_DM
 	}
-	rank_width = Bound(0, rank_width, int(vid.conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(vid.conwidth)-16)
 
 	xofs = (int(vid.conwidth) - rank_width) >> 1
 
@@ -1559,19 +1563,19 @@ func Sbar_TeamOverlay() int {
 			pavg = 999
 		}
 
-		num = Scratchf(12, "%3d/%3d/%3d", plow, pavg, phigh)
+		num = qtext.Scratchf(12, "%3d/%3d/%3d", plow, pavg, phigh)
 		Draw_String(x, y, num)
 
 		// draw team
-		team = Strlcpy(tm.team, 5)
+		team = qtext.Strlcpy(tm.team, 5)
 		Draw_String(x+104, y, team)
 
 		// draw total
-		num = Scratchf(12, "%5d", tm.frags)
+		num = qtext.Scratchf(12, "%5d", tm.frags)
 		Draw_String(x+104+40, y, num)
 
 		// draw players
-		num = Scratchf(12, "%5d", tm.players)
+		num = qtext.Scratchf(12, "%5d", tm.players)
 		Draw_String(x+104+88, y, num)
 
 		if tm.myteam {
@@ -1643,7 +1647,7 @@ func Sbar_MiniDeathmatchOverlay() {
 			i = i - numlines/2
 		}
 
-		i = Bound(0, i, scoreboardlines-numlines)
+		i = qtext.Bound(0, i, scoreboardlines-numlines)
 
 		for ; i < scoreboardlines && y < int(vid.conheight)-8+1; i++ {
 			k = fragsort[i]
@@ -1663,18 +1667,18 @@ func Sbar_MiniDeathmatchOverlay() {
 			if k == mynum {
 				bl, br = 16, 17
 			}
-			num = Scratchf(6+1, "%c%3d%c", bl, s.frags, br)
+			num = qtext.Scratchf(6+1, "%c%3d%c", bl, s.frags, br)
 
 			Draw_String(x, y, num)
 
 			// team
 			if cl.teamplay != 0 {
-				team = Strlcpy(s.team, 4+1)
+				team = qtext.Strlcpy(s.team, 4+1)
 				Draw_String(x+48, y, team)
 			}
 
 			// draw name
-			name = Strlcpy(s.name, 16+1)
+			name = qtext.Strlcpy(s.name, 16+1)
 			if cl.teamplay != 0 {
 				Draw_String(x+48+40, y, name)
 			} else {
@@ -1712,13 +1716,13 @@ func Sbar_MiniDeathmatchOverlay() {
 		tm = &teams[k]
 
 		// draw name
-		team = Strlcpy(tm.team, 4+1)
+		team = qtext.Strlcpy(tm.team, 4+1)
 		Draw_String(x, y, team)
 
 		// draw total
 		Draw_Fill(x+40, y+1, 48, 3, Sbar_ColorForMap(tm.topcolor))
 		Draw_Fill(x+40, y+4, 48, 4, Sbar_ColorForMap(tm.bottomcolor))
-		num = Scratchf(6+1, "%4d", tm.frags)
+		num = qtext.Scratchf(6+1, "%4d", tm.frags)
 		Draw_Character(x+40+8, y, num[0])
 		Draw_Character(x+40+16, y, num[1])
 		Draw_Character(x+40+24, y, num[2])
@@ -1873,7 +1877,7 @@ func Sbar_Draw() {
 
 				st = fmt.Sprintf("Tracking %-.13s", cl.players[spec_track].name)
 				if !cls.demoplayback {
-					st = Strlcat(st, ", [JUMP] for next", 64)
+					st = qtext.Strlcat(st, ", [JUMP] for next", 64)
 				}
 
 				Sbar_DrawString(0, -8, st)

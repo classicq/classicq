@@ -20,6 +20,8 @@ package engine
 import (
 	"runtime"
 	"time"
+
+	"github.com/classicq/classicq/internal/qtext"
 )
 
 // cl_capture.c: demo capture as a numbered series of screenshots
@@ -59,36 +61,36 @@ func Movie_Stop() {
 }
 
 func Movie_Demo_Capture_f() {
-	error_ := Va("Usage: %s <start time | stop>\n", Cmd_Argv(0))
-	argc := Cmd_Argc()
+	error_ := qtext.Va("Usage: %s <start time | stop>\n", qtext.Cmd_Argv(0))
+	argc := qtext.Cmd_Argc()
 	if argc != 2 && argc != 3 {
 		Com_Printf("%s", error_)
 		return
 	}
 	if argc == 2 {
-		if Q_strncasecmp("stop", Cmd_Argv(1), 4) != 0 {
+		if qtext.Q_strncasecmp("stop", qtext.Cmd_Argv(1), 4) != 0 {
 			Com_Printf("%s", error_)
 		} else if Movie_IsCapturing() {
 			Movie_Stop()
 		} else {
-			Com_Printf("%s : Not capturing\n", Cmd_Argv(0))
+			Com_Printf("%s : Not capturing\n", qtext.Cmd_Argv(0))
 		}
 		return
 	}
-	if Q_strncasecmp("start", Cmd_Argv(1), 5) != 0 {
+	if qtext.Q_strncasecmp("start", qtext.Cmd_Argv(1), 5) != 0 {
 		Com_Printf("%s", error_)
 		return
 	} else if Movie_IsCapturing() {
-		Com_Printf("%s : Already capturing\n", Cmd_Argv(0))
+		Com_Printf("%s : Already capturing\n", qtext.Cmd_Argv(0))
 		return
 	}
 	if !cls.demoplayback || cls.timedemo {
-		Com_Printf("%s : Must be playing a demo to capture\n", Cmd_Argv(0))
+		Com_Printf("%s : Must be playing a demo to capture\n", qtext.Cmd_Argv(0))
 		return
 	}
-	time_ := float64(Q_atof(Cmd_Argv(2)))
+	time_ := float64(qtext.Q_atof(qtext.Cmd_Argv(2)))
 	if time_ <= 0 {
-		Com_Printf("%s : Time argument must be positive\n", Cmd_Argv(0))
+		Com_Printf("%s : Time argument must be positive\n", qtext.Cmd_Argv(0))
 		return
 	}
 	Movie_Start(time_)
@@ -110,7 +112,7 @@ func Movie_StartFrame() float64 {
 	if movie_fps.value > 0 {
 		time_ = 1.0 / float64(movie_fps.value)
 	}
-	return Bound(1.0/1000, time_, 1.0)
+	return qtext.Bound(1.0/1000, time_, 1.0)
 }
 
 func Movie_FinishFrame() {
@@ -131,7 +133,7 @@ func Movie_FinishFrame() {
 		month--
 		year -= 1900
 	}
-	fname := Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
+	fname := qtext.Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
 		movie_dir.string, day, month, year,
 		movie_start_date.Hour(), movie_start_date.Minute(), movie_start_date.Second(), movie_frame_count, image_ext)
 	SCR_Screenshot(fname)
@@ -154,9 +156,9 @@ func OnChange_movie_dir(v *cvar_t, str string) bool {
 	// C cleans the incoming string in place; here the cleaned value goes
 	// in through a nested Cvar_Set, which skips OnChange, and the original
 	// is vetoed.
-	processed := Util_Process_Filename(str)
-	if !Util_Is_Valid_Filename(processed) {
-		Com_Printf("%s", Util_Invalid_Filename_Msg("demo_capture_dir"))
+	processed := qtext.Util_Process_Filename(str)
+	if !qtext.Util_Is_Valid_Filename(processed) {
+		Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("demo_capture_dir"))
 		return true
 	}
 

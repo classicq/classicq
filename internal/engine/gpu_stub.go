@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -36,7 +38,7 @@ func Check_Gamma(pal []byte) {
 	var palette [768]byte
 
 	if i := sys.COM_CheckParm("-gamma"); i != 0 && i+1 < sys.Com_argc {
-		vid_gamma = float32(Bound(0.3, float64(Q_atof(sys.Com_argv[i+1])), 1))
+		vid_gamma = float32(qtext.Bound(0.3, float64(qtext.Q_atof(sys.Com_argv[i+1])), 1))
 		Cvar_SetDefault(&v_gamma, vid_gamma)
 	} else {
 		vid_gamma = 1

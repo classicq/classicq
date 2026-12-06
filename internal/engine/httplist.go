@@ -21,6 +21,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/classicq/classicq/internal/qtext"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -151,9 +153,9 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 
 	var resolvehost string
 	if strings.IndexByte(host, ':') >= 0 {
-		resolvehost = Snprintf(264, "%s", host)
+		resolvehost = qtext.Snprintf(264, "%s", host)
 	} else {
-		resolvehost = Snprintf(264, "%s:80", host)
+		resolvehost = qtext.Snprintf(264, "%s:80", host)
 	}
 
 	if quit.Load() != 0 || sys.Sys_IntTime() >= deadline {
@@ -175,7 +177,7 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 
 	count := uint(0)
 
-	request := Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
+	request := qtext.Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
 	if sys.Sys_Net_TCPSend(netdata, s, []byte(request)) > 0 {
 		response := make([]byte, HTTPLIST_MAXRESPONSE+1)
@@ -208,9 +210,9 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 
 				havecontentlength := false
 				contentlength := uint64(0)
-				if i := Util_strcasestr(headers, "\ncontent-length:"); i >= 0 {
+				if i := qtext.Util_strcasestr(headers, "\ncontent-length:"); i >= 0 {
 					havecontentlength = true
-					contentlength = Strtoul(headers[i+16:], 10)
+					contentlength = qtext.Strtoul(headers[i+16:], 10)
 				}
 
 				complete := closed
