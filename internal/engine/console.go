@@ -29,22 +29,22 @@ import (
 // The console is a ring of NUL-terminated lines; all indices are unsigned
 // 32 bit like in C, so wrap-around arithmetic matches.
 var (
-	conbuf           []byte
+	Conbuf           []byte
 	contail          uint32
-	consize          uint32
-	partiallinestart uint32
+	Consize          uint32
+	Partiallinestart uint32
 
-	lines            []uint32
-	linestartcolours []uint16
-	maxlines         uint32 // Must be a power of 2
-	firstline        uint32
-	lastline         uint32
-	displayline      uint32
-	textcolumns      uint32
-	scrollupmarker   string
-	editlinepos      uint32
-	stitchbuffer     []byte // linear copy of the line that crosses the end of the console buffer, if any
-	suppressed       bool
+	Lines            []uint32
+	Linestartcolours []uint16
+	Maxlines         uint32 // Must be a power of 2
+	Firstline        uint32
+	Lastline         uint32
+	Displayline      uint32
+	Textcolumns      uint32
+	Scrollupmarker   string
+	Editlinepos      uint32
+	Stitchbuffer     []byte // linear copy of the line that crosses the end of the console buffer, if any
+	Suppressed       bool
 )
 
 // Con_log receives every printed line while the client logs the console
@@ -57,33 +57,33 @@ var Con_parsecolors = true
 
 const MAXNOTIFYLINES = 16
 
-var notifytimes [MAXNOTIFYLINES]uint64
-var notifystart uint32
+var Notifytimes [MAXNOTIFYLINES]uint64
+var Notifystart uint32
 
 func Con_CopyToBuffer(buf []byte) {
 	size := uint32(len(buf))
-	if contail+size <= consize {
-		copy(conbuf[contail:], buf)
+	if contail+size <= Consize {
+		copy(Conbuf[contail:], buf)
 		contail += size
-		if contail == consize {
+		if contail == Consize {
 			contail = 0
 		}
 	} else {
-		copy(conbuf[contail:], buf[:consize-contail])
-		copy(conbuf, buf[consize-contail:])
-		contail = size - (consize - contail)
+		copy(Conbuf[contail:], buf[:Consize-contail])
+		copy(Conbuf, buf[Consize-contail:])
+		contail = size - (Consize - contail)
 	}
 }
 
 func Con_BufferStringLength(offset uint32) uint32 {
 	i := offset
-	for i < consize && conbuf[i] != 0 {
+	for i < Consize && Conbuf[i] != 0 {
 		i++
 	}
 	n := i - offset
-	if i == consize {
+	if i == Consize {
 		i = 0
-		for i < offset && conbuf[i] != 0 {
+		for i < offset && Conbuf[i] != 0 {
 			i++
 		}
 		n += i
@@ -92,32 +92,32 @@ func Con_BufferStringLength(offset uint32) uint32 {
 }
 
 // The stitched line as a C string.
-func conStitched() string {
-	return qtext.Cstr(stitchbuffer)
+func ConStitched() string {
+	return qtext.Cstr(Stitchbuffer)
 }
 
 func Con_BufferColouredStringLength(offset uint32) uint32 {
 	n := Con_BufferStringLength(offset)
-	if offset+n > consize {
-		if stitchbuffer != nil {
-			s := conStitched()
+	if offset+n > Consize {
+		if Stitchbuffer != nil {
+			s := ConStitched()
 			return uint32(qtext.Colored_String_Length(s[uint32(len(s))-n:]))
 		}
 		return 0
 	}
-	return uint32(qtext.Colored_String_Length(string(conbuf[offset : offset+n])))
+	return uint32(qtext.Colored_String_Length(string(Conbuf[offset : offset+n])))
 }
 
 func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
 	n := Con_BufferStringLength(offset)
-	if offset+n > consize {
-		if stitchbuffer != nil {
-			s := conStitched()
+	if offset+n > Consize {
+		if Stitchbuffer != nil {
+			s := ConStitched()
 			return uint32(qtext.Colored_String_Offset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
 		}
 		return n
 	}
-	return uint32(qtext.Colored_String_Offset(string(conbuf[offset:offset+n]), uint(maxlen), lastcolour))
+	return uint32(qtext.Colored_String_Offset(string(Conbuf[offset:offset+n]), uint(maxlen), lastcolour))
 }
 
 func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
@@ -125,27 +125,27 @@ func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint
 
 	if Con_parsecolors {
 		max = Con_BufferColouredStringLength(offset)
-		if max <= textcolumns {
+		if max <= Textcolumns {
 			return Con_BufferStringLength(offset)
 		}
-		i = Con_BufferColouredStringLengthOffset(offset, textcolumns, lastcolour)
+		i = Con_BufferColouredStringLengthOffset(offset, Textcolumns, lastcolour)
 	} else {
-		if max <= textcolumns {
+		if max <= Textcolumns {
 			return max
 		}
-		i = textcolumns
+		i = Textcolumns
 		*lastcolour = 0x0fff
 	}
 
-	for i > 0 && conbuf[(offset+i)%consize] != ' ' && conbuf[(offset+i)%consize] != (' '|0x80) {
+	for i > 0 && Conbuf[(offset+i)%Consize] != ' ' && Conbuf[(offset+i)%Consize] != (' '|0x80) {
 		i--
 	}
 
 	if i == 0 {
-		return textcolumns
+		return Textcolumns
 	}
 
-	for conbuf[(offset+i)%consize] == ' ' || conbuf[(offset+i)%consize] == (' '|0x80) {
+	for Conbuf[(offset+i)%Consize] == ' ' || Conbuf[(offset+i)%Consize] == (' '|0x80) {
 		i++
 	}
 
@@ -153,26 +153,26 @@ func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint
 }
 
 func Con_ExpandMaxLines() bool {
-	newlines := make([]uint32, maxlines*2)
-	newlinestartcolours := make([]uint16, maxlines*2)
+	newlines := make([]uint32, Maxlines*2)
+	newlinestartcolours := make([]uint16, Maxlines*2)
 
 	i := uint32(0)
-	j := firstline
-	for j != (lastline+1)%maxlines {
-		newlines[i] = lines[j]
-		newlinestartcolours[i] = linestartcolours[j]
+	j := Firstline
+	for j != (Lastline+1)%Maxlines {
+		newlines[i] = Lines[j]
+		newlinestartcolours[i] = Linestartcolours[j]
 		i++
 		j++
-		j %= maxlines
+		j %= Maxlines
 	}
 
-	displayline = (displayline - firstline) % maxlines
-	lastline = (lastline - firstline) % maxlines
-	firstline = 0
+	Displayline = (Displayline - Firstline) % Maxlines
+	Lastline = (Lastline - Firstline) % Maxlines
+	Firstline = 0
 
-	lines = newlines
-	linestartcolours = newlinestartcolours
-	maxlines *= 2
+	Lines = newlines
+	Linestartcolours = newlinestartcolours
+	Maxlines *= 2
 
 	return true
 }
@@ -186,30 +186,30 @@ func Con_LayoutLine(offset uint32) {
 	for {
 		j := Con_BufferFindLinebreak(offset, i, &lastcolour)
 
-		if (lastline+2)%maxlines == firstline {
+		if (Lastline+2)%Maxlines == Firstline {
 			if !Con_ExpandMaxLines() {
-				firstline++
-				firstline = firstline % maxlines
+				Firstline++
+				Firstline = Firstline % Maxlines
 			}
 		}
 
-		if displayline == lastline {
-			displayline++
-			displayline %= maxlines
+		if Displayline == Lastline {
+			Displayline++
+			Displayline %= Maxlines
 		}
 
-		lastline++
-		lastline %= maxlines
+		Lastline++
+		Lastline %= Maxlines
 
-		lines[lastline] = offset
-		linestartcolours[lastline] = linestartcolour
+		Lines[Lastline] = offset
+		Linestartcolours[Lastline] = linestartcolour
 
-		notifytimes[notifystart] = sys.Sys_IntTime()
-		notifystart++
-		notifystart %= MAXNOTIFYLINES
+		Notifytimes[Notifystart] = sys.Sys_IntTime()
+		Notifystart++
+		Notifystart %= MAXNOTIFYLINES
 
 		offset += j
-		offset %= consize
+		offset %= Consize
 
 		i -= j
 
@@ -222,44 +222,44 @@ func Con_LayoutLine(offset uint32) {
 }
 
 func Con_Relayout() {
-	if firstline != (lastline+1)%maxlines {
-		i := lines[firstline]
+	if Firstline != (Lastline+1)%Maxlines {
+		i := Lines[Firstline]
 
-		firstline = 0
-		lastline = maxlines - 1
-		displayline = lastline
+		Firstline = 0
+		Lastline = Maxlines - 1
+		Displayline = Lastline
 
 		for i != contail {
 			Con_LayoutLine(i)
 			i += Con_BufferStringLength(i) + 1
-			i %= consize
+			i %= Consize
 		}
 	}
 }
 
 func Con_Clear() {
 	contail = 0
-	partiallinestart = 0
-	firstline = 0
-	lastline = maxlines - 1
-	displayline = lastline
+	Partiallinestart = 0
+	Firstline = 0
+	Lastline = Maxlines - 1
+	Displayline = Lastline
 }
 
 func Con_Init() {
-	consize = 1024 * 256
-	conbuf = make([]byte, consize)
-	lines = make([]uint32, 512)
-	linestartcolours = make([]uint16, 512)
-	maxlines = 512
-	lastline = maxlines - 1
-	displayline = lastline
-	textcolumns = 65536
+	Consize = 1024 * 256
+	Conbuf = make([]byte, Consize)
+	Lines = make([]uint32, 512)
+	Linestartcolours = make([]uint16, 512)
+	Maxlines = 512
+	Lastline = Maxlines - 1
+	Displayline = Lastline
+	Textcolumns = 65536
 }
 
 func Con_Shutdown() {
-	conbuf = nil
-	lines = nil
-	scrollupmarker = ""
+	Conbuf = nil
+	Lines = nil
+	Scrollupmarker = ""
 }
 
 func Con_CheckResize(pixelwidth uint32) {
@@ -270,10 +270,10 @@ func Con_CheckResize(pixelwidth uint32) {
 		newtextcolumns = 1
 	}
 
-	if newtextcolumns != textcolumns {
-		textcolumns = newtextcolumns
+	if newtextcolumns != Textcolumns {
+		Textcolumns = newtextcolumns
 
-		marker := make([]byte, textcolumns)
+		marker := make([]byte, Textcolumns)
 		for i := range marker {
 			if i%4 == 0 {
 				marker[i] = '^'
@@ -281,37 +281,37 @@ func Con_CheckResize(pixelwidth uint32) {
 				marker[i] = ' '
 			}
 		}
-		scrollupmarker = string(marker)
+		Scrollupmarker = string(marker)
 
 		Con_Relayout()
 	}
 }
 
 func Con_ClearNotify() {
-	notifytimes = [MAXNOTIFYLINES]uint64{}
+	Notifytimes = [MAXNOTIFYLINES]uint64{}
 }
 
 func Con_Suppress() {
-	suppressed = true
+	Suppressed = true
 }
 
 func Con_Unsuppress() {
-	suppressed = false
+	Suppressed = false
 }
 
 func Con_GetColumns() uint32 {
-	return textcolumns
+	return Textcolumns
 }
 
 func Con_ClearBufferSpace(size uint32) {
-	for firstline != (lastline+1)%maxlines && ((lines[firstline] >= contail && lines[firstline] < contail+size) || (contail+size >= consize && lines[firstline] < (contail+size)%consize)) {
-		if displayline == firstline {
-			displayline++
-			displayline %= maxlines
+	for Firstline != (Lastline+1)%Maxlines && ((Lines[Firstline] >= contail && Lines[Firstline] < contail+size) || (contail+size >= Consize && Lines[Firstline] < (contail+size)%Consize)) {
+		if Displayline == Firstline {
+			Displayline++
+			Displayline %= Maxlines
 		}
-		lines[firstline] = 0
-		firstline++
-		firstline %= maxlines
+		Lines[Firstline] = 0
+		Firstline++
+		Firstline %= Maxlines
 	}
 }
 
@@ -320,16 +320,16 @@ func Con_Print(txt string) {
 		io.WriteString(Con_log, txt)
 	}
 
-	if suppressed {
+	if Suppressed {
 		return
 	}
 
-	if lines == nil {
+	if Lines == nil {
 		fmt.Printf("%s\n", txt)
 		return
 	}
 
-	if uint32(len(txt)) >= consize {
+	if uint32(len(txt)) >= Consize {
 		return
 	}
 
@@ -357,12 +357,12 @@ func Con_Print(txt string) {
 
 		i := uint32(newline + 1)
 
-		if i+partiallinestart < consize {
+		if i+Partiallinestart < Consize {
 			Con_ClearBufferSpace(i)
 
 			var linebegin uint32
-			if partiallinestart != 0 {
-				linebegin = partiallinestart
+			if Partiallinestart != 0 {
+				linebegin = Partiallinestart
 			} else {
 				linebegin = contail
 			}
@@ -371,67 +371,67 @@ func Con_Print(txt string) {
 
 			var j uint32
 			if contail == 0 {
-				j = consize - 1
+				j = Consize - 1
 			} else {
 				j = contail - 1
 			}
-			conbuf[j] = 0
+			Conbuf[j] = 0
 
 			if contail < linebegin {
-				j = consize - linebegin + contail
-				stitchbuffer = make([]byte, j)
-				copy(stitchbuffer, conbuf[linebegin:consize])
-				copy(stitchbuffer[consize-linebegin:], conbuf[:contail])
+				j = Consize - linebegin + contail
+				Stitchbuffer = make([]byte, j)
+				copy(Stitchbuffer, Conbuf[linebegin:Consize])
+				copy(Stitchbuffer[Consize-linebegin:], Conbuf[:contail])
 			}
 
 			Con_LayoutLine(linebegin)
 		}
 
-		partiallinestart = 0
+		Partiallinestart = 0
 		txt = txt[i:]
 	}
 
 	if txt != "" {
 		i := uint32(len(txt))
-		if i+partiallinestart < consize {
-			if partiallinestart == 0 {
-				partiallinestart = contail
+		if i+Partiallinestart < Consize {
+			if Partiallinestart == 0 {
+				Partiallinestart = contail
 			}
 			Con_ClearBufferSpace(i + 1)
 			Con_CopyToBuffer([]byte(txt))
-			conbuf[contail] = 0
+			Conbuf[contail] = 0
 		}
 	}
 }
 
 func Con_ScrollUp(numlines uint32) {
-	distance := int32(displayline - firstline)
+	distance := int32(Displayline - Firstline)
 	if distance < 0 {
-		distance += int32(maxlines)
+		distance += int32(Maxlines)
 	}
 	if numlines > uint32(distance) {
 		numlines = uint32(distance)
 	}
-	displayline -= numlines
-	displayline %= maxlines
+	Displayline -= numlines
+	Displayline %= Maxlines
 }
 
 func Con_ScrollDown(numlines uint32) {
-	distance := int32(lastline - displayline)
+	distance := int32(Lastline - Displayline)
 	if distance < 0 {
-		distance += int32(maxlines)
+		distance += int32(Maxlines)
 	}
 	if numlines > uint32(distance) {
 		numlines = uint32(distance)
 	}
-	displayline += numlines
-	displayline %= maxlines
+	Displayline += numlines
+	Displayline %= Maxlines
 }
 
 func Con_Home() {
-	displayline = firstline
+	Displayline = Firstline
 }
 
 func Con_End() {
-	displayline = lastline
+	Displayline = Lastline
 }

@@ -30,18 +30,18 @@ var com_mutex sync.Mutex
 
 const MAXPRINTMSG = 4096
 
-var rd_print func(string)
+var Rd_print func(string)
 
 // Only the server ever redirects; the client build keeps these for parity.
 func Com_BeginRedirect(RedirectedPrint func(string)) {
 	com_mutex.Lock()
-	rd_print = RedirectedPrint
+	Rd_print = RedirectedPrint
 	com_mutex.Unlock()
 }
 
 func Com_EndRedirect() {
 	com_mutex.Lock()
-	rd_print = nil
+	Rd_print = nil
 	com_mutex.Unlock()
 }
 
@@ -55,9 +55,9 @@ func Com_Printf(format string, a ...any) {
 	com_mutex.Lock()
 	defer com_mutex.Unlock()
 
-	if rd_print != nil {
+	if Rd_print != nil {
 		// add to redirected message
-		rd_print(msg)
+		Rd_print(msg)
 		return
 	}
 
@@ -77,8 +77,8 @@ func Com_ErrorPrintf(format string, a ...any) {
 	com_mutex.Lock()
 	defer com_mutex.Unlock()
 
-	if rd_print != nil {
-		rd_print(msg)
+	if Rd_print != nil {
+		Rd_print(msg)
 		return
 	}
 

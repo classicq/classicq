@@ -60,7 +60,7 @@ func con_parsecolors_callback(cvar *cvar_t, value string) bool {
 }
 
 func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
-	if firstline == (lastline+1)%maxlines {
+	if Firstline == (Lastline+1)%Maxlines {
 		return
 	}
 
@@ -75,36 +75,36 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 	y += maxlinestodraw * 8
 
 	j := lastlinetodraw
-	if firstline > lastlinetodraw {
-		j += maxlines
+	if Firstline > lastlinetodraw {
+		j += Maxlines
 	}
 
 	var i uint32
-	if firstline+maxlinestodraw-1 <= j {
+	if Firstline+maxlinestodraw-1 <= j {
 		i = j - maxlinestodraw + 1
 	} else {
-		i = firstline
-		maxlinestodraw = j - firstline + 1
+		i = Firstline
+		maxlinestodraw = j - Firstline + 1
 	}
 
-	i %= maxlines
+	i %= Maxlines
 
 	y -= maxlinestodraw * 8
 
-	for i != (lastline+1)%maxlines && maxlinestodraw != 0 {
-		if maxlinestodraw == 1 && i != lastline {
-			Draw_String(8, int(y), scrollupmarker)
+	for i != (Lastline+1)%Maxlines && maxlinestodraw != 0 {
+		if maxlinestodraw == 1 && i != Lastline {
+			Draw_String(8, int(y), Scrollupmarker)
 			break
 		}
 
-		nextline := (i + 1) % maxlines
+		nextline := (i + 1) % Maxlines
 
-		linelength := Con_BufferStringLength(lines[i])
-		if nextline != (lastline+1)%maxlines {
-			if lines[nextline] < lines[i] {
-				j = consize - lines[i] + lines[nextline]
+		linelength := Con_BufferStringLength(Lines[i])
+		if nextline != (Lastline+1)%Maxlines {
+			if Lines[nextline] < Lines[i] {
+				j = Consize - Lines[i] + Lines[nextline]
 			} else {
-				j = lines[nextline] - lines[i]
+				j = Lines[nextline] - Lines[i]
 			}
 
 			if j < linelength {
@@ -112,19 +112,19 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 			}
 		}
 
-		if lines[i]+linelength > consize {
-			if stitchbuffer != nil {
+		if Lines[i]+linelength > Consize {
+			if Stitchbuffer != nil {
 				if con_parsecolors.value != 0 {
-					Draw_ColoredString_Length(8, int(y), conStitched(), 0, int(linelength), linestartcolours[i])
+					Draw_ColoredString_Length(8, int(y), ConStitched(), 0, int(linelength), Linestartcolours[i])
 				} else {
-					Draw_String_Length(8, int(y), conStitched(), int(linelength))
+					Draw_String_Length(8, int(y), ConStitched(), int(linelength))
 				}
 			}
 		} else {
 			// read-only view, the draw functions keep nothing of it
-			line := unsafe.String(&conbuf[lines[i]], linelength)
+			line := unsafe.String(&Conbuf[Lines[i]], linelength)
 			if con_parsecolors.value != 0 {
-				Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), linestartcolours[i])
+				Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), Linestartcolours[i])
 			} else {
 				Draw_String_Length(8, int(y), line, int(linelength))
 			}
@@ -143,18 +143,18 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 func Con_DrawConsole(pixellines int) {
 	Draw_ConsoleBackground(pixellines)
 
-	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, displayline)
+	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, Displayline)
 
-	if key_linepos != 0 && uint32(key_linepos-1) < editlinepos {
-		editlinepos = uint32(key_linepos - 1)
-	} else if uint32(key_linepos) >= editlinepos+textcolumns {
-		editlinepos = uint32(key_linepos) - textcolumns + 1
+	if key_linepos != 0 && uint32(key_linepos-1) < Editlinepos {
+		Editlinepos = uint32(key_linepos - 1)
+	} else if uint32(key_linepos) >= Editlinepos+Textcolumns {
+		Editlinepos = uint32(key_linepos) - Textcolumns + 1
 	}
 
-	edit := qtext.Cstr(key_lines[edit_line][editlinepos:])
+	edit := qtext.Cstr(key_lines[edit_line][Editlinepos:])
 	linelength := uint32(len(edit))
-	if linelength > textcolumns {
-		linelength = textcolumns
+	if linelength > Textcolumns {
+		linelength = Textcolumns
 	}
 	if linelength > 2048-1 {
 		linelength = 2048 - 1
@@ -163,7 +163,7 @@ func Con_DrawConsole(pixellines int) {
 	copy(tmpline, edit)
 
 	if int(sys.Sys_DoubleTime()*float64(con_cursorspeed))&1 != 0 {
-		pos := uint32(key_linepos) - editlinepos
+		pos := uint32(key_linepos) - Editlinepos
 		if tmpline[pos] == 0 {
 			linelength++
 		}
@@ -182,14 +182,14 @@ func Con_DrawNotify() uint32 {
 		maxnotifylines = MAXNOTIFYLINES
 	}
 
-	i := (notifystart + (MAXNOTIFYLINES - maxnotifylines)) % MAXNOTIFYLINES
-	for maxnotifylines != 0 && notifytimes[i]+notifytime < now {
+	i := (Notifystart + (MAXNOTIFYLINES - maxnotifylines)) % MAXNOTIFYLINES
+	for maxnotifylines != 0 && Notifytimes[i]+notifytime < now {
 		i++
 		i %= MAXNOTIFYLINES
 		maxnotifylines--
 	}
 
-	Con_DrawTextLines(0, maxnotifylines, lastline)
+	Con_DrawTextLines(0, maxnotifylines, Lastline)
 
 	return maxnotifylines
 }
