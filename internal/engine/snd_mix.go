@@ -40,9 +40,9 @@ func Snd_WriteLinearBlastStereo16() {
 
 	for i = 0; i < snd_linear_count; i += 2 {
 		val = (snd_p[i] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(bound(-32768, val, 32767)))
+		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(Bound(-32768, val, 32767)))
 		val = (snd_p[i+1] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(bound(-32768, val, 32767)))
+		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(Bound(-32768, val, 32767)))
 	}
 }
 
@@ -52,9 +52,9 @@ func Snd_WriteLinearBlastStereo16_SwapStereo() {
 
 	for i = 0; i < snd_linear_count; i += 2 {
 		val = (snd_p[i+1] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(bound(-32768, val, 32767)))
+		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(Bound(-32768, val, 32767)))
 		val = (snd_p[i] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(bound(-32768, val, 32767)))
+		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(Bound(-32768, val, 32767)))
 	}
 }
 

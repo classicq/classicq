@@ -942,9 +942,9 @@ func R_UpdateFlatColours(model *model_t) {
 	}
 
 	for i := uint32(0); i < vb.litverts; i++ {
-		vb.verts[i].rgba[0] = byte(bound(float32(0), model.vertcolours[i*3+0], 1) * 255)
-		vb.verts[i].rgba[1] = byte(bound(float32(0), model.vertcolours[i*3+1], 1) * 255)
-		vb.verts[i].rgba[2] = byte(bound(float32(0), model.vertcolours[i*3+2], 1) * 255)
+		vb.verts[i].rgba[0] = byte(Bound(float32(0), model.vertcolours[i*3+0], 1) * 255)
+		vb.verts[i].rgba[1] = byte(Bound(float32(0), model.vertcolours[i*3+1], 1) * 255)
+		vb.verts[i].rgba[2] = byte(Bound(float32(0), model.vertcolours[i*3+2], 1) * 255)
 		vb.verts[i].rgba[3] = 255
 	}
 
@@ -1216,15 +1216,15 @@ func R_SetSky(skyname string) int {
 	var imagewidth, imageheight uint
 
 	for i := 0; i < 6; i++ {
-		data[i] = R_LoadImagePixels(va("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+		data[i] = R_LoadImagePixels(Va("env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(va("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(Va("gfx/env/%s%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(va("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(Va("env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
-			data[i] = R_LoadImagePixels(va("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i] = R_LoadImagePixels(Va("gfx/env/%s_%s", skyname, skybox_ext[i]), 0, 0, &imagewidth, &imageheight, 0)
 		}
 		if data[i] == nil {
 			Com_Printf("Couldn't load skybox \"%s\"\n", skyname)
@@ -1641,8 +1641,8 @@ func MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
 	s = (s + 1) * 0.5
 	t = (t + 1) * 0.5
 
-	s = float32(bound(1.0/512, float64(s), 511.0/512))
-	t = float32(bound(1.0/512, float64(t), 511.0/512))
+	s = float32(Bound(1.0/512, float64(s), 511.0/512))
+	t = float32(Bound(1.0/512, float64(t), 511.0/512))
 
 	t = 1 - t
 	out.pos[0] = v[0]

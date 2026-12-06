@@ -23,20 +23,20 @@ package engine
 const MAX_ARGS = 80
 
 var (
-	cmd_argc int
-	cmd_argv [MAX_ARGS]string
+	Cmd_argc int
+	Cmd_argv [MAX_ARGS]string
 	cmd_args string
 )
 
 func Cmd_Argc() int {
-	return cmd_argc
+	return Cmd_argc
 }
 
 func Cmd_Argv(arg int) string {
-	if arg >= cmd_argc {
+	if arg >= Cmd_argc {
 		return ""
 	}
-	return cmd_argv[arg]
+	return Cmd_argv[arg]
 }
 
 // Returns a single string containing argv(1) to argv(argc() - 1)
@@ -51,9 +51,9 @@ func Cmd_MakeArgs(start int) string {
 	c := Cmd_Argc()
 	for i := start; i < c; i++ {
 		if i > start {
-			text = strlcat(text, " ", 1024)
+			text = Strlcat(text, " ", 1024)
 		}
-		text = strlcat(text, Cmd_Argv(i), 1024)
+		text = Strlcat(text, Cmd_Argv(i), 1024)
 	}
 	return text
 }
@@ -61,26 +61,26 @@ func Cmd_MakeArgs(start int) string {
 // Parses the given string into command line tokens.
 func Cmd_TokenizeString(text string) {
 	idx := 0
-	cmd_argc = 0
+	Cmd_argc = 0
 	cmd_args = ""
 
 	i := 0
 	for {
 		// skip whitespace
-		for at(text, i) == ' ' || at(text, i) == '\t' || at(text, i) == '\r' {
+		for At(text, i) == ' ' || At(text, i) == '\t' || At(text, i) == '\r' {
 			i++
 		}
 
-		if at(text, i) == '\n' {
+		if At(text, i) == '\n' {
 			// a newline separates commands in the buffer
 			break
 		}
 
-		if at(text, i) == 0 {
+		if At(text, i) == 0 {
 			return
 		}
 
-		if cmd_argc == 1 {
+		if Cmd_argc == 1 {
 			cmd_args = text[i:]
 		}
 
@@ -90,13 +90,13 @@ func Cmd_TokenizeString(text string) {
 		}
 		i = len(text) - len(rest)
 
-		if cmd_argc < MAX_ARGS {
-			if idx+len(com_token) >= 1024 {
+		if Cmd_argc < MAX_ARGS {
+			if idx+len(Com_token) >= 1024 {
 				break
 			}
-			cmd_argv[cmd_argc] = com_token
-			idx += len(com_token) + 1
-			cmd_argc++
+			Cmd_argv[Cmd_argc] = Com_token
+			idx += len(Com_token) + 1
+			Cmd_argc++
 		}
 	}
 }

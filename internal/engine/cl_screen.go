@@ -130,7 +130,7 @@ var scr_erase_center int
 
 // Called for important messages that should stay in the center of the screen for a few moments
 func SCR_CenterPrint(str string) {
-	scr_centerstring = strlcpy(str, 1024)
+	scr_centerstring = Strlcpy(str, 1024)
 	scr_centertime_off = scr_centertime.value
 	scr_centertime_start = float32(cl.time)
 
@@ -167,7 +167,7 @@ func SCR_DrawCenterString() {
 		// scan the width of the line
 		l := 0
 		for l = 0; l < 40; l++ {
-			if at(start, l) == '\n' || at(start, l) == 0 {
+			if At(start, l) == '\n' || At(start, l) == 0 {
 				break
 			}
 		}
@@ -737,7 +737,7 @@ func SCR_SetUpToDrawConsole() {
 		scr_con_current = scr_conlines
 	} else if key_dest == key_console {
 		scr_conlines = float32(vid.conheight) * scr_consize.value
-		scr_conlines = bound(float32(30), scr_conlines, float32(vid.conheight))
+		scr_conlines = Bound(float32(30), scr_conlines, float32(vid.conheight))
 	} else {
 		scr_conlines = 0 // none visible
 	}
@@ -842,7 +842,7 @@ func SCR_DrawMessageMode(y uint) {
 	}
 
 	// FIXME: clean this up
-	temp := []byte(cstr(chat_buffer[:]))
+	temp := []byte(Cstr(chat_buffer[:]))
 
 	// add the cursor frame
 	if int(sys.Curtime*float64(scr_con_cursorspeed))&1 != 0 {
@@ -1315,7 +1315,7 @@ func applyHWGamma(buffer []byte, size int) {
 func SCR_Screenshot(name string) int {
 	success := SSHOT_FAILED
 
-	if at(name, 0) == '/' {
+	if At(name, 0) == '/' {
 		name = name[1:]
 	}
 	format := SShot_FormatForName(name)
@@ -1360,7 +1360,7 @@ func SCR_ScreenShot_f() {
 	}
 
 	if Cmd_Argc() == 2 {
-		name = strlcpy(Cmd_Argv(1), MAX_OSPATH)
+		name = Strlcpy(Cmd_Argv(1), MAX_OSPATH)
 	} else if Cmd_Argc() == 1 {
 		// find a file name to save it to
 
@@ -1378,7 +1378,7 @@ func SCR_ScreenShot_f() {
 		i := 0
 		for i = 0; i < 999; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
-			f, err := os.Open(va("%s/%s/%s", com_basedir, sshot_dir, name))
+			f, err := os.Open(Va("%s/%s/%s", com_basedir, sshot_dir, name))
 			if err != nil {
 				break // file doesn't exist
 			}
@@ -1398,7 +1398,7 @@ func SCR_ScreenShot_f() {
 		filename = filename[1:]
 	}
 
-	success := SCR_Screenshot(va("%s/%s", sshot_dir, filename))
+	success := SCR_Screenshot(Va("%s/%s", sshot_dir, filename))
 	if success != SSHOT_FAILED_QUIET {
 		verb := "Couldn't write"
 		if success == SSHOT_SUCCESS {
@@ -1447,7 +1447,7 @@ func SCR_RSShot_f() {
 		CL_StartUpload(filename)
 	}
 
-	os.Remove(va("%s/%s", com_basedir, filename))
+	os.Remove(Va("%s/%s", com_basedir, filename))
 }
 
 func SCR_CheckAutoScreenshot() {
@@ -1476,15 +1476,15 @@ func SCR_CheckAutoScreenshot() {
 	}
 	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
 
-	fullsavedname := va("%s/%s", sshot_dir, auto_matchname)
+	fullsavedname := Va("%s/%s", sshot_dir, auto_matchname)
 	num := Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		Com_Printf("Error: no available filenames\n")
 		return
 	}
 
-	savedname := strlcpy(fmt.Sprintf("%s_%03d%s", auto_matchname, num, ext), 2*MAX_OSPATH)
-	fullsavedname = va("%s/%s", sshot_dir, savedname)
+	savedname := Strlcpy(fmt.Sprintf("%s_%03d%s", auto_matchname, num, ext), 2*MAX_OSPATH)
+	fullsavedname = Va("%s/%s", sshot_dir, savedname)
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {
 		Com_Printf("Match scoreboard saved to %s\n", savedname)
@@ -1494,7 +1494,7 @@ func SCR_CheckAutoScreenshot() {
 func SCR_AutoScreenshot(matchname string) {
 	if cl.intermission == 1 {
 		scr_autosshot_countdown = vid.numpages
-		auto_matchname = strlcpy(matchname, 2*MAX_OSPATH)
+		auto_matchname = Strlcpy(matchname, 2*MAX_OSPATH)
 	}
 }
 

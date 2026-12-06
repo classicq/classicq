@@ -86,7 +86,7 @@ func vid_conheight_callback(v *cvar_t, value string) bool {
 }
 
 func in_grab_windowed_mouse_callback(v *cvar_t, value string) bool {
-	v.value = float32(atof(value))
+	v.value = float32(Atof(value))
 
 	refresh_mouse_grab_state()
 

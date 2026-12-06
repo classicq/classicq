@@ -134,7 +134,7 @@ func TP_MsgTrigger_f() {
 			trig.level = PRINT_HIGH
 		}
 
-		trig.string = strlcpy(Cmd_Argv(2), 64)
+		trig.string = Strlcpy(Cmd_Argv(2), 64)
 		if c == 5 && Q_strcasecmp(Cmd_Argv(3), "-l") == 0 {
 			if Cmd_Argv(4) == "t" {
 				trig.level = 4
@@ -186,7 +186,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 			}
 
 			if str, ok := Cmd_AliasString(t.name); ok {
-				vars.lasttrigger_match = strlcpy(s, 256)
+				vars.lasttrigger_match = Strlcpy(s, 256)
 				Cbuf_AddTextEx(cbuf_safe, str)
 			} else {
 				Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
@@ -240,12 +240,12 @@ func TP_NewMap() {
 	if mapname_ != tp_last_map { // map name has changed
 		TP_ClearLocs() // clear loc file
 		if tp_loadlocs.value != 0 && cl.deathmatch != 0 && !cls.demoplayback {
-			if !TP_LoadLocFile(va("%s.loc", mapname_), true) {
+			if !TP_LoadLocFile(Va("%s.loc", mapname_), true) {
 				if groupname = TP_GetMapGroupName(mapname_, &system); groupname != "" && !system {
-					TP_LoadLocFile(va("%s.loc", groupname), true)
+					TP_LoadLocFile(Va("%s.loc", groupname), true)
 				}
 			}
-			tp_last_map = strlcpy(mapname_, MAX_QPATH)
+			tp_last_map = Strlcpy(mapname_, MAX_QPATH)
 		} else {
 			tp_last_map = ""
 		}
@@ -293,7 +293,7 @@ func TP_CategorizeMessage(s string, offset *int) int {
 			continue
 		}
 		name = Info_ValueForKey(player.userinfo, "name")
-		len_ = bound(0, len(name), 31)
+		len_ = Bound(0, len(name), 31)
 		// check messagemode1
 		if len_+2 <= msglen && s[len_] == ':' && s[len_+1] == ' ' && name[:len_] == s[:len_] {
 			if player.spectator != 0 {
@@ -441,9 +441,9 @@ func FlagCommand(flags *int, defaultflags int) {
 		for i = 0; i < NUM_ITEMFLAGS; i++ {
 			if *flags&(1<<i) != 0 {
 				if str != "" {
-					str = strlcat(str, " ", 255)
+					str = Strlcat(str, " ", 255)
 				}
-				str = strlcat(str, pknames[i], 255)
+				str = Strlcat(str, pknames[i], 255)
 			}
 		}
 		Com_Printf("%s\n", str)
@@ -455,16 +455,16 @@ func FlagCommand(flags *int, defaultflags int) {
 		return
 	}
 
-	if at(Cmd_Argv(1), 0) != '+' && at(Cmd_Argv(1), 0) != '-' {
+	if At(Cmd_Argv(1), 0) != '+' && At(Cmd_Argv(1), 0) != '-' {
 		*flags = 0
 	}
 
 	for i = 1; i < c; i++ {
 		p = Cmd_Argv(i)
-		if at(p, 0) == '+' {
+		if At(p, 0) == '+' {
 			removeflag = false
 			p = p[1:]
-		} else if at(p, 0) == '-' {
+		} else if At(p, 0) == '-' {
 			removeflag = true
 			p = p[1:]
 		}
@@ -629,7 +629,7 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	}
 
 	if bestent != nil {
-		vars.nearestitemloc = strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.nearestitemloc = Strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
 	} else {
 		vars.nearestitemloc = ""
 	}
@@ -651,7 +651,7 @@ func Macro_LastTookOrPointed() string {
 		return Macro_LastPointAtLoc()
 	}
 
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%s %s %s", tp_name_nothing.string, tp_name_at.string, tp_name_someplace.string)
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%s %s %s", tp_name_nothing.string, tp_name_at.string, tp_name_someplace.string)
 
 	return macro_buf
 }
@@ -702,8 +702,8 @@ func ExecTookTrigger(s string, flag int, org qmath.Vec3_t) {
 	}
 
 	vars.tooktime = cls.realtime
-	vars.tookname = strlcpy(s, 32)
-	vars.tookloc = strlcpy(TP_LocationName(org), MAX_LOC_NAME)
+	vars.tookname = Strlcpy(s, 32)
+	vars.tookloc = Strlcpy(TP_LocationName(org), MAX_LOC_NAME)
 
 	if tookflags_dmm&flag != 0 && CheckTrigger() {
 		TP_ExecTrigger("f_took")
@@ -937,7 +937,7 @@ func TP_FindPoint() {
 	}
 
 	nothing := func() {
-		vars.pointname = strlcpy(tp_name_nothing.string, 32)
+		vars.pointname = Strlcpy(tp_name_nothing.string, 32)
 		vars.pointloc = ""
 		vars.pointtype = POINT_TYPE_ITEM
 	}
@@ -955,7 +955,7 @@ func TP_FindPoint() {
 	visitem.vieworg = cl.simorg
 	var viewheight float32
 	if v_viewheight.value != 0 {
-		viewheight = bound(-7, v_viewheight.value, 4)
+		viewheight = Bound(-7, v_viewheight.value, 4)
 	}
 	visitem.vieworg[2] += 22 + viewheight
 
@@ -1089,7 +1089,7 @@ func TP_FindPoint() {
 				if name != "" {
 					sep = " "
 				}
-				name = va("%s%s%s", name, sep, Skin_To_TFSkin(Info_ValueForKey(bestinfo.userinfo, "skin")))
+				name = Va("%s%s%s", name, sep, Skin_To_TFSkin(Info_ValueForKey(bestinfo.userinfo, "skin")))
 			}
 		} else {
 			teammate = (cl.teamplay != 0 && bestinfo.team == TP_PlayerTeam())
@@ -1105,22 +1105,22 @@ func TP_FindPoint() {
 			}
 		}
 		if beststate.effects&EF_BLUE != 0 {
-			buf = strlcat(buf, tp_name_quaded.string, 256)
+			buf = Strlcat(buf, tp_name_quaded.string, 256)
 		}
 		if beststate.effects&EF_RED != 0 {
 			sep := ""
 			if buf != "" {
 				sep = " "
 			}
-			buf = strlcat(buf, va("%s%s", sep, tp_name_pented.string), 256)
+			buf = Strlcat(buf, Va("%s%s", sep, tp_name_pented.string), 256)
 		}
 		sep := ""
 		if buf != "" {
 			sep = " "
 		}
-		buf = strlcat(buf, va("%s%s", sep, name), 256)
-		vars.pointname = strlcpy(buf, 32)
-		vars.pointloc = strlcpy(TP_LocationName(beststate.origin), MAX_LOC_NAME)
+		buf = Strlcat(buf, Va("%s%s", sep, name), 256)
+		vars.pointname = Strlcpy(buf, 32)
+		vars.pointloc = Strlcpy(TP_LocationName(beststate.origin), MAX_LOC_NAME)
 
 		if teammate && !eyes {
 			vars.pointtype = POINT_TYPE_TEAMMATE
@@ -1149,8 +1149,8 @@ func TP_FindPoint() {
 		} else {
 			vars.pointtype = POINT_TYPE_ITEM
 		}
-		vars.pointname = strlcpy(p, 32)
-		vars.pointloc = strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
+		vars.pointname = Strlcpy(p, 32)
+		vars.pointloc = Strlcpy(TP_LocationName(bestent.origin), MAX_LOC_NAME)
 	} else {
 		nothing()
 	}
@@ -1254,7 +1254,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 		for j = i - 1; j >= 0; j-- {
 			// quick check for chars that cannot be used
 			// as sound triggers but might be part of a file name
-			if isalnum(b[j]) {
+			if Isalnum(b[j]) {
 				continue // file name or chat
 			}
 
@@ -1286,7 +1286,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				soundname = COM_DefaultExtension(soundname, ".wav", MAX_OSPATH)
 
 				// make sure we have it on disk (FIXME)
-				if FS_FileExists(va("sound/%s", soundname)) == 0 {
+				if FS_FileExists(Va("sound/%s", soundname)) == 0 {
 					return string(b), false
 				}
 
@@ -1383,7 +1383,7 @@ func TP_MsgFilter_f() {
 	num_filters = 0
 	for i = 1; i < c; i++ {
 		s = Cmd_Argv(i)
-		if at(s, 0) != '#' {
+		if At(s, 0) != '#' {
 			Com_Printf("A filter must start with \"#\"\n")
 			return
 		}
@@ -1391,7 +1391,7 @@ func TP_MsgFilter_f() {
 			Com_Printf("A filter may not contain spaces\n")
 			return
 		}
-		filter_strings[num_filters] = strlcpy(s[1:], MAX_FILTER_LENGTH+1)
+		filter_strings[num_filters] = Strlcpy(s[1:], MAX_FILTER_LENGTH+1)
 		num_filters++
 		if num_filters >= 8 {
 			break

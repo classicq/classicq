@@ -158,7 +158,7 @@ func R_DrawSpriteModel(e *entity_t) {
 func R_AliasSetupFullLight(model *model_t) {
 	if model.modhint == MOD_THUNDERBOLT ||
 		model.modhint == MOD_FLAME ||
-		(model.modhint == MOD_PLAYER && bound(0, r_fullbrightSkins.value, cl.fbskins) != 0) {
+		(model.modhint == MOD_PLAYER && Bound(0, r_fullbrightSkins.value, cl.fbskins) != 0) {
 		full_light = true
 	} else {
 		full_light = false
@@ -172,7 +172,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 
 	// make thunderbolt and torches full light
 	if clmodel.modhint == MOD_THUNDERBOLT {
-		ambientlight = 60 + 150*bound(0, gl_shaftlight.value, 1)
+		ambientlight = 60 + 150*Bound(0, gl_shaftlight.value, 1)
 		shadelight = 0
 		return
 	} else if clmodel.modhint == MOD_FLAME {
@@ -220,7 +220,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 			ambientlight, shadelight = 8, 8
 		}
 
-		fbskins := bound(0, r_fullbrightSkins.value, cl.fbskins)
+		fbskins := Bound(0, r_fullbrightSkins.value, cl.fbskins)
 		if fbskins != 0 {
 			ambientlight = max(ambientlight, 8+fbskins*120)
 			shadelight = max(shadelight, 8+fbskins*120)
@@ -316,7 +316,7 @@ func R_DrawAliasModel(ent *entity_t) {
 		Mat4_Translate(entmatrix[:], paliashdr.scale_origin[0], paliashdr.scale_origin[1], paliashdr.scale_origin[2]-30)
 		Mat4_Scale(entmatrix[:], paliashdr.scale[0]*2, paliashdr.scale[1]*2, paliashdr.scale[2]*2)
 	} else if ent.flags&RF_WEAPONMODEL != 0 {
-		scale := float32(0.5 + float64(bound(0, r_viewmodelsize.value, 1)/2))
+		scale := float32(0.5 + float64(Bound(0, r_viewmodelsize.value, 1)/2))
 		Mat4_Translate(entmatrix[:], paliashdr.scale_origin[0], paliashdr.scale_origin[1], paliashdr.scale_origin[2])
 		Mat4_Scale(entmatrix[:], paliashdr.scale[0]*scale, paliashdr.scale[1], paliashdr.scale[2])
 	} else {
@@ -338,7 +338,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	var modelalpha float32 = 1
 	if ent.flags&RF_WEAPONMODEL != 0 {
-		modelalpha = bound(0, cl_drawgun.value, 1)
+		modelalpha = Bound(0, cl_drawgun.value, 1)
 	}
 
 	if ent.scoreboard != nil {
@@ -386,7 +386,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	verts1 := paliashdr.realposeverts[pose1*numverts:]
 	verts2 := paliashdr.realposeverts[pose2*numverts:]
 
-	alphabyte := byte(bound(0, modelalpha*255, 255))
+	alphabyte := byte(Bound(0, modelalpha*255, 255))
 
 	for i := 0; i < numverts; i++ {
 		lerpfrac := r_framelerp

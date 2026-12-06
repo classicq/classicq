@@ -185,7 +185,7 @@ func Netchan_OutOfBand(sock netsrc, adr sys.Netaddr, data []byte) {
 
 // Sends a text message in an out-of-band datagram
 func Netchan_OutOfBandPrint(sock netsrc, adr sys.Netaddr, format string, a ...any) {
-	str := strlcpy(va(format, a...), 8192)
+	str := Strlcpy(Va(format, a...), 8192)
 	Netchan_OutOfBand(sock, adr, []byte(str))
 }
 

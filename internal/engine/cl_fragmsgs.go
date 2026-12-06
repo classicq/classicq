@@ -104,10 +104,10 @@ func MYISLOWER(c int) bool {
 // first non-space character of msg1
 func fragmsgKey(s string) int {
 	i := 0
-	for i < len(s) && isspace(s[i]&127) {
+	for i < len(s) && Isspace(s[i]&127) {
 		i++
 	}
-	return int(tolower(at(s, i) & 127))
+	return int(Tolower(At(s, i) & 127))
 }
 
 func Compare_FragMsg(f1, f2 *fragmsg_t) int {
@@ -175,7 +175,7 @@ func LoadFragFile(filename string, quiet bool) {
 
 	InitFragDefs()
 
-	fragfilename := COM_ForceExtension(strlcpy(filename, MAX_OSPATH), ".dat")
+	fragfilename := COM_ForceExtension(Strlcpy(filename, MAX_OSPATH), ".dat")
 	buffer := FS_LoadMallocFile(fragfilename)
 	if buffer == nil {
 		if !quiet {
@@ -503,12 +503,12 @@ func Stats_ParsePrintLine(s string) {
 		}
 		name1 := Info_ValueForKey(player1.userinfo, "name")
 		p1len = min(len(name1), 31)
-		if strneq(s, name1, p1len) {
+		if Strneq(s, name1, p1len) {
 			t := p1len
-			for t < len(s) && isspace(s[t]&127) {
+			for t < len(s) && Isspace(s[t]&127) {
 				t++
 			}
-			k = int(tolower(at(s, t) & 127))
+			k = int(Tolower(At(s, t) & 127))
 			if MYISLOWER(k) {
 				start_search = fragmsg1_indexes[k-'a']
 				if k == 'z' {
@@ -530,7 +530,7 @@ func Stats_ParsePrintLine(s string) {
 			for j = start_search; j < end_Search; j++ {
 				fragmsg = fragdefs.fragmsgs[j]
 				msg1len = len(fragmsg.msg1)
-				if strneq(s[p1len:], fragmsg.msg1, msg1len) {
+				if Strneq(s[p1len:], fragmsg.msg1, msg1len) {
 					if fragmsg.type_ == mt_fragged || fragmsg.type_ == mt_frags ||
 						fragmsg.type_ == mt_tkills || fragmsg.type_ == mt_tkilled {
 						for k = 0; k < MAX_CLIENTS; k++ {
@@ -541,7 +541,7 @@ func Stats_ParsePrintLine(s string) {
 							}
 							name2 := Info_ValueForKey(player2.userinfo, "name")
 							p2len = min(len(name2), 31)
-							if strneq(s[start:], name2, p2len) {
+							if Strneq(s[start:], name2, p2len) {
 								if fragmsg.hasmsg2 {
 									start = p1len + msg1len + p2len
 									if start >= len(s) {
@@ -549,7 +549,7 @@ func Stats_ParsePrintLine(s string) {
 									}
 
 									msg2len = len(fragmsg.msg2)
-									if strneq(s[start:], fragmsg.msg2, msg2len) {
+									if Strneq(s[start:], fragmsg.msg2, msg2len) {
 										goto foundmatch
 									}
 								} else {
@@ -664,7 +664,7 @@ var stats_last_gamedir string
 func Stats_NewMap() {
 	if stats_last_gamedir == "" || Q_strcasecmp(stats_last_gamedir, cls.gamedirfile) != 0 {
 		if cl_loadFragfiles.value != 0 {
-			stats_last_gamedir = strlcpy(cls.gamedirfile, MAX_OSPATH)
+			stats_last_gamedir = Strlcpy(cls.gamedirfile, MAX_OSPATH)
 			LoadFragFile("fragfile", true)
 		} else {
 			InitFragDefs()

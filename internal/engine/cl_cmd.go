@@ -48,7 +48,7 @@ func Cmd_ForwardToServer() {
 	}
 
 	// lowercase command
-	cmd_argv[0] = asciiLower(cmd_argv[0])
+	Cmd_argv[0] = asciiLower(Cmd_argv[0])
 
 	var buf string
 	if Cmd_Argc() > 1 {
@@ -100,14 +100,14 @@ func CL_Say_f() {
 	}
 
 	// lowercase command
-	cmd_argv[0] = asciiLower(cmd_argv[0])
+	Cmd_argv[0] = asciiLower(Cmd_argv[0])
 
 	if CL_ConnectedToProxy() {
 		s := strings.TrimLeft(Cmd_Argv(1), " ")
 		if strings.HasPrefix(s, ".stuff") || strings.HasPrefix(s, ",stuff") || strings.Contains(s, ":stuff") {
 			return
 		}
-		qizmo = strings.HasPrefix(s, "proxy:") || at(s, 0) == ',' || at(s, 0) == '.'
+		qizmo = strings.HasPrefix(s, "proxy:") || At(s, 0) == ',' || At(s, 0) == '.'
 	}
 
 	if !qizmo && cl_floodprot.value != 0 && cl_fp_messages.value > 0 && cl_fp_persecond.value > 0 {
@@ -125,7 +125,7 @@ func CL_Say_f() {
 	s = TP_ParseFunChars(s, true)
 
 	var buf string
-	if at(s, 0) != 0 && at(s, 0) < 32 {
+	if At(s, 0) != 0 && At(s, 0) < 32 {
 		buf = fmt.Sprintf("%c%s \"%s\"", clc_stringcmd, Cmd_Argv(0), s)
 	} else {
 		buf = fmt.Sprintf("%c%s %s", clc_stringcmd, Cmd_Argv(0), s)
@@ -183,8 +183,8 @@ func CL_Packet_f() {
 
 	in := Cmd_Argv(2)
 	i := 0
-	for at(in, i) != 0 && len(send) < 2048-2 {
-		if in[i] == '\\' && at(in, i+1) != 0 {
+	for At(in, i) != 0 && len(send) < 2048-2 {
+		if in[i] == '\\' && At(in, i+1) != 0 {
 			switch in[i+1] {
 			case 'n':
 				send = append(send, '\n')
@@ -210,16 +210,16 @@ func CL_Rcon_f() {
 	var to sys.Netaddr
 
 	message := "\xff\xff\xff\xff"
-	message = strlcat(message, "rcon ", 1024)
+	message = Strlcat(message, "rcon ", 1024)
 
 	if rcon_password.string != "" {
-		message = strlcat(message, rcon_password.string, 1024)
-		message = strlcat(message, " ", 1024)
+		message = Strlcat(message, rcon_password.string, 1024)
+		message = Strlcat(message, " ", 1024)
 	}
 
 	for i := 1; i < Cmd_Argc(); i++ {
-		message = strlcat(message, Cmd_Argv(i), 1024)
-		message = strlcat(message, " ", 1024)
+		message = Strlcat(message, Cmd_Argv(i), 1024)
+		message = Strlcat(message, " ", 1024)
 	}
 
 	if cls.state >= ca_connected {
@@ -251,7 +251,7 @@ func CL_Download_f() {
 		return
 	}
 
-	cls.downloadname = strlcpy(Cmd_Argv(1), MAX_OSPATH)
+	cls.downloadname = Strlcpy(Cmd_Argv(1), MAX_OSPATH)
 	for p := 0; ; {
 		q := strings.IndexByte(cls.downloadname[p:], '/')
 		if q < 0 {
@@ -275,7 +275,7 @@ func CL_User_f() {
 		return
 	}
 
-	uid := atoi(Cmd_Argv(1))
+	uid := Atoi(Cmd_Argv(1))
 
 	for i := 0; i < MAX_CLIENTS; i++ {
 		if cl.players[i].name == "" {
@@ -315,11 +315,11 @@ func CL_Color_f() {
 	}
 
 	if Cmd_Argc() == 2 {
-		top = atoi(Cmd_Argv(1))
+		top = Atoi(Cmd_Argv(1))
 		bottom = top
 	} else {
-		top = atoi(Cmd_Argv(1))
-		bottom = atoi(Cmd_Argv(2))
+		top = Atoi(Cmd_Argv(1))
+		bottom = Atoi(Cmd_Argv(2))
 	}
 
 	top &= 15
@@ -345,29 +345,29 @@ func CL_FullInfo_f() {
 
 	s := Cmd_Argv(1)
 	i := 0
-	if at(s, i) == '\\' {
+	if At(s, i) == '\\' {
 		i++
 	}
-	for at(s, i) != 0 {
+	for At(s, i) != 0 {
 		start := i
-		for at(s, i) != 0 && s[i] != '\\' {
+		for At(s, i) != 0 && s[i] != '\\' {
 			i++
 		}
 		key := s[start:i]
 
-		if at(s, i) == 0 {
+		if At(s, i) == 0 {
 			Com_Printf("MISSING VALUE\n")
 			return
 		}
 
 		i++
 		start = i
-		for at(s, i) != 0 && s[i] != '\\' {
+		for At(s, i) != 0 && s[i] != '\\' {
 			i++
 		}
 		value := s[start:i]
 
-		if at(s, i) != 0 {
+		if At(s, i) != 0 {
 			i++
 		}
 
@@ -426,7 +426,7 @@ func CL_Serverinfo_f() {
 //============================================================================
 
 func CL_WriteConfig(name string) {
-	f, err := os.Create(va("%s/%s", cls.gamedir, name))
+	f, err := os.Create(Va("%s/%s", cls.gamedir, name))
 	if err != nil {
 		Com_Printf("Couldn't write %s.\n", name)
 		return
@@ -456,7 +456,7 @@ func CL_WriteConfig_f() {
 		return
 	}
 
-	name := strlcpy(Cmd_Argv(1), MAX_OSPATH)
+	name := Strlcpy(Cmd_Argv(1), MAX_OSPATH)
 	name = COM_ForceExtension(name, ".cfg")
 	Com_Printf("Writing %s\n", name)
 	CL_WriteConfig(name)
@@ -551,7 +551,7 @@ func CL_FullServerinfo_f() {
 		return
 	}
 
-	cl.serverinfo = strlcpy(Cmd_Argv(1), MAX_SERVERINFO_STRING)
+	cl.serverinfo = Strlcpy(Cmd_Argv(1), MAX_SERVERINFO_STRING)
 
 	if Info_ValueForKey(cl.serverinfo, "*cheats") != "" {
 		Com_Printf("== Cheats are enabled ==\n")

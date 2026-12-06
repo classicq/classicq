@@ -47,14 +47,14 @@ func Util_Is_Valid_Filename(s string) bool {
 }
 
 func Util_Invalid_Filename_Msg(s string) string {
-	return strlcpy(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
+	return Strlcpy(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
 }
 
 // Backslashes become slashes and a leading slash is dropped; C does it in
 // place, Go returns the result.
 func Util_Process_Filename(s string) string {
 	s = strings.ReplaceAll(s, "\\", "/")
-	if at(s, 0) == '/' {
+	if At(s, 0) == '/' {
 		s = s[1:]
 	}
 	return s
@@ -77,17 +77,17 @@ func HEXTOINT(c byte) int {
 }
 
 func is_valid_color_info(s string, i int) bool {
-	return ishex(at(s, i)) && ishex(at(s, i+1)) && ishex(at(s, i+2))
+	return ishex(At(s, i)) && ishex(At(s, i+1)) && ishex(At(s, i+2))
 }
 
 // Visible length of a string with &cRGB and &r colour codes.
 func Colored_String_Length(s string) int {
 	count := 0
 	i := 0
-	for at(s, i) != 0 {
-		if s[i] == '&' && at(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+	for At(s, i) != 0 {
+		if s[i] == '&' && At(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
 			i += 5
-		} else if s[i] == '&' && at(s, i+1) == 'r' {
+		} else if s[i] == '&' && At(s, i+1) == 'r' {
 			i += 2
 		} else {
 			i++
@@ -104,13 +104,13 @@ func Colored_String_Offset(s string, maxlen uint, lastcolour *uint16) int {
 	i := 0
 	var colour uint16 = 0x0fff
 
-	for at(s, i) != 0 && count != maxlen {
-		if s[i] == '&' && at(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+	for At(s, i) != 0 && count != maxlen {
+		if s[i] == '&' && At(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
 			if lastcolour != nil {
 				colour = uint16(HEXTOINT(s[i+2])<<8 | HEXTOINT(s[i+3])<<4 | HEXTOINT(s[i+4]))
 			}
 			i += 5
-		} else if s[i] == '&' && at(s, i+1) == 'r' {
+		} else if s[i] == '&' && At(s, i+1) == 'r' {
 			i += 2
 		} else {
 			i++

@@ -33,7 +33,7 @@ import (
 // server_browser.c: the server browser screen over the server scanner.
 
 func Color_For_Map(m int) int {
-	m = bound(0, m, 13)
+	m = Bound(0, m, 13)
 	return 16*m + 8
 }
 
@@ -388,7 +388,7 @@ func sb_del_tab_by_name(name string) {
 }
 
 func SB_Set_Statusbar(format string, a ...any) {
-	sb_status_bar = snprintf(512, format, a...)
+	sb_status_bar = Snprintf(512, format, a...)
 }
 
 func SB_Refresh() {
@@ -416,7 +416,7 @@ func SB_Refresh() {
 // str is the whole C buffer, the text ends at its first NUL
 func handle_textbox(key int, str []byte, position *int) {
 	size := len(str)
-	length := cbufEnd(str, 0)
+	length := CbufEnd(str, 0)
 
 	if key == int(K_LEFTARROW) {
 		*position -= 1
@@ -507,7 +507,7 @@ func remove_colors(str string, size int) string {
 				break
 			}
 		}
-		new_string = append(new_string, readablechars[at(str, ptr)])
+		new_string = append(new_string, Readablechars[At(str, ptr)])
 
 		ptr++
 		x++
@@ -814,7 +814,7 @@ func SB_Key(key int) {
 		kb := keybindings[key]
 		if kb != nil {
 			if len(*kb) > 0 && (*kb)[0] == '+' { // button commands add keynum as a parm
-				Cbuf_AddText(snprintf(1024, "%s %d\n", *kb, key))
+				Cbuf_AddText(Snprintf(1024, "%s %d\n", *kb, key))
 				keyactive[key] = true
 			} else {
 				Cbuf_AddText(*kb)
@@ -902,7 +902,7 @@ func SB_Key(key int) {
 				tab.player_filter = ""
 				update = true
 			}
-			if entry := cbufStr(sb_player_filter_entry[:], 0); len(entry) > 0 {
+			if entry := CbufStr(sb_player_filter_entry[:], 0); len(entry) > 0 {
 				tab.player_filter = entry
 				update_tab(tab)
 			}
@@ -932,7 +932,7 @@ func SB_Key(key int) {
 				tab.text_filter = ""
 				update = true
 			}
-			if entry := cbufStr(sb_text_filter_entry[:], 0); len(entry) > 0 {
+			if entry := CbufStr(sb_text_filter_entry[:], 0); len(entry) > 0 {
 				tab.text_filter = entry
 				update_tab(tab)
 			}
@@ -1024,7 +1024,7 @@ func SB_Key(key int) {
 
 			if keydown[K_CTRL] {
 				Cbuf_AddText("spectator 1\n")
-				Cbuf_AddText(va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+				Cbuf_AddText(Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
 				SB_Close()
 				return
 			}
@@ -1041,7 +1041,7 @@ func SB_Key(key int) {
 				Cbuf_AddText("spectator 0\n")
 			}
 
-			Cbuf_AddText(va("connect %s\n", sys.NET_AdrToString(&server.addr)))
+			Cbuf_AddText(Va("connect %s\n", sys.NET_AdrToString(&server.addr)))
 			SB_Close()
 			return
 		}
@@ -1108,7 +1108,7 @@ func SB_Add_Filter_To_Tab(tab *tab_t, key, type_ int, value string) {
 	f.value = value
 
 	if filter_types[key].type_ == 0 {
-		f.fvalue = float32(atof(value))
+		f.fvalue = float32(Atof(value))
 	}
 
 	tab.filters = append(tab.filters, f)
@@ -1173,7 +1173,7 @@ func check_selected_type(type_ int) int {
 
 func SB_Filter_Insert_Handler(key int) {
 	if key == int(K_ENTER) {
-		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, cbufStr(sb_filter_insert_value[:], 0))
+		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, CbufStr(sb_filter_insert_value[:], 0))
 		sb_filter_insert = false
 		sb_filter_insert_value_position = 0
 		update_tab(tab_active)
@@ -1279,7 +1279,7 @@ func SB_Draw_Tabs() {
 	l := x
 	x = x/2 + 1
 
-	Draw_ColoredString((width/2-x)*8, 0, va("&cf44<%-*s>", l, tab_active.name), 1)
+	Draw_ColoredString((width/2-x)*8, 0, Va("&cf44<%-*s>", l, tab_active.name), 1)
 	l = width/2 - x - 1
 	r := width/2 + x + 1
 
@@ -1331,7 +1331,7 @@ func SB_Draw_Filter_Insert() {
 		Draw_String(8, 32, filter_char_operators[sb_filter_insert_selected_type])
 	}
 
-	Draw_String(8, 40, cbufStr(sb_filter_insert_value[:], 0))
+	Draw_String(8, 40, CbufStr(sb_filter_insert_value[:], 0))
 	if sb_filter_insert_selected_box == 2 {
 		Draw_String(8+8*sb_filter_insert_value_position, 40, "_")
 	}
@@ -1348,17 +1348,17 @@ func SB_Draw_Filter() {
 		if i == sb_selected_filter {
 			Draw_String(0, 24+i*8, ">")
 		}
-		Draw_String(8, 24+i*8, va("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
+		Draw_String(8, 24+i*8, Va("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
 	}
 }
 
 func SB_Draw_Server_Insert() {
-	Draw_String(8, 24, va("ip: %s", cbufStr(sb_server_insert_ip[:], 0)))
+	Draw_String(8, 24, Va("ip: %s", CbufStr(sb_server_insert_ip[:], 0)))
 	if sb_server_insert_selected_box == 0 {
 		Draw_String(8+8*(sb_server_insert_ip_position+3), 24, "_")
 	}
 
-	Draw_String(8, 32, va("port: %s", cbufStr(sb_server_insert_port[:], 0)))
+	Draw_String(8, 32, Va("port: %s", CbufStr(sb_server_insert_port[:], 0)))
 	if sb_server_insert_selected_box == 1 {
 		Draw_String(8+8*(sb_server_insert_port_position+6), 32, "_")
 	}
@@ -1468,7 +1468,7 @@ func SB_Draw_Server() {
 		if sb_text_filter {
 			kind = "text search"
 		}
-		str = snprintf(512, "Server: %*d/%*d - %s: ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count, kind)
+		str = Snprintf(512, "Server: %*d/%*d - %s: ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count, kind)
 		i = len(str)
 		Draw_String(8, 8, str)
 		x = 1
@@ -1514,7 +1514,7 @@ func SB_Draw_Server() {
 			}
 		}
 	} else {
-		Draw_String(8, 8, scratchf(1024, "Server: %*d/%*d ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count))
+		Draw_String(8, 8, Scratchf(1024, "Server: %*d/%*d ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count))
 	}
 
 	if tab.server_count == 0 {
@@ -1680,7 +1680,7 @@ func SB_Draw_Server() {
 				if player.team != nil {
 					team = *player.team
 				}
-				Draw_ColoredString(0, y*8, scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
+				Draw_ColoredString(0, y*8, Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
 				y++
 			}
 		}
@@ -1688,7 +1688,7 @@ func SB_Draw_Server() {
 		for i := range server.spectators {
 			spectator := &server.spectators[i]
 			if spectator.name != nil {
-				Draw_ColoredString(0, y*8, scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
+				Draw_ColoredString(0, y*8, Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
 				y++
 			}
 		}
@@ -1704,7 +1704,7 @@ func SB_Draw_Status_Bar() {
 		hint = "Ctrl+R: full rescan   R: update selected"
 	}
 
-	line := scratchf(512, "%-24s%s", sb_status_bar, hint)
+	line := Scratchf(512, "%-24s%s", sb_status_bar, hint)
 	Draw_String(0, int(vid.conheight)-8, line)
 }
 
@@ -1749,7 +1749,7 @@ func SB_Frame() {
 			proxy_stream, ok := QTVR_Get_Retval(qtvr)
 			qtv_connect_pending = false
 			if ok {
-				Cbuf_AddText(va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.string))
+				Cbuf_AddText(Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.string))
 			} else {
 				Com_Printf("Sorry could not get a qtv reply.\n")
 			}
@@ -1937,7 +1937,7 @@ func SB_Add_Filter_f() {
 }
 
 func SB_Write_Config() {
-	file := va("%s/qw/%s.cfg", com_basedir, Cmd_Argv(1))
+	file := Va("%s/qw/%s.cfg", com_basedir, Cmd_Argv(1))
 
 	f, err := os.Create(file)
 	if err != nil {
@@ -1956,13 +1956,13 @@ func SB_Set_Clipboard_f() {
 
 	buf := ""
 	for i := 1; i < Cmd_Argc(); i++ {
-		buf = strlcat(buf, Cmd_Argv(i), 512)
-		buf = strlcat(buf, " ", 512)
+		buf = Strlcat(buf, Cmd_Argv(i), 512)
+		buf = Strlcat(buf, " ", 512)
 	}
 
 	b := []byte(buf)
 	for i := range b {
-		b[i] = readablechars[b[i]] & 127
+		b[i] = Readablechars[b[i]] & 127
 	}
 
 	VID_SetClipboardText(string(b))
@@ -2204,23 +2204,23 @@ func SB_Macro_Map() string {
 
 func SB_Macro_Player() string {
 	if current_selected_server != nil {
-		return snprintf(512, "%d", int32(current_selected_server.numplayers))
+		return Snprintf(512, "%d", int32(current_selected_server.numplayers))
 	}
-	return snprintf(512, "%d", -1)
+	return Snprintf(512, "%d", -1)
 }
 
 func SB_Macro_Max_Player() string {
 	if current_selected_server != nil {
-		return snprintf(512, "%d", int32(current_selected_server.maxclients))
+		return Snprintf(512, "%d", int32(current_selected_server.maxclients))
 	}
-	return snprintf(512, "%d", -1)
+	return Snprintf(512, "%d", -1)
 }
 
 func SB_Macro_Ping() string {
 	if current_selected_server != nil {
-		return snprintf(512, "%d", int32(current_selected_server.pingtime/1000))
+		return Snprintf(512, "%d", int32(current_selected_server.pingtime/1000))
 	}
-	return snprintf(512, "%d", -1)
+	return Snprintf(512, "%d", -1)
 }
 
 func SB_Macro_Player_Names() string {
@@ -2230,10 +2230,10 @@ func SB_Macro_Player_Names() string {
 			for i := uint32(0); i < current_selected_server.numplayers; i++ {
 				player := &current_selected_server.players[i]
 				if i != 0 {
-					buf = strlcat(buf, " - ", 512)
+					buf = Strlcat(buf, " - ", 512)
 				}
 				if player.name != nil {
-					buf = strlcat(buf, *player.name, 512)
+					buf = Strlcat(buf, *player.name, 512)
 				}
 			}
 			return buf

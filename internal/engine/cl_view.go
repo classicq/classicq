@@ -190,10 +190,10 @@ func V_cshift_f() {
 		return
 	}
 
-	cshift_empty.destcolor[0] = atoi(Cmd_Argv(1))
-	cshift_empty.destcolor[1] = atoi(Cmd_Argv(2))
-	cshift_empty.destcolor[2] = atoi(Cmd_Argv(3))
-	cshift_empty.percent = atoi(Cmd_Argv(4))
+	cshift_empty.destcolor[0] = Atoi(Cmd_Argv(1))
+	cshift_empty.destcolor[1] = Atoi(Cmd_Argv(2))
+	cshift_empty.destcolor[2] = Atoi(Cmd_Argv(3))
+	cshift_empty.percent = Atoi(Cmd_Argv(4))
 }
 
 func V_BonusFlash_f() {
@@ -350,7 +350,7 @@ func V_CalcBob() float32 {
 	// (don't count Z, or jumping messes it up)
 	v_bob = float32(math.Sqrt(float64(cl.simvel[0]*cl.simvel[0]+cl.simvel[1]*cl.simvel[1])) * float64(cl_bob.value))
 	v_bob = float32(float64(v_bob)*0.3 + float64(v_bob)*0.7*math.Sin(float64(cycle)))
-	v_bob = bound(float32(-7), v_bob, 4)
+	v_bob = Bound(float32(-7), v_bob, 4)
 	return v_bob
 }
 
@@ -404,25 +404,25 @@ func V_CalcPowerupCshift() {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 255
-		fraction = bound(float32(0), v_quadcshift.value, 1)
+		fraction = Bound(float32(0), v_quadcshift.value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_SUIT != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = bound(float32(0), v_suitcshift.value, 1)
+		fraction = Bound(float32(0), v_suitcshift.value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(20 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 100
-		fraction = bound(float32(0), v_ringcshift.value, 1)
+		fraction = Bound(float32(0), v_ringcshift.value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(100 * fraction)
 	} else if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = bound(float32(0), v_pentcshift.value, 1)
+		fraction = Bound(float32(0), v_pentcshift.value, 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
 	} else {
 		cl.cshifts[CSHIFT_POWERUP].percent = 0
@@ -477,7 +477,7 @@ func V_CalcBlend() {
 	v_blend[1] = float32(float64(g) / 255.0)
 	v_blend[2] = float32(float64(b) / 255.0)
 	v_blend[3] = a
-	v_blend[3] = bound(float32(0), v_blend[3], 1)
+	v_blend[3] = Bound(float32(0), v_blend[3], 1)
 }
 
 func V_AddLightBlend(r, g, b, a2 float32) {
@@ -485,7 +485,7 @@ func V_AddLightBlend(r, g, b, a2 float32) {
 		return
 	}
 
-	a2 = float32(float64(a2*bound(float32(0), v_dlightcshift.value, 1)*gl_cshiftpercent.value) / 100.0)
+	a2 = float32(float64(a2*Bound(float32(0), v_dlightcshift.value, 1)*gl_cshiftpercent.value) / 100.0)
 
 	a := v_blend[3] + a2*(1-v_blend[3])
 	v_blend[3] = a
@@ -528,13 +528,13 @@ func V_UpdatePalette(force_update bool) {
 		}
 	}
 
-	current_gamma := float32(bound(0.3, float64(v_gamma.value), 3))
+	current_gamma := float32(Bound(0.3, float64(v_gamma.value), 3))
 	if current_gamma != old_gamma {
 		old_gamma = current_gamma
 		new_ = true
 	}
 
-	current_contrast := bound(float32(1), v_contrast.value, 3)
+	current_contrast := Bound(float32(1), v_contrast.value, 3)
 	if current_contrast != old_contrast {
 		old_contrast = current_contrast
 		new_ = true
@@ -579,7 +579,7 @@ func V_UpdatePalette(force_update bool) {
 				}
 				// apply gamma
 				c = int(255*math.Pow((float64(c)+0.5)/255.5, float64(current_gamma)) + 0.5)
-				c = bound(0, c, 255)
+				c = Bound(0, c, 255)
 				ramps[j][i] = uint16(c << 8)
 			}
 		}
@@ -667,9 +667,9 @@ func V_LookUpColourIntNoFullbright(r, g, b uint) byte {
 }
 
 func V_LookUpColour(r, g, b float32) byte {
-	r = bound(float32(0), r, 1)
-	g = bound(float32(0), g, 1)
-	b = bound(float32(0), b, 1)
+	r = Bound(float32(0), r, 1)
+	g = Bound(float32(0), g, 1)
+	b = Bound(float32(0), b, 1)
 
 	if rgbmapcounts != nil {
 		return V_LookUpColourInternal_RGBMap(int(r*255), int(g*255), int(b*255))
@@ -678,9 +678,9 @@ func V_LookUpColour(r, g, b float32) byte {
 }
 
 func V_LookUpColourNoFullbright(r, g, b float32) byte {
-	r = bound(float32(0), r, 1)
-	g = bound(float32(0), g, 1)
-	b = bound(float32(0), b, 1)
+	r = Bound(float32(0), r, 1)
+	g = Bound(float32(0), g, 1)
+	b = Bound(float32(0), b, 1)
 
 	if rgbmapcounts != nil {
 		return V_LookUpColourInternal_RGBMap_NoFullBright(int(r*255), int(g*255), int(b*255))
@@ -725,7 +725,7 @@ func V_AddIdle() {
 // Roll is induced by movement and damage
 func V_CalcViewRoll() {
 	side := V_CalcRoll(cl.simangles, cl.simvel)
-	adjspeed := float32(20 * bound(2, math.Abs(float64(cl_rollangle.value)), 45))
+	adjspeed := float32(20 * Bound(2, math.Abs(float64(cl_rollangle.value)), 45))
 	if side > cl.rollangle {
 		cl.rollangle = float32(float64(cl.rollangle) + cls.frametime*float64(adjspeed))
 		if cl.rollangle > side {
@@ -817,7 +817,7 @@ func V_CalcRefdef() {
 	var height_adjustment float32
 
 	if v_viewheight.value != 0 {
-		height_adjustment = bound(float32(-7), v_viewheight.value, 4)
+		height_adjustment = Bound(float32(-7), v_viewheight.value, 4)
 	} else {
 		height_adjustment = V_CalcBob()
 	}

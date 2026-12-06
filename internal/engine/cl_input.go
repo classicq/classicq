@@ -73,7 +73,7 @@ func checkmovementruleset() bool {
 		return true
 	}
 
-	if atoi(Cmd_Argv(2)) != movementkey {
+	if Atoi(Cmd_Argv(2)) != movementkey {
 		Com_Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
@@ -86,7 +86,7 @@ func KeyDown(b *kbutton_t) {
 
 	c := Cmd_Argv(1)
 	if c != "" {
-		k = atoi(c)
+		k = Atoi(c)
 	} else {
 		k = -1 // typed manually at the console for continuous down
 	}
@@ -115,7 +115,7 @@ func KeyUp(b *kbutton_t) {
 
 	c := Cmd_Argv(1)
 	if c != "" {
-		k = atoi(c)
+		k = Atoi(c)
 	} else {
 		// typed manually at the console, assume for unsticking, so clear all
 		b.down[0] = 0
@@ -478,7 +478,7 @@ func CL_Rotate_f() {
 
 	angles[qmath.PITCH] = 0
 	angles[qmath.ROLL] = 0
-	angles[qmath.YAW] = float32(atof(Cmd_Argv(1)))
+	angles[qmath.YAW] = float32(Atof(Cmd_Argv(1)))
 
 	Mouse_AddViewAngles(angles)
 }

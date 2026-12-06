@@ -165,7 +165,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 qmath
 	} else {
 		frac = float32((float64(t1) - DIST_EPSILON) / float64(t1-t2))
 	}
-	frac = bound(0, frac, 1)
+	frac = Bound(0, frac, 1)
 
 	midf = p1f + (p2f-p1f)*frac
 	for i := 0; i < 3; i++ {

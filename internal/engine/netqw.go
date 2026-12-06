@@ -526,7 +526,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					ftex_wishlist := netqw.ftex
 					netqw.ftex = 0
 
-					netqw.challenge = atoi(string(buf[5 : 5+i]))
+					netqw.challenge = Atoi(string(buf[5 : 5+i]))
 
 					if len_ != 0 {
 						p++

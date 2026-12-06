@@ -56,7 +56,7 @@ func Host_Error(format string, a ...any) {
 	}
 	host_inerror = true
 
-	str := strlcpy(va(format, a...), 1024)
+	str := Strlcpy(Va(format, a...), 1024)
 
 	Com_Printf("\n===========================\n")
 	Com_Printf("Host_Error: %s\n", str)

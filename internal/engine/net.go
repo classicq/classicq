@@ -49,7 +49,7 @@ var netdata *NetData
 func NET_StringDecToUInt(s string, maxvalue uint32) (int, uint32) {
 	n := 0
 	var value uint32
-	for at(s, n) >= '0' && at(s, n) <= '9' && value <= maxvalue {
+	for At(s, n) >= '0' && At(s, n) <= '9' && value <= maxvalue {
 		value *= 10
 		value += uint32(s[n] - '0')
 		n++
@@ -77,11 +77,11 @@ func NET_StringToIPv4(s string, a *sys.Netaddr) int {
 		pos += r
 
 		if i == 3 {
-			if at(s, pos) != 0 && at(s, pos) != ':' {
+			if At(s, pos) != 0 && At(s, pos) != ':' {
 				return 0
 			}
 		} else {
-			if at(s, pos) != '.' {
+			if At(s, pos) != '.' {
 				return 0
 			}
 			pos++
@@ -140,7 +140,7 @@ func NET_StringToAdr(sysnetdata *sys.SysNetData, s string, a *sys.Netaddr) bool 
 	s = s[n:]
 
 	var port uint32
-	if at(s, 0) == ':' {
+	if At(s, 0) == ':' {
 		s = s[1:]
 		var n int
 		n, port = NET_StringDecToUInt(s, 65535)
@@ -289,7 +289,7 @@ func NET_ServerConfig(enable bool) {
 			port := 0
 			i := sys.COM_CheckParm("-port")
 			if i != 0 && i < sys.Com_argc {
-				port = atoi(sys.Com_argv[i+1])
+				port = Atoi(sys.Com_argv[i+1])
 			}
 			if port == 0 {
 				port = PORT_SERVER

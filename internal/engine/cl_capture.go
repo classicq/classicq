@@ -59,7 +59,7 @@ func Movie_Stop() {
 }
 
 func Movie_Demo_Capture_f() {
-	error_ := va("Usage: %s <start time | stop>\n", Cmd_Argv(0))
+	error_ := Va("Usage: %s <start time | stop>\n", Cmd_Argv(0))
 	argc := Cmd_Argc()
 	if argc != 2 && argc != 3 {
 		Com_Printf("%s", error_)
@@ -110,7 +110,7 @@ func Movie_StartFrame() float64 {
 	if movie_fps.value > 0 {
 		time_ = 1.0 / float64(movie_fps.value)
 	}
-	return bound(1.0/1000, time_, 1.0)
+	return Bound(1.0/1000, time_, 1.0)
 }
 
 func Movie_FinishFrame() {
@@ -131,7 +131,7 @@ func Movie_FinishFrame() {
 		month--
 		year -= 1900
 	}
-	fname := snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
+	fname := Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
 		movie_dir.string, day, month, year,
 		movie_start_date.Hour(), movie_start_date.Minute(), movie_start_date.Second(), movie_frame_count, image_ext)
 	SCR_Screenshot(fname)

@@ -229,7 +229,7 @@ func TP_ExecTrigger(trigger string) {
 
 	if alias = Cmd_FindAlias(trigger); alias != nil {
 		if Ruleset_AllowFTrigger(trigger) {
-			Cbuf_AddTextEx(cbuf_main, va("%s\n", alias.value))
+			Cbuf_AddTextEx(cbuf_main, Va("%s\n", alias.value))
 		}
 	}
 }
@@ -243,9 +243,9 @@ var macro_buf = ""
 // the "separator, then the name" step the item macros repeat
 func macroAppend(name string) {
 	if macro_buf != "" {
-		macro_buf = strlcat(macro_buf, tp_name_separator.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcat(macro_buf, tp_name_separator.string, MAX_MACRO_VALUE)
 	}
-	macro_buf = strlcat(macro_buf, name, MAX_MACRO_VALUE)
+	macro_buf = Strlcat(macro_buf, name, MAX_MACRO_VALUE)
 }
 
 func Macro_Quote_f() string {
@@ -253,42 +253,42 @@ func Macro_Quote_f() string {
 }
 
 func Macro_Latency() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", qmath.Q_rint(float64(cls.latency*1000)))
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", qmath.Q_rint(float64(cls.latency*1000)))
 	return macro_buf
 }
 
 func Macro_Health() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
 	return macro_buf
 }
 
 func Macro_Armor() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ARMOR])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ARMOR])
 	return macro_buf
 }
 
 func Macro_Shells() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
 	return macro_buf
 }
 
 func Macro_Nails() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
 	return macro_buf
 }
 
 func Macro_Rockets() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
 	return macro_buf
 }
 
 func Macro_Cells() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
 	return macro_buf
 }
 
 func Macro_Ammo() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_AMMO])
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_AMMO])
 	return macro_buf
 }
 
@@ -321,7 +321,7 @@ func Macro_Weapon() string {
 
 func Macro_WeaponAndAmmo() string {
 	weapon := Macro_Weapon()
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%s:%s", weapon, Macro_Ammo())
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%s:%s", weapon, Macro_Ammo())
 	return macro_buf
 }
 
@@ -420,19 +420,19 @@ func Macro_BestWeapon() string {
 func Macro_BestAmmo() string {
 	switch BestWeapon() {
 	case IT_SHOTGUN, IT_SUPER_SHOTGUN:
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
 		return macro_buf
 
 	case IT_NAILGUN, IT_SUPER_NAILGUN:
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
 		return macro_buf
 
 	case IT_GRENADE_LAUNCHER, IT_ROCKET_LAUNCHER:
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
 		return macro_buf
 
 	case IT_LIGHTNING:
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
 		return macro_buf
 
 	default:
@@ -443,7 +443,7 @@ func Macro_BestAmmo() string {
 // needed for %b parsing
 func Macro_BestWeaponAndAmmo() string {
 	weapon := Macro_BestWeapon()
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%s:%s", weapon, Macro_BestAmmo())
+	macro_buf = Snprintf(MAX_MACRO_VALUE, "%s:%s", weapon, Macro_BestAmmo())
 	return macro_buf
 }
 
@@ -465,7 +465,7 @@ func Macro_Powerups() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_QUAD != 0 {
-		macro_buf = strlcpy(tp_name_quad.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_quad.string, MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
@@ -483,14 +483,14 @@ func Macro_Powerups() string {
 	}
 
 	if macro_buf == "" {
-		macro_buf = strlcpy(tp_name_none.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_none.string, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
 }
 
 func Macro_Location() string {
-	vars.lastreportedloc = strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
+	vars.lastreportedloc = Strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
 	return vars.lastreportedloc
 }
 
@@ -503,9 +503,9 @@ func Macro_LastDeath() string {
 
 func Macro_Last_Location() string {
 	if vars.deathtrigger_time != 0 && cls.realtime-vars.deathtrigger_time <= 5 {
-		vars.lastreportedloc = strlcpy(vars.lastdeathloc, MAX_LOC_NAME)
+		vars.lastreportedloc = Strlcpy(vars.lastdeathloc, MAX_LOC_NAME)
 	} else {
-		vars.lastreportedloc = strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
+		vars.lastreportedloc = Strlcpy(TP_LocationName(cl.simorg), MAX_LOC_NAME)
 	}
 	return vars.lastreportedloc
 }
@@ -530,9 +530,9 @@ func Macro_Date() string {
 // returns the last item picked up
 func Macro_Took() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = strlcpy(vars.tookname, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(vars.tookname, MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -540,9 +540,9 @@ func Macro_Took() string {
 // returns location of the last item picked up
 func Macro_TookLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = strlcpy(tp_name_someplace.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_someplace.string, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = strlcpy(vars.tookloc, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(vars.tookloc, MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -550,9 +550,9 @@ func Macro_TookLoc() string {
 // %i macro - last item picked up in "name at location" style
 func Macro_TookAtLoc() string {
 	if vars.tooktime == 0 || cls.realtime > vars.tooktime+TP_TOOK_EXPIRE_TIME {
-		macro_buf = strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
 	} else {
-		macro_buf = strlcpy(va("%s %s %s", vars.tookname, tp_name_at.string, vars.tookloc), MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(Va("%s %s %s", vars.tookname, tp_name_at.string, vars.tookloc), MAX_MACRO_VALUE)
 	}
 	return macro_buf
 }
@@ -574,13 +574,13 @@ func Macro_PointLocation() string {
 
 func Macro_LastPointAtLoc() string {
 	if vars.pointtime == 0 || cls.realtime-vars.pointtime > TP_POINT_EXPIRE_TIME {
-		macro_buf = strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
 	} else {
 		loc := vars.pointloc
 		if loc == "" {
 			loc = Macro_Location()
 		}
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%s %s %s", vars.pointname, tp_name_at.string, loc)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%s %s %s", vars.pointname, tp_name_at.string, loc)
 	}
 	return macro_buf
 }
@@ -594,7 +594,7 @@ func Macro_Weapons() string {
 	macro_buf = ""
 
 	if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
-		macro_buf = strlcpy(tp_name_lg.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_lg.string, MAX_MACRO_VALUE)
 	}
 
 	if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
@@ -620,7 +620,7 @@ func Macro_Weapons() string {
 	}
 
 	if macro_buf == "" {
-		macro_buf = strlcpy(tp_name_none.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_none.string, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -628,18 +628,18 @@ func Macro_Weapons() string {
 
 func Skin_To_TFSkin(myskin string) string {
 	if !cl.teamfortress || cl.spectator != 0 || Q_strncasecmp(myskin, "tf_", 3) != 0 {
-		macro_buf = strlcpy(myskin, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(myskin, MAX_MACRO_VALUE)
 	} else {
 		if Q_strcasecmp(myskin, "tf_demo") == 0 {
-			macro_buf = strlcpy("demoman", MAX_MACRO_VALUE)
+			macro_buf = Strlcpy("demoman", MAX_MACRO_VALUE)
 		} else if Q_strcasecmp(myskin, "tf_eng") == 0 {
-			macro_buf = strlcpy("engineer", MAX_MACRO_VALUE)
+			macro_buf = Strlcpy("engineer", MAX_MACRO_VALUE)
 		} else if Q_strcasecmp(myskin, "tf_snipe") == 0 {
-			macro_buf = strlcpy("sniper", MAX_MACRO_VALUE)
+			macro_buf = Strlcpy("sniper", MAX_MACRO_VALUE)
 		} else if Q_strcasecmp(myskin, "tf_sold") == 0 {
-			macro_buf = strlcpy("soldier", MAX_MACRO_VALUE)
+			macro_buf = Strlcpy("soldier", MAX_MACRO_VALUE)
 		} else {
-			macro_buf = strlcpy(myskin[3:], MAX_MACRO_VALUE)
+			macro_buf = Strlcpy(myskin[3:], MAX_MACRO_VALUE)
 		}
 	}
 	return macro_buf
@@ -663,9 +663,9 @@ func Macro_LastTrigger_Match() string {
 
 func Macro_LastDropTime() string {
 	if vars.lastdrop_time != 0 {
-		macro_buf = snprintf(32, "%d", int(cls.realtime-vars.lastdrop_time))
+		macro_buf = Snprintf(32, "%d", int(cls.realtime-vars.lastdrop_time))
 	} else {
-		macro_buf = snprintf(32, "%d", -1)
+		macro_buf = Snprintf(32, "%d", -1)
 	}
 	return macro_buf
 }
@@ -683,7 +683,7 @@ func Macro_Need() string {
 		(cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ra.value) ||
 		(cl.stats[STAT_ITEMS]&(IT_ARMOR1|IT_ARMOR2|IT_ARMOR3) == 0 &&
 			(tp_need_ga.value != 0 || tp_need_ya.value != 0 || tp_need_ra.value != 0)) {
-		macro_buf = strlcpy(tp_name_armor.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_armor.string, MAX_MACRO_VALUE)
 	}
 
 	// check health
@@ -781,7 +781,7 @@ func Macro_Need() string {
 
 done:
 	if macro_buf == "" {
-		macro_buf = strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_nothing.string, MAX_MACRO_VALUE)
 	}
 
 	return macro_buf
@@ -828,11 +828,11 @@ func Macro_MyStatus_LED() string {
 	}
 
 	if count == 0 {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_green.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_green.string)
 	} else if count <= 1 {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_yellow.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_yellow.string)
 	} else {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_red.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "%s", tp_name_status_red.string)
 	}
 
 	return macro_buf
@@ -841,11 +841,11 @@ func Macro_MyStatus_LED() string {
 func Macro_EnemyStatus_LED() string {
 	CountNearbyPlayers(false)
 	if vars.numenemies == 0 {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_green.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_green.string)
 	} else if vars.numenemies <= vars.numfriendlies {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_yellow.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_yellow.string)
 	} else {
-		macro_buf = snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_red.string)
+		macro_buf = Snprintf(MAX_MACRO_VALUE, "\xffl%s\xff", tp_name_status_red.string)
 	}
 
 	suppress = true
@@ -860,11 +860,11 @@ const (
 
 func Macro_LastSeenPowerup() string {
 	if vars.enemy_powerups_time == 0 || cls.realtime-vars.enemy_powerups_time > 5 {
-		macro_buf = strlcpy(tp_name_quad.string, MAX_MACRO_VALUE)
+		macro_buf = Strlcpy(tp_name_quad.string, MAX_MACRO_VALUE)
 	} else {
 		macro_buf = ""
 		if vars.enemy_powerups&TP_QUAD != 0 {
-			macro_buf = strlcat(macro_buf, tp_name_quad.string, MAX_MACRO_VALUE)
+			macro_buf = Strlcat(macro_buf, tp_name_quad.string, MAX_MACRO_VALUE)
 		}
 		if vars.enemy_powerups&TP_PENT != 0 {
 			macroAppend(tp_name_pent.string)
@@ -919,7 +919,7 @@ func TP_PrintHiddenMessage(buf *string) {
 		if c == 0xff {
 			hide = !hide
 			if hide {
-				if at(b, i+1) == 'z' {
+				if At(b, i+1) == 'z' {
 					dest = append(dest, 'x')
 				} else {
 					dest = append(dest, 139)
@@ -946,9 +946,9 @@ func TP_PrintHiddenMessage(buf *string) {
 
 	var msg string
 	if team {
-		msg = snprintf(4096, "(%s): %s\n", name, TP_ParseFunChars(string(dest), true))
+		msg = Snprintf(4096, "(%s): %s\n", name, TP_ParseFunChars(string(dest), true))
 	} else {
-		msg = snprintf(4096, "%s: %s\n", name, TP_ParseFunChars(string(dest), true))
+		msg = Snprintf(4096, "%s: %s\n", name, TP_ParseFunChars(string(dest), true))
 	}
 
 	flags = TP_CategorizeMessage(msg, &offset)
@@ -1146,7 +1146,7 @@ func TP_ParseMacroString(s string) string {
 	p := 0
 	for p < len(s) && len(buf) < MAX_MACRO_STRING-1 {
 		// check %[P], etc
-		if s[p] == '%' && at(s, p+1) == '[' && at(s, p+2) != 0 && at(s, p+3) == ']' {
+		if s[p] == '%' && At(s, p+1) == '[' && At(s, p+2) != 0 && At(s, p+3) == ']' {
 			switch s[p+2] {
 			case 'a':
 				macro_string = Macro_ArmorType()
@@ -1154,24 +1154,24 @@ func TP_ParseMacroString(s string) string {
 					macro_string = "a"
 				}
 				if cl.stats[STAT_ARMOR] < 30 {
-					mbuf = snprintf(MAX_MACRO_VALUE, "\x10%s:%d\x11", macro_string, cl.stats[STAT_ARMOR])
+					mbuf = Snprintf(MAX_MACRO_VALUE, "\x10%s:%d\x11", macro_string, cl.stats[STAT_ARMOR])
 				} else {
-					mbuf = snprintf(MAX_MACRO_VALUE, "%s:%d", macro_string, cl.stats[STAT_ARMOR])
+					mbuf = Snprintf(MAX_MACRO_VALUE, "%s:%d", macro_string, cl.stats[STAT_ARMOR])
 				}
 				macro_string = mbuf
 
 			case 'h':
 				if cl.stats[STAT_HEALTH] >= 50 {
-					macro_buf = snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
+					macro_buf = Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
 				} else {
-					macro_buf = snprintf(MAX_MACRO_VALUE, "\x10%d\x11", cl.stats[STAT_HEALTH])
+					macro_buf = Snprintf(MAX_MACRO_VALUE, "\x10%d\x11", cl.stats[STAT_HEALTH])
 				}
 				macro_string = macro_buf
 
 			case 'p', 'P':
 				macro_string = Macro_Powerups()
 				if macro_string != tp_name_none.string {
-					mbuf = snprintf(MAX_MACRO_VALUE, "\x10%s\x11", macro_string)
+					mbuf = Snprintf(MAX_MACRO_VALUE, "\x10%s\x11", macro_string)
 				} else {
 					mbuf = ""
 				}
@@ -1192,7 +1192,7 @@ func TP_ParseMacroString(s string) string {
 
 		// check %a, etc
 		if s[p] == '%' {
-			switch at(s, p+1) {
+			switch At(s, p+1) {
 			case 'a':
 				macro_string = Macro_Armor()
 			case 'A':
@@ -1298,11 +1298,11 @@ func TP_ParseFunChars(s string, chat bool) string {
 	}
 
 	for p := 0; p < len(s) && len(out) < MAX_MACRO_STRING; {
-		if s[p] == '$' && at(s, p+1) == 'x' {
+		if s[p] == '$' && At(s, p+1) == 'x' {
 			var i int
 			// check for $x10, $x8a, etc
 			ok := true
-			c = tolower(at(s, p+2))
+			c = Tolower(At(s, p+2))
 			if c >= '0' && c <= '9' {
 				i = int(c-'0') << 4
 			} else if c >= 'a' && c <= 'f' {
@@ -1311,7 +1311,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 				ok = false
 			}
 			if ok {
-				c = tolower(at(s, p+3))
+				c = Tolower(At(s, p+3))
 				if c >= '0' && c <= '9' {
 					i += int(c - '0')
 				} else if c >= 'a' && c <= 'f' {
@@ -1330,7 +1330,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 			}
 			// goto skip
 		} else {
-			if s[p] == '$' && at(s, p+1) != 0 {
+			if s[p] == '$' && At(s, p+1) != 0 {
 				c = 0
 				switch s[p+1] {
 				case '\\':
@@ -1385,7 +1385,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 					continue
 				}
 			}
-			if !chat && s[p] == '^' && at(s, p+1) != 0 && s[p+1] != ' ' {
+			if !chat && s[p] == '^' && At(s, p+1) != 0 && s[p+1] != ' ' {
 				out = append(out, s[p+1]|128)
 				p += 2
 				continue
@@ -1463,7 +1463,7 @@ func TP_CalculateSkinForPlayer(slot uint) {
 		}
 	}
 
-	cl.players[slot].skin = strlcpy(skin, 64)
+	cl.players[slot].skin = Strlcpy(skin, 64)
 }
 
 func TP_CalculateColoursForPlayer(slot uint) {
@@ -1568,11 +1568,11 @@ func TP_ColorForcing(topcolor, bottomcolor *int) {
 	}
 
 	if Cmd_Argc() == 2 {
-		top = atoi(Cmd_Argv(1))
+		top = Atoi(Cmd_Argv(1))
 		bottom = top
 	} else {
-		top = atoi(Cmd_Argv(1))
-		bottom = atoi(Cmd_Argv(2))
+		top = Atoi(Cmd_Argv(1))
+		bottom = Atoi(Cmd_Argv(2))
 	}
 
 	top &= 15
@@ -1668,7 +1668,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 		Com_Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
 		return false
 	}
-	locname = strlcat(locname, path, MAX_OSPATH)
+	locname = Strlcat(locname, path, MAX_OSPATH)
 	locname = COM_DefaultExtension(locname, ".loc", MAX_OSPATH)
 
 	if buf = FS_LoadMallocFile(locname); buf == nil {
@@ -1854,7 +1854,7 @@ func TP_LocationName(location qmath.Vec3_t) string {
 			ii += 10
 			for i = 0; i < NUM_LOCMACROS; i++ {
 				if Q_strncasecmp(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
-					if cvar = Cvar_FindVar(va("loc_name_%s", locmacros[i].macro)); cvar != nil {
+					if cvar = Cvar_FindVar(Va("loc_name_%s", locmacros[i].macro)); cvar != nil {
 						value = cvar.string
 					} else {
 						value = locmacros[i].val

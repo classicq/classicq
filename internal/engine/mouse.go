@@ -88,7 +88,7 @@ func Mouse_UpdateValues(mouse *Mouse) {
 	VID_GetMouseMovement(&mousex, &mousey)
 
 	if mouse.m_filter != 0 {
-		filterfrac = float32(float64(bound(float32(0), mouse.m_filter, float32(1))) / 2.0)
+		filterfrac = float32(float64(Bound(float32(0), mouse.m_filter, float32(1))) / 2.0)
 		mx = float64(float32(mousex)*(1-filterfrac) + float32(mouse.oldmousex)*filterfrac)
 		my = float64(float32(mousey)*(1-filterfrac) + float32(mouse.oldmousey)*filterfrac)
 	} else {
@@ -117,7 +117,7 @@ func Mouse_UpdateValues(mouse *Mouse) {
 	}
 
 	mouse.viewangles[qmath.PITCH] = float32(float64(mouse.viewangles[qmath.PITCH]) + float64(mouse.m_pitch)*my)
-	mouse.viewangles[qmath.PITCH] = bound(float32(-70), mouse.viewangles[qmath.PITCH], float32(80))
+	mouse.viewangles[qmath.PITCH] = Bound(float32(-70), mouse.viewangles[qmath.PITCH], float32(80))
 }
 
 func Mouse_GetViewAngles(viewangles *qmath.Vec3_t) {

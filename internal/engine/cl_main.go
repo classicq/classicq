@@ -274,7 +274,7 @@ func CL_Macro_ConnectionType() string {
 	} else {
 		s = "player"
 	}
-	return strlcpy(s, 16)
+	return Strlcpy(s, 16)
 }
 
 func CL_Macro_Demoplayback() string {
@@ -286,7 +286,7 @@ func CL_Macro_Demoplayback() string {
 	} else {
 		s = "0"
 	}
-	return strlcpy(s, 16)
+	return Strlcpy(s, 16)
 }
 
 func CL_Macro_Serverstatus() string {
@@ -298,7 +298,7 @@ func CL_Macro_Serverstatus() string {
 	} else {
 		s = "normal"
 	}
-	return strlcpy(s, 16)
+	return Strlcpy(s, 16)
 }
 
 func CL_ClientState() int {
@@ -313,7 +313,7 @@ func CL_MakeActive() {
 	}
 
 	if !cls.demoplayback {
-		VID_SetCaption(va("classicQ: %s", cls.servername))
+		VID_SetCaption(Va("classicQ: %s", cls.servername))
 	}
 
 	Con_ClearNotify()
@@ -376,10 +376,10 @@ func CL_Connect_f() {
 	proxy := cl_useproxy.value != 0 && CL_ConnectedToProxy()
 
 	if proxy {
-		Cbuf_AddText(va("say ,connect %s", Cmd_Argv(1)))
+		Cbuf_AddText(Va("say ,connect %s", Cmd_Argv(1)))
 	} else {
 		Host_EndGame()
-		cls.servername = strlcpy(Cmd_Argv(1), MAX_OSPATH)
+		cls.servername = Strlcpy(Cmd_Argv(1), MAX_OSPATH)
 		CL_BeginServerConnect()
 	}
 }
@@ -418,9 +418,9 @@ func CL_Join_f() {
 
 	if Cmd_Argc() == 2 {
 		if proxy {
-			Cbuf_AddText(va("say ,connect %s\n", Cmd_Argv(1)))
+			Cbuf_AddText(Va("say ,connect %s\n", Cmd_Argv(1)))
 		} else {
-			Cbuf_AddText(va("connect %s\n", Cmd_Argv(1)))
+			Cbuf_AddText(Va("connect %s\n", Cmd_Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
 		Cbuf_AddText("cmd join\n")
@@ -450,9 +450,9 @@ func CL_Observe_f() {
 
 	if Cmd_Argc() == 2 {
 		if proxy {
-			Cbuf_AddText(va("say ,connect %s\n", Cmd_Argv(1)))
+			Cbuf_AddText(Va("say ,connect %s\n", Cmd_Argv(1)))
 		} else {
-			Cbuf_AddText(va("connect %s\n", Cmd_Argv(1)))
+			Cbuf_AddText(Va("connect %s\n", Cmd_Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
 		Cbuf_AddText("cmd observe\n")
@@ -469,7 +469,7 @@ func CL_QTVPlay_f() {
 		return
 	}
 
-	buf := strlcpy(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", Cmd_Argv(1)), 512)
+	buf := Strlcpy(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", Cmd_Argv(1)), 512)
 	Cbuf_AddText(buf)
 }
 
@@ -481,7 +481,7 @@ func CL_DNS_f() {
 		return
 	}
 
-	address := strlcpy(Cmd_Argv(1), 128)
+	address := Strlcpy(Cmd_Argv(1), 128)
 
 	if !NET_StringToAdr(nil, address, &addr) {
 		Com_Printf("Couldn't look up \"%s\"\n", address)
@@ -636,7 +636,7 @@ func CL_ConnectionlessPacket() {
 			return
 		}
 
-		cmdtext := strlcpy(MSG_ReadString(), 2048)
+		cmdtext := Strlcpy(MSG_ReadString(), 2048)
 
 		s := strings.Trim(MSG_ReadString(), " \t\n\v\f\r")
 
@@ -987,8 +987,8 @@ func CL_Init() {
 	}
 	FMod_CheckModel("gfx/colormap.lmp", host_colormap, com_filesize)
 
-	sys.Sys_IO_Create_Directory(va("%s/qw", com_basedir))
-	sys.Sys_IO_Create_Directory(va("%s/classicq", com_basedir))
+	sys.Sys_IO_Create_Directory(Va("%s/qw", com_basedir))
+	sys.Sys_IO_Create_Directory(Va("%s/classicq", com_basedir))
 
 	Key_Init()
 	V_Init()
@@ -999,7 +999,7 @@ func CL_Init() {
 	S_Init()
 	CDAudio_Init()
 
-	cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*z_ext", va("%d", SUPPORTED_EXTENSIONS), MAX_SERVERINFO_STRING)
+	cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*z_ext", Va("%d", SUPPORTED_EXTENSIONS), MAX_SERVERINFO_STRING)
 
 	CL_InitClientVersionInfo()
 
@@ -1093,7 +1093,7 @@ func CL_Frame(time float64) {
 		if cl.paused&PAUSED_DEMO != 0 {
 			cls.frametime = 0
 		} else if !cls.timedemo {
-			cls.frametime *= float64(bound(float32(0), cl_demospeed.value, float32(20)))
+			cls.frametime *= float64(Bound(float32(0), cl_demospeed.value, float32(20)))
 		}
 		if !host_skipframe {
 			cls.demotime += cls.frametime
@@ -1271,13 +1271,13 @@ func r_drawflat_walls_callback(v *cvar_t, str string) bool {
 		return true
 	}
 
-	if ts.count != 1 && ts.count != 3 {
+	if ts.Count != 1 && ts.Count != 3 {
 		Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 		return true
 	}
 
-	if ts.count == 1 {
-		if ts.tokens[0] != "off" {
+	if ts.Count == 1 {
+		if ts.Tokens[0] != "off" {
 			Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 			return true
 		}
@@ -1285,10 +1285,10 @@ func r_drawflat_walls_callback(v *cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.count == 3 {
-		r := float32(bound(0, atof(ts.tokens[0]), 1))
-		g := float32(bound(0, atof(ts.tokens[1]), 1))
-		b := float32(bound(0, atof(ts.tokens[2]), 1))
+	if ts.Count == 3 {
+		r := float32(Bound(0, Atof(ts.Tokens[0]), 1))
+		g := float32(Bound(0, Atof(ts.Tokens[1]), 1))
+		b := float32(Bound(0, Atof(ts.Tokens[2]), 1))
 
 		draw_flat[0][0] = r
 		draw_flat[0][1] = g
@@ -1307,13 +1307,13 @@ func r_drawflat_floors_ceilings_callback(v *cvar_t, str string) bool {
 		return true
 	}
 
-	if ts.count != 1 && ts.count != 3 {
+	if ts.Count != 1 && ts.Count != 3 {
 		Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 		return true
 	}
 
-	if ts.count == 1 {
-		if ts.tokens[0] != "off" {
+	if ts.Count == 1 {
+		if ts.Tokens[0] != "off" {
 			Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 			return true
 		}
@@ -1322,10 +1322,10 @@ func r_drawflat_floors_ceilings_callback(v *cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.count == 3 {
-		r := float32(bound(0, atof(ts.tokens[0]), 1))
-		g := float32(bound(0, atof(ts.tokens[1]), 1))
-		b := float32(bound(0, atof(ts.tokens[2]), 1))
+	if ts.Count == 3 {
+		r := float32(Bound(0, Atof(ts.Tokens[0]), 1))
+		g := float32(Bound(0, Atof(ts.Tokens[1]), 1))
+		b := float32(Bound(0, Atof(ts.Tokens[2]), 1))
 
 		draw_flat[1][0] = r
 		draw_flat[1][1] = g
@@ -1345,13 +1345,13 @@ func r_drawflat_slopes_callback(v *cvar_t, str string) bool {
 		return true
 	}
 
-	if ts.count != 1 && ts.count != 3 {
+	if ts.Count != 1 && ts.Count != 3 {
 		Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 		return true
 	}
 
-	if ts.count == 1 {
-		if ts.tokens[0] != "off" {
+	if ts.Count == 1 {
+		if ts.Tokens[0] != "off" {
 			Com_Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.name)
 			return true
 		}
@@ -1360,10 +1360,10 @@ func r_drawflat_slopes_callback(v *cvar_t, str string) bool {
 		return false
 	}
 
-	if ts.count == 3 {
-		r := float32(bound(0, atof(ts.tokens[0]), 1))
-		g := float32(bound(0, atof(ts.tokens[1]), 1))
-		b := float32(bound(0, atof(ts.tokens[2]), 1))
+	if ts.Count == 3 {
+		r := float32(Bound(0, Atof(ts.Tokens[0]), 1))
+		g := float32(Bound(0, Atof(ts.Tokens[1]), 1))
+		b := float32(Bound(0, Atof(ts.Tokens[2]), 1))
 
 		draw_flat[2][0] = r
 		draw_flat[2][1] = g
@@ -1440,9 +1440,9 @@ func R_DrawFlatShoot_f() {
 		return
 	}
 
-	color[0] = float32(bound(0, atof(Cmd_Argv(1)), 1))
-	color[1] = float32(bound(0, atof(Cmd_Argv(2)), 1))
-	color[2] = float32(bound(0, atof(Cmd_Argv(3)), 1))
+	color[0] = float32(Bound(0, Atof(Cmd_Argv(1)), 1))
+	color[1] = float32(Bound(0, Atof(Cmd_Argv(2)), 1))
+	color[2] = float32(Bound(0, Atof(Cmd_Argv(3)), 1))
 
 	model := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
@@ -1519,15 +1519,15 @@ func R_DrawFlat_f() {
 		return
 	}
 
-	limit[0] = float32(atof(Cmd_Argv(1)))
-	limit[1] = float32(atof(Cmd_Argv(2)))
-	limit[2] = float32(atof(Cmd_Argv(3)))
-	limit[3] = float32(atof(Cmd_Argv(4)))
-	limit[4] = float32(atof(Cmd_Argv(5)))
-	limit[5] = float32(atof(Cmd_Argv(6)))
-	color[0] = float32(bound(0, atof(Cmd_Argv(7)), 1))
-	color[1] = float32(bound(0, atof(Cmd_Argv(8)), 1))
-	color[2] = float32(bound(0, atof(Cmd_Argv(9)), 1))
+	limit[0] = float32(Atof(Cmd_Argv(1)))
+	limit[1] = float32(Atof(Cmd_Argv(2)))
+	limit[2] = float32(Atof(Cmd_Argv(3)))
+	limit[3] = float32(Atof(Cmd_Argv(4)))
+	limit[4] = float32(Atof(Cmd_Argv(5)))
+	limit[5] = float32(Atof(Cmd_Argv(6)))
+	color[0] = float32(Bound(0, Atof(Cmd_Argv(7)), 1))
+	color[1] = float32(Bound(0, Atof(Cmd_Argv(8)), 1))
+	color[2] = float32(Bound(0, Atof(Cmd_Argv(9)), 1))
 
 	R_Draw_Flat(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
 }
@@ -1545,10 +1545,10 @@ func R_DrawFlat_Set_f() {
 
 	model := cl.worldmodel
 
-	surface := atoi(Cmd_Argv(1))
-	r := float32(bound(0, atof(Cmd_Argv(2)), 1))
-	g := float32(bound(0, atof(Cmd_Argv(3)), 1))
-	b := float32(bound(0, atof(Cmd_Argv(4)), 1))
+	surface := Atoi(Cmd_Argv(1))
+	r := float32(Bound(0, Atof(Cmd_Argv(2)), 1))
+	g := float32(Bound(0, Atof(Cmd_Argv(3)), 1))
+	b := float32(Bound(0, Atof(Cmd_Argv(4)), 1))
 
 	if surface < 0 || surface >= model.numsurfaces {
 		Com_Printf("Surface out of range.\n")
@@ -1575,7 +1575,7 @@ func R_DrawFlat_Unset_f() {
 
 	model := cl.worldmodel
 
-	surface := atoi(Cmd_Argv(1))
+	surface := Atoi(Cmd_Argv(1))
 
 	if surface < 0 || surface >= model.numsurfaces {
 		Com_Printf("Surface out of range.\n")
@@ -1592,7 +1592,7 @@ func R_DrawFlat_Write_Config() {
 
 	model := cl.worldmodel
 
-	file := va("%s/qw/%s.dfcfg", com_basedir, mapname.string)
+	file := Va("%s/qw/%s.dfcfg", com_basedir, mapname.string)
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()
@@ -1639,5 +1639,5 @@ func R_DrawFlat_NewMap() {
 		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
 	}
 
-	Cbuf_AddText(va("exec %s.dfcfg\n", mapname.string))
+	Cbuf_AddText(Va("exec %s.dfcfg\n", mapname.string))
 }

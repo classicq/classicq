@@ -97,7 +97,7 @@ func Con_BufferStringLength(offset uint32) uint32 {
 
 // The stitched line as a C string.
 func conStitched() string {
-	return cstr(stitchbuffer)
+	return Cstr(stitchbuffer)
 }
 
 func Con_BufferColouredStringLength(offset uint32) uint32 {
@@ -277,7 +277,7 @@ func Con_CvarInit() {
 }
 
 func con_parsecolors_callback(cvar *cvar_t, value string) bool {
-	cvar.value = float32(atof(value))
+	cvar.value = float32(Atof(value))
 	Con_Relayout()
 	return false
 }
@@ -399,7 +399,7 @@ func Con_DrawConsole(pixellines int) {
 		editlinepos = uint32(key_linepos) - textcolumns + 1
 	}
 
-	edit := cstr(key_lines[edit_line][editlinepos:])
+	edit := Cstr(key_lines[edit_line][editlinepos:])
 	linelength := uint32(len(edit))
 	if linelength > textcolumns {
 		linelength = textcolumns
@@ -486,7 +486,7 @@ func Con_Print(txt string) {
 		return
 	}
 
-	if at(txt, 0) == 1 || at(txt, 0) == 2 {
+	if At(txt, 0) == 1 || At(txt, 0) == 2 {
 		// OMGWTFBBQ
 		b := []byte(txt[1:])
 		for k := range b {

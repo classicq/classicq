@@ -77,7 +77,7 @@ func FS_FileOpenRead(path string) (*os.File, int) {
 
 // The filename will be prefixed by com_basedir
 func FS_WriteFile(filename string, data []byte) bool {
-	name := strlcpy(com_basedir+"/"+filename, MAX_OSPATH)
+	name := Strlcpy(com_basedir+"/"+filename, MAX_OSPATH)
 
 	f, err := os.Create(name)
 	if err != nil {
@@ -135,11 +135,11 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 				}
 				f.Seek(int64(pakfile.filepos), io.SeekStart)
 				com_filesize = int(pakfile.filelen)
-				com_netpath = strlcpy(fmt.Sprintf("%s#%d", pak.filename, i), MAX_OSPATH)
+				com_netpath = Strlcpy(fmt.Sprintf("%s#%d", pak.filename, i), MAX_OSPATH)
 				return f, com_filesize
 			}
 		} else {
-			com_netpath = strlcpy(search.filename+"/"+filename, MAX_OSPATH)
+			com_netpath = Strlcpy(search.filename+"/"+filename, MAX_OSPATH)
 			f, err := os.Open(com_netpath)
 			if err != nil {
 				continue
@@ -169,7 +169,7 @@ func FS_FileExists(filename string) int {
 				return 1
 			}
 		} else {
-			com_netpath = strlcpy(search.filename+"/"+filename, MAX_OSPATH)
+			com_netpath = Strlcpy(search.filename+"/"+filename, MAX_OSPATH)
 			f, err := os.Open(com_netpath)
 			if err != nil {
 				continue
@@ -310,7 +310,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 
 	// add any pak files in the format pak0.pak pak1.pak, ...
 	for i := 0; ; i++ {
-		pakfile := strlcpy(fmt.Sprintf("%s/pak%d.pak", dir, i), MAX_OSPATH)
+		pakfile := Strlcpy(fmt.Sprintf("%s/pak%d.pak", dir, i), MAX_OSPATH)
 		pak := FS_LoadPackFile(pakfile)
 		if pak == nil {
 			break
@@ -319,7 +319,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 	}
 
 	// classicq.pak (engine bundle)
-	pakfile := strlcpy(dir+"/classicq.pak", MAX_OSPATH)
+	pakfile := Strlcpy(dir+"/classicq.pak", MAX_OSPATH)
 	if pak := FS_LoadPackFile(pakfile); pak != nil {
 		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
 	}
@@ -329,7 +329,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 
 func FS_AddGameDirectory(dir string) {
 	for _, base := range fs_basedirs {
-		FS_AddGameDirectory_NoReally(va("%s/%s", base, dir))
+		FS_AddGameDirectory_NoReally(Va("%s/%s", base, dir))
 	}
 }
 
@@ -433,7 +433,7 @@ func FS_InitFilesystem() {
 		fs_basedirs = append(fs_basedirs, user_data_path)
 	}
 
-	com_basedir = strlcpy(fs_basedirs[len(fs_basedirs)-1], MAX_OSPATH)
+	com_basedir = Strlcpy(fs_basedirs[len(fs_basedirs)-1], MAX_OSPATH)
 
 	FS_AddGameDirectory("id1")
 	FS_AddGameDirectory("classicq")

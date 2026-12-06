@@ -408,7 +408,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	}
 
 	if mode != "" {
-		d.mode = strlcpy(mode, 64)
+		d.mode = Strlcpy(mode, 64)
 	} else {
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 	}

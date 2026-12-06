@@ -237,7 +237,7 @@ func CL_LerpMove() {
 
 	for i := 0; i < 3; i++ {
 		cl.simorg[i] = float32(float64(lerp_origin[from][i]) +
-			float64(lerp_origin[to][i]-lerp_origin[from][i])*bound(0.0, (simtime-lerp_times[from])/span, 1.0))
+			float64(lerp_origin[to][i]-lerp_origin[from][i])*Bound(0.0, (simtime-lerp_times[from])/span, 1.0))
 	}
 }
 

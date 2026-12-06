@@ -47,9 +47,9 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.string != "" {
-		return strlcpy(va("%s/%s", com_basedir, log_dir.string), LOG_FILENAME_MAXSIZE)
+		return Strlcpy(Va("%s/%s", com_basedir, log_dir.string), LOG_FILENAME_MAXSIZE)
 	}
-	return strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
+	return Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
 func Log_Stop() {
@@ -134,7 +134,7 @@ func Log_log_f() {
 			Com_Printf("Stopped logging to %s\n", logfilename)
 		}
 
-		logfilename = strlcpy(Cmd_Argv(1), LOG_FILENAME_MAXSIZE-4)
+		logfilename = Strlcpy(Cmd_Argv(1), LOG_FILENAME_MAXSIZE-4)
 		logfilename = Util_Process_Filename(logfilename)
 		if !Util_Is_Valid_Filename(logfilename) {
 			Com_Printf("%s", Util_Invalid_Filename_Msg("filename"))
@@ -143,7 +143,7 @@ func Log_log_f() {
 		}
 
 		logfilename = COM_ForceExtension(logfilename, ".log")
-		fulllogname := va("%s/%s", Log_LogDirectory(), logfilename)
+		fulllogname := Va("%s/%s", Log_LogDirectory(), logfilename)
 		templog, err := logOpen(fulllogname)
 		if err != nil {
 			Com_Printf("Error: Couldn't open %s\n", logfilename)
@@ -250,10 +250,10 @@ func Log_AutoLogging_StartMatch(logname string) {
 		}
 	}
 
-	log_auto_matchname = strlcpy(logname, 2*MAX_OSPATH)
+	log_auto_matchname = Strlcpy(logname, 2*MAX_OSPATH)
 
-	extendedname := COM_ForceExtension(strlcpy(TEMP_LOG_NAME, MAX_OSPATH*2), ".log")
-	fullname := va("%s/%s", MT_TempDirectory(), extendedname)
+	extendedname := COM_ForceExtension(Strlcpy(TEMP_LOG_NAME, MAX_OSPATH*2), ".log")
+	fullname := Va("%s/%s", MT_TempDirectory(), extendedname)
 
 	templog, err := logOpen(fullname)
 	if err != nil {
@@ -289,17 +289,17 @@ func Log_AutoLogging_SaveMatch() {
 	temp_log_ready = false
 
 	dir := Log_LogDirectory()
-	tempname := va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
+	tempname := Va("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
 
-	fullsavedname := va("%s/%s", dir, log_auto_matchname)
+	fullsavedname := Va("%s/%s", dir, log_auto_matchname)
 	num := Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		Com_Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := snprintf(2*MAX_OSPATH, "%s_%03d.log", log_auto_matchname, num)
+	savedname := Snprintf(2*MAX_OSPATH, "%s_%03d.log", log_auto_matchname, num)
 
-	fullsavedname = va("%s/%s", dir, savedname)
+	fullsavedname = Va("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
 	if err != nil {

@@ -1442,7 +1442,7 @@ func GPU_EndFrame() {
 		autoshot_shotframe = 0
 		if parm != 0 {
 			autoshot_shotframe = 60
-			if parm+1 < sys.Com_argc && at(sys.Com_argv[parm+1], 0) != '-' && at(sys.Com_argv[parm+1], 0) != '+' {
+			if parm+1 < sys.Com_argc && At(sys.Com_argv[parm+1], 0) != '-' && At(sys.Com_argv[parm+1], 0) != '+' {
 				autoshot_shotframe = max(10, Q_atoi(sys.Com_argv[parm+1]))
 			}
 		}
@@ -1472,7 +1472,7 @@ func GPU_EndFrame() {
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					Cbuf_AddText(va("screenshot autoshot_%d\n", autoshot_frames))
+					Cbuf_AddText(Va("screenshot autoshot_%d\n", autoshot_frames))
 				}
 				if autoshot_frames == autoshot_shotframe+10*step {
 					Host_Quit()

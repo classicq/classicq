@@ -304,7 +304,7 @@ func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode 
 
 	// NPOT is native now, only picmip and the size cap remain
 	if mode&TEX_MIPMAP != 0 && mode&TEX_NOSCALE == 0 {
-		shift := int(bound(float32(0), gl_picmip.value, float32(16)))
+		shift := int(Bound(float32(0), gl_picmip.value, float32(16)))
 		w >>= shift
 		h >>= shift
 		if float32(w) > gl_max_size.value {
@@ -408,7 +408,7 @@ func R_Upload8(data []byte, width, height int, mode int) {
 
 func find_texture(identifier string) *gltexture_t {
 	for i := 0; i < numgltextures; i++ {
-		if strlcpy(identifier, 64) == gltextures[i].identifier {
+		if Strlcpy(identifier, 64) == gltextures[i].identifier {
 			return &gltextures[i]
 		}
 	}
@@ -446,7 +446,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 		glt = &gltextures[numgltextures]
 		numgltextures++
 		*glt = gltexture_t{}
-		glt.identifier = strlcpy(identifier, 64)
+		glt.identifier = Strlcpy(identifier, 64)
 		glt.texnum = texture_extension_number
 		texture_extension_number++
 	}
@@ -479,13 +479,13 @@ func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth,
 		}
 	}
 
-	name := strlcpy(string(basename)+".tga", MAX_QPATH)
+	name := Strlcpy(string(basename)+".tga", MAX_QPATH)
 	pixels := Image_LoadTGA(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
-	name = strlcpy(string(basename)+".png", MAX_QPATH)
+	name = Strlcpy(string(basename)+".png", MAX_QPATH)
 	pixels = Image_LoadPNG(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels

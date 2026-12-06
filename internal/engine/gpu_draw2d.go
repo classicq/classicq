@@ -251,7 +251,7 @@ func Crosshair_LoadImage(s string) {
 	customcrosshair_loaded &^= CROSSHAIR_IMAGE
 
 	if s != "" {
-		pic := Draw_LoadPicture(va("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
+		pic := Draw_LoadPicture(Va("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
 		if pic != nil {
 			// force NEAREST, keep clamp
 			GPU_Texture_SetPrefs(pic.texnum, GPU_TEXPREF_CLAMP)
@@ -296,10 +296,10 @@ func customCrosshair_Init() {
 			return
 		}
 		c := data[p]
-		if isspace(c) {
+		if Isspace(c) {
 			continue
 		}
-		if tolower(c) != 'x' && tolower(c) != 'o' {
+		if Tolower(c) != 'x' && Tolower(c) != 'o' {
 			Com_Printf("Invalid format in crosshair.txt (Only X's and O's and whitespace permitted)\n")
 			return
 		}
@@ -335,7 +335,7 @@ func Draw_LoadCharset(name string) int {
 			dest += 128 * 8 * 2
 		}
 		char_texture = R_LoadTexture("pic:charset", 128, 256, buf[:], TEX_ALPHA, 1)
-	} else if texnum := R_LoadCharsetImage(va("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
+	} else if texnum := R_LoadCharsetImage(Va("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
 		char_texture = texnum
 	} else {
 		Com_Printf("Couldn't load charset \"%s\"\n", name)
@@ -526,7 +526,7 @@ func Draw_RecalcCrosshair() {
 	crosshaircolour[0] = c[0]
 	crosshaircolour[1] = c[1]
 	crosshaircolour[2] = c[2]
-	crosshaircolour[3] = byte(bound(float32(0), gl_crosshairalpha.value, float32(1)) * 255)
+	crosshaircolour[3] = byte(Bound(float32(0), gl_crosshairalpha.value, float32(1)) * 255)
 
 	if customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
 		crosshairtexnum = crosshairpic.texnum
@@ -546,8 +546,8 @@ func Draw_RecalcCrosshair() {
 		ofs1 = 3.5
 		ofs2 = 4.5
 	}
-	ofs1 *= float32(vid.conwidth/320) * bound(float32(0), crosshairsize.value, float32(20))
-	ofs2 *= float32(vid.conwidth/320) * bound(float32(0), crosshairsize.value, float32(20))
+	ofs1 *= float32(vid.conwidth/320) * Bound(float32(0), crosshairsize.value, float32(20))
+	ofs2 *= float32(vid.conwidth/320) * Bound(float32(0), crosshairsize.value, float32(20))
 
 	crosshair_x0 = x - ofs1
 	crosshair_y0 = y - ofs1
@@ -580,7 +580,7 @@ func Draw_Crosshair() {
 func Draw_AlphaFillRGB(x, y, w, h int, r, g, b, alpha float32) {
 	var col [4]byte
 
-	alpha = bound(float32(0), alpha, float32(1))
+	alpha = Bound(float32(0), alpha, float32(1))
 
 	if alpha == 0 {
 		return
@@ -611,7 +611,7 @@ func Draw_Fill(x, y, w, h int, c int) {
 func Draw_FadeScreen() {
 	var col [4]byte
 
-	alpha := bound(float32(0), scr_menualpha.value, float32(1))
+	alpha := Bound(float32(0), scr_menualpha.value, float32(1))
 	if alpha == 0 {
 		return
 	}
@@ -894,10 +894,10 @@ func Draw_DrawPicture(picture *Picture, x, y int, width, height uint) {
 func Draw_DrawPictureModulated(picture *Picture, x, y int, width, height uint, r, g, b, alpha float32) {
 	var col [4]byte
 
-	col[0] = byte(bound(float32(0), r, float32(1)) * 255)
-	col[1] = byte(bound(float32(0), g, float32(1)) * 255)
-	col[2] = byte(bound(float32(0), b, float32(1)) * 255)
-	col[3] = byte(bound(float32(0), alpha, float32(1)) * 255)
+	col[0] = byte(Bound(float32(0), r, float32(1)) * 255)
+	col[1] = byte(Bound(float32(0), g, float32(1)) * 255)
+	col[2] = byte(Bound(float32(0), b, float32(1)) * 255)
+	col[3] = byte(Bound(float32(0), alpha, float32(1)) * 255)
 
 	Draw2D_Quad(picture.texnum, 0,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),

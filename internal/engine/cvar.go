@@ -345,7 +345,7 @@ func Cvar_AddGroup(name string) *cvar_group_t {
 		}
 	}
 
-	newgroup := &cvar_group_t{name: strlcpy(name, 65)}
+	newgroup := &cvar_group_t{name: Strlcpy(name, 65)}
 	newgroup.next = cvar_groups
 	cvar_groups = newgroup
 	return newgroup
@@ -400,7 +400,7 @@ func Cvar_Register(v *cvar_t) {
 	v.defaultvalue = v.string
 	if old != nil {
 		v.flags |= old.flags &^ CVAR_USER_CREATED
-		s := strlcpy(old.string, 512)
+		s := Strlcpy(old.string, 512)
 		Cvar_Delete(old.name)
 		if v.flags&CVAR_ROM == 0 {
 			v.string = s
@@ -615,7 +615,7 @@ func Cvar_Inc_f() {
 
 	var delta float32 = 1
 	if c == 3 {
-		delta = float32(atof(Cmd_Argv(2)))
+		delta = float32(Atof(Cmd_Argv(2)))
 	}
 	Cvar_SetValue(v, v.value+delta)
 }

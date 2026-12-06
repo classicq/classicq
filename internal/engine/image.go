@@ -372,7 +372,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 
 // zlib levels 0..9 onto the four the standard encoder knows
 func image_pngLevel(compression int) png.CompressionLevel {
-	switch c := bound(0, compression, 9); {
+	switch c := Bound(0, compression, 9); {
 	case c == 0:
 		return png.NoCompression
 	case c <= 3:
@@ -385,7 +385,7 @@ func image_pngLevel(compression int) png.CompressionLevel {
 }
 
 func image_createFile(filename string) *os.File {
-	name := va("%s/%s", com_basedir, filename)
+	name := Va("%s/%s", com_basedir, filename)
 	fp, err := os.Create(name)
 	if err != nil {
 		FS_CreatePath(name)

@@ -3,8 +3,8 @@ package engine
 // tokenize_string.c
 
 type tokenized_string struct {
-	count  int
-	tokens []string
+	Count  int
+	Tokens []string
 }
 
 // C reads the terminating NUL (and one byte past it after an unterminated quote)
@@ -52,7 +52,7 @@ func Tokenize_String_Delimiter(str string, delimiter byte) *tokenized_string {
 		count++
 	}
 
-	return &tokenized_string{count: count, tokens: tokens}
+	return &tokenized_string{Count: count, Tokens: tokens}
 }
 
 func Tokenize_String(str string) *tokenized_string {
@@ -99,5 +99,5 @@ func Tokenize_String(str string) *tokenized_string {
 		count++
 	}
 
-	return &tokenized_string{count: count, tokens: tokens}
+	return &tokenized_string{Count: count, Tokens: tokens}
 }

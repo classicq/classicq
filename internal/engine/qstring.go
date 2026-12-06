@@ -13,8 +13,8 @@ func Q_strcasecmp(s1, s2 string) int {
 	var c1, c2 int8
 	i := 0
 	for {
-		c1 = mytolower(at(s1, i))
-		c2 = mytolower(at(s2, i))
+		c1 = mytolower(At(s1, i))
+		c2 = mytolower(At(s2, i))
 		i++
 		if !(c1 != 0 && c1 == c2) {
 			break
@@ -28,8 +28,8 @@ func Q_strncasecmp(s1, s2 string, n uint) int {
 	i := 0
 	for n > 0 && c1 != 0 && c1 == c2 {
 		n--
-		c1 = mytolower(at(s1, i))
-		c2 = mytolower(at(s2, i))
+		c1 = mytolower(At(s1, i))
+		c2 = mytolower(At(s2, i))
 		i++
 	}
 	return int(c1) - int(c2)

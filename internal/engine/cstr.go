@@ -26,16 +26,16 @@ import (
 
 // Helpers that reproduce C string semantics where they affect results.
 
-// at reads s[i], or 0 past the end, like a NUL-terminated C string.
-func at(s string, i int) byte {
+// At reads s[i], or 0 past the end, like a NUL-terminated C string.
+func At(s string, i int) byte {
 	if i < len(s) {
 		return s[i]
 	}
 	return 0
 }
 
-// cstr reads b as a NUL-terminated C string.
-func cstr(b []byte) string {
+// Cstr reads b as a NUL-terminated C string.
+func Cstr(b []byte) string {
 	for i, c := range b {
 		if c == 0 {
 			return string(b[:i])
@@ -44,8 +44,8 @@ func cstr(b []byte) string {
 	return string(b)
 }
 
-// strlcpy truncates src to fit a buffer of size bytes including the NUL.
-func strlcpy(src string, size int) string {
+// Strlcpy truncates src to fit a buffer of size bytes including the NUL.
+func Strlcpy(src string, size int) string {
 	if size <= 0 {
 		return ""
 	}
@@ -55,8 +55,8 @@ func strlcpy(src string, size int) string {
 	return src
 }
 
-// strlcat appends src to dst within a buffer of size bytes including the NUL.
-func strlcat(dst, src string, size int) string {
+// Strlcat appends src to dst within a buffer of size bytes including the NUL.
+func Strlcat(dst, src string, size int) string {
 	if len(dst) >= size {
 		return dst
 	}
@@ -67,12 +67,12 @@ func strlcat(dst, src string, size int) string {
 	return dst + src
 }
 
-func isdigit(c byte) bool {
+func Isdigit(c byte) bool {
 	return c >= '0' && c <= '9'
 }
 
-// atoi parses the longest decimal prefix like C's atoi.
-func atoi(s string) int {
+// Atoi parses the longest decimal prefix like C's atoi.
+func Atoi(s string) int {
 	i := 0
 	for i < len(s) && (s[i] == ' ' || (s[i] >= '\t' && s[i] <= '\r')) {
 		i++
@@ -93,8 +93,8 @@ func atoi(s string) int {
 	return int(v)
 }
 
-// atof parses the longest decimal prefix like C's atof; no inf, nan or hex.
-func atof(s string) float64 {
+// Atof parses the longest decimal prefix like C's atof; no inf, nan or hex.
+func Atof(s string) float64 {
 	i := 0
 	for i < len(s) && (s[i] == ' ' || (s[i] >= '\t' && s[i] <= '\r')) {
 		i++
@@ -134,8 +134,8 @@ func atof(s string) float64 {
 	return f
 }
 
-// bound is the bound() macro from common.h, quirks included.
-func bound[T cmp.Ordered](a, b, c T) T {
+// Bound is the bound() macro from common.h, quirks included.
+func Bound[T cmp.Ordered](a, b, c T) T {
 	if a >= c {
 		return a
 	}
@@ -148,23 +148,23 @@ func bound[T cmp.Ordered](a, b, c T) T {
 	return b
 }
 
-func isalnum(c byte) bool {
-	return isdigit(c) || (c|32 >= 'a' && c|32 <= 'z')
+func Isalnum(c byte) bool {
+	return Isdigit(c) || (c|32 >= 'a' && c|32 <= 'z')
 }
 
-func isspace(c byte) bool {
+func Isspace(c byte) bool {
 	return c == ' ' || (c >= '\t' && c <= '\r')
 }
 
-func tolower(c byte) byte {
+func Tolower(c byte) byte {
 	if c >= 'A' && c <= 'Z' {
 		return c + 'a' - 'A'
 	}
 	return c
 }
 
-// snprintf into a C buffer of size bytes: the result is cut to size-1
-func snprintf(size int, format string, a ...any) string {
+// Snprintf into a C buffer of size bytes: the result is cut to size-1
+func Snprintf(size int, format string, a ...any) string {
 	s := fmt.Sprintf(format, a...)
 	if len(s) > size-1 {
 		s = s[:size-1]
@@ -176,7 +176,7 @@ func snprintf(size int, format string, a ...any) string {
 // next call, so use it right away. scratchfb hands out the bytes.
 var scratch_buf []byte
 
-func scratchfb(size int, format string, a ...any) []byte {
+func Scratchfb(size int, format string, a ...any) []byte {
 	scratch_buf = fmt.Appendf(scratch_buf[:0], format, a...)
 	if len(scratch_buf) > size-1 {
 		scratch_buf = scratch_buf[:size-1]
@@ -184,13 +184,13 @@ func scratchfb(size int, format string, a ...any) []byte {
 	return scratch_buf
 }
 
-func scratchf(size int, format string, a ...any) string {
-	b := scratchfb(size, format, a...)
+func Scratchf(size int, format string, a ...any) string {
+	b := Scratchfb(size, format, a...)
 	return unsafe.String(unsafe.SliceData(b), len(b))
 }
 
 // strncmp(a, b, n) == 0
-func strneq(a, b string, n int) bool {
+func Strneq(a, b string, n int) bool {
 	if len(a) > n {
 		a = a[:n]
 	}
@@ -201,18 +201,18 @@ func strneq(a, b string, n int) bool {
 }
 
 // Q_strncpyz(dst, s + p, n + 1): up to n bytes of s from offset p
-func cstrn(s string, p, n int) string {
+func Cstrn(s string, p, n int) string {
 	if p >= len(s) {
 		return ""
 	}
-	return strlcpy(s[p:], n+1)
+	return Strlcpy(s[p:], n+1)
 }
 
 // strtoul: leading whitespace, optional sign, base 0 picks 8, 10 or 16 from
 // the prefix, stops at the first non-digit
-func strtoul(s string, base int) uint64 {
+func Strtoul(s string, base int) uint64 {
 	i := 0
-	for i < len(s) && isspace(s[i]) {
+	for i < len(s) && Isspace(s[i]) {
 		i++
 	}
 	neg := false
@@ -255,22 +255,22 @@ func strtoul(s string, base int) uint64 {
 
 // C strings living in a byte buffer: a string runs from an index to the
 // next NUL or the end of the buffer.
-func cbufEnd(b []byte, i int) int {
+func CbufEnd(b []byte, i int) int {
 	for i < len(b) && b[i] != 0 {
 		i++
 	}
 	return i
 }
 
-func cbufStr(b []byte, i int) string {
+func CbufStr(b []byte, i int) string {
 	if i >= len(b) {
 		return ""
 	}
-	return string(b[i:cbufEnd(b, i)])
+	return string(b[i:CbufEnd(b, i)])
 }
 
 // strchr, -1 when c is not before the terminator
-func cbufChr(b []byte, i int, c byte) int {
+func CbufChr(b []byte, i int, c byte) int {
 	for ; i < len(b) && b[i] != 0; i++ {
 		if b[i] == c {
 			return i
@@ -279,7 +279,7 @@ func cbufChr(b []byte, i int, c byte) int {
 	return -1
 }
 
-func cbufAt(b []byte, i int) byte {
+func CbufAt(b []byte, i int) byte {
 	if i < 0 || i >= len(b) {
 		return 0
 	}

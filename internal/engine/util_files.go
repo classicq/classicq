@@ -39,7 +39,7 @@ func Util_Extend_Filename(filename string, ext []string) int {
 	}
 
 	var base string
-	if at(filename, 0) == '/' || filepath.IsAbs(filename) {
+	if At(filename, 0) == '/' || filepath.IsAbs(filename) {
 		base = filename
 	} else {
 		base = com_basedir + "/" + filename

@@ -277,7 +277,7 @@ func CL_WriteStartupData() {
 
 	// send server info string
 	MSG_WriteByte(&buf, svc_stufftext)
-	MSG_WriteString(&buf, va("fullserverinfo \"%s\"\n", cl.serverinfo))
+	MSG_WriteString(&buf, Va("fullserverinfo \"%s\"\n", cl.serverinfo))
 
 	// flush packet
 	CL_WriteStartupDemoMessage(&buf, seq)
@@ -405,7 +405,7 @@ func CL_WriteStartupData() {
 	}
 
 	MSG_WriteByte(&buf, svc_stufftext)
-	MSG_WriteString(&buf, va("cmd spawn %d 0\n", cl.servercount))
+	MSG_WriteString(&buf, Va("cmd spawn %d 0\n", cl.servercount))
 
 	if buf.cursize != 0 {
 		CL_WriteStartupDemoMessage(&buf, seq)
@@ -756,9 +756,9 @@ func CL_Stop_f() {
 
 func CL_DemoDirectory() string {
 	if demo_dir.string != "" {
-		return strlcpy(va("%s/%s", com_basedir, demo_dir.string), MAX_OSPATH*2)
+		return Strlcpy(Va("%s/%s", com_basedir, demo_dir.string), MAX_OSPATH*2)
 	}
-	return strlcpy(cls.gamedir, MAX_OSPATH*2)
+	return Strlcpy(cls.gamedir, MAX_OSPATH*2)
 }
 
 func CL_Record_f() {
@@ -793,9 +793,9 @@ func CL_Record_f() {
 		}
 
 		// open the demo file
-		nameext := strlcpy(Cmd_Argv(1), MAX_OSPATH*2)
+		nameext := Strlcpy(Cmd_Argv(1), MAX_OSPATH*2)
 		nameext = COM_ForceExtension(nameext, ".qwd")
-		name := strlcpy(cls.gamedir+"/"+nameext, MAX_OSPATH*2)
+		name := Strlcpy(cls.gamedir+"/"+nameext, MAX_OSPATH*2)
 		if !CL_Demo_Open(name) {
 			Com_Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
@@ -804,7 +804,7 @@ func CL_Record_f() {
 		if cls.state == ca_active {
 			CL_WriteStartupData()
 		}
-		demoname = strlcpy(nameext, 2*MAX_OSPATH)
+		demoname = Strlcpy(nameext, 2*MAX_OSPATH)
 		Com_Printf("Recording to %s\n", nameext)
 	default:
 		Com_Printf("Usage: %s [demoname]\n", Cmd_Argv(0))
@@ -838,19 +838,19 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 
 	var extendedname string
 	if autorecord {
-		extendedname = strlcpy(name, MAX_OSPATH*2)
+		extendedname = Strlcpy(name, MAX_OSPATH*2)
 	} else {
 		strippedname := COM_CopyAndStripExtension(name, MAX_OSPATH*2)
-		fullname := va("%s/%s", dir, strippedname)
+		fullname := Va("%s/%s", dir, strippedname)
 		num := Util_Extend_Filename(fullname, exts)
 		if num == -1 {
 			Com_Printf("Error: no available filenames\n")
 			return false
 		}
-		extendedname = strlcpy(va("%s_%03d.qwd", strippedname, num), MAX_OSPATH*2)
+		extendedname = Strlcpy(Va("%s_%03d.qwd", strippedname, num), MAX_OSPATH*2)
 	}
 
-	fullname := va("%s/%s", dir, extendedname)
+	fullname := Va("%s/%s", dir, extendedname)
 
 	// open the demo file
 	if !CL_Demo_Open(fullname) {
@@ -866,7 +866,7 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 
 	if !autorecord {
 		Com_Printf("Recording to %s\n", extendedname)
-		demoname = strlcpy(extendedname, 2*MAX_OSPATH)
+		demoname = Strlcpy(extendedname, 2*MAX_OSPATH)
 	}
 
 	return true
@@ -951,7 +951,7 @@ func CL_AutoRecord_StartMatch(demoname string) {
 		}
 	}
 
-	demo_auto_matchname = strlcpy(demoname, 2*MAX_OSPATH)
+	demo_auto_matchname = Strlcpy(demoname, 2*MAX_OSPATH)
 
 	if !CL_RecordDemo(MT_TempDirectory(), TEMP_DEMO_NAME, true) {
 		Com_Printf("Auto demo recording failed to start!\n")
@@ -983,15 +983,15 @@ func CL_AutoRecord_SaveMatch() {
 	temp_demo_ready = false
 
 	dir := CL_DemoDirectory()
-	tempname := va("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
-	fullsavedname := va("%s/%s", dir, demo_auto_matchname)
+	tempname := Va("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
+	fullsavedname := Va("%s/%s", dir, demo_auto_matchname)
 	num := Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
 		Com_Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := strlcpy(va("%s_%03d.qwd", demo_auto_matchname, num), 2*MAX_OSPATH)
-	fullsavedname = va("%s/%s", dir, savedname)
+	savedname := Strlcpy(Va("%s_%03d.qwd", demo_auto_matchname, num), 2*MAX_OSPATH)
+	fullsavedname = Va("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
 	if err != nil {
@@ -1067,7 +1067,7 @@ func CL_Play_f() {
 
 	Host_EndGame()
 
-	name := strlcpy(Cmd_Argv(1), 2*MAX_OSPATH-4)
+	name := Strlcpy(Cmd_Argv(1), 2*MAX_OSPATH-4)
 	if runtime.GOOS == "windows" && len(name) > 4 && Q_strcasecmp(name[len(name)-4:], ".qwz") == 0 {
 		PlayQWZDemo()
 		if playbackfile == nil && !qwz_playback {
@@ -1078,12 +1078,12 @@ func CL_Play_f() {
 			if playbackfile != nil {
 				break
 			}
-			name = strlcpy(Cmd_Argv(1), 2*MAX_OSPATH-4)
+			name = Strlcpy(Cmd_Argv(1), 2*MAX_OSPATH-4)
 			name = COM_DefaultExtension(name, e, 2*MAX_OSPATH)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(va("%s/%s", com_basedir, name[3:]))
+				playbackfile, _ = os.Open(Va("%s/%s", com_basedir, name[3:]))
 				if playbackfile == nil && ro_data_path != "" && ro_data_path != com_basedir {
-					playbackfile, _ = os.Open(va("%s/%s", ro_data_path, name[3:]))
+					playbackfile, _ = os.Open(Va("%s/%s", ro_data_path, name[3:]))
 				}
 			} else {
 				playbackfile, _ = FS_FOpenFile(name)
@@ -1151,7 +1151,7 @@ func CL_Demo_SetSpeed_f() {
 		Com_Printf("Usage: %s [speed %%]\n", Cmd_Argv(0))
 		return
 	}
-	Cvar_SetValue(&cl_demospeed, float32(atof(Cmd_Argv(1))/100.0))
+	Cvar_SetValue(&cl_demospeed, float32(Atof(Cmd_Argv(1))/100.0))
 }
 
 func CL_Demo_Jump_f() {
@@ -1175,13 +1175,13 @@ func CL_Demo_Jump_f() {
 	}
 
 	text := Cmd_Argv(1)
-	if at(text, 0) == '-' {
+	if At(text, 0) == '-' {
 		text = text[1:]
 		relative = -1
-	} else if at(text, 0) == '+' {
+	} else if At(text, 0) == '+' {
 		text = text[1:]
 		relative = 1
-	} else if !isdigit(at(text, 0)) {
+	} else if !Isdigit(At(text, 0)) {
 		Com_Printf(usage_message, Cmd_Argv(0))
 		return
 	}
@@ -1190,7 +1190,7 @@ func CL_Demo_Jump_f() {
 	for i := 0; i < len(text); i++ {
 		if text[i] == ':' {
 			seen_col++
-		} else if !isdigit(text[i]) {
+		} else if !Isdigit(text[i]) {
 			Com_Printf(usage_message, Cmd_Argv(0))
 			return
 		}
@@ -1201,10 +1201,10 @@ func CL_Demo_Jump_f() {
 	}
 
 	if col := strings.IndexByte(text, ':'); col >= 0 {
-		seconds += 60 * atoi(text)
+		seconds += 60 * Atoi(text)
 		text = text[col+1:]
 	}
-	seconds += atoi(text)
+	seconds += Atoi(text)
 
 	var newdemotime float64
 	if relative != 0 {

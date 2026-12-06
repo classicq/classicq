@@ -40,7 +40,7 @@ func Q_atoi(str string) int {
 	var sign int32
 	i := 0
 
-	if at(str, i) == '-' {
+	if At(str, i) == '-' {
 		sign = -1
 		i++
 	} else {
@@ -48,10 +48,10 @@ func Q_atoi(str string) int {
 	}
 
 	// check for hex
-	if at(str, i) == '0' && (at(str, i+1) == 'x' || at(str, i+1) == 'X') {
+	if At(str, i) == '0' && (At(str, i+1) == 'x' || At(str, i+1) == 'X') {
 		i += 2
 		for {
-			c := at(str, i)
+			c := At(str, i)
 			i++
 			if c >= '0' && c <= '9' {
 				val = (val << 4) + int32(c) - '0'
@@ -66,13 +66,13 @@ func Q_atoi(str string) int {
 	}
 
 	// check for character
-	if at(str, i) == '\'' {
-		return int(sign * int32(at(str, i+1)))
+	if At(str, i) == '\'' {
+		return int(sign * int32(At(str, i+1)))
 	}
 
 	// assume decimal
 	for {
-		c := at(str, i)
+		c := At(str, i)
 		i++
 		if c < '0' || c > '9' {
 			return int(val * sign)
@@ -86,7 +86,7 @@ func Q_atof(str string) float32 {
 	var sign int
 	i := 0
 
-	if at(str, i) == '-' {
+	if At(str, i) == '-' {
 		sign = -1
 		i++
 	} else {
@@ -94,10 +94,10 @@ func Q_atof(str string) float32 {
 	}
 
 	// check for hex
-	if at(str, i) == '0' && (at(str, i+1) == 'x' || at(str, i+1) == 'X') {
+	if At(str, i) == '0' && (At(str, i+1) == 'x' || At(str, i+1) == 'X') {
 		i += 2
 		for {
-			c := at(str, i)
+			c := At(str, i)
 			i++
 			if c >= '0' && c <= '9' {
 				val = (val * 16) + float64(c) - '0'
@@ -112,15 +112,15 @@ func Q_atof(str string) float32 {
 	}
 
 	// check for character
-	if at(str, i) == '\'' {
-		return float32(sign * int(at(str, i+1)))
+	if At(str, i) == '\'' {
+		return float32(sign * int(At(str, i+1)))
 	}
 
 	// assume decimal
 	decimal := -1
 	total := 0
 	for {
-		c := at(str, i)
+		c := At(str, i)
 		i++
 		if c == '.' {
 			decimal = total
@@ -173,7 +173,7 @@ func COM_CopyAndStripExtension(in string, maxlength int) string {
 	if dot := strings.LastIndexByte(in, '.'); dot >= 0 && dot+1 < maxlength {
 		maxlength = dot + 1
 	}
-	return strlcpy(in, maxlength)
+	return Strlcpy(in, maxlength)
 }
 
 func COM_FileExtension(in string) string {
@@ -195,7 +195,7 @@ func COM_DefaultExtension(path, extension string, path_size int) string {
 			return path // it has an extension
 		}
 	}
-	return strlcat(path, extension, path_size)
+	return Strlcat(path, extension, path_size)
 }
 
 // If path doesn't have an extension or has a different extension, append(!)
@@ -204,12 +204,12 @@ func COM_ForceExtension(path, extension string) string {
 	if strings.HasSuffix(path, extension) {
 		return path
 	}
-	return strlcat(path, extension, MAX_OSPATH)
+	return Strlcat(path, extension, MAX_OSPATH)
 }
 
 const MAX_COM_TOKEN = 1024
 
-var com_token string
+var Com_token string
 
 // Parse a token out of a string. The second result is false where C
 // returns NULL: end of data or a nil input.
@@ -218,11 +218,11 @@ func COM_Parse(data string) (string, bool) {
 	i := 0
 	buf := make([]byte, 0, 64)
 
-	com_token = ""
+	Com_token = ""
 
 skipwhite:
 	for {
-		c = at(data, i)
+		c = At(data, i)
 		if !(c == ' ' || c == '\t' || c == '\r' || c == '\n') {
 			break
 		}
@@ -234,8 +234,8 @@ skipwhite:
 	}
 
 	// skip // comments
-	if c == '/' && at(data, i+1) == '/' {
-		for at(data, i) != 0 && at(data, i) != '\n' {
+	if c == '/' && At(data, i+1) == '/' {
+		for At(data, i) != 0 && At(data, i) != '\n' {
 			i++
 		}
 		goto skipwhite
@@ -245,13 +245,13 @@ skipwhite:
 	if c == '"' {
 		i++
 		for len(buf) < MAX_COM_TOKEN-1 {
-			c = at(data, i)
+			c = At(data, i)
 			i++
 			if c == '"' || c == 0 {
 				if c == 0 {
 					i--
 				}
-				com_token = string(buf)
+				Com_token = string(buf)
 				return data[i:], true
 			}
 			buf = append(buf, c)
@@ -266,19 +266,19 @@ skipwhite:
 			if len(buf) >= MAX_COM_TOKEN-1 {
 				break
 			}
-			c = at(data, i)
+			c = At(data, i)
 			if !(c != 0 && c != ' ' && c != '\t' && c != '\n' && c != '\r') {
 				break
 			}
 		}
 	}
 
-	com_token = string(buf)
+	Com_token = string(buf)
 	return data[i:], true
 }
 
 // does a varargs printf into a temp buffer, so I don't need to have varargs
 // versions of all text functions.
-func va(format string, a ...any) string {
+func Va(format string, a ...any) string {
 	return fmt.Sprintf(format, a...)
 }

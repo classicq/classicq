@@ -306,16 +306,16 @@ func Cmd_StuffCmds_f() {
 
 	// pull out the commands
 	i := 0
-	for at(text, i) != 0 {
+	for At(text, i) != 0 {
 		if text[i] == '+' {
 			var token []byte
-			for i++; at(text, i) != 0 && (text[i] != ' ' || (at(text, i+1) != '-' && at(text, i+1) != '+')); i++ {
+			for i++; At(text, i) != 0 && (text[i] != ' ' || (At(text, i+1) != '-' && At(text, i+1) != '+')); i++ {
 				token = append(token, text[i])
 			}
 			token = append(token, '\n')
 			Cbuf_AddText(string(token))
 		} else if text[i] == '-' {
-			for i++; at(text, i) != 0 && text[i] != ' '; i++ {
+			for i++; At(text, i) != 0 && text[i] != ' '; i++ {
 			}
 		} else {
 			i++
@@ -329,7 +329,7 @@ func Cmd_Exec_f() {
 		return
 	}
 
-	name := strlcpy(Cmd_Argv(1), MAX_OSPATH-4)
+	name := Strlcpy(Cmd_Argv(1), MAX_OSPATH-4)
 	f := FS_LoadMallocFile(name)
 	if f == nil {
 		p := COM_SkipPath(name)
@@ -348,11 +348,11 @@ func Cmd_Exec_f() {
 	}
 
 	if cbuf_current == cbuf_svc {
-		Cbuf_AddText(cstr(f))
+		Cbuf_AddText(Cstr(f))
 		Cbuf_AddText("\n")
 	} else {
 		Cbuf_InsertText("\n")
-		Cbuf_InsertText(cstr(f))
+		Cbuf_InsertText(Cstr(f))
 	}
 }
 
@@ -409,19 +409,19 @@ func Cmd_Viewalias_f() {
 }
 
 func Cmd_AliasCompare(a1, a2 *cmd_alias_t) int {
-	if at(a1.name, 0) == '+' {
-		if at(a2.name, 0) == '+' {
+	if At(a1.name, 0) == '+' {
+		if At(a2.name, 0) == '+' {
 			return Q_strcasecmp(a1.name[1:], a2.name[1:])
 		}
 		return -1
-	} else if at(a1.name, 0) == '-' {
-		if at(a2.name, 0) == '+' {
+	} else if At(a1.name, 0) == '-' {
+		if At(a2.name, 0) == '+' {
 			return 1
-		} else if at(a2.name, 0) == '-' {
+		} else if At(a2.name, 0) == '-' {
 			return Q_strcasecmp(a1.name[1:], a2.name[1:])
 		}
 		return -1
-	} else if at(a2.name, 0) == '+' || at(a2.name, 0) == '-' {
+	} else if At(a2.name, 0) == '+' || At(a2.name, 0) == '-' {
 		return 1
 	}
 	return Q_strcasecmp(a1.name, a2.name)
@@ -619,7 +619,7 @@ func Cmd_LegacyCommand() bool {
 	}
 
 	// build new command string
-	text := strlcpy(cmd.newname+" "+Cmd_Args(), 1024)
+	text := Strlcpy(cmd.newname+" "+Cmd_Args(), 1024)
 
 	if cmd_legacy_recursive {
 		sys.Sys_Error("Cmd_LegacyCommand: Called recursively")
@@ -777,7 +777,7 @@ func Cmd_AddMacroEx(s string, f func() string, teamplay bool) {
 	if macro_count == MAX_MACROS {
 		sys.Sys_Error("Cmd_AddMacro: macro_count == MAX_MACROS")
 	}
-	macro_commands[macro_count].name = strlcpy(s, 32)
+	macro_commands[macro_count].name = Strlcpy(s, 32)
 	macro_commands[macro_count].function = f
 	macro_commands[macro_count].teamplay = teamplay
 	macro_count++
@@ -831,7 +831,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 
 	i := 0
 	for {
-		c := at(data, i)
+		c := At(data, i)
 		if c == 0 {
 			break
 		}
@@ -848,7 +848,7 @@ func Cmd_ExpandString(data string, maxlen int) string {
 			buf := make([]byte, 0, 255)
 			var bestvar *cvar_t
 			for {
-				c = at(data, i)
+				c = At(data, i)
 				if !(c > 32 && len(buf) < 255-1) {
 					break
 				}
@@ -938,16 +938,16 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// check functions
-	if cmd := Cmd_FindCommand(cmd_argv[0]); cmd != nil {
-		if can_execute_functions || cmd_argv[0] == "cfg_load" || cmd_argv[0] == "exec" || cmd_argv[0] == "alias" {
+	if cmd := Cmd_FindCommand(Cmd_argv[0]); cmd != nil {
+		if can_execute_functions || Cmd_argv[0] == "cfg_load" || Cmd_argv[0] == "exec" || Cmd_argv[0] == "alias" {
 			if cbuf_current == cbuf_safe {
-				if !cmdInList(msgtrigger_commands, cmd_argv[0]) {
-					Com_Printf("\"%s\" cannot be used in message triggers\n", cmd_argv[0])
+				if !cmdInList(msgtrigger_commands, Cmd_argv[0]) {
+					Com_Printf("\"%s\" cannot be used in message triggers\n", Cmd_argv[0])
 					return
 				}
 			} else if cbuf_current == cbuf_formatted_comms {
-				if !cmdInList(formatted_comms_commands, cmd_argv[0]) {
-					Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", cmd_argv[0])
+				if !cmdInList(formatted_comms_commands, Cmd_argv[0]) {
+					Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", Cmd_argv[0])
 					return
 				}
 			}
@@ -966,11 +966,11 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// some bright guy decided to use "skill" as a mod command in Custom TF, sigh
-	if !(Cmd_Argv(0) == "skill" && cmd_argc == 1 && Cmd_FindAlias("skill") != nil) {
+	if !(Cmd_Argv(0) == "skill" && Cmd_argc == 1 && Cmd_FindAlias("skill") != nil) {
 		// check cvars
 		if Cvar_FindVar(Cmd_Argv(0)) != nil {
 			if cbuf_current == cbuf_formatted_comms {
-				Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", cmd_argv[0])
+				Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", Cmd_argv[0])
 				return
 			}
 			if Cvar_Command() {
@@ -980,7 +980,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	}
 
 	// check aliases
-	if a := Cmd_FindAlias(cmd_argv[0]); a != nil {
+	if a := Cmd_FindAlias(Cmd_argv[0]); a != nil {
 		if cbuf_current == cbuf_svc {
 			Cbuf_AddText(a.value)
 			Cbuf_AddText("\n")
@@ -995,7 +995,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
 			if Cmd_Argc() > 1 && !strings.ContainsAny(a.value, " \t") &&
-				(Cvar_FindVar(a.value) != nil || (Cmd_FindCommand(a.value) != nil && at(a.value, 0) != '+' && at(a.value, 0) != '-')) {
+				(Cvar_FindVar(a.value) != nil || (Cmd_FindCommand(a.value) != nil && At(a.value, 0) != '+' && At(a.value, 0) != '-')) {
 				Cbuf_InsertTextEx(inserttarget, Cmd_Args())
 				Cbuf_InsertTextEx(inserttarget, " ")
 			}
@@ -1020,7 +1020,7 @@ func Cmd_ExecuteString(text string) {
 }
 
 func is_numeric(c string) bool {
-	c0, c1 := at(c, 0), at(c, 1)
+	c0, c1 := At(c, 0), At(c, 1)
 	return (c0 >= '0' && c0 <= '9') ||
 		((c0 == '-' || c0 == '+') && (c1 == '.' || (c1 >= '0' && c1 <= '9'))) ||
 		(c0 == '.' && (c1 >= '0' && c1 <= '9'))
@@ -1073,9 +1073,9 @@ func Cmd_If_f() {
 				break
 			}
 			if buf != "" {
-				buf = strlcat(buf, " ", 1024)
+				buf = Strlcat(buf, " ", 1024)
 			}
-			buf = strlcat(buf, Cmd_Argv(i), 1024)
+			buf = Strlcat(buf, Cmd_Argv(i), 1024)
 		}
 	} else {
 		i := 4
@@ -1089,13 +1089,13 @@ func Cmd_If_f() {
 		}
 		for i++; i < c; i++ {
 			if buf != "" {
-				buf = strlcat(buf, " ", 1024)
+				buf = Strlcat(buf, " ", 1024)
 			}
-			buf = strlcat(buf, Cmd_Argv(i), 1024)
+			buf = Strlcat(buf, Cmd_Argv(i), 1024)
 		}
 	}
 
-	buf = strlcat(buf, "\n", 1024)
+	buf = Strlcat(buf, "\n", 1024)
 	if cbuf_current != nil {
 		Cbuf_InsertTextEx(cbuf_current, buf)
 	} else {

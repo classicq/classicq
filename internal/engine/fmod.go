@@ -132,7 +132,7 @@ func FMod_Response() {
 	for i := 0; i < CHECKEDFILESCOUNT; i++ {
 		if CheckedFiles[i].checked && CheckedFiles[i].modified {
 			if len(buf) < 240 {
-				buf += va(" %s", COM_SkipPath(CheckedFiles[i].name))
+				buf += Va(" %s", COM_SkipPath(CheckedFiles[i].name))
 				count++
 			} else {
 				buf += " & more..."
@@ -149,5 +149,5 @@ func FMod_Response() {
 	if cls.state == ca_disconnected {
 		verb = "echo"
 	}
-	Cbuf_AddText(va("%s %s\n", verb, buf))
+	Cbuf_AddText(Va("%s %s\n", verb, buf))
 }

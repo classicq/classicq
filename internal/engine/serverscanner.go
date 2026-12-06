@@ -254,10 +254,10 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 	data[p] = 0
 
 	p = 1
-	for cbufAt(data, p) != 0 {
+	for CbufAt(data, p) != 0 {
 		key := p
 
-		p = cbufChr(data, key, '\\')
+		p = CbufChr(data, key, '\\')
 		if p < 0 {
 			break
 		}
@@ -265,25 +265,25 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 		data[p] = 0
 		value := p + 1
 
-		p = cbufChr(data, value, '\\')
+		p = CbufChr(data, value, '\\')
 		if p >= 0 {
 			data[p] = 0
 			p++
 		} else {
-			p = cbufEnd(data, value)
+			p = CbufEnd(data, value)
 		}
 
-		k := cbufStr(data, key)
-		v := cbufStr(data, value)
+		k := CbufStr(data, key)
+		v := CbufStr(data, value)
 
 		k = strings.TrimPrefix(k, "*")
 		switch k {
 		case "maxclients":
-			qwserver.pub.maxclients = uint32(strtoul(v, 0))
+			qwserver.pub.maxclients = uint32(Strtoul(v, 0))
 		case "maxspectators":
-			qwserver.pub.maxspectators = uint32(strtoul(v, 0))
+			qwserver.pub.maxspectators = uint32(Strtoul(v, 0))
 		case "teamplay":
-			qwserver.pub.teamplay = uint32(strtoul(v, 0))
+			qwserver.pub.teamplay = uint32(Strtoul(v, 0))
 		case "map":
 			s := v
 			qwserver.pub.map_ = &s
@@ -335,104 +335,104 @@ func ServerScanner_Thread_ParseQWServerReply(serverscanner *ServerScanner, qwser
 
 		data[p] = 0
 
-		p2 := cbufChr(data, 0, ' ')
+		p2 := CbufChr(data, 0, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		frags[i] = int32(atoi(cbufStr(data, p2)))
+		frags[i] = int32(Atoi(CbufStr(data, p2)))
 
-		p2 = cbufChr(data, p2, ' ')
+		p2 = CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		time_[i] = int32(atoi(cbufStr(data, p2)))
+		time_[i] = int32(Atoi(CbufStr(data, p2)))
 
-		p2 = cbufChr(data, p2, ' ')
+		p2 = CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		ping[i] = uint32(int32(atoi(cbufStr(data, p2))))
+		ping[i] = uint32(int32(Atoi(CbufStr(data, p2))))
 
-		p2 = cbufChr(data, p2, ' ')
+		p2 = CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		if cbufAt(data, p2) != '"' {
+		if CbufAt(data, p2) != '"' {
 			break
 		}
 
 		p2++
 		nameat := p2
 
-		p2 = cbufChr(data, p2, '"')
+		p2 = CbufChr(data, p2, '"')
 		if p2 < 0 {
 			break
 		}
 
 		data[p2] = 0
 		p2++
-		if cbufAt(data, p2) != ' ' {
+		if CbufAt(data, p2) != ' ' {
 			break
 		}
 
 		p2++
 
-		if cbufAt(data, p2) != '"' {
+		if CbufAt(data, p2) != '"' {
 			break
 		}
 
 		p2++
 
-		p2 = cbufChr(data, p2, '"')
+		p2 = CbufChr(data, p2, '"')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		if cbufAt(data, p2) != 0 {
+		if CbufAt(data, p2) != 0 {
 			p2++
 		}
 
-		topcolour[i] = uint32(int32(atoi(cbufStr(data, p2))))
+		topcolour[i] = uint32(int32(Atoi(CbufStr(data, p2))))
 
-		p2 = cbufChr(data, p2, ' ')
+		p2 = CbufChr(data, p2, ' ')
 		if p2 < 0 {
 			break
 		}
 
 		p2++
-		bottomcolour[i] = uint32(int32(atoi(cbufStr(data, p2))))
+		bottomcolour[i] = uint32(int32(Atoi(CbufStr(data, p2))))
 
-		p2 = cbufChr(data, p2, ' ')
+		p2 = CbufChr(data, p2, ' ')
 		if p2 >= 0 {
 			p2++
 		}
 
-		if p2 >= 0 && cbufAt(data, p2) == '"' {
+		if p2 >= 0 && CbufAt(data, p2) == '"' {
 			p2++
 			teamat := p2
 
-			p2 = cbufChr(data, p2, '"')
+			p2 = CbufChr(data, p2, '"')
 			if p2 < 0 {
 				break
 			}
 
 			data[p2] = 0
-			t := cbufStr(data, teamat)
+			t := CbufStr(data, teamat)
 			team[i] = &t
 		} else {
 			team[i] = nil
 		}
 
-		n := cbufStr(data, nameat)
+		n := CbufStr(data, nameat)
 		if strings.HasPrefix(n, "\\s\\") {
 			numspectators++
 			spectator[i] = true

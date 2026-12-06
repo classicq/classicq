@@ -263,13 +263,13 @@ var (
 // or an empty string.
 func Info_ValueForKey(s, key string) string {
 	i := 0
-	if at(s, i) == '\\' {
+	if At(s, i) == '\\' {
 		i++
 	}
 	for {
 		start := i
-		for at(s, i) != '\\' {
-			if at(s, i) == 0 {
+		for At(s, i) != '\\' {
+			if At(s, i) == 0 {
 				return ""
 			}
 			i++
@@ -278,7 +278,7 @@ func Info_ValueForKey(s, key string) string {
 		i++
 
 		start = i
-		for at(s, i) != '\\' && at(s, i) != 0 {
+		for At(s, i) != '\\' && At(s, i) != 0 {
 			i++
 		}
 		value := s[start:i]
@@ -287,7 +287,7 @@ func Info_ValueForKey(s, key string) string {
 			return value
 		}
 
-		if at(s, i) == 0 {
+		if At(s, i) == 0 {
 			return ""
 		}
 		i++
@@ -303,12 +303,12 @@ func Info_RemoveKey(s, key string) string {
 	i := 0
 	for {
 		start := i
-		if at(s, i) == '\\' {
+		if At(s, i) == '\\' {
 			i++
 		}
 		kstart := i
-		for at(s, i) != '\\' {
-			if at(s, i) == 0 {
+		for At(s, i) != '\\' {
+			if At(s, i) == 0 {
 				return s
 			}
 			i++
@@ -316,7 +316,7 @@ func Info_RemoveKey(s, key string) string {
 		pkey := s[kstart:i]
 		i++
 
-		for at(s, i) != '\\' && at(s, i) != 0 {
+		for At(s, i) != '\\' && At(s, i) != 0 {
 			i++
 		}
 
@@ -324,7 +324,7 @@ func Info_RemoveKey(s, key string) string {
 			return s[:start] + s[i:]
 		}
 
-		if at(s, i) == 0 {
+		if At(s, i) == 0 {
 			return s
 		}
 	}
@@ -334,12 +334,12 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 	s := start
 	i := 0
 	for {
-		if at(s, i) == '\\' {
+		if At(s, i) == '\\' {
 			i++
 		}
 		kstart := i
-		for at(s, i) != '\\' {
-			if at(s, i) == 0 {
+		for At(s, i) != '\\' {
+			if At(s, i) == 0 {
 				return s
 			}
 			i++
@@ -347,16 +347,16 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 		pkey := s[kstart:i]
 		i++
 
-		for at(s, i) != '\\' && at(s, i) != 0 {
+		for At(s, i) != '\\' && At(s, i) != 0 {
 			i++
 		}
 
-		if at(pkey, 0) == prefix {
+		if At(pkey, 0) == prefix {
 			s = Info_RemoveKey(s, pkey)
 			i = 0
 		}
 
-		if at(s, i) == 0 {
+		if At(s, i) == 0 {
 			return s
 		}
 	}
@@ -410,7 +410,7 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 }
 
 func Info_SetValueForKey(s, key, value string, maxsize int) string {
-	if at(key, 0) == '*' {
+	if At(key, 0) == '*' {
 		Com_Printf("Can't set * keys\n")
 		return s
 	}
@@ -421,12 +421,12 @@ const INFO_PRINT_FIRST_COLUMN_WIDTH = 20
 
 func Info_Print(s string) {
 	i := 0
-	if at(s, i) == '\\' {
+	if At(s, i) == '\\' {
 		i++
 	}
-	for at(s, i) != 0 {
+	for At(s, i) != 0 {
 		start := i
-		for at(s, i) != 0 && at(s, i) != '\\' {
+		for At(s, i) != 0 && At(s, i) != '\\' {
 			i++
 		}
 		key := s[start:i]
@@ -435,18 +435,18 @@ func Info_Print(s string) {
 		}
 		Com_Printf("%s", key)
 
-		if at(s, i) == 0 {
+		if At(s, i) == 0 {
 			Com_Printf("MISSING VALUE\n")
 			return
 		}
 
 		i++
 		start = i
-		for at(s, i) != 0 && at(s, i) != '\\' {
+		for At(s, i) != 0 && At(s, i) != '\\' {
 			i++
 		}
 		value := s[start:i]
-		if at(s, i) != 0 {
+		if At(s, i) != 0 {
 			i++
 		}
 		Com_Printf("%s\n", value)

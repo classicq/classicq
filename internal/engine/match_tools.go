@@ -64,7 +64,7 @@ func MT_CleanString(str string, allow_spaces_and_slashes bool) string {
 	}
 
 	cleanchar := func(c byte) byte {
-		r := readablechars[c]
+		r := Readablechars[c]
 		if r < ' ' || strings.IndexByte(disallowed, r) >= 0 {
 			return '_'
 		}
@@ -155,10 +155,10 @@ func MT_NameAndClean_TeamMembers(team string) string {
 
 		if cl.players[i].team == team {
 			if namebuf != "" {
-				namebuf = strlcat(namebuf, match_name_and.string, MAX_STATIC_STRING)
+				namebuf = Strlcat(namebuf, match_name_and.string, MAX_STATIC_STRING)
 			}
 
-			namebuf = strlcat(namebuf, MT_CleanString(cl.players[i].name, false), MAX_STATIC_STRING)
+			namebuf = Strlcat(namebuf, MT_CleanString(cl.players[i].name, false), MAX_STATIC_STRING)
 		}
 	}
 
@@ -166,7 +166,7 @@ func MT_NameAndClean_TeamMembers(team string) string {
 }
 
 func MT_MapName() string {
-	return strlcpy(TP_MapName(), MAX_OSPATH)
+	return Strlcpy(TP_MapName(), MAX_OSPATH)
 }
 
 func MT_GetPlayerNames() (name1, name2 string) {
@@ -229,7 +229,7 @@ func MT_GetTeamNames(teams *[MAX_CLIENTS]string, max int) int {
 }
 
 func MT_Serverinfo_Race() string {
-	return strlcpy(Info_ValueForKey(cl.serverinfo, "race"), MAX_OSPATH)
+	return Strlcpy(Info_ValueForKey(cl.serverinfo, "race"), MAX_OSPATH)
 }
 
 type matchtype_t int
@@ -383,35 +383,35 @@ func MT_GetMatchInfo() *matchinfo_t {
 	numteams := MT_GetTeamNames(&teamnames, MAX_CLIENTS)
 
 	matchinfo.spectator = cl.spectator != 0
-	matchinfo.myname = strlcpy(MT_PlayerName(), MAX_INFO_STRING)
+	matchinfo.myname = Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
 
 	if cl.spectator != 0 {
 		matchinfo.player1, matchinfo.player2 = MT_GetPlayerNames()
-		matchinfo.team1 = strlcpy(teamnames[0], MAX_INFO_STRING)
-		matchinfo.team2 = strlcpy(teamnames[1], MAX_INFO_STRING)
+		matchinfo.team1 = Strlcpy(teamnames[0], MAX_INFO_STRING)
+		matchinfo.team2 = Strlcpy(teamnames[1], MAX_INFO_STRING)
 	} else {
-		matchinfo.player1 = strlcpy(MT_PlayerName(), MAX_INFO_STRING)
-		matchinfo.player2 = strlcpy(MT_EnemyName(), MAX_INFO_STRING)
-		matchinfo.team1 = strlcpy(MT_PlayerTeam(), MAX_INFO_STRING)
-		matchinfo.team2 = strlcpy(MT_EnemyTeam(), MAX_INFO_STRING)
+		matchinfo.player1 = Strlcpy(MT_PlayerName(), MAX_INFO_STRING)
+		matchinfo.player2 = Strlcpy(MT_EnemyName(), MAX_INFO_STRING)
+		matchinfo.team1 = Strlcpy(MT_PlayerTeam(), MAX_INFO_STRING)
+		matchinfo.team2 = Strlcpy(MT_EnemyTeam(), MAX_INFO_STRING)
 	}
 
 	matchinfo.team1count = MT_CountTeamMembers(matchinfo.team1)
 	matchinfo.team2count = MT_CountTeamMembers(matchinfo.team2)
 	matchinfo.numteams = numteams
-	matchinfo.team1names = strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team1), MAX_STATIC_STRING)
-	matchinfo.team2names = strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team2), MAX_STATIC_STRING)
+	matchinfo.team1names = Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team1), MAX_STATIC_STRING)
+	matchinfo.team2names = Strlcpy(MT_NameAndClean_TeamMembers(matchinfo.team2), MAX_STATIC_STRING)
 
-	matchinfo.myname = strlcpy(MT_CleanString(matchinfo.myname, false), MAX_INFO_STRING)
-	matchinfo.player1 = strlcpy(MT_CleanString(matchinfo.player1, false), MAX_INFO_STRING)
-	matchinfo.player2 = strlcpy(MT_CleanString(matchinfo.player2, false), MAX_INFO_STRING)
-	matchinfo.team1 = strlcpy(MT_CleanString(matchinfo.team1, false), MAX_INFO_STRING)
-	matchinfo.team2 = strlcpy(MT_CleanString(matchinfo.team2, false), MAX_INFO_STRING)
+	matchinfo.myname = Strlcpy(MT_CleanString(matchinfo.myname, false), MAX_INFO_STRING)
+	matchinfo.player1 = Strlcpy(MT_CleanString(matchinfo.player1, false), MAX_INFO_STRING)
+	matchinfo.player2 = Strlcpy(MT_CleanString(matchinfo.player2, false), MAX_INFO_STRING)
+	matchinfo.team1 = Strlcpy(MT_CleanString(matchinfo.team1, false), MAX_INFO_STRING)
+	matchinfo.team2 = Strlcpy(MT_CleanString(matchinfo.team2, false), MAX_INFO_STRING)
 
 	for i := 0; i < numteams; i++ {
-		matchinfo.multiteamnames = strlcat(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
+		matchinfo.multiteamnames = Strlcat(matchinfo.multiteamnames, MT_CleanString(teamnames[i], false), MAX_STATIC_STRING)
 		if i < numteams-1 {
-			matchinfo.multiteamnames = strlcat(matchinfo.multiteamnames, match_name_versus.string, MAX_STATIC_STRING)
+			matchinfo.multiteamnames = Strlcat(matchinfo.multiteamnames, match_name_versus.string, MAX_STATIC_STRING)
 		}
 	}
 
@@ -421,9 +421,9 @@ func MT_GetMatchInfo() *matchinfo_t {
 		if teamnames[i] != "" {
 			maxteamsize = max(maxteamsize, teamsize)
 		}
-		matchinfo.multiteamcounts = strlcat(matchinfo.multiteamcounts, va("%d", teamsize), 128)
+		matchinfo.multiteamcounts = Strlcat(matchinfo.multiteamcounts, Va("%d", teamsize), 128)
 		if i < numteams-1 {
-			matchinfo.multiteamcounts = strlcat(matchinfo.multiteamcounts, match_name_on.string, 128)
+			matchinfo.multiteamcounts = Strlcat(matchinfo.multiteamcounts, match_name_on.string, 128)
 		}
 	}
 	matchinfo.maxteamsize = maxteamsize
@@ -435,8 +435,8 @@ func MT_GetMatchInfo() *matchinfo_t {
 	matchinfo.teamplay = Q_atoi(Info_ValueForKey(cl.serverinfo, "teamplay"))
 	matchinfo.deathmatch = cl.deathmatch
 
-	matchinfo.mapname = strlcpy(MT_MapName(), MAX_OSPATH)
-	matchinfo.gamedir = strlcpy(cls.gamedirfile, MAX_OSPATH)
+	matchinfo.mapname = Strlcpy(MT_MapName(), MAX_OSPATH)
+	matchinfo.gamedir = Strlcpy(cls.gamedirfile, MAX_OSPATH)
 
 	matchinfo.matchtype = MT_GetMatchType(matchinfo)
 
@@ -539,7 +539,7 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 					temp = matchinfo.myname
 				}
 				if cl.spectator != 0 {
-					temp = va("%s%s", temp, match_name_spec.string)
+					temp = Va("%s%s", temp, match_name_spec.string)
 				}
 			case 'p':
 				temp = matchinfo.player1
@@ -557,18 +557,18 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 				temp = matchinfo.team2names
 			case 'O':
 				if matchinfo.teamplay != 0 {
-					temp = va("%d", matchinfo.team1count)
+					temp = Va("%d", matchinfo.team1count)
 				} else {
 					temp = "1"
 				}
 			case 'E':
 				if matchinfo.teamplay != 0 {
-					temp = va("%d", matchinfo.team2count)
+					temp = Va("%d", matchinfo.team2count)
 				} else {
-					temp = va("%d", matchinfo.numplayers-1)
+					temp = Va("%d", matchinfo.numplayers-1)
 				}
 			case 'C':
-				temp = va("%d", matchinfo.numplayers)
+				temp = Va("%d", matchinfo.numplayers)
 			case 'a':
 				temp = matchinfo.multiteamcounts
 			case 'b':
@@ -576,13 +576,13 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'v':
 				temp = match_name_versus.string
 			case 'T':
-				temp = va("%d", matchinfo.timelimit)
+				temp = Va("%d", matchinfo.timelimit)
 			case 'F':
-				temp = va("%d", matchinfo.fraglimit)
+				temp = Va("%d", matchinfo.fraglimit)
 			case 'N':
-				temp = va("%d", matchinfo.teamplay)
+				temp = Va("%d", matchinfo.teamplay)
 			case 'D':
-				temp = va("%d", matchinfo.deathmatch)
+				temp = Va("%d", matchinfo.deathmatch)
 			case 'M':
 				temp = matchinfo.mapname
 			case 'G':
@@ -602,9 +602,9 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'S':
 				temp = matchinfo.second
 			default:
-				temp = va("%%%c", c)
+				temp = Va("%%%c", c)
 			}
-			buf = append(buf, strlcpy(temp, MAX_STATIC_STRING-len(buf))...)
+			buf = append(buf, Strlcpy(temp, MAX_STATIC_STRING-len(buf))...)
 		} else {
 			buf = append(buf, c)
 		}
@@ -645,7 +645,7 @@ func Macro_MatchName() string {
 }
 
 func MT_MatchName() string {
-	return strlcpy(Macro_MatchName(), MAX_STATIC_STRING)
+	return Strlcpy(Macro_MatchName(), MAX_STATIC_STRING)
 }
 
 const MT_SCOREBOARD_SHOWIME = 4
@@ -721,11 +721,11 @@ func MT_StartMatch() {
 
 	if cls.state < ca_active {
 		matchstate.matchtype = mt_empty
-		matchstate.matchname = strlcpy("No match in progress", 2*MAX_OSPATH)
+		matchstate.matchname = Strlcpy("No match in progress", 2*MAX_OSPATH)
 	} else {
 		matchinfo := MT_GetMatchInfo()
 		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
+		matchstate.matchname = Strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
 	}
 
 	CL_AutoRecord_StartMatch(matchstate.matchname)
@@ -777,7 +777,7 @@ var mt_tempdir string
 
 func MT_TempDirectory() string {
 	if mt_tempdir == "" {
-		mt_tempdir = snprintf(MAX_OSPATH*2, "%s/classicq/temp", com_basedir)
+		mt_tempdir = Snprintf(MAX_OSPATH*2, "%s/classicq/temp", com_basedir)
 	}
 
 	return mt_tempdir
@@ -847,7 +847,7 @@ func MT_TakeScreenshot() {
 	if matchstate.status == 0 {
 		matchinfo := MT_GetMatchInfo()
 		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
+		matchstate.matchname = Strlcpy(MT_NameForMatchInfo(matchinfo), 2*MAX_OSPATH)
 	}
 	SCR_AutoScreenshot(matchstate.matchname)
 }
@@ -963,7 +963,7 @@ func AddGroupMember(group *mapgroup_t, member string) {
 		}
 	}
 
-	group.members[group.nummembers] = strlcpy(member, MAX_QPATH)
+	group.members[group.nummembers] = Strlcpy(member, MAX_QPATH)
 	group.nummembers++
 }
 
@@ -1033,7 +1033,7 @@ func MT_MapGroup_f() {
 
 	if group == nil {
 		group = &mapgroup_t{}
-		group.groupname = strlcpy(groupname, MAX_QPATH)
+		group.groupname = Strlcpy(groupname, MAX_QPATH)
 		group.system = !mapgroups_init
 		if mapgroups != nil {
 			tempnode := mapgroups
@@ -1046,17 +1046,17 @@ func MT_MapGroup_f() {
 		}
 	} else {
 		member := Cmd_Argv(2)
-		if at(member, 0) != '+' && at(member, 0) != '-' {
+		if At(member, 0) != '+' && At(member, 0) != '-' {
 			ResetGroupMembers(group)
 		}
 	}
 
 	for i := 2; i < c; i++ {
 		member := Cmd_Argv(i)
-		if at(member, 0) == '+' {
+		if At(member, 0) == '+' {
 			removeflag = false
 			member = member[1:]
-		} else if at(member, 0) == '-' {
+		} else if At(member, 0) == '-' {
 			removeflag = true
 			member = member[1:]
 		}
@@ -1171,7 +1171,7 @@ func MT_CvarInit() {
 }
 
 func MT_Init() {
-	sys.Sys_IO_Create_Directory(va("%s/classicq/temp", com_basedir))
+	sys.Sys_IO_Create_Directory(Va("%s/classicq/temp", com_basedir))
 
 	MT_ClearClientState()
 

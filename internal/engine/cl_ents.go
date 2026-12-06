@@ -757,7 +757,7 @@ func CL_LinkPacketEntities() {
 
 				if r_rocketlight.value != 0 {
 					rocketlightcolor := dlightColor(r_rocketlightcolor.value, lt_rocket, false)
-					rocketlightsize := int(100 * (1 + bound(float32(0), r_rocketlight.value, float32(1))))
+					rocketlightsize := int(100 * (1 + Bound(float32(0), r_rocketlight.value, float32(1))))
 					CL_NewDlight(state.number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
 			} else if model.flags&EF_GRENADE != 0 {
@@ -1578,7 +1578,7 @@ func MVD_Interpolate() {
 	frame := &cl.frames[cl.parsecount&UPDATE_MASK]
 	oldframe := &cl.frames[cl.oldparsecount&UPDATE_MASK]
 
-	f := float32(bound(0.0, (cls.demotime-float64(olddemotime))/float64(nextdemotime-olddemotime), 1.0))
+	f := float32(Bound(0.0, (cls.demotime-float64(olddemotime))/float64(nextdemotime-olddemotime), 1.0))
 
 	// interpolate nails
 	for i := 0; i < cl_num_projectiles; i++ {

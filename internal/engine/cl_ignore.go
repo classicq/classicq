@@ -146,7 +146,7 @@ func Ignore_ID_f() {
 	}
 	arg := Cmd_Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !isdigit(arg[i]) {
+		if !Isdigit(arg[i]) {
 			Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
 			return
 		}
@@ -199,7 +199,7 @@ func Unignore_ID_f() {
 	}
 	arg := Cmd_Argv(1)
 	for i := 0; i < len(arg); i++ {
-		if !isdigit(arg[i]) {
+		if !Isdigit(arg[i]) {
 			Com_Printf("Usage: %s [userid]\n", Cmd_Argv(0))
 			return
 		}
@@ -231,7 +231,7 @@ func Ignoreteam_f() {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 && arg == cl.players[i].team {
 			j := 0
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
-				if strneq(arg, ignoreteamlist[j], 16) {
+				if Strneq(arg, ignoreteamlist[j], 16) {
 					Com_Printf("Team %s is already ignored\n", arg)
 					return
 				}
@@ -243,7 +243,7 @@ func Ignoreteam_f() {
 
 			// C writes past the array when the list is full
 			if j < MAX_TEAMIGNORELIST {
-				ignoreteamlist[j] = strlcpy(arg, 17)
+				ignoreteamlist[j] = Strlcpy(arg, 17)
 			}
 
 			if j+1 < MAX_TEAMIGNORELIST {
@@ -271,14 +271,14 @@ func Unignoreteam_f() {
 
 	arg := Cmd_Argv(1)
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if strneq(arg, ignoreteamlist[i], 16) {
+		if Strneq(arg, ignoreteamlist[i], 16) {
 			j := i
 			for ; j < MAX_TEAMIGNORELIST && ignoreteamlist[j] != ""; j++ {
 			}
 
 			j--
 			if j > i {
-				ignoreteamlist[i] = strlcpy(ignoreteamlist[j], 17)
+				ignoreteamlist[i] = Strlcpy(ignoreteamlist[j], 17)
 			}
 
 			ignoreteamlist[j] = ""
@@ -333,14 +333,14 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 		return NO_IGNORE_NO_ADD
 	}
 
-	length := bound(0, q-p+1, MAX_INFO_STRING-1)
+	length := Bound(0, q-p+1, MAX_INFO_STRING-1)
 
-	name := cstrn(s, p, length)
+	name := Cstrn(s, p, length)
 	if !cls.demoplayback && name == Player_MyName() {
 		return NO_IGNORE_NO_ADD
 	}
 	for i := 0; i < FLOODLIST_SIZE; i++ {
-		if floodlist[i].data != "" && strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.value) {
+		if floodlist[i].data != "" && Strneq(floodlist[i].data, s, 2047) && cls.realtime-float64(floodlist[i].time) < float64(ignore_flood_duration.value) {
 			return IGNORE_NO_ADD
 		}
 	}
@@ -349,7 +349,7 @@ func Ignore_Check_Flood(s string, flags, offset int) int {
 }
 
 func Ignore_Flood_Add(s string) {
-	floodlist[floodindex].data = strlcpy(s, 2048)
+	floodlist[floodindex].data = Strlcpy(s, 2048)
 	floodlist[floodindex].time = float32(cls.realtime)
 	floodindex++
 	if floodindex == FLOODLIST_SIZE {
@@ -382,8 +382,8 @@ func Ignore_Message(s string, flags, offset int) bool {
 		return false
 	}
 
-	length := bound(0, q-p+1, 31)
-	name := cstrn(s, p, length)
+	length := Bound(0, q-p+1, 31)
+	name := Cstrn(s, p, length)
 
 	slot := Player_NametoSlot(name)
 	if slot == PLAYER_NAME_NOMATCH {
@@ -408,7 +408,7 @@ func Ignore_Message(s string, flags, offset int) bool {
 	}
 
 	for i := 0; i < MAX_TEAMIGNORELIST && ignoreteamlist[i] != ""; i++ {
-		if strneq(cl.players[slot].team, ignoreteamlist[i], 16) {
+		if Strneq(cl.players[slot].team, ignoreteamlist[i], 16) {
 			return true
 		}
 	}

@@ -197,7 +197,7 @@ func Player_IdtoSlot(id int) int {
 
 func Player_StringtoSlot(arg string) int {
 	for i := 0; i < MAX_CLIENTS; i++ {
-		if cl.players[i].name != "" && strneq(arg, cl.players[i].name, MAX_SCOREBOARDNAME-1) {
+		if cl.players[i].name != "" && Strneq(arg, cl.players[i].name, MAX_SCOREBOARDNAME-1) {
 			return i
 		}
 	}
@@ -207,7 +207,7 @@ func Player_StringtoSlot(arg string) int {
 	}
 
 	for i := 0; i < len(arg); i++ {
-		if !isdigit(arg[i]) {
+		if !Isdigit(arg[i]) {
 			return PLAYER_NAME_NOMATCH
 		}
 	}
@@ -219,7 +219,7 @@ func Player_StringtoSlot(arg string) int {
 
 func Player_NametoSlot(name string) int {
 	for i := 0; i < MAX_CLIENTS; i++ {
-		if cl.players[i].name != "" && strneq(Info_ValueForKey(cl.players[i].userinfo, "name"), name, 31) {
+		if cl.players[i].name != "" && Strneq(Info_ValueForKey(cl.players[i].userinfo, "name"), name, 31) {
 			return i
 		}
 	}
@@ -246,12 +246,12 @@ func Player_GetSlot(arg string) int {
 		return response
 	}
 
-	if at(arg, 0) != '#' {
+	if At(arg, 0) != '#' {
 		return response
 	}
 
 	for i := 1; i < len(arg); i++ {
-		if !isdigit(arg[i]) {
+		if !Isdigit(arg[i]) {
 			return PLAYER_NAME_NOMATCH
 		}
 	}
@@ -283,9 +283,9 @@ func Util_F_Match(_msg, f_request string) bool {
 	}
 	status := 0
 	for i := len(f_request); i < len(s); i++ {
-		if isdigit(s[i]) && status <= 1 {
+		if Isdigit(s[i]) && status <= 1 {
 			status = 1
-		} else if isspace(s[i]) {
+		} else if Isspace(s[i]) {
 			if status == 1 {
 				status = 2
 			}

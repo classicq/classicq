@@ -258,12 +258,12 @@ func DumpAliases(f io.Writer) {
 	minus_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if at(a.name, 0) == '-' {
+		if At(a.name, 0) == '-' {
 			if minus_index == -1 {
 				minus_index = i
 			}
 			minus_count++
-		} else if at(a.name, 0) != '+' {
+		} else if At(a.name, 0) != '+' {
 			break
 		}
 	}
@@ -272,7 +272,7 @@ func DumpAliases(f io.Writer) {
 	lonely_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if at(a.name, 0) != '+' {
+		if At(a.name, 0) != '+' {
 			break
 		}
 
@@ -324,7 +324,7 @@ func DumpAliases(f io.Writer) {
 	}
 	for ; i < count; i++ {
 		a = sorted_aliases[i]
-		if minus_index != -1 || at(a.name, 0) != '+' {
+		if minus_index != -1 || At(a.name, 0) != '+' {
 			if printed {
 				fmt.Fprintf(f, "\n")
 			}
@@ -496,7 +496,7 @@ func Config_PrintLine(f io.Writer, title string, width int) {
 	buf := make([]byte, CONFIG_WIDTH)
 	var title_len, i int
 
-	width = bound(1, width, CONFIG_WIDTH<<3)
+	width = Bound(1, width, CONFIG_WIDTH<<3)
 	for i = 0; i < width; i++ {
 		buf[i] = '/'
 		buf[CONFIG_WIDTH-1-i] = '/'
@@ -566,7 +566,7 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = va("%s/classicq/configs/%s", com_basedir, name)
+	outfile = Va("%s/classicq/configs/%s", com_basedir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
 		FS_CreatePath(outfile)
@@ -634,7 +634,7 @@ func SaveConfig_f() {
 	}
 
 	if Cmd_Argc() == 2 {
-		namebuf = strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
+		namebuf = Strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
 		namebuf = COM_ForceExtension(namebuf, ".cfg")
 		filename = namebuf
 		saveconfig_call_count = 0
@@ -649,7 +649,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.value != 0 {
-		filename_ext = va("%s/classicq/configs/%s", com_basedir, filename)
+		filename_ext = Va("%s/classicq/configs/%s", com_basedir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -684,11 +684,11 @@ func LoadConfig_f() {
 		return
 	}
 
-	namebuf = strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
+	namebuf = Strlcpy(COM_SkipPath(Cmd_Argv(1)), MAX_OSPATH)
 	namebuf = COM_ForceExtension(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(va("%s/classicq/configs/%s", com_basedir, filename))
+	fh, err := os.Open(Va("%s/classicq/configs/%s", com_basedir, filename))
 	if err != nil {
 		Com_Printf("Couldn't load config %s\n", filename)
 		return
@@ -702,7 +702,7 @@ func LoadConfig_f() {
 	Com_Printf("Loading config %s ...\n", filename)
 
 	Cbuf_AddText("cl_warncmd 0\n")
-	Cbuf_AddText(va("exec configs/%s\n", filename))
+	Cbuf_AddText(Va("exec configs/%s\n", filename))
 	Cbuf_AddText("cl_warncmd 1\n")
 }
 
