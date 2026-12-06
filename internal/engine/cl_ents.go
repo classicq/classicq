@@ -266,14 +266,14 @@ func CL_ParseDelta(from, to *protocol.Entity_state_t, bits int) {
 	bits &^= 511
 
 	if bits&protocol.U_MOREBITS != 0 { // read in the low order bits
-		i := protocol.MSG_ReadByte()
+		i := protocol.MSG_ReadByte(&cl_net_message)
 		bits |= i
 	}
 
 	if bits&protocol.FTE_U_EVENMORE != 0 {
-		morebits = uint16(protocol.MSG_ReadByte())
+		morebits = uint16(protocol.MSG_ReadByte(&cl_net_message))
 		if morebits&protocol.FTE_U2_YETMORE != 0 {
-			morebits |= uint16(protocol.MSG_ReadByte() << 8)
+			morebits |= uint16(protocol.MSG_ReadByte(&cl_net_message) << 8)
 		}
 		if morebits&(protocol.FTE_U2_UNUSED1|protocol.FTE_U2_DRAWFLAGS|protocol.FTE_U2_ABSLIGHT|protocol.FTE_U2_DPFLAGS|protocol.FTE_U2_TAGINFO|protocol.FTE_U2_LIGHT|protocol.FTE_U2_EFFECT16|protocol.FTE_U2_FARMORE) != 0 {
 			Host_Error("Unsupported FTE delta morebits 0x%02x\n", morebits)
@@ -299,7 +299,7 @@ func CL_ParseDelta(from, to *protocol.Entity_state_t, bits int) {
 	to.Flags = bits
 
 	if bits&protocol.U_MODEL != 0 {
-		to.Modelindex = protocol.MSG_ReadByte()
+		to.Modelindex = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if morebits&protocol.FTE_U2_MODELDBL != 0 {
@@ -309,24 +309,24 @@ func CL_ParseDelta(from, to *protocol.Entity_state_t, bits int) {
 		if bits&protocol.U_MODEL != 0 {
 			to.Modelindex += 256
 		} else {
-			to.Modelindex = protocol.MSG_ReadShort()
+			to.Modelindex = protocol.MSG_ReadShort(&cl_net_message)
 		}
 	}
 
 	if bits&protocol.U_FRAME != 0 {
-		to.Frame = protocol.MSG_ReadByte()
+		to.Frame = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if bits&protocol.U_COLORMAP != 0 {
-		to.Colormap = protocol.MSG_ReadByte()
+		to.Colormap = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if bits&protocol.U_SKIN != 0 {
-		to.Skinnum = protocol.MSG_ReadByte()
+		to.Skinnum = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if bits&protocol.U_EFFECTS != 0 {
-		to.Effects = protocol.MSG_ReadByte()
+		to.Effects = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if bits&protocol.U_ORIGIN1 != 0 {
@@ -361,30 +361,30 @@ func CL_ParseDelta(from, to *protocol.Entity_state_t, bits int) {
 		if cls.ftexsupported&protocol.FTEX_SCALE == 0 {
 			Host_Error("Got unexpected FTE_U2_SCALE")
 		}
-		protocol.MSG_ReadByte()
+		protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if morebits&protocol.FTE_U2_TRANS != 0 {
 		if cls.ftexsupported&protocol.FTEX_TRANS == 0 {
 			Host_Error("Got unexpected FTE_U2_TRANS")
 		}
-		protocol.MSG_ReadByte()
+		protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if morebits&protocol.FTE_U2_FATNESS != 0 {
 		if cls.ftexsupported&protocol.FTEX_FATNESS == 0 {
 			Host_Error("Got unexpected FTE_U2_FATNESS")
 		}
-		protocol.MSG_ReadByte()
+		protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if morebits&protocol.FTE_U2_COLOURMOD != 0 {
 		if cls.ftexsupported&protocol.FTEX_COLOURMOD == 0 {
 			Host_Error("Got unexpected FTE_U2_COLOURMOD")
 		}
-		protocol.MSG_ReadByte()
-		protocol.MSG_ReadByte()
-		protocol.MSG_ReadByte()
+		protocol.MSG_ReadByte(&cl_net_message)
+		protocol.MSG_ReadByte(&cl_net_message)
+		protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	if to.Modelindex >= protocol.MAX_MODELS {
@@ -401,8 +401,8 @@ func FlushEntityPacket() {
 
 	// read it all, but ignore it
 	for {
-		word := int(uint16(protocol.MSG_ReadShort()))
-		if protocol.Msg_badread { // something didn't parse right...
+		word := int(uint16(protocol.MSG_ReadShort(&cl_net_message)))
+		if cl_net_message.Badread { // something didn't parse right...
 			Host_Error("msg_badread in packetentities")
 			return
 		}
@@ -426,7 +426,7 @@ func CL_ParsePacketEntities(delta bool) {
 	cl.frames[newpacket].invalid = false
 
 	if delta {
-		from := byte(protocol.MSG_ReadByte())
+		from := byte(protocol.MSG_ReadByte(&cl_net_message))
 
 		oldpacket := cl.frames[newpacket].delta_sequence
 		if cls.mvdplayback {
@@ -479,8 +479,8 @@ func CL_ParsePacketEntities(delta bool) {
 	}
 
 	for {
-		word := int(uint16(protocol.MSG_ReadShort()))
-		if protocol.Msg_badread {
+		word := int(uint16(protocol.MSG_ReadShort(&cl_net_message)))
+		if cl_net_message.Badread {
 			// something didn't parse right...
 			Host_Error("msg_badread in packetentities")
 			return
@@ -821,16 +821,16 @@ func CL_ClearProjectiles() {
 func CL_ParseProjectiles(indexed bool) {
 	var bits [6]int
 
-	c := protocol.MSG_ReadByte()
+	c := protocol.MSG_ReadByte(&cl_net_message)
 
 	for i := 0; i < c; i++ {
 		num := 0
 		if indexed {
-			num = protocol.MSG_ReadByte()
+			num = protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		for j := 0; j < 6; j++ {
-			bits[j] = protocol.MSG_ReadByte()
+			bits[j] = protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		if cl_num_projectiles == MAX_PROJECTILES {
@@ -919,7 +919,7 @@ var oldplayerstates [protocol.MAX_CLIENTS]player_state_t
 func CL_ParsePlayerinfo() {
 	var dummy player_state_t
 
-	num := protocol.MSG_ReadByte()
+	num := protocol.MSG_ReadByte(&cl_net_message)
 	if num >= protocol.MAX_CLIENTS {
 		Host_Error("CL_ParsePlayerinfo: num >= MAX_CLIENTS")
 	}
@@ -945,13 +945,13 @@ func CL_ParsePlayerinfo() {
 			cls.findtrack = false
 		}
 
-		flags := protocol.MSG_ReadShort()
+		flags := protocol.MSG_ReadShort(&cl_net_message)
 		state.flags = MVD_TranslateFlags(flags)
 
 		state.messagenum = cl.parsecount
 		state.command.Msec = 0
 
-		state.frame = protocol.MSG_ReadByte()
+		state.frame = protocol.MSG_ReadByte(&cl_net_message)
 
 		state.state_time = parsecounttime
 		state.command.Msec = 0
@@ -964,29 +964,29 @@ func CL_ParsePlayerinfo() {
 
 		for i := 0; i < 3; i++ {
 			if flags&(protocol.DF_ANGLES<<uint(i)) != 0 {
-				state.command.Angles[i] = protocol.MSG_ReadAngle16()
+				state.command.Angles[i] = protocol.MSG_ReadAngle16(&cl_net_message)
 			}
 		}
 
 		if flags&protocol.DF_MODEL != 0 {
-			state.modelindex = protocol.MSG_ReadByte()
+			state.modelindex = protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		if flags&protocol.DF_SKINNUM != 0 {
-			state.skinnum = protocol.MSG_ReadByte()
+			state.skinnum = protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		if flags&protocol.DF_EFFECTS != 0 {
-			state.effects = protocol.MSG_ReadByte()
+			state.effects = protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		if flags&protocol.DF_WEAPONFRAME != 0 {
-			state.weaponframe = protocol.MSG_ReadByte()
+			state.weaponframe = protocol.MSG_ReadByte(&cl_net_message)
 		}
 	} else {
-		flags := int(uint16(protocol.MSG_ReadShort()))
+		flags := int(uint16(protocol.MSG_ReadShort(&cl_net_message)))
 		if cls.ftexsupported&protocol.FTEX_TRANS != 0 && flags&protocol.PF_EXTRA_PFS != 0 {
-			flags |= protocol.MSG_ReadByte() << 16
+			flags |= protocol.MSG_ReadByte(&cl_net_message) << 16
 		}
 		state.flags = flags
 
@@ -995,56 +995,56 @@ func CL_ParsePlayerinfo() {
 		state.origin[1] = MSG_ReadCoord()
 		state.origin[2] = MSG_ReadCoord()
 
-		state.frame = protocol.MSG_ReadByte()
+		state.frame = protocol.MSG_ReadByte(&cl_net_message)
 
 		// the other player's last move was likely some time before the
 		// packet was sent out, so accurately track the exact time it was
 		// valid at
 		if flags&protocol.PF_MSEC != 0 {
-			msec := protocol.MSG_ReadByte()
+			msec := protocol.MSG_ReadByte(&cl_net_message)
 			state.state_time = parsecounttime - float64(msec)*0.001
 		} else {
 			state.state_time = parsecounttime
 		}
 
 		if flags&protocol.PF_COMMAND != 0 {
-			protocol.MSG_ReadDeltaUsercmd(&nullcmd, &state.command, cl.protoversion)
+			protocol.MSG_ReadDeltaUsercmd(&cl_net_message, &nullcmd, &state.command, cl.protoversion)
 		}
 
 		for i := 0; i < 3; i++ {
 			if flags&(protocol.PF_VELOCITY1<<uint(i)) != 0 {
-				state.velocity[i] = float32(protocol.MSG_ReadShort())
+				state.velocity[i] = float32(protocol.MSG_ReadShort(&cl_net_message))
 			} else {
 				state.velocity[i] = 0
 			}
 		}
 
 		if flags&protocol.PF_MODEL != 0 {
-			state.modelindex = protocol.MSG_ReadByte()
+			state.modelindex = protocol.MSG_ReadByte(&cl_net_message)
 		} else {
 			state.modelindex = cl_modelindices[mi_player]
 		}
 
 		if flags&protocol.PF_SKINNUM != 0 {
-			state.skinnum = protocol.MSG_ReadByte()
+			state.skinnum = protocol.MSG_ReadByte(&cl_net_message)
 		} else {
 			state.skinnum = 0
 		}
 
 		if flags&protocol.PF_EFFECTS != 0 {
-			state.effects = protocol.MSG_ReadByte()
+			state.effects = protocol.MSG_ReadByte(&cl_net_message)
 		} else {
 			state.effects = 0
 		}
 
 		if flags&protocol.PF_WEAPONFRAME != 0 {
-			state.weaponframe = protocol.MSG_ReadByte()
+			state.weaponframe = protocol.MSG_ReadByte(&cl_net_message)
 		} else {
 			state.weaponframe = 0
 		}
 
 		if cls.ftexsupported&protocol.FTEX_TRANS != 0 && flags&protocol.PF_TRANS_Z != 0 {
-			protocol.MSG_ReadByte()
+			protocol.MSG_ReadByte(&cl_net_message)
 		}
 
 		guess_pm_type := true

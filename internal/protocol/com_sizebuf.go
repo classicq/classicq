@@ -25,6 +25,8 @@ type Sizebuf_t struct {
 	Data          []byte
 	Maxsize       int
 	Cursize       int
+	Readcount     int
+	Badread       bool // set if a read goes beyond end of message
 }
 
 func SZ_Init(buf *Sizebuf_t, data []byte, length int) {

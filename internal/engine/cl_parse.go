@@ -105,16 +105,16 @@ var svc_strings = []string{
 
 func MSG_ReadCoord() float32 {
 	if cls.ftexsupported&protocol.FTEX_FLOATCOORDS != 0 {
-		return protocol.MSG_ReadFloat()
+		return protocol.MSG_ReadFloat(&cl_net_message)
 	}
-	return float32(float64(protocol.MSG_ReadShort()) * (1.0 / 8))
+	return float32(float64(protocol.MSG_ReadShort(&cl_net_message)) * (1.0 / 8))
 }
 
 func MSG_ReadAngle() float32 {
 	if cls.ftexsupported&protocol.FTEX_FLOATCOORDS != 0 {
-		return protocol.MSG_ReadAngle16()
+		return protocol.MSG_ReadAngle16(&cl_net_message)
 	}
-	return float32(float64(protocol.MSG_ReadChar()) * (360.0 / 256))
+	return float32(float64(protocol.MSG_ReadChar(&cl_net_message)) * (360.0 / 256))
 }
 
 var oldparsecountmod int
@@ -499,7 +499,7 @@ func CL_ChunkedDownloadHeader(filesize int, filename string) {
 func CL_ChunkedDownloadData(chunknum int) {
 	var data [FTECHUNKSIZE]byte
 
-	protocol.MSG_ReadData(data[:])
+	protocol.MSG_ReadData(&cl_net_message, data[:])
 
 	if cls.download == nil || cls.demoplayback {
 		return
@@ -542,10 +542,10 @@ func CL_ChunkedDownloadData(chunknum int) {
 }
 
 func CL_ParseFTEChunkedDownload() {
-	chunknum := protocol.MSG_ReadLong()
+	chunknum := protocol.MSG_ReadLong(&cl_net_message)
 	if chunknum < 0 {
-		filesize := protocol.MSG_ReadLong()
-		filename := protocol.MSG_ReadString()
+		filesize := protocol.MSG_ReadLong(&cl_net_message)
+		filename := protocol.MSG_ReadString(&cl_net_message)
 		CL_ChunkedDownloadHeader(filesize, filename)
 		return
 	}
@@ -554,18 +554,18 @@ func CL_ParseFTEChunkedDownload() {
 
 // OOB chunks (mvdsv burst format)
 func CL_ParseChunkedDownloadOOB() {
-	if protocol.Msg_readcount+4 > cl_net_message.Cursize {
+	if cl_net_message.Readcount+4 > cl_net_message.Cursize {
 		return
 	}
-	dlnum := protocol.MSG_ReadLong()
+	dlnum := protocol.MSG_ReadLong(&cl_net_message)
 	if dlnum != chunked_download_number {
 		Com_DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", dlnum, chunked_download_number)
 		return
 	}
-	if protocol.Msg_readcount+1 > cl_net_message.Cursize {
+	if cl_net_message.Readcount+1 > cl_net_message.Cursize {
 		return
 	}
-	if protocol.MSG_ReadByte() != protocol.Svc_download {
+	if protocol.MSG_ReadByte(&cl_net_message) != protocol.Svc_download {
 		return
 	}
 	CL_ParseFTEChunkedDownload()
@@ -573,12 +573,12 @@ func CL_ParseChunkedDownloadOOB() {
 
 func CL_ParseQWDownload() {
 	// read the data
-	size := protocol.MSG_ReadShort()
-	percent := protocol.MSG_ReadByte()
+	size := protocol.MSG_ReadShort(&cl_net_message)
+	percent := protocol.MSG_ReadByte(&cl_net_message)
 
 	if cls.demoplayback {
 		if size > 0 {
-			protocol.Msg_readcount += size
+			cl_net_message.Readcount += size
 		}
 		return // not in demo playback
 	}
@@ -597,15 +597,15 @@ func CL_ParseQWDownload() {
 	// open the file if not opened yet
 	if cls.download == nil {
 		if !CL_OpenDownloadFile() {
-			protocol.Msg_readcount += size
+			cl_net_message.Readcount += size
 			console.Printf("Failed to open %s\n", cls.downloadtempname)
 			CL_RequestNextDownload()
 			return
 		}
 	}
 
-	cls.download.Write(cl_net_message.Data[protocol.Msg_readcount : protocol.Msg_readcount+size])
-	protocol.Msg_readcount += size
+	cls.download.Write(cl_net_message.Data[cl_net_message.Readcount : cl_net_message.Readcount+size])
+	cl_net_message.Readcount += size
 
 	elapsed := sys.Seconds() - cls.downloadstarttime
 	bytes, _ := cls.download.Seek(0, io.SeekCurrent)
@@ -728,13 +728,13 @@ func CL_ParseServerData() {
 	// allow 2.2 and 2.29 demos to play
 	var protover int
 	for {
-		protover = protocol.MSG_ReadLong()
+		protover = protocol.MSG_ReadLong(&cl_net_message)
 		if protover == protocol.QW_PROTOEXT_FTEX {
-			cls.ftexsupported = uint32(protocol.MSG_ReadLong()) & protocol.FTEX_SUPPORTED
+			cls.ftexsupported = uint32(protocol.MSG_ReadLong(&cl_net_message)) & protocol.FTEX_SUPPORTED
 		} else if protover == protocol.QW_PROTOEXT_FTE2 {
-			cls.fte2supported = uint32(protocol.MSG_ReadLong()) & protocol.FTE2_SUPPORTED
+			cls.fte2supported = uint32(protocol.MSG_ReadLong(&cl_net_message)) & protocol.FTE2_SUPPORTED
 		} else if protover == protocol.QW_PROTOEXT_MVD1 {
-			cls.mvdprotocolextensions1 = uint32(protocol.MSG_ReadLong()) & protocol.MVD1_SUPPORTED
+			cls.mvdprotocolextensions1 = uint32(protocol.MSG_ReadLong(&cl_net_message)) & protocol.MVD1_SUPPORTED
 		} else {
 			break
 		}
@@ -755,10 +755,10 @@ func CL_ParseServerData() {
 
 	cl.protoversion = protover
 
-	cl.servercount = protocol.MSG_ReadLong()
+	cl.servercount = protocol.MSG_ReadLong(&cl_net_message)
 
 	// game directory
-	str := protocol.MSG_ReadString()
+	str := protocol.MSG_ReadString(&cl_net_message)
 
 	cl.teamfortress = qtext.CompareFold(str, "fortress") == 0
 	if cl.teamfortress {
@@ -820,7 +820,7 @@ func CL_ParseServerData() {
 
 	// parse player slot, high bit means spectator
 	if cls.mvdplayback {
-		olddemotime = protocol.MSG_ReadFloat()
+		olddemotime = protocol.MSG_ReadFloat(&cl_net_message)
 		nextdemotime = olddemotime
 		cls.netchan.last_received = olddemotime
 		cl.playernum = protocol.MAX_CLIENTS - 1
@@ -829,7 +829,7 @@ func CL_ParseServerData() {
 			cl.frames[i].playerstate[cl.playernum].pm_type = int(PM_SPECTATOR)
 		}
 	} else {
-		cl.playernum = protocol.MSG_ReadByte()
+		cl.playernum = protocol.MSG_ReadByte(&cl_net_message)
 		if cl.playernum&128 != 0 {
 			cl.spectator = 1
 			cl.playernum &^= 128
@@ -837,20 +837,20 @@ func CL_ParseServerData() {
 	}
 
 	// get the full level name
-	str = protocol.MSG_ReadString()
+	str = protocol.MSG_ReadString(&cl_net_message)
 	cl.levelname = qtext.Truncate(str, 40)
 
 	// get the movevars
-	movevars.gravity = protocol.MSG_ReadFloat()
-	movevars.stopspeed = protocol.MSG_ReadFloat()
-	cl.maxspeed = protocol.MSG_ReadFloat()
-	movevars.spectatormaxspeed = protocol.MSG_ReadFloat()
-	movevars.accelerate = protocol.MSG_ReadFloat()
-	movevars.airaccelerate = protocol.MSG_ReadFloat()
-	movevars.wateraccelerate = protocol.MSG_ReadFloat()
-	movevars.friction = protocol.MSG_ReadFloat()
-	movevars.waterfriction = protocol.MSG_ReadFloat()
-	cl.entgravity = protocol.MSG_ReadFloat()
+	movevars.gravity = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.stopspeed = protocol.MSG_ReadFloat(&cl_net_message)
+	cl.maxspeed = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.spectatormaxspeed = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.accelerate = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.airaccelerate = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.wateraccelerate = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.friction = protocol.MSG_ReadFloat(&cl_net_message)
+	movevars.waterfriction = protocol.MSG_ReadFloat(&cl_net_message)
+	cl.entgravity = protocol.MSG_ReadFloat(&cl_net_message)
 
 	// separate the printfs so the server message can have a color
 	console.Printf("%s", "\n\n\x1d"+strings.Repeat("\x1e", 36)+"\x1f\n\n")
@@ -871,10 +871,10 @@ func CL_ParseServerData() {
 
 func CL_ParseSoundlist() {
 	// precache sounds
-	numsounds := protocol.MSG_ReadByte()
+	numsounds := protocol.MSG_ReadByte(&cl_net_message)
 
 	for {
-		str := protocol.MSG_ReadString()
+		str := protocol.MSG_ReadString(&cl_net_message)
 		if str == "" {
 			break
 		}
@@ -885,7 +885,7 @@ func CL_ParseSoundlist() {
 		cl.sound_name[numsounds] = qtext.Truncate(str, qtext.MaxQPath)
 	}
 
-	n := protocol.MSG_ReadByte()
+	n := protocol.MSG_ReadByte(&cl_net_message)
 
 	if n != 0 {
 		if cls.netqw != nil {
@@ -906,13 +906,13 @@ func CL_ParseModellist(extended int) {
 	// precache models and note certain default indexes
 	var nummodels int
 	if extended != 0 {
-		nummodels = int(uint16(protocol.MSG_ReadShort()))
+		nummodels = int(uint16(protocol.MSG_ReadShort(&cl_net_message)))
 	} else {
-		nummodels = protocol.MSG_ReadByte()
+		nummodels = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	for {
-		str := protocol.MSG_ReadString()
+		str := protocol.MSG_ReadString(&cl_net_message)
 		if str == "" {
 			break
 		}
@@ -940,7 +940,7 @@ func CL_ParseModellist(extended int) {
 		cl.model_name[nummodels+1] = ""
 	}
 
-	if n := protocol.MSG_ReadByte(); n != 0 {
+	if n := protocol.MSG_ReadByte(&cl_net_message); n != 0 {
 		// preserve high byte for MODELDBL resume past 255
 		next_index := (nummodels & 0xff00) + n
 		if cls.netqw != nil {
@@ -958,10 +958,10 @@ func CL_ParseModellist(extended int) {
 }
 
 func CL_ParseBaseline(es *protocol.Entity_state_t) {
-	es.Modelindex = protocol.MSG_ReadByte()
-	es.Frame = protocol.MSG_ReadByte()
-	es.Colormap = protocol.MSG_ReadByte()
-	es.Skinnum = protocol.MSG_ReadByte()
+	es.Modelindex = protocol.MSG_ReadByte(&cl_net_message)
+	es.Frame = protocol.MSG_ReadByte(&cl_net_message)
+	es.Colormap = protocol.MSG_ReadByte(&cl_net_message)
+	es.Skinnum = protocol.MSG_ReadByte(&cl_net_message)
 	for i := 0; i < 3; i++ {
 		es.Origin[i] = MSG_ReadCoord()
 		es.Angles[i] = MSG_ReadAngle()
@@ -1014,9 +1014,9 @@ func CL_ParseStaticSound() {
 	for i := 0; i < 3; i++ {
 		org[i] = MSG_ReadCoord()
 	}
-	sound_num := protocol.MSG_ReadByte()
-	vol := protocol.MSG_ReadByte()
-	atten := protocol.MSG_ReadByte()
+	sound_num := protocol.MSG_ReadByte(&cl_net_message)
+	vol := protocol.MSG_ReadByte(&cl_net_message)
+	atten := protocol.MSG_ReadByte(&cl_net_message)
 
 	if cl_staticsounds.Float() != 0 {
 		S_StaticSound(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
@@ -1032,19 +1032,19 @@ ACTION MESSAGES
 func CL_ParseStartSoundPacket() {
 	var pos qmath.Vec3
 
-	channel := protocol.MSG_ReadShort()
+	channel := protocol.MSG_ReadShort(&cl_net_message)
 
 	volume := protocol.DEFAULT_SOUND_PACKET_VOLUME
 	if channel&protocol.SND_VOLUME != 0 {
-		volume = protocol.MSG_ReadByte()
+		volume = protocol.MSG_ReadByte(&cl_net_message)
 	}
 
 	var attenuation float32 = protocol.DEFAULT_SOUND_PACKET_ATTENUATION
 	if channel&protocol.SND_ATTENUATION != 0 {
-		attenuation = float32(float64(protocol.MSG_ReadByte()) / 64.0)
+		attenuation = float32(float64(protocol.MSG_ReadByte(&cl_net_message)) / 64.0)
 	}
 
-	sound_num := protocol.MSG_ReadByte()
+	sound_num := protocol.MSG_ReadByte(&cl_net_message)
 
 	for i := 0; i < 3; i++ {
 		pos[i] = MSG_ReadCoord()
@@ -1176,7 +1176,7 @@ func CL_PlayerLeaveSlot(player *player_info_t) {
 }
 
 func CL_UpdateUserinfo() {
-	slot := protocol.MSG_ReadByte()
+	slot := protocol.MSG_ReadByte(&cl_net_message)
 	if slot >= protocol.MAX_CLIENTS {
 		Host_Error("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
 	}
@@ -1185,8 +1185,8 @@ func CL_UpdateUserinfo() {
 
 	was_empty_slot := player.name == ""
 
-	player.userid = protocol.MSG_ReadLong()
-	player.userinfo = qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_INFO_STRING)
+	player.userid = protocol.MSG_ReadLong(&cl_net_message)
+	player.userinfo = qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_INFO_STRING)
 
 	CL_ProcessUserInfo(slot, player, "", true)
 
@@ -1198,15 +1198,15 @@ func CL_UpdateUserinfo() {
 }
 
 func CL_SetInfo() {
-	slot := protocol.MSG_ReadByte()
+	slot := protocol.MSG_ReadByte(&cl_net_message)
 	if slot >= protocol.MAX_CLIENTS {
 		Host_Error("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
 	}
 
 	player := &cl.players[slot]
 
-	key := qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_INFO_STRING)
-	value := qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_INFO_STRING)
+	key := qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_INFO_STRING)
+	value := qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_INFO_STRING)
 
 	if !cl.teamfortress { // don't allow cheating in TF
 		Com_DPrintf("SETINFO %s: %s=%s\n", player.name, key, value)
@@ -1330,8 +1330,8 @@ func CL_ProcessServerInfo() {
 }
 
 func CL_ParseServerInfoChange() {
-	key := qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_INFO_STRING)
-	value := qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_INFO_STRING)
+	key := qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_INFO_STRING)
+	value := qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_INFO_STRING)
 
 	Com_DPrintf("SERVERINFO: %s=%s\n", key, value)
 
@@ -1406,8 +1406,8 @@ func CL_ParsePrint() {
 	flags := 0
 	offset := 0
 
-	level := protocol.MSG_ReadByte()
-	s := protocol.MSG_ReadString()
+	level := protocol.MSG_ReadByte(&cl_net_message)
+	s := protocol.MSG_ReadString(&cl_net_message)
 
 	if qtvtmp, ok := SkipQTVLeadingProxies(s); ok {
 		name := ""
@@ -1504,7 +1504,7 @@ func CL_ParsePrint() {
 }
 
 func CL_ParseStufftext() {
-	s := protocol.MSG_ReadString()
+	s := protocol.MSG_ReadString(&cl_net_message)
 
 	Com_DPrintf("stufftext: %s\n", s)
 
@@ -1564,7 +1564,7 @@ func CL_SetStat(stat int, value int) {
 func CL_MuzzleFlash() {
 	var forward qmath.Vec3
 
-	i := protocol.MSG_ReadShort()
+	i := protocol.MSG_ReadShort(&cl_net_message)
 
 	if cl_muzzleflash.Float() == 0 {
 		return
@@ -1612,13 +1612,13 @@ func CL_MuzzleFlash() {
 }
 
 func CL_ParseFTESpawnBaseLine2() {
-	bits := uint16(protocol.MSG_ReadShort())
+	bits := uint16(protocol.MSG_ReadShort(&cl_net_message))
 	// entity number is low 9 bits (mask 511)
 	CL_ParseDelta(&nullentitystate, &cl_entities[bits&511].baseline, int(bits))
 }
 
 func CL_ParseFTESpawnStatic2() {
-	bits := uint16(protocol.MSG_ReadShort())
+	bits := uint16(protocol.MSG_ReadShort(&cl_net_message))
 	es := nullentitystate
 	CL_ParseDelta(&nullentitystate, &es, int(bits))
 
@@ -1636,18 +1636,18 @@ func CL_ParseFTESpawnStatic2() {
 
 func CL_ParseQizmoVoice() {
 	// read the two-byte header
-	protocol.MSG_ReadByte() // 10-bit block sequence number, strictly increasing
-	protocol.MSG_ReadByte() // 2-bit sample number, 4 unknown bits
+	protocol.MSG_ReadByte(&cl_net_message) // 10-bit block sequence number, strictly increasing
+	protocol.MSG_ReadByte(&cl_net_message) // 2-bit sample number, 4 unknown bits
 
 	// 32 bytes of voice data follow
 	for i := 0; i < 32; i++ {
-		protocol.MSG_ReadByte()
+		protocol.MSG_ReadByte(&cl_net_message)
 	}
 }
 
 func SHOWNET(x string) {
 	if cl_shownet.Float() == 2 {
-		console.Printf("%3d:%s\n", protocol.Msg_readcount-1, x)
+		console.Printf("%3d:%s\n", cl_net_message.Readcount-1, x)
 	}
 }
 
@@ -1671,16 +1671,16 @@ func CL_ParseServerMessage() {
 
 	// parse the message
 	for {
-		if protocol.Msg_badread {
+		if cl_net_message.Badread {
 			Host_Error("CL_ParseServerMessage: Bad server message (while parsing %d)", prevcmd)
 			break
 		}
 
-		msg_svc_start := protocol.Msg_readcount
-		svc := protocol.MSG_ReadByte()
+		msg_svc_start := cl_net_message.Readcount
+		svc := protocol.MSG_ReadByte(&cl_net_message)
 
 		if svc == -1 {
-			protocol.Msg_readcount++ // so the EOM showner has the right value
+			cl_net_message.Readcount++ // so the EOM showner has the right value
 			SHOWNET("END OF MESSAGE")
 			break
 		}
@@ -1711,13 +1711,13 @@ func CL_ParseServerMessage() {
 			}
 
 		case protocol.Svc_time:
-			protocol.MSG_ReadFloat()
+			protocol.MSG_ReadFloat(&cl_net_message)
 
 		case protocol.Svc_print:
 			CL_ParsePrint()
 
 		case protocol.Svc_centerprint:
-			SCR_CenterPrint(protocol.MSG_ReadString())
+			SCR_CenterPrint(protocol.MSG_ReadString(&cl_net_message))
 
 		case protocol.Svc_stufftext:
 			CL_ParseStufftext()
@@ -1732,7 +1732,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.Svc_setangle:
 			if cls.mvdplayback {
-				j = protocol.MSG_ReadByte()
+				j = protocol.MSG_ReadByte(&cl_net_message)
 				mvd_fixangle |= 1 << uint(j)
 				if j != Cam_TrackNum() {
 					for i = 0; i < 3; i++ {
@@ -1748,45 +1748,45 @@ func CL_ParseServerMessage() {
 			}
 
 		case protocol.Svc_lightstyle:
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_LIGHTSTYLES {
 				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_lightstyle[i].map_ = qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_STYLESTRING)
+			cl_lightstyle[i].map_ = qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
 		case protocol.Svc_sound:
 			CL_ParseStartSoundPacket()
 
 		case protocol.Svc_stopsound:
-			i = protocol.MSG_ReadShort()
+			i = protocol.MSG_ReadShort(&cl_net_message)
 			S_StopSound(i>>3, i&7)
 
 		case protocol.Svc_updatefrags:
 			Sbar_Changed()
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
 			}
-			cl.players[i].frags = protocol.MSG_ReadShort()
+			cl.players[i].frags = protocol.MSG_ReadShort(&cl_net_message)
 
 		case protocol.Svc_updateping:
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
 			}
-			cl.players[i].ping = protocol.MSG_ReadShort()
+			cl.players[i].ping = protocol.MSG_ReadShort(&cl_net_message)
 
 		case protocol.Svc_updatepl:
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
 			}
-			cl.players[i].pl = byte(protocol.MSG_ReadByte())
+			cl.players[i].pl = byte(protocol.MSG_ReadByte(&cl_net_message))
 
 		case protocol.Svc_updateentertime:
 			// time is sent over as seconds ago
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_CLIENTS {
 				Host_Error("CL_ParseServerMessage: svc_updateentertime > MAX_CLIENTS")
 			}
@@ -1794,10 +1794,10 @@ func CL_ParseServerMessage() {
 			if cls.demoplayback {
 				now = cls.demotime
 			}
-			cl.players[i].entertime = float32(now - float64(protocol.MSG_ReadFloat()))
+			cl.players[i].entertime = float32(now - float64(protocol.MSG_ReadFloat(&cl_net_message)))
 
 		case protocol.Svc_spawnbaseline:
-			i = protocol.MSG_ReadShort()
+			i = protocol.MSG_ReadShort(&cl_net_message)
 			if i < 0 || i >= CL_MAX_EDICTS {
 				Host_Error("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
 			}
@@ -1818,20 +1818,20 @@ func CL_ParseServerMessage() {
 			cl.stats[protocol.STAT_SECRETS]++
 
 		case protocol.Svc_updatestat:
-			i = protocol.MSG_ReadByte()
-			j = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
+			j = protocol.MSG_ReadByte(&cl_net_message)
 			CL_SetStat(i, j)
 
 		case protocol.Svc_updatestatlong:
-			i = protocol.MSG_ReadByte()
-			j = protocol.MSG_ReadLong()
+			i = protocol.MSG_ReadByte(&cl_net_message)
+			j = protocol.MSG_ReadLong(&cl_net_message)
 			CL_SetStat(i, j)
 
 		case protocol.Svc_spawnstaticsound:
 			CL_ParseStaticSound()
 
 		case protocol.Svc_cdtrack:
-			cl.cdtrack = protocol.MSG_ReadByte()
+			cl.cdtrack = protocol.MSG_ReadByte(&cl_net_message)
 			CDAudio_Play(byte(cl.cdtrack), true)
 
 		case protocol.Svc_intermission:
@@ -1861,7 +1861,7 @@ func CL_ParseServerMessage() {
 			}
 			cl.solo_completed_time = int(cl.servertime)
 			vid.recalc_refdef = 1 // go to full screen
-			SCR_CenterPrint(protocol.MSG_ReadString())
+			SCR_CenterPrint(protocol.MSG_ReadString(&cl_net_message))
 
 		case protocol.Svc_sellscreen:
 			cmd.ExecuteString("help")
@@ -1900,7 +1900,7 @@ func CL_ParseServerMessage() {
 			CL_ParseProjectiles(true)
 
 		case protocol.Svc_chokecount: // some preceding packets were choked
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			for j = cls.netchan.incoming_acknowledged - 1; i > 0 && j > cls.netchan.outgoing_sequence-protocol.UPDATE_BACKUP; j-- {
 				if cl.frames[j&protocol.UPDATE_MASK].receivedtime != -3 {
 					cl.frames[j&protocol.UPDATE_MASK].receivedtime = -2
@@ -1927,13 +1927,13 @@ func CL_ParseServerMessage() {
 			CL_ParsePacketEntities(true)
 
 		case protocol.Svc_maxspeed:
-			cl.maxspeed = protocol.MSG_ReadFloat()
+			cl.maxspeed = protocol.MSG_ReadFloat(&cl_net_message)
 
 		case protocol.Svc_entgravity:
-			cl.entgravity = protocol.MSG_ReadFloat()
+			cl.entgravity = protocol.MSG_ReadFloat(&cl_net_message)
 
 		case protocol.Svc_setpause:
-			if protocol.MSG_ReadByte() != 0 {
+			if protocol.MSG_ReadByte(&cl_net_message) != 0 {
 				cl.paused |= PAUSED_SERVER
 			} else {
 				cl.paused &^= PAUSED_SERVER
@@ -1948,12 +1948,12 @@ func CL_ParseServerMessage() {
 			if cls.ftexsupported&protocol.FTEX_LIGHTSTYLECOLOUR == 0 {
 				Host_Error("Got unexpected svcfte_lightstylecol")
 			}
-			i = protocol.MSG_ReadByte()
+			i = protocol.MSG_ReadByte(&cl_net_message)
 			if i >= protocol.MAX_LIGHTSTYLES {
 				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			protocol.MSG_ReadByte() // Discard the colour
-			cl_lightstyle[i].map_ = qtext.Truncate(protocol.MSG_ReadString(), protocol.MAX_STYLESTRING)
+			protocol.MSG_ReadByte(&cl_net_message) // Discard the colour
+			cl_lightstyle[i].map_ = qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), protocol.MAX_STYLESTRING)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
 
 		case protocol.Svcfte_spawnstatic2:
@@ -1972,8 +1972,8 @@ func CL_ParseServerMessage() {
 			if cls.ftexsupported&protocol.FTEX_CSQC == 0 {
 				Host_Error("Got unexpected svcfte_updatestatfloat")
 			}
-			i = protocol.MSG_ReadByte()
-			f := protocol.MSG_ReadFloat()
+			i = protocol.MSG_ReadByte(&cl_net_message)
+			f := protocol.MSG_ReadFloat(&cl_net_message)
 			CL_SetStat(i, int(f))
 
 		case protocol.Svc_qizmovoice:
@@ -1990,7 +1990,7 @@ func CL_ParseServerMessage() {
 			if svc == protocol.Svc_deltapacketentities {
 				CL_WriteDemoEntities()
 			} else {
-				protocol.SZ_Write(&cls.demomessage, cl_net_message.Data[msg_svc_start:protocol.Msg_readcount])
+				protocol.SZ_Write(&cls.demomessage, cl_net_message.Data[msg_svc_start:cl_net_message.Readcount])
 			}
 		}
 	}

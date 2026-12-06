@@ -95,8 +95,8 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 func V_ParseDamage() {
 	var from, forward, right qmath.Vec3
 
-	armor := protocol.MSG_ReadByte()
-	blood := protocol.MSG_ReadByte()
+	armor := protocol.MSG_ReadByte(&cl_net_message)
+	blood := protocol.MSG_ReadByte(&cl_net_message)
 	for i := 0; i < 3; i++ {
 		from[i] = MSG_ReadCoord()
 	}

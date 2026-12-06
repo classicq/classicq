@@ -284,95 +284,86 @@ func MSG_EmitPacketEntities(from *Packet_entities_t, delta_sequence int, to *Pac
 
 /********************************** READING **********************************/
 
-var Msg_readcount int
-var Msg_badread bool // set if a read goes beyond end of message
-var msg_message *Sizebuf_t
-
-func MSG_BeginReading(message *Sizebuf_t) {
-	Msg_readcount = 0
-	Msg_badread = false
-	msg_message = message
+func MSG_BeginReading(sb *Sizebuf_t) {
+	sb.Readcount = 0
+	sb.Badread = false
 }
 
-func MSG_GetReadCount() int {
-	return Msg_readcount
-}
-
-func MSG_ReadData(destination []byte) bool {
+func MSG_ReadData(sb *Sizebuf_t, destination []byte) bool {
 	size := len(destination)
-	if Msg_readcount+size <= msg_message.Cursize {
-		copy(destination, msg_message.Data[Msg_readcount:])
-		Msg_readcount += size
+	if sb.Readcount+size <= sb.Cursize {
+		copy(destination, sb.Data[sb.Readcount:])
+		sb.Readcount += size
 		return true
 	}
 	return false
 }
 
 // returns -1 and sets msg_badread if no more characters are available
-func MSG_ReadChar() int {
-	if Msg_readcount+1 > msg_message.Cursize {
-		Msg_badread = true
+func MSG_ReadChar(sb *Sizebuf_t) int {
+	if sb.Readcount+1 > sb.Cursize {
+		sb.Badread = true
 		return -1
 	}
 
-	c := int(int8(msg_message.Data[Msg_readcount]))
-	Msg_readcount++
+	c := int(int8(sb.Data[sb.Readcount]))
+	sb.Readcount++
 
 	return c
 }
 
-func MSG_ReadByte() int {
-	if Msg_readcount+1 > msg_message.Cursize {
-		Msg_badread = true
+func MSG_ReadByte(sb *Sizebuf_t) int {
+	if sb.Readcount+1 > sb.Cursize {
+		sb.Badread = true
 		return -1
 	}
 
-	c := int(msg_message.Data[Msg_readcount])
-	Msg_readcount++
+	c := int(sb.Data[sb.Readcount])
+	sb.Readcount++
 
 	return c
 }
 
-func MSG_ReadShort() int {
-	if Msg_readcount+2 > msg_message.Cursize {
-		Msg_badread = true
+func MSG_ReadShort(sb *Sizebuf_t) int {
+	if sb.Readcount+2 > sb.Cursize {
+		sb.Badread = true
 		return -1
 	}
 
-	c := int(int16(binary.LittleEndian.Uint16(msg_message.Data[Msg_readcount:])))
-	Msg_readcount += 2
+	c := int(int16(binary.LittleEndian.Uint16(sb.Data[sb.Readcount:])))
+	sb.Readcount += 2
 
 	return c
 }
 
-func MSG_ReadLong() int {
-	if Msg_readcount+4 > msg_message.Cursize {
-		Msg_badread = true
+func MSG_ReadLong(sb *Sizebuf_t) int {
+	if sb.Readcount+4 > sb.Cursize {
+		sb.Badread = true
 		return -1
 	}
 
-	c := int(int32(binary.LittleEndian.Uint32(msg_message.Data[Msg_readcount:])))
-	Msg_readcount += 4
+	c := int(int32(binary.LittleEndian.Uint32(sb.Data[sb.Readcount:])))
+	sb.Readcount += 4
 
 	return c
 }
 
 // C does not check the size here and reads whatever follows in the buffer.
-func MSG_ReadFloat() float32 {
+func MSG_ReadFloat(sb *Sizebuf_t) float32 {
 	var b [4]byte
 	for i := range b {
-		if Msg_readcount+i < len(msg_message.Data) {
-			b[i] = msg_message.Data[Msg_readcount+i]
+		if sb.Readcount+i < len(sb.Data) {
+			b[i] = sb.Data[sb.Readcount+i]
 		}
 	}
-	Msg_readcount += 4
+	sb.Readcount += 4
 	return math.Float32frombits(binary.LittleEndian.Uint32(b[:]))
 }
 
-func MSG_ReadString() string {
+func MSG_ReadString(sb *Sizebuf_t) string {
 	str := make([]byte, 0, 64)
 	for len(str) < 2048-1 {
-		c := MSG_ReadByte()
+		c := MSG_ReadByte(sb)
 		if c == -1 || c == 0 { // msg_badread or end of string
 			break
 		}
@@ -381,10 +372,10 @@ func MSG_ReadString() string {
 	return string(str)
 }
 
-func MSG_ReadStringLine() string {
+func MSG_ReadStringLine(sb *Sizebuf_t) string {
 	str := make([]byte, 0, 64)
 	for len(str) < 2048-1 {
-		c := MSG_ReadByte()
+		c := MSG_ReadByte(sb)
 		if c == 255 {
 			continue
 		}
@@ -396,75 +387,75 @@ func MSG_ReadStringLine() string {
 	return string(str)
 }
 
-func MSG_ReadAngle16() float32 {
-	return float32(float64(MSG_ReadShort()) * (360.0 / 65536))
+func MSG_ReadAngle16(sb *Sizebuf_t) float32 {
+	return float32(float64(MSG_ReadShort(sb)) * (360.0 / 65536))
 }
 
 const CM_MSEC = 1 << 7 // same as CM_ANGLE2
 
-func MSG_ReadDeltaUsercmd(from, move *Usercmd_t, protoversion int) {
+func MSG_ReadDeltaUsercmd(sb *Sizebuf_t, from, move *Usercmd_t, protoversion int) {
 	*move = *from
 
-	bits := MSG_ReadByte()
+	bits := MSG_ReadByte(sb)
 
 	if protoversion == 26 {
 		// read current angles
 		if bits&CM_ANGLE1 != 0 {
-			move.Angles[0] = MSG_ReadAngle16()
+			move.Angles[0] = MSG_ReadAngle16(sb)
 		}
-		move.Angles[1] = MSG_ReadAngle16() // always sent
+		move.Angles[1] = MSG_ReadAngle16(sb) // always sent
 		if bits&CM_ANGLE3 != 0 {
-			move.Angles[2] = MSG_ReadAngle16()
+			move.Angles[2] = MSG_ReadAngle16(sb)
 		}
 
 		// read movement
 		if bits&CM_FORWARD != 0 {
-			move.Forwardmove = int16(MSG_ReadChar() << 3)
+			move.Forwardmove = int16(MSG_ReadChar(sb) << 3)
 		}
 		if bits&CM_SIDE != 0 {
-			move.Sidemove = int16(MSG_ReadChar() << 3)
+			move.Sidemove = int16(MSG_ReadChar(sb) << 3)
 		}
 		if bits&CM_UP != 0 {
-			move.Upmove = int16(MSG_ReadChar() << 3)
+			move.Upmove = int16(MSG_ReadChar(sb) << 3)
 		}
 	} else {
 		// read current angles
 		if bits&CM_ANGLE1 != 0 {
-			move.Angles[0] = MSG_ReadAngle16()
+			move.Angles[0] = MSG_ReadAngle16(sb)
 		}
 		if bits&CM_ANGLE2 != 0 {
-			move.Angles[1] = MSG_ReadAngle16()
+			move.Angles[1] = MSG_ReadAngle16(sb)
 		}
 		if bits&CM_ANGLE3 != 0 {
-			move.Angles[2] = MSG_ReadAngle16()
+			move.Angles[2] = MSG_ReadAngle16(sb)
 		}
 
 		// read movement
 		if bits&CM_FORWARD != 0 {
-			move.Forwardmove = int16(MSG_ReadShort())
+			move.Forwardmove = int16(MSG_ReadShort(sb))
 		}
 		if bits&CM_SIDE != 0 {
-			move.Sidemove = int16(MSG_ReadShort())
+			move.Sidemove = int16(MSG_ReadShort(sb))
 		}
 		if bits&CM_UP != 0 {
-			move.Upmove = int16(MSG_ReadShort())
+			move.Upmove = int16(MSG_ReadShort(sb))
 		}
 	}
 
 	// read buttons
 	if bits&CM_BUTTONS != 0 {
-		move.Buttons = byte(MSG_ReadByte())
+		move.Buttons = byte(MSG_ReadByte(sb))
 	}
 	if bits&CM_IMPULSE != 0 {
-		move.Impulse = byte(MSG_ReadByte())
+		move.Impulse = byte(MSG_ReadByte(sb))
 	}
 
 	// read time to run command
 	if protoversion == 26 {
 		if bits&CM_MSEC != 0 {
-			move.Msec = byte(MSG_ReadByte())
+			move.Msec = byte(MSG_ReadByte(sb))
 		}
 	} else {
-		move.Msec = byte(MSG_ReadByte()) // always sent
+		move.Msec = byte(MSG_ReadByte(sb)) // always sent
 	}
 }

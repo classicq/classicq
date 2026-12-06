@@ -334,12 +334,12 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 func Netchan_Process(chann *netchan_t, message *protocol.Sizebuf_t) bool {
 	// get sequence numbers
 	protocol.MSG_BeginReading(message)
-	sequence := uint32(protocol.MSG_ReadLong())
-	sequence_ack := uint32(protocol.MSG_ReadLong())
+	sequence := uint32(protocol.MSG_ReadLong(message))
+	sequence_ack := uint32(protocol.MSG_ReadLong(message))
 
 	// read the qport if we are a server
 	if chann.sock == NS_SERVER {
-		protocol.MSG_ReadShort()
+		protocol.MSG_ReadShort(message)
 	}
 
 	reliable_message := sequence >> 31

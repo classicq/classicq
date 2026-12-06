@@ -124,7 +124,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 func CL_ParseBeam(m *model_t) {
 	var start, end qmath.Vec3
 
-	ent := protocol.MSG_ReadShort()
+	ent := protocol.MSG_ReadShort(&cl_net_message)
 
 	start[0] = MSG_ReadCoord()
 	start[1] = MSG_ReadCoord()
@@ -199,7 +199,7 @@ func cl_spikeSound(pos qmath.Vec3) {
 }
 
 func CL_ParseTEnt() {
-	type_ := protocol.MSG_ReadByte()
+	type_ := protocol.MSG_ReadByte(&cl_net_message)
 	switch type_ {
 	case protocol.TE_WIZSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
@@ -281,12 +281,12 @@ func CL_ParseTEnt() {
 		R_TeleportSplash(pos)
 
 	case protocol.TE_GUNSHOT: // bullet hitting wall
-		cnt := protocol.MSG_ReadByte()
+		cnt := protocol.MSG_ReadByte(&cl_net_message)
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20*cnt)
 
 	case protocol.TE_BLOOD: // bullets hitting body
-		cnt := protocol.MSG_ReadByte()
+		cnt := protocol.MSG_ReadByte(&cl_net_message)
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 73, 20*cnt)
 

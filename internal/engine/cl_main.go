@@ -629,10 +629,10 @@ func cl_net_message_id() int32 {
 // Responses to broadcasts, etc
 func CL_ConnectionlessPacket() {
 	protocol.MSG_BeginReading(&cl_net_message)
-	protocol.MSG_ReadLong() // skip the -1
+	protocol.MSG_ReadLong(&cl_net_message) // skip the -1
 
-	c := protocol.MSG_ReadByte()
-	if protocol.Msg_badread {
+	c := protocol.MSG_ReadByte(&cl_net_message)
+	if cl_net_message.Badread {
 		return // runt packet
 	}
 
@@ -645,9 +645,9 @@ func CL_ConnectionlessPacket() {
 			return
 		}
 
-		cmdtext := qtext.Truncate(protocol.MSG_ReadString(), 2048)
+		cmdtext := qtext.Truncate(protocol.MSG_ReadString(&cl_net_message), 2048)
 
-		s := strings.Trim(protocol.MSG_ReadString(), " \t\n\v\f\r")
+		s := strings.Trim(protocol.MSG_ReadString(&cl_net_message), " \t\n\v\f\r")
 
 		if !allowremotecmd && (localid.String() == "" || localid.String() != s) {
 			if localid.String() == "" {
@@ -672,14 +672,14 @@ func CL_ConnectionlessPacket() {
 		}
 
 	case protocol.A2C_PRINT: // print command from somewhere
-		remaining := cl_net_message.Cursize - protocol.Msg_readcount
-		if remaining >= 6 && string(cl_net_message.Data[protocol.Msg_readcount:protocol.Msg_readcount+6]) == "\\chunk" {
-			protocol.Msg_readcount += 6
+		remaining := cl_net_message.Cursize - cl_net_message.Readcount
+		if remaining >= 6 && string(cl_net_message.Data[cl_net_message.Readcount:cl_net_message.Readcount+6]) == "\\chunk" {
+			cl_net_message.Readcount += 6
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
 		console.Printf("%s: print\n", cl_net_from.String())
-		console.Printf("%s", protocol.MSG_ReadString())
+		console.Printf("%s", protocol.MSG_ReadString(&cl_net_message))
 
 	case protocol.Svc_disconnect:
 		if cls.demoplayback {
@@ -776,8 +776,8 @@ func CL_ReadPackets() {
 			protocol.MSG_BeginReading(&cl_net_message)
 		} else {
 			protocol.MSG_BeginReading(&cl_net_message)
-			cls.netchan.incoming_sequence = protocol.MSG_ReadLong() & 0x7fffffff
-			cls.netchan.incoming_acknowledged = protocol.MSG_ReadLong() & 0x7fffffff
+			cls.netchan.incoming_sequence = protocol.MSG_ReadLong(&cl_net_message) & 0x7fffffff
+			cls.netchan.incoming_acknowledged = protocol.MSG_ReadLong(&cl_net_message) & 0x7fffffff
 		}
 
 		CL_ParseServerMessage()
