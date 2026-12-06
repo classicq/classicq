@@ -50,7 +50,7 @@ func Log_IsLogging() bool {
 
 func Log_LogDirectory() string {
 	if log_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
+		return qtext.Strlcpy(qtext.Va("%s/%s", Com_basedir, log_dir.String), LOG_FILENAME_MAXSIZE)
 	}
 	return qtext.Strlcpy(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }

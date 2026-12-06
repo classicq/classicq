@@ -570,7 +570,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 		return nil
 	}
 
-	FMod_CheckModel(mod.name, buf, com_filesize)
+	FMod_CheckModel(mod.name, buf, Com_filesize)
 
 	// call the apropriate loader
 	mod.needload = false
@@ -820,7 +820,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 
 		if model.bspversion == HL_BSPVERSION {
 			if data := WAD3_LoadTexture(mt); data != nil {
-				com_netpath = ""
+				Com_netpath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
 					alpha_flag = TEX_ALPHA
@@ -1943,7 +1943,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 
 	mod_base = buffer
 
-	bspx := Mod_LoadBSPX(com_filesize, mod_base)
+	bspx := Mod_LoadBSPX(Com_filesize, mod_base)
 	if bspx != nil {
 		Com_DPrintf("BSPX header in %s: %d lumps\n", mod.name, bspx.numlumps)
 		for j := range bspx.lumps {
@@ -2444,7 +2444,7 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 			name = pmodel_name
 		}
 
-		crc := checksum.CRC_Block(buffer[:com_filesize])
+		crc := checksum.CRC_Block(buffer[:Com_filesize])
 		st := fmt.Sprintf("%d", int(crc))
 		cls.userinfo = Info_SetValueForKey(cls.userinfo, name, st, MAX_INFO_STRING)
 

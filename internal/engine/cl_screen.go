@@ -1380,7 +1380,7 @@ func SCR_ScreenShot_f() {
 		i := 0
 		for i = 0; i < 999; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
-			f, err := os.Open(qtext.Va("%s/%s/%s", com_basedir, sshot_dir, name))
+			f, err := os.Open(qtext.Va("%s/%s/%s", Com_basedir, sshot_dir, name))
 			if err != nil {
 				break // file doesn't exist
 			}
@@ -1449,7 +1449,7 @@ func SCR_RSShot_f() {
 		CL_StartUpload(filename)
 	}
 
-	os.Remove(qtext.Va("%s/%s", com_basedir, filename))
+	os.Remove(qtext.Va("%s/%s", Com_basedir, filename))
 }
 
 func SCR_CheckAutoScreenshot() {

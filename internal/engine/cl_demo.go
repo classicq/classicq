@@ -758,7 +758,7 @@ func CL_Stop_f() {
 
 func CL_DemoDirectory() string {
 	if demo_dir.String != "" {
-		return qtext.Strlcpy(qtext.Va("%s/%s", com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
+		return qtext.Strlcpy(qtext.Va("%s/%s", Com_basedir, demo_dir.String), qtext.MAX_OSPATH*2)
 	}
 	return qtext.Strlcpy(cls.gamedir, qtext.MAX_OSPATH*2)
 }
@@ -1083,9 +1083,9 @@ func CL_Play_f() {
 			name = qtext.Strlcpy(qtext.Cmd_Argv(1), 2*qtext.MAX_OSPATH-4)
 			name = qtext.COM_DefaultExtension(name, e, 2*qtext.MAX_OSPATH)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(qtext.Va("%s/%s", com_basedir, name[3:]))
-				if playbackfile == nil && ro_data_path != "" && ro_data_path != com_basedir {
-					playbackfile, _ = os.Open(qtext.Va("%s/%s", ro_data_path, name[3:]))
+				playbackfile, _ = os.Open(qtext.Va("%s/%s", Com_basedir, name[3:]))
+				if playbackfile == nil && Ro_data_path != "" && Ro_data_path != Com_basedir {
+					playbackfile, _ = os.Open(qtext.Va("%s/%s", Ro_data_path, name[3:]))
 				}
 			} else {
 				playbackfile, _ = FS_FOpenFile(name)

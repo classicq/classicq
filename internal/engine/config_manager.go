@@ -568,7 +568,7 @@ func DumpConfig(name string) {
 	var outfile string
 	newlines := "\n\n\n\n"
 
-	outfile = qtext.Va("%s/classicq/configs/%s", com_basedir, name)
+	outfile = qtext.Va("%s/classicq/configs/%s", Com_basedir, name)
 
 	if fh, err = os.Create(outfile); err != nil {
 		FS_CreatePath(outfile)
@@ -651,7 +651,7 @@ func SaveConfig_f() {
 	}
 
 	if cfg_backup.Value != 0 {
-		filename_ext = qtext.Va("%s/classicq/configs/%s", com_basedir, filename)
+		filename_ext = qtext.Va("%s/classicq/configs/%s", Com_basedir, filename)
 		if fh, err := os.Open(filename_ext); err == nil {
 			fh.Close()
 			backupname_ext = filename_ext + ".bak"
@@ -690,7 +690,7 @@ func LoadConfig_f() {
 	namebuf = qtext.COM_ForceExtension(namebuf, ".cfg")
 	filename = namebuf
 
-	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", com_basedir, filename))
+	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", Com_basedir, filename))
 	if err != nil {
 		console.Com_Printf("Couldn't load config %s\n", filename)
 		return

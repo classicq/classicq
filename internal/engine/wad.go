@@ -100,8 +100,8 @@ func W_LoadWadFile(filename string) {
 		sys.Sys_Error("W_LoadWadFile: couldn't load %s", filename)
 	}
 
-	if com_filesize > 512*1024*1024 {
-		sys.Sys_Error("Wad file %s is too large (%d bytes)\n", filename, com_filesize)
+	if Com_filesize > 512*1024*1024 {
+		sys.Sys_Error("Wad file %s is too large (%d bytes)\n", filename, Com_filesize)
 	}
 
 	if len(wad_base) < sizeof_wadinfo_t || string(wad_base[:4]) != "WAD2" {
@@ -119,7 +119,7 @@ func W_LoadWadFile(filename string) {
 		sys.Sys_Error("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
 	}
 
-	if infotableofs >= com_filesize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > com_filesize {
+	if infotableofs >= Com_filesize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > Com_filesize {
 		sys.Sys_Error("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
@@ -149,7 +149,7 @@ func W_LoadWadFile(filename string) {
 		if i+1 != wad_numlumps {
 			lump_end = int(wad_lumps[i+1].filepos)
 		} else {
-			lump_end = com_filesize
+			lump_end = Com_filesize
 		}
 
 		// If the lump info table is somewhere inside the computed max size, crop it to the beginning of the lump info table
@@ -162,11 +162,11 @@ func W_LoadWadFile(filename string) {
 		}
 
 		// Now verify that the lump is inside the file and not inside the lump info table
-		if lump_p.filepos < 0 || int(lump_p.filepos) >= com_filesize {
+		if lump_p.filepos < 0 || int(lump_p.filepos) >= Com_filesize {
 			sys.Sys_Error("Wad file %s contains lump with invalid offset (%d)\n", filename, lump_p.filepos)
 		}
 
-		if int(lump_p.filepos+lump_p.size) >= com_filesize {
+		if int(lump_p.filepos+lump_p.size) >= Com_filesize {
 			sys.Sys_Error("Wad file %s contains out of bounds lump\n", filename)
 		}
 

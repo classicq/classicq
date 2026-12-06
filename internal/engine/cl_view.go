@@ -255,7 +255,7 @@ func V_Init() {
 
 	rgbmap := FS_LoadMallocFile("gfx/rgbmap")
 	if rgbmap != nil {
-		setuprgbmap(rgbmap, uint(com_filesize))
+		setuprgbmap(rgbmap, uint(Com_filesize))
 	}
 }
 

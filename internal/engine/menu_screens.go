@@ -287,11 +287,11 @@ func Demo_ReadDirectory() {
 		demolist_count = 1
 	}
 
-	demoScanDirectory(com_basedir, false)
+	demoScanDirectory(Com_basedir, false)
 
 	// scan ro_data_path for shipped demos, dedupe by name
-	if ro_data_path != "" && ro_data_path != com_basedir {
-		demoScanDirectory(ro_data_path, true)
+	if Ro_data_path != "" && Ro_data_path != Com_basedir {
+		demoScanDirectory(Ro_data_path, true)
 	}
 
 	if demolist_count == 0 {

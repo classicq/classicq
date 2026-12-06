@@ -43,18 +43,18 @@ path and directory that all generated files (savegames, screenshots, demos,
 config files) will be saved to.
 */
 
-var com_gamedirfile string
+var Com_gamedirfile string
 
 var (
-	com_filesize int
-	com_netpath  string
+	Com_filesize int
+	Com_netpath  string
 )
 
 const MAX_FILES_IN_PACK = 2048
 
 var (
-	com_gamedir string
-	com_basedir string
+	Com_gamedir string
+	Com_basedir string
 )
 
 // in memory
@@ -83,8 +83,8 @@ type searchpath struct {
 	next     *searchpath
 }
 
-var com_searchpaths *searchpath
-var com_base_searchpaths *searchpath // without gamedirs
+var Com_searchpaths *searchpath
+var Com_base_searchpaths *searchpath // without gamedirs
 
 func FS_FileLength(f *os.File) int {
 	pos, _ := f.Seek(0, io.SeekCurrent)
@@ -104,7 +104,7 @@ func FS_FileOpenRead(path string) (*os.File, int) {
 
 // The filename will be prefixed by com_basedir
 func FS_WriteFile(filename string, data []byte) bool {
-	name := qtext.Strlcpy(com_basedir+"/"+filename, qtext.MAX_OSPATH)
+	name := qtext.Strlcpy(Com_basedir+"/"+filename, qtext.MAX_OSPATH)
 
 	f, err := os.Create(name)
 	if err != nil {
@@ -140,11 +140,11 @@ func pakfileCompare(p packfile, name string) int {
 // Sets com_filesize, com_netpath and returns the open file positioned at the
 // data, or nil and -1.
 func FS_FOpenFile(filename string) (*os.File, int) {
-	com_filesize = -1
-	com_netpath = ""
+	Com_filesize = -1
+	Com_netpath = ""
 
 	// search through the path, one element at a time
-	for search := com_searchpaths; search != nil; search = search.next {
+	for search := Com_searchpaths; search != nil; search = search.next {
 
 		// is the element a pak file?
 		if search.pack != nil {
@@ -161,21 +161,21 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 					sys.Sys_Error("Couldn't reopen %s", pak.filename)
 				}
 				f.Seek(int64(pakfile.filepos), io.SeekStart)
-				com_filesize = int(pakfile.filelen)
-				com_netpath = qtext.Strlcpy(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MAX_OSPATH)
-				return f, com_filesize
+				Com_filesize = int(pakfile.filelen)
+				Com_netpath = qtext.Strlcpy(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MAX_OSPATH)
+				return f, Com_filesize
 			}
 		} else {
-			com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
-			f, err := os.Open(com_netpath)
+			Com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
+			f, err := os.Open(Com_netpath)
 			if err != nil {
 				continue
 			}
 			if cvar.Developer.Value != 0 {
-				sys.Sys_Printf("FindFile: %s\n", com_netpath)
+				sys.Sys_Printf("FindFile: %s\n", Com_netpath)
 			}
-			com_filesize = FS_FileLength(f)
-			return f, com_filesize
+			Com_filesize = FS_FileLength(f)
+			return f, Com_filesize
 		}
 	}
 
@@ -187,7 +187,7 @@ func FS_FOpenFile(filename string) (*os.File, int) {
 
 func FS_FileExists(filename string) int {
 	// search through the path, one element at a time
-	for search := com_searchpaths; search != nil; search = search.next {
+	for search := Com_searchpaths; search != nil; search = search.next {
 		// is the element a pak file?
 		if search.pack != nil {
 			// look through all the pak file elements
@@ -196,8 +196,8 @@ func FS_FileExists(filename string) int {
 				return 1
 			}
 		} else {
-			com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
-			f, err := os.Open(com_netpath)
+			Com_netpath = qtext.Strlcpy(search.filename+"/"+filename, qtext.MAX_OSPATH)
+			f, err := os.Open(Com_netpath)
 			if err != nil {
 				continue
 			}
@@ -213,7 +213,7 @@ func FS_FileExists(filename string) int {
 func FS_LoadFile(path string) []byte {
 	// look for it in the filesystem or pack files
 	h, length := FS_FOpenFile(path)
-	com_filesize = length
+	Com_filesize = length
 	if h == nil {
 		return nil
 	}
@@ -302,7 +302,7 @@ func FS_FreeSearchPaths(searchpaths *searchpath) {
 	}
 }
 
-var fs_basedirs []string
+var Fs_basedirs []string
 
 // Sets com_gamedir, adds the directory to the head of the path, then loads
 // and adds pak1.pak pak2.pak ...
@@ -322,10 +322,10 @@ func FS_AddGameDirectory_NoReally(dir string) {
 		return
 	}
 
-	com_gamedirfile = dir[p+1:]
-	com_gamedir = dir
+	Com_gamedirfile = dir[p+1:]
+	Com_gamedir = dir
 
-	for search := com_searchpaths; search != nil; search = search.next {
+	for search := Com_searchpaths; search != nil; search = search.next {
 		// Path already exists
 		if search.filename == dir {
 			return
@@ -333,7 +333,7 @@ func FS_AddGameDirectory_NoReally(dir string) {
 	}
 
 	// add the directory to the search path
-	firstsearch := &searchpath{filename: dir, next: com_searchpaths}
+	firstsearch := &searchpath{filename: dir, next: Com_searchpaths}
 
 	// add any pak files in the format pak0.pak pak1.pak, ...
 	for i := 0; ; i++ {
@@ -351,11 +351,11 @@ func FS_AddGameDirectory_NoReally(dir string) {
 		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
 	}
 
-	com_searchpaths = firstsearch
+	Com_searchpaths = firstsearch
 }
 
 func FS_AddGameDirectory(dir string) {
-	for _, base := range fs_basedirs {
+	for _, base := range Fs_basedirs {
 		FS_AddGameDirectory_NoReally(qtext.Va("%s/%s", base, dir))
 	}
 }
@@ -367,26 +367,26 @@ func FS_SetGamedir(dir string) {
 		return
 	}
 
-	if com_gamedirfile == dir {
+	if Com_gamedirfile == dir {
 		return // still the same
 	}
 
 	// free up any current game dir info
-	if com_searchpaths != com_base_searchpaths {
-		search := com_searchpaths
-		for search.next != com_base_searchpaths {
+	if Com_searchpaths != Com_base_searchpaths {
+		search := Com_searchpaths
+		for search.next != Com_base_searchpaths {
 			search = search.next
 		}
 		search.next = nil
-		FS_FreeSearchPaths(com_searchpaths)
-		com_searchpaths = com_base_searchpaths
+		FS_FreeSearchPaths(Com_searchpaths)
+		Com_searchpaths = Com_base_searchpaths
 	}
 
 	FS_AddGameDirectory(dir)
 }
 
 var (
-	ro_data_path     string
+	Ro_data_path     string
 	user_data_path   string
 	legacy_data_path string
 )
@@ -396,7 +396,7 @@ func FS_CheckSubpathExist(path, subpath string) bool {
 }
 
 func FS_InitFilesystem() {
-	ro_data_path = sys.Sys_GetRODataPath()
+	Ro_data_path = sys.Sys_GetRODataPath()
 	user_data_path = sys.Sys_GetUserDataPath()
 	legacy_data_path = sys.Sys_GetLegacyDataPath()
 
@@ -436,42 +436,42 @@ func FS_InitFilesystem() {
 		sys.Sys_Error("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.\n", orNone(legacy_data_path), orNone(user_data_path))
 	}
 
-	fs_basedirs = nil
+	Fs_basedirs = nil
 
-	if ro_data_path != "" {
-		fs_basedirs = append(fs_basedirs, ro_data_path)
+	if Ro_data_path != "" {
+		Fs_basedirs = append(Fs_basedirs, Ro_data_path)
 	}
 
 	if user_data_path != "" && preferlegacy {
-		fs_basedirs = append(fs_basedirs, user_data_path)
+		Fs_basedirs = append(Fs_basedirs, user_data_path)
 	}
 
 	if legacy_data_path != "" {
-		fs_basedirs = append(fs_basedirs, legacy_data_path)
+		Fs_basedirs = append(Fs_basedirs, legacy_data_path)
 	}
 
 	if user_data_path != "" && !preferlegacy {
-		fs_basedirs = append(fs_basedirs, user_data_path)
+		Fs_basedirs = append(Fs_basedirs, user_data_path)
 	}
 
 	// -basedir has been a no-op for a long time; C adds the user path again.
 	if i := sys.COM_CheckParm("-basedir"); i != 0 && i < sys.Com_argc-1 && user_data_path != "" {
-		com_basedir = strings.ReplaceAll(com_basedir, "\\", "/")
-		fs_basedirs = append(fs_basedirs, user_data_path)
+		Com_basedir = strings.ReplaceAll(Com_basedir, "\\", "/")
+		Fs_basedirs = append(Fs_basedirs, user_data_path)
 	}
 
-	com_basedir = qtext.Strlcpy(fs_basedirs[len(fs_basedirs)-1], qtext.MAX_OSPATH)
+	Com_basedir = qtext.Strlcpy(Fs_basedirs[len(Fs_basedirs)-1], qtext.MAX_OSPATH)
 
 	FS_AddGameDirectory("id1")
 	FS_AddGameDirectory("classicq")
 	FS_AddGameDirectory("qw")
 
-	if n := len(com_basedir); n > 0 && com_basedir[n-1] == '/' {
-		com_basedir = com_basedir[:n-1]
+	if n := len(Com_basedir); n > 0 && Com_basedir[n-1] == '/' {
+		Com_basedir = Com_basedir[:n-1]
 	}
 
 	// any set gamedirs will be freed up to here
-	com_base_searchpaths = com_searchpaths
+	Com_base_searchpaths = Com_searchpaths
 
 	// the user might want to override default game directory
 	i := sys.COM_CheckParm("-game")
@@ -484,14 +484,14 @@ func FS_InitFilesystem() {
 }
 
 func FS_ShutdownFilesystem() {
-	FS_FreeSearchPaths(com_searchpaths)
-	com_searchpaths = nil
+	FS_FreeSearchPaths(Com_searchpaths)
+	Com_searchpaths = nil
 }
 
 func FS_Path_f() {
 	console.Com_Printf("Current search path:\n")
-	for s := com_searchpaths; s != nil; s = s.next {
-		if s == com_base_searchpaths {
+	for s := Com_searchpaths; s != nil; s = s.next {
+		if s == Com_base_searchpaths {
 			console.Com_Printf("----------\n")
 		}
 		if s.pack != nil {

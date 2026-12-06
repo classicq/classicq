@@ -670,7 +670,7 @@ func CL_StartUpload(filename string) {
 		CL_StopUpload()
 	}
 
-	f, size := FS_FileOpenRead(qtext.Va("%s/%s", com_basedir, filename))
+	f, size := FS_FileOpenRead(qtext.Va("%s/%s", Com_basedir, filename))
 	if size == -1 {
 		return
 	}
@@ -759,7 +759,7 @@ func CL_ParseServerData() {
 		// save current config
 		CL_WriteConfiguration()
 		cls.gamedirfile = qtext.Strlcpy(str, qtext.MAX_QPATH)
-		cls.gamedir = qtext.Strlcpy(com_basedir+"/"+cls.gamedirfile, qtext.MAX_OSPATH)
+		cls.gamedir = qtext.Strlcpy(Com_basedir+"/"+cls.gamedirfile, qtext.MAX_OSPATH)
 		cflag = true
 	}
 
@@ -773,7 +773,7 @@ func CL_ParseServerData() {
 		Cbuf_AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == com_gamedirfile {
+			if cls.gamedirfile == Com_gamedirfile {
 				Cbuf_AddText("exec config.cfg\n")
 			} else {
 				Cbuf_AddText(qtext.Va("exec ../%s/config.cfg\n", cls.gamedirfile))
@@ -787,7 +787,7 @@ func CL_ParseServerData() {
 		fn = qtext.Strlcpy(cls.gamedir+"/frontend.cfg", qtext.MAX_OSPATH)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == com_gamedirfile {
+			if cls.gamedirfile == Com_gamedirfile {
 				Cbuf_AddText("exec frontend.cfg\n")
 			} else {
 				Cbuf_AddText(qtext.Va("exec ../%s/frontend.cfg\n", cls.gamedirfile))

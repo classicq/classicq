@@ -301,7 +301,7 @@ func image_readFile(fin *os.File, filename string) []byte {
 			return nil
 		}
 	}
-	buf := make([]byte, com_filesize)
+	buf := make([]byte, Com_filesize)
 	n, _ := io.ReadFull(fin, buf)
 	fin.Close()
 	return buf[:n]
@@ -387,7 +387,7 @@ func image_pngLevel(compression int) png.CompressionLevel {
 }
 
 func image_createFile(filename string) *os.File {
-	name := qtext.Va("%s/%s", com_basedir, filename)
+	name := qtext.Va("%s/%s", Com_basedir, filename)
 	fp, err := os.Create(name)
 	if err != nil {
 		FS_CreatePath(name)
@@ -741,7 +741,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 		}
 	}
 
-	pcxbuf := make([]byte, com_filesize)
+	pcxbuf := make([]byte, Com_filesize)
 	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
 		Com_DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.COM_SkipPath(filename))
 		fin.Close()
@@ -789,7 +789,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
-			if pix > com_filesize {
+			if pix > Com_filesize {
 				Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 				return nil
 			}
@@ -799,7 +799,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
-				if pix > com_filesize {
+				if pix > Com_filesize {
 					Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 					return nil
 				}
@@ -822,7 +822,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 		}
 	}
 
-	if pix > com_filesize {
+	if pix > Com_filesize {
 		Com_DPrintf("Malformed PCX image %s\n", qtext.COM_SkipPath(filename))
 		return nil
 	}

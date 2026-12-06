@@ -44,7 +44,7 @@ func Util_Extend_Filename(filename string, ext []string) int {
 	if qtext.At(filename, 0) == '/' || filepath.IsAbs(filename) {
 		base = filename
 	} else {
-		base = com_basedir + "/" + filename
+		base = Com_basedir + "/" + filename
 	}
 
 	if len(base)+5+maxextlen >= 1024 {

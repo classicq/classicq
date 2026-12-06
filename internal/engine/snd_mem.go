@@ -107,9 +107,9 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 	if data == nil {
 		console.Com_Printf("Couldn't load %s\n", namebuffer)
 	} else {
-		FMod_CheckModel(namebuffer, data, com_filesize)
+		FMod_CheckModel(namebuffer, data, Com_filesize)
 
-		info = GetWavinfo(s.name, data, com_filesize)
+		info = GetWavinfo(s.name, data, Com_filesize)
 		if info.channels != 1 {
 			console.Com_Printf("%s is a stereo sample\n", s.name)
 		} else {
