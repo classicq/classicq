@@ -1516,6 +1516,8 @@ type skyClipScratch struct {
 
 var sky_clip_scratch [6]skyClipScratch
 
+const ON_EPSILON = 0.1 // point on plane side epsilon
+
 // vecs is a flat xyz list with room for one wrap-around vertex past nump
 func ClipSkyPolygon(nump int, vecs []float32, stage int) {
 	var newc [2]int

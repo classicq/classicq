@@ -27,6 +27,7 @@ import (
 )
 
 var nullentitystate entity_state_t
+var nullcmd usercmd_t // guaranteed to be zero
 
 func ISDEAD(i int) bool {
 	return i >= 41 && i <= 102

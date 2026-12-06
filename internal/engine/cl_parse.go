@@ -102,6 +102,20 @@ var svc_strings = []string{
 	"NEW PROTOCOL",
 }
 
+func MSG_ReadCoord() float32 {
+	if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
+		return MSG_ReadFloat()
+	}
+	return float32(float64(MSG_ReadShort()) * (1.0 / 8))
+}
+
+func MSG_ReadAngle() float32 {
+	if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
+		return MSG_ReadAngle16()
+	}
+	return float32(float64(MSG_ReadChar()) * (360.0 / 256))
+}
+
 var oldparsecountmod int
 var parsecountmod int
 var parsecounttime float64

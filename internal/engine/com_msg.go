@@ -396,20 +396,6 @@ func MSG_ReadStringLine() string {
 	return string(str)
 }
 
-func MSG_ReadCoord() float32 {
-	if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
-		return MSG_ReadFloat()
-	}
-	return float32(float64(MSG_ReadShort()) * (1.0 / 8))
-}
-
-func MSG_ReadAngle() float32 {
-	if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
-		return MSG_ReadAngle16()
-	}
-	return float32(float64(MSG_ReadChar()) * (360.0 / 256))
-}
-
 func MSG_ReadAngle16() float32 {
 	return float32(float64(MSG_ReadShort()) * (360.0 / 65536))
 }
