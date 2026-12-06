@@ -31,6 +31,30 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+/*
+All of Quake's data access is through a hierarchic file system, but the
+contents of the file system can be transparently merged from several sources.
+
+The "base directory" is the path to the directory holding the quake.exe and
+all game directories. The "game directory" is the first tree on the search
+path and directory that all generated files (savegames, screenshots, demos,
+config files) will be saved to.
+*/
+
+var com_gamedirfile string
+
+var (
+	com_filesize int
+	com_netpath  string
+)
+
+const MAX_FILES_IN_PACK = 2048
+
+var (
+	com_gamedir string
+	com_basedir string
+)
+
 // in memory
 type packfile struct {
 	name             string

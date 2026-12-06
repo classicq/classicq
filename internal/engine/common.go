@@ -116,18 +116,6 @@ var (
 
 var com_serveractive = false
 
-var com_gamedirfile string
-
-/*
-All of Quake's data access is through a hierarchic file system, but the
-contents of the file system can be transparently merged from several sources.
-
-The "base directory" is the path to the directory holding the quake.exe and
-all game directories. The "game directory" is the first tree on the search
-path and directory that all generated files (savegames, screenshots, demos,
-config files) will be saved to.
-*/
-
 /*
 ============================================================================
 					BYTE ORDER FUNCTIONS
@@ -231,24 +219,6 @@ func COM_Init() int {
 
 func COM_Shutdown() {
 }
-
-/*
-=============================================================================
-QUAKE FILESYSTEM
-=============================================================================
-*/
-
-var (
-	com_filesize int
-	com_netpath  string
-)
-
-const MAX_FILES_IN_PACK = 2048
-
-var (
-	com_gamedir string
-	com_basedir string
-)
 
 /*
 =====================================================================

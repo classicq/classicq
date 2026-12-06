@@ -94,6 +94,26 @@ func Host_Frame(time float64) {
 	CL_Frame(time) // will also call SV_Frame
 }
 
+func Cmd_ParseLegacyCmdLineCmds() {
+	for i := 1; i < sys.Com_argc; i++ {
+		if sys.Com_argv[i] == "-width" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_width, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-height" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_height, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-conwidth" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_conwidth, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-conheight" && i+1 < sys.Com_argc {
+			Cvar_Set(&vid_conheight, sys.Com_argv[i+1])
+		} else if sys.Com_argv[i] == "-fullscreen" {
+			Cvar_Set(&vid_fullscreen, "1")
+		} else if sys.Com_argv[i] == "-window" {
+			Cvar_Set(&vid_fullscreen, "0")
+		} else if sys.Com_argv[i] == "-nosound" {
+			Cvar_Set(&s_nosound, "1")
+		}
+	}
+}
+
 func Host_Init(argv []string) {
 	sys.COM_InitArgv(argv)
 
