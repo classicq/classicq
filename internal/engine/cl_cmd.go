@@ -174,7 +174,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if !NET_StringToAdr(nil, qtext.Cmd_Argv(1), &adr) {
+	if !NET_StringToAdr(qtext.Cmd_Argv(1), &adr) {
 		console.Com_Printf("Bad address\n")
 		return
 	}
@@ -237,7 +237,7 @@ func CL_Rcon_f() {
 			console.Com_Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
-		NET_StringToAdr(nil, rcon_address.String, &to)
+		NET_StringToAdr(rcon_address.String, &to)
 		if to.Type_ == sys.NA_IPV4 && to.Ipv4.Port == 0 {
 			to.Ipv4.Port = uint16(BigShort(PORT_SERVER))
 		} else if to.Type_ == sys.NA_IPV6 && to.Ipv6.Port == 0 {

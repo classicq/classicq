@@ -18,14 +18,14 @@
 package engine
 
 import (
-	"bytes"
 	"strings"
 	"sync"
-	"sync/atomic"
 
+	"bytes"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"sync/atomic"
 )
 
 // serverscanner.c: asks the master servers for the server list, then
@@ -109,7 +109,6 @@ type qwserverpriv struct {
 }
 
 type ServerScanner struct {
-	netdata                    *sys.SysNetData
 	sockets                    [sys.NA_NUMTYPES]*sys.SysSocket
 	thread                     chan struct{} // closed when the thread has ended
 	mutex                      sync.Mutex
@@ -159,18 +158,15 @@ func debug_elapsed_ms(s *ServerScanner) uint64 {
 }
 
 func ServerScanner_Thread_Init(serverscanner *ServerScanner) bool {
-	serverscanner.netdata = sys.Sys_Net_Init()
-
-	return serverscanner.netdata != nil
+	return true
 }
 
 func ServerScanner_Thread_Deinit(serverscanner *ServerScanner) {
-	sys.Sys_Net_Shutdown(serverscanner.netdata)
 }
 
 func ServerScanner_Thread_LookUpMasters(serverscanner *ServerScanner) {
 	for i := range serverscanner.masterservers {
-		if !NET_StringToAdr(serverscanner.netdata, serverscanner.masterservers[i].hostname, &serverscanner.masterservers[i].addr) {
+		if !NET_StringToAdr(serverscanner.masterservers[i].hostname, &serverscanner.masterservers[i].addr) {
 			serverscanner.numvalidmasterservers--
 		}
 	}
@@ -185,7 +181,7 @@ func ServerScanner_Thread_OpenSockets(serverscanner *ServerScanner) {
 		}
 
 		if serverscanner.sockets[addrtype] == nil {
-			serverscanner.sockets[addrtype] = sys.Sys_Net_CreateSocket(serverscanner.netdata, addrtype)
+			serverscanner.sockets[addrtype] = sys.Sys_Net_CreateSocket(addrtype)
 		}
 
 		if serverscanner.sockets[addrtype] == nil {
@@ -197,7 +193,7 @@ func ServerScanner_Thread_OpenSockets(serverscanner *ServerScanner) {
 func ServerScanner_Thread_CloseSockets(serverscanner *ServerScanner) {
 	for i := range serverscanner.sockets {
 		if serverscanner.sockets[i] != nil {
-			sys.Sys_Net_DeleteSocket(serverscanner.netdata, serverscanner.sockets[i])
+			sys.Sys_Net_DeleteSocket(serverscanner.sockets[i])
 		}
 	}
 }
@@ -207,7 +203,7 @@ func ServerScanner_Thread_QueryMasters(serverscanner *ServerScanner) {
 
 	for i := range serverscanner.masterservers {
 		if serverscanner.sockets[serverscanner.masterservers[i].addr.Type_] != nil {
-			sys.Sys_Net_Send(serverscanner.netdata, serverscanner.sockets[serverscanner.masterservers[i].addr.Type_], querystring, &serverscanner.masterservers[i].addr)
+			sys.Sys_Net_Send(serverscanner.sockets[serverscanner.masterservers[i].addr.Type_], querystring, &serverscanner.masterservers[i].addr)
 		}
 	}
 }
@@ -485,7 +481,7 @@ func ServerScanner_Thread_SendQWRequest(serverscanner *ServerScanner, qwserver *
 	querystring := []byte("\xff\xff\xff\xffstatus 23\n\x00")
 
 	qwserver.packetsendtime = sys.Sys_IntTime()
-	sys.Sys_Net_Send(serverscanner.netdata, serverscanner.sockets[sys.NA_IPV4], querystring, &qwserver.pub.addr)
+	sys.Sys_Net_Send(serverscanner.sockets[sys.NA_IPV4], querystring, &qwserver.pub.addr)
 	if qwserver.pub.status != QWSS_REQUESTSENT {
 		qwserver.pub.status = QWSS_REQUESTSENT
 		serverscanner.numqwserversscaninprogress++
@@ -500,7 +496,7 @@ func ServerScanner_Thread_SendQWPingRequest(serverscanner *ServerScanner, qwserv
 	curtime := sys.Sys_IntTime()
 
 	qwserver.packetsendtime = curtime
-	sys.Sys_Net_Send(serverscanner.netdata, serverscanner.sockets[sys.NA_IPV4], querystring, &qwserver.pub.addr)
+	sys.Sys_Net_Send(serverscanner.sockets[sys.NA_IPV4], querystring, &qwserver.pub.addr)
 
 	serverscanner.numqwserverspinginprogress++
 	qwserver.nextpinginprogress = serverscanner.qwserverspinginprogress
@@ -550,7 +546,7 @@ func ServerScanner_HttpThread(serverscanner *ServerScanner) {
 		if p2 != 0 && p2 < 512 {
 			url := p[:p2]
 
-			urladdrs := HTTPList_Fetch(serverscanner.netdata, url, addrs[numaddrs:], &serverscanner.quit, deadline)
+			urladdrs := HTTPList_Fetch(url, addrs[numaddrs:], &serverscanner.quit, deadline)
 			numaddrs += urladdrs
 
 			if sb_debug.Value != 0 {
@@ -754,7 +750,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 		ServerScanner_Thread_OpenSockets(serverscanner)
 
 		if serverscanner.httpsources != "" && serverscanner.sockets[sys.NA_IPV4] == nil {
-			serverscanner.sockets[sys.NA_IPV4] = sys.Sys_Net_CreateSocket(serverscanner.netdata, sys.NA_IPV4)
+			serverscanner.sockets[sys.NA_IPV4] = sys.Sys_Net_CreateSocket(sys.NA_IPV4)
 		}
 
 		if serverscanner.numvalidmasterservers == 0 && serverscanner.sockets[sys.NA_IPV4] == nil {
@@ -780,7 +776,7 @@ func ServerScanner_DoStuffInternal(serverscanner *ServerScanner) uint {
 		}
 
 		for {
-			r := sys.Sys_Net_Receive(serverscanner.netdata, serverscanner.sockets[i], buf[:], &addr)
+			r := sys.Sys_Net_Receive(serverscanner.sockets[i], buf[:], &addr)
 			if r <= 0 {
 				break
 			}
@@ -906,7 +902,7 @@ func ServerScanner_Thread(serverscanner *ServerScanner) {
 		timeout := ServerScanner_DoStuffInternal(serverscanner)
 
 		if serverscanner.sockets[sys.NA_IPV4] != nil {
-			sys.Sys_Net_Wait(serverscanner.netdata, serverscanner.sockets[sys.NA_IPV4], timeout)
+			sys.Sys_Net_Wait(serverscanner.sockets[sys.NA_IPV4], timeout)
 		} else {
 			sys.Sys_MicroSleep(timeout)
 		}

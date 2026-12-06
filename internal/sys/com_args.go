@@ -28,13 +28,9 @@ var (
 	Com_argv []string
 )
 
-// Adds the given string at the end of the current argument list
-func COM_AddParm(parm string) {
-	if Com_argc >= MAX_NUM_ARGVS {
-		return
-	}
-	largv[Com_argc] = parm
-	Com_argc++
+// Args returns the program arguments, the executable first.
+func Args() []string {
+	return Com_argv[:Com_argc]
 }
 
 // Returns the position (1 to argc-1) in the program's argument list
@@ -46,24 +42,6 @@ func COM_CheckParm(parm string) int {
 		}
 	}
 	return 0
-}
-
-func COM_Argc() int {
-	return Com_argc
-}
-
-func COM_Argv(arg int) string {
-	if arg < 0 || arg >= Com_argc {
-		return ""
-	}
-	return Com_argv[arg]
-}
-
-func COM_ClearArgv(arg int) {
-	if arg < 0 || arg >= Com_argc {
-		return
-	}
-	Com_argv[arg] = ""
 }
 
 func COM_InitArgv(argv []string) {

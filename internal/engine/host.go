@@ -182,7 +182,6 @@ func Host_Init(argv []string) {
 	M_CvarInit()
 	FMod_CvarInit()
 	FChecks_CvarInit()
-	sys.Sys_CvarInit()
 	SB_CvarInit()
 	Ruleset_CvarInit()
 
@@ -230,7 +229,6 @@ func Host_Init(argv []string) {
 
 	NET_Init()
 	QLib_Init()
-	sys.Sys_Init()
 	PM_Init()
 	Mod_Init()
 	SB_Init()

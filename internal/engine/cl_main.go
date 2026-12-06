@@ -363,7 +363,7 @@ func CL_BeginServerConnect() {
 	}
 
 	// This is currently needed for /packet to work.
-	if !NET_StringToAdr(nil, cls.servername, &cls.server_adr) {
+	if !NET_StringToAdr(cls.servername, &cls.server_adr) {
 		console.Com_Printf("Bad server address\n")
 		return
 	}
@@ -490,7 +490,7 @@ func CL_DNS_f() {
 
 	address := qtext.Strlcpy(qtext.Cmd_Argv(1), 128)
 
-	if !NET_StringToAdr(nil, address, &addr) {
+	if !NET_StringToAdr(address, &addr) {
 		console.Com_Printf("Couldn't look up \"%s\"\n", address)
 	} else {
 		console.Com_Printf("IP: %s\n", sys.NET_BaseAdrToString(&addr))

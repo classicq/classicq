@@ -18,13 +18,13 @@
 package sys
 
 import (
-	crand "crypto/rand"
 	"fmt"
 	"os"
 	"runtime"
 	"strings"
 	"time"
 
+	crand "crypto/rand"
 	"github.com/classicq/classicq/internal/sdl"
 )
 
@@ -75,12 +75,6 @@ func Sys_Quit() {
 	os.Exit(0)
 }
 
-func Sys_Init() {
-}
-
-func Sys_CvarInit() {
-}
-
 func Sys_MicroSleep(microseconds uint) {
 	// C rounds up to whole milliseconds for Sleep(). Rounding down instead
 	// keeps the measured sleep granularity at zero: time.Sleep on Windows
@@ -93,24 +87,9 @@ func Sys_MicroSleep(microseconds uint) {
 	time.Sleep(time.Duration(microseconds) * time.Microsecond)
 }
 
-func Sys_SleepTime(usec uint) {
-	Sys_MicroSleep(usec)
-}
-
-func Sys_ConsoleInput() string {
-	return ""
-}
-
-func Sys_MakeCodeWriteable(startaddr, length uint) {
-}
-
 func Sys_RandomBytes(target []byte) {
 	crand.Read(target)
 }
-
-func Sys_LowFPPrecision()  {}
-func Sys_HighFPPrecision() {}
-func Sys_SetFPCW()         {}
 
 var USERDATA_SUBDIR = map[string]string{
 	"windows": "\\classicQ",

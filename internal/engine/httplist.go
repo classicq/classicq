@@ -19,10 +19,10 @@ package engine
 
 import (
 	"strings"
-	"sync/atomic"
 
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"sync/atomic"
 )
 
 // httplist.c: server list fallback fetched over plain HTTP.
@@ -126,7 +126,7 @@ func HTTPList_ParseBody(body string, addrs []sys.Netaddr) uint {
 	return count
 }
 
-func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, quit *atomic.Uint32, deadline uint64) uint {
+func HTTPList_Fetch(url string, addrs []sys.Netaddr, quit *atomic.Uint32, deadline uint64) uint {
 	var hostaddr sys.Netaddr
 
 	if !strings.HasPrefix(url, "http://") {
@@ -161,7 +161,7 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 		return 0
 	}
 
-	if !NET_StringToAdr(netdata, resolvehost, &hostaddr) {
+	if !NET_StringToAdr(resolvehost, &hostaddr) {
 		return 0
 	}
 
@@ -169,7 +169,7 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 		return 0
 	}
 
-	s := sys.Sys_Net_TCPConnect(netdata, &hostaddr, HTTPLIST_TIMEOUT)
+	s := sys.Sys_Net_TCPConnect(&hostaddr, HTTPLIST_TIMEOUT)
 	if s == nil {
 		return 0
 	}
@@ -178,12 +178,12 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 
 	request := qtext.Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
-	if sys.Sys_Net_TCPSend(netdata, s, []byte(request)) > 0 {
+	if sys.Sys_Net_TCPSend(s, []byte(request)) > 0 {
 		response := make([]byte, HTTPLIST_MAXRESPONSE+1)
 		total := 0
 		closed := false
 		for total < HTTPLIST_MAXRESPONSE && quit.Load() == 0 && sys.Sys_IntTime() < deadline {
-			r := sys.Sys_Net_TCPReceive(netdata, s, response[total:HTTPLIST_MAXRESPONSE])
+			r := sys.Sys_Net_TCPReceive(s, response[total:HTTPLIST_MAXRESPONSE])
 			if r <= 0 {
 				if r == 0 {
 					closed = true
@@ -225,7 +225,7 @@ func HTTPList_Fetch(netdata *sys.SysNetData, url string, addrs []sys.Netaddr, qu
 		}
 	}
 
-	sys.Sys_Net_TCPClose(netdata, s)
+	sys.Sys_Net_TCPClose(s)
 
 	return count
 }

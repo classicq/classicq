@@ -3,19 +3,18 @@ package sys
 import (
 	"errors"
 	"io"
-	"net"
 	"runtime"
 	"strings"
 	"sync"
 	"time"
+
+	"net"
 )
 
 // sys_net.h on top of the Go net package. net_win32.c and net_posix.c use
 // nonblocking BSD sockets and select; here every UDP socket has a reader
 // goroutine that feeds a channel, Sys_Net_Receive takes from the channel
 // without blocking and Sys_Net_Wait waits on it.
-
-type SysNetData struct{}
 
 type sysPacket struct {
 	data []byte // nil marks a receive error, C returns -1 then
@@ -42,13 +41,6 @@ type SysTCPSocket struct {
 	timeout time.Duration // SO_RCVTIMEO and SO_SNDTIMEO of C
 }
 
-func Sys_Net_Init() *SysNetData {
-	return &SysNetData{}
-}
-
-func Sys_Net_Shutdown(netdata *SysNetData) {
-}
-
 func sysNetFromIP(ip net.IP, port int, address *Netaddr) {
 	*address = Netaddr{}
 	if ip4 := ip.To4(); ip4 != nil {
@@ -70,7 +62,7 @@ func sysNetToUDPAddr(address *Netaddr) *net.UDPAddr {
 }
 
 // the first address getaddrinfo returns, whatever its family
-func Sys_Net_ResolveName(netdata *SysNetData, name string, address *Netaddr) bool {
+func Sys_Net_ResolveName(name string, address *Netaddr) bool {
 	ips, err := net.LookupIP(name)
 	if err != nil || len(ips) == 0 {
 		return false
@@ -82,7 +74,7 @@ func Sys_Net_ResolveName(netdata *SysNetData, name string, address *Netaddr) boo
 
 // The second result is false where C returns false. net_win32.c has the
 // getnameinfo call commented out, so Windows never resolves.
-func Sys_Net_ResolveAddress(netdata *SysNetData, address *Netaddr) (string, bool) {
+func Sys_Net_ResolveAddress(address *Netaddr) (string, bool) {
 	if runtime.GOOS == "windows" {
 		return "", false
 	}
@@ -160,7 +152,7 @@ func sysSocketClose(s *SysSocket) {
 	}
 }
 
-func Sys_Net_CreateSocket(netdata *SysNetData, addrtype Netaddrtype) *SysSocket {
+func Sys_Net_CreateSocket(addrtype Netaddrtype) *SysSocket {
 	if addrtype != NA_IPV4 && addrtype != NA_IPV6 {
 		return nil
 	}
@@ -173,18 +165,18 @@ func Sys_Net_CreateSocket(netdata *SysNetData, addrtype Netaddrtype) *SysSocket 
 	return s
 }
 
-func Sys_Net_DeleteSocket(netdata *SysNetData, socket *SysSocket) {
+func Sys_Net_DeleteSocket(socket *SysSocket) {
 	sysSocketClose(socket)
 }
 
 // C binds the existing socket; a Go socket is bound when it is opened, so
 // it is opened again on the port.
-func Sys_Net_Bind(netdata *SysNetData, socket *SysSocket, port uint16) bool {
+func Sys_Net_Bind(socket *SysSocket, port uint16) bool {
 	sysSocketClose(socket)
 	return sysSocketListen(socket, int(port))
 }
 
-func Sys_Net_Send(netdata *SysNetData, socket *SysSocket, data []byte, address *Netaddr) int {
+func Sys_Net_Send(socket *SysSocket, data []byte, address *Netaddr) int {
 	if socket.Conn == nil || address == nil {
 		return -1
 	}
@@ -197,7 +189,7 @@ func Sys_Net_Send(netdata *SysNetData, socket *SysSocket, data []byte, address *
 	return r
 }
 
-func Sys_Net_Receive(netdata *SysNetData, socket *SysSocket, data []byte, address *Netaddr) int {
+func Sys_Net_Receive(socket *SysSocket, data []byte, address *Netaddr) int {
 	var p sysPacket
 
 	if socket.pending != nil {
@@ -229,7 +221,7 @@ func Sys_Net_Receive(netdata *SysNetData, socket *SysSocket, data []byte, addres
 	return r
 }
 
-func Sys_Net_Wait(netdata *SysNetData, socket *SysSocket, timeout_us uint) {
+func Sys_Net_Wait(socket *SysSocket, timeout_us uint) {
 	if socket.pending != nil || socket.packets == nil {
 		return
 	}
@@ -250,7 +242,7 @@ func Sys_Net_Wait(netdata *SysNetData, socket *SysSocket, timeout_us uint) {
 	}
 }
 
-func Sys_Net_TCPConnect(netdata *SysNetData, address *Netaddr, timeout_us uint) *SysTCPSocket {
+func Sys_Net_TCPConnect(address *Netaddr, timeout_us uint) *SysTCPSocket {
 	if address.Type_ != NA_IPV4 && address.Type_ != NA_IPV6 {
 		return nil
 	}
@@ -264,11 +256,11 @@ func Sys_Net_TCPConnect(netdata *SysNetData, address *Netaddr, timeout_us uint) 
 	return &SysTCPSocket{conn: conn, timeout: timeout}
 }
 
-func Sys_Net_TCPClose(netdata *SysNetData, socket *SysTCPSocket) {
+func Sys_Net_TCPClose(socket *SysTCPSocket) {
 	socket.conn.Close()
 }
 
-func Sys_Net_TCPSend(netdata *SysNetData, socket *SysTCPSocket, data []byte) int {
+func Sys_Net_TCPSend(socket *SysTCPSocket, data []byte) int {
 	sent := 0
 	for sent < len(data) {
 		socket.conn.SetWriteDeadline(time.Now().Add(socket.timeout))
@@ -284,7 +276,7 @@ func Sys_Net_TCPSend(netdata *SysNetData, socket *SysTCPSocket, data []byte) int
 }
 
 // 0 at the end of the stream, -1 on an error or timeout, like recv
-func Sys_Net_TCPReceive(netdata *SysNetData, socket *SysTCPSocket, data []byte) int {
+func Sys_Net_TCPReceive(socket *SysTCPSocket, data []byte) int {
 	socket.conn.SetReadDeadline(time.Now().Add(socket.timeout))
 	r, err := socket.conn.Read(data)
 	if err != nil {

@@ -38,9 +38,8 @@ type loopback struct {
 }
 
 type NetData struct {
-	sysnetdata *sys.SysNetData
-	loopbacks  [2]loopback
-	sockets    [2]*sys.SysSocket
+	loopbacks [2]loopback
+	sockets   [2]*sys.SysSocket
 }
 
 var netdata *NetData
@@ -97,11 +96,7 @@ func NET_StringToIPv4(s string, a *sys.Netaddr) int {
 	return pos
 }
 
-func NET_StringToNetAddrNoPort(sysnetdata *sys.SysNetData, s string, a *sys.Netaddr) int {
-	if sysnetdata == nil {
-		sysnetdata = netdata.sysnetdata
-	}
-
+func NET_StringToNetAddrNoPort(s string, a *sys.Netaddr) int {
 	if s == "local" {
 		a.Type_ = sys.NA_LOOPBACK
 		return 5
@@ -120,21 +115,17 @@ func NET_StringToNetAddrNoPort(sysnetdata *sys.SysNetData, s string, a *sys.Neta
 		endofhostname = len(s)
 	}
 
-	if !sys.Sys_Net_ResolveName(sysnetdata, s[:endofhostname], a) {
+	if !sys.Sys_Net_ResolveName(s[:endofhostname], a) {
 		endofhostname = 0
 	}
 
 	return endofhostname
 }
 
-func NET_StringToAdr(sysnetdata *sys.SysNetData, s string, a *sys.Netaddr) bool {
-	if sysnetdata == nil {
-		sysnetdata = netdata.sysnetdata
-	}
-
+func NET_StringToAdr(s string, a *sys.Netaddr) bool {
 	*a = sys.Netaddr{}
 
-	n := NET_StringToNetAddrNoPort(sysnetdata, s, a)
+	n := NET_StringToNetAddrNoPort(s, a)
 	if n == 0 {
 		return false
 	}
@@ -171,7 +162,7 @@ func NET_StringToAdr(sysnetdata *sys.SysNetData, s string, a *sys.Netaddr) bool 
 
 // The second result is false where C returns NULL.
 func NET_GetHostnameForAddress(addr *sys.Netaddr) (string, bool) {
-	return sys.Sys_Net_ResolveAddress(netdata.sysnetdata, addr)
+	return sys.Sys_Net_ResolveAddress(addr)
 }
 
 /*
@@ -237,7 +228,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
 		return false
 	}
 
-	ret := sys.Sys_Net_Receive(netdata.sysnetdata, net_socket, message.data[:message.maxsize], from)
+	ret := sys.Sys_Net_Receive(net_socket, message.data[:message.maxsize], from)
 	if ret <= 0 {
 		if ret < 0 {
 			console.Com_Printf("NET_GetPacket: Network error.\n")
@@ -263,7 +254,7 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
 		return
 	}
 
-	ret := sys.Sys_Net_Send(netdata.sysnetdata, net_socket, data, to)
+	ret := sys.Sys_Net_Send(net_socket, data, to)
 	if ret < 0 {
 		console.Com_Printf("NET_SendPacket: Network error.\n")
 	}
@@ -273,10 +264,10 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
 
 func NET_OpenSocket(socknum netsrc, type_ sys.Netaddrtype) bool {
 	if netdata.sockets[socknum] != nil {
-		sys.Sys_Net_DeleteSocket(netdata.sysnetdata, netdata.sockets[socknum])
+		sys.Sys_Net_DeleteSocket(netdata.sockets[socknum])
 	}
 
-	netdata.sockets[socknum] = sys.Sys_Net_CreateSocket(netdata.sysnetdata, type_)
+	netdata.sockets[socknum] = sys.Sys_Net_CreateSocket(type_)
 
 	return netdata.sockets[socknum] != nil
 }
@@ -297,23 +288,23 @@ func NET_ServerConfig(enable bool) {
 				port = PORT_SERVER
 			}
 
-			netdata.sockets[NS_SERVER] = sys.Sys_Net_CreateSocket(netdata.sysnetdata, sys.NA_IPV4)
+			netdata.sockets[NS_SERVER] = sys.Sys_Net_CreateSocket(sys.NA_IPV4)
 			if netdata.sockets[NS_SERVER] == nil {
 				console.Com_Printf("WARNING: Couldn't allocate server socket.\n")
 			} else {
-				if !sys.Sys_Net_Bind(netdata.sysnetdata, netdata.sockets[NS_SERVER], uint16(port)) {
+				if !sys.Sys_Net_Bind(netdata.sockets[NS_SERVER], uint16(port)) {
 					console.Com_Printf("WARNING: Unable to bind server socket to port.\n")
 				} else {
 					return
 				}
 
-				sys.Sys_Net_DeleteSocket(netdata.sysnetdata, netdata.sockets[NS_SERVER])
+				sys.Sys_Net_DeleteSocket(netdata.sockets[NS_SERVER])
 				netdata.sockets[NS_SERVER] = nil
 			}
 		}
 	} else {
 		if netdata.sockets[NS_SERVER] != nil {
-			sys.Sys_Net_DeleteSocket(netdata.sysnetdata, netdata.sockets[NS_SERVER])
+			sys.Sys_Net_DeleteSocket(netdata.sockets[NS_SERVER])
 			netdata.sockets[NS_SERVER] = nil
 		}
 	}
@@ -325,10 +316,6 @@ func NET_Sleep(msec int) {
 
 func NET_Init() {
 	netdata = &NetData{}
-	netdata.sysnetdata = sys.Sys_Net_Init()
-	if netdata.sysnetdata == nil {
-		console.Com_Printf("Failed to initialise networking\n")
-	}
 }
 
 func NET_Shutdown() {
@@ -337,12 +324,10 @@ func NET_Shutdown() {
 	}
 
 	if netdata.sockets[NS_CLIENT] != nil {
-		sys.Sys_Net_DeleteSocket(netdata.sysnetdata, netdata.sockets[NS_CLIENT])
+		sys.Sys_Net_DeleteSocket(netdata.sockets[NS_CLIENT])
 	}
 
 	NET_ServerConfig(false)
-
-	sys.Sys_Net_Shutdown(netdata.sysnetdata)
 
 	netdata = nil
 }

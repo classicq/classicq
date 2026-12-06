@@ -20,11 +20,11 @@ package engine
 
 import (
 	"sync"
-	"sync/atomic"
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"sync/atomic"
 )
 
 // server_browser_qtv.c: asks the QTV lookup service for the stream of a
@@ -79,39 +79,31 @@ func QTVR_Thread(qtvr *qtvr_t) {
 	var buf [128]byte
 	var serveraddr, addr sys.Netaddr
 
-	netdata := sys.Sys_Net_Init()
-
-	if netdata == nil {
-		console.Com_Printf("QTVR_Thread: Sys_Net_Init failed.\n")
+	if !NET_StringToAdr(qtvr.server, &serveraddr) {
+		console.Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
-		if !NET_StringToAdr(netdata, qtvr.server, &serveraddr) {
-			console.Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
+		socket := sys.Sys_Net_CreateSocket(serveraddr.Type_)
+
+		if socket == nil {
+			console.Com_Printf("QTVR_Create: could not create socket.\n")
 		} else {
-			socket := sys.Sys_Net_CreateSocket(netdata, serveraddr.Type_)
+			sys.Sys_Net_Send(socket, []byte(qtvr.request), &serveraddr)
 
-			if socket == nil {
-				console.Com_Printf("QTVR_Create: could not create socket.\n")
-			} else {
-				sys.Sys_Net_Send(netdata, socket, []byte(qtvr.request), &serveraddr)
+			for qtvr.quit.Load() == 0 {
+				sys.Sys_Net_Wait(socket, 50000)
 
-				for qtvr.quit.Load() == 0 {
-					sys.Sys_Net_Wait(netdata, socket, 50000)
+				if r := sys.Sys_Net_Receive(socket, buf[:len(buf)-1], &addr); r > 0 {
+					qtvr.mutex.Lock()
+					qtvr.retval = qtext.CbufStr(buf[:r], 0)
+					qtvr.status.Store(int32(QTVR_REPLY_RECIEVED))
+					qtvr.mutex.Unlock()
 
-					if r := sys.Sys_Net_Receive(netdata, socket, buf[:len(buf)-1], &addr); r > 0 {
-						qtvr.mutex.Lock()
-						qtvr.retval = qtext.CbufStr(buf[:r], 0)
-						qtvr.status.Store(int32(QTVR_REPLY_RECIEVED))
-						qtvr.mutex.Unlock()
-
-						break
-					}
+					break
 				}
-
-				sys.Sys_Net_DeleteSocket(netdata, socket)
 			}
-		}
 
-		sys.Sys_Net_Shutdown(netdata)
+			sys.Sys_Net_DeleteSocket(socket)
+		}
 	}
 
 	if qtvr.getStatus() != QTVR_REPLY_RECIEVED {

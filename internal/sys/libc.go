@@ -19,8 +19,6 @@ package sys
 
 // The UCRT rand(), whose exact sequence matters.
 
-const RAND_MAX = 0x7fff
-
 var rand_seed uint32 = 1
 
 // UCRT generator: seed * 214013 + 2531011, upper bits out.
