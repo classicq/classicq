@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -46,7 +47,7 @@ func Host_EndGame() {
 	CL_Disconnect()
 
 	// clear disconnect messages from loopback
-	NET_ClearLoopback()
+	netchan.NET_ClearLoopback()
 }
 
 var host_inerror = false
@@ -174,7 +175,7 @@ func Host_Init(argv []string) {
 	Ignore_CvarInit()
 	V_CvarInit()
 	Log_CvarInit()
-	Netchan_CvarInit()
+	netchan.Netchan_CvarInit()
 	Stats_CvarInit()
 	Draw_CvarInit()
 	Key_CvarInit()
@@ -226,7 +227,7 @@ func Host_Init(argv []string) {
 		Host_Error("Unable to initialise mouse input\n")
 	}
 
-	NET_Init()
+	netchan.NET_Init()
 	QLib_Init()
 	PM_Init()
 	Mod_Init()
@@ -278,7 +279,7 @@ func Host_Shutdown() {
 	CL_Shutdown()
 	Mod_Shutdown()
 	fs.Shutdown()
-	NET_Shutdown()
+	netchan.NET_Shutdown()
 	Mouse_Shutdown()
 	console.Shutdown()
 	COM_Shutdown()

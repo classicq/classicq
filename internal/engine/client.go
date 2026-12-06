@@ -20,6 +20,7 @@ package engine
 import (
 	"os"
 
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
@@ -220,7 +221,7 @@ type clientPersistent_t struct {
 	realactualdemotime           float64 // the time in the demo we have most recently read from. 0 is the first frame of the demo.
 
 	// network stuff
-	netchan    Netchan_t
+	netchan    netchan.Netchan_t
 	servername string // name of server from original connect
 	server_adr sys.Addr
 

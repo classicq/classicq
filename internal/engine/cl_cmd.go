@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -175,7 +176,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if !NET_StringToAdr(qtext.Argv(1), &adr) {
+	if !netchan.NET_StringToAdr(qtext.Argv(1), &adr) {
 		console.Printf("Bad address\n")
 		return
 	}
@@ -211,7 +212,7 @@ func CL_Packet_f() {
 		}
 	}
 
-	NET_SendPacket(NS_CLIENT, send, &adr)
+	netchan.NET_SendPacket(netchan.NS_CLIENT, send, &adr)
 }
 
 // Send the rest of the command line over as an unconnected command.
@@ -238,7 +239,7 @@ func CL_Rcon_f() {
 			console.Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
-		NET_StringToAdr(rcon_address.String(), &to)
+		netchan.NET_StringToAdr(rcon_address.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
 			to.V4.Port = uint16(BigShort(protocol.PortServer))
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
@@ -246,7 +247,7 @@ func CL_Rcon_f() {
 		}
 	}
 
-	NET_SendPacket(NS_CLIENT, append([]byte(message), 0), &to)
+	netchan.NET_SendPacket(netchan.NS_CLIENT, append([]byte(message), 0), &to)
 }
 
 func CL_Download_f() {

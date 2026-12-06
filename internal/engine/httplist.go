@@ -22,6 +22,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -162,7 +163,7 @@ func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline 
 		return 0
 	}
 
-	if !NET_StringToAdr(resolvehost, &hostaddr) {
+	if !netchan.NET_StringToAdr(resolvehost, &hostaddr) {
 		return 0
 	}
 

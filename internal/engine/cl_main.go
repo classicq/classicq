@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -365,12 +366,12 @@ func CL_BeginServerConnect() {
 	}
 
 	// This is currently needed for /packet to work.
-	if !NET_StringToAdr(cls.servername, &cls.server_adr) {
+	if !netchan.NET_StringToAdr(cls.servername, &cls.server_adr) {
 		console.Printf("Bad server address\n")
 		return
 	}
 
-	if !NET_OpenSocket(NS_CLIENT, cls.server_adr.Type) {
+	if !netchan.NET_OpenSocket(netchan.NS_CLIENT, cls.server_adr.Type) {
 		console.Printf("Unable to create socket\n")
 		return
 	}
@@ -492,11 +493,11 @@ func CL_DNS_f() {
 
 	address := qtext.Truncate(qtext.Argv(1), 128)
 
-	if !NET_StringToAdr(address, &addr) {
+	if !netchan.NET_StringToAdr(address, &addr) {
 		console.Printf("Couldn't look up \"%s\"\n", address)
 	} else {
 		console.Printf("IP: %s\n", addr.BaseString())
-		if cname, ok := NET_GetHostnameForAddress(&addr); ok {
+		if cname, ok := netchan.NET_GetHostnameForAddress(&addr); ok {
 			console.Printf("Hostname: %s\n", cname)
 		}
 	}
@@ -560,12 +561,12 @@ func CL_Disconnect() {
 		CL_StopPlayback()
 	} else if cls.state != ca_disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
-		Netchan_Transmit(&cls.netchan, final)
-		Netchan_Transmit(&cls.netchan, final)
-		Netchan_Transmit(&cls.netchan, final)
+		netchan.Netchan_Transmit(&cls.netchan, final)
+		netchan.Netchan_Transmit(&cls.netchan, final)
+		netchan.Netchan_Transmit(&cls.netchan, final)
 	}
 
-	cls.netchan = Netchan_t{}
+	cls.netchan = netchan.Netchan_t{}
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
@@ -754,7 +755,7 @@ func CL_GetMessage() bool {
 
 func CL_ReadPackets() {
 	// Check connectionless messages (such as rcon) over the non-game socket
-	for NET_GetPacket(NS_CLIENT, &cl_net_message, &cl_net_from) {
+	for netchan.NET_GetPacket(netchan.NS_CLIENT, &cl_net_message, &cl_net_from) {
 		if cl_net_message_id() == -1 {
 			CL_ConnectionlessPacket()
 		}

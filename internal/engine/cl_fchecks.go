@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -39,7 +40,7 @@ func FChecks_VersionResponse() {
 func FChecks_FServerResponse() {
 	var adr sys.Addr
 
-	if !NET_StringToAdr(cls.servername, &adr) {
+	if !netchan.NET_StringToAdr(cls.servername, &adr) {
 		return
 	}
 
@@ -103,7 +104,7 @@ func FChecks_CheckFServerRequest(s string) bool {
 		return false
 	}
 
-	if Util_F_Match(s, "f_server") && NET_StringToAdr(cls.servername, &adr) {
+	if Util_F_Match(s, "f_server") && netchan.NET_StringToAdr(cls.servername, &adr) {
 		FChecks_FServerResponse()
 		f_server_reply_time = float32(cls.realtime)
 		return true

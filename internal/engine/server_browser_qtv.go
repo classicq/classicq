@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -80,7 +81,7 @@ func QTVR_Thread(qtvr *qtvr_t) {
 	var buf [128]byte
 	var serveraddr, addr sys.Addr
 
-	if !NET_StringToAdr(qtvr.server, &serveraddr) {
+	if !netchan.NET_StringToAdr(qtvr.server, &serveraddr) {
 		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
 		socket := sys.NewSocket(serveraddr.Type)

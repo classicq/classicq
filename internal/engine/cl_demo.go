@@ -32,6 +32,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -1109,7 +1110,7 @@ func CL_Play_f() {
 	cls.demoplayback = true
 	cls.mvdplayback = qtext.CompareFold(name[len(name)-3:], "mvd") == 0
 	cls.state = ca_demostart
-	Netchan_Setup(NS_CLIENT, &cls.netchan, cl_net_from, 0)
+	netchan.Netchan_Setup(netchan.NS_CLIENT, &cls.netchan, cl_net_from, 0)
 	cls.demotime = 0
 	demostarttime = -1.0
 	cls.realactualfirstdemotimestamp = -1

@@ -1,7 +1,7 @@
 // The Quake 3 Huffman frequency table (huffmantable_q3.h) and the bit
 // reversal table (bitswap.h).
 
-package engine
+package netchan
 
 var huffenctable_q3 = [256]huffenctable_s{
 	{2, 0x4000}, {5, 0xd800}, {7, 0x1200}, {7, 0x3600},
