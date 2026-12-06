@@ -119,7 +119,7 @@ func SCR_NEED_CONSOLE_BACKGROUND() bool {
 }
 
 func OnChange_scr_allowsnap(v *cvar.Cvar_t, s string) bool {
-	return cls.state >= ca_connected && cbuf_current == cbuf_svc
+	return cls.state >= ca_connected && Cbuf_current == Cbuf_svc
 }
 
 /**************************** CENTER PRINTING ********************************/

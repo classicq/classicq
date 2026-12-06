@@ -399,7 +399,7 @@ func CL_ConnectedToProxy() bool {
 
 	for _, s := range qizmo_aliases {
 		alias := Cmd_FindAlias(s)
-		if alias == nil || alias.flags&ALIAS_SERVER == 0 {
+		if alias == nil || alias.Flags&ALIAS_SERVER == 0 {
 			return false
 		}
 	}
@@ -1148,7 +1148,7 @@ func CL_Frame(time float64) {
 	}
 
 	// process stuffed commands
-	Cbuf_ExecuteEx(cbuf_svc)
+	Cbuf_ExecuteEx(Cbuf_svc)
 
 	if !cls.demoplayback || cls.mvdplayback {
 		Mouse_GetViewAngles(&cl.viewangles)

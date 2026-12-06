@@ -196,7 +196,7 @@ var num_f_triggers = len(f_triggers)
 
 func TP_ExecTrigger(trigger string) {
 	var i, j, numteammates int
-	var alias *cmd_alias_t
+	var alias *Cmd_alias_t
 
 	if tp_triggers.Value == 0 || cls.demoplayback || cl.spectator != 0 {
 		return
@@ -232,7 +232,7 @@ func TP_ExecTrigger(trigger string) {
 
 	if alias = Cmd_FindAlias(trigger); alias != nil {
 		if Ruleset_AllowFTrigger(trigger) {
-			Cbuf_AddTextEx(cbuf_main, qtext.Va("%s\n", alias.value))
+			Cbuf_AddTextEx(Cbuf_main, qtext.Va("%s\n", alias.Value))
 		}
 	}
 }

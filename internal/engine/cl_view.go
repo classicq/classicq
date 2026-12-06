@@ -189,7 +189,7 @@ var old_contrast float32
 
 func V_cshift_f() {
 	// don't allow cheating in TF
-	if cls.state >= ca_connected && cl.teamfortress && cbuf_current != cbuf_svc {
+	if cls.state >= ca_connected && cl.teamfortress && Cbuf_current != Cbuf_svc {
 		return
 	}
 
@@ -200,7 +200,7 @@ func V_cshift_f() {
 }
 
 func V_BonusFlash_f() {
-	if v_bonusflash.Value == 0 && cbuf_current == cbuf_svc {
+	if v_bonusflash.Value == 0 && Cbuf_current == Cbuf_svc {
 		return
 	}
 
@@ -925,5 +925,5 @@ func V_Shutdown() {
 
 func Change_v_idle(v *cvar.Cvar_t, value string) bool {
 	// Don't allow cheating in TF
-	return cl.teamfortress && cls.state >= ca_connected && cbuf_current != cbuf_svc
+	return cl.teamfortress && cls.state >= ca_connected && Cbuf_current != Cbuf_svc
 }

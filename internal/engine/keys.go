@@ -449,10 +449,10 @@ func CompleteCommand() {
 		if c != 0 {
 			console.Com_Printf("\x02" + "Commands:\n")
 			tp := console.TablePrint_Begin(1)
-			for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
-				if qtext.Q_strncasecmp(s, cmd.name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, cmd.name)
-					FindCommonSubString(cmd.name)
+			for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
+				if qtext.Q_strncasecmp(s, cmd.Name, uint(compl_len)) == 0 {
+					console.TablePrint_AddItem(tp, cmd.Name)
+					FindCommonSubString(cmd.Name)
 				}
 			}
 
@@ -475,10 +475,10 @@ func CompleteCommand() {
 		if a != 0 {
 			console.Com_Printf("\x02" + "Aliases:\n")
 			tp := console.TablePrint_Begin(1)
-			for alias := cmd_alias; alias != nil; alias = alias.next {
-				if qtext.Q_strncasecmp(s, alias.name, uint(compl_len)) == 0 {
-					console.TablePrint_AddItem(tp, alias.name)
-					FindCommonSubString(alias.name)
+			for alias := Cmd_alias; alias != nil; alias = alias.Next {
+				if qtext.Q_strncasecmp(s, alias.Name, uint(compl_len)) == 0 {
+					console.TablePrint_AddItem(tp, alias.Name)
+					FindCommonSubString(alias.Name)
 				}
 			}
 

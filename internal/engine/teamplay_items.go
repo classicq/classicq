@@ -191,7 +191,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 
 			if str, ok := Cmd_AliasString(t.name); ok {
 				vars.lasttrigger_match = qtext.Strlcpy(s, 256)
-				Cbuf_AddTextEx(cbuf_safe, str)
+				Cbuf_AddTextEx(Cbuf_safe, str)
 			} else {
 				console.Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
 			}

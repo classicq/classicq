@@ -224,21 +224,21 @@ func DumpVariables(f io.Writer) {
 
 const MAX_ALIGN_COL = 60
 
-func dumpAlias(f io.Writer, a *cmd_alias_t, maxlen int) {
-	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.name, maxlen+3-len(a.name), "", a.value)
+func dumpAlias(f io.Writer, a *Cmd_alias_t, maxlen int) {
+	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxlen+3-len(a.Name), "", a.Value)
 }
 
 func DumpAliases(f io.Writer) {
 	var maxlen, i, j, count, lonely_count, minus_index, minus_count int
-	var b, a *cmd_alias_t
-	var sorted_aliases, lonely_pluses [2048]*cmd_alias_t
+	var b, a *Cmd_alias_t
+	var sorted_aliases, lonely_pluses [2048]*Cmd_alias_t
 	var partner, printed bool
 
 	count = 0
 	maxlen = 0
-	for a = cmd_alias; count < len(sorted_aliases) && a != nil; a = a.next {
-		if a.flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
-			maxlen = max(maxlen, len(a.name))
+	for a = Cmd_alias; count < len(sorted_aliases) && a != nil; a = a.Next {
+		if a.Flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
+			maxlen = max(maxlen, len(a.Name))
 			count++
 		}
 	}
@@ -248,8 +248,8 @@ func DumpAliases(f io.Writer) {
 		return
 	}
 
-	for i, a = 0, cmd_alias; i < count; a = a.next {
-		if a.flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
+	for i, a = 0, Cmd_alias; i < count; a = a.Next {
+		if a.Flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
 			sorted_aliases[i] = a
 			i++
 		}
@@ -261,12 +261,12 @@ func DumpAliases(f io.Writer) {
 	minus_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if qtext.At(a.name, 0) == '-' {
+		if qtext.At(a.Name, 0) == '-' {
 			if minus_index == -1 {
 				minus_index = i
 			}
 			minus_count++
-		} else if qtext.At(a.name, 0) != '+' {
+		} else if qtext.At(a.Name, 0) != '+' {
 			break
 		}
 	}
@@ -275,14 +275,14 @@ func DumpAliases(f io.Writer) {
 	lonely_count = 0
 	for i = 0; i < count; i++ {
 		a = sorted_aliases[i]
-		if qtext.At(a.name, 0) != '+' {
+		if qtext.At(a.Name, 0) != '+' {
 			break
 		}
 
 		partner = false
 		for j = minus_index; j >= 0 && j < minus_index+minus_count; j++ {
 			b = sorted_aliases[j]
-			if qtext.Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
+			if qtext.Q_strcasecmp(b.Name[1:], a.Name[1:]) == 0 {
 				dumpAlias(f, a, maxlen)
 				dumpAlias(f, b, maxlen)
 				printed = true
@@ -308,7 +308,7 @@ func DumpAliases(f io.Writer) {
 		partner = false
 		for j = 0; j < minus_index; j++ {
 			b = sorted_aliases[j]
-			if qtext.Q_strcasecmp(b.name[1:], a.name[1:]) == 0 {
+			if qtext.Q_strcasecmp(b.Name[1:], a.Name[1:]) == 0 {
 				partner = true
 				break
 			}
@@ -327,7 +327,7 @@ func DumpAliases(f io.Writer) {
 	}
 	for ; i < count; i++ {
 		a = sorted_aliases[i]
-		if minus_index != -1 || qtext.At(a.name, 0) != '+' {
+		if minus_index != -1 || qtext.At(a.Name, 0) != '+' {
 			if printed {
 				fmt.Fprintf(f, "\n")
 			}
@@ -438,11 +438,11 @@ func ResetVariables(cvar_flags int, userinfo bool) {
 }
 
 func DeleteUserAliases() {
-	var a *cmd_alias_t
+	var a *Cmd_alias_t
 
-	for a = cmd_alias; a != nil; a = a.next {
-		if a.flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
-			Cmd_DeleteAlias(a.name)
+	for a = Cmd_alias; a != nil; a = a.Next {
+		if a.Flags&(ALIAS_SERVER|ALIAS_TEMP) == 0 {
+			Cmd_DeleteAlias(a.Name)
 		}
 	}
 }

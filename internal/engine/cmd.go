@@ -37,9 +37,9 @@ import (
 const MAXCMDBUF = 1 << 18
 
 type cbuf_t struct {
-	text_buf    [MAXCMDBUF]byte
-	text_start  int
-	text_end    int
+	Text_buf    [MAXCMDBUF]byte
+	Text_start  int
+	Text_end    int
 	wait        bool
 	runAwayLoop int
 }
@@ -48,8 +48,8 @@ type xcommand_t = func()
 
 type cmd_function_t struct {
 	hash_next *cmd_function_t
-	next      *cmd_function_t
-	name      string
+	Next      *cmd_function_t
+	Name      string
 	function  xcommand_t
 }
 
@@ -61,12 +61,12 @@ const (
 	ALIAS_TEMP    = 4
 )
 
-type cmd_alias_t struct {
-	hash_next *cmd_alias_t
-	next      *cmd_alias_t
-	name      string
-	value     string
-	flags     int
+type Cmd_alias_t struct {
+	hash_next *Cmd_alias_t
+	Next      *Cmd_alias_t
+	Name      string
+	Value     string
+	Flags     int
 }
 
 // cmd.c
@@ -83,12 +83,12 @@ var (
 var can_execute_functions bool
 
 var (
-	cbuf_main            *cbuf_t
-	cbuf_svc             *cbuf_t
-	cbuf_safe            *cbuf_t
+	Cbuf_main            *cbuf_t
+	Cbuf_svc             *cbuf_t
+	Cbuf_safe            *cbuf_t
 	cbuf_formatted_comms *cbuf_t
 	cbuf_cmdsave         *cbuf_t
-	cbuf_current         *cbuf_t
+	Cbuf_current         *cbuf_t
 )
 
 //=============================================================================
@@ -97,8 +97,8 @@ var (
 // next frame. This allows commands like:
 // bind g "impulse 5 ; +attack ; wait ; -attack ; impulse 2"
 func Cmd_Wait_f() {
-	if cbuf_current != nil {
-		cbuf_current.wait = true
+	if Cbuf_current != nil {
+		Cbuf_current.wait = true
 	}
 }
 
@@ -109,11 +109,11 @@ func Cmd_Wait_f() {
 */
 
 func Cbuf_AddText(text string) {
-	Cbuf_AddTextEx(cbuf_main, text)
+	Cbuf_AddTextEx(Cbuf_main, text)
 }
 
 func Cbuf_InsertText(text string) {
-	Cbuf_InsertTextEx(cbuf_main, text)
+	Cbuf_InsertTextEx(Cbuf_main, text)
 }
 
 func Cbuf_Execute() {
@@ -121,27 +121,27 @@ func Cbuf_Execute() {
 	if can_execute_functions {
 		Cbuf_ExecuteEx(cbuf_cmdsave)
 	}
-	Cbuf_ExecuteEx(cbuf_main)
-	Cbuf_ExecuteEx(cbuf_safe)
+	Cbuf_ExecuteEx(Cbuf_main)
+	Cbuf_ExecuteEx(Cbuf_safe)
 	Cbuf_ExecuteEx(cbuf_formatted_comms)
 }
 
 func newCbuf() *cbuf_t {
-	return &cbuf_t{text_start: MAXCMDBUF >> 1, text_end: MAXCMDBUF >> 1}
+	return &cbuf_t{Text_start: MAXCMDBUF >> 1, Text_end: MAXCMDBUF >> 1}
 }
 
 func Cbuf_Init() {
-	cbuf_main = newCbuf()
-	cbuf_svc = newCbuf()
-	cbuf_safe = newCbuf()
+	Cbuf_main = newCbuf()
+	Cbuf_svc = newCbuf()
+	Cbuf_safe = newCbuf()
 	cbuf_formatted_comms = newCbuf()
 	cbuf_cmdsave = newCbuf()
 }
 
 func Cbuf_Shutdown() {
-	cbuf_main = nil
-	cbuf_svc = nil
-	cbuf_safe = nil
+	Cbuf_main = nil
+	Cbuf_svc = nil
+	Cbuf_safe = nil
 	cbuf_formatted_comms = nil
 	cbuf_cmdsave = nil
 }
@@ -150,13 +150,13 @@ func Cbuf_Shutdown() {
 func Cbuf_AddTextEx(cbuf *cbuf_t, text string) {
 	n := len(text)
 
-	if cbuf.text_end+n <= MAXCMDBUF {
-		copy(cbuf.text_buf[cbuf.text_end:], text)
-		cbuf.text_end += n
+	if cbuf.Text_end+n <= MAXCMDBUF {
+		copy(cbuf.Text_buf[cbuf.Text_end:], text)
+		cbuf.Text_end += n
 		return
 	}
 
-	new_bufsize := cbuf.text_end - cbuf.text_start + n
+	new_bufsize := cbuf.Text_end - cbuf.Text_start + n
 	if new_bufsize > MAXCMDBUF {
 		console.Com_Printf("Cbuf_AddText: overflow\n")
 		return
@@ -165,23 +165,23 @@ func Cbuf_AddTextEx(cbuf *cbuf_t, text string) {
 	// Calculate optimal position of text in buffer
 	new_start := (MAXCMDBUF - new_bufsize) >> 1
 
-	copy(cbuf.text_buf[new_start:], cbuf.text_buf[cbuf.text_start:cbuf.text_end])
-	copy(cbuf.text_buf[new_start+cbuf.text_end-cbuf.text_start:], text)
-	cbuf.text_start = new_start
-	cbuf.text_end = cbuf.text_start + new_bufsize
+	copy(cbuf.Text_buf[new_start:], cbuf.Text_buf[cbuf.Text_start:cbuf.Text_end])
+	copy(cbuf.Text_buf[new_start+cbuf.Text_end-cbuf.Text_start:], text)
+	cbuf.Text_start = new_start
+	cbuf.Text_end = cbuf.Text_start + new_bufsize
 }
 
 // Adds command text at the beginning of the buffer
 func Cbuf_InsertTextEx(cbuf *cbuf_t, text string) {
 	n := len(text)
 
-	if n <= cbuf.text_start {
-		copy(cbuf.text_buf[cbuf.text_start-n:], text)
-		cbuf.text_start -= n
+	if n <= cbuf.Text_start {
+		copy(cbuf.Text_buf[cbuf.Text_start-n:], text)
+		cbuf.Text_start -= n
 		return
 	}
 
-	new_bufsize := cbuf.text_end - cbuf.text_start + n
+	new_bufsize := cbuf.Text_end - cbuf.Text_start + n
 	if new_bufsize > MAXCMDBUF {
 		console.Com_Printf("Cbuf_InsertText: overflow\n")
 		return
@@ -190,18 +190,18 @@ func Cbuf_InsertTextEx(cbuf *cbuf_t, text string) {
 	// Calculate optimal position of text in buffer
 	new_start := (MAXCMDBUF - new_bufsize) >> 1
 
-	copy(cbuf.text_buf[new_start+n:], cbuf.text_buf[cbuf.text_start:cbuf.text_end])
-	copy(cbuf.text_buf[new_start:], text)
-	cbuf.text_start = new_start
-	cbuf.text_end = cbuf.text_start + new_bufsize
+	copy(cbuf.Text_buf[new_start+n:], cbuf.Text_buf[cbuf.Text_start:cbuf.Text_end])
+	copy(cbuf.Text_buf[new_start:], text)
+	cbuf.Text_start = new_start
+	cbuf.Text_end = cbuf.Text_start + new_bufsize
 }
 
 const MAX_RUNAWAYLOOP = 1000
 
 func Cbuf_ExecuteEx(cbuf *cbuf_t) {
-	for cbuf.text_end > cbuf.text_start {
+	for cbuf.Text_end > cbuf.Text_start {
 		// find a \n or ; line break
-		text := cbuf.text_buf[cbuf.text_start:cbuf.text_end]
+		text := cbuf.Text_buf[cbuf.Text_start:cbuf.Text_end]
 		cursize := len(text)
 
 		comment, quotes := false, false
@@ -226,7 +226,7 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 
 		// don't execute lines without ending \n; this fixes problems with
 		// partially stuffed aliases not being executed properly
-		if cbuf == cbuf_svc && i == cursize {
+		if cbuf == Cbuf_svc && i == cursize {
 			break
 		}
 
@@ -243,25 +243,25 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 		// This is necessary because commands (exec, alias) can insert data at the
 		// beginning of the text buffer
 		if i == cursize {
-			cbuf.text_start = MAXCMDBUF >> 1
-			cbuf.text_end = MAXCMDBUF >> 1
+			cbuf.Text_start = MAXCMDBUF >> 1
+			cbuf.Text_end = MAXCMDBUF >> 1
 		} else {
 			i++
-			cbuf.text_start += i
+			cbuf.Text_start += i
 		}
 
-		cursize = cbuf.text_end - cbuf.text_start
+		cursize = cbuf.Text_end - cbuf.Text_start
 		Cmd_ExecuteStringEx(cbuf, string(line)) // execute the command line
 
-		if cbuf.text_end-cbuf.text_start > cursize {
+		if cbuf.Text_end-cbuf.Text_start > cursize {
 			cbuf.runAwayLoop++
 		}
 
 		if cbuf.runAwayLoop > MAX_RUNAWAYLOOP {
 			console.Com_Printf("\x02" + "A recursive alias has caused an infinite loop.")
 			console.Com_Printf("\x02" + " Clearing execution buffer to prevent lockup.\n")
-			cbuf.text_start = MAXCMDBUF >> 1
-			cbuf.text_end = MAXCMDBUF >> 1
+			cbuf.Text_start = MAXCMDBUF >> 1
+			cbuf.Text_end = MAXCMDBUF >> 1
 			cbuf.runAwayLoop = 0
 		}
 
@@ -342,7 +342,7 @@ func Cmd_Exec_f() {
 		console.Com_Printf("execing %s\n", name)
 	}
 
-	if cbuf_current == cbuf_svc {
+	if Cbuf_current == Cbuf_svc {
 		Cbuf_AddText(qtext.Cstr(f))
 		Cbuf_AddText("\n")
 	} else {
@@ -365,13 +365,13 @@ func Cmd_Echo_f() {
 =============================================================================
 */
 
-var cmd_alias_hash [32]*cmd_alias_t
-var cmd_alias *cmd_alias_t
+var cmd_alias_hash [32]*Cmd_alias_t
+var Cmd_alias *Cmd_alias_t
 
-func Cmd_FindAlias(name string) *cmd_alias_t {
+func Cmd_FindAlias(name string) *Cmd_alias_t {
 	key := qtext.Com_HashKey(name)
 	for alias := cmd_alias_hash[key]; alias != nil; alias = alias.hash_next {
-		if qtext.Q_strcasecmp(name, alias.name) == 0 {
+		if qtext.Q_strcasecmp(name, alias.Name) == 0 {
 			return alias
 		}
 	}
@@ -382,8 +382,8 @@ func Cmd_FindAlias(name string) *cmd_alias_t {
 func Cmd_AliasString(name string) (string, bool) {
 	key := qtext.Com_HashKey(name)
 	for alias := cmd_alias_hash[key]; alias != nil; alias = alias.hash_next {
-		if qtext.Q_strcasecmp(name, alias.name) == 0 {
-			return alias.value, true
+		if qtext.Q_strcasecmp(name, alias.Name) == 0 {
+			return alias.Value, true
 		}
 	}
 	return "", false
@@ -397,43 +397,43 @@ func Cmd_Viewalias_f() {
 
 	alias := Cmd_FindAlias(qtext.Cmd_Argv(1))
 	if alias != nil {
-		console.Com_Printf("%s : \"%s\"\n", qtext.Cmd_Argv(1), alias.value)
+		console.Com_Printf("%s : \"%s\"\n", qtext.Cmd_Argv(1), alias.Value)
 	} else {
 		console.Com_Printf("No such alias: %s\n", qtext.Cmd_Argv(1))
 	}
 }
 
-func Cmd_AliasCompare(a1, a2 *cmd_alias_t) int {
-	if qtext.At(a1.name, 0) == '+' {
-		if qtext.At(a2.name, 0) == '+' {
-			return qtext.Q_strcasecmp(a1.name[1:], a2.name[1:])
+func Cmd_AliasCompare(a1, a2 *Cmd_alias_t) int {
+	if qtext.At(a1.Name, 0) == '+' {
+		if qtext.At(a2.Name, 0) == '+' {
+			return qtext.Q_strcasecmp(a1.Name[1:], a2.Name[1:])
 		}
 		return -1
-	} else if qtext.At(a1.name, 0) == '-' {
-		if qtext.At(a2.name, 0) == '+' {
+	} else if qtext.At(a1.Name, 0) == '-' {
+		if qtext.At(a2.Name, 0) == '+' {
 			return 1
-		} else if qtext.At(a2.name, 0) == '-' {
-			return qtext.Q_strcasecmp(a1.name[1:], a2.name[1:])
+		} else if qtext.At(a2.Name, 0) == '-' {
+			return qtext.Q_strcasecmp(a1.Name[1:], a2.Name[1:])
 		}
 		return -1
-	} else if qtext.At(a2.name, 0) == '+' || qtext.At(a2.name, 0) == '-' {
+	} else if qtext.At(a2.Name, 0) == '+' || qtext.At(a2.Name, 0) == '-' {
 		return 1
 	}
-	return qtext.Q_strcasecmp(a1.name, a2.name)
+	return qtext.Q_strcasecmp(a1.Name, a2.Name)
 }
 
 const MAX_SORTED_ALIASES = 512
 
 func Cmd_AliasList_f() {
-	var sorted_aliases []*cmd_alias_t
-	for a := cmd_alias; a != nil && len(sorted_aliases) < MAX_SORTED_ALIASES; a = a.next {
+	var sorted_aliases []*Cmd_alias_t
+	for a := Cmd_alias; a != nil && len(sorted_aliases) < MAX_SORTED_ALIASES; a = a.Next {
 		sorted_aliases = append(sorted_aliases, a)
 	}
 	slices.SortFunc(sorted_aliases, Cmd_AliasCompare)
 
 	for _, a := range sorted_aliases {
-		console.Com_Printf("\x02%s :", a.name)
-		console.Com_Printf(" %s\n\n", a.value)
+		console.Com_Printf("\x02%s :", a.Name)
+		console.Com_Printf(" %s\n\n", a.Value)
 	}
 	console.Com_Printf("----------\n%d aliases\n", len(sorted_aliases))
 }
@@ -456,44 +456,44 @@ func Cmd_Alias_f() {
 	key := qtext.Com_HashKey(s)
 
 	// if the alias already exists, reuse it
-	var a *cmd_alias_t
+	var a *Cmd_alias_t
 	for a = cmd_alias_hash[key]; a != nil; a = a.hash_next {
-		if qtext.Q_strcasecmp(a.name, s) == 0 {
+		if qtext.Q_strcasecmp(a.Name, s) == 0 {
 			break
 		}
 	}
 
 	if a == nil {
-		a = &cmd_alias_t{}
-		a.next = cmd_alias
-		cmd_alias = a
+		a = &Cmd_alias_t{}
+		a.Next = Cmd_alias
+		Cmd_alias = a
 		a.hash_next = cmd_alias_hash[key]
 		cmd_alias_hash[key] = a
 	}
-	a.name = s
+	a.Name = s
 
-	a.flags = 0
+	a.Flags = 0
 	if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "aliasa") == 0 {
-		a.flags |= ALIAS_ARCHIVE
+		a.Flags |= ALIAS_ARCHIVE
 	}
-	if cbuf_current == cbuf_svc {
-		a.flags |= ALIAS_SERVER
+	if Cbuf_current == Cbuf_svc {
+		a.Flags |= ALIAS_SERVER
 	}
 	if qtext.Q_strcasecmp(qtext.Cmd_Argv(0), "tempalias") == 0 {
-		a.flags |= ALIAS_TEMP
+		a.Flags |= ALIAS_TEMP
 	}
 
 	// copy the rest of the command line
-	a.value = qtext.Cmd_MakeArgs(2)
+	a.Value = qtext.Cmd_MakeArgs(2)
 }
 
 func Cmd_DeleteAlias(name string) bool {
 	key := qtext.Com_HashKey(name)
 
-	var prev *cmd_alias_t
-	var a *cmd_alias_t
+	var prev *Cmd_alias_t
+	var a *Cmd_alias_t
 	for a = cmd_alias_hash[key]; a != nil; a = a.hash_next {
-		if qtext.Q_strcasecmp(a.name, name) == 0 {
+		if qtext.Q_strcasecmp(a.Name, name) == 0 {
 			// unlink from hash
 			if prev != nil {
 				prev.hash_next = a.hash_next
@@ -510,13 +510,13 @@ func Cmd_DeleteAlias(name string) bool {
 	}
 
 	prev = nil
-	for a = cmd_alias; a != nil; a = a.next {
-		if qtext.Q_strcasecmp(a.name, name) == 0 {
+	for a = Cmd_alias; a != nil; a = a.Next {
+		if qtext.Q_strcasecmp(a.Name, name) == 0 {
 			// unlink from alias list
 			if prev != nil {
-				prev.next = a.next
+				prev.Next = a.Next
 			} else {
-				cmd_alias = a.next
+				Cmd_alias = a.Next
 			}
 			return true
 		}
@@ -544,7 +544,7 @@ func Cmd_UnAlias_f() {
 
 // remove all aliases
 func Cmd_UnAliasAll_f() {
-	cmd_alias = nil
+	Cmd_alias = nil
 
 	// clear hash
 	for i := range cmd_alias_hash {
@@ -553,17 +553,17 @@ func Cmd_UnAliasAll_f() {
 }
 
 func DeleteServerAliases() {
-	for a := cmd_alias; a != nil; a = a.next {
-		if a.flags&ALIAS_SERVER != 0 {
-			Cmd_DeleteAlias(a.name)
+	for a := Cmd_alias; a != nil; a = a.Next {
+		if a.Flags&ALIAS_SERVER != 0 {
+			Cmd_DeleteAlias(a.Name)
 		}
 	}
 }
 
 func Cmd_WriteAliases(f io.Writer) {
-	for a := cmd_alias; a != nil; a = a.next {
-		if a.flags&ALIAS_ARCHIVE != 0 {
-			fmt.Fprintf(f, "aliasa %s \"%s\"\n", a.name, a.value)
+	for a := Cmd_alias; a != nil; a = a.Next {
+		if a.Flags&ALIAS_ARCHIVE != 0 {
+			fmt.Fprintf(f, "aliasa %s \"%s\"\n", a.Name, a.Value)
 		}
 	}
 }
@@ -632,7 +632,7 @@ func Cmd_LegacyCommand() bool {
 */
 
 var cmd_hash_array [32]*cmd_function_t
-var cmd_functions *cmd_function_t // possible commands to execute
+var Cmd_functions *cmd_function_t // possible commands to execute
 
 func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 	if cvar.Cvarsregged != 0 {
@@ -649,15 +649,15 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 
 	// fail if the command already exists
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.name) == 0 {
+		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
 			console.Com_Printf("Cmd_AddCommand: %s already defined\n", cmd_name)
 			return
 		}
 	}
 
-	cmd := &cmd_function_t{name: cmd_name, function: function}
-	cmd.next = cmd_functions
-	cmd_functions = cmd
+	cmd := &cmd_function_t{Name: cmd_name, function: function}
+	cmd.Next = Cmd_functions
+	Cmd_functions = cmd
 	cmd.hash_next = cmd_hash_array[key]
 	cmd_hash_array[key] = cmd
 }
@@ -669,7 +669,7 @@ func init() {
 func Cmd_Exists(cmd_name string) bool {
 	key := qtext.Com_HashKey(cmd_name)
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.name) == 0 {
+		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
 			return true
 		}
 	}
@@ -679,7 +679,7 @@ func Cmd_Exists(cmd_name string) bool {
 func Cmd_FindCommand(cmd_name string) *cmd_function_t {
 	key := qtext.Com_HashKey(cmd_name)
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
-		if qtext.Q_strcasecmp(cmd_name, cmd.name) == 0 {
+		if qtext.Q_strcasecmp(cmd_name, cmd.Name) == 0 {
 			return cmd
 		}
 	}
@@ -694,26 +694,26 @@ func Cmd_CompleteCommand(partial string) string {
 	}
 
 	// check for exact match
-	for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
-		if qtext.Q_strcasecmp(partial, cmd.name) == 0 {
-			return cmd.name
+	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
+		if qtext.Q_strcasecmp(partial, cmd.Name) == 0 {
+			return cmd.Name
 		}
 	}
-	for alias := cmd_alias; alias != nil; alias = alias.next {
-		if qtext.Q_strcasecmp(partial, alias.name) == 0 {
-			return alias.name
+	for alias := Cmd_alias; alias != nil; alias = alias.Next {
+		if qtext.Q_strcasecmp(partial, alias.Name) == 0 {
+			return alias.Name
 		}
 	}
 
 	// check for partial match
-	for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
-		if qtext.Q_strncasecmp(partial, cmd.name, uint(n)) == 0 {
-			return cmd.name
+	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
+		if qtext.Q_strncasecmp(partial, cmd.Name, uint(n)) == 0 {
+			return cmd.Name
 		}
 	}
-	for alias := cmd_alias; alias != nil; alias = alias.next {
-		if qtext.Q_strncasecmp(partial, alias.name, uint(n)) == 0 {
-			return alias.name
+	for alias := Cmd_alias; alias != nil; alias = alias.Next {
+		if qtext.Q_strncasecmp(partial, alias.Name, uint(n)) == 0 {
+			return alias.Name
 		}
 	}
 
@@ -726,8 +726,8 @@ func Cmd_CompleteCountPossible(partial string) int {
 		return 0
 	}
 	c := 0
-	for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
-		if qtext.Q_strncasecmp(partial, cmd.name, uint(n)) == 0 {
+	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
+		if qtext.Q_strncasecmp(partial, cmd.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -740,8 +740,8 @@ func Cmd_AliasCompleteCountPossible(partial string) int {
 		return 0
 	}
 	c := 0
-	for alias := cmd_alias; alias != nil; alias = alias.next {
-		if qtext.Q_strncasecmp(partial, alias.name, uint(n)) == 0 {
+	for alias := Cmd_alias; alias != nil; alias = alias.Next {
+		if qtext.Q_strncasecmp(partial, alias.Name, uint(n)) == 0 {
 			c++
 		}
 	}
@@ -750,13 +750,13 @@ func Cmd_AliasCompleteCountPossible(partial string) int {
 
 func Cmd_CmdList_f() {
 	var sorted_cmds []*cmd_function_t
-	for cmd := cmd_functions; cmd != nil; cmd = cmd.next {
+	for cmd := Cmd_functions; cmd != nil; cmd = cmd.Next {
 		sorted_cmds = append(sorted_cmds, cmd)
 	}
-	slices.SortFunc(sorted_cmds, func(a, b *cmd_function_t) int { return strings.Compare(a.name, b.name) })
+	slices.SortFunc(sorted_cmds, func(a, b *cmd_function_t) int { return strings.Compare(a.Name, b.Name) })
 
 	for _, cmd := range sorted_cmds {
-		console.Com_Printf("%s\n", cmd.name)
+		console.Com_Printf("%s\n", cmd.Name)
 	}
 	console.Com_Printf("------------\n%d commands\n", len(sorted_cmds))
 }
@@ -791,8 +791,8 @@ func Cmd_MacroString(s string, macro_length *int) (string, bool) {
 	for i := 0; i < macro_count; i++ {
 		macro := &macro_commands[i]
 		if qtext.Q_strncasecmp(s, macro.name, uint(len(macro.name))) == 0 {
-			if cbuf_current == cbuf_main && macro.teamplay {
-				cbuf_current = cbuf_formatted_comms
+			if Cbuf_current == Cbuf_main && macro.teamplay {
+				Cbuf_current = cbuf_formatted_comms
 			}
 			*macro_length = len(macro.name)
 			return macro.function(), true
@@ -919,9 +919,9 @@ func cmdInList(list []string, name string) bool {
 
 // A complete command line has been parsed, so try to execute it
 func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
-	oldcontext := cbuf_current
-	cbuf_current = context
-	defer func() { cbuf_current = oldcontext }()
+	oldcontext := Cbuf_current
+	Cbuf_current = context
+	defer func() { Cbuf_current = oldcontext }()
 
 	buf := Cmd_ExpandString(text, 2048)
 	qtext.Cmd_TokenizeString(buf)
@@ -930,7 +930,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 		return // no tokens
 	}
 
-	if cbuf_current == cbuf_svc && Cmd_serverCommand != nil {
+	if Cbuf_current == Cbuf_svc && Cmd_serverCommand != nil {
 		if Cmd_serverCommand() {
 			return
 		}
@@ -939,12 +939,12 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	// check functions
 	if cmd := Cmd_FindCommand(qtext.Cmd_argv[0]); cmd != nil {
 		if can_execute_functions || qtext.Cmd_argv[0] == "cfg_load" || qtext.Cmd_argv[0] == "exec" || qtext.Cmd_argv[0] == "alias" {
-			if cbuf_current == cbuf_safe {
+			if Cbuf_current == Cbuf_safe {
 				if !cmdInList(msgtrigger_commands, qtext.Cmd_argv[0]) {
 					console.Com_Printf("\"%s\" cannot be used in message triggers\n", qtext.Cmd_argv[0])
 					return
 				}
-			} else if cbuf_current == cbuf_formatted_comms {
+			} else if Cbuf_current == cbuf_formatted_comms {
 				if !cmdInList(formatted_comms_commands, qtext.Cmd_argv[0]) {
 					console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
 					return
@@ -968,7 +968,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 	if !(qtext.Cmd_Argv(0) == "skill" && qtext.Cmd_argc == 1 && Cmd_FindAlias("skill") != nil) {
 		// check cvars
 		if cvar.Cvar_FindVar(qtext.Cmd_Argv(0)) != nil {
-			if cbuf_current == cbuf_formatted_comms {
+			if Cbuf_current == cbuf_formatted_comms {
 				console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
 				return
 			}
@@ -980,25 +980,25 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 
 	// check aliases
 	if a := Cmd_FindAlias(qtext.Cmd_argv[0]); a != nil {
-		if cbuf_current == cbuf_svc {
-			Cbuf_AddText(a.value)
+		if Cbuf_current == Cbuf_svc {
+			Cbuf_AddText(a.Value)
 			Cbuf_AddText("\n")
 		} else {
-			inserttarget := cbuf_current
+			inserttarget := Cbuf_current
 			if inserttarget == nil {
-				inserttarget = cbuf_main
+				inserttarget = Cbuf_main
 			}
 
 			Cbuf_InsertTextEx(inserttarget, "\n")
 
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
-			if qtext.Cmd_Argc() > 1 && !strings.ContainsAny(a.value, " \t") &&
-				(cvar.Cvar_FindVar(a.value) != nil || (Cmd_FindCommand(a.value) != nil && qtext.At(a.value, 0) != '+' && qtext.At(a.value, 0) != '-')) {
+			if qtext.Cmd_Argc() > 1 && !strings.ContainsAny(a.Value, " \t") &&
+				(cvar.Cvar_FindVar(a.Value) != nil || (Cmd_FindCommand(a.Value) != nil && qtext.At(a.Value, 0) != '+' && qtext.At(a.Value, 0) != '-')) {
 				Cbuf_InsertTextEx(inserttarget, qtext.Cmd_Args())
 				Cbuf_InsertTextEx(inserttarget, " ")
 			}
-			Cbuf_InsertTextEx(inserttarget, a.value)
+			Cbuf_InsertTextEx(inserttarget, a.Value)
 		}
 		return
 	}
@@ -1007,7 +1007,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 		return
 	}
 
-	if cbuf_current != cbuf_svc {
+	if Cbuf_current != Cbuf_svc {
 		if cvar.Cl_warncmd.Value != 0 || cvar.Developer.Value != 0 {
 			console.Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
 		}
@@ -1095,10 +1095,10 @@ func Cmd_If_f() {
 	}
 
 	buf = qtext.Strlcat(buf, "\n", 1024)
-	if cbuf_current != nil {
-		Cbuf_InsertTextEx(cbuf_current, buf)
+	if Cbuf_current != nil {
+		Cbuf_InsertTextEx(Cbuf_current, buf)
 	} else {
-		Cbuf_InsertTextEx(cbuf_main, buf)
+		Cbuf_InsertTextEx(Cbuf_main, buf)
 	}
 }
 
@@ -1143,5 +1143,5 @@ func Cmd_Init() {
 }
 
 func Cmd_Shutdown() {
-	cmd_functions = nil
+	Cmd_functions = nil
 }

@@ -168,7 +168,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if cbuf_current != nil && cbuf_current != cbuf_svc && !Ruleset_AllowPacketCmd() {
+	if Cbuf_current != nil && Cbuf_current != Cbuf_svc && !Ruleset_AllowPacketCmd() {
 		console.Com_Printf("Packet commands is disabled during match\n")
 		return
 	}
@@ -470,7 +470,7 @@ func CL_WriteConfig_f() {
 }
 
 func Skin_Skins_f() {
-	if cls.state == ca_onserver && cbuf_current != cbuf_main { // only download when connecting
+	if cls.state == ca_onserver && Cbuf_current != Cbuf_main { // only download when connecting
 		if cls.netqw != nil {
 			buf := fmt.Sprintf("%cbegin %d", clc_stringcmd, cl.servercount)
 			if len(buf) < 128 {
