@@ -26,48 +26,48 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-const MAX_LOOPBACK = 4 // must be a power of two
+const maxLoopback = 4 // must be a power of two
 
-type loopmsg struct {
-	data    [protocol.MaxMsgLen * 2]byte
-	datalen int
+type loopMsg struct {
+	data [protocol.MaxMsgLen * 2]byte
+	size int
 }
 
 type loopback struct {
-	msgs      [MAX_LOOPBACK]loopmsg
+	msgs      [maxLoopback]loopMsg
 	get, send uint32
 }
 
-type NetData struct {
-	loopbacks [2]loopback
-	sockets   [2]*sys.Socket
+type sockets struct {
+	loop [2]loopback
+	udp  [2]*sys.Socket
 }
 
-var netdata *NetData
+var socks *sockets
 
 //=============================================================================
 
-// Returns the number of digits consumed, 0 when the value exceeds maxvalue.
-func NET_StringDecToUInt(s string, maxvalue uint32) (int, uint32) {
+// Returns the number of digits consumed, 0 when the value exceeds limit.
+func parseDecimal(s string, limit uint32) (int, uint32) {
 	n := 0
 	var value uint32
-	for qtext.At(s, n) >= '0' && qtext.At(s, n) <= '9' && value <= maxvalue {
+	for qtext.At(s, n) >= '0' && qtext.At(s, n) <= '9' && value <= limit {
 		value *= 10
 		value += uint32(s[n] - '0')
 		n++
 	}
 
-	if value > maxvalue {
+	if value > limit {
 		return 0, value
 	}
 
 	return n, value
 }
 
-func NET_StringToIPv4(s string, a *sys.Addr) int {
+func parseIPv4(s string, a *sys.Addr) int {
 	pos := 0
 	for i := 0; i < 4; i++ {
-		r, value := NET_StringDecToUInt(s[pos:], 255)
+		r, value := parseDecimal(s[pos:], 255)
 		if r == 0 {
 			return 0
 		}
@@ -93,32 +93,32 @@ func NET_StringToIPv4(s string, a *sys.Addr) int {
 	return pos
 }
 
-func NET_StringToNetAddrNoPort(s string, a *sys.Addr) int {
+func resolveHost(s string, a *sys.Addr) int {
 	if s == "local" {
 		a.Type = sys.Loopback
 		return 5
 	}
 
-	if n := NET_StringToIPv4(s, a); n != 0 {
+	if n := parseIPv4(s, a); n != 0 {
 		return n
 	}
 
-	endofhostname := strings.IndexByte(s, ':')
-	if endofhostname < 0 {
-		endofhostname = len(s)
+	end := strings.IndexByte(s, ':')
+	if end < 0 {
+		end = len(s)
 	}
 
-	if !sys.ResolveName(s[:endofhostname], a) {
-		endofhostname = 0
+	if !sys.ResolveName(s[:end], a) {
+		end = 0
 	}
 
-	return endofhostname
+	return end
 }
 
-func NET_StringToAdr(s string, a *sys.Addr) bool {
+func ResolveAddr(s string, a *sys.Addr) bool {
 	*a = sys.Addr{}
 
-	n := NET_StringToNetAddrNoPort(s, a)
+	n := resolveHost(s, a)
 	if n == 0 {
 		return false
 	}
@@ -129,7 +129,7 @@ func NET_StringToAdr(s string, a *sys.Addr) bool {
 	if qtext.At(s, 0) == ':' {
 		s = s[1:]
 		var n int
-		n, port = NET_StringDecToUInt(s, 65535)
+		n, port = parseDecimal(s, 65535)
 		if n == 0 {
 			return false
 		}
@@ -159,30 +159,30 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-func NET_GetLoopPacket(sock netsrc, message *protocol.Buffer, from *sys.Addr) bool {
-	loop := &netdata.loopbacks[sock]
+func receiveLoop(side Side, message *protocol.Buffer, from *sys.Addr) bool {
+	loop := &socks.loop[side]
 
-	if loop.send-loop.get > MAX_LOOPBACK {
-		loop.get = loop.send - MAX_LOOPBACK
+	if loop.send-loop.get > maxLoopback {
+		loop.get = loop.send - maxLoopback
 	}
 
 	if int32(loop.send-loop.get) <= 0 {
 		return false
 	}
 
-	i := loop.get & (MAX_LOOPBACK - 1)
+	i := loop.get & (maxLoopback - 1)
 	loop.get++
 
-	copy(message.Data, loop.msgs[i].data[:loop.msgs[i].datalen])
-	message.Size = loop.msgs[i].datalen
+	copy(message.Data, loop.msgs[i].data[:loop.msgs[i].size])
+	message.Size = loop.msgs[i].size
 	*from = sys.Addr{Type: sys.Loopback}
 	return true
 }
 
-func NET_SendLoopPacket(sock netsrc, data []byte) {
-	loop := &netdata.loopbacks[sock^1]
+func sendLoop(side Side, data []byte) {
+	loop := &socks.loop[side^1]
 
-	i := loop.send & (MAX_LOOPBACK - 1)
+	i := loop.send & (maxLoopback - 1)
 	loop.send++
 
 	if len(data) > len(loop.msgs[i].data) {
@@ -190,33 +190,33 @@ func NET_SendLoopPacket(sock netsrc, data []byte) {
 	}
 
 	copy(loop.msgs[i].data[:], data)
-	loop.msgs[i].datalen = len(data)
+	loop.msgs[i].size = len(data)
 }
 
 //=============================================================================
 
-func NET_ClearLoopback() {
-	if netdata == nil {
+func ClearLoopback() {
+	if socks == nil {
 		sys.Fatalf("NET_ClearLoopback() called before net init\n")
 	}
 
-	netdata.loopbacks[0].send = 0
-	netdata.loopbacks[0].get = 0
-	netdata.loopbacks[1].send = 0
-	netdata.loopbacks[1].get = 0
+	socks.loop[0].send = 0
+	socks.loop[0].get = 0
+	socks.loop[1].send = 0
+	socks.loop[1].get = 0
 }
 
-func NET_GetPacket(sock netsrc, message *protocol.Buffer, from *sys.Addr) bool {
-	if NET_GetLoopPacket(sock, message, from) {
+func Receive(side Side, message *protocol.Buffer, from *sys.Addr) bool {
+	if receiveLoop(side, message, from) {
 		return true
 	}
 
-	net_socket := netdata.sockets[sock]
-	if net_socket == nil {
+	sock := socks.udp[side]
+	if sock == nil {
 		return false
 	}
 
-	ret := net_socket.Receive(message.Data[:message.MaxSize], from)
+	ret := sock.Receive(message.Data[:message.MaxSize], from)
 	if ret <= 0 {
 		if ret < 0 {
 			console.Printf("NET_GetPacket: Network error.\n")
@@ -231,18 +231,18 @@ func NET_GetPacket(sock netsrc, message *protocol.Buffer, from *sys.Addr) bool {
 
 //=============================================================================
 
-func NET_SendPacket(sock netsrc, data []byte, to *sys.Addr) {
+func Send(side Side, data []byte, to *sys.Addr) {
 	if to.Type == sys.Loopback {
-		NET_SendLoopPacket(sock, data)
+		sendLoop(side, data)
 		return
 	}
 
-	net_socket := netdata.sockets[sock]
-	if net_socket == nil {
+	sock := socks.udp[side]
+	if sock == nil {
 		return
 	}
 
-	ret := net_socket.Send(data, to)
+	ret := sock.Send(data, to)
 	if ret < 0 {
 		console.Printf("NET_SendPacket: Network error.\n")
 	}
@@ -250,23 +250,23 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Addr) {
 
 //=============================================================================
 
-func NET_OpenSocket(socknum netsrc, type_ sys.AddrType) bool {
-	if netdata.sockets[socknum] != nil {
-		netdata.sockets[socknum].Close()
+func OpenSocket(side Side, typ sys.AddrType) bool {
+	if socks.udp[side] != nil {
+		socks.udp[side].Close()
 	}
 
-	netdata.sockets[socknum] = sys.NewSocket(type_)
+	socks.udp[side] = sys.NewSocket(typ)
 
-	return netdata.sockets[socknum] != nil
+	return socks.udp[side] != nil
 }
 
-func NET_ServerConfig(enable bool) {
-	if netdata == nil {
+func serverConfig(enable bool) {
+	if socks == nil {
 		return
 	}
 
 	if enable {
-		if netdata.sockets[NS_SERVER] == nil {
+		if socks.udp[ServerSide] == nil {
 			port := 0
 			i := sys.Param("-port")
 			if i != 0 && i < len(sys.Args()) {
@@ -276,42 +276,42 @@ func NET_ServerConfig(enable bool) {
 				port = protocol.PortServer
 			}
 
-			netdata.sockets[NS_SERVER] = sys.NewSocket(sys.IPv4)
-			if netdata.sockets[NS_SERVER] == nil {
+			socks.udp[ServerSide] = sys.NewSocket(sys.IPv4)
+			if socks.udp[ServerSide] == nil {
 				console.Printf("WARNING: Couldn't allocate server socket.\n")
 			} else {
-				if !netdata.sockets[NS_SERVER].Bind(uint16(port)) {
+				if !socks.udp[ServerSide].Bind(uint16(port)) {
 					console.Printf("WARNING: Unable to bind server socket to port.\n")
 				} else {
 					return
 				}
 
-				netdata.sockets[NS_SERVER].Close()
-				netdata.sockets[NS_SERVER] = nil
+				socks.udp[ServerSide].Close()
+				socks.udp[ServerSide] = nil
 			}
 		}
 	} else {
-		if netdata.sockets[NS_SERVER] != nil {
-			netdata.sockets[NS_SERVER].Close()
-			netdata.sockets[NS_SERVER] = nil
+		if socks.udp[ServerSide] != nil {
+			socks.udp[ServerSide].Close()
+			socks.udp[ServerSide] = nil
 		}
 	}
 }
 
-func NET_Init() {
-	netdata = &NetData{}
+func Init() {
+	socks = &sockets{}
 }
 
-func NET_Shutdown() {
-	if netdata == nil {
+func Shutdown() {
+	if socks == nil {
 		return
 	}
 
-	if netdata.sockets[NS_CLIENT] != nil {
-		netdata.sockets[NS_CLIENT].Close()
+	if socks.udp[ClientSide] != nil {
+		socks.udp[ClientSide].Close()
 	}
 
-	NET_ServerConfig(false)
+	serverConfig(false)
 
-	netdata = nil
+	socks = nil
 }

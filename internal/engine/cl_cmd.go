@@ -176,7 +176,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if !netchan.NET_StringToAdr(qtext.Argv(1), &adr) {
+	if !netchan.ResolveAddr(qtext.Argv(1), &adr) {
 		console.Printf("Bad address\n")
 		return
 	}
@@ -212,7 +212,7 @@ func CL_Packet_f() {
 		}
 	}
 
-	netchan.NET_SendPacket(netchan.NS_CLIENT, send, &adr)
+	netchan.Send(netchan.ClientSide, send, &adr)
 }
 
 // Send the rest of the command line over as an unconnected command.
@@ -239,7 +239,7 @@ func CL_Rcon_f() {
 			console.Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
 			return
 		}
-		netchan.NET_StringToAdr(rcon_address.String(), &to)
+		netchan.ResolveAddr(rcon_address.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
 			to.V4.Port = uint16(BigShort(protocol.PortServer))
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
@@ -247,7 +247,7 @@ func CL_Rcon_f() {
 		}
 	}
 
-	netchan.NET_SendPacket(netchan.NS_CLIENT, append([]byte(message), 0), &to)
+	netchan.Send(netchan.ClientSide, append([]byte(message), 0), &to)
 }
 
 func CL_Download_f() {

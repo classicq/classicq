@@ -20,140 +20,136 @@ package netchan
 import "github.com/classicq/classicq/internal/protocol"
 
 // huffmantable.h
-type huffenctable_s struct {
-	len  byte
+type encEntry struct {
+	bits byte
 	code uint16
 }
 
-type huffdectable_s struct {
+type decEntry struct {
 	value byte
-	len   byte
+	bits  byte
 }
 
-type hufftables struct {
-	huffenctable *[256]huffenctable_s
-	huffdectable *[2048]huffdectable_s
+type Huffman struct {
+	enc *[256]encEntry
+	dec *[2048]decEntry
 }
 
-type HuffContext = hufftables
-
-var hufftables_q3 = hufftables{&huffenctable_q3, &huffdectable_q3}
+var q3Huffman = Huffman{&q3Enc, &q3Dec}
 
 // huffman.c
 
-func huffencbyte(huffenctable *[256]huffenctable_s, inbyte byte, outbuf []byte, length *uint) {
+func encodeByte(table *[256]encEntry, b byte, dst []byte, length *uint) {
 	l := *length
 	o := l / 8
-	bitsleft := byte(8 - (l % 8))
-	if bitsleft == 8 {
-		outbuf[o] = 0
+	bitsLeft := byte(8 - (l % 8))
+	if bitsLeft == 8 {
+		dst[o] = 0
 	}
 
-	size := huffenctable[inbyte].len
-	code := huffenctable[inbyte].code
+	size := table[b].bits
+	code := table[b].code
 
 	for size != 0 {
-		bitstocopy := size
-		if bitsleft < size {
-			bitstocopy = bitsleft
+		n := size
+		if bitsLeft < size {
+			n = bitsLeft
 		}
 		// incompressible input runs past the end before the caller falls
 		// back to a raw copy; C has slack in its buffers, Go needs the check
-		if o < uint(len(outbuf)) {
-			outbuf[o] |= bitswaptable[code>>(16-bitsleft)]
+		if o < uint(len(dst)) {
+			dst[o] |= bitSwap[code>>(16-bitsLeft)]
 		}
-		code <<= bitstocopy
-		size -= bitstocopy
+		code <<= n
+		size -= n
 		o++
-		if o < uint(len(outbuf)) {
-			outbuf[o] = 0
+		if o < uint(len(dst)) {
+			dst[o] = 0
 		}
-		l += uint(bitstocopy)
-		bitsleft = 8
+		l += uint(n)
+		bitsLeft = 8
 	}
 
 	*length = l
 }
 
-func huffdecbyte(huffdectable *[2048]huffdectable_s, inbuf []byte, length *uint) byte {
+func decodeByte(table *[2048]decEntry, src []byte, length *uint) byte {
 	l := *length
 	o := l / 8
 
-	index := uint16(bitswaptable[inbuf[o]]) << ((l % 8) + 8)
-	index |= uint16(bitswaptable[inbuf[o+1]]) << (l % 8)
-	index |= uint16(bitswaptable[inbuf[o+2]]) >> (8 - (l % 8))
+	index := uint16(bitSwap[src[o]]) << ((l % 8) + 8)
+	index |= uint16(bitSwap[src[o+1]]) << (l % 8)
+	index |= uint16(bitSwap[src[o+2]]) >> (8 - (l % 8))
 	index >>= 16 - 11
 
-	*length += uint(huffdectable[index].len)
+	*length += uint(table[index].bits)
 
-	return huffdectable[index].value
+	return table[index].value
 }
 
-func Huff_Init(tablecrc uint32) *HuffContext {
+func FindHuffman(tableCRC uint32) *Huffman {
 	// The first value is from FTE with broken CRC generation
-	if tablecrc == 0x5ed5c4e4 || tablecrc == 0x286f2e8d {
-		return &hufftables_q3
+	if tableCRC == 0x5ed5c4e4 || tableCRC == 0x286f2e8d {
+		return &q3Huffman
 	}
 	return nil
 }
 
-// Returns the compressed length written to outbuf, or 0 when outbuf is not
-// larger than inbuf.
-func Huff_CompressPacket(huffcontext *HuffContext, inbuf []byte, outbuf []byte) uint {
-	ht := huffcontext
-	inbuflen := uint(len(inbuf))
-	outbuflen := uint(len(outbuf))
+// Returns the compressed length written to dst, or 0 when dst is not
+// larger than src.
+func (h *Huffman) Compress(src, dst []byte) uint {
+	srcLen := uint(len(src))
+	dstLen := uint(len(dst))
 
-	if !(outbuflen > inbuflen) {
+	if !(dstLen > srcLen) {
 		return 0
 	}
 
-	buffer := outbuf[1:]
+	buffer := dst[1:]
 
-	var outlen uint
-	for i := uint(0); i < inbuflen && outlen/8 < inbuflen; i++ {
-		huffencbyte(ht.huffenctable, inbuf[i], buffer, &outlen)
+	var outLen uint
+	for i := uint(0); i < srcLen && outLen/8 < srcLen; i++ {
+		encodeByte(h.enc, src[i], buffer, &outLen)
 	}
 
-	if outlen/8 >= inbuflen {
-		copy(buffer, inbuf)
-		outbuf[0] = 0x80
-		return inbuflen + 1
+	if outLen/8 >= srcLen {
+		copy(buffer, src)
+		dst[0] = 0x80
+		return srcLen + 1
 	}
 
 	// Wasting 1 byte, but we must be compatible...
-	outbuf[0] = byte(8 - (outlen % 8))
+	dst[0] = byte(8 - (outLen % 8))
 
-	outlen += 8
-	outlen /= 8
+	outLen += 8
+	outLen /= 8
 
-	return outlen + 1
+	return outLen + 1
 }
 
-func Huff_DecompressPacket(huffcontext *HuffContext, inbuf []byte, outbuf []byte) uint {
-	ht := huffcontext
-	inbuflen := uint(len(inbuf))
+func (h *Huffman) Decompress(src, dst []byte) uint {
+	srcLen := uint(len(src))
 
-	if uint(len(outbuf)) < inbuflen {
+	if uint(len(dst)) < srcLen {
 		return 0
 	}
 
-	if inbuf[0] == 0x80 {
-		copy(outbuf, inbuf[1:])
-		return inbuflen - 1
+	if src[0] == 0x80 {
+		copy(dst, src[1:])
+		return srcLen - 1
 	}
 
 	// the decoder peeks up to two bytes past the data, as C does in its
 	// larger scratch buffer
-	var encmsg [protocol.MaxMsgLen + 1 + 4]byte
-	copy(encmsg[:], inbuf[1:])
+	var padded [protocol.MaxMsgLen + 1 + 4]byte
+	copy(padded[:], src[1:])
 
-	bits := (inbuflen-1)*8 - uint(inbuf[0])
+	bits := (srcLen-1)*8 - uint(src[0])
 
-	var outlen uint
+	var outLen uint
 	i := 0
-	for outlen < bits && i < protocol.MaxMsgLen && i < len(outbuf) {
-		outbuf[i] = huffdecbyte(ht.huffdectable, encmsg[:], &outlen)
+	for outLen < bits && i < protocol.MaxMsgLen && i < len(dst) {
+		dst[i] = decodeByte(h.dec, padded[:], &outLen)
 		i++
 	}
 

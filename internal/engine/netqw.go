@@ -108,7 +108,7 @@ type NetQW struct {
 
 	replyreceived [PLPACKETHISTORYCOUNT]byte
 
-	huffcontext *netchan.HuffContext
+	huffcontext *netchan.Huffman
 	huffcrc     uint32
 
 	// packet scratch space, only touched by the net thread
@@ -306,7 +306,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 }
 
 func NetQW_Thread_Init(netqw *NetQW) int {
-	b := netchan.NET_StringToAdr(netqw.hoststring, &netqw.addr)
+	b := netchan.ResolveAddr(netqw.hoststring, &netqw.addr)
 	if !b {
 		sys.Printf("Unable to parse/resolve hoststring\n")
 	} else {
@@ -357,7 +357,7 @@ func NetQW_Thread_SendPacket(netqw *NetQW, buf []byte, to *sys.Addr, force int) 
 
 	if netqw.huffcontext != nil {
 		copy(compressedbuf[:10], buf[:10])
-		i := netchan.Huff_CompressPacket(netqw.huffcontext, buf[10:buflen], compressedbuf[10:])
+		i := netqw.huffcontext.Compress(buf[10:buflen], compressedbuf[10:])
 		if i == 0 {
 			console.Printf("Huffman coding failed\n")
 		} else {
@@ -488,7 +488,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 			} else {
 				copy(buf[:8], compressedbuf[:8])
 				if r > 8 {
-					r = int(netchan.Huff_DecompressPacket(netqw.huffcontext, compressedbuf[8:r], buf[8:len(buf)-1]))
+					r = int(netqw.huffcontext.Decompress(compressedbuf[8:r], buf[8:len(buf)-1]))
 					r += 8
 				}
 			}
@@ -536,7 +536,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 							if extension == protocol.ExtHuff {
 								console.Printf("Server supports Huffman compression\n")
 
-								netqw.huffcontext = netchan.Huff_Init(value)
+								netqw.huffcontext = netchan.FindHuffman(value)
 								if netqw.huffcontext == nil {
 									console.Printf("Unable to initialise Huffman coding\n")
 								} else {

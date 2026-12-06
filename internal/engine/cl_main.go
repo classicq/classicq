@@ -366,12 +366,12 @@ func CL_BeginServerConnect() {
 	}
 
 	// This is currently needed for /packet to work.
-	if !netchan.NET_StringToAdr(cls.servername, &cls.server_adr) {
+	if !netchan.ResolveAddr(cls.servername, &cls.server_adr) {
 		console.Printf("Bad server address\n")
 		return
 	}
 
-	if !netchan.NET_OpenSocket(netchan.NS_CLIENT, cls.server_adr.Type) {
+	if !netchan.OpenSocket(netchan.ClientSide, cls.server_adr.Type) {
 		console.Printf("Unable to create socket\n")
 		return
 	}
@@ -493,7 +493,7 @@ func CL_DNS_f() {
 
 	address := qtext.Truncate(qtext.Argv(1), 128)
 
-	if !netchan.NET_StringToAdr(address, &addr) {
+	if !netchan.ResolveAddr(address, &addr) {
 		console.Printf("Couldn't look up \"%s\"\n", address)
 	} else {
 		console.Printf("IP: %s\n", addr.BaseString())
@@ -561,12 +561,12 @@ func CL_Disconnect() {
 		CL_StopPlayback()
 	} else if cls.state != ca_disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
-		netchan.Netchan_Transmit(&cls.netchan, final)
-		netchan.Netchan_Transmit(&cls.netchan, final)
-		netchan.Netchan_Transmit(&cls.netchan, final)
+		cls.netchan.Transmit(final)
+		cls.netchan.Transmit(final)
+		cls.netchan.Transmit(final)
 	}
 
-	cls.netchan = netchan.Netchan_t{}
+	cls.netchan = netchan.Chan{}
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
@@ -695,7 +695,7 @@ func CL_DoNetQWStuff() {
 	var startframe, numframes uint
 
 	NetQW_GenerateFrames(cls.netqw)
-	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.Outgoing_sequence, &startframe, &numframes)
+	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.OutgoingSequence, &startframe, &numframes)
 
 	for numframes != 0 {
 		Cam_FinishMove(&cl.frames[startframe].cmd)
@@ -755,7 +755,7 @@ func CL_GetMessage() bool {
 
 func CL_ReadPackets() {
 	// Check connectionless messages (such as rcon) over the non-game socket
-	for netchan.NET_GetPacket(netchan.NS_CLIENT, &cl_net_message, &cl_net_from) {
+	for netchan.Receive(netchan.ClientSide, &cl_net_message, &cl_net_from) {
 		if cl_net_message_id() == -1 {
 			CL_ConnectionlessPacket()
 		}
@@ -777,8 +777,8 @@ func CL_ReadPackets() {
 			cl_net_message.BeginReading()
 		} else {
 			cl_net_message.BeginReading()
-			cls.netchan.Incoming_sequence = cl_net_message.ReadInt32() & 0x7fffffff
-			cls.netchan.Incoming_acknowledged = cl_net_message.ReadInt32() & 0x7fffffff
+			cls.netchan.IncomingSequence = cl_net_message.ReadInt32() & 0x7fffffff
+			cls.netchan.IncomingAcknowledged = cl_net_message.ReadInt32() & 0x7fffffff
 		}
 
 		CL_ParseServerMessage()
@@ -1166,7 +1166,7 @@ func CL_Frame(dt float64) {
 			Cam_Track(&cmd)
 		}
 	} else if cls.mvdplayback {
-		frame := &cl.frames[cls.netchan.Outgoing_sequence&protocol.UpdateMask]
+		frame := &cl.frames[cls.netchan.OutgoingSequence&protocol.UpdateMask]
 		cmd := &frame.cmd
 		frame.senttime = cls.realtime
 		frame.receivedtime = -1
@@ -1181,7 +1181,7 @@ func CL_Frame(dt float64) {
 		CL_FinishMove(cmd)
 		Cam_FinishMove(cmd)
 
-		cls.netchan.Outgoing_sequence++
+		cls.netchan.OutgoingSequence++
 	}
 
 	TP_Frame()

@@ -397,7 +397,7 @@ func FlushEntityPacket() {
 
 	Com_DPrintf("FlushEntityPacket\n")
 
-	cl.frames[cls.netchan.Incoming_sequence&protocol.UpdateMask].invalid = true
+	cl.frames[cls.netchan.IncomingSequence&protocol.UpdateMask].invalid = true
 
 	// read it all, but ignore it
 	for {
@@ -421,7 +421,7 @@ func CL_ParsePacketEntities(delta bool) {
 	var dummy protocol.PacketEntities
 	var full bool
 
-	newpacket := cls.netchan.Incoming_sequence & protocol.UpdateMask
+	newpacket := cls.netchan.IncomingSequence & protocol.UpdateMask
 	newp := &cl.frames[newpacket].packet_entities
 	cl.frames[newpacket].invalid = false
 
@@ -430,11 +430,11 @@ func CL_ParsePacketEntities(delta bool) {
 
 		oldpacket := cl.frames[newpacket].delta_sequence
 		if cls.mvdplayback {
-			oldpacket = cls.netchan.Incoming_sequence - 1
+			oldpacket = cls.netchan.IncomingSequence - 1
 			from = byte(oldpacket)
 		}
 
-		if cls.netchan.Outgoing_sequence-cls.netchan.Incoming_sequence >= protocol.UpdateBackup-1 {
+		if cls.netchan.OutgoingSequence-cls.netchan.IncomingSequence >= protocol.UpdateBackup-1 {
 			// there are no valid frames left, so drop it
 			FlushEntityPacket()
 			cl.validsequence = 0
@@ -448,7 +448,7 @@ func CL_ParsePacketEntities(delta bool) {
 			return
 		}
 
-		if cls.netchan.Outgoing_sequence-oldpacket >= protocol.UpdateBackup-1 {
+		if cls.netchan.OutgoingSequence-oldpacket >= protocol.UpdateBackup-1 {
 			// we can't use this, it is too old
 			FlushEntityPacket()
 			// don't clear cl.validsequence, so that frames can still be rendered;
@@ -467,7 +467,7 @@ func CL_ParsePacketEntities(delta bool) {
 	}
 
 	cl.oldvalidsequence = cl.validsequence
-	cl.validsequence = cls.netchan.Incoming_sequence
+	cl.validsequence = cls.netchan.IncomingSequence
 	deltasequence := uint32(cl.validsequence)
 
 	oldindex := 0
@@ -1353,7 +1353,7 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 		// note that the local player is special, since he moves locally
 		// we use his last predicted postition
 		if j == cl.playernum {
-			pplayer.origin = cl.frames[cls.netchan.Outgoing_sequence&protocol.UpdateMask].playerstate[cl.playernum].origin
+			pplayer.origin = cl.frames[cls.netchan.OutgoingSequence&protocol.UpdateMask].playerstate[cl.playernum].origin
 		} else {
 			// only predict half the move to minimize overruns
 			msec := int(500 * (playertime - state.state_time))
@@ -1553,7 +1553,7 @@ var mvd_interpolate_old float32
 
 func MVD_Interpolate() {
 	self := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[cl.playernum]
-	oldself := &cl.frames[(cls.netchan.Outgoing_sequence-1)&protocol.UpdateMask].playerstate[cl.playernum]
+	oldself := &cl.frames[(cls.netchan.OutgoingSequence-1)&protocol.UpdateMask].playerstate[cl.playernum]
 
 	self.messagenum = cl.parsecount
 
@@ -1568,7 +1568,7 @@ func MVD_Interpolate() {
 
 	CL_ParseClientdata()
 
-	cls.netchan.Outgoing_sequence = cl.parsecount + 1
+	cls.netchan.OutgoingSequence = cl.parsecount + 1
 
 	if cl.validsequence == 0 {
 		return

@@ -31,71 +31,71 @@ import (
 
 // net.h
 
-type netsrc int
+type Side int
 
 const (
-	NS_CLIENT netsrc = iota
-	NS_SERVER
+	ClientSide Side = iota
+	ServerSide
 )
 
 // net_chan.h
 
 const (
-	OLD_AVG    = 0.99 // total = oldtotal*OLD_AVG + new*(1-OLD_AVG)
-	MAX_LATENT = 32
+	oldAvg    = 0.99 // total = oldtotal*OLD_AVG + new*(1-OLD_AVG)
+	maxLatent = 32
 )
 
-type Netchan_t struct {
-	sock netsrc
+type Chan struct {
+	side Side
 
 	dropped int // between last packet and previous
 
-	Last_received float32 // for timeouts
+	LastReceived float32 // for timeouts
 
 	// the statistics are cleared at each client begin, because
 	// the server connecting process gives a bogus picture of the data
-	Frame_latency float32 // rolling average
-	frame_rate    float32
+	FrameLatency float32 // rolling average
+	frameRate    float32
 
-	drop_count int // dropped packets, cleared each level
-	good_count int // cleared each level
+	dropCount int // dropped packets, cleared each level
+	goodCount int // cleared each level
 
-	remote_address sys.Addr
-	qport          int
+	addr  sys.Addr
+	qport int
 
 	// bandwidth estimator
-	cleartime float64 // if curtime > nc->cleartime, free to go
+	clearTime float64 // if curtime > nc->cleartime, free to go
 	rate      float64 // seconds / byte
 
 	// sequencing variables
-	Incoming_sequence              int
-	Incoming_acknowledged          int
-	incoming_reliable_acknowledged int // single bit
+	IncomingSequence             int
+	IncomingAcknowledged         int
+	incomingReliableAcknowledged int // single bit
 
-	incoming_reliable_sequence int // single bit, maintained local
+	incomingReliableSequence int // single bit, maintained local
 
-	Outgoing_sequence      int
-	reliable_sequence      int // single bit
-	last_reliable_sequence int // sequence number of last send
+	OutgoingSequence     int
+	reliableSequence     int // single bit
+	lastReliableSequence int // sequence number of last send
 
 	// reliable staging and holding areas
-	Message     protocol.Buffer // writing buffer to send to server
-	message_buf [protocol.MaxMsgLen]byte
+	Message    protocol.Buffer // writing buffer to send to server
+	messageBuf [protocol.MaxMsgLen]byte
 
-	reliable_length int
-	reliable_buf    [protocol.MaxMsgLen]byte // unacked reliable message
+	reliableLength int
+	reliableBuf    [protocol.MaxMsgLen]byte // unacked reliable message
 
 	// time and size data to calculate bandwidth
-	outgoing_size [MAX_LATENT]int
-	outgoing_time [MAX_LATENT]float64
+	outgoingSize [maxLatent]int
+	outgoingTime [maxLatent]float64
 
 	// Anything below here is not cleared by Netchan_Setup
-	huffcontext *HuffContext
+	huffman *Huffman
 }
 
 // net_chan.c
 
-const PACKET_HEADER = 8
+const headerSize = 8
 
 /*
 packet header
@@ -121,27 +121,27 @@ The qport field is a workaround for bad address translating routers that
 sometimes remap the client's source port on a packet during gameplay.
 */
 
-var showpackets = cvar.Var{Name: "showpackets", Default: "0"}
-var showdrop = cvar.Var{Name: "showdrop", Default: "0"}
-var qport = cvar.Var{Name: "qport", Default: "0"}
+var showPackets = cvar.Var{Name: "showpackets", Default: "0"}
+var showDrop = cvar.Var{Name: "showdrop", Default: "0"}
+var clientQport = cvar.Var{Name: "qport", Default: "0"}
 
-func Huff_CompressPacketSizebuf(huffcontext *HuffContext, msg *protocol.Buffer, offset int) {
+func (h *Huffman) compressBuffer(msg *protocol.Buffer, offset int) {
 	var buf [protocol.MaxMsgLen + 1]byte
 
 	if offset > msg.Size {
 		return
 	}
 
-	newlen := int(Huff_CompressPacket(huffcontext, msg.Data[offset:msg.Size], buf[:]))
-	if newlen+offset > msg.MaxSize {
+	size := int(h.Compress(msg.Data[offset:msg.Size], buf[:]))
+	if size+offset > msg.MaxSize {
 		return
 	}
 
-	copy(msg.Data[offset:], buf[:newlen])
-	msg.Size = newlen + offset
+	copy(msg.Data[offset:], buf[:size])
+	msg.Size = size + offset
 }
 
-func Huff_DecompressPacketSizebuf(huffcontext *HuffContext, msg *protocol.Buffer, offset int) {
+func (h *Huffman) decompressBuffer(msg *protocol.Buffer, offset int) {
 	var buf [protocol.MaxMsgLen + 1]byte
 
 	if msg.Size > len(buf) || msg.Size < offset+1 {
@@ -149,139 +149,139 @@ func Huff_DecompressPacketSizebuf(huffcontext *HuffContext, msg *protocol.Buffer
 	}
 
 	n := copy(buf[:], msg.Data[offset:msg.Size])
-	msg.Size = int(Huff_DecompressPacket(huffcontext, buf[:n], msg.Data[offset:msg.MaxSize])) + offset
+	msg.Size = int(h.Decompress(buf[:n], msg.Data[offset:msg.MaxSize])) + offset
 }
 
-func Netchan_CvarInit() {
+func RegisterVars() {
 	var b [2]byte
 	sys.RandomBytes(b[:])
 	port := binary.LittleEndian.Uint16(b[:])
 
 	cvar.SetGroup(cvar.GroupScreen)
-	cvar.Register(&showpackets)
-	cvar.Register(&showdrop)
+	cvar.Register(&showPackets)
+	cvar.Register(&showDrop)
 	cvar.SetGroup(cvar.GroupNone)
-	cvar.Register(&qport)
+	cvar.Register(&clientQport)
 	cvar.ResetGroup()
 
-	qport.SetFloat(float32(port))
+	clientQport.SetFloat(float32(port))
 }
 
 // Sends an out-of-band datagram
-func Netchan_OutOfBand(sock netsrc, adr sys.Addr, data []byte) {
+func OutOfBand(side Side, addr sys.Addr, data []byte) {
 	var send protocol.Buffer
-	var send_buf [protocol.MaxMsgLen + PACKET_HEADER]byte
+	var sendBuf [protocol.MaxMsgLen + headerSize]byte
 
 	// write the packet header
-	send.Init(send_buf[:])
+	send.Init(sendBuf[:])
 
 	send.WriteInt32(-1) // -1 sequence means out of band
 	send.Write(data)
 
 	// send the datagram
-	NET_SendPacket(sock, send.Data[:send.Size], &adr)
+	Send(side, send.Data[:send.Size], &addr)
 }
 
 // Sends a text message in an out-of-band datagram
-func Netchan_OutOfBandPrint(sock netsrc, adr sys.Addr, format string, a ...any) {
+func OutOfBandPrintf(side Side, addr sys.Addr, format string, a ...any) {
 	str := qtext.Truncate(fmt.Sprintf(format, a...), 8192)
-	Netchan_OutOfBand(sock, adr, []byte(str))
+	OutOfBand(side, addr, []byte(str))
 }
 
 // called to open a channel to a remote system
-func Netchan_Setup(sock netsrc, chann *Netchan_t, adr sys.Addr, qport int) {
-	huffcontext := chann.huffcontext
-	*chann = Netchan_t{}
-	chann.huffcontext = huffcontext
+func (c *Chan) Setup(side Side, addr sys.Addr, qport int) {
+	huffman := c.huffman
+	*c = Chan{}
+	c.huffman = huffman
 
-	chann.sock = sock
-	chann.remote_address = adr
-	chann.qport = qport
-	chann.Last_received = float32(sys.CurTime)
+	c.side = side
+	c.addr = addr
+	c.qport = qport
+	c.LastReceived = float32(sys.CurTime)
 
-	chann.Message.Init(chann.message_buf[:])
-	chann.Message.AllowOverflow = true
+	c.Message.Init(c.messageBuf[:])
+	c.Message.AllowOverflow = true
 
-	chann.rate = 1.0 / 2500
+	c.rate = 1.0 / 2500
 }
 
-const MAX_BACKUP = 200
+const maxBackup = 200
 
 // Returns true if the bandwidth choke isn't active
-func Netchan_CanPacket(chann *Netchan_t) bool {
-	if chann.remote_address.Type == sys.Loopback {
+func (c *Chan) CanPacket() bool {
+	if c.addr.Type == sys.Loopback {
 		return true // unlimited bandwidth for local client
 	}
 
-	if chann.cleartime < sys.CurTime+MAX_BACKUP*chann.rate {
+	if c.clearTime < sys.CurTime+maxBackup*c.rate {
 		return true
 	}
 	return false
 }
 
 // Returns true if the bandwidth choke isn't
-func Netchan_CanReliable(chann *Netchan_t) bool {
-	if chann.reliable_length != 0 {
+func (c *Chan) CanReliable() bool {
+	if c.reliableLength != 0 {
 		return false // waiting for ack
 	}
-	return Netchan_CanPacket(chann)
+	return c.CanPacket()
 }
 
-var netchan_last_error_time float64
+var lastOverflowTime float64
 
 // tries to send an unreliable message to a connection, and handles the
 // transmition / retransmition of the reliable messages.
 // A 0 length will still generate a packet and deal with the reliable messages.
-func Netchan_Transmit(chann *Netchan_t, data []byte) {
+func (c *Chan) Transmit(data []byte) {
 	var send protocol.Buffer
-	var send_buf [protocol.MaxMsgLen + PACKET_HEADER]byte
+	var sendBuf [protocol.MaxMsgLen + headerSize]byte
 
-	if chann.Message.Overflowed { // check for message overflow
-		current_time := sys.Seconds()
+	if c.Message.Overflowed { // check for message overflow
+		now := sys.Seconds()
 
-		if netchan_last_error_time-current_time > 5 || cvar.Developer.Float() != 0 {
-			console.Printf("%s:Outgoing message overflow\n", chann.remote_address.String())
-			netchan_last_error_time = current_time
+		if lastOverflowTime-now > 5 || cvar.Developer.Float() != 0 {
+			console.Printf("%s:Outgoing message overflow\n", c.addr.String())
+			lastOverflowTime = now
 		}
 		return
 	}
 
 	// if the remote side dropped the last reliable message, resend it
-	send_reliable := false
+	sendReliable := false
 
-	if chann.Incoming_acknowledged > chann.last_reliable_sequence && chann.incoming_reliable_acknowledged != chann.reliable_sequence {
-		send_reliable = true
+	if c.IncomingAcknowledged > c.lastReliableSequence && c.incomingReliableAcknowledged != c.reliableSequence {
+		sendReliable = true
 	}
 
 	// if the reliable transmit buffer is empty, copy the current message out
-	if chann.reliable_length == 0 && chann.Message.Size != 0 {
-		copy(chann.reliable_buf[:], chann.message_buf[:chann.Message.Size])
-		chann.reliable_length = chann.Message.Size
-		chann.Message.Size = 0
-		chann.reliable_sequence ^= 1
-		send_reliable = true
+	if c.reliableLength == 0 && c.Message.Size != 0 {
+		copy(c.reliableBuf[:], c.messageBuf[:c.Message.Size])
+		c.reliableLength = c.Message.Size
+		c.Message.Size = 0
+		c.reliableSequence ^= 1
+		sendReliable = true
 	}
 
 	// write the packet header
-	send.Init(send_buf[:])
+	send.Init(sendBuf[:])
 
-	w1 := uint32(chann.Outgoing_sequence) | uint32(qmath.Btoi(send_reliable))<<31
-	w2 := uint32(chann.Incoming_sequence) | uint32(chann.incoming_reliable_sequence)<<31
+	w1 := uint32(c.OutgoingSequence) | uint32(qmath.Btoi(sendReliable))<<31
+	w2 := uint32(c.IncomingSequence) | uint32(c.incomingReliableSequence)<<31
 
-	chann.Outgoing_sequence++
+	c.OutgoingSequence++
 
 	send.WriteInt32(int(int32(w1)))
 	send.WriteInt32(int(int32(w2)))
 
 	// send the qport if we are a client
-	if chann.sock == NS_CLIENT {
-		send.WriteInt16(chann.qport)
+	if c.side == ClientSide {
+		send.WriteInt16(c.qport)
 	}
 
 	// copy the reliable message to the packet first
-	if send_reliable {
-		send.Write(chann.reliable_buf[:chann.reliable_length])
-		chann.last_reliable_sequence = chann.Outgoing_sequence
+	if sendReliable {
+		send.Write(c.reliableBuf[:c.reliableLength])
+		c.lastReliableSequence = c.OutgoingSequence
 	}
 
 	// add the unreliable part if space is available
@@ -290,117 +290,117 @@ func Netchan_Transmit(chann *Netchan_t, data []byte) {
 	}
 
 	// send the datagram
-	i := chann.Outgoing_sequence & (MAX_LATENT - 1)
-	chann.outgoing_size[i] = send.Size
-	chann.outgoing_time[i] = sys.CurTime
+	i := c.OutgoingSequence & (maxLatent - 1)
+	c.outgoingSize[i] = send.Size
+	c.outgoingTime[i] = sys.CurTime
 
-	if chann.huffcontext != nil {
+	if c.huffman != nil {
 		offset := 8
-		if chann.sock == NS_CLIENT {
+		if c.side == ClientSide {
 			offset = 10
 		}
-		Huff_CompressPacketSizebuf(chann.huffcontext, &send, offset)
+		c.huffman.compressBuffer(&send, offset)
 	}
-	NET_SendPacket(chann.sock, send.Data[:send.Size], &chann.remote_address)
+	Send(c.side, send.Data[:send.Size], &c.addr)
 
-	if chann.cleartime < sys.CurTime {
-		chann.cleartime = sys.CurTime + float64(send.Size)*chann.rate
+	if c.clearTime < sys.CurTime {
+		c.clearTime = sys.CurTime + float64(send.Size)*c.rate
 	} else {
-		chann.cleartime += float64(send.Size) * chann.rate
+		c.clearTime += float64(send.Size) * c.rate
 	}
 
-	if showpackets.Float() != 0 {
+	if showPackets.Float() != 0 {
 		console.Printf("--> s=%d(%d) a=%d(%d) %d\n",
-			chann.Outgoing_sequence,
-			qmath.Btoi(send_reliable),
-			chann.Incoming_sequence,
-			chann.incoming_reliable_sequence,
+			c.OutgoingSequence,
+			qmath.Btoi(sendReliable),
+			c.IncomingSequence,
+			c.incomingReliableSequence,
 			send.Size)
 	}
 }
 
 // called when the current net_message is from remote_address
 // modifies net_message so that it points to the packet payload
-func Netchan_Process(chann *Netchan_t, message *protocol.Buffer) bool {
+func (c *Chan) Process(message *protocol.Buffer) bool {
 	// get sequence numbers
 	message.BeginReading()
 	sequence := uint32(message.ReadInt32())
-	sequence_ack := uint32(message.ReadInt32())
+	sequenceAck := uint32(message.ReadInt32())
 
 	// read the qport if we are a server
-	if chann.sock == NS_SERVER {
+	if c.side == ServerSide {
 		message.ReadInt16()
 	}
 
-	reliable_message := sequence >> 31
-	reliable_ack := sequence_ack >> 31
+	reliableMessage := sequence >> 31
+	reliableAck := sequenceAck >> 31
 
 	sequence &^= 1 << 31
-	sequence_ack &^= 1 << 31
+	sequenceAck &^= 1 << 31
 
-	if showpackets.Float() != 0 {
+	if showPackets.Float() != 0 {
 		console.Printf("<-- s=%d(%d) a=%d(%d) %d\n",
 			sequence,
-			reliable_message,
-			sequence_ack,
-			reliable_ack,
+			reliableMessage,
+			sequenceAck,
+			reliableAck,
 			message.Size)
 	}
 
 	// discard stale or duplicated packets
-	if sequence <= uint32(chann.Incoming_sequence) {
-		if showdrop.Float() != 0 {
+	if sequence <= uint32(c.IncomingSequence) {
+		if showDrop.Float() != 0 {
 			console.Printf("%s:Out of order packet %d at %d\n",
-				chann.remote_address.String(),
+				c.addr.String(),
 				sequence,
-				chann.Incoming_sequence)
+				c.IncomingSequence)
 		}
 		return false
 	}
 
 	// dropped packets don't keep the message from being used
-	chann.dropped = int(int32(sequence - uint32(chann.Incoming_sequence+1)))
-	if chann.dropped > 0 {
-		chann.drop_count += 1
+	c.dropped = int(int32(sequence - uint32(c.IncomingSequence+1)))
+	if c.dropped > 0 {
+		c.dropCount += 1
 
-		if showdrop.Float() != 0 {
+		if showDrop.Float() != 0 {
 			console.Printf("%s:Dropped %d packets at %d\n",
-				chann.remote_address.String(),
-				chann.dropped,
+				c.addr.String(),
+				c.dropped,
 				sequence)
 		}
 	}
 
 	// if the current outgoing reliable message has been acknowledged
 	// clear the buffer to make way for the next
-	if reliable_ack == uint32(chann.reliable_sequence) {
-		chann.reliable_length = 0 // it has been received
+	if reliableAck == uint32(c.reliableSequence) {
+		c.reliableLength = 0 // it has been received
 	}
 
 	// if this message contains a reliable message, bump incoming_reliable_sequence
-	chann.Incoming_sequence = int(sequence)
-	chann.Incoming_acknowledged = int(sequence_ack)
-	chann.incoming_reliable_acknowledged = int(reliable_ack)
-	if reliable_message != 0 {
-		chann.incoming_reliable_sequence ^= 1
+	c.IncomingSequence = int(sequence)
+	c.IncomingAcknowledged = int(sequenceAck)
+	c.incomingReliableAcknowledged = int(reliableAck)
+	if reliableMessage != 0 {
+		c.incomingReliableSequence ^= 1
 	}
 
 	// the message can now be read from the current message pointer
 	// update statistics counters
-	chann.Frame_latency = float32(float64(chann.Frame_latency)*OLD_AVG +
-		float64(uint32(chann.Outgoing_sequence)-sequence_ack)*(1.0-OLD_AVG))
-	chann.frame_rate = float32(float64(chann.frame_rate)*OLD_AVG +
-		(sys.CurTime-float64(chann.Last_received))*(1.0-OLD_AVG))
-	chann.good_count += 1
+	c.FrameLatency = float32(float64(c.FrameLatency)*oldAvg +
+		float64(uint32(c.OutgoingSequence)-sequenceAck)*(1.0-oldAvg))
+	c.frameRate = float32(float64(c.frameRate)*oldAvg +
+		(sys.CurTime-float64(c.LastReceived))*(1.0-oldAvg))
+	c.goodCount += 1
 
-	chann.Last_received = float32(sys.CurTime)
+	c.LastReceived = float32(sys.CurTime)
 
-	if chann.huffcontext != nil {
+	if c.huffman != nil {
 		offset := 8
-		if chann.sock == NS_SERVER {
+		if c.side == ServerSide {
 			offset = 10
 		}
-		Huff_DecompressPacketSizebuf(chann.huffcontext, message, offset)
+		c.huffman.decompressBuffer(message, offset)
 	}
 
 	return true

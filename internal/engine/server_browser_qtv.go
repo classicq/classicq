@@ -81,7 +81,7 @@ func QTVR_Thread(qtvr *qtvr_t) {
 	var buf [128]byte
 	var serveraddr, addr sys.Addr
 
-	if !netchan.NET_StringToAdr(qtvr.server, &serveraddr) {
+	if !netchan.ResolveAddr(qtvr.server, &serveraddr) {
 		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
 		socket := sys.NewSocket(serveraddr.Type)

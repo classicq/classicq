@@ -961,7 +961,7 @@ var ngraph_pixels [NET_GRAPHHEIGHT * NET_TIMINGS * 4]byte
 func R_NetGraph() {
 	lost := CL_CalcNet()
 	for a := 0; a < NET_TIMINGS; a++ {
-		i := (cls.netchan.Outgoing_sequence - a) & NET_TIMINGSMASK
+		i := (cls.netchan.OutgoingSequence - a) & NET_TIMINGSMASK
 		R_LineGraph(NET_TIMINGS-1-a, packet_latency[i])
 	}
 

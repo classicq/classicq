@@ -168,7 +168,7 @@ func ServerScanner_Thread_Deinit(serverscanner *ServerScanner) {
 
 func ServerScanner_Thread_LookUpMasters(serverscanner *ServerScanner) {
 	for i := range serverscanner.masterservers {
-		if !netchan.NET_StringToAdr(serverscanner.masterservers[i].hostname, &serverscanner.masterservers[i].addr) {
+		if !netchan.ResolveAddr(serverscanner.masterservers[i].hostname, &serverscanner.masterservers[i].addr) {
 			serverscanner.numvalidmasterservers--
 		}
 	}

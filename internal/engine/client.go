@@ -221,7 +221,7 @@ type clientPersistent_t struct {
 	realactualdemotime           float64 // the time in the demo we have most recently read from. 0 is the first frame of the demo.
 
 	// network stuff
-	netchan    netchan.Netchan_t
+	netchan    netchan.Chan
 	servername string // name of server from original connect
 	server_adr sys.Addr
 

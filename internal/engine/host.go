@@ -47,7 +47,7 @@ func Host_EndGame() {
 	CL_Disconnect()
 
 	// clear disconnect messages from loopback
-	netchan.NET_ClearLoopback()
+	netchan.ClearLoopback()
 }
 
 var host_inerror = false
@@ -175,7 +175,7 @@ func Host_Init(argv []string) {
 	Ignore_CvarInit()
 	V_CvarInit()
 	Log_CvarInit()
-	netchan.Netchan_CvarInit()
+	netchan.RegisterVars()
 	Stats_CvarInit()
 	Draw_CvarInit()
 	Key_CvarInit()
@@ -227,7 +227,7 @@ func Host_Init(argv []string) {
 		Host_Error("Unable to initialise mouse input\n")
 	}
 
-	netchan.NET_Init()
+	netchan.Init()
 	QLib_Init()
 	PM_Init()
 	Mod_Init()
@@ -279,7 +279,7 @@ func Host_Shutdown() {
 	CL_Shutdown()
 	Mod_Shutdown()
 	fs.Shutdown()
-	netchan.NET_Shutdown()
+	netchan.Shutdown()
 	Mouse_Shutdown()
 	console.Shutdown()
 	COM_Shutdown()

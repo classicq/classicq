@@ -308,7 +308,7 @@ func IN_AttackDown() {
 	if cls.netqw != nil {
 		attack_outgoing_sequence = NetQW_ButtonDown(cls.netqw, 0, cl_preselectedweapon)
 	} else {
-		attack_outgoing_sequence = uint(cls.netchan.Outgoing_sequence)
+		attack_outgoing_sequence = uint(cls.netchan.OutgoingSequence)
 	}
 }
 
