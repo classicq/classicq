@@ -1409,8 +1409,6 @@ func CL_ParsePrint() {
 		s = strlcpy(qtvstr, 2048)
 	}
 
-	Lua_MessageFunctions(level, s)
-
 	if level == PRINT_CHAT {
 		if TP_SuppressMessage(&s) {
 			return

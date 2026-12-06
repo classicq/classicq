@@ -165,7 +165,6 @@ func Host_Init(argv []string) {
 	FChecks_CvarInit()
 	sys.Sys_CvarInit()
 	SB_CvarInit()
-	Lua_CvarInit()
 	Ruleset_CvarInit()
 
 	cvarsregged = 1
@@ -215,7 +214,6 @@ func Host_Init(argv []string) {
 	sys.Sys_Init()
 	PM_Init()
 	Mod_Init()
-	Lua_Init()
 	SB_Init()
 
 	CL_Init()
@@ -260,7 +258,6 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	SB_Quit()
-	Lua_Shutdown()
 	QLib_Shutdown()
 	CL_Shutdown()
 	Mod_Shutdown()

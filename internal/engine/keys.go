@@ -1354,7 +1354,6 @@ func Key_Event(key int, down bool) {
 			SB_Key(key)
 
 		case key_lua:
-			Lua_Key(key)
 		}
 
 		return
@@ -1442,7 +1441,6 @@ func Key_Event(key int, down bool) {
 		SB_Key(key)
 
 	case key_lua:
-		Lua_Key(key)
 	}
 }
 

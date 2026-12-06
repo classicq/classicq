@@ -1190,8 +1190,6 @@ func SCR_UpdateScreen() {
 
 	SB_Frame()
 
-	Lua_Frame_2D()
-
 	R_BrightenScreen()
 
 	V_UpdatePalette(false)

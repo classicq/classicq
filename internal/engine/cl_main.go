@@ -1210,8 +1210,6 @@ func CL_Frame(time float64) {
 
 	MT_Frame()
 
-	Lua_Frame()
-
 	if Movie_IsCapturing() {
 		Movie_FinishFrame()
 	}
