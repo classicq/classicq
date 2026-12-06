@@ -24,6 +24,8 @@ import (
 	"math"
 	"strings"
 
+	"github.com/classicq/classicq/internal/checksum"
+
 	"github.com/classicq/classicq/internal/qmath"
 
 	"github.com/classicq/classicq/internal/sys"
@@ -778,7 +780,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 
 		// HACK HACK HACK
-		if mtname == "shot1sid" && tx.width == 32 && tx.height == 32 && CRC_Block(mt[sizeof_miptex_t:sizeof_miptex_t+32*32]) == 65393 {
+		if mtname == "shot1sid" && tx.width == 32 && tx.height == 32 && checksum.CRC_Block(mt[sizeof_miptex_t:sizeof_miptex_t+32*32]) == 65393 {
 			// This texture in b_shell1.bsp has some of the first 32 pixels painted white.
 			// They are invisible in software, but look really ugly in GL. So we just copy
 			// 32 pixels from the bottom to make it look nice.
@@ -1982,7 +1984,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 			continue
 		}
 
-		checksumvalue := Com_BlockChecksum(lumpData(&header.lumps[i]), int(header.lumps[i].filelen))
+		checksumvalue := checksum.Com_BlockChecksum(lumpData(&header.lumps[i]), int(header.lumps[i].filelen))
 
 		mod.checksum ^= checksumvalue
 
@@ -2441,7 +2443,7 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 			name = pmodel_name
 		}
 
-		crc := CRC_Block(buffer[:com_filesize])
+		crc := checksum.CRC_Block(buffer[:com_filesize])
 		st := fmt.Sprintf("%d", int(crc))
 		cls.userinfo = Info_SetValueForKey(cls.userinfo, name, st, MAX_INFO_STRING)
 

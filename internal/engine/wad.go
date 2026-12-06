@@ -22,6 +22,8 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/checksum"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -201,7 +203,7 @@ func W_GetLumpName(name string) []byte {
 	lump := W_GetLumpinfo(name)
 
 	if name == "conchars" {
-		if CRC_Block(wad_base[lump.filepos:lump.filepos+lump.size]) == 798 {
+		if checksum.CRC_Block(wad_base[lump.filepos:lump.filepos+lump.size]) == 798 {
 			W_InsertOcranaLeds(wad_base[lump.filepos:])
 		}
 	}

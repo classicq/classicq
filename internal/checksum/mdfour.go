@@ -25,7 +25,7 @@
 //
 // 	$Id: mdfour.c,v 1.3 2007-03-22 01:31:07 bigfoot Exp $
 
-package engine
+package checksum
 
 // mdfour.c: MD4, used for the map checksums sent to the server.
 

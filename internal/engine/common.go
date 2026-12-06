@@ -24,6 +24,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/classicq/classicq/internal/checksum"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -766,7 +768,7 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 
 	length += 4
 
-	crc := CRC_Block(chkb[:length])
+	crc := checksum.CRC_Block(chkb[:length])
 	return byte(crc & 0xff)
 }
 
