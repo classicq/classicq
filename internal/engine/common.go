@@ -22,11 +22,9 @@ import (
 	"math"
 	"math/bits"
 	"strings"
-	"sync"
-
-	"github.com/classicq/classicq/internal/qtext"
 
 	"github.com/classicq/classicq/internal/checksum"
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -108,8 +106,6 @@ const (
 	MAX_SERVERINFO_STRING = 512
 	MAX_LOCALINFO_STRING  = 32768
 )
-
-var com_mutex sync.Mutex
 
 var nullcmd usercmd_t // guaranteed to be zero
 
@@ -517,66 +513,6 @@ func COM_BlockSequenceCRCByte(base []byte, length int, sequence int) byte {
 }
 
 //=====================================================================
-
-const MAXPRINTMSG = 4096
-
-var rd_print func(string)
-
-// Only the server ever redirects; the client build keeps these for parity.
-func Com_BeginRedirect(RedirectedPrint func(string)) {
-	com_mutex.Lock()
-	rd_print = RedirectedPrint
-	com_mutex.Unlock()
-}
-
-func Com_EndRedirect() {
-	com_mutex.Lock()
-	rd_print = nil
-	com_mutex.Unlock()
-}
-
-// All console printing must go through this in order to be logged to disk
-func Com_Printf(format string, a ...any) {
-	msg := fmt.Sprintf(format, a...)
-	if len(msg) > MAXPRINTMSG-1 {
-		msg = msg[:MAXPRINTMSG-1]
-	}
-
-	com_mutex.Lock()
-	defer com_mutex.Unlock()
-
-	if rd_print != nil {
-		// add to redirected message
-		rd_print(msg)
-		return
-	}
-
-	// also echo to debugging console
-	sys.Sys_Printf("%s", msg)
-
-	// write it to the scrollable buffer
-	Con_Print(msg)
-}
-
-func Com_ErrorPrintf(format string, a ...any) {
-	msg := fmt.Sprintf(format, a...)
-	if len(msg) > MAXPRINTMSG-1 {
-		msg = msg[:MAXPRINTMSG-1]
-	}
-
-	com_mutex.Lock()
-	defer com_mutex.Unlock()
-
-	if rd_print != nil {
-		rd_print(msg)
-		return
-	}
-
-	sys.Sys_Printf("Error: %s", msg)
-
-	Con_Print("&cf00Error: ")
-	Con_Print(msg)
-}
 
 // A Com_Printf that only shows up if the "developer" cvar is set
 func Com_DPrintf(format string, a ...any) {
