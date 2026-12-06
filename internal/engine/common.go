@@ -107,13 +107,9 @@ const (
 	MAX_LOCALINFO_STRING  = 32768
 )
 
-const MAX_NUM_ARGVS = 50
-
 var com_mutex sync.Mutex
 
 var nullcmd usercmd_t // guaranteed to be zero
-
-var largv [MAX_NUM_ARGVS + 1]string
 
 var (
 	developer  = cvar_t{name: "developer", string: "0"}
@@ -403,11 +399,6 @@ const MAX_COM_TOKEN = 1024
 
 var com_token string
 
-var (
-	com_argc int
-	com_argv []string
-)
-
 // Parse a token out of a string. The second result is false where C
 // returns NULL: end of data or a nil input.
 func COM_Parse(data string) (string, bool) {
@@ -478,52 +469,6 @@ func COM_CheckRegistered() {
 	if FS_FileExists("gfx/pop.lmp") != 0 {
 		Cvar_Set(&registered, "1")
 	}
-}
-
-// Adds the given string at the end of the current argument list
-func COM_AddParm(parm string) {
-	if com_argc >= MAX_NUM_ARGVS {
-		return
-	}
-	largv[com_argc] = parm
-	com_argc++
-}
-
-// Returns the position (1 to argc-1) in the program's argument list
-// where the given parameter appears, or 0 if not present
-func COM_CheckParm(parm string) int {
-	for i := 1; i < com_argc; i++ {
-		if parm == com_argv[i] {
-			return i
-		}
-	}
-	return 0
-}
-
-func COM_Argc() int {
-	return com_argc
-}
-
-func COM_Argv(arg int) string {
-	if arg < 0 || arg >= com_argc {
-		return ""
-	}
-	return com_argv[arg]
-}
-
-func COM_ClearArgv(arg int) {
-	if arg < 0 || arg >= com_argc {
-		return
-	}
-	com_argv[arg] = ""
-}
-
-func COM_InitArgv(argv []string) {
-	for com_argc = 0; com_argc < MAX_NUM_ARGVS && com_argc < len(argv); com_argc++ {
-		largv[com_argc] = argv[com_argc]
-	}
-	largv[com_argc] = ""
-	com_argv = largv[:]
 }
 
 func COM_Init() int {

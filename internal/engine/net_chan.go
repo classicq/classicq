@@ -19,35 +19,6 @@ package engine
 
 import "encoding/binary"
 
-// sys_net.h
-
-type netaddrtype int
-
-const (
-	NA_LOOPBACK netaddrtype = iota // Only used internally
-	NA_IPV4
-	NA_IPV6
-	NA_NUMTYPES // Not a real type
-)
-
-type netaddr_ipv4 struct {
-	address [4]byte
-	port    uint16
-}
-
-type netaddr_ipv6 struct {
-	address [16]byte
-	port    uint16
-}
-
-// The C union holds one of the two; here both are present and type_ says
-// which one counts.
-type netaddr struct {
-	type_ netaddrtype
-	ipv4  netaddr_ipv4
-	ipv6  netaddr_ipv6
-}
-
 // net.h
 
 type netsrc int

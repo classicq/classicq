@@ -29,8 +29,6 @@ import (
 
 const dedicated = false
 
-var curtime float64
-
 var host_initialized bool // true if into command execution
 
 // hostAbort is what longjmp(host_abort) carries in C.
