@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -123,7 +124,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 func CL_ParseBeam(m *model_t) {
 	var start, end qmath.Vec3
 
-	ent := MSG_ReadShort()
+	ent := protocol.MSG_ReadShort()
 
 	start[0] = MSG_ReadCoord()
 	start[1] = MSG_ReadCoord()
@@ -198,29 +199,29 @@ func cl_spikeSound(pos qmath.Vec3) {
 }
 
 func CL_ParseTEnt() {
-	type_ := MSG_ReadByte()
+	type_ := protocol.MSG_ReadByte()
 	switch type_ {
-	case TE_WIZSPIKE: // spike hitting wall
+	case protocol.TE_WIZSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 20, 30)
 		S_StartSound(-1, 0, cl_sfx_wizhit, pos, 1, 1)
 
-	case TE_KNIGHTSPIKE: // spike hitting wall
+	case protocol.TE_KNIGHTSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 226, 20)
 		S_StartSound(-1, 0, cl_sfx_knighthit, pos, 1, 1)
 
-	case TE_SPIKE: // spike hitting wall
+	case protocol.TE_SPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 10)
 		cl_spikeSound(pos)
 
-	case TE_SUPERSPIKE: // super spike hitting wall
+	case protocol.TE_SUPERSPIKE: // super spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20)
 		cl_spikeSound(pos)
 
-	case TE_EXPLOSION: // rocket explosion
+	case protocol.TE_EXPLOSION: // rocket explosion
 		pos := cl_readTEntPos()
 		if r_explosiontype.Float() == 2 {
 			R_TeleportSplash(pos) // teleport splash
@@ -248,48 +249,48 @@ func CL_ParseTEnt() {
 		}
 		S_StartSound(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
-	case TE_TAREXPLOSION: // tarbaby explosion
+	case protocol.TE_TAREXPLOSION: // tarbaby explosion
 		pos := cl_readTEntPos()
 		R_BlobExplosion(pos)
 		S_StartSound(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
-	case TE_LIGHTNING1: // lightning bolts
+	case protocol.TE_LIGHTNING1: // lightning bolts
 		if cl_bolt1_mod == nil {
 			cl_bolt1_mod = Mod_ForName("progs/bolt.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt1_mod)
 
-	case TE_LIGHTNING2: // lightning bolts
+	case protocol.TE_LIGHTNING2: // lightning bolts
 		if cl_bolt2_mod == nil {
 			cl_bolt2_mod = Mod_ForName("progs/bolt2.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt2_mod)
 
-	case TE_LIGHTNING3: // lightning bolts
+	case protocol.TE_LIGHTNING3: // lightning bolts
 		if cl_bolt3_mod == nil {
 			cl_bolt3_mod = Mod_ForName("progs/bolt3.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt3_mod)
 
-	case TE_LAVASPLASH:
+	case protocol.TE_LAVASPLASH:
 		pos := cl_readTEntPos()
 		R_LavaSplash(pos)
 
-	case TE_TELEPORT:
+	case protocol.TE_TELEPORT:
 		pos := cl_readTEntPos()
 		R_TeleportSplash(pos)
 
-	case TE_GUNSHOT: // bullet hitting wall
-		cnt := MSG_ReadByte()
+	case protocol.TE_GUNSHOT: // bullet hitting wall
+		cnt := protocol.MSG_ReadByte()
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20*cnt)
 
-	case TE_BLOOD: // bullets hitting body
-		cnt := MSG_ReadByte()
+	case protocol.TE_BLOOD: // bullets hitting body
+		cnt := protocol.MSG_ReadByte()
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 73, 20*cnt)
 
-	case TE_LIGHTNINGBLOOD: // lightning hitting body
+	case protocol.TE_LIGHTNINGBLOOD: // lightning hitting body
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 225, 50)
 
@@ -326,9 +327,9 @@ func CL_UpdateBeams() {
 						mytime := uint64(uint(cls.netchan.outgoing_sequence-1)-attack_outgoing_sequence) * frametime
 						mytime = mytime - (mytime % 100000) + (frametime - 1)
 						myseqnum := attack_outgoing_sequence + uint(mytime/frametime)
-						destangles = cl.frames[myseqnum&UPDATE_MASK].cmd.Angles
+						destangles = cl.frames[myseqnum&protocol.UPDATE_MASK].cmd.Angles
 					} else {
-						destangles = cl.frames[(cls.netchan.outgoing_sequence-1)&UPDATE_MASK].cmd.Angles
+						destangles = cl.frames[(cls.netchan.outgoing_sequence-1)&protocol.UPDATE_MASK].cmd.Angles
 					}
 				} else {
 					destangles = cl.simangles

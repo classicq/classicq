@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -43,9 +44,9 @@ func FChecks_FServerResponse() {
 	}
 
 	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = uint16(BigShort(PORT_SERVER))
+		adr.V4.Port = uint16(BigShort(protocol.PORT_SERVER))
 	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
-		adr.V6.Port = uint16(BigShort(PORT_SERVER))
+		adr.V6.Port = uint16(BigShort(protocol.PORT_SERVER))
 	}
 
 	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", adr.String()))

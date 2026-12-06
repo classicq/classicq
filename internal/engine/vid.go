@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -257,7 +258,7 @@ func VID_Restart() {
 	VID_Close()
 	VID_Open()
 
-	for i := 1; i < MAX_MODELS; i++ {
+	for i := 1; i < protocol.MAX_MODELS; i++ {
 		if cl.model_name[i] == "" {
 			break
 		}

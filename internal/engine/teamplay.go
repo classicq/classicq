@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -144,7 +145,7 @@ type tvars_t struct {
 	items             int
 	olditems          int
 	activeweapon      int
-	stat_framecounts  [MAX_CL_STATS]int
+	stat_framecounts  [protocol.MAX_CL_STATS]int
 	deathtrigger_time float64
 	lastdeathloc      string // MAX_LOC_NAME
 	tookname          string // 32
@@ -218,7 +219,7 @@ func TP_ExecTrigger(trigger string) {
 		}
 
 		numteammates = 0
-		for j = 0; j < MAX_CLIENTS; j++ {
+		for j = 0; j < protocol.MAX_CLIENTS; j++ {
 			if cl.players[j].name != "" && cl.players[j].spectator == 0 && j != cl.playernum {
 				if cl.players[j].team == cl.players[cl.playernum].team {
 					numteammates++
@@ -262,57 +263,57 @@ func Macro_Latency() string {
 }
 
 func Macro_Health() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_HEALTH])
 	return macro_buf
 }
 
 func Macro_Armor() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ARMOR])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_ARMOR])
 	return macro_buf
 }
 
 func Macro_Shells() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_SHELLS])
 	return macro_buf
 }
 
 func Macro_Nails() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_NAILS])
 	return macro_buf
 }
 
 func Macro_Rockets() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_ROCKETS])
 	return macro_buf
 }
 
 func Macro_Cells() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_CELLS])
 	return macro_buf
 }
 
 func Macro_Ammo() string {
-	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_AMMO])
+	macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_AMMO])
 	return macro_buf
 }
 
 func Weapon_NumToString(num int) string {
 	switch num {
-	case IT_AXE:
+	case protocol.IT_AXE:
 		return tp_name_axe.String()
-	case IT_SHOTGUN:
+	case protocol.IT_SHOTGUN:
 		return tp_name_sg.String()
-	case IT_SUPER_SHOTGUN:
+	case protocol.IT_SUPER_SHOTGUN:
 		return tp_name_ssg.String()
-	case IT_NAILGUN:
+	case protocol.IT_NAILGUN:
 		return tp_name_ng.String()
-	case IT_SUPER_NAILGUN:
+	case protocol.IT_SUPER_NAILGUN:
 		return tp_name_sng.String()
-	case IT_GRENADE_LAUNCHER:
+	case protocol.IT_GRENADE_LAUNCHER:
 		return tp_name_gl.String()
-	case IT_ROCKET_LAUNCHER:
+	case protocol.IT_ROCKET_LAUNCHER:
 		return tp_name_rl.String()
-	case IT_LIGHTNING:
+	case protocol.IT_LIGHTNING:
 		return tp_name_lg.String()
 	default:
 		return tp_name_none.String()
@@ -320,7 +321,7 @@ func Weapon_NumToString(num int) string {
 }
 
 func Macro_Weapon() string {
-	return Weapon_NumToString(cl.stats[STAT_ACTIVEWEAPON])
+	return Weapon_NumToString(cl.stats[protocol.STAT_ACTIVEWEAPON])
 }
 
 func Macro_WeaponAndAmmo() string {
@@ -330,23 +331,23 @@ func Macro_WeaponAndAmmo() string {
 }
 
 func Macro_WeaponNum() string {
-	switch cl.stats[STAT_ACTIVEWEAPON] {
+	switch cl.stats[protocol.STAT_ACTIVEWEAPON] {
 
-	case IT_AXE:
+	case protocol.IT_AXE:
 		return "1"
-	case IT_SHOTGUN:
+	case protocol.IT_SHOTGUN:
 		return "2"
-	case IT_SUPER_SHOTGUN:
+	case protocol.IT_SUPER_SHOTGUN:
 		return "3"
-	case IT_NAILGUN:
+	case protocol.IT_NAILGUN:
 		return "4"
-	case IT_SUPER_NAILGUN:
+	case protocol.IT_SUPER_NAILGUN:
 		return "5"
-	case IT_GRENADE_LAUNCHER:
+	case protocol.IT_GRENADE_LAUNCHER:
 		return "6"
-	case IT_ROCKET_LAUNCHER:
+	case protocol.IT_ROCKET_LAUNCHER:
 		return "7"
-	case IT_LIGHTNING:
+	case protocol.IT_LIGHTNING:
 		return "8"
 	default:
 		return "0"
@@ -361,36 +362,36 @@ func BestWeapon() int {
 		for i = 0; i < len(s); i++ {
 			switch s[i] {
 			case '1':
-				if cl.stats[STAT_ITEMS]&IT_AXE != 0 {
-					return IT_AXE
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_AXE != 0 {
+					return protocol.IT_AXE
 				}
 			case '2':
-				if cl.stats[STAT_ITEMS]&IT_SHOTGUN != 0 {
-					return IT_SHOTGUN
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SHOTGUN != 0 {
+					return protocol.IT_SHOTGUN
 				}
 			case '3':
-				if cl.stats[STAT_ITEMS]&IT_SUPER_SHOTGUN != 0 {
-					return IT_SUPER_SHOTGUN
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_SHOTGUN != 0 {
+					return protocol.IT_SUPER_SHOTGUN
 				}
 			case '4':
-				if cl.stats[STAT_ITEMS]&IT_NAILGUN != 0 {
-					return IT_NAILGUN
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_NAILGUN != 0 {
+					return protocol.IT_NAILGUN
 				}
 			case '5':
-				if cl.stats[STAT_ITEMS]&IT_SUPER_NAILGUN != 0 {
-					return IT_SUPER_NAILGUN
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_NAILGUN != 0 {
+					return protocol.IT_SUPER_NAILGUN
 				}
 			case '6':
-				if cl.stats[STAT_ITEMS]&IT_GRENADE_LAUNCHER != 0 {
-					return IT_GRENADE_LAUNCHER
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_GRENADE_LAUNCHER != 0 {
+					return protocol.IT_GRENADE_LAUNCHER
 				}
 			case '7':
-				if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
-					return IT_ROCKET_LAUNCHER
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ROCKET_LAUNCHER != 0 {
+					return protocol.IT_ROCKET_LAUNCHER
 				}
 			case '8':
-				if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
-					return IT_LIGHTNING
+				if cl.stats[protocol.STAT_ITEMS]&protocol.IT_LIGHTNING != 0 {
+					return protocol.IT_LIGHTNING
 				}
 			}
 		}
@@ -400,21 +401,21 @@ func BestWeapon() int {
 
 func Macro_BestWeapon() string {
 	switch BestWeapon() {
-	case IT_AXE:
+	case protocol.IT_AXE:
 		return tp_name_axe.String()
-	case IT_SHOTGUN:
+	case protocol.IT_SHOTGUN:
 		return tp_name_sg.String()
-	case IT_SUPER_SHOTGUN:
+	case protocol.IT_SUPER_SHOTGUN:
 		return tp_name_ssg.String()
-	case IT_NAILGUN:
+	case protocol.IT_NAILGUN:
 		return tp_name_ng.String()
-	case IT_SUPER_NAILGUN:
+	case protocol.IT_SUPER_NAILGUN:
 		return tp_name_sng.String()
-	case IT_GRENADE_LAUNCHER:
+	case protocol.IT_GRENADE_LAUNCHER:
 		return tp_name_gl.String()
-	case IT_ROCKET_LAUNCHER:
+	case protocol.IT_ROCKET_LAUNCHER:
 		return tp_name_rl.String()
-	case IT_LIGHTNING:
+	case protocol.IT_LIGHTNING:
 		return tp_name_lg.String()
 	default:
 		return tp_name_none.String()
@@ -423,20 +424,20 @@ func Macro_BestWeapon() string {
 
 func Macro_BestAmmo() string {
 	switch BestWeapon() {
-	case IT_SHOTGUN, IT_SUPER_SHOTGUN:
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_SHELLS])
+	case protocol.IT_SHOTGUN, protocol.IT_SUPER_SHOTGUN:
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_SHELLS])
 		return macro_buf
 
-	case IT_NAILGUN, IT_SUPER_NAILGUN:
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_NAILS])
+	case protocol.IT_NAILGUN, protocol.IT_SUPER_NAILGUN:
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_NAILS])
 		return macro_buf
 
-	case IT_GRENADE_LAUNCHER, IT_ROCKET_LAUNCHER:
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_ROCKETS])
+	case protocol.IT_GRENADE_LAUNCHER, protocol.IT_ROCKET_LAUNCHER:
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_ROCKETS])
 		return macro_buf
 
-	case IT_LIGHTNING:
-		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_CELLS])
+	case protocol.IT_LIGHTNING:
+		macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_CELLS])
 		return macro_buf
 
 	default:
@@ -452,11 +453,11 @@ func Macro_BestWeaponAndAmmo() string {
 }
 
 func Macro_ArmorType() string {
-	if cl.stats[STAT_ITEMS]&IT_ARMOR1 != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR1 != 0 {
 		return tp_name_armortype_ga.String()
-	} else if cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 {
+	} else if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR2 != 0 {
 		return tp_name_armortype_ya.String()
-	} else if cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 {
+	} else if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR3 != 0 {
 		return tp_name_armortype_ra.String()
 	} else {
 		return tp_name_none.String()
@@ -468,21 +469,21 @@ func Macro_Powerups() string {
 
 	macro_buf = ""
 
-	if cl.stats[STAT_ITEMS]&IT_QUAD != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_QUAD != 0 {
 		macro_buf = qtext.Truncate(tp_name_quad.String(), MAX_MACRO_VALUE)
 	}
 
-	if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_INVULNERABILITY != 0 {
 		macroAppend(tp_name_pent.String())
 	}
 
-	if cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_INVISIBILITY != 0 {
 		macroAppend(tp_name_ring.String())
 	}
 
-	effects = cl.frames[cl.parsecount&UPDATE_MASK].playerstate[cl.playernum].effects
+	effects = cl.frames[cl.parsecount&protocol.UPDATE_MASK].playerstate[cl.playernum].effects
 	if effects&(EF_FLAG1|EF_FLAG2) != 0 /* CTF */ ||
-		(cl.teamfortress && cl.stats[STAT_ITEMS]&(IT_KEY1|IT_KEY2) != 0) /* TF */ {
+		(cl.teamfortress && cl.stats[protocol.STAT_ITEMS]&(protocol.IT_KEY1|protocol.IT_KEY2) != 0) /* TF */ {
 		macroAppend(tp_name_flag.String())
 	}
 
@@ -597,29 +598,29 @@ func Macro_PointNameAtLocation() string {
 func Macro_Weapons() string {
 	macro_buf = ""
 
-	if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_LIGHTNING != 0 {
 		macro_buf = qtext.Truncate(tp_name_lg.String(), MAX_MACRO_VALUE)
 	}
 
-	if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ROCKET_LAUNCHER != 0 {
 		macroAppend(tp_name_rl.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_GRENADE_LAUNCHER != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_GRENADE_LAUNCHER != 0 {
 		macroAppend(tp_name_gl.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_SUPER_NAILGUN != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_NAILGUN != 0 {
 		macroAppend(tp_name_sng.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_NAILGUN != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_NAILGUN != 0 {
 		macroAppend(tp_name_ng.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_SUPER_SHOTGUN != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_SHOTGUN != 0 {
 		macroAppend(tp_name_ssg.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_SHOTGUN != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SHOTGUN != 0 {
 		macroAppend(tp_name_sg.String())
 	}
-	if cl.stats[STAT_ITEMS]&IT_AXE != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_AXE != 0 {
 		macroAppend(tp_name_axe.String())
 	}
 
@@ -650,7 +651,7 @@ func Skin_To_TFSkin(myskin string) string {
 }
 
 func Macro_TF_Skin() string {
-	return Skin_To_TFSkin(Info_ValueForKey(cl.players[cl.playernum].userinfo, "skin"))
+	return Skin_To_TFSkin(protocol.Info_ValueForKey(cl.players[cl.playernum].userinfo, "skin"))
 }
 
 func Macro_LastDrop() string {
@@ -682,30 +683,30 @@ func Macro_Need() string {
 	macro_buf = ""
 
 	// check armor
-	if (cl.stats[STAT_ITEMS]&IT_ARMOR1 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ga.Float()) ||
-		(cl.stats[STAT_ITEMS]&IT_ARMOR2 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ya.Float()) ||
-		(cl.stats[STAT_ITEMS]&IT_ARMOR3 != 0 && float32(cl.stats[STAT_ARMOR]) < tp_need_ra.Float()) ||
-		(cl.stats[STAT_ITEMS]&(IT_ARMOR1|IT_ARMOR2|IT_ARMOR3) == 0 &&
+	if (cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR1 != 0 && float32(cl.stats[protocol.STAT_ARMOR]) < tp_need_ga.Float()) ||
+		(cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR2 != 0 && float32(cl.stats[protocol.STAT_ARMOR]) < tp_need_ya.Float()) ||
+		(cl.stats[protocol.STAT_ITEMS]&protocol.IT_ARMOR3 != 0 && float32(cl.stats[protocol.STAT_ARMOR]) < tp_need_ra.Float()) ||
+		(cl.stats[protocol.STAT_ITEMS]&(protocol.IT_ARMOR1|protocol.IT_ARMOR2|protocol.IT_ARMOR3) == 0 &&
 			(tp_need_ga.Float() != 0 || tp_need_ya.Float() != 0 || tp_need_ra.Float() != 0)) {
 		macro_buf = qtext.Truncate(tp_name_armor.String(), MAX_MACRO_VALUE)
 	}
 
 	// check health
-	if tp_need_health.Float() != 0 && float32(cl.stats[STAT_HEALTH]) < tp_need_health.Float() {
+	if tp_need_health.Float() != 0 && float32(cl.stats[protocol.STAT_HEALTH]) < tp_need_health.Float() {
 		macroAppend(tp_name_health.String())
 	}
 
 	if cl.teamfortress {
-		if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Float() {
+		if float32(cl.stats[protocol.STAT_ROCKETS]) < tp_need_rockets.Float() {
 			macroAppend(tp_name_rockets.String())
 		}
-		if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Float() {
+		if float32(cl.stats[protocol.STAT_SHELLS]) < tp_need_shells.Float() {
 			macroAppend(tp_name_shells.String())
 		}
-		if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Float() {
+		if float32(cl.stats[protocol.STAT_NAILS]) < tp_need_nails.Float() {
 			macroAppend(tp_name_nails.String())
 		}
-		if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Float() {
+		if float32(cl.stats[protocol.STAT_CELLS]) < tp_need_cells.Float() {
 			macroAppend(tp_name_cells.String())
 		}
 		goto done
@@ -715,31 +716,31 @@ func Macro_Need() string {
 	for i = len(tp_need_weapon.String()) - 1; i >= 0; i-- {
 		switch tp_need_weapon.String()[i] {
 		case '2':
-			if cl.stats[STAT_ITEMS]&IT_SHOTGUN != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SHOTGUN != 0 {
 				weapon = 2
 			}
 		case '3':
-			if cl.stats[STAT_ITEMS]&IT_SUPER_SHOTGUN != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_SHOTGUN != 0 {
 				weapon = 3
 			}
 		case '4':
-			if cl.stats[STAT_ITEMS]&IT_NAILGUN != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_NAILGUN != 0 {
 				weapon = 4
 			}
 		case '5':
-			if cl.stats[STAT_ITEMS]&IT_SUPER_NAILGUN != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUPER_NAILGUN != 0 {
 				weapon = 5
 			}
 		case '6':
-			if cl.stats[STAT_ITEMS]&IT_GRENADE_LAUNCHER != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_GRENADE_LAUNCHER != 0 {
 				weapon = 6
 			}
 		case '7':
-			if cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_ROCKET_LAUNCHER != 0 {
 				weapon = 7
 			}
 		case '8':
-			if cl.stats[STAT_ITEMS]&IT_LIGHTNING != 0 {
+			if cl.stats[protocol.STAT_ITEMS]&protocol.IT_LIGHTNING != 0 {
 				weapon = 8
 			}
 		}
@@ -751,28 +752,28 @@ func Macro_Need() string {
 	if weapon == 0 {
 		macroAppend(tp_name_weapon.String())
 	} else {
-		if tp_need_rl.Float() != 0 && cl.stats[STAT_ITEMS]&IT_ROCKET_LAUNCHER == 0 {
+		if tp_need_rl.Float() != 0 && cl.stats[protocol.STAT_ITEMS]&protocol.IT_ROCKET_LAUNCHER == 0 {
 			macroAppend(tp_name_rl.String())
 		}
 
 		switch weapon {
 		case 2, 3:
-			if float32(cl.stats[STAT_SHELLS]) < tp_need_shells.Float() {
+			if float32(cl.stats[protocol.STAT_SHELLS]) < tp_need_shells.Float() {
 				needammo = tp_name_shells.String()
 				haveammo = true
 			}
 		case 4, 5:
-			if float32(cl.stats[STAT_NAILS]) < tp_need_nails.Float() {
+			if float32(cl.stats[protocol.STAT_NAILS]) < tp_need_nails.Float() {
 				needammo = tp_name_nails.String()
 				haveammo = true
 			}
 		case 6, 7:
-			if float32(cl.stats[STAT_ROCKETS]) < tp_need_rockets.Float() {
+			if float32(cl.stats[protocol.STAT_ROCKETS]) < tp_need_rockets.Float() {
 				needammo = tp_name_rockets.String()
 				haveammo = true
 			}
 		case 8:
-			if float32(cl.stats[STAT_CELLS]) < tp_need_cells.Float() {
+			if float32(cl.stats[protocol.STAT_CELLS]) < tp_need_cells.Float() {
 				needammo = tp_name_cells.String()
 				haveammo = true
 			}
@@ -943,7 +944,7 @@ func TP_PrintHiddenMessage(buf *string) {
 		return
 	}
 
-	name = Info_ValueForKey(cl.players[cl.playernum].userinfo, "name")
+	name = protocol.Info_ValueForKey(cl.players[cl.playernum].userinfo, "name")
 	if len(name) >= 32 {
 		name = name[:31]
 	}
@@ -1005,8 +1006,8 @@ func CountNearbyPlayers(dead bool) {
 		return
 	}
 
-	for i = 0; i < MAX_CLIENTS; i++ {
-		state = &cl.frames[cl.oldparsecount&UPDATE_MASK].playerstate[i]
+	for i = 0; i < protocol.MAX_CLIENTS; i++ {
+		state = &cl.frames[cl.oldparsecount&protocol.UPDATE_MASK].playerstate[i]
 		info = &cl.players[i]
 		if i != cl.playernum && state.messagenum == cl.oldparsecount && info.spectator == 0 && !ISDEAD(state.frame) {
 			if cl.teamplay != 0 && info.team == TP_PlayerTeam() {
@@ -1157,18 +1158,18 @@ func TP_ParseMacroString(s string) string {
 				if macro_string == tp_name_none.String() {
 					macro_string = "a"
 				}
-				if cl.stats[STAT_ARMOR] < 30 {
-					mbuf = qtext.Snprintf(MAX_MACRO_VALUE, "\x10%s:%d\x11", macro_string, cl.stats[STAT_ARMOR])
+				if cl.stats[protocol.STAT_ARMOR] < 30 {
+					mbuf = qtext.Snprintf(MAX_MACRO_VALUE, "\x10%s:%d\x11", macro_string, cl.stats[protocol.STAT_ARMOR])
 				} else {
-					mbuf = qtext.Snprintf(MAX_MACRO_VALUE, "%s:%d", macro_string, cl.stats[STAT_ARMOR])
+					mbuf = qtext.Snprintf(MAX_MACRO_VALUE, "%s:%d", macro_string, cl.stats[protocol.STAT_ARMOR])
 				}
 				macro_string = mbuf
 
 			case 'h':
-				if cl.stats[STAT_HEALTH] >= 50 {
-					macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[STAT_HEALTH])
+				if cl.stats[protocol.STAT_HEALTH] >= 50 {
+					macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%d", cl.stats[protocol.STAT_HEALTH])
 				} else {
-					macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\x10%d\x11", cl.stats[STAT_HEALTH])
+					macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "\x10%d\x11", cl.stats[protocol.STAT_HEALTH])
 				}
 				macro_string = macro_buf
 
@@ -1414,7 +1415,7 @@ func TP_CalculateSkinForPlayer(slot uint) {
 	var state *player_state_t
 	var effects uint
 
-	skin = Info_ValueForKey(cl.players[slot].userinfo, "skin")
+	skin = protocol.Info_ValueForKey(cl.players[slot].userinfo, "skin")
 
 	if cl.spectator != 0 {
 		ourplayernum = Cam_TrackNum()
@@ -1441,7 +1442,7 @@ func TP_CalculateSkinForPlayer(slot uint) {
 			skin = cl_enemyskin.String()
 		}
 
-		state = &cl.frames[cl.parsecount&UPDATE_MASK].playerstate[slot]
+		state = &cl.frames[cl.parsecount&protocol.UPDATE_MASK].playerstate[slot]
 		if state.messagenum == cl.parsecount {
 			effects = uint(state.effects)
 
@@ -1514,7 +1515,7 @@ func TP_CalculateColoursForPlayer(slot uint) {
 func TP_RecalculateSkins() {
 	var i uint
 
-	for i = 0; i < MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
 			TP_CalculateSkinForPlayer(i)
 		}
@@ -1524,7 +1525,7 @@ func TP_RecalculateSkins() {
 func TP_RecalculateColours() {
 	var i uint
 
-	for i = 0; i < MAX_CLIENTS; i++ {
+	for i = 0; i < protocol.MAX_CLIENTS; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
 			TP_CalculateColoursForPlayer(i)
 		}

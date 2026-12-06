@@ -21,6 +21,7 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -35,7 +36,7 @@ func OnChange_cl_pushlatency(v *cvar.Var, value string) bool {
 	return true
 }
 
-func CL_PredictUsercmd(from, to *player_state_t, u *Usercmd_t) {
+func CL_PredictUsercmd(from, to *player_state_t, u *protocol.Usercmd_t) {
 	// split up very long moves
 	if u.Msec > 50 {
 		var temp player_state_t
@@ -52,7 +53,7 @@ func CL_PredictUsercmd(from, to *player_state_t, u *Usercmd_t) {
 	pmove.angles = u.Angles
 	pmove.velocity = from.velocity
 
-	if cl.z_ext&Z_EXT_PM_TYPE != 0 {
+	if cl.z_ext&protocol.Z_EXT_PM_TYPE != 0 {
 		pmove.jump_msec = 0
 	} else {
 		pmove.jump_msec = from.jump_msec
@@ -171,7 +172,7 @@ func CL_LerpMove() {
 	seq := cls.netchan.outgoing_sequence
 	physframe := seq != lerp_last_seq
 
-	if seq < lerp_last_seq || seq-lerp_last_seq > UPDATE_BACKUP/2 {
+	if seq < lerp_last_seq || seq-lerp_last_seq > protocol.UPDATE_BACKUP/2 {
 		lerp_last_seq = seq
 		lerp_times[0] = 0
 		lerp_times[1] = 0
@@ -188,7 +189,7 @@ func CL_LerpMove() {
 
 		lerp_times[2] = lerp_times[1]
 		lerp_times[1] = lerp_times[0]
-		lerp_times[0] = cl.frames[(seq-1)&UPDATE_MASK].senttime
+		lerp_times[0] = cl.frames[(seq-1)&protocol.UPDATE_MASK].senttime
 
 		lerp_origin[2] = lerp_origin[1]
 		lerp_origin[1] = lerp_origin[0]
@@ -262,14 +263,14 @@ func CL_PredictMove() {
 		return
 	}
 
-	if cls.netchan.outgoing_sequence-cl.validsequence >= UPDATE_BACKUP-1 {
+	if cls.netchan.outgoing_sequence-cl.validsequence >= protocol.UPDATE_BACKUP-1 {
 		return
 	}
 
 	cl.simangles = cl.viewangles
 
 	// this is the last valid frame received from the server
-	to := &cl.frames[cl.validsequence&UPDATE_MASK]
+	to := &cl.frames[cl.validsequence&protocol.UPDATE_MASK]
 
 	// FIXME...
 	if cls.demoplayback && cl.spectator != 0 && cl.viewplayernum != cl.playernum {
@@ -296,13 +297,13 @@ func CL_PredictMove() {
 
 	if cl.validsequence >= 0 {
 		for i := cl.validsequence; i < cls.netchan.outgoing_sequence-1; i++ {
-			from := &cl.frames[i&UPDATE_MASK]
-			to = &cl.frames[(i+1)&UPDATE_MASK]
+			from := &cl.frames[i&protocol.UPDATE_MASK]
+			to = &cl.frames[(i+1)&protocol.UPDATE_MASK]
 			CL_PredictUsercmd(&from.playerstate[cl.playernum], &to.playerstate[cl.playernum], &to.cmd)
 		}
 	}
 
-	to = &cl.frames[(cls.netchan.outgoing_sequence-1)&UPDATE_MASK]
+	to = &cl.frames[(cls.netchan.outgoing_sequence-1)&protocol.UPDATE_MASK]
 	pmove.numphysent = oldphysent
 	cl.simorg = to.playerstate[cl.playernum].origin
 	cl.simvel = to.playerstate[cl.playernum].velocity

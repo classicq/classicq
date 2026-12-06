@@ -28,6 +28,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -1481,7 +1482,7 @@ func Mod_LoadSubmodels(model *model_t, l *lump_t) []dmodel_t {
 		Host_Error("Mod_LoadSubmodels: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dmodel_t
-	if count > MAX_MODELS {
+	if count > protocol.MAX_MODELS {
 		Host_Error("Mod_LoadSubmodels : count > MAX_MODELS")
 	}
 
@@ -2448,11 +2449,11 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 
 		crc := checksum.CRC(buffer[:fs.FileSize])
 		st := fmt.Sprintf("%d", int(crc))
-		cls.userinfo = Info_SetValueForKey(cls.userinfo, name, st, MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForKey(cls.userinfo, name, st, protocol.MAX_INFO_STRING)
 
 		if cls.state >= ca_connected {
 			if cls.netqw != nil {
-				st = fmt.Sprintf("%csetinfo %s %d", Clc_stringcmd, name, int(crc))
+				st = fmt.Sprintf("%csetinfo %s %d", protocol.Clc_stringcmd, name, int(crc))
 
 				if len(st) < 128 {
 					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))

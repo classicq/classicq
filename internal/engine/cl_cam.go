@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -109,7 +110,7 @@ func Cam_Unlock() {
 	}
 
 	if cls.netqw != nil {
-		st := fmt.Sprintf("%cptrack", Clc_stringcmd)
+		st := fmt.Sprintf("%cptrack", protocol.Clc_stringcmd)
 		if len(st) < 40 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
 		}
@@ -129,7 +130,7 @@ func Cam_Lock(playernum int) {
 	last_lock = float32(cls.realtime)
 
 	if cls.netqw != nil {
-		st := fmt.Sprintf("%cptrack %d", Clc_stringcmd, playernum)
+		st := fmt.Sprintf("%cptrack %d", protocol.Clc_stringcmd, playernum)
 		if len(st) < 40 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
 		}
@@ -262,7 +263,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
-func Cam_Track(cmd *Usercmd_t) {
+func Cam_Track(cmd *protocol.Usercmd_t) {
 	var vec qmath.Vec3
 
 	if cl.spectator == 0 {
@@ -279,7 +280,7 @@ func Cam_Track(cmd *Usercmd_t) {
 		return
 	}
 
-	frame := &cl.frames[cl.validsequence&UPDATE_MASK]
+	frame := &cl.frames[cl.validsequence&protocol.UPDATE_MASK]
 
 	if autocam != 0 && cls.mvdplayback {
 		if ideal_track != spec_track && cls.realtime-float64(last_lock) > 0.1 &&
@@ -289,12 +290,12 @@ func Cam_Track(cmd *Usercmd_t) {
 
 		if frame.playerstate[spec_track].messagenum != cl.parsecount {
 			i := 0
-			for ; i < MAX_CLIENTS; i++ {
+			for ; i < protocol.MAX_CLIENTS; i++ {
 				if frame.playerstate[i].messagenum == cl.parsecount {
 					break
 				}
 			}
-			if i < MAX_CLIENTS {
+			if i < protocol.MAX_CLIENTS {
 				Cam_Lock(i)
 			}
 		}
@@ -361,7 +362,7 @@ func Cam_Track(cmd *Usercmd_t) {
 	}
 }
 
-func Cam_FinishMove(cmd *Usercmd_t) {
+func Cam_FinishMove(cmd *protocol.Usercmd_t) {
 	if cls.state != ca_active {
 		return
 	}
@@ -370,9 +371,9 @@ func Cam_FinishMove(cmd *Usercmd_t) {
 		return
 	}
 
-	if cmd.Buttons&BUTTON_ATTACK != 0 {
-		if oldbuttons&BUTTON_ATTACK == 0 {
-			oldbuttons |= BUTTON_ATTACK
+	if cmd.Buttons&protocol.BUTTON_ATTACK != 0 {
+		if oldbuttons&protocol.BUTTON_ATTACK == 0 {
+			oldbuttons |= protocol.BUTTON_ATTACK
 			autocam++
 
 			if autocam > CAM_TRACK {
@@ -384,27 +385,27 @@ func Cam_FinishMove(cmd *Usercmd_t) {
 			return
 		}
 	} else {
-		oldbuttons &^= BUTTON_ATTACK
+		oldbuttons &^= protocol.BUTTON_ATTACK
 		if autocam == 0 {
 			return
 		}
 	}
 
 	if cam_locked {
-		if cmd.Buttons&BUTTON_JUMP != 0 && oldbuttons&BUTTON_JUMP != 0 {
+		if cmd.Buttons&protocol.BUTTON_JUMP != 0 && oldbuttons&protocol.BUTTON_JUMP != 0 {
 			return // don't pogo stick
 		}
 
-		if cmd.Buttons&BUTTON_JUMP == 0 {
-			oldbuttons &^= BUTTON_JUMP
+		if cmd.Buttons&protocol.BUTTON_JUMP == 0 {
+			oldbuttons &^= protocol.BUTTON_JUMP
 			return
 		}
-		oldbuttons |= BUTTON_JUMP // don't jump again until released
+		oldbuttons |= protocol.BUTTON_JUMP // don't jump again until released
 	}
 
 	var end int
 	if cam_locked && autocam != 0 {
-		end = (ideal_track + 1) % MAX_CLIENTS
+		end = (ideal_track + 1) % protocol.MAX_CLIENTS
 	} else {
 		end = ideal_track
 	}
@@ -416,7 +417,7 @@ func Cam_FinishMove(cmd *Usercmd_t) {
 			ideal_track = i
 			return
 		}
-		i = (i + 1) % MAX_CLIENTS
+		i = (i + 1) % protocol.MAX_CLIENTS
 		if i == end {
 			break
 		}
@@ -454,8 +455,8 @@ func Cam_TryLock() {
 	old_autocam := autocam
 	old_spec_track := spec_track
 
-	state := &cl.frames[cl.validsequence&UPDATE_MASK].playerstate
-	for i := 0; i < MAX_CLIENTS; i++ {
+	state := &cl.frames[cl.validsequence&protocol.UPDATE_MASK].playerstate
+	for i := 0; i < protocol.MAX_CLIENTS; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 ||
 			state[i].messagenum != cl.parsecount {
 			continue
@@ -524,7 +525,7 @@ func CL_Track_f() {
 	} else if slot == PLAYER_ID_NOMATCH {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(arg))
 		return
-	} else if slot < 0 || slot >= MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
+	} else if slot < 0 || slot >= protocol.MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
 		console.Printf("%s : no such player\n", qtext.Argv(0))
 		return
 	}

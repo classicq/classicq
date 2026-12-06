@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -94,8 +95,8 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 func V_ParseDamage() {
 	var from, forward, right qmath.Vec3
 
-	armor := MSG_ReadByte()
-	blood := MSG_ReadByte()
+	armor := protocol.MSG_ReadByte()
+	blood := protocol.MSG_ReadByte()
 	for i := 0; i < 3; i++ {
 		from[i] = MSG_ReadCoord()
 	}
@@ -404,25 +405,25 @@ func V_SetContentsColor(contents int) {
 func V_CalcPowerupCshift() {
 	var fraction float32
 
-	if cl.stats[STAT_ITEMS]&IT_QUAD != 0 {
+	if cl.stats[protocol.STAT_ITEMS]&protocol.IT_QUAD != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 255
 		fraction = qtext.Bound(float32(0), v_quadcshift.Float(), 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
-	} else if cl.stats[STAT_ITEMS]&IT_SUIT != 0 {
+	} else if cl.stats[protocol.STAT_ITEMS]&protocol.IT_SUIT != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
 		fraction = qtext.Bound(float32(0), v_suitcshift.Float(), 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(20 * fraction)
-	} else if cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 {
+	} else if cl.stats[protocol.STAT_ITEMS]&protocol.IT_INVISIBILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 100
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 100
 		fraction = qtext.Bound(float32(0), v_ringcshift.Float(), 1)
 		cl.cshifts[CSHIFT_POWERUP].percent = int(100 * fraction)
-	} else if cl.stats[STAT_ITEMS]&IT_INVULNERABILITY != 0 {
+	} else if cl.stats[protocol.STAT_ITEMS]&protocol.IT_INVULNERABILITY != 0 {
 		cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
 		cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
@@ -755,11 +756,11 @@ func V_AddViewWeapon(bob float32) {
 	var weapon int
 
 	cent := &cl.viewent
-	TP_ParseWeaponModel(cl.model_precache[cl.stats[STAT_WEAPON]])
+	TP_ParseWeaponModel(cl.model_precache[cl.stats[protocol.STAT_WEAPON]])
 
 	if cl_drawgun.Float() == 0 || (cl_drawgun.Float() == 2 && scr_fov.Float() > 90) ||
-		(view_message.flags&(PF_GIB|PF_DEAD)) != 0 ||
-		cl.stats[STAT_ITEMS]&IT_INVISIBILITY != 0 || cl.stats[STAT_HEALTH] <= 0 || !Cam_DrawViewModel() {
+		(view_message.flags&(protocol.PF_GIB|protocol.PF_DEAD)) != 0 ||
+		cl.stats[protocol.STAT_ITEMS]&protocol.IT_INVISIBILITY != 0 || cl.stats[protocol.STAT_HEALTH] <= 0 || !Cam_DrawViewModel() {
 		cent.current.Modelindex = 0 // no model
 		return
 	}
@@ -786,7 +787,7 @@ func V_AddViewWeapon(bob float32) {
 	if cl_preselectedweapon != 0 && cl_preselectedweapon >= 1 && cl_preselectedweapon <= 8 && cl.weapon_to_model_index[cl_preselectedweapon-1] != 0 {
 		weapon = cl.weapon_to_model_index[cl_preselectedweapon-1]
 	} else {
-		weapon = cl.stats[STAT_WEAPON]
+		weapon = cl.stats[protocol.STAT_WEAPON]
 	}
 
 	if cent.current.Modelindex != weapon {
@@ -837,9 +838,9 @@ func V_CalcRefdef() {
 	r_refdef.vieworg[2] = float32(float64(r_refdef.vieworg[2]) + 1.0/16)
 
 	// add view height
-	if view_message.flags&PF_GIB != 0 {
+	if view_message.flags&protocol.PF_GIB != 0 {
 		r_refdef.vieworg[2] += 8 // gib view height
-	} else if view_message.flags&PF_DEAD != 0 && cl.stats[STAT_HEALTH] <= 0 {
+	} else if view_message.flags&protocol.PF_DEAD != 0 && cl.stats[protocol.STAT_HEALTH] <= 0 {
 		r_refdef.vieworg[2] -= 16 // corpse view height
 	} else {
 		r_refdef.vieworg[2] += 22 // normal view height
@@ -864,7 +865,7 @@ func V_CalcRefdef() {
 		r_refdef.viewangles[qmath.Pitch] = float32(float64(r_refdef.viewangles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
 	}
 
-	if view_message.flags&PF_DEAD != 0 && cl.stats[STAT_HEALTH] <= 0 {
+	if view_message.flags&protocol.PF_DEAD != 0 && cl.stats[protocol.STAT_HEALTH] <= 0 {
 		r_refdef.viewangles[qmath.Roll] = 80 // dead view angle
 	}
 
@@ -904,7 +905,7 @@ func V_RenderView() {
 		return
 	}
 
-	view_frame = &cl.frames[cl.validsequence&UPDATE_MASK]
+	view_frame = &cl.frames[cl.validsequence&protocol.UPDATE_MASK]
 	view_message = &view_frame.playerstate[cl.viewplayernum]
 
 	DropPunchAngle()

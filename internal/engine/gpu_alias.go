@@ -24,6 +24,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -344,7 +345,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	if ent.scoreboard != nil {
 		// C takes the player index from the pointer difference
-		for i := 0; i < MAX_CLIENTS; i++ {
+		for i := 0; i < protocol.MAX_CLIENTS; i++ {
 			if ent.scoreboard != &cl.players[i] {
 				continue
 			}
@@ -458,7 +459,7 @@ func R_DrawViewModel() {
 	currententity = gun
 
 	// skip on stale weapon modelindex during map-change
-	if cent.current.Modelindex >= MAX_MODELS {
+	if cent.current.Modelindex >= protocol.MAX_MODELS {
 		return
 	}
 	gun.model = cl.model_precache[cent.current.Modelindex]

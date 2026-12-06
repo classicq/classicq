@@ -26,6 +26,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -95,7 +96,7 @@ type worldvb_t struct {
 	litverts uint32
 }
 
-var worldvbs [MAX_MODELS]worldvb_t
+var worldvbs [protocol.MAX_MODELS]worldvb_t
 var num_worldvbs int
 
 func surfacesKey(model *model_t) *msurface_t {
@@ -125,7 +126,7 @@ func World_Shutdown() {
 	for i := 0; i < num_worldvbs; i++ {
 		GPU_ReleaseBuffer(worldvbs[i].buf)
 	}
-	worldvbs = [MAX_MODELS]worldvb_t{}
+	worldvbs = [protocol.MAX_MODELS]worldvb_t{}
 	num_worldvbs = 0
 	current_vb = nil
 
@@ -2195,7 +2196,7 @@ func World_BuildModelBuffer(m *model_t) {
 		console.Printf("Model \"%s\" has %d verts, not building a vertex buffer\n", m.name, total)
 		return
 	}
-	if num_worldvbs >= MAX_MODELS {
+	if num_worldvbs >= protocol.MAX_MODELS {
 		return
 	}
 
@@ -2280,7 +2281,7 @@ func R_BuildLightmaps() {
 
 	World_Shutdown()
 
-	for j := 1; j < MAX_MODELS; j++ {
+	for j := 1; j < protocol.MAX_MODELS; j++ {
 		m := cl.model_precache[j]
 		if m == nil {
 			break

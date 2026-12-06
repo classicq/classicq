@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -137,7 +138,7 @@ var fps_count int
 
 var cl_vidinitialised bool
 
-var cl_net_message_buffer [MAX_MSGLEN * 2]byte
+var cl_net_message_buffer [protocol.MAX_MSGLEN * 2]byte
 
 func net_maxfps_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
@@ -337,12 +338,12 @@ func init() {
 func CL_UserinfoChanged(key, str string) {
 	s := TP_ParseFunChars(str, false)
 
-	if s != Info_ValueForKey(cls.userinfo, key) {
-		cls.userinfo = Info_SetValueForKey(cls.userinfo, key, s, MAX_INFO_STRING)
+	if s != protocol.Info_ValueForKey(cls.userinfo, key) {
+		cls.userinfo = protocol.Info_SetValueForKey(cls.userinfo, key, s, protocol.MAX_INFO_STRING)
 
 		if cls.state >= ca_connected {
 			if cls.netqw != nil {
-				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", Clc_stringcmd, key, s)
+				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", protocol.Clc_stringcmd, key, s)
 				if len(buf) < 1400 {
 					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 				}
@@ -354,7 +355,7 @@ func CL_UserinfoChanged(key, str string) {
 func CL_BeginServerConnect() {
 	Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), FTEX_SUPPORTED)
+	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEX_SUPPORTED)
 	if cls.netqw != nil {
 		console.Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.Float()*1000))
@@ -430,7 +431,7 @@ func CL_Join_f() {
 		} else {
 			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
-	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
+	} else if cl.z_ext&protocol.Z_EXT_JOIN_OBSERVE != 0 {
 		cmd.AddText("cmd join\n")
 	} else if proxy {
 		cmd.AddText("say ,reconnect\n")
@@ -462,7 +463,7 @@ func CL_Observe_f() {
 		} else {
 			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
-	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
+	} else if cl.z_ext&protocol.Z_EXT_JOIN_OBSERVE != 0 {
 		cmd.AddText("cmd observe\n")
 	} else if proxy {
 		cmd.AddText("say ,reconnect\n")
@@ -517,12 +518,12 @@ func CL_ClearState() {
 	// wipe the entire cl structure
 	cl = clientState_t{}
 
-	SZ_Clear(&cls.netchan.message)
+	protocol.SZ_Clear(&cls.netchan.message)
 
 	// clear other arrays
 	cl_efrags = [MAX_EFRAGS]efrag_t{}
 	cl_dlight_active = [MAX_DLIGHTS / 32]uint32{}
-	cl_lightstyle = [MAX_LIGHTSTYLES]lightstyle_t{}
+	cl_lightstyle = [protocol.MAX_LIGHTSTYLES]lightstyle_t{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
@@ -558,7 +559,7 @@ func CL_Disconnect() {
 	if cls.demoplayback {
 		CL_StopPlayback()
 	} else if cls.state != ca_disconnected {
-		final := []byte{Clc_stringcmd, 'd', 'r', 'o', 'p', 0}
+		final := []byte{protocol.Clc_stringcmd, 'd', 'r', 'o', 'p', 0}
 		Netchan_Transmit(&cls.netchan, final)
 		Netchan_Transmit(&cls.netchan, final)
 		Netchan_Transmit(&cls.netchan, final)
@@ -585,7 +586,7 @@ func CL_Disconnect() {
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
-	if Info_ValueForKey(cls.userinfo, "rate") != rate.String() {
+	if protocol.Info_ValueForKey(cls.userinfo, "rate") != rate.String() {
 		CL_UserinfoChanged("rate", rate.String())
 	}
 }
@@ -606,7 +607,7 @@ func CL_Reconnect_f() {
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
 		if cls.netqw != nil {
-			NetQW_AppendReliableBuffer(cls.netqw, []byte{Clc_stringcmd, 'n', 'e', 'w', 0})
+			NetQW_AppendReliableBuffer(cls.netqw, []byte{protocol.Clc_stringcmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
@@ -627,16 +628,16 @@ func cl_net_message_id() int32 {
 
 // Responses to broadcasts, etc
 func CL_ConnectionlessPacket() {
-	MSG_BeginReading(&cl_net_message)
-	MSG_ReadLong() // skip the -1
+	protocol.MSG_BeginReading(&cl_net_message)
+	protocol.MSG_ReadLong() // skip the -1
 
-	c := MSG_ReadByte()
-	if Msg_badread {
+	c := protocol.MSG_ReadByte()
+	if protocol.Msg_badread {
 		return // runt packet
 	}
 
 	switch c {
-	case A2C_CLIENT_COMMAND: // remote command from gui front end
+	case protocol.A2C_CLIENT_COMMAND: // remote command from gui front end
 		console.Printf("%s: client command\n", cl_net_from.String())
 
 		if !cl_net_from.IsLocal() {
@@ -644,9 +645,9 @@ func CL_ConnectionlessPacket() {
 			return
 		}
 
-		cmdtext := qtext.Truncate(MSG_ReadString(), 2048)
+		cmdtext := qtext.Truncate(protocol.MSG_ReadString(), 2048)
 
-		s := strings.Trim(MSG_ReadString(), " \t\n\v\f\r")
+		s := strings.Trim(protocol.MSG_ReadString(), " \t\n\v\f\r")
 
 		if !allowremotecmd && (localid.String() == "" || localid.String() != s) {
 			if localid.String() == "" {
@@ -670,17 +671,17 @@ func CL_ConnectionlessPacket() {
 			allowremotecmd = false
 		}
 
-	case A2C_PRINT: // print command from somewhere
-		remaining := cl_net_message.Cursize - Msg_readcount
-		if remaining >= 6 && string(cl_net_message.Data[Msg_readcount:Msg_readcount+6]) == "\\chunk" {
-			Msg_readcount += 6
+	case protocol.A2C_PRINT: // print command from somewhere
+		remaining := cl_net_message.Cursize - protocol.Msg_readcount
+		if remaining >= 6 && string(cl_net_message.Data[protocol.Msg_readcount:protocol.Msg_readcount+6]) == "\\chunk" {
+			protocol.Msg_readcount += 6
 			CL_ParseChunkedDownloadOOB()
 			break
 		}
 		console.Printf("%s: print\n", cl_net_from.String())
-		console.Printf("%s", MSG_ReadString())
+		console.Printf("%s", protocol.MSG_ReadString())
 
-	case Svc_disconnect:
+	case protocol.Svc_disconnect:
 		if cls.demoplayback {
 			console.Printf("\n======== End of demo ========\n\n")
 			Host_EndGame()
@@ -703,7 +704,7 @@ func CL_DoNetQWStuff() {
 		}
 
 		startframe++
-		startframe &= UPDATE_MASK
+		startframe &= protocol.UPDATE_MASK
 		numframes--
 	}
 }
@@ -735,7 +736,7 @@ func CL_GetMessage() bool {
 			copy(cl_net_message_buffer[:], p[:size])
 			NetQW_FreePacket(cls.netqw)
 
-			SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
+			protocol.SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
 			cl_net_message.Cursize = int(size)
 
 			if cls.state == ca_disconnected {
@@ -772,11 +773,11 @@ func CL_ReadPackets() {
 		}
 
 		if cls.mvdplayback {
-			MSG_BeginReading(&cl_net_message)
+			protocol.MSG_BeginReading(&cl_net_message)
 		} else {
-			MSG_BeginReading(&cl_net_message)
-			cls.netchan.incoming_sequence = MSG_ReadLong() & 0x7fffffff
-			cls.netchan.incoming_acknowledged = MSG_ReadLong() & 0x7fffffff
+			protocol.MSG_BeginReading(&cl_net_message)
+			cls.netchan.incoming_sequence = protocol.MSG_ReadLong() & 0x7fffffff
+			cls.netchan.incoming_acknowledged = protocol.MSG_ReadLong() & 0x7fffffff
 		}
 
 		CL_ParseServerMessage()
@@ -951,21 +952,21 @@ func CL_CvarInit() {
 }
 
 func CL_InitClientVersionInfo() {
-	cls.userinfo = Info_RemoveKey(cls.userinfo, "*FuhQuake")
-	cls.userinfo = Info_RemoveKey(cls.userinfo, "*client")
-	cls.userinfo = Info_RemoveKey(cls.userinfo, "*Fodquake")
-	cls.userinfo = Info_RemoveKey(cls.userinfo, "*classicQ")
+	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "*FuhQuake")
+	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "*client")
+	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "*Fodquake")
+	cls.userinfo = protocol.Info_RemoveKey(cls.userinfo, "*classicQ")
 
 	if imitatedclientnum == CLIENT_EZQUAKE_1144 {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 1144", MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 1144", protocol.MAX_INFO_STRING)
 	} else if imitatedclientnum == CLIENT_EZQUAKE_1517 {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 1517", MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 1517", protocol.MAX_INFO_STRING)
 	} else if imitatedclientnum == CLIENT_EZQUAKE_1_8_2 {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 2029", MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*client", "ezQuake 2029", protocol.MAX_INFO_STRING)
 	} else if imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*FuhQuake", "0.31", MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*FuhQuake", "0.31", protocol.MAX_INFO_STRING)
 	} else {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*classicQ", version.Number, MAX_INFO_STRING)
+		cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*classicQ", version.Number, protocol.MAX_INFO_STRING)
 	}
 }
 
@@ -974,7 +975,7 @@ func CL_Init() {
 		return
 	}
 
-	SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
+	protocol.SZ_Init(&cl_net_message, cl_net_message_buffer[:], len(cl_net_message_buffer))
 
 	cls.state = ca_disconnected
 	cls.gamedirfile = fs.GameDirName
@@ -1007,7 +1008,7 @@ func CL_Init() {
 	S_Init()
 	CDAudio_Init()
 
-	cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*z_ext", fmt.Sprintf("%d", SUPPORTED_EXTENSIONS), MAX_SERVERINFO_STRING)
+	cls.userinfo = protocol.Info_SetValueForStarKey(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.SUPPORTED_EXTENSIONS), protocol.MAX_SERVERINFO_STRING)
 
 	CL_InitClientVersionInfo()
 
@@ -1119,7 +1120,7 @@ func CL_Frame(dt float64) {
 	if cl.paused == 0 {
 		cl.time += cls.frametime
 		cl.servertime += cls.frametime
-		cl.stats[STAT_TIME] = int(cl.servertime * 1000)
+		cl.stats[protocol.STAT_TIME] = int(cl.servertime * 1000)
 		cl.gametime += cls.frametime
 	}
 
@@ -1160,11 +1161,11 @@ func CL_Frame(dt float64) {
 		CL_DoNetQWStuff()
 		CL_SendChunkedDownloadRequests()
 		if cl.spectator != 0 {
-			var cmd Usercmd_t
+			var cmd protocol.Usercmd_t
 			Cam_Track(&cmd)
 		}
 	} else if cls.mvdplayback {
-		frame := &cl.frames[cls.netchan.outgoing_sequence&UPDATE_MASK]
+		frame := &cl.frames[cls.netchan.outgoing_sequence&protocol.UPDATE_MASK]
 		cmd := &frame.cmd
 		frame.senttime = cls.realtime
 		frame.receivedtime = -1

@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -64,12 +65,12 @@ func Dump_Frame() {
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(cl.simorg), hv(cl.simvel), hv(cl.simangles), hv(cl.viewangles))
 
 	fmt.Fprintf(w, "S")
-	for i := 0; i < MAX_CL_STATS; i++ {
+	for i := 0; i < protocol.MAX_CL_STATS; i++ {
 		fmt.Fprintf(w, " %d", cl.stats[i])
 	}
 	fmt.Fprintf(w, "\n")
 
-	pe := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities
+	pe := &cl.frames[cl.validsequence&protocol.UPDATE_MASK].packet_entities
 	fmt.Fprintf(w, "E %d\n", pe.Num_entities)
 	for i := 0; i < pe.Num_entities; i++ {
 		s := &pe.Entities[i]
@@ -77,8 +78,8 @@ func Dump_Frame() {
 			s.Number, s.Modelindex, s.Frame, s.Skinnum, s.Colormap, s.Effects, hv(s.Origin), hv(s.Angles))
 	}
 
-	frame := &cl.frames[cl.parsecount&UPDATE_MASK]
-	for i := 0; i < MAX_CLIENTS; i++ {
+	frame := &cl.frames[cl.parsecount&protocol.UPDATE_MASK]
+	for i := 0; i < protocol.MAX_CLIENTS; i++ {
 		s := &frame.playerstate[i]
 		if s.messagenum != cl.parsecount {
 			continue

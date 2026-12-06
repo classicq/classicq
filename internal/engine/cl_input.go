@@ -21,6 +21,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -239,28 +240,28 @@ func IN_MoverightUp() {
 var idleweaponlist [8]byte
 
 var weaponindex = [8]uint16{
-	IT_AXE,
-	IT_SHOTGUN,
-	IT_SUPER_SHOTGUN,
-	IT_NAILGUN,
-	IT_SUPER_NAILGUN,
-	IT_GRENADE_LAUNCHER,
-	IT_ROCKET_LAUNCHER,
-	IT_LIGHTNING,
+	protocol.IT_AXE,
+	protocol.IT_SHOTGUN,
+	protocol.IT_SUPER_SHOTGUN,
+	protocol.IT_NAILGUN,
+	protocol.IT_SUPER_NAILGUN,
+	protocol.IT_GRENADE_LAUNCHER,
+	protocol.IT_ROCKET_LAUNCHER,
+	protocol.IT_LIGHTNING,
 }
 
 var ammoindex = [8]struct {
 	statindex byte
 	minamount byte
 }{
-	{STAT_SHELLS, 0}, // hah
-	{STAT_SHELLS, 1},
-	{STAT_SHELLS, 2},
-	{STAT_NAILS, 1},
-	{STAT_NAILS, 2},
-	{STAT_ROCKETS, 1},
-	{STAT_ROCKETS, 1},
-	{STAT_CELLS, 1},
+	{protocol.STAT_SHELLS, 0}, // hah
+	{protocol.STAT_SHELLS, 1},
+	{protocol.STAT_SHELLS, 2},
+	{protocol.STAT_NAILS, 1},
+	{protocol.STAT_NAILS, 2},
+	{protocol.STAT_ROCKETS, 1},
+	{protocol.STAT_ROCKETS, 1},
+	{protocol.STAT_CELLS, 1},
 }
 
 func CheckWeaponAvailable(index int) bool {
@@ -270,7 +271,7 @@ func CheckWeaponAvailable(index int) bool {
 
 	index--
 
-	if cl.stats[STAT_ITEMS]&int(weaponindex[index]) != 0 && cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
+	if cl.stats[protocol.STAT_ITEMS]&int(weaponindex[index]) != 0 && cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
 		return true
 	}
 
@@ -364,7 +365,7 @@ func IN_WeaponDown() {
 		}
 	}
 
-	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[STAT_HEALTH] > 0 && cl.intermission == 0)) {
+	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[protocol.STAT_HEALTH] > 0 && cl.intermission == 0)) {
 		return
 	}
 
@@ -412,7 +413,7 @@ func IN_WeaponUp() {
 func IN_JumpDown() {
 	condition := cls.state == ca_active && cl_smartjump.Float() != 0
 
-	if condition && cl.stats[STAT_HEALTH] > 0 &&
+	if condition && cl.stats[protocol.STAT_HEALTH] > 0 &&
 		!cls.demoplayback && cl.spectator == 0 &&
 		cl.waterlevel >= 2 &&
 		(!cl.teamfortress || in_forward.state&1 == 0) {
@@ -490,8 +491,8 @@ func CL_Rotate_f() {
 }
 
 // Send the intended movement message to the server
-func CL_BaseMove(cmd *Usercmd_t) {
-	*cmd = Usercmd_t{}
+func CL_BaseMove(cmd *protocol.Usercmd_t) {
+	*cmd = protocol.Usercmd_t{}
 
 	cmd.Angles = cl.viewangles
 
@@ -517,7 +518,7 @@ func MakeShort(i int) int16 {
 
 var cl_extramsec float64
 
-func CL_FinishMove(cmd *Usercmd_t) {
+func CL_FinishMove(cmd *protocol.Usercmd_t) {
 	var frametime float32
 
 	if Movie_IsCapturing() && movie_steadycam.Float() != 0 {

@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -39,7 +40,7 @@ const PLPACKETHISTORYCOUNT = 200
 
 const CLAMPTOINTEGERMS = 1
 
-var zerocmd Usercmd_t
+var zerocmd protocol.Usercmd_t
 
 const (
 	state_uninitialised int32 = iota
@@ -75,7 +76,7 @@ type SendPacket struct {
 }
 
 type netqwFrame struct {
-	cmd            Usercmd_t
+	cmd            protocol.Usercmd_t
 	senttime       float64
 	delta_sequence int
 }
@@ -144,7 +145,7 @@ type NetQW struct {
 	clientnetpackettail  *NetPacket
 	lastserverpackettime uint64
 
-	frames                            [UPDATE_BACKUP]netqwFrame
+	frames                            [protocol.UPDATE_BACKUP]netqwFrame
 	lastsentframe                     uint32
 	framestosend                      uint32
 	lastcopiedframe                   uint32
@@ -161,73 +162,73 @@ func WriteAngle16(b []byte, f float32) {
 	b[1] = byte(v >> 8)
 }
 
-func WriteDeltaUsercmd(buf []byte, from, cmd *Usercmd_t) uint {
+func WriteDeltaUsercmd(buf []byte, from, cmd *protocol.Usercmd_t) uint {
 	i := uint(0)
 
 	// send the movement message
 	bits := 0
 	if cmd.Angles[0] != from.Angles[0] {
-		bits |= CM_ANGLE1
+		bits |= protocol.CM_ANGLE1
 	}
 	if cmd.Angles[1] != from.Angles[1] {
-		bits |= CM_ANGLE2
+		bits |= protocol.CM_ANGLE2
 	}
 	if cmd.Angles[2] != from.Angles[2] {
-		bits |= CM_ANGLE3
+		bits |= protocol.CM_ANGLE3
 	}
 	if cmd.Forwardmove != from.Forwardmove {
-		bits |= CM_FORWARD
+		bits |= protocol.CM_FORWARD
 	}
 	if cmd.Sidemove != from.Sidemove {
-		bits |= CM_SIDE
+		bits |= protocol.CM_SIDE
 	}
 	if cmd.Upmove != from.Upmove {
-		bits |= CM_UP
+		bits |= protocol.CM_UP
 	}
 	if cmd.Buttons != from.Buttons {
-		bits |= CM_BUTTONS
+		bits |= protocol.CM_BUTTONS
 	}
 	if cmd.Impulse != from.Impulse {
-		bits |= CM_IMPULSE
+		bits |= protocol.CM_IMPULSE
 	}
 
 	buf[i] = byte(bits)
 	i++
 
-	if bits&CM_ANGLE1 != 0 {
+	if bits&protocol.CM_ANGLE1 != 0 {
 		WriteAngle16(buf[i:], cmd.Angles[0])
 		i += 2
 	}
-	if bits&CM_ANGLE2 != 0 {
+	if bits&protocol.CM_ANGLE2 != 0 {
 		WriteAngle16(buf[i:], cmd.Angles[1])
 		i += 2
 	}
-	if bits&CM_ANGLE3 != 0 {
+	if bits&protocol.CM_ANGLE3 != 0 {
 		WriteAngle16(buf[i:], cmd.Angles[2])
 		i += 2
 	}
 
-	if bits&CM_FORWARD != 0 {
+	if bits&protocol.CM_FORWARD != 0 {
 		buf[i] = byte(cmd.Forwardmove)
 		buf[i+1] = byte(cmd.Forwardmove >> 8)
 		i += 2
 	}
-	if bits&CM_SIDE != 0 {
+	if bits&protocol.CM_SIDE != 0 {
 		buf[i] = byte(cmd.Sidemove)
 		buf[i+1] = byte(cmd.Sidemove >> 8)
 		i += 2
 	}
-	if bits&CM_UP != 0 {
+	if bits&protocol.CM_UP != 0 {
 		buf[i] = byte(cmd.Upmove)
 		buf[i+1] = byte(cmd.Upmove >> 8)
 		i += 2
 	}
 
-	if bits&CM_BUTTONS != 0 {
+	if bits&protocol.CM_BUTTONS != 0 {
 		buf[i] = cmd.Buttons
 		i++
 	}
-	if bits&CM_IMPULSE != 0 {
+	if bits&protocol.CM_IMPULSE != 0 {
 		buf[i] = cmd.Impulse
 		i++
 	}
@@ -241,7 +242,7 @@ func WriteDeltaUsercmd(buf []byte, from, cmd *Usercmd_t) uint {
 /*****/
 
 func NetQW_GenerateFrames(netqw *NetQW) {
-	var hej Usercmd_t
+	var hej protocol.Usercmd_t
 
 	curtime := sys.Micros()
 
@@ -255,7 +256,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		netqw.lastmovesendtime += uint64(netqw.microsecondsperframe)
 		netqw.movetimecounter += uint64(netqw.microsecondsperframe)
 
-		hej = Usercmd_t{}
+		hej = protocol.Usercmd_t{}
 
 		hej.Forwardmove = int16(netqw.forwardspeed)
 		hej.Sidemove = int16(netqw.sidespeed)
@@ -280,7 +281,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		netqw.movetimecounter %= 1000
 		Mouse_GetViewAngles(&hej.Angles)
 
-		framenum := (netqw.lastsentframe + netqw.framestosend + 1) & UPDATE_MASK
+		framenum := (netqw.lastsentframe + netqw.framestosend + 1) & protocol.UPDATE_MASK
 
 		if netqw.movement_locked != 0 {
 			hej.Forwardmove = 0
@@ -292,8 +293,8 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 		netqw.frames[framenum].senttime = sys.Seconds()
 		netqw.frames[framenum].delta_sequence = -1
 
-		if netqw.last_received_entity_update_frame != -1 && netqw.current_outgoing_sequence_number-uint32(netqw.last_received_entity_update_frame) < UPDATE_BACKUP {
-			netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].delta_sequence = netqw.last_received_entity_update_frame
+		if netqw.last_received_entity_update_frame != -1 && netqw.current_outgoing_sequence_number-uint32(netqw.last_received_entity_update_frame) < protocol.UPDATE_BACKUP {
+			netqw.frames[netqw.current_outgoing_sequence_number&protocol.UPDATE_MASK].delta_sequence = netqw.last_received_entity_update_frame
 		}
 
 		netqw.framestosend++
@@ -385,7 +386,7 @@ func NetQW_Thread_Disconnect(netqw *NetQW) {
 			disconnectmessage[8] = byte(netqw.qport)
 			disconnectmessage[9] = byte(netqw.qport >> 8)
 
-			disconnectmessage[10] = Clc_stringcmd
+			disconnectmessage[10] = protocol.Clc_stringcmd
 			copy(disconnectmessage[11:], "drop\x00")
 
 			NetQW_Thread_SendPacket(netqw, disconnectmessage[:16], &netqw.addr, 1)
@@ -502,7 +503,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 			netqw.lastserverpackettime = sys.Micros()
 
 			if netqw.state.Load() == state_sendchallenge {
-				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 || buf[4] != S2C_CHALLENGE {
+				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 || buf[4] != protocol.S2C_CHALLENGE {
 					continue
 				}
 
@@ -531,7 +532,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 							extension := uint32(buf[p+3])<<24 | uint32(buf[p+2])<<16 | uint32(buf[p+1])<<8 | uint32(buf[p])
 							value := uint32(buf[p+7])<<24 | uint32(buf[p+6])<<16 | uint32(buf[p+5])<<8 | uint32(buf[p+4])
 
-							if extension == QW_PROTOEXT_HUFF {
+							if extension == protocol.QW_PROTOEXT_HUFF {
 								console.Printf("Server supports Huffman compression\n")
 
 								netqw.huffcontext = Huff_Init(value)
@@ -540,9 +541,9 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 								} else {
 									netqw.huffcrc = value
 								}
-							} else if extension == QW_PROTOEXT_FTEX {
+							} else if extension == protocol.QW_PROTOEXT_FTEX {
 								netqw.ftex |= ftex_wishlist & value
-							} else if extension == QW_PROTOEXT_FTE2 || extension == QW_PROTOEXT_MVD1 {
+							} else if extension == protocol.QW_PROTOEXT_FTE2 || extension == protocol.QW_PROTOEXT_MVD1 {
 							} else {
 								console.Printf("Unknown protocol extension: %08x\n", extension)
 							}
@@ -560,7 +561,7 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					continue
 				}
 
-				if buf[4] == A2C_PRINT {
+				if buf[4] == protocol.A2C_PRINT {
 					len_ := r - 5
 					p := 5
 					for buf[p] != 0 && len_ != 0 {
@@ -571,10 +572,10 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					buf[p] = 0
 
 					console.Printf("Connectionless message: %s\n", string(buf[5:p]))
-				} else if buf[4] == S2C_CONNECTION {
+				} else if buf[4] == protocol.S2C_CONNECTION {
 					console.Printf("Connected.\n")
 
-					buf[0] = Clc_stringcmd
+					buf[0] = protocol.Clc_stringcmd
 					copy(buf[1:], "new\x00")
 					NetQW_AppendReliableBuffer(netqw, buf[:5])
 
@@ -680,30 +681,30 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 			buf[i+1] = byte(netqw.qport >> 8)
 			i += 2
 
-			buf[i] = Clc_move
+			buf[i] = protocol.Clc_move
 			buf[i+1] = 0
 			buf[i+2] = netqw.packetloss
 			i += 3
 
-			i += WriteDeltaUsercmd(buf[i:], &zerocmd, &netqw.frames[(netqw.current_outgoing_sequence_number-2)&UPDATE_MASK].cmd)
-			i += WriteDeltaUsercmd(buf[i:], &netqw.frames[(netqw.current_outgoing_sequence_number-2)&UPDATE_MASK].cmd, &netqw.frames[(netqw.current_outgoing_sequence_number-1)&UPDATE_MASK].cmd)
-			i += WriteDeltaUsercmd(buf[i:], &netqw.frames[(netqw.current_outgoing_sequence_number-1)&UPDATE_MASK].cmd, &netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].cmd)
+			i += WriteDeltaUsercmd(buf[i:], &zerocmd, &netqw.frames[(netqw.current_outgoing_sequence_number-2)&protocol.UPDATE_MASK].cmd)
+			i += WriteDeltaUsercmd(buf[i:], &netqw.frames[(netqw.current_outgoing_sequence_number-2)&protocol.UPDATE_MASK].cmd, &netqw.frames[(netqw.current_outgoing_sequence_number-1)&protocol.UPDATE_MASK].cmd)
+			i += WriteDeltaUsercmd(buf[i:], &netqw.frames[(netqw.current_outgoing_sequence_number-1)&protocol.UPDATE_MASK].cmd, &netqw.frames[netqw.current_outgoing_sequence_number&protocol.UPDATE_MASK].cmd)
 
-			buf[11] = COM_BlockSequenceCRCByte(buf[12:], int(i-12), int(netqw.current_outgoing_sequence_number))
+			buf[11] = protocol.COM_BlockSequenceCRCByte(buf[12:], int(i-12), int(netqw.current_outgoing_sequence_number))
 
 			netqw.mutex.Lock()
-			if netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].delta_sequence != -1 {
-				buf[i] = Clc_delta
-				buf[i+1] = byte(netqw.frames[netqw.current_outgoing_sequence_number&UPDATE_MASK].delta_sequence)
+			if netqw.frames[netqw.current_outgoing_sequence_number&protocol.UPDATE_MASK].delta_sequence != -1 {
+				buf[i] = protocol.Clc_delta
+				buf[i+1] = byte(netqw.frames[netqw.current_outgoing_sequence_number&protocol.UPDATE_MASK].delta_sequence)
 				i += 2
 			}
 
 			netqw.mutex.Unlock()
 
 			if netqw.send_tmove != 0 {
-				buf[i] = Clc_tmove
+				buf[i] = protocol.Clc_tmove
 				i++
-				if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
+				if cls.ftexsupported&protocol.FTEX_FLOATCOORDS != 0 {
 					copy(buf[i:], netqw.tmove[:12])
 					i += 12
 				} else {
@@ -769,14 +770,14 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 			if netqw.state.Load() == state_sendchallenge {
 				netqw.socket.Send([]byte(getchallenge), &netqw.addr)
 			} else {
-				s := fmt.Sprintf("\xff\xff\xff\xff"+"connect %d %d %d \"%s\"\n", PROTOCOL_VERSION, netqw.qport, netqw.challenge, netqw.userinfo)
+				s := fmt.Sprintf("\xff\xff\xff\xff"+"connect %d %d %d \"%s\"\n", protocol.PROTOCOL_VERSION, netqw.qport, netqw.challenge, netqw.userinfo)
 
 				if netqw.huffcontext != nil {
-					s += fmt.Sprintf("0x%08x 0x%08x\n", QW_PROTOEXT_HUFF, netqw.huffcrc)
+					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.QW_PROTOEXT_HUFF, netqw.huffcrc)
 				}
 
 				if netqw.ftex != 0 {
-					s += fmt.Sprintf("0x%08x 0x%08x\n", QW_PROTOEXT_FTEX, netqw.ftex)
+					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.QW_PROTOEXT_FTEX, netqw.ftex)
 				}
 
 				if len(s) < len(buf) {
@@ -1028,16 +1029,16 @@ func NetQW_FreePacket(netqw *NetQW) {
 	netqw.mutex.Unlock()
 }
 
-func NetQW_CopyFrames(netqw *NetQW, frames *[UPDATE_BACKUP]frame_t, newseqnr *int, startframe, numframes *uint) {
+func NetQW_CopyFrames(netqw *NetQW, frames *[protocol.UPDATE_BACKUP]frame_t, newseqnr *int, startframe, numframes *uint) {
 	netqw.mutex.Lock()
 
 	framecount := uint(0)
 	if startframe != nil {
-		*startframe = uint((netqw.lastcopiedframe + 1) & UPDATE_MASK)
+		*startframe = uint((netqw.lastcopiedframe + 1) & protocol.UPDATE_MASK)
 	}
 
 	for netqw.framestocopy != 0 {
-		netqw.lastcopiedframe = (netqw.lastcopiedframe + 1) & UPDATE_MASK
+		netqw.lastcopiedframe = (netqw.lastcopiedframe + 1) & protocol.UPDATE_MASK
 		frames[netqw.lastcopiedframe].cmd = netqw.frames[netqw.lastcopiedframe].cmd
 		frames[netqw.lastcopiedframe].senttime = netqw.frames[netqw.lastcopiedframe].senttime
 		frames[netqw.lastcopiedframe].delta_sequence = netqw.frames[netqw.lastcopiedframe].delta_sequence
@@ -1070,7 +1071,7 @@ func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3) {
 
 	netqw.send_tmove = 1
 
-	if cls.ftexsupported&FTEX_FLOATCOORDS != 0 {
+	if cls.ftexsupported&protocol.FTEX_FLOATCOORDS != 0 {
 		binary.LittleEndian.PutUint32(netqw.tmove[0:], math.Float32bits(LittleFloat(position[0])))
 		binary.LittleEndian.PutUint32(netqw.tmove[4:], math.Float32bits(LittleFloat(position[1])))
 		binary.LittleEndian.PutUint32(netqw.tmove[8:], math.Float32bits(LittleFloat(position[2])))

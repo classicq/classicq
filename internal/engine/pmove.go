@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -76,7 +77,7 @@ type playermove_t struct {
 	physents   [MAX_PHYSENTS]physent_t // 0 should be the world
 
 	// input
-	cmd Usercmd_t
+	cmd protocol.Usercmd_t
 
 	// results
 	numtouch   int
@@ -680,7 +681,7 @@ func PM_CheckJump() {
 		return
 	}
 
-	if pmove.cmd.Buttons&BUTTON_JUMP == 0 {
+	if pmove.cmd.Buttons&protocol.BUTTON_JUMP == 0 {
 		pmove.jump_held = false
 		return
 	}
