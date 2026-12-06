@@ -47,12 +47,14 @@ func Con_CvarInit() {
 	Cvar_Register(&con_notifytime)
 	Cvar_Register(&con_parsecolors)
 	Cvar_ResetCurrentGroup()
+	Con_parsecolors = con_parsecolors.value != 0
 
 	Cmd_AddCommand("clear", Con_Clear)
 }
 
 func con_parsecolors_callback(cvar *cvar_t, value string) bool {
 	cvar.value = float32(qtext.Atof(value))
+	Con_parsecolors = cvar.value != 0
 	Con_Relayout()
 	return false
 }

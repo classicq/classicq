@@ -22,7 +22,6 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/qtext"
-
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -63,6 +62,7 @@ func Log_Stop() {
 	logfile.Close()
 	logfile = nil
 	logwriter = nil
+	Con_log = nil
 }
 
 func OnChange_log_dir(v *cvar_t, str string) bool {
@@ -156,6 +156,7 @@ func Log_log_f() {
 		Com_Printf("Logging to %s\n", logfilename)
 		logfile = templog
 		logwriter = bufio.NewWriter(templog)
+		Con_log = logwriter
 	default:
 		Com_Printf("Usage: %s [filename | stop]\n", qtext.Cmd_Argv(0))
 
@@ -177,14 +178,6 @@ func Log_Shutdown() {
 	if Log_IsLogging() {
 		Log_Stop()
 	}
-}
-
-func Log_Write(s string) {
-	if !Log_IsLogging() {
-		return
-	}
-
-	logwriter.WriteString(s)
 }
 
 //=============================================================================
@@ -267,6 +260,7 @@ func Log_AutoLogging_StartMatch(logname string) {
 
 	logfile = templog
 	logwriter = bufio.NewWriter(templog)
+	Con_log = logwriter
 	autologging = true
 	log_auto_starttime = float32(cls.realtime)
 }

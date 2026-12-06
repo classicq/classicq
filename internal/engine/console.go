@@ -19,6 +19,7 @@ package engine
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/classicq/classicq/internal/qtext"
@@ -45,6 +46,14 @@ var (
 	stitchbuffer     []byte // linear copy of the line that crosses the end of the console buffer, if any
 	suppressed       bool
 )
+
+// Con_log receives every printed line while the client logs the console
+// to a file, nil otherwise.
+var Con_log io.Writer
+
+// Con_parsecolors mirrors the con_parsecolors cvar for the line layout;
+// the cvar callback keeps it current.
+var Con_parsecolors = true
 
 const MAXNOTIFYLINES = 16
 
@@ -114,7 +123,7 @@ func Con_BufferColouredStringLengthOffset(offset uint32, maxlen uint32, lastcolo
 func Con_BufferFindLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
 	var i uint32
 
-	if con_parsecolors.value != 0 {
+	if Con_parsecolors {
 		max = Con_BufferColouredStringLength(offset)
 		if max <= textcolumns {
 			return Con_BufferStringLength(offset)
@@ -307,7 +316,9 @@ func Con_ClearBufferSpace(size uint32) {
 }
 
 func Con_Print(txt string) {
-	Log_Write(txt)
+	if Con_log != nil {
+		io.WriteString(Con_log, txt)
+	}
 
 	if suppressed {
 		return
