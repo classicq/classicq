@@ -17,58 +17,12 @@
 
 package engine
 
-import (
-	"bufio"
-	"fmt"
-	"math"
-	"os"
-)
+import "fmt"
 
-// State dump: with -dump <file> the client runs a demo on a fixed clock and
-// writes its state as text, one record per line, floats as the hex of their
-// IEEE bits. Two dumps of the same demo diff directly.
+// The records that read the client state; the file and the format are in
+// package dump.
 
-var dump_file *bufio.Writer
-var dump_osfile *os.File
-var dump_fps = 77
-var dump_seed = 1
-
-// Dump_Init opens the dump file; "" leaves the dump off. The host sets
-// dump_fps and dump_seed from the command line before.
-func Dump_Init(file string) error {
-	if file == "" {
-		return nil
-	}
-	f, err := os.Create(file)
-	if err != nil {
-		return err
-	}
-	dump_osfile = f
-	dump_file = bufio.NewWriterSize(f, 1<<20)
-	return nil
-}
-
-func Dump_Active() bool {
-	return dump_file != nil
-}
-
-func Dump_FrameTime() float64 {
-	return 1.0 / float64(dump_fps)
-}
-
-func Dump_End() {
-	if dump_file == nil {
-		return
-	}
-	dump_file.Flush()
-	dump_osfile.Close()
-	dump_file = nil
-	dump_osfile = nil
-}
-
-func hf(f float32) string { return fmt.Sprintf("%08x", math.Float32bits(f)) }
-func hd(d float64) string { return fmt.Sprintf("%016x", math.Float64bits(d)) }
-func hv(v vec3_t) string  { return hf(v[0]) + " " + hf(v[1]) + " " + hf(v[2]) }
+func hv(v vec3_t) string { return hf(v[0]) + " " + hf(v[1]) + " " + hf(v[2]) }
 
 func Dump_Header(demo string) {
 	if dump_file == nil {
