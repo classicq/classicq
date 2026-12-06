@@ -42,7 +42,7 @@ var QW_PLATFORM = map[string]string{
 }[runtime.GOOS]
 
 // There is no compile time in the build, the commit time stands in.
-func buildTime() string {
+func BuildTime() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, s := range info.Settings {
 			if s.Key == "vcs.time" {

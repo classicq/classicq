@@ -473,7 +473,7 @@ func Skin_Skins_f() {
 
 func CL_Version_f() {
 	Com_Printf("classicQ v%s\n", VersionString())
-	Com_Printf("Exe: %s\n", buildTime())
+	Com_Printf("Exe: %s\n", BuildTime())
 }
 
 func CL_InitCommands() {

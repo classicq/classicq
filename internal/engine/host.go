@@ -208,7 +208,7 @@ func Host_Init(argv []string) {
 
 	Cmd_EnableFunctionExecution()
 
-	Com_Printf("Exe: %s\n", buildTime())
+	Com_Printf("Exe: %s\n", BuildTime())
 	Com_Printf("\nclassicQ v%s\n\n", VersionString())
 
 	if dedicated {
