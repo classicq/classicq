@@ -143,7 +143,7 @@ func PM_ClipVelocity(in, normal qmath.Vec3, out *qmath.Vec3, overbounce float32)
 		blocked |= BLOCKED_STEP // step
 	}
 
-	backoff := qmath.Dot(in, normal) * overbounce
+	backoff := qmath.Dot(&in, &normal) * overbounce
 
 	for i := 0; i < 3; i++ {
 		change := normal[i] * backoff
@@ -175,7 +175,7 @@ func PM_SlideMove() int {
 	time_left := pm_frametime
 
 	for bumpcount := 0; bumpcount < numbumps; bumpcount++ {
-		end = qmath.MA(pmove.origin, time_left, pmove.velocity)
+		end.SetMA(&pmove.origin, time_left, &pmove.velocity)
 		trace = PM_PlayerTrace(pmove.origin, end)
 
 		if trace.startsolid || trace.allsolid {
@@ -225,7 +225,7 @@ func PM_SlideMove() int {
 			PM_ClipVelocity(original_velocity, planes[i], &pmove.velocity, 1)
 			for j = 0; j < numplanes; j++ {
 				if j != i {
-					if qmath.Dot(pmove.velocity, planes[j]) < 0 {
+					if qmath.Dot(&pmove.velocity, &planes[j]) < 0 {
 						break // not ok
 					}
 				}
@@ -244,12 +244,12 @@ func PM_SlideMove() int {
 				break
 			}
 			dir = qmath.Cross(planes[0], planes[1])
-			d := qmath.Dot(dir, pmove.velocity)
-			pmove.velocity = qmath.Scale(dir, d)
+			d := qmath.Dot(&dir, &pmove.velocity)
+			pmove.velocity.SetScale(&dir, d)
 		}
 
 		// if velocity is against the original velocity, stop dead to avoid tiny occilations in sloping corners
-		if qmath.Dot(pmove.velocity, primal_velocity) <= 0 {
+		if qmath.Dot(&pmove.velocity, &primal_velocity) <= 0 {
 			pmove.velocity = qmath.Vec3{}
 			break
 		}
@@ -433,7 +433,7 @@ func PM_Friction() {
 	newspeed = max(newspeed, 0)
 	newspeed /= speed
 
-	pmove.velocity = qmath.Scale(pmove.velocity, newspeed)
+	pmove.velocity.SetScale(&pmove.velocity, newspeed)
 }
 
 func PM_Accelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
@@ -444,7 +444,7 @@ func PM_Accelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
 		return
 	}
 
-	currentspeed := qmath.Dot(pmove.velocity, wishdir)
+	currentspeed := qmath.Dot(&pmove.velocity, &wishdir)
 	addspeed := wishspeed - currentspeed
 	if addspeed <= 0 {
 		return
@@ -454,7 +454,7 @@ func PM_Accelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
 		accelspeed = addspeed
 	}
 
-	pmove.velocity = qmath.MA(pmove.velocity, accelspeed, wishdir)
+	pmove.velocity.SetMA(&pmove.velocity, accelspeed, &wishdir)
 }
 
 func PM_AirAccelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
@@ -473,7 +473,7 @@ func PM_AirAccelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
 	}
 
 	wishspd = min(wishspd, 30)
-	currentspeed := qmath.Dot(pmove.velocity, wishdir)
+	currentspeed := qmath.Dot(&pmove.velocity, &wishdir)
 	addspeed := wishspd - currentspeed
 	if addspeed <= 0 {
 		return
@@ -481,7 +481,7 @@ func PM_AirAccelerate(wishdir qmath.Vec3, wishspeed, accel float32) {
 	accelspeed := accel * wishspeed * pm_frametime
 	accelspeed = min(accelspeed, addspeed)
 
-	pmove.velocity = qmath.MA(pmove.velocity, accelspeed, wishdir)
+	pmove.velocity.SetMA(&pmove.velocity, accelspeed, &wishdir)
 
 	if movevars.bunnyspeedcap > 0 {
 		newspeed := float32(math.Sqrt(float64(pmove.velocity[0]*pmove.velocity[0] + pmove.velocity[1]*pmove.velocity[1])))
@@ -713,7 +713,7 @@ func PM_CheckJump() {
 
 	// check for jump bug
 	// groundplane normal was set in the call to PM_CategorizePosition
-	if pmove.velocity[2] < 0 && float64(qmath.Dot(pmove.velocity, groundplane.normal)) < -0.1 {
+	if pmove.velocity[2] < 0 && float64(qmath.Dot(&pmove.velocity, &groundplane.normal)) < -0.1 {
 		// pmove.velocity is pointing into the ground, clip it
 		PM_ClipVelocity(pmove.velocity, groundplane.normal, &pmove.velocity, 1)
 	}
@@ -821,7 +821,7 @@ func PM_SpectatorMove() {
 		}
 		newspeed /= speed
 
-		pmove.velocity = qmath.Scale(pmove.velocity, newspeed)
+		pmove.velocity.SetScale(&pmove.velocity, newspeed)
 	}
 
 	// accelerate
@@ -845,7 +845,7 @@ func PM_SpectatorMove() {
 		wishspeed = movevars.spectatormaxspeed
 	}
 
-	currentspeed := qmath.Dot(pmove.velocity, wishdir)
+	currentspeed := qmath.Dot(&pmove.velocity, &wishdir)
 	addspeed := wishspeed - currentspeed
 
 	// Buggy QW spectator mode, kept for compatibility
@@ -858,11 +858,11 @@ func PM_SpectatorMove() {
 	if addspeed > 0 {
 		accelspeed := movevars.accelerate * pm_frametime * wishspeed
 		accelspeed = min(accelspeed, addspeed)
-		pmove.velocity = qmath.MA(pmove.velocity, accelspeed, wishdir)
+		pmove.velocity.SetMA(&pmove.velocity, accelspeed, &wishdir)
 	}
 
 	// move
-	pmove.origin = qmath.MA(pmove.origin, pm_frametime, pmove.velocity)
+	pmove.origin.SetMA(&pmove.origin, pm_frametime, &pmove.velocity)
 }
 
 // Returns with origin, angles, and velocity modified in place.
@@ -925,7 +925,7 @@ func PM_PlayerMove() {
 
 	// this is to make sure landing sound is not played twice
 	// and falling damage is calculated correctly
-	if pmove.onground && pmove.velocity[2] < -300 && float64(qmath.Dot(pmove.velocity, groundplane.normal)) < -0.1 {
+	if pmove.onground && pmove.velocity[2] < -300 && float64(qmath.Dot(&pmove.velocity, &groundplane.normal)) < -0.1 {
 		PM_ClipVelocity(pmove.velocity, groundplane.normal, &pmove.velocity, 1)
 	}
 }

@@ -630,7 +630,7 @@ func QMB_UpdateParticles() {
 					if CONTENTS_SOLID == TruePointContents(p.org) {
 						if TraceLineN(oldorg, p.org, &stop, &normal) {
 							p.org = stop
-							bounce := -pt.custom * qmath.Dot(p.vel, normal)
+							bounce := -pt.custom * qmath.Dot(&p.vel, &normal)
 							p.vel = qmath.MA(p.vel, bounce, normal)
 							p.bounces++
 						}

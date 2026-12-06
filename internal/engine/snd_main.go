@@ -370,7 +370,7 @@ func SND_Spatialize(ch *channel_t) {
 	source_vec = qmath.Sub(ch.origin, listener_origin)
 
 	dist = source_vec.Normalize() * ch.dist_mult
-	dot = qmath.Dot(listener_right, source_vec)
+	dot = qmath.Dot(&listener_right, &source_vec)
 
 	if soundcard.channels == 1 {
 		rscale = 1.0

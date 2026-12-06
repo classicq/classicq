@@ -149,8 +149,8 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 qmath
 		t1 = p1[plane.Type] - plane.Dist
 		t2 = p2[plane.Type] - plane.Dist
 	} else {
-		t1 = qmath.Dot(plane.Normal, p1) - plane.Dist
-		t2 = qmath.Dot(plane.Normal, p2) - plane.Dist
+		t1 = qmath.Dot(&plane.Normal, &p1) - plane.Dist
+		t2 = qmath.Dot(&plane.Normal, &p2) - plane.Dist
 	}
 
 	if t1 >= 0 && t2 >= 0 {
@@ -230,14 +230,14 @@ func PM_TestPlayerPosition(pos qmath.Vec3) bool {
 		// get the clipping hull
 		if pe.model != nil {
 			hull = &pmove.physents[i].model.hulls[1]
-			offset = qmath.Sub(hull.clip_mins, player_mins)
-			offset = qmath.Add(offset, pe.origin)
-			pos_l = qmath.Sub(pos, offset)
+			offset.SetSub(&hull.clip_mins, &player_mins)
+			offset.SetAdd(&offset, &pe.origin)
+			pos_l.SetSub(&pos, &offset)
 		} else {
-			mins = qmath.Sub(pe.mins, player_maxs)
-			maxs = qmath.Sub(pe.maxs, player_mins)
+			mins.SetSub(&pe.mins, &player_maxs)
+			maxs.SetSub(&pe.maxs, &player_mins)
 			hull = PM_HullForBox(mins, maxs)
-			pos_l = qmath.Sub(pos, pe.origin)
+			pos_l.SetSub(&pos, &pe.origin)
 		}
 
 		if PM_HullPointContents(hull, hull.firstclipnode, pos_l) == CONTENTS_SOLID {
@@ -264,17 +264,17 @@ func PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
 		// get the clipping hull
 		if pe.model != nil {
 			hull = &pmove.physents[i].model.hulls[1]
-			offset = qmath.Sub(hull.clip_mins, player_mins)
-			offset = qmath.Add(offset, pe.origin)
+			offset.SetSub(&hull.clip_mins, &player_mins)
+			offset.SetAdd(&offset, &pe.origin)
 		} else {
-			mins = qmath.Sub(pe.mins, player_maxs)
-			maxs = qmath.Sub(pe.maxs, player_mins)
+			mins.SetSub(&pe.mins, &player_maxs)
+			maxs.SetSub(&pe.maxs, &player_mins)
 			hull = PM_HullForBox(mins, maxs)
 			offset = pe.origin
 		}
 
-		start_l = qmath.Sub(start, offset)
-		end_l = qmath.Sub(end, offset)
+		start_l.SetSub(&start, &offset)
+		end_l.SetSub(&end, &offset)
 
 		// fill in a default trace
 		trace = pmtrace_t{}
@@ -295,7 +295,7 @@ func PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
 		// did we clip the move?
 		if trace.fraction < total.fraction {
 			// fix trace up by the offset
-			trace.endpos = qmath.Add(trace.endpos, offset)
+			trace.endpos.SetAdd(&trace.endpos, &offset)
 			total = trace
 			total.ent = i
 		}
@@ -327,8 +327,8 @@ func PM_TraceLine(start, end qmath.Vec3) pmtrace_t {
 
 		offset = pe.origin
 
-		start_l = qmath.Sub(start, offset)
-		end_l = qmath.Sub(end, offset)
+		start_l.SetSub(&start, &offset)
+		end_l.SetSub(&end, &offset)
 
 		// fill in a default trace
 		trace = pmtrace_t{}
@@ -349,7 +349,7 @@ func PM_TraceLine(start, end qmath.Vec3) pmtrace_t {
 		// did we clip the move?
 		if trace.fraction < total.fraction {
 			// fix trace up by the offset
-			trace.endpos = qmath.Add(trace.endpos, offset)
+			trace.endpos.SetAdd(&trace.endpos, &offset)
 			total = trace
 			total.ent = i
 		}

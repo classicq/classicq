@@ -1261,7 +1261,7 @@ func Point_On_Surface(points []qmath.Vec3, count int, point qmath.Vec3) int {
 		temp3 = qmath.Sub(points[i], point)
 		temp4 = qmath.Sub(points[i+1], point)
 		q = qmath.Cross(temp3, temp4)
-		if qmath.Dot(p, q) < 0 {
+		if qmath.Dot(&p, &q) < 0 {
 			return 0
 		}
 	}

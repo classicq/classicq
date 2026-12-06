@@ -1016,7 +1016,7 @@ func SCR_SetupAutoID() {
 		visitem.entorg = state.origin
 		visitem.entorg[2] += 27
 		visitem.dir = qmath.Sub(visitem.entorg, visitem.vieworg)
-		visitem.dist = qmath.Dot(visitem.dir, visitem.forward)
+		visitem.dist = qmath.Dot(&visitem.dir, &visitem.forward)
 		visitem.radius = 25
 
 		if !TP_IsItemVisible(&visitem) {

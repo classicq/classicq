@@ -144,7 +144,7 @@ func R_SetFrustum() {
 
 	for i := 0; i < 4; i++ {
 		frustum[i].Type = PLANE_ANYZ
-		frustum[i].Dist = qmath.Dot(r_origin, frustum[i].Normal)
+		frustum[i].Dist = qmath.Dot(&r_origin, &frustum[i].Normal)
 		frustum[i].SignBits = byte(SignbitsForPlane(&frustum[i]))
 	}
 }
@@ -225,10 +225,6 @@ func R_PushDlights() {
 
 var lightcolor qmath.Vec3
 
-func texVec3(v *[4]float32) qmath.Vec3 {
-	return qmath.Vec3{v[0], v[1], v[2]}
-}
-
 func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
 	var node *mnode_t
 	var plane *qmath.Plane
@@ -249,8 +245,8 @@ func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, star
 			front = start[plane.Type] - plane.Dist
 			back = end[plane.Type] - plane.Dist
 		} else {
-			front = qmath.Dot(start, plane.Normal) - plane.Dist
-			back = qmath.Dot(end, plane.Normal) - plane.Dist
+			front = qmath.Dot(&start, &plane.Normal) - plane.Dist
+			back = qmath.Dot(&end, &plane.Normal) - plane.Dist
 		}
 		// optimized recursion
 		if (back < 0) != (front < 0) {
@@ -275,8 +271,8 @@ func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, star
 		if cl.worldmodel.surfflags[node.firstsurface+i]&SURF_DRAWTILED != 0 {
 			continue // no lightmaps
 		}
-		ds := int(qmath.Dot(mid, texVec3(&surf.texinfo.vecs[0])) + surf.texinfo.vecs[0][3])
-		dt := int(qmath.Dot(mid, texVec3(&surf.texinfo.vecs[1])) + surf.texinfo.vecs[1][3])
+		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.texinfo.vecs[0][:])) + surf.texinfo.vecs[0][3])
+		dt := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.texinfo.vecs[1][:])) + surf.texinfo.vecs[1][3])
 		if ds < int(surf.texturemins[0]) || dt < int(surf.texturemins[1]) {
 			continue
 		}
@@ -431,9 +427,9 @@ func R_SetupScene() {
 	view[0], view[4], view[8] = vright[0], vright[1], vright[2]
 	view[1], view[5], view[9] = vup[0], vup[1], vup[2]
 	view[2], view[6], view[10] = -vpn[0], -vpn[1], -vpn[2]
-	view[12] = -qmath.Dot(vright, r_refdef.vieworg)
-	view[13] = -qmath.Dot(vup, r_refdef.vieworg)
-	view[14] = qmath.Dot(vpn, r_refdef.vieworg)
+	view[12] = -qmath.Dot(&vright, &r_refdef.vieworg)
+	view[13] = -qmath.Dot(&vup, &r_refdef.vieworg)
+	view[14] = qmath.Dot(&vpn, &r_refdef.vieworg)
 
 	Mat4_Multiply(proj[:], view[:], r_viewproj[:])
 

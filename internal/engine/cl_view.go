@@ -71,7 +71,7 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 	var right qmath.Vec3
 
 	qmath.AngleVectors(angles, nil, &right, nil)
-	side := qmath.Dot(velocity, right)
+	side := qmath.Dot(&velocity, &right)
 	var sign float32 = 1
 	if side < 0 {
 		sign = -1
@@ -145,10 +145,10 @@ func V_ParseDamage() {
 
 	qmath.AngleVectors(cl.simangles, &forward, &right, nil)
 
-	side := qmath.Dot(from, right)
+	side := qmath.Dot(&from, &right)
 	v_dmg_roll = count * side * v_kickroll.Float()
 
-	side = qmath.Dot(from, forward)
+	side = qmath.Dot(&from, &forward)
 	v_dmg_pitch = count * side * v_kickpitch.Float()
 
 	v_dmg_time = v_kicktime.Float()

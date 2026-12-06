@@ -624,7 +624,7 @@ func FindNearestItem(flags int, pitem **item_t) int {
 
 		v = qmath.Sub(ent.origin, org)
 		v = qmath.Add(v, item.offset)
-		dist = qmath.Dot(v, v)
+		dist = qmath.Dot(&v, &v)
 
 		if dist <= bestdist {
 			bestdist = dist
@@ -997,7 +997,7 @@ func TP_FindPoint() {
 
 		visitem.entorg = qmath.Add(ent.origin, item.offset)
 		visitem.dir = qmath.Sub(visitem.entorg, visitem.vieworg)
-		visitem.dist = qmath.Dot(visitem.dir, visitem.forward)
+		visitem.dist = qmath.Dot(&visitem.dir, &visitem.forward)
 		if ent.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
 			visitem.radius = 200
 		} else {
@@ -1031,7 +1031,7 @@ func TP_FindPoint() {
 		visitem.entorg = state.origin
 		visitem.entorg[2] += 30
 		visitem.dir = qmath.Sub(visitem.entorg, visitem.vieworg)
-		visitem.dist = qmath.Dot(visitem.dir, visitem.forward)
+		visitem.dist = qmath.Dot(&visitem.dir, &visitem.forward)
 		if state.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
 			visitem.radius = 200
 		} else {

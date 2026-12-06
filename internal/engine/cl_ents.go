@@ -1525,7 +1525,7 @@ func MVD_InitInterpolation() {
 		}
 
 		dist = qmath.Sub(state.origin, oldstate.origin)
-		if qmath.Dot(dist, dist) > 22500 {
+		if qmath.Dot(&dist, &dist) > 22500 {
 			continue
 		}
 

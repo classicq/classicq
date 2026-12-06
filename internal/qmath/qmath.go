@@ -51,8 +51,40 @@ func Rint(x float64) int {
 	return int(x - 0.5)
 }
 
-func Dot(x, y Vec3) float32 {
+// Dot is the dot product. The arguments come by pointer: a Vec3 passed by
+// value is copied on every call, inlined or not, and the frame paths call
+// this in their inner loops.
+func Dot(x, y *Vec3) float32 {
 	return x[0]*y[0] + x[1]*y[1] + x[2]*y[2]
+}
+
+// SetSub sets v to a - b. The Set forms take pointers and write in place,
+// for the frame paths; the value forms read better everywhere else.
+func (v *Vec3) SetSub(a, b *Vec3) {
+	v[0] = a[0] - b[0]
+	v[1] = a[1] - b[1]
+	v[2] = a[2] - b[2]
+}
+
+// SetAdd sets v to a + b.
+func (v *Vec3) SetAdd(a, b *Vec3) {
+	v[0] = a[0] + b[0]
+	v[1] = a[1] + b[1]
+	v[2] = a[2] + b[2]
+}
+
+// SetMA sets v to a + f*b.
+func (v *Vec3) SetMA(a *Vec3, f float32, b *Vec3) {
+	v[0] = a[0] + f*b[0]
+	v[1] = a[1] + f*b[1]
+	v[2] = a[2] + f*b[2]
+}
+
+// SetScale sets v to a*s.
+func (v *Vec3) SetScale(a *Vec3, s float32) {
+	v[0] = a[0] * s
+	v[1] = a[1] * s
+	v[2] = a[2] * s
 }
 
 // Sub returns a - b.
@@ -108,7 +140,7 @@ func AngleMod(a float64) float64 {
 // NormalizeFast scales v to unit length with the fast inverse square
 // root of Quake, bit for bit.
 func (v *Vec3) NormalizeFast() {
-	f1 := Dot(*v, *v)
+	f1 := Dot(v, v)
 	if f1 != 0 {
 		f2 := 0.5 * f1
 		i := int32(math.Float32bits(f1))
@@ -159,7 +191,7 @@ func (p *Plane) Diff(point Vec3) float32 {
 	if p.Type < 3 {
 		return point[p.Type] - p.Dist
 	}
-	return Dot(point, p.Normal) - p.Dist
+	return Dot(&point, &p.Normal) - p.Dist
 }
 
 // mathlib.c

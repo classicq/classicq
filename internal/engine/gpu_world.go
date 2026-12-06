@@ -228,8 +228,8 @@ func R_BuildDlightList(surf *msurface_t) int {
 			impact[i] = cl_dlights[lnum].origin[i] - surf.plane.Normal[i]*dist
 		}
 
-		local[0] = int(qmath.Dot(impact, texVec3(&tex.vecs[0])) + tex.vecs[0][3] - float32(surf.texturemins[0]))
-		local[1] = int(qmath.Dot(impact, texVec3(&tex.vecs[1])) + tex.vecs[1][3] - float32(surf.texturemins[1]))
+		local[0] = int(qmath.Dot(&impact, (*qmath.Vec3)(tex.vecs[0][:])) + tex.vecs[0][3] - float32(surf.texturemins[0]))
+		local[1] = int(qmath.Dot(&impact, (*qmath.Vec3)(tex.vecs[1][:])) + tex.vecs[1][3] - float32(surf.texturemins[1]))
 
 		// check if this dlight will touch the surface
 		if local[1] > 0 {
@@ -1164,8 +1164,8 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 		poly.verts[i][0] = v[0]
 		poly.verts[i][1] = v[1]
 		poly.verts[i][2] = v[2]
-		s := qmath.Dot(v, texVec3(&warpface.texinfo.vecs[0]))
-		t := qmath.Dot(v, texVec3(&warpface.texinfo.vecs[1]))
+		s := qmath.Dot(&v, (*qmath.Vec3)(warpface.texinfo.vecs[0][:]))
+		t := qmath.Dot(&v, (*qmath.Vec3)(warpface.texinfo.vecs[1][:]))
 		poly.verts[i][3] = s
 		poly.verts[i][4] = t
 	}
@@ -1197,8 +1197,8 @@ func R_SubdivideSurface(model *model_t, fa *msurface_t) {
 		fa.fastpolys[i*3+1] = vec[1]
 		fa.fastpolys[i*3+2] = vec[2]
 
-		s := qmath.Dot(vec, texVec3(&fa.texinfo.vecs[0]))
-		t := qmath.Dot(vec, texVec3(&fa.texinfo.vecs[1]))
+		s := qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[0][:]))
+		t := qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[1][:]))
 
 		fa.shadertexcoords[i*2+0] = s / 64
 		fa.shadertexcoords[i*2+1] = t / 64
@@ -1540,7 +1540,7 @@ func ClipSkyPolygon(nump int, vecs []float32, stage int) {
 	norm := skyclip[stage]
 	for i = 0; i < nump; i++ {
 		v := qmath.Vec3{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
-		d := qmath.Dot(v, norm)
+		d := qmath.Dot(&v, &norm)
 		if float64(d) > ON_EPSILON {
 			front = true
 			sides[i] = SIDE_FRONT
@@ -1748,9 +1748,9 @@ func R_DrawBrushModel(e *entity_t) {
 
 		temp := modelorg
 		qmath.AngleVectors(e.angles, &forward, &right, &up)
-		modelorg[0] = qmath.Dot(temp, forward)
-		modelorg[1] = -qmath.Dot(temp, right)
-		modelorg[2] = qmath.Dot(temp, up)
+		modelorg[0] = qmath.Dot(&temp, &forward)
+		modelorg[1] = -qmath.Dot(&temp, &right)
+		modelorg[2] = qmath.Dot(&temp, &up)
 	}
 
 	// calculate dynamic lighting for bmodel if it's not an instanced model
@@ -2114,10 +2114,10 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 		} else {
 			vec = model.vertexes[model.edges[-lindex].v[1]].position
 		}
-		s := qmath.Dot(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s := qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[0][:])) + fa.texinfo.vecs[0][3]
 		s /= float32(fa.texinfo.texture.width)
 
-		t := qmath.Dot(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t := qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[1][:])) + fa.texinfo.vecs[1][3]
 		t /= float32(fa.texinfo.texture.height)
 
 		poly.verts[i][0] = vec[0]
@@ -2127,13 +2127,13 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 		poly.verts[i][4] = t
 
 		// lightmap texture coordinates
-		s = qmath.Dot(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s = qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[0][:])) + fa.texinfo.vecs[0][3]
 		s -= float32(fa.texturemins[0])
 		s += float32(fa.light_s * 16)
 		s += 8
 		s /= BLOCK_WIDTH * 16
 
-		t = qmath.Dot(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t = qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[1][:])) + fa.texinfo.vecs[1][3]
 		t -= float32(fa.texturemins[1])
 		t += float32(fa.light_t * 16)
 		t += 8
@@ -2143,9 +2143,9 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 		poly.verts[i][6] = t
 
 		// detail texture coordinates
-		s = qmath.Dot(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s = qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[0][:])) + fa.texinfo.vecs[0][3]
 		s /= 128
-		t = qmath.Dot(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t = qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[1][:])) + fa.texinfo.vecs[1][3]
 		t /= 128
 		poly.verts[i][7] = s
 		poly.verts[i][8] = t
