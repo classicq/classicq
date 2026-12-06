@@ -1,0 +1,230 @@
+// Copyright (C) 2001-2002       A Nourai
+// Copyright (C) 2006-2008, 2010-2011 Mark Olsen
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//
+// See the included (GNU.txt) GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+
+package engine
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"unsafe"
+)
+
+// utils.c: file names, colour codes and time strings
+
+func Util_Is_Valid_Filename(s string) bool {
+	const badchars = "?*:<>\""
+
+	if s == "" {
+		return false
+	}
+
+	if strings.Contains(s, "../") || strings.Contains(s, "..\\") {
+		return false
+	}
+
+	for i := 0; i < len(s); i++ {
+		if s[i] < 32 || s[i] >= 127 || strings.IndexByte(badchars, s[i]) >= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func Util_Invalid_Filename_Msg(s string) string {
+	return strlcpy(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
+}
+
+// Backslashes become slashes and a leading slash is dropped; C does it in
+// place, Go returns the result.
+func Util_Process_Filename(s string) string {
+	s = strings.ReplaceAll(s, "\\", "/")
+	if at(s, 0) == '/' {
+		s = s[1:]
+	}
+	return s
+}
+
+func ishex(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+func HEXTOINT(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		return int(c-'A') + 10
+	}
+	return 0
+}
+
+func is_valid_color_info(s string, i int) bool {
+	return ishex(at(s, i)) && ishex(at(s, i+1)) && ishex(at(s, i+2))
+}
+
+// Visible length of a string with &cRGB and &r colour codes.
+func Colored_String_Length(s string) int {
+	count := 0
+	i := 0
+	for at(s, i) != 0 {
+		if s[i] == '&' && at(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+			i += 5
+		} else if s[i] == '&' && at(s, i+1) == 'r' {
+			i += 2
+		} else {
+			i++
+			count++
+		}
+	}
+	return count
+}
+
+// Byte offset after maxlen visible characters; lastcolour, when not nil,
+// receives the colour in effect there.
+func Colored_String_Offset(s string, maxlen uint, lastcolour *uint16) int {
+	count := uint(0)
+	i := 0
+	var colour uint16 = 0x0fff
+
+	for at(s, i) != 0 && count != maxlen {
+		if s[i] == '&' && at(s, i+1) == 'c' && is_valid_color_info(s, i+2) {
+			if lastcolour != nil {
+				colour = uint16(HEXTOINT(s[i+2])<<8 | HEXTOINT(s[i+3])<<4 | HEXTOINT(s[i+4]))
+			}
+			i += 5
+		} else if s[i] == '&' && at(s, i+1) == 'r' {
+			i += 2
+		} else {
+			i++
+			count++
+		}
+	}
+
+	if lastcolour != nil {
+		*lastcolour = colour
+	}
+
+	return i
+}
+
+// Parses "rgb:r,g,b" (case insensitive, up to the first space) into rgb.
+func ParseColourDescription(source string, rgb *[3]float32) bool {
+	var desc []byte
+
+	for i := 0; i < len(source) && source[i] != ' ' && i+1 < 64; i++ {
+		if source[i] >= 'A' && source[i] <= 'Z' {
+			desc = append(desc, 'a'+(source[i]-'A'))
+		} else {
+			desc = append(desc, source[i])
+		}
+	}
+
+	if !(len(desc) >= 4 && desc[0] == 'r' && desc[1] == 'g' && desc[2] == 'b' && desc[3] == ':') {
+		return false
+	}
+	rest := string(desc[4:])
+
+	// strtod must consume each field whole
+	parse := func(s string) (float32, bool) {
+		f, err := strconv.ParseFloat(s, 64)
+		return float32(f), err == nil
+	}
+
+	p := strings.IndexByte(rest, ',')
+	if p <= 0 {
+		return false
+	}
+	v, ok := parse(rest[:p])
+	rgb[0] = v
+	if !ok {
+		return false
+	}
+	rest = rest[p+1:]
+
+	p = strings.IndexByte(rest, ',')
+	if p <= 0 {
+		return false
+	}
+	v, ok = parse(rest[:p])
+	rgb[1] = v
+	if !ok {
+		return false
+	}
+	rest = rest[p+1:]
+
+	if rest == "" {
+		return false
+	}
+	v, ok = parse(rest)
+	rgb[2] = v
+	return ok
+}
+
+// the HUD asks every frame, the result lives until the next call
+var hour_str [8]byte
+
+func SecondsToHourString(print_time int) string {
+	tens_hours := (print_time / 36000) % 10
+	hours := (print_time / 3600) % 10
+	tens_minutes := (print_time / 600) % 6
+	minutes := (print_time / 60) % 10
+	tens_seconds := (print_time / 10) % 6
+	seconds := print_time % 10
+	b := strconv.AppendInt(hour_str[:0], int64(tens_hours), 10)
+	b = strconv.AppendInt(b, int64(hours), 10)
+	b = append(b, ':')
+	b = strconv.AppendInt(b, int64(tens_minutes), 10)
+	b = strconv.AppendInt(b, int64(minutes), 10)
+	b = append(b, ':')
+	b = strconv.AppendInt(b, int64(tens_seconds), 10)
+	b = strconv.AppendInt(b, int64(seconds), 10)
+	return unsafe.String(&b[0], len(b))
+}
+
+// Util_strcasestr returns the index of little in big, ignoring ASCII case,
+// or -1. C returns a pointer into big.
+func Util_strcasestr(big, little string) int {
+	if little == "" {
+		return 0
+	}
+
+	up := func(c byte) byte {
+		if c >= 'a' && c <= 'z' {
+			return c - 32
+		}
+		return c
+	}
+
+	for pos := 0; pos < len(big); pos++ {
+		if up(big[pos]) == up(little[0]) {
+			i, j := pos+1, 1
+			for i < len(big) && j < len(little) && up(big[i]) == up(little[j]) {
+				i++
+				j++
+			}
+			if j == len(little) {
+				return pos
+			}
+		}
+	}
+
+	return -1
+}
