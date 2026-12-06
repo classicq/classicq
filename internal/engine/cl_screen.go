@@ -26,6 +26,8 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -533,7 +535,7 @@ var (
 )
 
 func SCR_DrawSpeed() {
-	var vel Vec3_t
+	var vel qmath.Vec3_t
 	var mynum int
 
 	if show_speed.value == 0 {
@@ -562,7 +564,7 @@ func SCR_DrawSpeed() {
 	}
 
 	vel[2] = 0
-	speed := VectorLength(vel)
+	speed := qmath.VectorLength(vel)
 
 	speed_maxspeed = max(speed_maxspeed, speed)
 
@@ -1009,8 +1011,8 @@ func SCR_SetupAutoID() {
 
 		visitem.entorg = state.origin
 		visitem.entorg[2] += 27
-		VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
-		visitem.dist = DotProduct(visitem.dir, visitem.forward)
+		qmath.VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
+		visitem.dist = qmath.DotProduct(visitem.dir, visitem.forward)
 		visitem.radius = 25
 
 		if !TP_IsItemVisible(&visitem) {

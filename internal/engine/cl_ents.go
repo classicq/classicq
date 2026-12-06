@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -32,11 +34,11 @@ func ISDEAD(i int) bool {
 type predicted_player struct {
 	flags    int
 	active   bool
-	origin   Vec3_t // predicted origin
+	origin   qmath.Vec3_t // predicted origin
 	predict  bool
-	oldo     Vec3_t
-	olda     Vec3_t
-	oldv     Vec3_t
+	oldo     qmath.Vec3_t
+	olda     qmath.Vec3_t
+	oldv     qmath.Vec3_t
 	oldstate *player_state_t
 }
 
@@ -179,7 +181,7 @@ func CL_AllocDlight(key int) *dlight_t {
 	return dl
 }
 
-func CL_NewDlight(key int, origin Vec3_t, radius float32, time float32, type_ int, bubble int) {
+func CL_NewDlight(key int, origin qmath.Vec3_t, radius float32, time float32, type_ int, bubble int) {
 	dl := CL_AllocDlight(key)
 	dl.origin = origin
 	dl.radius = radius
@@ -217,7 +219,7 @@ func CL_SetupPacketEntity(number int, state *entity_state_t, changed bool) {
 
 	if cl.oldvalidsequence == 0 || cl.oldvalidsequence != cent.sequence ||
 		state.modelindex != cent.current.modelindex ||
-		!VectorL2Compare(state.origin, cent.current.origin, 200) {
+		!qmath.VectorL2Compare(state.origin, cent.current.origin, 200) {
 		cent.startlerp = cl.time
 		cent.deltalerp = -1
 		cent.frametime = -1
@@ -232,7 +234,7 @@ func CL_SetupPacketEntity(number int, state *entity_state_t, changed bool) {
 		}
 
 		if changed {
-			if !VectorCompare(state.origin, cent.current.origin) || !VectorCompare(state.angles, cent.current.angles) {
+			if !qmath.VectorCompare(state.origin, cent.current.origin) || !qmath.VectorCompare(state.angles, cent.current.angles) {
 				cent.old_origin = cent.current.origin
 				cent.old_angles = cent.current.angles
 				if cls.mvdplayback {
@@ -585,7 +587,7 @@ func CL_LinkPacketEntities() {
 
 	pack := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities
 
-	autorotate := float32(Anglemod(100 * cl.time))
+	autorotate := float32(qmath.Anglemod(100 * cl.time))
 
 	for pnum := 0; pnum < pack.num_entities; pnum++ {
 		state := &pack.entities[pnum]
@@ -687,7 +689,7 @@ func CL_LinkPacketEntities() {
 			}
 			lerp = float32((time - cent.startlerp) / cent.deltalerp)
 			lerp = min(lerp, 1)
-			VectorInterpolate(cent.old_origin, lerp, cent.current.origin, &ent.origin)
+			qmath.VectorInterpolate(cent.old_origin, lerp, cent.current.origin, &ent.origin)
 		}
 
 		if ent.model.flags&EF_ROTATE != 0 {
@@ -695,11 +697,11 @@ func CL_LinkPacketEntities() {
 			ent.angles[2] = 0
 			ent.angles[1] = autorotate
 			if cl_model_bobbing.value != 0 {
-				ent.origin[2] = float32(float64(ent.origin[2]) + math.Sin(float64(autorotate/90)*M_PI)*5 + 5)
+				ent.origin[2] = float32(float64(ent.origin[2]) + math.Sin(float64(autorotate/90)*qmath.M_PI)*5 + 5)
 			}
 		} else {
 			if lerp != -1 {
-				AngleInterpolate(cent.old_angles, lerp, cent.current.angles, &ent.angles)
+				qmath.AngleInterpolate(cent.old_angles, lerp, cent.current.angles, &ent.angles)
 			} else {
 				ent.angles = cent.current.angles
 			}
@@ -721,8 +723,8 @@ func CL_LinkPacketEntities() {
 
 		// add trails
 		if model.flags&^EF_ROTATE != 0 {
-			var old_origin Vec3_t
-			if cent.flags&CENT_TRAILDRAWN == 0 || !VectorL2Compare(cent.trail_origin, ent.origin, 140) {
+			var old_origin qmath.Vec3_t
+			if cent.flags&CENT_TRAILDRAWN == 0 || !qmath.VectorL2Compare(cent.trail_origin, ent.origin, 140) {
 				old_origin = ent.origin // not present last frame or too far away
 				cent.flags |= CENT_TRAILDRAWN
 			} else {
@@ -784,8 +786,8 @@ func CL_LinkPacketEntities() {
 
 type projectile_t struct {
 	modelindex int
-	origin     Vec3_t
-	angles     Vec3_t
+	origin     qmath.Vec3_t
+	angles     qmath.Vec3_t
 	num        int
 }
 
@@ -879,7 +881,7 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 
 	if cl.oldparsecount == 0 || cl.oldparsecount != cent.sequence ||
 		state.modelindex != cent.current.modelindex ||
-		!VectorL2Compare(state.origin, cent.current.origin, 200) {
+		!qmath.VectorL2Compare(state.origin, cent.current.origin, 200) {
 		cent.startlerp = cl.time
 		cent.deltalerp = -1
 		cent.frametime = -1
@@ -889,7 +891,7 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 			cent.oldframe = cent.current.frame
 		}
 
-		if !VectorCompare(state.origin, cent.current.origin) || !VectorCompare(state.viewangles, cent.current.angles) {
+		if !qmath.VectorCompare(state.origin, cent.current.origin) || !qmath.VectorCompare(state.viewangles, cent.current.angles) {
 			cent.old_origin = cent.current.origin
 			cent.old_angles = cent.current.angles
 			if cls.mvdplayback {
@@ -1086,7 +1088,7 @@ func CL_ParsePlayerinfo() {
 
 // Called when the CTF flags are set
 func CL_AddFlagModels(ent *entity_t, team int) {
-	var v_forward, v_right Vec3_t
+	var v_forward, v_right qmath.Vec3_t
 	var newent entity_t
 
 	if cl_modelindices[mi_flag] == -1 {
@@ -1141,7 +1143,7 @@ func CL_AddFlagModels(ent *entity_t, team int) {
 	newent.model = cl.model_precache[cl_modelindices[mi_flag]]
 	newent.skinnum = team
 
-	AngleVectors(ent.angles, &v_forward, &v_right, nil)
+	qmath.AngleVectors(ent.angles, &v_forward, &v_right, nil)
 	v_forward[2] = -v_forward[2] // reverse z component
 	for i := 0; i < 3; i++ {
 		newent.origin[i] = ent.origin[i] - f*v_forward[i] + 22*v_right[i]
@@ -1250,10 +1252,10 @@ func CL_LinkPlayers() {
 		}
 
 		// angles
-		ent.angles[PITCH] = -state.viewangles[PITCH] / 3
-		ent.angles[YAW] = state.viewangles[YAW]
-		ent.angles[ROLL] = 0
-		ent.angles[ROLL] = 4 * V_CalcRoll(ent.angles, state.velocity)
+		ent.angles[qmath.PITCH] = -state.viewangles[qmath.PITCH] / 3
+		ent.angles[qmath.YAW] = state.viewangles[qmath.YAW]
+		ent.angles[qmath.ROLL] = 0
+		ent.angles[qmath.ROLL] = 4 * V_CalcRoll(ent.angles, state.velocity)
 
 		// only predict half the move to minimize overruns
 		msec := int(500 * (playertime - state.state_time))
@@ -1274,7 +1276,7 @@ func CL_LinkPlayers() {
 		}
 
 		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-			CL_AddFlagModels(&ent, B2i(state.effects&EF_FLAG2 != 0))
+			CL_AddFlagModels(&ent, qmath.B2i(state.effects&EF_FLAG2 != 0))
 		}
 
 		cent.lerp_origin = ent.origin
@@ -1285,7 +1287,7 @@ func CL_LinkPlayers() {
 // Builds all the pmove physents for the current frame
 func CL_SetSolidEntities() {
 	pmove.physents[0].model = cl.worldmodel
-	pmove.physents[0].origin = Vec3_t{}
+	pmove.physents[0].origin = qmath.Vec3_t{}
 	pmove.physents[0].info = 0
 	pmove.numphysent = 1
 
@@ -1462,7 +1464,7 @@ func MVD_AdjustAngle(current, ideal, fraction float32) float32 {
 }
 
 func MVD_InitInterpolation() {
-	var dist Vec3_t
+	var dist qmath.Vec3_t
 
 	if cl.validsequence == 0 {
 		return
@@ -1507,7 +1509,7 @@ func MVD_InitInterpolation() {
 			continue
 		}
 
-		state.velocity = Vec3_t{}
+		state.velocity = qmath.Vec3_t{}
 
 		if state.messagenum != cl.parsecount {
 			continue // not present this frame
@@ -1521,12 +1523,12 @@ func MVD_InitInterpolation() {
 			continue
 		}
 
-		VectorSubtract(state.origin, oldstate.origin, &dist)
-		if DotProduct(dist, dist) > 22500 {
+		qmath.VectorSubtract(state.origin, oldstate.origin, &dist)
+		if qmath.DotProduct(dist, dist) > 22500 {
 			continue
 		}
 
-		VectorScale(dist, 1/(nextdemotime-olddemotime), &pplayer.oldv)
+		qmath.VectorScale(dist, 1/(nextdemotime-olddemotime), &pplayer.oldv)
 		pplayer.oldo = state.origin
 		pplayer.olda = state.command.angles
 

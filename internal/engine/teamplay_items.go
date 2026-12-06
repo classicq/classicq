@@ -26,6 +26,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/classicq/classicq/internal/qmath"
 )
 
 const (
@@ -521,50 +523,50 @@ type item_t struct {
 	itemflag  int
 	cvar      *cvar_t
 	modelname string
-	offset    Vec3_t  // offset of model graphics center
-	radius    float32 // model graphics radius
-	flags     int     // TODO: "NOPICKUP" (disp), "TEAMENEMY" (flag, disp)
+	offset    qmath.Vec3_t // offset of model graphics center
+	radius    float32      // model graphics radius
+	flags     int          // TODO: "NOPICKUP" (disp), "TEAMENEMY" (flag, disp)
 }
 
 var tp_items = []item_t{
-	{it_quad, &tp_name_quad, "progs/quaddama.mdl", Vec3_t{0, 0, 24}, 25, 0},
-	{it_pent, &tp_name_pent, "progs/invulner.mdl", Vec3_t{0, 0, 22}, 25, 0},
-	{it_ring, &tp_name_ring, "progs/invisibl.mdl", Vec3_t{0, 0, 16}, 12, 0},
-	{it_suit, &tp_name_suit, "progs/suit.mdl", Vec3_t{0, 0, 24}, 20, 0},
-	{it_lg, &tp_name_lg, "progs/g_light.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_rl, &tp_name_rl, "progs/g_rock2.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_gl, &tp_name_gl, "progs/g_rock.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_sng, &tp_name_sng, "progs/g_nail2.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_ng, &tp_name_ng, "progs/g_nail.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_ssg, &tp_name_ssg, "progs/g_shot.mdl", Vec3_t{0, 0, 30}, 20, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt0.bsp", Vec3_t{16, 16, 24}, 18, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt1.bsp", Vec3_t{16, 16, 24}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock0.bsp", Vec3_t{8, 8, 20}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock1.bsp", Vec3_t{16, 8, 20}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail0.bsp", Vec3_t{16, 16, 10}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail1.bsp", Vec3_t{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell0.bsp", Vec3_t{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell1.bsp", Vec3_t{16, 16, 10}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh10.bsp", Vec3_t{16, 16, 8}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh25.bsp", Vec3_t{16, 16, 8}, 18, 0},
-	{it_mh, &tp_name_mh, "maps/b_bh100.bsp", Vec3_t{16, 16, 14}, 20, 0},
-	{it_pack, &tp_name_backpack, "progs/backpack.mdl", Vec3_t{0, 0, 18}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/tf_flag.mdl", Vec3_t{0, 0, 14}, 25, 0},
-	{it_flag, &tp_name_flag, "progs/tf_stan.mdl", Vec3_t{0, 0, 45}, 40, 0},
-	{it_flag, &tp_name_flag, "progs/w_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/w_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_s_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_g_key.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/flag.mdl", Vec3_t{0, 0, 14}, 25, 0},
-	{it_runes, &tp_name_rune1, "progs/end1.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune2, "progs/end2.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune3, "progs/end3.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune4, "progs/end4.mdl", Vec3_t{0, 0, 20}, 18, 0},
-	{it_ra | it_ya | it_ga, nil, "progs/armor.mdl", Vec3_t{0, 0, 24}, 22, 0},
-	{it_sentry, &tp_name_sentry, "progs/turrgun.mdl", Vec3_t{0, 0, 23}, 25, 0},
-	{it_disp, &tp_name_disp, "progs/disp.mdl", Vec3_t{0, 0, 24}, 25, 0},
+	{it_quad, &tp_name_quad, "progs/quaddama.mdl", qmath.Vec3_t{0, 0, 24}, 25, 0},
+	{it_pent, &tp_name_pent, "progs/invulner.mdl", qmath.Vec3_t{0, 0, 22}, 25, 0},
+	{it_ring, &tp_name_ring, "progs/invisibl.mdl", qmath.Vec3_t{0, 0, 16}, 12, 0},
+	{it_suit, &tp_name_suit, "progs/suit.mdl", qmath.Vec3_t{0, 0, 24}, 20, 0},
+	{it_lg, &tp_name_lg, "progs/g_light.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_rl, &tp_name_rl, "progs/g_rock2.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_gl, &tp_name_gl, "progs/g_rock.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_sng, &tp_name_sng, "progs/g_nail2.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_ng, &tp_name_ng, "progs/g_nail.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_ssg, &tp_name_ssg, "progs/g_shot.mdl", qmath.Vec3_t{0, 0, 30}, 20, 0},
+	{it_cells, &tp_name_cells, "maps/b_batt0.bsp", qmath.Vec3_t{16, 16, 24}, 18, 0},
+	{it_cells, &tp_name_cells, "maps/b_batt1.bsp", qmath.Vec3_t{16, 16, 24}, 18, 0},
+	{it_rockets, &tp_name_rockets, "maps/b_rock0.bsp", qmath.Vec3_t{8, 8, 20}, 18, 0},
+	{it_rockets, &tp_name_rockets, "maps/b_rock1.bsp", qmath.Vec3_t{16, 8, 20}, 18, 0},
+	{it_nails, &tp_name_nails, "maps/b_nail0.bsp", qmath.Vec3_t{16, 16, 10}, 18, 0},
+	{it_nails, &tp_name_nails, "maps/b_nail1.bsp", qmath.Vec3_t{16, 16, 10}, 18, 0},
+	{it_shells, &tp_name_shells, "maps/b_shell0.bsp", qmath.Vec3_t{16, 16, 10}, 18, 0},
+	{it_shells, &tp_name_shells, "maps/b_shell1.bsp", qmath.Vec3_t{16, 16, 10}, 18, 0},
+	{it_health, &tp_name_health, "maps/b_bh10.bsp", qmath.Vec3_t{16, 16, 8}, 18, 0},
+	{it_health, &tp_name_health, "maps/b_bh25.bsp", qmath.Vec3_t{16, 16, 8}, 18, 0},
+	{it_mh, &tp_name_mh, "maps/b_bh100.bsp", qmath.Vec3_t{16, 16, 14}, 20, 0},
+	{it_pack, &tp_name_backpack, "progs/backpack.mdl", qmath.Vec3_t{0, 0, 18}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/tf_flag.mdl", qmath.Vec3_t{0, 0, 14}, 25, 0},
+	{it_flag, &tp_name_flag, "progs/tf_stan.mdl", qmath.Vec3_t{0, 0, 45}, 40, 0},
+	{it_flag, &tp_name_flag, "progs/w_g_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/w_s_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/m_g_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/m_s_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/b_s_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/b_g_key.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_flag, &tp_name_flag, "progs/flag.mdl", qmath.Vec3_t{0, 0, 14}, 25, 0},
+	{it_runes, &tp_name_rune1, "progs/end1.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune2, "progs/end2.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune3, "progs/end3.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_runes, &tp_name_rune4, "progs/end4.mdl", qmath.Vec3_t{0, 0, 20}, 18, 0},
+	{it_ra | it_ya | it_ga, nil, "progs/armor.mdl", qmath.Vec3_t{0, 0, 24}, 22, 0},
+	{it_sentry, &tp_name_sentry, "progs/turrgun.mdl", qmath.Vec3_t{0, 0, 23}, 25, 0},
+	{it_disp, &tp_name_disp, "progs/disp.mdl", qmath.Vec3_t{0, 0, 24}, 25, 0},
 }
 
 var NUMITEMS = len(tp_items)
@@ -598,7 +600,7 @@ func FindNearestItem(flags int, pitem **item_t) int {
 	var ent, bestent *entity_state_t
 	var i int
 	var bestdist, dist float32
-	var org, v Vec3_t
+	var org, v qmath.Vec3_t
 	var item *item_t
 
 	org = cl.frames[cl.validsequence&UPDATE_MASK].playerstate[cl.playernum].origin
@@ -615,9 +617,9 @@ func FindNearestItem(flags int, pitem **item_t) int {
 			continue
 		}
 
-		VectorSubtract(ent.origin, org, &v)
-		VectorAdd(v, item.offset, &v)
-		dist = DotProduct(v, v)
+		qmath.VectorSubtract(ent.origin, org, &v)
+		qmath.VectorAdd(v, item.offset, &v)
+		dist = qmath.DotProduct(v, v)
 
 		if dist <= bestdist {
 			bestdist = dist
@@ -683,7 +685,7 @@ func CheckTrigger() bool {
 	return count != 0
 }
 
-func ExecTookTrigger(s string, flag int, org Vec3_t) {
+func ExecTookTrigger(s string, flag int, org qmath.Vec3_t) {
 	var pkflags_dmm, tookflags_dmm int
 
 	pkflags_dmm = pkflags
@@ -751,7 +753,7 @@ func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	}
 }
 
-func TP_CheckPickupSound(s string, org Vec3_t) {
+func TP_CheckPickupSound(s string, org qmath.Vec3_t) {
 	var item *item_t
 
 	if cl.spectator != 0 {
@@ -833,78 +835,78 @@ func TP_CheckPickupSound(s string, org Vec3_t) {
 }
 
 type item_vis_t struct {
-	vieworg Vec3_t
-	forward Vec3_t
-	right   Vec3_t
-	up      Vec3_t
-	entorg  Vec3_t
+	vieworg qmath.Vec3_t
+	forward qmath.Vec3_t
+	right   qmath.Vec3_t
+	up      qmath.Vec3_t
+	entorg  qmath.Vec3_t
 	radius  float32
-	dir     Vec3_t
+	dir     qmath.Vec3_t
 	dist    float32
 }
 
 func TP_IsItemVisible(visitem *item_vis_t) bool {
-	var end, v Vec3_t
+	var end, v qmath.Vec3_t
 
 	if visitem.dist <= visitem.radius {
 		return true
 	}
 
-	VectorNegate(visitem.dir, &v)
-	VectorNormalizeFast(&v)
-	VectorMA(visitem.entorg, visitem.radius, v, &end)
+	qmath.VectorNegate(visitem.dir, &v)
+	qmath.VectorNormalizeFast(&v)
+	qmath.VectorMA(visitem.entorg, visitem.radius, v, &end)
 	trace := PM_TraceLine(visitem.vieworg, end)
 	if trace.fraction == 1 {
 		return true
 	}
 
-	VectorMA(visitem.entorg, visitem.radius, visitem.right, &end)
-	VectorSubtract(visitem.vieworg, end, &v)
-	VectorNormalizeFast(&v)
-	VectorMA(end, visitem.radius, v, &end)
+	qmath.VectorMA(visitem.entorg, visitem.radius, visitem.right, &end)
+	qmath.VectorSubtract(visitem.vieworg, end, &v)
+	qmath.VectorNormalizeFast(&v)
+	qmath.VectorMA(end, visitem.radius, v, &end)
 	trace = PM_TraceLine(visitem.vieworg, end)
 	if trace.fraction == 1 {
 		return true
 	}
 
-	VectorMA(visitem.entorg, -visitem.radius, visitem.right, &end)
-	VectorSubtract(visitem.vieworg, end, &v)
-	VectorNormalizeFast(&v)
-	VectorMA(end, visitem.radius, v, &end)
+	qmath.VectorMA(visitem.entorg, -visitem.radius, visitem.right, &end)
+	qmath.VectorSubtract(visitem.vieworg, end, &v)
+	qmath.VectorNormalizeFast(&v)
+	qmath.VectorMA(end, visitem.radius, v, &end)
 	trace = PM_TraceLine(visitem.vieworg, end)
 	if trace.fraction == 1 {
 		return true
 	}
 
-	VectorMA(visitem.entorg, visitem.radius, visitem.up, &end)
-	VectorSubtract(visitem.vieworg, end, &v)
-	VectorNormalizeFast(&v)
-	VectorMA(end, visitem.radius, v, &end)
+	qmath.VectorMA(visitem.entorg, visitem.radius, visitem.up, &end)
+	qmath.VectorSubtract(visitem.vieworg, end, &v)
+	qmath.VectorNormalizeFast(&v)
+	qmath.VectorMA(end, visitem.radius, v, &end)
 	trace = PM_TraceLine(visitem.vieworg, end)
 	if trace.fraction == 1 {
 		return true
 	}
 
 	// use half the radius, otherwise it's possible to see through floor in some places
-	VectorMA(visitem.entorg, -visitem.radius/2, visitem.up, &end)
-	VectorSubtract(visitem.vieworg, end, &v)
-	VectorNormalizeFast(&v)
-	VectorMA(end, visitem.radius, v, &end)
+	qmath.VectorMA(visitem.entorg, -visitem.radius/2, visitem.up, &end)
+	qmath.VectorSubtract(visitem.vieworg, end, &v)
+	qmath.VectorNormalizeFast(&v)
+	qmath.VectorMA(end, visitem.radius, v, &end)
 	trace = PM_TraceLine(visitem.vieworg, end)
 	return trace.fraction == 1
 }
 
 func TP_RankPoint(visitem *item_vis_t) float32 {
-	var v2, v3 Vec3_t
+	var v2, v3 qmath.Vec3_t
 	var miss float32
 
 	if visitem.dist < 10 {
 		return -1
 	}
 
-	VectorScale(visitem.forward, visitem.dist, &v2)
-	VectorSubtract(v2, visitem.dir, &v3)
-	miss = VectorLength(v3)
+	qmath.VectorScale(visitem.forward, visitem.dist, &v2)
+	qmath.VectorSubtract(v2, visitem.dir, &v3)
+	miss = qmath.VectorLength(v3)
 	if miss > 300 {
 		return -1
 	}
@@ -924,7 +926,7 @@ func TP_FindPoint() {
 	var i, j, pointflags_dmm int
 	var best, rank float32 = -1, 0
 	var bestent *entity_state_t
-	var ang Vec3_t
+	var ang qmath.Vec3_t
 	var item, bestitem *item_t
 	var state, beststate *player_state_t
 	var info, bestinfo *player_info_t
@@ -949,7 +951,7 @@ func TP_FindPoint() {
 	ang[0] = cl.viewangles[0]
 	ang[1] = cl.viewangles[1]
 	ang[2] = 0
-	AngleVectors(ang, &visitem.forward, &visitem.right, &visitem.up)
+	qmath.AngleVectors(ang, &visitem.forward, &visitem.right, &visitem.up)
 	visitem.vieworg = cl.simorg
 	var viewheight float32
 	if v_viewheight.value != 0 {
@@ -988,9 +990,9 @@ func TP_FindPoint() {
 			}
 		}
 
-		VectorAdd(ent.origin, item.offset, &visitem.entorg)
-		VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
-		visitem.dist = DotProduct(visitem.dir, visitem.forward)
+		qmath.VectorAdd(ent.origin, item.offset, &visitem.entorg)
+		qmath.VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
+		visitem.dist = qmath.DotProduct(visitem.dir, visitem.forward)
 		if ent.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
 			visitem.radius = 200
 		} else {
@@ -1023,8 +1025,8 @@ func TP_FindPoint() {
 
 		visitem.entorg = state.origin
 		visitem.entorg[2] += 30
-		VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
-		visitem.dist = DotProduct(visitem.dir, visitem.forward)
+		qmath.VectorSubtract(visitem.entorg, visitem.vieworg, &visitem.dir)
+		visitem.dist = qmath.DotProduct(visitem.dir, visitem.forward)
 		if state.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
 			visitem.radius = 200
 		} else {

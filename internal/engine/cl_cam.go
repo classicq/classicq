@@ -20,6 +20,8 @@ package engine
 import (
 	"fmt"
 	"math"
+
+	"github.com/classicq/classicq/internal/qmath"
 )
 
 // ZOID: Player camera tracking in Spectator mode
@@ -27,7 +29,7 @@ import (
 // This takes over player controls for spectator automatic camera.
 // Player moves as a spectator, but the camera tracks and enemy player
 
-var desired_position Vec3_t // where the camera wants to be
+var desired_position qmath.Vec3_t // where the camera wants to be
 var cam_locked = false
 var oldbuttons int
 
@@ -40,7 +42,7 @@ var autocam = CAM_NONE
 var ideal_track = 0
 var last_lock float32
 
-func vectoangles(vec Vec3_t, ang *Vec3_t) {
+func vectoangles(vec qmath.Vec3_t, ang *qmath.Vec3_t) {
 	var yaw, pitch float32
 
 	if vec[1] == 0 && vec[0] == 0 {
@@ -51,13 +53,13 @@ func vectoangles(vec Vec3_t, ang *Vec3_t) {
 			pitch = 270
 		}
 	} else {
-		yaw = float32(int(math.Atan2(float64(vec[1]), float64(vec[0])) * 180 / M_PI))
+		yaw = float32(int(math.Atan2(float64(vec[1]), float64(vec[0])) * 180 / qmath.M_PI))
 		if yaw < 0 {
 			yaw += 360
 		}
 
 		forward := float32(math.Sqrt(float64(vec[0]*vec[0] + vec[1]*vec[1])))
-		pitch = float32(int(math.Atan2(float64(vec[2]), float64(forward)) * 180 / M_PI))
+		pitch = float32(int(math.Atan2(float64(vec[2]), float64(forward)) * 180 / qmath.M_PI))
 		if pitch < 0 {
 			pitch += 360
 		}
@@ -135,20 +137,20 @@ func Cam_Lock(playernum int) {
 	Sbar_Changed()
 }
 
-func Cam_DoTrace(vec1, vec2 Vec3_t) pmtrace_t {
+func Cam_DoTrace(vec1, vec2 qmath.Vec3_t) pmtrace_t {
 	pmove.origin = vec1
 	return PM_PlayerTrace(pmove.origin, vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func Cam_TryFlyby(self, player *player_state_t, vec *Vec3_t, checkvis bool) float32 {
-	var v Vec3_t
+func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3_t, checkvis bool) float32 {
+	var v qmath.Vec3_t
 
 	vectoangles(*vec, &v)
 	pmove.angles = v
-	VectorNormalizeFast(vec)
-	VectorMA(player.origin, 800, *vec, &v)
+	qmath.VectorNormalizeFast(vec)
+	qmath.VectorMA(player.origin, 800, *vec, &v)
 	// v is endpos
 	// fake a player move
 	trace := Cam_DoTrace(player.origin, v)
@@ -156,14 +158,14 @@ func Cam_TryFlyby(self, player *player_state_t, vec *Vec3_t, checkvis bool) floa
 		return 9999
 	}
 	*vec = trace.endpos
-	VectorSubtract(trace.endpos, player.origin, &v)
-	length := VectorLength(v)
+	qmath.VectorSubtract(trace.endpos, player.origin, &v)
+	length := qmath.VectorLength(v)
 	if length < 32 || length > 800 {
 		return 9999
 	}
 	if checkvis {
-		VectorSubtract(trace.endpos, self.origin, &v)
-		length = VectorLength(v)
+		qmath.VectorSubtract(trace.endpos, self.origin, &v)
+		length = qmath.VectorLength(v)
 
 		trace = Cam_DoTrace(self.origin, *vec)
 		if trace.fraction != 1 || trace.inwater {
@@ -174,25 +176,25 @@ func Cam_TryFlyby(self, player *player_state_t, vec *Vec3_t, checkvis bool) floa
 }
 
 // Is player visible?
-func Cam_IsVisible(player *player_state_t, vec Vec3_t) bool {
-	var v Vec3_t
+func Cam_IsVisible(player *player_state_t, vec qmath.Vec3_t) bool {
+	var v qmath.Vec3_t
 
 	trace := Cam_DoTrace(player.origin, vec)
 	if trace.fraction != 1 || trace.inwater {
 		return false
 	}
 	// check distance, don't let the player get too far away or too close
-	VectorSubtract(player.origin, vec, &v)
+	qmath.VectorSubtract(player.origin, vec, &v)
 	return v[0]*v[0]+v[1]*v[1]+v[2]*v[2] >= 256
 }
 
 func InitFlyby(self, player *player_state_t, checkvis bool) bool {
-	var vec, vec2 Vec3_t
-	var forward, right, up Vec3_t
+	var vec, vec2 qmath.Vec3_t
+	var forward, right, up qmath.Vec3_t
 
 	vec = player.viewangles
 	vec[0] = 0
-	AngleVectors(vec, &forward, &right, &up)
+	qmath.AngleVectors(vec, &forward, &right, &up)
 
 	var max float32 = 1000
 
@@ -203,43 +205,43 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 		}
 	}
 
-	VectorAdd(forward, up, &vec2)
-	VectorAdd(vec2, right, &vec2)
+	qmath.VectorAdd(forward, up, &vec2)
+	qmath.VectorAdd(vec2, right, &vec2)
 	try()
 
-	VectorAdd(forward, up, &vec2)
-	VectorSubtract(vec2, right, &vec2)
+	qmath.VectorAdd(forward, up, &vec2)
+	qmath.VectorSubtract(vec2, right, &vec2)
 	try()
 
-	VectorAdd(forward, right, &vec2)
+	qmath.VectorAdd(forward, right, &vec2)
 	try()
 
-	VectorSubtract(forward, right, &vec2)
+	qmath.VectorSubtract(forward, right, &vec2)
 	try()
 
-	VectorAdd(forward, up, &vec2)
+	qmath.VectorAdd(forward, up, &vec2)
 	try()
 
-	VectorSubtract(forward, up, &vec2)
+	qmath.VectorSubtract(forward, up, &vec2)
 	try()
 
-	VectorAdd(up, right, &vec2)
-	VectorSubtract(vec2, forward, &vec2)
+	qmath.VectorAdd(up, right, &vec2)
+	qmath.VectorSubtract(vec2, forward, &vec2)
 	try()
 
-	VectorSubtract(up, right, &vec2)
-	VectorSubtract(vec2, forward, &vec2)
+	qmath.VectorSubtract(up, right, &vec2)
+	qmath.VectorSubtract(vec2, forward, &vec2)
 	try()
 
 	// invert
-	VectorSubtract(Vec3_origin, forward, &vec2)
+	qmath.VectorSubtract(qmath.Vec3_origin, forward, &vec2)
 	try()
 
 	vec2 = forward
 	try()
 
 	// invert
-	VectorSubtract(Vec3_origin, right, &vec2)
+	qmath.VectorSubtract(qmath.Vec3_origin, right, &vec2)
 	try()
 
 	vec2 = right
@@ -257,7 +259,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
 func Cam_Track(cmd *usercmd_t) {
-	var vec Vec3_t
+	var vec qmath.Vec3_t
 
 	if cl.spectator == 0 {
 		return
@@ -329,18 +331,18 @@ func Cam_Track(cmd *usercmd_t) {
 	} else {
 		// Ok, move to our desired position and set our angles to view
 		// the player
-		VectorSubtract(desired_position, self.origin, &vec)
+		qmath.VectorSubtract(desired_position, self.origin, &vec)
 		cmd.forwardmove = 0
 		cmd.sidemove = 0
 		cmd.upmove = 0
-		if VectorLength(vec) > 16 {
+		if qmath.VectorLength(vec) > 16 {
 			// close enough?
 			do_tmove = true
 		}
 		// move there locally immediately
 		self.origin = desired_position
 
-		VectorSubtract(player.origin, desired_position, &vec)
+		qmath.VectorSubtract(player.origin, desired_position, &vec)
 		vectoangles(vec, &cl.viewangles)
 		cl.viewangles[0] = -cl.viewangles[0]
 		if cl.viewangles[0] < 0 {

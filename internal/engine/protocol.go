@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qmath"
+
 // protocol.h -- communications protocols
 
 const (
@@ -323,8 +325,8 @@ const (
 type entity_state_t struct {
 	number     int // edict index
 	flags      int // nolerp, etc
-	origin     Vec3_t
-	angles     Vec3_t
+	origin     qmath.Vec3_t
+	angles     qmath.Vec3_t
 	modelindex int
 	frame      int
 	colormap   int
@@ -344,7 +346,7 @@ type packet_entities_t struct {
 
 type usercmd_t struct {
 	msec                          byte
-	angles                        Vec3_t
+	angles                        qmath.Vec3_t
 	forwardmove, sidemove, upmove int16
 	buttons                       byte
 	impulse                       byte

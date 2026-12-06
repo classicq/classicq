@@ -21,6 +21,8 @@ import (
 	"encoding/binary"
 	"math"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -65,11 +67,11 @@ func MSG_WriteCoord(sb *sizebuf_t, f float32) {
 }
 
 func MSG_WriteAngle(sb *sizebuf_t, f float32) {
-	MSG_WriteByte(sb, Q_rint(float64(f)*256.0/360.0)&255)
+	MSG_WriteByte(sb, qmath.Q_rint(float64(f)*256.0/360.0)&255)
 }
 
 func MSG_WriteAngle16(sb *sizebuf_t, f float32) {
-	MSG_WriteShort(sb, Q_rint(float64(f)*65536.0/360.0)&65535)
+	MSG_WriteShort(sb, qmath.Q_rint(float64(f)*65536.0/360.0)&65535)
 }
 
 func MSG_WriteDeltaUsercmd(buf *sizebuf_t, from, cmd *usercmd_t) {

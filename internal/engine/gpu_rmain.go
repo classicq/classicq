@@ -21,6 +21,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -99,9 +101,9 @@ func Mat4_RotateZ(m []float32, deg float32) {
 // ---- culling ----
 
 // Returns true if the box is completely outside the frustum
-func R_CullBox(mins, maxs Vec3_t) bool {
+func R_CullBox(mins, maxs qmath.Vec3_t) bool {
 	for i := 0; i < 4; i++ {
-		if BOX_ON_PLANE_SIDE(mins, maxs, &frustum[i]) == 2 {
+		if qmath.BOX_ON_PLANE_SIDE(mins, maxs, &frustum[i]) == 2 {
 			return true
 		}
 	}
@@ -109,9 +111,9 @@ func R_CullBox(mins, maxs Vec3_t) bool {
 }
 
 // Returns true if the sphere is completely outside the frustum
-func R_CullSphere(centre Vec3_t, radius float32) bool {
+func R_CullSphere(centre qmath.Vec3_t, radius float32) bool {
 	for i := 0; i < 4; i++ {
-		if PlaneDiff(centre, &frustum[i]) <= -radius {
+		if qmath.PlaneDiff(centre, &frustum[i]) <= -radius {
 			return true
 		}
 	}
@@ -119,7 +121,7 @@ func R_CullSphere(centre Vec3_t, radius float32) bool {
 	return false
 }
 
-func SignbitsForPlane(out *Mplane_t) int {
+func SignbitsForPlane(out *qmath.Mplane_t) int {
 	// for fast box on planeside test
 	bits := 0
 	for j := 0; j < 3; j++ {
@@ -132,17 +134,17 @@ func SignbitsForPlane(out *Mplane_t) int {
 
 func R_SetFrustum() {
 	// rotate VPN right by FOV_X/2 degrees
-	RotatePointAroundVector(&frustum[0].Normal, vup, vpn, -(90 - r_refdef.fov_x/2))
+	qmath.RotatePointAroundVector(&frustum[0].Normal, vup, vpn, -(90 - r_refdef.fov_x/2))
 	// rotate VPN left by FOV_X/2 degrees
-	RotatePointAroundVector(&frustum[1].Normal, vup, vpn, 90-r_refdef.fov_x/2)
+	qmath.RotatePointAroundVector(&frustum[1].Normal, vup, vpn, 90-r_refdef.fov_x/2)
 	// rotate VPN up by FOV_Y/2 degrees
-	RotatePointAroundVector(&frustum[2].Normal, vright, vpn, 90-r_refdef.fov_y/2)
+	qmath.RotatePointAroundVector(&frustum[2].Normal, vright, vpn, 90-r_refdef.fov_y/2)
 	// rotate VPN down by FOV_Y/2 degrees
-	RotatePointAroundVector(&frustum[3].Normal, vright, vpn, -(90 - r_refdef.fov_y/2))
+	qmath.RotatePointAroundVector(&frustum[3].Normal, vright, vpn, -(90 - r_refdef.fov_y/2))
 
 	for i := 0; i < 4; i++ {
 		frustum[i].Type_ = PLANE_ANYZ
-		frustum[i].Dist = DotProduct(r_origin, frustum[i].Normal)
+		frustum[i].Dist = qmath.DotProduct(r_origin, frustum[i].Normal)
 		frustum[i].Signbits = byte(SignbitsForPlane(&frustum[i]))
 	}
 }
@@ -173,7 +175,7 @@ func R_MarkLights(model *model_t, light *dlight_t, bit int, nodenum uint32) {
 	node := &model.nodes[nodenum]
 
 	splitplane := &model.planes[node.planenum]
-	dist := PlaneDiff(light.origin, splitplane)
+	dist := qmath.PlaneDiff(light.origin, splitplane)
 
 	if dist > light.radius {
 		R_MarkLights(model, light, bit, node.childrennum[0])
@@ -221,17 +223,17 @@ func R_PushDlights() {
 	}
 }
 
-var lightcolor Vec3_t
+var lightcolor qmath.Vec3_t
 
-func texVec3(v *[4]float32) Vec3_t {
-	return Vec3_t{v[0], v[1], v[2]}
+func texVec3(v *[4]float32) qmath.Vec3_t {
+	return qmath.Vec3_t{v[0], v[1], v[2]}
 }
 
-func RecursiveLightPoint(model *model_t, color *Vec3_t, nodenum uint32, start, end Vec3_t) bool {
+func RecursiveLightPoint(model *model_t, color *qmath.Vec3_t, nodenum uint32, start, end qmath.Vec3_t) bool {
 	var node *mnode_t
-	var plane *Mplane_t
+	var plane *qmath.Mplane_t
 	var front, back float32
-	var mid Vec3_t
+	var mid qmath.Vec3_t
 
 	for {
 		if nodenum >= uint32(model.numnodes) {
@@ -247,14 +249,14 @@ func RecursiveLightPoint(model *model_t, color *Vec3_t, nodenum uint32, start, e
 			front = start[plane.Type_] - plane.Dist
 			back = end[plane.Type_] - plane.Dist
 		} else {
-			front = DotProduct(start, plane.Normal) - plane.Dist
-			back = DotProduct(end, plane.Normal) - plane.Dist
+			front = qmath.DotProduct(start, plane.Normal) - plane.Dist
+			back = qmath.DotProduct(end, plane.Normal) - plane.Dist
 		}
 		// optimized recursion
 		if (back < 0) != (front < 0) {
 			break
 		}
-		nodenum = node.childrennum[B2i(front < 0)]
+		nodenum = node.childrennum[qmath.B2i(front < 0)]
 	}
 
 	frac := front / (front - back)
@@ -263,7 +265,7 @@ func RecursiveLightPoint(model *model_t, color *Vec3_t, nodenum uint32, start, e
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if RecursiveLightPoint(model, color, node.childrennum[B2i(front < 0)], start, mid) {
+	if RecursiveLightPoint(model, color, node.childrennum[qmath.B2i(front < 0)], start, mid) {
 		return true // hit something
 	}
 
@@ -273,8 +275,8 @@ func RecursiveLightPoint(model *model_t, color *Vec3_t, nodenum uint32, start, e
 		if cl.worldmodel.surfflags[node.firstsurface+i]&SURF_DRAWTILED != 0 {
 			continue // no lightmaps
 		}
-		ds := int(DotProduct(mid, texVec3(&surf.texinfo.vecs[0])) + surf.texinfo.vecs[0][3])
-		dt := int(DotProduct(mid, texVec3(&surf.texinfo.vecs[1])) + surf.texinfo.vecs[1][3])
+		ds := int(qmath.DotProduct(mid, texVec3(&surf.texinfo.vecs[0])) + surf.texinfo.vecs[0][3])
+		dt := int(qmath.DotProduct(mid, texVec3(&surf.texinfo.vecs[1])) + surf.texinfo.vecs[1][3])
 		if ds < int(surf.texturemins[0]) || dt < int(surf.texturemins[1]) {
 			continue
 		}
@@ -325,11 +327,11 @@ func RecursiveLightPoint(model *model_t, color *Vec3_t, nodenum uint32, start, e
 		return true // success
 	}
 	// go down back side
-	return RecursiveLightPoint(model, color, node.childrennum[B2i(front >= 0)], mid, end)
+	return RecursiveLightPoint(model, color, node.childrennum[qmath.B2i(front >= 0)], mid, end)
 }
 
-func R_LightPoint(p Vec3_t) int {
-	var end Vec3_t
+func R_LightPoint(p qmath.Vec3_t) int {
+	var end qmath.Vec3_t
 
 	if cl.worldmodel.lightdata == nil {
 		return 255
@@ -347,7 +349,7 @@ func R_LightPoint(p Vec3_t) int {
 // ---- frame setup ----
 
 func R_SetupFrame() {
-	var testorigin Vec3_t
+	var testorigin qmath.Vec3_t
 
 	// don't allow cheats in multiplayer
 	r_fullbright.value = 0
@@ -359,7 +361,7 @@ func R_SetupFrame() {
 
 	// build the transformation matrix for the given view angles
 	r_origin = r_refdef.vieworg
-	AngleVectors(r_refdef.viewangles, &vpn, &vright, &vup)
+	qmath.AngleVectors(r_refdef.viewangles, &vpn, &vright, &vup)
 
 	// current viewleaf
 	r_oldviewleaf = r_viewleaf
@@ -429,9 +431,9 @@ func R_SetupScene() {
 	view[0], view[4], view[8] = vright[0], vright[1], vright[2]
 	view[1], view[5], view[9] = vup[0], vup[1], vup[2]
 	view[2], view[6], view[10] = -vpn[0], -vpn[1], -vpn[2]
-	view[12] = -DotProduct(vright, r_refdef.vieworg)
-	view[13] = -DotProduct(vup, r_refdef.vieworg)
-	view[14] = DotProduct(vpn, r_refdef.vieworg)
+	view[12] = -qmath.DotProduct(vright, r_refdef.vieworg)
+	view[13] = -qmath.DotProduct(vup, r_refdef.vieworg)
+	view[14] = qmath.DotProduct(vpn, r_refdef.vieworg)
 
 	Mat4_Multiply(proj[:], view[:], r_viewproj[:])
 

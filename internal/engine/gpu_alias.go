@@ -23,6 +23,8 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sdl"
 )
 
@@ -85,8 +87,8 @@ func R_GetSpriteFrame(e *entity_t) *mspriteframe_t {
 }
 
 func R_DrawSpriteModel(e *entity_t) {
-	var right, up Vec3_t
-	var pointup, pointdown Vec3_t
+	var right, up qmath.Vec3_t
+	var pointup, pointdown qmath.Vec3_t
 	var firstvert, firstindex uint32
 
 	currententity = e
@@ -96,15 +98,15 @@ func R_DrawSpriteModel(e *entity_t) {
 
 	if psprite.type_ == SPR_ORIENTED {
 		// bullet marks on walls
-		AngleVectors(e.angles, nil, &right, &up)
+		qmath.AngleVectors(e.angles, nil, &right, &up)
 	} else if psprite.type_ == SPR_FACING_UPRIGHT {
-		up = Vec3_t{0, 0, 1}
+		up = qmath.Vec3_t{0, 0, 1}
 		right[0] = e.origin[1] - r_origin[1]
 		right[1] = -(e.origin[0] - r_origin[0])
 		right[2] = 0
-		VectorNormalizeFast(&right)
+		qmath.VectorNormalizeFast(&right)
 	} else if psprite.type_ == SPR_VP_PARALLEL_UPRIGHT {
-		up = Vec3_t{0, 0, 1}
+		up = qmath.Vec3_t{0, 0, 1}
 		right = vright
 	} else {
 		// normal sprite
@@ -121,19 +123,19 @@ func R_DrawSpriteModel(e *entity_t) {
 		return
 	}
 
-	VectorMA(e.origin, frame.down, up, &pointdown)
-	VectorMA(e.origin, frame.up, up, &pointup)
+	qmath.VectorMA(e.origin, frame.down, up, &pointdown)
+	qmath.VectorMA(e.origin, frame.up, up, &pointup)
 
-	VectorMA(pointdown, frame.left, right, (*Vec3_t)(&v[0].pos))
+	qmath.VectorMA(pointdown, frame.left, right, (*qmath.Vec3_t)(&v[0].pos))
 	v[0].st = [2]float32{0, 1}
 
-	VectorMA(pointup, frame.left, right, (*Vec3_t)(&v[1].pos))
+	qmath.VectorMA(pointup, frame.left, right, (*qmath.Vec3_t)(&v[1].pos))
 	v[1].st = [2]float32{0, 0}
 
-	VectorMA(pointup, frame.right, right, (*Vec3_t)(&v[2].pos))
+	qmath.VectorMA(pointup, frame.right, right, (*qmath.Vec3_t)(&v[2].pos))
 	v[2].st = [2]float32{1, 0}
 
-	VectorMA(pointdown, frame.right, right, (*Vec3_t)(&v[3].pos))
+	qmath.VectorMA(pointdown, frame.right, right, (*qmath.Vec3_t)(&v[3].pos))
 	v[3].st = [2]float32{1, 1}
 
 	for i := 0; i < 4; i++ {
@@ -164,7 +166,7 @@ func R_AliasSetupFullLight(model *model_t) {
 }
 
 func R_AliasSetupLighting(ent *entity_t) {
-	var dist Vec3_t
+	var dist qmath.Vec3_t
 
 	clmodel := ent.model
 
@@ -188,8 +190,8 @@ func R_AliasSetupLighting(ent *entity_t) {
 				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
 					lnum := int(i*32 + j)
 
-					VectorSubtract(ent.origin, cl_dlights[lnum].origin, &dist)
-					add := cl_dlights[lnum].radius - VectorLength(dist)
+					qmath.VectorSubtract(ent.origin, cl_dlights[lnum].origin, &dist)
+					add := cl_dlights[lnum].radius - qmath.VectorLength(dist)
 
 					if add > 0 {
 						ambientlight += add
@@ -246,7 +248,7 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 }
 
 func R_DrawAliasModel(ent *entity_t) {
-	var mins, maxs Vec3_t
+	var mins, maxs qmath.Vec3_t
 	var firstvert, firstindex uint32
 	var entmatrix, mvp [16]float32
 
@@ -281,8 +283,8 @@ func R_DrawAliasModel(ent *entity_t) {
 			}
 		} else {
 			if r_framelerp == 1 {
-				VectorAdd(ent.origin, frame.bboxmin, &mins)
-				VectorAdd(ent.origin, frame.bboxmax, &maxs)
+				qmath.VectorAdd(ent.origin, frame.bboxmin, &mins)
+				qmath.VectorAdd(ent.origin, frame.bboxmax, &maxs)
 			} else {
 				for i := 0; i < 3; i++ {
 					mins[i] = ent.origin[i] + min(oldframe.bboxmin[i], frame.bboxmin[i])

@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -389,7 +391,7 @@ func VID_GetMouseMovement(mousex, mousey *int) {
 }
 
 func VID_SetMouseGrab(on int) {
-	mouse_grab_wanted = B2i(on != 0)
+	mouse_grab_wanted = qmath.B2i(on != 0)
 
 	refresh_mouse_grab_state()
 }

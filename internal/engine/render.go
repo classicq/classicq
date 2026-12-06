@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qmath"
+
 // render.h -- public interface to refresh functions
 
 const (
@@ -38,8 +40,8 @@ const (
 )
 
 type entity_t struct {
-	origin     Vec3_t
-	angles     Vec3_t
+	origin     qmath.Vec3_t
+	angles     qmath.Vec3_t
 	model      *model_t       // nil = no model
 	skinnum    int            // for Alias models
 	scoreboard *player_info_t // identify player
@@ -54,8 +56,8 @@ type entity_t struct {
 
 type refdef_t struct {
 	vrect        vrect_t // subwindow in video for refresh
-	vieworg      Vec3_t
-	viewangles   Vec3_t
+	vieworg      qmath.Vec3_t
+	viewangles   qmath.Vec3_t
 	fov_x, fov_y float32
 }
 

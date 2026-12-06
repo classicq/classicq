@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qmath"
+
 // sound.h -- client sound i/o functions
 
 type portable_samplepair_t struct {
@@ -39,16 +41,16 @@ type sfx_t struct {
 }
 
 type channel_t struct {
-	sfx        *sfx_t  // sfx number
-	leftvol    int     // 0-255 volume
-	rightvol   int     // 0-255 volume
-	end        int     // end time in global paintsamples
-	pos        int     // sample position in sfx
-	entnum     int     // to allow overriding a specific sound
-	entchannel int     //
-	origin     Vec3_t  // origin of sound effect
-	dist_mult  float32 // distance multiplier (attenuation/clipK)
-	master_vol int     // 0-255 master volume
+	sfx        *sfx_t       // sfx number
+	leftvol    int          // 0-255 volume
+	rightvol   int          // 0-255 volume
+	end        int          // end time in global paintsamples
+	pos        int          // sample position in sfx
+	entnum     int          // to allow overriding a specific sound
+	entchannel int          //
+	origin     qmath.Vec3_t // origin of sound effect
+	dist_mult  float32      // distance multiplier (attenuation/clipK)
+	master_vol int          // 0-255 master volume
 }
 
 type wavinfo_t struct {

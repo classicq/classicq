@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/qmath"
+
 // cl_input.c -- builds an intended movement command to send to the server
 
 // input.h
@@ -141,7 +143,7 @@ func KeyUp(b *kbutton_t) {
 
 // Returns 1 if a key is pressed, 0 otherwise.
 func CL_KeyState(key *kbutton_t) float32 {
-	val := float32(B2i(key.state != 0))
+	val := float32(qmath.B2i(key.state != 0))
 	key.state &= 1 // clear impulses
 	return val
 }
@@ -463,7 +465,7 @@ func IN_Impulse() {
 //==========================================================================
 
 func CL_Rotate_f() {
-	var angles Vec3_t
+	var angles qmath.Vec3_t
 
 	if Cmd_Argc() != 2 {
 		Com_Printf("Usage: %s <degrees>\n", Cmd_Argv(0))
@@ -474,9 +476,9 @@ func CL_Rotate_f() {
 		return
 	}
 
-	angles[PITCH] = 0
-	angles[ROLL] = 0
-	angles[YAW] = float32(atof(Cmd_Argv(1)))
+	angles[qmath.PITCH] = 0
+	angles[qmath.ROLL] = 0
+	angles[qmath.YAW] = float32(atof(Cmd_Argv(1)))
 
 	Mouse_AddViewAngles(angles)
 }
@@ -563,7 +565,7 @@ func CL_FinishMove(cmd *usercmd_t) {
 	cmd.upmove = MakeShort(int(cmd.upmove))
 
 	for i := 0; i < 3; i++ {
-		cmd.angles[i] = float32(float64(Q_rint(float64(cmd.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
+		cmd.angles[i] = float32(float64(qmath.Q_rint(float64(cmd.angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 	}
 }
 

@@ -24,6 +24,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -74,7 +76,7 @@ func Run_Indices(count uint32) []uint32 {
 }
 
 // untextured triangle fan, center + ring
-func Run_EmitFan(center Vec3_t, ccol, ecol [4]byte, edges []Vec3_t, numedges int) {
+func Run_EmitFan(center qmath.Vec3_t, ccol, ecol [4]byte, edges []qmath.Vec3_t, numedges int) {
 	var firstvert uint32
 
 	v := Scene_AllocVerts(uint32(1+numedges), &firstvert)
@@ -104,7 +106,7 @@ func Run_EmitFan(center Vec3_t, ccol, ecol [4]byte, edges []Vec3_t, numedges int
 }
 
 // texrect = {s1, t1, s2, t2}; uv order matches the GL quad
-func Run_EmitQuad(corners []Vec3_t, texrect []float32, col [4]byte) {
+func Run_EmitQuad(corners []qmath.Vec3_t, texrect []float32, col [4]byte) {
 	var firstvert uint32
 
 	v := Scene_AllocVerts(4, &firstvert)
@@ -137,7 +139,7 @@ func Run_EmitQuad(corners []Vec3_t, texrect []float32, col [4]byte) {
 // ---- classic particles (gl_part.c) ----
 
 var r_partscale float32
-var part_up, part_right Vec3_t
+var part_up, part_right qmath.Vec3_t
 var part_firstvert uint32
 var part_numverts uint32
 var part_full bool
@@ -148,8 +150,8 @@ func R_DrawParticleInit() {
 func R_DrawParticleBegin() {
 	r_partscale = float32(0.004 * math.Tan(float64(r_refdef.fov_x)*(float64(math.Pi)/180)*0.5))
 
-	VectorScale(vup, 1.5, &part_up)
-	VectorScale(vright, 1.5, &part_right)
+	qmath.VectorScale(vup, 1.5, &part_up)
+	qmath.VectorScale(vright, 1.5, &part_right)
 
 	part_numverts = 0
 	part_full = false
@@ -188,10 +190,10 @@ func R_DrawParticle(p *particle_t) {
 	v[0].pos = p.org
 	v[0].st = [2]float32{0, 0}
 
-	VectorMA(p.org, scale, part_up, (*Vec3_t)(&v[1].pos))
+	qmath.VectorMA(p.org, scale, part_up, (*qmath.Vec3_t)(&v[1].pos))
 	v[1].st = [2]float32{1, 0}
 
-	VectorMA(p.org, scale, part_right, (*Vec3_t)(&v[2].pos))
+	qmath.VectorMA(p.org, scale, part_right, (*qmath.Vec3_t)(&v[2].pos))
 	v[2].st = [2]float32{0, 1}
 
 	for j := 0; j < 3; j++ {
@@ -292,10 +294,10 @@ const (
 
 type qmb_particle_t struct {
 	next        *qmb_particle_t
-	org, endorg Vec3_t
+	org, endorg qmath.Vec3_t
 	color       col_t
 	growth      float32
-	vel         Vec3_t
+	vel         qmath.Vec3_t
 	rotangle    float32
 	rotspeed    float32
 	size        float32
@@ -338,16 +340,16 @@ var particle_type_index [num_particletypes]int
 var particle_textures [num_particletextures]particle_texture_t
 
 var qmb_numparticles int
-var zerodir = Vec3_t{22, 22, 22}
+var zerodir = qmath.Vec3_t{22, 22, 22}
 var particle_time float32
-var trail_stop Vec3_t
+var trail_stop qmath.Vec3_t
 
 var qmb_initialized = false
 
 var gl_clipparticles = cvar_t{name: "gl_clipparticles", string: "1"}
 var gl_bounceparticles = cvar_t{name: "gl_bounceparticles", string: "1"}
 
-func TruePointContents(p Vec3_t) int {
+func TruePointContents(p qmath.Vec3_t) int {
 	return PM_HullPointContents(&cl.worldmodel.hulls[0], 0, p)
 }
 
@@ -355,7 +357,7 @@ func ISUNDERWATER(x int) bool {
 	return x == CONTENTS_WATER || x == CONTENTS_SLIME || x == CONTENTS_LAVA
 }
 
-func TraceLineN(start, end Vec3_t, impact, normal *Vec3_t) bool {
+func TraceLineN(start, end qmath.Vec3_t, impact, normal *qmath.Vec3_t) bool {
 	var trace pmtrace_t
 
 	trace.fraction = 1
@@ -544,7 +546,7 @@ func QMB_ClearParticles() {
 }
 
 func QMB_UpdateParticles() {
-	var oldorg, stop, normal Vec3_t
+	var oldorg, stop, normal qmath.Vec3_t
 
 	grav := float32(float64(movevars.gravity) / 800.0)
 
@@ -588,20 +590,20 @@ func QMB_UpdateParticles() {
 
 			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*cls.frametime)
 
-			VectorScale(p.vel, float32(1+float64(pt.accel)*cls.frametime), &p.vel)
+			qmath.VectorScale(p.vel, float32(1+float64(pt.accel)*cls.frametime), &p.vel)
 
 			switch pt.move {
 			case pm_static:
 			case pm_normal:
 				oldorg = p.org
-				VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+				qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 				if CONTENTS_SOLID == TruePointContents(p.org) {
 					p.hit = 1
 					p.org = oldorg
-					p.vel = Vec3_t{}
+					p.vel = qmath.Vec3_t{}
 				}
 			case pm_float:
-				VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+				qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 				p.org[2] += p.size + 1
 				contents := TruePointContents(p.org)
 				if !ISUNDERWATER(contents) {
@@ -609,26 +611,26 @@ func QMB_UpdateParticles() {
 				}
 				p.org[2] -= p.size + 1
 			case pm_nophysics:
-				VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+				qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 			case pm_die:
-				VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+				qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 				if CONTENTS_SOLID == TruePointContents(p.org) {
 					p.die = 0
 				}
 			case pm_bounce:
 				if gl_bounceparticles.value == 0 || p.bounces != 0 {
-					VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+					qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 					if CONTENTS_SOLID == TruePointContents(p.org) {
 						p.die = 0
 					}
 				} else {
 					oldorg = p.org
-					VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
+					qmath.VectorMA(p.org, float32(cls.frametime), p.vel, &p.org)
 					if CONTENTS_SOLID == TruePointContents(p.org) {
 						if TraceLineN(oldorg, p.org, &stop, &normal) {
 							p.org = stop
-							bounce := -pt.custom * DotProduct(p.vel, normal)
-							VectorMA(p.vel, bounce, normal, &p.vel)
+							bounce := -pt.custom * qmath.DotProduct(p.vel, normal)
+							qmath.VectorMA(p.vel, bounce, normal, &p.vel)
 							p.bounces++
 						}
 					}
@@ -653,32 +655,32 @@ func QMB_PipeForBlend(SrcBlend, DstBlend int) int {
 	return SCENE_PIPE_ADDALPHA_NODEPTHWRITE
 }
 
-func QWB_DrawBillboardParticle(ptex *particle_texture_t, p *qmb_particle_t, coord []Vec3_t) {
-	var newcoord [4]Vec3_t
+func QWB_DrawBillboardParticle(ptex *particle_texture_t, p *qmb_particle_t, coord []qmath.Vec3_t) {
+	var newcoord [4]qmath.Vec3_t
 
 	for j := 0; j < 4; j++ {
-		VectorMA(p.org, p.size, coord[j], &newcoord[j])
+		qmath.VectorMA(p.org, p.size, coord[j], &newcoord[j])
 	}
 
 	Run_EmitQuad(newcoord[:], ptex.coords[p.texindex][:], p.color)
 }
 
-func QWB_DrawBillboardParticleRotate(ptex *particle_texture_t, p *qmb_particle_t, coord []Vec3_t, vpn Vec3_t) {
-	var rotated Vec3_t
-	var newcoord [4]Vec3_t
+func QWB_DrawBillboardParticleRotate(ptex *particle_texture_t, p *qmb_particle_t, coord []qmath.Vec3_t, vpn qmath.Vec3_t) {
+	var rotated qmath.Vec3_t
+	var newcoord [4]qmath.Vec3_t
 
 	for j := 0; j < 4; j++ {
-		RotatePointAroundVector(&rotated, vpn, coord[j], p.rotangle)
-		VectorMA(p.org, p.size, rotated, &newcoord[j])
+		qmath.RotatePointAroundVector(&rotated, vpn, coord[j], p.rotangle)
+		qmath.VectorMA(p.org, p.size, rotated, &newcoord[j])
 	}
 
 	Run_EmitQuad(newcoord[:], ptex.coords[p.texindex][:], p.color)
 }
 
 func QMB_DrawParticles() {
-	var v, neworg Vec3_t
-	var billboard [4]Vec3_t
-	var edges [8]Vec3_t
+	var v, neworg qmath.Vec3_t
+	var billboard [4]qmath.Vec3_t
+	var edges [8]qmath.Vec3_t
 	var edgecolor col_t
 
 	if !qmb_initialized {
@@ -691,10 +693,10 @@ func QMB_DrawParticles() {
 		QMB_UpdateParticles()
 	}
 
-	VectorAdd(vup, vright, &billboard[2])
-	VectorSubtract(vright, vup, &billboard[3])
-	VectorNegate(billboard[2], &billboard[0])
-	VectorNegate(billboard[3], &billboard[1])
+	qmath.VectorAdd(vup, vright, &billboard[2])
+	qmath.VectorSubtract(vright, vup, &billboard[3])
+	qmath.VectorNegate(billboard[2], &billboard[0])
+	qmath.VectorNegate(billboard[3], &billboard[1])
 
 	for i := 0; i < int(num_particletypes); i++ {
 		pt := &particle_types[i]
@@ -757,7 +759,7 @@ func QMB_DrawParticles() {
 				}
 
 				if gl_clipparticles.value != 0 {
-					if drawncount >= 3 && VectorSupCompare(p.org, r_origin, 30) {
+					if drawncount >= 3 && qmath.VectorSupCompare(p.org, r_origin, 30) {
 						continue
 					}
 					drawncount++
@@ -804,7 +806,7 @@ func INIT_NEW_PARTICLE(pt *particle_type_t, color *col_t, size, time float32) *q
 	return p
 }
 
-func AddParticle(type_ part_type_t, org Vec3_t, count int, size, time float32, col *col_t, dir Vec3_t) {
+func AddParticle(type_ part_type_t, org qmath.Vec3_t, count int, size, time float32, col *col_t, dir qmath.Vec3_t) {
 	if !qmb_initialized {
 		sys.Sys_Error("QMB particle added without initialization")
 	}
@@ -855,7 +857,7 @@ func AddParticle(type_ part_type_t, org Vec3_t, count int, size, time float32, c
 			p.org[0] = org[0] + float32((sys.Rand()&31)-16)
 			p.org[1] = org[1] + float32((sys.Rand()&31)-16)
 			p.org[2] = org[2] + float32((sys.Rand()&63)-32)
-			p.vel = Vec3_t{}
+			p.vel = qmath.Vec3_t{}
 		case p_lavasplash:
 			p.org = org
 			p.vel = dir
@@ -883,7 +885,7 @@ func AddParticle(type_ part_type_t, org Vec3_t, count int, size, time float32, c
 			p.growth = -1.5
 		case p_inferno_flame:
 			p.org = org
-			p.vel = Vec3_t{}
+			p.vel = qmath.Vec3_t{}
 			p.growth = -30
 		case p_sparkray:
 			p.endorg = org
@@ -894,7 +896,7 @@ func AddParticle(type_ part_type_t, org Vec3_t, count int, size, time float32, c
 			p.growth = -16
 		case p_staticbubble:
 			p.org = org
-			p.vel = Vec3_t{}
+			p.vel = qmath.Vec3_t{}
 		case p_teleflare:
 			p.org = org
 			p.vel = dir
@@ -918,8 +920,8 @@ func AddParticle(type_ part_type_t, org Vec3_t, count int, size, time float32, c
 	}
 }
 
-func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, col *col_t) {
-	var delta Vec3_t
+func AddParticleTrail(type_ part_type_t, start, end qmath.Vec3_t, size, time float32, col *col_t) {
+	var delta qmath.Vec3_t
 
 	if !qmb_initialized {
 		sys.Sys_Error("QMB particle added without initialization")
@@ -940,8 +942,8 @@ func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, 
 	pt := &particle_types[particle_type_index[type_]]
 
 	point := start
-	VectorSubtract(end, start, &delta)
-	length := VectorLength(delta)
+	qmath.VectorSubtract(end, start, &delta)
+	length := qmath.VectorLength(delta)
 	if length != 0 {
 		var count float32
 		switch type_ {
@@ -961,7 +963,7 @@ func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, 
 
 		num_particles := int(count)
 		if num_particles != 0 {
-			VectorScale(delta, float32(1.0/float64(num_particles)), &delta)
+			qmath.VectorScale(delta, float32(1.0/float64(num_particles)), &delta)
 
 			for i := 0; i < num_particles && qmb_free_particles != nil; i++ {
 				color := col
@@ -973,7 +975,7 @@ func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, 
 				switch type_ {
 				case p_trailpart:
 					p.org = point
-					p.vel = Vec3_t{}
+					p.vel = qmath.Vec3_t{}
 					p.growth = -size / time
 				case p_blood3:
 					p.org = point
@@ -1010,7 +1012,7 @@ func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, 
 					sys.Sys_Error("AddParticleTrail: unexpected type")
 				}
 
-				VectorAdd(point, delta, &point)
+				qmath.VectorAdd(point, delta, &point)
 			}
 		}
 	}
@@ -1019,7 +1021,7 @@ func AddParticleTrail(type_ part_type_t, start, end Vec3_t, size, time float32, 
 
 const ONE_FRAME_ONLY = 0.0001
 
-func QMB_ParticleExplosion(org Vec3_t) {
+func QMB_ParticleExplosion(org qmath.Vec3_t) {
 	contents := TruePointContents(org)
 	if ISUNDERWATER(contents) {
 		AddParticle(p_fire, org, 12, 14, 0.8, nil, zerodir)
@@ -1038,12 +1040,12 @@ func QMB_ParticleExplosion(org Vec3_t) {
 	}
 }
 
-func QMB_RunParticleEffect(org, dir Vec3_t, col, count int) {
+func QMB_RunParticleEffect(org, dir qmath.Vec3_t, col, count int) {
 	var color col_t
-	var neworg Vec3_t
+	var neworg qmath.Vec3_t
 
 	if col == 73 {
-		bloodcount := Q_rint(float64(count) / 28.0)
+		bloodcount := qmath.Q_rint(float64(count) / 28.0)
 		bloodcount = bound(2, bloodcount, 8)
 		for i := 0; i < bloodcount; i++ {
 			AddParticle(p_blood1, org, 1, 4.5, float32(2+float64(sys.Rand()&15)/16.0), nil, zerodir)
@@ -1118,7 +1120,7 @@ func QMB_RunParticleEffect(org, dir Vec3_t, col, count int) {
 	}
 }
 
-func QMB_ParticleTrail(start, end Vec3_t, trail_origin *Vec3_t, type_ trail_type_t) {
+func QMB_ParticleTrail(start, end qmath.Vec3_t, trail_origin *qmath.Vec3_t, type_ trail_type_t) {
 	var color col_t
 
 	switch type_ {
@@ -1151,9 +1153,9 @@ func QMB_ParticleTrail(start, end Vec3_t, trail_origin *Vec3_t, type_ trail_type
 	*trail_origin = trail_stop
 }
 
-func QMB_BlobExplosion(org Vec3_t) {
+func QMB_BlobExplosion(org qmath.Vec3_t) {
 	var color col_t
-	var neworg, vel Vec3_t
+	var neworg, vel qmath.Vec3_t
 
 	color[0], color[1], color[2] = 60, 100, 240
 	AddParticle(p_spark, org, 44, 250, 1.15, &color, zerodir)
@@ -1185,8 +1187,8 @@ func QMB_BlobExplosion(org Vec3_t) {
 	}
 }
 
-func QMB_LavaSplash(org Vec3_t) {
-	var dir, neworg Vec3_t
+func QMB_LavaSplash(org qmath.Vec3_t) {
+	var dir, neworg qmath.Vec3_t
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
@@ -1198,17 +1200,17 @@ func QMB_LavaSplash(org Vec3_t) {
 			neworg[1] = org[1] + dir[1]
 			neworg[2] = org[2] + float32(sys.Rand()&63)
 
-			VectorNormalizeFast(&dir)
+			qmath.VectorNormalizeFast(&dir)
 			vel := float32(50 + (sys.Rand() & 63))
-			VectorScale(dir, vel, &dir)
+			qmath.VectorScale(dir, vel, &dir)
 
 			AddParticle(p_lavasplash, neworg, 1, 4.5, float32(2.6+float64(sys.Rand()&31)*0.02), nil, dir)
 		}
 	}
 }
 
-func QMB_TeleportSplash(org Vec3_t) {
-	var neworg, angle Vec3_t
+func QMB_TeleportSplash(org qmath.Vec3_t) {
+	var neworg, angle qmath.Vec3_t
 	var color col_t
 
 	for i := -12; i <= 12; i += 6 {
@@ -1226,12 +1228,12 @@ func QMB_TeleportSplash(org Vec3_t) {
 	}
 
 	color[0], color[1], color[2] = 140, 140, 255
-	angle = Vec3_t{}
+	angle = qmath.Vec3_t{}
 	for i := 0; i < 5; i++ {
 		angle[2] = 0
 		for j := 0; j < 5; j++ {
-			AngleVectors(angle, nil, nil, &neworg)
-			VectorMA(org, 70, neworg, &neworg)
+			qmath.AngleVectors(angle, nil, nil, &neworg)
+			qmath.VectorMA(org, 70, neworg, &neworg)
 			AddParticle(p_sparkray, org, 1, float32(6+(i&3)), 5, &color, neworg)
 			angle[2] += 360 / 5
 		}
@@ -1239,9 +1241,9 @@ func QMB_TeleportSplash(org Vec3_t) {
 	}
 }
 
-func QMB_DetpackExplosion(org Vec3_t) {
-	var neworg Vec3_t
-	angle := Vec3_t{0, 0, 0}
+func QMB_DetpackExplosion(org qmath.Vec3_t) {
+	var neworg qmath.Vec3_t
+	angle := qmath.Vec3_t{0, 0, 0}
 
 	contents := TruePointContents(org)
 	if ISUNDERWATER(contents) {
@@ -1255,8 +1257,8 @@ func QMB_DetpackExplosion(org Vec3_t) {
 	for i := 0; i < 5; i++ {
 		angle[2] = 0
 		for j := 0; j < 5; j++ {
-			AngleVectors(angle, nil, nil, &neworg)
-			VectorMA(org, 90, neworg, &neworg)
+			qmath.AngleVectors(angle, nil, nil, &neworg)
+			qmath.VectorMA(org, 90, neworg, &neworg)
 			AddParticle(p_sparkray, org, 1, float32(9+(i&3)), 0.75, nil, neworg)
 			angle[2] += 360 / 5
 		}
@@ -1271,7 +1273,7 @@ func QMB_DetpackExplosion(org Vec3_t) {
 	}
 }
 
-func QMB_InfernoFlame(org Vec3_t) {
+func QMB_InfernoFlame(org qmath.Vec3_t) {
 	if cls.frametime != 0 {
 		AddParticle(p_inferno_flame, org, 1, 30, float32(13.125*cls.frametime), nil, zerodir)
 		AddParticle(p_inferno_trail, org, 2, 1.75, float32(45.0*cls.frametime), nil, zerodir)
@@ -1315,8 +1317,8 @@ var bubblecolor = [NUM_DLIGHTTYPES][4]float32{
 }
 
 func R_RenderDlight(light *dlight_t) {
-	var v, v_right, v_up, center Vec3_t
-	var edges [17]Vec3_t
+	var v, v_right, v_up, center qmath.Vec3_t
+	var edges [17]qmath.Vec3_t
 	var ccol, ecol [4]byte
 
 	// don't draw our own powerup glow and muzzleflashes
@@ -1326,8 +1328,8 @@ func R_RenderDlight(light *dlight_t) {
 	}
 
 	rad := float32(float64(light.radius) * 0.35)
-	VectorSubtract(light.origin, r_origin, &v)
-	length := VectorNormalize(&v)
+	qmath.VectorSubtract(light.origin, r_origin, &v)
+	length := qmath.VectorNormalize(&v)
 
 	if length < rad {
 		// view is inside the dlight
@@ -1335,16 +1337,16 @@ func R_RenderDlight(light *dlight_t) {
 		return
 	}
 
-	VectorVectors(v, &v_right, &v_up)
+	qmath.VectorVectors(v, &v_right, &v_up)
 
 	if length-rad > 8 {
-		VectorScale(v, rad, &v)
+		qmath.VectorScale(v, rad, &v)
 	} else {
 		// make sure the light bubble will not be clipped by near z clip plane
-		VectorScale(v, length-8, &v)
+		qmath.VectorScale(v, length-8, &v)
 	}
 
-	VectorSubtract(light.origin, v, &center)
+	qmath.VectorSubtract(light.origin, v, &center)
 
 	ccol[0] = byte(bubblecolor[light.type_][0] * 255)
 	ccol[1] = byte(bubblecolor[light.type_][1] * 255)

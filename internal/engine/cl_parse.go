@@ -23,6 +23,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -988,7 +990,7 @@ func CL_ParseStatic() bool {
 }
 
 func CL_ParseStaticSound() {
-	var org Vec3_t
+	var org qmath.Vec3_t
 
 	for i := 0; i < 3; i++ {
 		org[i] = MSG_ReadCoord()
@@ -1009,7 +1011,7 @@ ACTION MESSAGES
 */
 
 func CL_ParseStartSoundPacket() {
-	var pos Vec3_t
+	var pos qmath.Vec3_t
 
 	channel := MSG_ReadShort()
 
@@ -1543,7 +1545,7 @@ func CL_SetStat(stat int, value int) {
 }
 
 func CL_MuzzleFlash() {
-	var forward Vec3_t
+	var forward qmath.Vec3_t
 
 	i := MSG_ReadShort()
 
@@ -1562,8 +1564,8 @@ func CL_MuzzleFlash() {
 			ent := &cl.frames[cl.validsequence&UPDATE_MASK].packet_entities.entities[j]
 			if ent.number == i {
 				dl := CL_AllocDlight(-i)
-				AngleVectors(ent.angles, &forward, nil, nil)
-				VectorMA(ent.origin, 18, forward, &dl.origin)
+				qmath.AngleVectors(ent.angles, &forward, nil, nil)
+				qmath.VectorMA(ent.origin, 18, forward, &dl.origin)
 				dl.radius = float32(200 + (sys.Rand() & 31))
 				dl.minlight = 32
 				dl.die = float32(cl.time + 0.1)
@@ -1584,8 +1586,8 @@ func CL_MuzzleFlash() {
 		mod = oldparsecountmod
 	}
 	state := &cl.frames[mod].playerstate[i-1]
-	AngleVectors(state.viewangles, &forward, nil, nil)
-	VectorMA(state.origin, 18, forward, &dl.origin)
+	qmath.AngleVectors(state.viewangles, &forward, nil, nil)
+	qmath.VectorMA(state.origin, 18, forward, &dl.origin)
 	dl.radius = float32(200 + (sys.Rand() & 31))
 	dl.minlight = 32
 	dl.die = float32(cl.time + 0.1)
@@ -1830,7 +1832,7 @@ func CL_ParseServerMessage() {
 			for i = 0; i < 3; i++ {
 				cl.simangles[i] = MSG_ReadAngle()
 			}
-			cl.simvel = Vec3_t{}
+			cl.simvel = qmath.Vec3_t{}
 			TP_ExecTrigger("f_mapend")
 
 		case svc_finale:

@@ -20,6 +20,8 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 
 	"github.com/classicq/classicq/internal/sdl"
@@ -352,11 +354,11 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	pixels := data
 	if scaled_width != width || scaled_height != height {
 		scaled := make([]byte, scaled_width*scaled_height*4)
-		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, B2i(gl_lerpimages.value != 0))
+		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.B2i(gl_lerpimages.value != 0))
 		pixels = scaled
 	}
 
-	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), B2i(mode&TEX_MIPMAP != 0))
+	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.B2i(mode&TEX_MIPMAP != 0))
 	GPU_Texture_Set(currenttexture, tex, uint32(scaled_width), uint32(scaled_height), prefs_for_mode(mode))
 }
 

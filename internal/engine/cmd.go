@@ -24,6 +24,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -256,7 +258,7 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 		if cbuf.wait {
 			// skip out while text still remains in buffer, leaving it for next frame
 			cbuf.wait = false
-			cbuf.runAwayLoop += Q_rint(0.5 * cls.frametime * MAX_RUNAWAYLOOP)
+			cbuf.runAwayLoop += qmath.Q_rint(0.5 * cls.frametime * MAX_RUNAWAYLOOP)
 			return
 		}
 	}

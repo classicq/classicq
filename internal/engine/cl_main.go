@@ -24,6 +24,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 
 	"github.com/classicq/classicq/internal/dump"
@@ -163,7 +165,7 @@ func net_lag_callback(v *cvar_t, str string) bool {
 func net_lag_ezcheat_callback(v *cvar_t, str string) bool {
 	value := Q_atof(str)
 	if cls.netqw != nil {
-		NetQW_SetLagEzcheat(cls.netqw, B2i(value != 0))
+		NetQW_SetLagEzcheat(cls.netqw, qmath.B2i(value != 0))
 	}
 	return false
 }
@@ -348,7 +350,7 @@ func CL_BeginServerConnect() {
 	if cls.netqw != nil {
 		Com_Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.value*1000))
-		NetQW_SetLagEzcheat(cls.netqw, B2i(net_lag_ezcheat.value != 0))
+		NetQW_SetLagEzcheat(cls.netqw, qmath.B2i(net_lag_ezcheat.value != 0))
 	} else {
 		Com_Printf("Unable to create connection\n")
 	}
@@ -1201,7 +1203,7 @@ func CL_Frame(time float64) {
 	if cls.state == ca_active {
 		S_Update(r_origin, vpn, vright, vup)
 	} else {
-		S_Update(Vec3_origin, Vec3_origin, Vec3_origin, Vec3_origin)
+		S_Update(qmath.Vec3_origin, qmath.Vec3_origin, qmath.Vec3_origin, qmath.Vec3_origin)
 	}
 
 	CDAudio_Update()
@@ -1241,19 +1243,19 @@ func CL_Shutdown() {
 
 // ---- r_drawflat ----
 
-func Point_On_Surface(points []Vec3_t, count int, point Vec3_t) int {
-	var temp3, temp4, p, q Vec3_t
+func Point_On_Surface(points []qmath.Vec3_t, count int, point qmath.Vec3_t) int {
+	var temp3, temp4, p, q qmath.Vec3_t
 
-	VectorSubtract(points[count-1], point, &temp3)
-	VectorSubtract(points[0], point, &temp4)
+	qmath.VectorSubtract(points[count-1], point, &temp3)
+	qmath.VectorSubtract(points[0], point, &temp4)
 
-	CrossProduct(temp3, temp4, &p)
+	qmath.CrossProduct(temp3, temp4, &p)
 
 	for i := 0; i < count-1; i++ {
-		VectorSubtract(points[i], point, &temp3)
-		VectorSubtract(points[i+1], point, &temp4)
-		CrossProduct(temp3, temp4, &q)
-		if DotProduct(p, q) < 0 {
+		qmath.VectorSubtract(points[i], point, &temp3)
+		qmath.VectorSubtract(points[i+1], point, &temp4)
+		qmath.CrossProduct(temp3, temp4, &q)
+		if qmath.DotProduct(p, q) < 0 {
 			return 0
 		}
 	}
@@ -1404,7 +1406,7 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 	for i := 0; i < leaf.nummarksurfaces; i, marksurface = i+1, marksurface+1 {
 		surface := &model.surfaces[model.marksurfaces[marksurface]]
 
-		points := make([]Vec3_t, surface.numedges)
+		points := make([]qmath.Vec3_t, surface.numedges)
 		for x := 0; x < surface.numedges; x++ {
 			e := model.surfedges[surface.firstedge+x]
 			if ae := e; (ae < 0 && -ae >= model.numedges) || ae >= model.numedges {
@@ -1427,7 +1429,7 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 }
 
 func R_DrawFlatShoot_f() {
-	var vec, vec1 Vec3_t
+	var vec, vec1 qmath.Vec3_t
 	var color [3]float32
 
 	if Cmd_Argc() != 4 {
@@ -1445,9 +1447,9 @@ func R_DrawFlatShoot_f() {
 	color[2] = float32(bound(0, atof(Cmd_Argv(3)), 1))
 
 	model := cl.worldmodel
-	AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
-	VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
+	qmath.VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
@@ -1462,7 +1464,7 @@ func R_DrawFlatShoot_f() {
 }
 
 func R_DrawFlatShootUnset_f() {
-	var vec, vec1 Vec3_t
+	var vec, vec1 qmath.Vec3_t
 
 	if cl.worldmodel == nil {
 		Com_Printf("No map loaded, can't set surface color\n")
@@ -1470,9 +1472,9 @@ func R_DrawFlatShootUnset_f() {
 	}
 
 	model := cl.worldmodel
-	AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
-	VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
+	qmath.VectorMA(r_refdef.vieworg, 10000.0, vec1, &vec)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
@@ -1492,7 +1494,7 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 
 	for i := 0; i < model.numsurfaces; i++ {
 		vec := model.surfaces[i].plane.Normal
-		VectorNormalize(&vec)
+		qmath.VectorNormalize(&vec)
 		if vec[2] <= z_upper_limit && vec[2] >= z_lower_limit &&
 			vec[1] <= y_upper_limit && vec[1] >= y_lower_limit &&
 			vec[0] <= x_upper_limit && vec[0] >= x_lower_limit {

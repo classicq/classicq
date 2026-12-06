@@ -17,11 +17,14 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/sys"
+import (
+	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/sys"
+)
 
 var box_hull hull_t
 var box_clipnodes [6]mclipnode_t
-var box_planes [6]Mplane_t
+var box_planes [6]qmath.Mplane_t
 
 // Set up the planes and clipnodes so that the six floats of a bounding box
 // can just be stored out and get a proper hull_t structure.
@@ -50,7 +53,7 @@ func PM_InitBoxHull() {
 
 // To keep everything totally uniform, bounding boxes are turned into small
 // BSP trees instead of being compared directly.
-func PM_HullForBox(mins, maxs Vec3_t) *hull_t {
+func PM_HullForBox(mins, maxs qmath.Vec3_t) *hull_t {
 	box_planes[0].Dist = maxs[0]
 	box_planes[1].Dist = mins[0]
 	box_planes[2].Dist = maxs[1]
@@ -61,7 +64,7 @@ func PM_HullForBox(mins, maxs Vec3_t) *hull_t {
 	return &box_hull
 }
 
-func PM_HullPointContents(hull *hull_t, num int, p Vec3_t) int {
+func PM_HullPointContents(hull *hull_t, num int, p qmath.Vec3_t) int {
 	for num >= 0 {
 		if num < hull.firstclipnode || num > hull.lastclipnode {
 			sys.Sys_Error("PM_HullPointContents: bad node number")
@@ -70,7 +73,7 @@ func PM_HullPointContents(hull *hull_t, num int, p Vec3_t) int {
 		node := &hull.clipnodes[num]
 		plane := &hull.planes[node.planenum]
 
-		d := PlaneDiff(p, plane)
+		d := qmath.PlaneDiff(p, plane)
 		if d < 0 {
 			num = node.children[1]
 		} else {
@@ -81,7 +84,7 @@ func PM_HullPointContents(hull *hull_t, num int, p Vec3_t) int {
 	return num
 }
 
-func PM_PointContents(p Vec3_t) int {
+func PM_PointContents(p qmath.Vec3_t) int {
 	hull := &pmove.physents[0].model.hulls[0]
 
 	num := hull.firstclipnode
@@ -94,7 +97,7 @@ func PM_PointContents(p Vec3_t) int {
 		node := &hull.clipnodes[num]
 		plane := &hull.planes[node.planenum]
 
-		d := PlaneDiff(p, plane)
+		d := qmath.PlaneDiff(p, plane)
 		if d < 0 {
 			num = node.children[1]
 		} else {
@@ -114,9 +117,9 @@ LINE TESTING IN HULLS
 // 1/32 epsilon to keep floating point happy
 const DIST_EPSILON = 0.03125
 
-func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 Vec3_t, trace *pmtrace_t) bool {
+func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 qmath.Vec3_t, trace *pmtrace_t) bool {
 	var t1, t2, frac, midf float32
-	var mid Vec3_t
+	var mid qmath.Vec3_t
 
 	// check for empty
 	if num < 0 {
@@ -145,8 +148,8 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 Vec3_
 		t1 = p1[plane.Type_] - plane.Dist
 		t2 = p2[plane.Type_] - plane.Dist
 	} else {
-		t1 = DotProduct(plane.Normal, p1) - plane.Dist
-		t2 = DotProduct(plane.Normal, p2) - plane.Dist
+		t1 = qmath.DotProduct(plane.Normal, p1) - plane.Dist
+		t2 = qmath.DotProduct(plane.Normal, p2) - plane.Dist
 	}
 
 	if t1 >= 0 && t2 >= 0 {
@@ -169,7 +172,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 Vec3_
 		mid[i] = p1[i] + frac*(p2[i]-p1[i])
 	}
 
-	side := B2i(t1 < 0)
+	side := qmath.B2i(t1 < 0)
 
 	// move up to the node
 	if !PM_RecursiveHullCheck(hull, node.children[side], p1f, midf, p1, mid, trace) {
@@ -189,7 +192,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 Vec3_
 		trace.plane.normal = plane.Normal
 		trace.plane.dist = plane.Dist
 	} else {
-		VectorNegate(plane.Normal, &trace.plane.normal)
+		qmath.VectorNegate(plane.Normal, &trace.plane.normal)
 		trace.plane.dist = -plane.Dist
 	}
 
@@ -217,8 +220,8 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 Vec3_
 }
 
 // Returns false if the given player position is not valid (in solid)
-func PM_TestPlayerPosition(pos Vec3_t) bool {
-	var mins, maxs, pos_l, offset Vec3_t
+func PM_TestPlayerPosition(pos qmath.Vec3_t) bool {
+	var mins, maxs, pos_l, offset qmath.Vec3_t
 	var hull *hull_t
 
 	for i := 0; i < pmove.numphysent; i++ {
@@ -226,14 +229,14 @@ func PM_TestPlayerPosition(pos Vec3_t) bool {
 		// get the clipping hull
 		if pe.model != nil {
 			hull = &pmove.physents[i].model.hulls[1]
-			VectorSubtract(hull.clip_mins, player_mins, &offset)
-			VectorAdd(offset, pe.origin, &offset)
-			VectorSubtract(pos, offset, &pos_l)
+			qmath.VectorSubtract(hull.clip_mins, player_mins, &offset)
+			qmath.VectorAdd(offset, pe.origin, &offset)
+			qmath.VectorSubtract(pos, offset, &pos_l)
 		} else {
-			VectorSubtract(pe.mins, player_maxs, &mins)
-			VectorSubtract(pe.maxs, player_mins, &maxs)
+			qmath.VectorSubtract(pe.mins, player_maxs, &mins)
+			qmath.VectorSubtract(pe.maxs, player_mins, &maxs)
 			hull = PM_HullForBox(mins, maxs)
-			VectorSubtract(pos, pe.origin, &pos_l)
+			qmath.VectorSubtract(pos, pe.origin, &pos_l)
 		}
 
 		if PM_HullPointContents(hull, hull.firstclipnode, pos_l) == CONTENTS_SOLID {
@@ -244,9 +247,9 @@ func PM_TestPlayerPosition(pos Vec3_t) bool {
 	return true
 }
 
-func PM_PlayerTrace(start, end Vec3_t) pmtrace_t {
+func PM_PlayerTrace(start, end qmath.Vec3_t) pmtrace_t {
 	var trace, total pmtrace_t
-	var offset, start_l, end_l, mins, maxs Vec3_t
+	var offset, start_l, end_l, mins, maxs qmath.Vec3_t
 	var hull *hull_t
 
 	// fill in a default trace
@@ -260,17 +263,17 @@ func PM_PlayerTrace(start, end Vec3_t) pmtrace_t {
 		// get the clipping hull
 		if pe.model != nil {
 			hull = &pmove.physents[i].model.hulls[1]
-			VectorSubtract(hull.clip_mins, player_mins, &offset)
-			VectorAdd(offset, pe.origin, &offset)
+			qmath.VectorSubtract(hull.clip_mins, player_mins, &offset)
+			qmath.VectorAdd(offset, pe.origin, &offset)
 		} else {
-			VectorSubtract(pe.mins, player_maxs, &mins)
-			VectorSubtract(pe.maxs, player_mins, &maxs)
+			qmath.VectorSubtract(pe.mins, player_maxs, &mins)
+			qmath.VectorSubtract(pe.maxs, player_mins, &maxs)
 			hull = PM_HullForBox(mins, maxs)
 			offset = pe.origin
 		}
 
-		VectorSubtract(start, offset, &start_l)
-		VectorSubtract(end, offset, &end_l)
+		qmath.VectorSubtract(start, offset, &start_l)
+		qmath.VectorSubtract(end, offset, &end_l)
 
 		// fill in a default trace
 		trace = pmtrace_t{}
@@ -291,7 +294,7 @@ func PM_PlayerTrace(start, end Vec3_t) pmtrace_t {
 		// did we clip the move?
 		if trace.fraction < total.fraction {
 			// fix trace up by the offset
-			VectorAdd(trace.endpos, offset, &trace.endpos)
+			qmath.VectorAdd(trace.endpos, offset, &trace.endpos)
 			total = trace
 			total.ent = i
 		}
@@ -301,9 +304,9 @@ func PM_PlayerTrace(start, end Vec3_t) pmtrace_t {
 }
 
 // FIXME: merge with PM_PlayerTrace (PM_Move?)
-func PM_TraceLine(start, end Vec3_t) pmtrace_t {
+func PM_TraceLine(start, end qmath.Vec3_t) pmtrace_t {
 	var trace, total pmtrace_t
-	var offset, start_l, end_l Vec3_t
+	var offset, start_l, end_l qmath.Vec3_t
 	var hull *hull_t
 
 	// fill in a default trace
@@ -323,8 +326,8 @@ func PM_TraceLine(start, end Vec3_t) pmtrace_t {
 
 		offset = pe.origin
 
-		VectorSubtract(start, offset, &start_l)
-		VectorSubtract(end, offset, &end_l)
+		qmath.VectorSubtract(start, offset, &start_l)
+		qmath.VectorSubtract(end, offset, &end_l)
 
 		// fill in a default trace
 		trace = pmtrace_t{}
@@ -345,7 +348,7 @@ func PM_TraceLine(start, end Vec3_t) pmtrace_t {
 		// did we clip the move?
 		if trace.fraction < total.fraction {
 			// fix trace up by the offset
-			VectorAdd(trace.endpos, offset, &trace.endpos)
+			qmath.VectorAdd(trace.endpos, offset, &trace.endpos)
 			total = trace
 			total.ent = i
 		}

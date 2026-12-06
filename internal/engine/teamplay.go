@@ -26,6 +26,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -251,7 +253,7 @@ func Macro_Quote_f() string {
 }
 
 func Macro_Latency() string {
-	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", Q_rint(float64(cls.latency*1000)))
+	macro_buf = snprintf(MAX_MACRO_VALUE, "%d", qmath.Q_rint(float64(cls.latency*1000)))
 	return macro_buf
 }
 
@@ -1595,7 +1597,7 @@ func TP_EnemyColor_f() {
 /********************************* .LOC FILES *********************************/
 
 type locdata_t struct {
-	coord Vec3_t
+	coord qmath.Vec3_t
 	name  string
 	next  *locdata_t
 }
@@ -1606,7 +1608,7 @@ func TP_ClearLocs() {
 	locdata = nil
 }
 
-func TP_AddLocNode(coord Vec3_t, name string) {
+func TP_AddLocNode(coord qmath.Vec3_t, name string) {
 	var newnode, node *locdata_t
 
 	newnode = &locdata_t{}
@@ -1655,7 +1657,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 	var location []byte
 	var i, n, sign, line, loc_numentries int
 	var overflow bool
-	var coord Vec3_t
+	var coord qmath.Vec3_t
 
 	if path == "" {
 		return false
@@ -1815,14 +1817,14 @@ var NUM_LOCMACROS = len(locmacros)
 
 var tp_locationname_recursive bool
 
-func TP_LocationName(location Vec3_t) string {
+func TP_LocationName(location qmath.Vec3_t) string {
 	var in string
 	var ii int
 	var out []byte
 	var value string
 	var i int
 	var dist, mindist float32
-	var vec Vec3_t
+	var vec qmath.Vec3_t
 	var node, best *locdata_t
 	var cvar *cvar_t
 
@@ -1838,7 +1840,7 @@ func TP_LocationName(location Vec3_t) string {
 	mindist = 0
 
 	for node = locdata; node != nil; node = node.next {
-		VectorSubtract(location, node.coord, &vec)
+		qmath.VectorSubtract(location, node.coord, &vec)
 		dist = vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
 		if best == nil || dist < mindist {
 			best = node

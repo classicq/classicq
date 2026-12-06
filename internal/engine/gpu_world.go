@@ -23,6 +23,8 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 
 	"github.com/classicq/classicq/internal/sdl"
@@ -192,7 +194,7 @@ type dlightinfo_t struct {
 var dlightlist [MAX_DLIGHTS]dlightinfo_t
 
 func R_BuildDlightList(surf *msurface_t) int {
-	var impact Vec3_t
+	var impact qmath.Vec3_t
 	var local [2]int
 	var tdmin, sdmin, distmin int
 
@@ -211,7 +213,7 @@ func R_BuildDlightList(surf *msurface_t) int {
 
 		dlightbits &^= uint32(1) << uint(lnum)
 
-		dist := PlaneDiff(cl_dlights[lnum].origin, surf.plane)
+		dist := qmath.PlaneDiff(cl_dlights[lnum].origin, surf.plane)
 		irad := int((float64(cl_dlights[lnum].radius) - math.Abs(float64(dist))) * 256)
 		iminlight := int(cl_dlights[lnum].minlight * 256)
 		if irad < iminlight {
@@ -224,8 +226,8 @@ func R_BuildDlightList(surf *msurface_t) int {
 			impact[i] = cl_dlights[lnum].origin[i] - surf.plane.Normal[i]*dist
 		}
 
-		local[0] = int(DotProduct(impact, texVec3(&tex.vecs[0])) + tex.vecs[0][3] - float32(surf.texturemins[0]))
-		local[1] = int(DotProduct(impact, texVec3(&tex.vecs[1])) + tex.vecs[1][3] - float32(surf.texturemins[1]))
+		local[0] = int(qmath.DotProduct(impact, texVec3(&tex.vecs[0])) + tex.vecs[0][3] - float32(surf.texturemins[0]))
+		local[1] = int(qmath.DotProduct(impact, texVec3(&tex.vecs[1])) + tex.vecs[1][3] - float32(surf.texturemins[1]))
 
 		// check if this dlight will touch the surface
 		if local[1] > 0 {
@@ -1069,7 +1071,7 @@ func R_DrawWaterSurfaces() {
 
 // ---- surface subdivision (load time, called from gl_model.c) ----
 
-func BoundPoly(numverts int, verts []float32, mins, maxs *Vec3_t) {
+func BoundPoly(numverts int, verts []float32, mins, maxs *qmath.Vec3_t) {
 	mins[0], mins[1], mins[2] = 9999, 9999, 9999
 	maxs[0], maxs[1], maxs[2] = -9999, -9999, -9999
 	v := 0
@@ -1088,7 +1090,7 @@ func BoundPoly(numverts int, verts []float32, mins, maxs *Vec3_t) {
 
 // verts is a flat xyz list with room for one wrap-around vertex past numverts
 func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
-	var mins, maxs Vec3_t
+	var mins, maxs qmath.Vec3_t
 	var front, back [64 * 3]float32
 	var dist [64]float32
 
@@ -1156,12 +1158,12 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 	poly.next = warpface.warppolys
 	warpface.warppolys = poly
 	for i := 0; i < numverts; i++ {
-		v := Vec3_t{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
+		v := qmath.Vec3_t{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
 		poly.verts[i][0] = v[0]
 		poly.verts[i][1] = v[1]
 		poly.verts[i][2] = v[2]
-		s := DotProduct(v, texVec3(&warpface.texinfo.vecs[0]))
-		t := DotProduct(v, texVec3(&warpface.texinfo.vecs[1]))
+		s := qmath.DotProduct(v, texVec3(&warpface.texinfo.vecs[0]))
+		t := qmath.DotProduct(v, texVec3(&warpface.texinfo.vecs[1]))
 		poly.verts[i][3] = s
 		poly.verts[i][4] = t
 	}
@@ -1179,7 +1181,7 @@ func R_SubdivideSurface(model *model_t, fa *msurface_t) {
 	for i := 0; i < fa.numedges && i < 64; i++ {
 		lindex := model.surfedges[fa.firstedge+i]
 
-		var vec Vec3_t
+		var vec qmath.Vec3_t
 		if lindex > 0 {
 			vec = model.vertexes[model.edges[lindex].v[0]].position
 		} else {
@@ -1193,8 +1195,8 @@ func R_SubdivideSurface(model *model_t, fa *msurface_t) {
 		fa.fastpolys[i*3+1] = vec[1]
 		fa.fastpolys[i*3+2] = vec[2]
 
-		s := DotProduct(vec, texVec3(&fa.texinfo.vecs[0]))
-		t := DotProduct(vec, texVec3(&fa.texinfo.vecs[1]))
+		s := qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[0]))
+		t := qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[1]))
 
 		fa.shadertexcoords[i*2+0] = s / 64
 		fa.shadertexcoords[i*2+1] = t / 64
@@ -1396,7 +1398,7 @@ func R_DrawSkyChain() {
 
 // ---- skybox ----
 
-var skyclip = [6]Vec3_t{
+var skyclip = [6]qmath.Vec3_t{
 	{1, 1, 0},
 	{1, -1, 0},
 	{0, -1, 1},
@@ -1432,7 +1434,7 @@ var vec_to_st = [6][3]int{
 var skymins, skymaxs [2][6]float32
 
 func DrawSkyPolygon(nump int, vecs []float32) {
-	var v, av Vec3_t
+	var v, av qmath.Vec3_t
 	var s, t, dv float32
 	var axis int
 
@@ -1535,8 +1537,8 @@ func ClipSkyPolygon(nump int, vecs []float32, stage int) {
 	front, back := false, false
 	norm := skyclip[stage]
 	for i = 0; i < nump; i++ {
-		v := Vec3_t{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
-		d := DotProduct(v, norm)
+		v := qmath.Vec3_t{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
+		d := qmath.DotProduct(v, norm)
 		if float64(d) > ON_EPSILON {
 			front = true
 			sides[i] = SIDE_FRONT
@@ -1618,7 +1620,7 @@ func R_ClearSkyBox() {
 }
 
 func MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
-	var v, b Vec3_t
+	var v, b qmath.Vec3_t
 
 	farclip := max(int(r_farclip.value), 4096)
 	b[0] = s * float32(farclip>>1)
@@ -1715,7 +1717,7 @@ func R_DrawSkyBox() {
 // ---- brush models and world ----
 
 func R_DrawBrushModel(e *entity_t) {
-	var mins, maxs Vec3_t
+	var mins, maxs qmath.Vec3_t
 	var rotated bool
 	var entmatrix [16]float32
 
@@ -1731,22 +1733,22 @@ func R_DrawBrushModel(e *entity_t) {
 		}
 	} else {
 		rotated = false
-		VectorAdd(e.origin, clmodel.mins, &mins)
-		VectorAdd(e.origin, clmodel.maxs, &maxs)
+		qmath.VectorAdd(e.origin, clmodel.mins, &mins)
+		qmath.VectorAdd(e.origin, clmodel.maxs, &maxs)
 		if R_CullBox(mins, maxs) {
 			return
 		}
 	}
 
-	VectorSubtract(r_refdef.vieworg, e.origin, &modelorg)
+	qmath.VectorSubtract(r_refdef.vieworg, e.origin, &modelorg)
 	if rotated {
-		var forward, right, up Vec3_t
+		var forward, right, up qmath.Vec3_t
 
 		temp := modelorg
-		AngleVectors(e.angles, &forward, &right, &up)
-		modelorg[0] = DotProduct(temp, forward)
-		modelorg[1] = -DotProduct(temp, right)
-		modelorg[2] = DotProduct(temp, up)
+		qmath.AngleVectors(e.angles, &forward, &right, &up)
+		modelorg[0] = qmath.DotProduct(temp, forward)
+		modelorg[1] = -qmath.DotProduct(temp, right)
+		modelorg[2] = qmath.DotProduct(temp, up)
 	}
 
 	// calculate dynamic lighting for bmodel if it's not an instanced model
@@ -1783,7 +1785,7 @@ func R_DrawBrushModel(e *entity_t) {
 
 		// find which side of the node we are on
 		pplane := psurf.plane
-		dot := PlaneDiff(modelorg, pplane)
+		dot := qmath.PlaneDiff(modelorg, pplane)
 
 		flags := clmodel.surfflags[clmodel.firstmodelsurface+i]
 
@@ -1854,7 +1856,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 				continue // don't need to clip against it
 			}
 
-			clipped := BOX_ON_PLANE_SIDE(Vec3_t{minmaxs[0], minmaxs[1], minmaxs[2]}, Vec3_t{minmaxs[3], minmaxs[4], minmaxs[5]}, &frustum[c])
+			clipped := qmath.BOX_ON_PLANE_SIDE(qmath.Vec3_t{minmaxs[0], minmaxs[1], minmaxs[2]}, qmath.Vec3_t{minmaxs[3], minmaxs[4], minmaxs[5]}, &frustum[c])
 			if clipped == 2 {
 				return
 			} else if clipped == 1 {
@@ -1888,7 +1890,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		// node is just a decision point, so go down the apropriate sides
 		// find which side of the node we are on
 		plane := &model.planes[node.planenum]
-		dot := PlaneDiff(modelorg, plane)
+		dot := qmath.PlaneDiff(modelorg, plane)
 		side := 0
 		if dot < 0 {
 			side = 1
@@ -1942,7 +1944,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// recurse down the back side
-		R_RecursiveWorldNode(model, node.childrennum[B2i(side == 0)], clipflags)
+		R_RecursiveWorldNode(model, node.childrennum[qmath.B2i(side == 0)], clipflags)
 	}
 }
 
@@ -2104,16 +2106,16 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 	for i := 0; i < lnumverts; i++ {
 		lindex := model.surfedges[fa.firstedge+i]
 
-		var vec Vec3_t
+		var vec qmath.Vec3_t
 		if lindex > 0 {
 			vec = model.vertexes[model.edges[lindex].v[0]].position
 		} else {
 			vec = model.vertexes[model.edges[-lindex].v[1]].position
 		}
-		s := DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s := qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
 		s /= float32(fa.texinfo.texture.width)
 
-		t := DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t := qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
 		t /= float32(fa.texinfo.texture.height)
 
 		poly.verts[i][0] = vec[0]
@@ -2123,13 +2125,13 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 		poly.verts[i][4] = t
 
 		// lightmap texture coordinates
-		s = DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s = qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
 		s -= float32(fa.texturemins[0])
 		s += float32(fa.light_s * 16)
 		s += 8
 		s /= BLOCK_WIDTH * 16
 
-		t = DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t = qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
 		t -= float32(fa.texturemins[1])
 		t += float32(fa.light_t * 16)
 		t += 8
@@ -2139,9 +2141,9 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 		poly.verts[i][6] = t
 
 		// detail texture coordinates
-		s = DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
+		s = qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[0])) + fa.texinfo.vecs[0][3]
 		s /= 128
-		t = DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
+		t = qmath.DotProduct(vec, texVec3(&fa.texinfo.vecs[1])) + fa.texinfo.vecs[1][3]
 		t /= 128
 		poly.verts[i][7] = s
 		poly.verts[i][8] = t

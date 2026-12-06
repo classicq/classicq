@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -31,18 +33,18 @@ type beam_t struct {
 	entity     int
 	model      *model_t
 	endtime    float32
-	start, end Vec3_t
+	start, end qmath.Vec3_t
 }
 
 var cl_beams [MAX_BEAMS]beam_t
 
-var playerbeam_end Vec3_t
+var playerbeam_end qmath.Vec3_t
 
 const MAX_EXPLOSIONS = 32
 
 type explosion_t struct {
 	prev, next *explosion_t
-	origin     Vec3_t
+	origin     qmath.Vec3_t
 	start      float32
 	model      *model_t
 }
@@ -119,7 +121,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 }
 
 func CL_ParseBeam(m *model_t) {
-	var start, end Vec3_t
+	var start, end qmath.Vec3_t
 
 	ent := MSG_ReadShort()
 
@@ -162,7 +164,7 @@ func CL_ParseBeam(m *model_t) {
 	Com_DPrintf("beam list overflow!\n")
 }
 
-func CL_ExplosionSprite(pos Vec3_t) {
+func CL_ExplosionSprite(pos qmath.Vec3_t) {
 	ex := CL_AllocExplosion()
 	ex.origin = pos
 	ex.start = float32(cl.time)
@@ -172,15 +174,15 @@ func CL_ExplosionSprite(pos Vec3_t) {
 	ex.model = cl_explo_mod
 }
 
-func cl_readTEntPos() Vec3_t {
-	var pos Vec3_t
+func cl_readTEntPos() qmath.Vec3_t {
+	var pos qmath.Vec3_t
 	pos[0] = MSG_ReadCoord()
 	pos[1] = MSG_ReadCoord()
 	pos[2] = MSG_ReadCoord()
 	return pos
 }
 
-func cl_spikeSound(pos Vec3_t) {
+func cl_spikeSound(pos qmath.Vec3_t) {
 	if sys.Rand()%5 != 0 {
 		S_StartSound(-1, 0, cl_sfx_tink1, pos, 1, 1)
 	} else {
@@ -200,22 +202,22 @@ func CL_ParseTEnt() {
 	switch type_ {
 	case TE_WIZSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 20, 30)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 20, 30)
 		S_StartSound(-1, 0, cl_sfx_wizhit, pos, 1, 1)
 
 	case TE_KNIGHTSPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 226, 20)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 226, 20)
 		S_StartSound(-1, 0, cl_sfx_knighthit, pos, 1, 1)
 
 	case TE_SPIKE: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 0, 10)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 0, 10)
 		cl_spikeSound(pos)
 
 	case TE_SUPERSPIKE: // super spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 0, 20)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 0, 20)
 		cl_spikeSound(pos)
 
 	case TE_EXPLOSION: // rocket explosion
@@ -223,11 +225,11 @@ func CL_ParseTEnt() {
 		if r_explosiontype.value == 2 {
 			R_TeleportSplash(pos) // teleport splash
 		} else if r_explosiontype.value == 3 {
-			R_RunParticleEffect(pos, Vec3_origin, 225, 50) // lightning blood
+			R_RunParticleEffect(pos, qmath.Vec3_origin, 225, 50) // lightning blood
 		} else if r_explosiontype.value == 4 {
-			R_RunParticleEffect(pos, Vec3_origin, 73, 20*32) // big blood
+			R_RunParticleEffect(pos, qmath.Vec3_origin, 73, 20*32) // big blood
 		} else if r_explosiontype.value == 5 {
-			R_RunParticleEffect(pos, Vec3_origin, 0, 20*14) // dbl gunshot
+			R_RunParticleEffect(pos, qmath.Vec3_origin, 0, 20*14) // dbl gunshot
 		} else if r_explosiontype.value == 6 {
 			R_BlobExplosion(pos) // blob explosion
 		} else if r_explosiontype.value == 7 && qmb_initialized && gl_part_explosions.value != 0 {
@@ -280,16 +282,16 @@ func CL_ParseTEnt() {
 	case TE_GUNSHOT: // bullet hitting wall
 		cnt := MSG_ReadByte()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 0, 20*cnt)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 0, 20*cnt)
 
 	case TE_BLOOD: // bullets hitting body
 		cnt := MSG_ReadByte()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 73, 20*cnt)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 73, 20*cnt)
 
 	case TE_LIGHTNINGBLOOD: // lightning hitting body
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, Vec3_origin, 225, 50)
+		R_RunParticleEffect(pos, qmath.Vec3_origin, 225, 50)
 
 	default:
 		Host_Error("CL_ParseTEnt: bad type")
@@ -298,7 +300,7 @@ func CL_ParseTEnt() {
 
 func CL_UpdateBeams() {
 	var ent entity_t
-	var dist, org Vec3_t
+	var dist, org qmath.Vec3_t
 	var yaw, pitch float32
 
 	truelightning := bound(float32(0), cl_trueLightning.value, cl.truelightning)
@@ -315,8 +317,8 @@ func CL_UpdateBeams() {
 			b.start = cl.simorg
 			b.start[2] += cl.crouch + bound(float32(-7), v_viewheight.value, float32(4))
 			if cl_trueLightning.value != 0 {
-				var forward, v, org, ang Vec3_t
-				var destangles Vec3_t
+				var forward, v, org, ang qmath.Vec3_t
+				var destangles qmath.Vec3_t
 
 				if cl_trueLightning.value == 2 {
 					frametime := NetQW_GetFrameTime(cls.netqw)
@@ -332,7 +334,7 @@ func CL_UpdateBeams() {
 					destangles = cl.simangles
 				}
 
-				VectorSubtract(playerbeam_end, cl.simorg, &v)
+				qmath.VectorSubtract(playerbeam_end, cl.simorg, &v)
 				v[2] -= 22 // adjust for view height
 				vectoangles(v, &ang)
 
@@ -354,11 +356,11 @@ func CL_UpdateBeams() {
 				ang[1] += delta * truelightning
 				ang[2] = 0
 
-				AngleVectors(ang, &forward, nil, nil)
-				VectorScale(forward, 600, &forward)
+				qmath.AngleVectors(ang, &forward, nil, nil)
+				qmath.VectorScale(forward, 600, &forward)
 				org = cl.simorg
 				org[2] += 16
-				VectorAdd(org, forward, &b.end)
+				qmath.VectorAdd(org, forward, &b.end)
 
 				trace := PM_TraceLine(org, b.end)
 				if trace.fraction < 1 {
@@ -368,7 +370,7 @@ func CL_UpdateBeams() {
 		}
 
 		// calculate pitch and yaw
-		VectorSubtract(b.end, b.start, &dist)
+		qmath.VectorSubtract(b.end, b.start, &dist)
 
 		if dist[1] == 0 && dist[0] == 0 {
 			yaw = 0
@@ -378,13 +380,13 @@ func CL_UpdateBeams() {
 				pitch = 270
 			}
 		} else {
-			yaw = float32(math.Atan2(float64(dist[1]), float64(dist[0])) * 180 / M_PI)
+			yaw = float32(math.Atan2(float64(dist[1]), float64(dist[0])) * 180 / qmath.M_PI)
 			if yaw < 0 {
 				yaw += 360
 			}
 
 			forward := float32(math.Sqrt(float64(dist[0]*dist[0] + dist[1]*dist[1])))
-			pitch = float32(math.Atan2(float64(dist[2]), float64(forward)) * 180 / M_PI)
+			pitch = float32(math.Atan2(float64(dist[2]), float64(forward)) * 180 / qmath.M_PI)
 			if pitch < 0 {
 				pitch += 360
 			}
@@ -392,8 +394,8 @@ func CL_UpdateBeams() {
 
 		// add new entities for the lightning
 		org = b.start
-		d := VectorNormalize(&dist)
-		VectorScale(dist, 30, &dist)
+		d := qmath.VectorNormalize(&dist)
+		qmath.VectorScale(dist, 30, &dist)
 		for ; d > 0; d -= 30 {
 			ent.origin = org
 			ent.model = b.model
@@ -403,7 +405,7 @@ func CL_UpdateBeams() {
 
 			CL_AddEntity(&ent)
 
-			VectorAdd(org, dist, &org)
+			qmath.VectorAdd(org, dist, &org)
 		}
 	}
 }

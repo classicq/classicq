@@ -17,12 +17,16 @@
 
 package engine
 
-import "math"
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/qmath"
+)
 
 // pmove.h
 
 type pmplane_t struct {
-	normal Vec3_t
+	normal qmath.Vec3_t
 	dist   float32
 }
 
@@ -31,20 +35,20 @@ type pmtrace_t struct {
 	startsolid bool // if true, the initial point was in a solid area
 	inopen     bool
 	inwater    bool
-	fraction   float32   // time completed, 1.0 = didn't hit anything
-	endpos     Vec3_t    // final position
-	plane      pmplane_t // surface normal at impact
-	ent        int       // entity the surface is on
-	draw_plane *Mplane_t
+	fraction   float32      // time completed, 1.0 = didn't hit anything
+	endpos     qmath.Vec3_t // final position
+	plane      pmplane_t    // surface normal at impact
+	ent        int          // entity the surface is on
+	draw_plane *qmath.Mplane_t
 }
 
 const MAX_PHYSENTS = 64
 
 type physent_t struct {
-	origin     Vec3_t
-	model      *model_t // only for bsp models
-	mins, maxs Vec3_t   // only for non-bsp models
-	info       int      // for client or server to identify
+	origin     qmath.Vec3_t
+	model      *model_t     // only for bsp models
+	mins, maxs qmath.Vec3_t // only for non-bsp models
+	info       int          // for client or server to identify
 }
 
 type pmtype_t int
@@ -59,9 +63,9 @@ const (
 
 type playermove_t struct {
 	// player state
-	origin        Vec3_t
-	angles        Vec3_t
-	velocity      Vec3_t
+	origin        qmath.Vec3_t
+	angles        qmath.Vec3_t
+	velocity      qmath.Vec3_t
 	jump_held     bool
 	jump_msec     int // msec since last jump
 	waterjumptime float32
@@ -107,10 +111,10 @@ var pmove playermove_t
 
 var pm_frametime float32
 
-var pm_forward, pm_right, pm_up Vec3_t
+var pm_forward, pm_right, pm_up qmath.Vec3_t
 
-var player_mins = Vec3_t{-16, -16, -24}
-var player_maxs = Vec3_t{16, 16, 32}
+var player_mins = qmath.Vec3_t{-16, -16, -24}
+var player_maxs = qmath.Vec3_t{16, 16, 32}
 
 const (
 	STEPSIZE        = 18
@@ -131,7 +135,7 @@ func PM_Init() {
 
 // Slide off of the impacting object
 // returns the blocked flags (1 = floor, 2 = step / wall)
-func PM_ClipVelocity(in, normal Vec3_t, out *Vec3_t, overbounce float32) int {
+func PM_ClipVelocity(in, normal qmath.Vec3_t, out *qmath.Vec3_t, overbounce float32) int {
 	blocked := 0
 	if normal[2] > 0 {
 		blocked |= BLOCKED_FLOOR // floor
@@ -139,7 +143,7 @@ func PM_ClipVelocity(in, normal Vec3_t, out *Vec3_t, overbounce float32) int {
 		blocked |= BLOCKED_STEP // step
 	}
 
-	backoff := DotProduct(in, normal) * overbounce
+	backoff := qmath.DotProduct(in, normal) * overbounce
 
 	for i := 0; i < 3; i++ {
 		change := normal[i] * backoff
@@ -157,8 +161,8 @@ const MAX_CLIP_PLANES = 5
 // The basic solid body movement clip that slides along multiple planes
 func PM_SlideMove() int {
 	var i, j int
-	var dir, primal_velocity, original_velocity, end Vec3_t
-	var planes [MAX_CLIP_PLANES]Vec3_t
+	var dir, primal_velocity, original_velocity, end qmath.Vec3_t
+	var planes [MAX_CLIP_PLANES]qmath.Vec3_t
 	var trace pmtrace_t
 
 	numbumps := 4
@@ -171,12 +175,12 @@ func PM_SlideMove() int {
 	time_left := pm_frametime
 
 	for bumpcount := 0; bumpcount < numbumps; bumpcount++ {
-		VectorMA(pmove.origin, time_left, pmove.velocity, &end)
+		qmath.VectorMA(pmove.origin, time_left, pmove.velocity, &end)
 		trace = PM_PlayerTrace(pmove.origin, end)
 
 		if trace.startsolid || trace.allsolid {
 			// entity is trapped in another solid
-			pmove.velocity = Vec3_t{}
+			pmove.velocity = qmath.Vec3_t{}
 			return 3
 		}
 
@@ -209,7 +213,7 @@ func PM_SlideMove() int {
 		// cliped to another plane
 		if numplanes >= MAX_CLIP_PLANES {
 			// this shouldn't really happen
-			pmove.velocity = Vec3_t{}
+			pmove.velocity = qmath.Vec3_t{}
 			break
 		}
 
@@ -221,7 +225,7 @@ func PM_SlideMove() int {
 			PM_ClipVelocity(original_velocity, planes[i], &pmove.velocity, 1)
 			for j = 0; j < numplanes; j++ {
 				if j != i {
-					if DotProduct(pmove.velocity, planes[j]) < 0 {
+					if qmath.DotProduct(pmove.velocity, planes[j]) < 0 {
 						break // not ok
 					}
 				}
@@ -236,17 +240,17 @@ func PM_SlideMove() int {
 		} else {
 			// go along the crease
 			if numplanes != 2 {
-				pmove.velocity = Vec3_t{}
+				pmove.velocity = qmath.Vec3_t{}
 				break
 			}
-			CrossProduct(planes[0], planes[1], &dir)
-			d := DotProduct(dir, pmove.velocity)
-			VectorScale(dir, d, &pmove.velocity)
+			qmath.CrossProduct(planes[0], planes[1], &dir)
+			d := qmath.DotProduct(dir, pmove.velocity)
+			qmath.VectorScale(dir, d, &pmove.velocity)
 		}
 
 		// if velocity is against the original velocity, stop dead to avoid tiny occilations in sloping corners
-		if DotProduct(pmove.velocity, primal_velocity) <= 0 {
-			pmove.velocity = Vec3_t{}
+		if qmath.DotProduct(pmove.velocity, primal_velocity) <= 0 {
+			pmove.velocity = qmath.Vec3_t{}
 			break
 		}
 	}
@@ -259,9 +263,9 @@ func PM_SlideMove() int {
 
 // Each intersection will try to step over the obstruction instead of sliding along it.
 func PM_StepSlideMove(in_air bool) int {
-	var dest Vec3_t
+	var dest qmath.Vec3_t
 	var trace pmtrace_t
-	var original, originalvel, down, up, downvel Vec3_t
+	var original, originalvel, down, up, downvel qmath.Vec3_t
 	var downdist, updist, stepsize float32
 
 	// try sliding forward both on ground and up 16 pixels
@@ -282,7 +286,7 @@ func PM_StepSlideMove(in_air bool) int {
 			return blocked
 		}
 
-		var org Vec3_t
+		var org qmath.Vec3_t
 		if originalvel[2] < 0 {
 			org = pmove.origin
 		} else {
@@ -371,13 +375,13 @@ func PM_StepSlideMove(in_air bool) int {
 // Handles both ground friction and water friction
 func PM_Friction() {
 	var drop float32
-	var start, stop Vec3_t
+	var start, stop qmath.Vec3_t
 
 	if pmove.waterjumptime != 0 {
 		return
 	}
 
-	speed := VectorLength(pmove.velocity)
+	speed := qmath.VectorLength(pmove.velocity)
 	if speed < 1 {
 		pmove.velocity[0] = 0
 		pmove.velocity[1] = 0
@@ -429,10 +433,10 @@ func PM_Friction() {
 	newspeed = max(newspeed, 0)
 	newspeed /= speed
 
-	VectorScale(pmove.velocity, newspeed, &pmove.velocity)
+	qmath.VectorScale(pmove.velocity, newspeed, &pmove.velocity)
 }
 
-func PM_Accelerate(wishdir Vec3_t, wishspeed, accel float32) {
+func PM_Accelerate(wishdir qmath.Vec3_t, wishspeed, accel float32) {
 	if pmove.pm_type == PM_DEAD {
 		return
 	}
@@ -440,7 +444,7 @@ func PM_Accelerate(wishdir Vec3_t, wishspeed, accel float32) {
 		return
 	}
 
-	currentspeed := DotProduct(pmove.velocity, wishdir)
+	currentspeed := qmath.DotProduct(pmove.velocity, wishdir)
 	addspeed := wishspeed - currentspeed
 	if addspeed <= 0 {
 		return
@@ -450,10 +454,10 @@ func PM_Accelerate(wishdir Vec3_t, wishspeed, accel float32) {
 		accelspeed = addspeed
 	}
 
-	VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
+	qmath.VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
 }
 
-func PM_AirAccelerate(wishdir Vec3_t, wishspeed, accel float32) {
+func PM_AirAccelerate(wishdir qmath.Vec3_t, wishspeed, accel float32) {
 	var originalspeed float32
 	wishspd := wishspeed
 
@@ -469,7 +473,7 @@ func PM_AirAccelerate(wishdir Vec3_t, wishspeed, accel float32) {
 	}
 
 	wishspd = min(wishspd, 30)
-	currentspeed := DotProduct(pmove.velocity, wishdir)
+	currentspeed := qmath.DotProduct(pmove.velocity, wishdir)
 	addspeed := wishspd - currentspeed
 	if addspeed <= 0 {
 		return
@@ -477,7 +481,7 @@ func PM_AirAccelerate(wishdir Vec3_t, wishspeed, accel float32) {
 	accelspeed := accel * wishspeed * pm_frametime
 	accelspeed = min(accelspeed, addspeed)
 
-	VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
+	qmath.VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
 
 	if movevars.bunnyspeedcap > 0 {
 		newspeed := float32(math.Sqrt(float64(pmove.velocity[0]*pmove.velocity[0] + pmove.velocity[1]*pmove.velocity[1])))
@@ -495,7 +499,7 @@ func PM_AirAccelerate(wishdir Vec3_t, wishspeed, accel float32) {
 }
 
 func PM_WaterMove() {
-	var wishvel, wishdir Vec3_t
+	var wishvel, wishdir qmath.Vec3_t
 
 	// user intentions
 	for i := 0; i < 3; i++ {
@@ -509,10 +513,10 @@ func PM_WaterMove() {
 	}
 
 	wishdir = wishvel
-	wishspeed := VectorNormalize(&wishdir)
+	wishspeed := qmath.VectorNormalize(&wishdir)
 
 	if wishspeed > movevars.maxspeed {
-		VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
+		qmath.VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
 		wishspeed = movevars.maxspeed
 	}
 	wishspeed = float32(float64(wishspeed) * 0.7)
@@ -524,7 +528,7 @@ func PM_WaterMove() {
 }
 
 func PM_FlyMove() {
-	var wishvel, wishdir Vec3_t
+	var wishvel, wishdir qmath.Vec3_t
 
 	for i := 0; i < 3; i++ {
 		wishvel[i] = pm_forward[i]*float32(pmove.cmd.forwardmove) + pm_right[i]*float32(pmove.cmd.sidemove)
@@ -533,10 +537,10 @@ func PM_FlyMove() {
 	wishvel[2] += float32(pmove.cmd.upmove)
 
 	wishdir = wishvel
-	wishspeed := VectorNormalize(&wishdir)
+	wishspeed := qmath.VectorNormalize(&wishdir)
 
 	if wishspeed > movevars.maxspeed {
-		VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
+		qmath.VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
 		wishspeed = movevars.maxspeed
 	}
 
@@ -546,15 +550,15 @@ func PM_FlyMove() {
 }
 
 func PM_AirMove() {
-	var wishvel, wishdir Vec3_t
+	var wishvel, wishdir qmath.Vec3_t
 
 	fmove := float32(pmove.cmd.forwardmove)
 	smove := float32(pmove.cmd.sidemove)
 
 	pm_forward[2] = 0
 	pm_right[2] = 0
-	VectorNormalize(&pm_forward)
-	VectorNormalize(&pm_right)
+	qmath.VectorNormalize(&pm_forward)
+	qmath.VectorNormalize(&pm_right)
 
 	for i := 0; i < 2; i++ {
 		wishvel[i] = pm_forward[i]*fmove + pm_right[i]*smove
@@ -562,11 +566,11 @@ func PM_AirMove() {
 	wishvel[2] = 0
 
 	wishdir = wishvel
-	wishspeed := VectorNormalize(&wishdir)
+	wishspeed := qmath.VectorNormalize(&wishdir)
 
 	// clamp to server defined max speed
 	if wishspeed > movevars.maxspeed {
-		VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
+		qmath.VectorScale(wishvel, movevars.maxspeed/wishspeed, &wishvel)
 		wishspeed = movevars.maxspeed
 	}
 
@@ -605,7 +609,7 @@ func PM_AirMove() {
 var groundplane pmplane_t
 
 func PM_CategorizePosition() {
-	var point Vec3_t
+	var point qmath.Vec3_t
 	var trace pmtrace_t
 
 	// if the player hull point one unit down is solid, the player is on ground
@@ -709,7 +713,7 @@ func PM_CheckJump() {
 
 	// check for jump bug
 	// groundplane normal was set in the call to PM_CategorizePosition
-	if pmove.velocity[2] < 0 && float64(DotProduct(pmove.velocity, groundplane.normal)) < -0.1 {
+	if pmove.velocity[2] < 0 && float64(qmath.DotProduct(pmove.velocity, groundplane.normal)) < -0.1 {
 		// pmove.velocity is pointing into the ground, clip it
 		PM_ClipVelocity(pmove.velocity, groundplane.normal, &pmove.velocity, 1)
 	}
@@ -732,8 +736,8 @@ func PM_CheckJump() {
 }
 
 func PM_CheckWaterJump() {
-	var spot Vec3_t
-	var flatforward Vec3_t
+	var spot qmath.Vec3_t
+	var flatforward qmath.Vec3_t
 
 	if pmove.waterjumptime != 0 {
 		return
@@ -748,9 +752,9 @@ func PM_CheckWaterJump() {
 	flatforward[0] = pm_forward[0]
 	flatforward[1] = pm_forward[1]
 	flatforward[2] = 0
-	VectorNormalize(&flatforward)
+	qmath.VectorNormalize(&flatforward)
 
-	VectorMA(pmove.origin, 24, flatforward, &spot)
+	qmath.VectorMA(pmove.origin, 24, flatforward, &spot)
 	spot[2] += 8
 	cont := PM_PointContents(spot)
 	if cont != CONTENTS_SOLID {
@@ -762,7 +766,7 @@ func PM_CheckWaterJump() {
 		return
 	}
 	// jump out of water
-	VectorScale(flatforward, 50, &pmove.velocity)
+	qmath.VectorScale(flatforward, 50, &pmove.velocity)
 	pmove.velocity[2] = 310
 	pmove.waterjumptime = 2 // safety net
 	pmove.jump_held = true  // don't jump again until released
@@ -794,12 +798,12 @@ func PM_NudgePosition() {
 }
 
 func PM_SpectatorMove() {
-	var wishvel, wishdir Vec3_t
+	var wishvel, wishdir qmath.Vec3_t
 
 	// friction
-	speed := VectorLength(pmove.velocity)
+	speed := qmath.VectorLength(pmove.velocity)
 	if speed < 1 {
-		pmove.velocity = Vec3_t{}
+		pmove.velocity = qmath.Vec3_t{}
 	} else {
 		friction := float32(float64(movevars.friction) * 1.5) // extra friction
 		var control float32
@@ -817,15 +821,15 @@ func PM_SpectatorMove() {
 		}
 		newspeed /= speed
 
-		VectorScale(pmove.velocity, newspeed, &pmove.velocity)
+		qmath.VectorScale(pmove.velocity, newspeed, &pmove.velocity)
 	}
 
 	// accelerate
 	fmove := float32(pmove.cmd.forwardmove)
 	smove := float32(pmove.cmd.sidemove)
 
-	VectorNormalize(&pm_forward)
-	VectorNormalize(&pm_right)
+	qmath.VectorNormalize(&pm_forward)
+	qmath.VectorNormalize(&pm_right)
 
 	for i := 0; i < 3; i++ {
 		wishvel[i] = pm_forward[i]*fmove + pm_right[i]*smove
@@ -833,15 +837,15 @@ func PM_SpectatorMove() {
 	wishvel[2] += float32(pmove.cmd.upmove)
 
 	wishdir = wishvel
-	wishspeed := VectorNormalize(&wishdir)
+	wishspeed := qmath.VectorNormalize(&wishdir)
 
 	// clamp to server defined max speed
 	if wishspeed > movevars.spectatormaxspeed {
-		VectorScale(wishvel, movevars.spectatormaxspeed/wishspeed, &wishvel)
+		qmath.VectorScale(wishvel, movevars.spectatormaxspeed/wishspeed, &wishvel)
 		wishspeed = movevars.spectatormaxspeed
 	}
 
-	currentspeed := DotProduct(pmove.velocity, wishdir)
+	currentspeed := qmath.DotProduct(pmove.velocity, wishdir)
 	addspeed := wishspeed - currentspeed
 
 	// Buggy QW spectator mode, kept for compatibility
@@ -854,11 +858,11 @@ func PM_SpectatorMove() {
 	if addspeed > 0 {
 		accelspeed := movevars.accelerate * pm_frametime * wishspeed
 		accelspeed = min(accelspeed, addspeed)
-		VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
+		qmath.VectorMA(pmove.velocity, accelspeed, wishdir, &pmove.velocity)
 	}
 
 	// move
-	VectorMA(pmove.origin, pm_frametime, pmove.velocity, &pmove.origin)
+	qmath.VectorMA(pmove.origin, pm_frametime, pmove.velocity, &pmove.origin)
 }
 
 // Returns with origin, angles, and velocity modified in place.
@@ -869,7 +873,7 @@ func PM_PlayerMove() {
 
 	// take angles directly from command
 	pmove.angles = pmove.cmd.angles
-	AngleVectors(pmove.angles, &pm_forward, &pm_right, &pm_up)
+	qmath.AngleVectors(pmove.angles, &pm_forward, &pm_right, &pm_up)
 
 	if pmove.pm_type == PM_SPECTATOR || pmove.pm_type == PM_OLD_SPECTATOR {
 		PM_SpectatorMove()
@@ -921,7 +925,7 @@ func PM_PlayerMove() {
 
 	// this is to make sure landing sound is not played twice
 	// and falling damage is calculated correctly
-	if pmove.onground && pmove.velocity[2] < -300 && float64(DotProduct(pmove.velocity, groundplane.normal)) < -0.1 {
+	if pmove.onground && pmove.velocity[2] < -300 && float64(qmath.DotProduct(pmove.velocity, groundplane.normal)) < -0.1 {
 		PM_ClipVelocity(pmove.velocity, groundplane.normal, &pmove.velocity, 1)
 	}
 }

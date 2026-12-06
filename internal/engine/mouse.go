@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 	"sync"
+
+	"github.com/classicq/classicq/internal/qmath"
 )
 
 var sensitivity = cvar_t{name: "sensitivity", string: "4", flags: CVAR_ARCHIVE}
@@ -38,7 +40,7 @@ func init() {
 
 type Mouse struct {
 	mutex      sync.Mutex
-	viewangles Vec3_t
+	viewangles qmath.Vec3_t
 	oldmousex  int
 	oldmousey  int
 
@@ -106,19 +108,19 @@ func Mouse_UpdateValues(mouse *Mouse) {
 		my *= float64(mouse.sensitivity)
 	}
 
-	mouse.viewangles[YAW] = float32(float64(mouse.viewangles[YAW]) - float64(mouse.m_yaw)*mx)
+	mouse.viewangles[qmath.YAW] = float32(float64(mouse.viewangles[qmath.YAW]) - float64(mouse.m_yaw)*mx)
 
-	if mouse.viewangles[YAW] < 0 {
-		mouse.viewangles[YAW] = float32(360 - math.Mod(float64(-mouse.viewangles[YAW]), 360))
-	} else if mouse.viewangles[YAW] >= 360 {
-		mouse.viewangles[YAW] = float32(math.Mod(float64(mouse.viewangles[YAW]), 360))
+	if mouse.viewangles[qmath.YAW] < 0 {
+		mouse.viewangles[qmath.YAW] = float32(360 - math.Mod(float64(-mouse.viewangles[qmath.YAW]), 360))
+	} else if mouse.viewangles[qmath.YAW] >= 360 {
+		mouse.viewangles[qmath.YAW] = float32(math.Mod(float64(mouse.viewangles[qmath.YAW]), 360))
 	}
 
-	mouse.viewangles[PITCH] = float32(float64(mouse.viewangles[PITCH]) + float64(mouse.m_pitch)*my)
-	mouse.viewangles[PITCH] = bound(float32(-70), mouse.viewangles[PITCH], float32(80))
+	mouse.viewangles[qmath.PITCH] = float32(float64(mouse.viewangles[qmath.PITCH]) + float64(mouse.m_pitch)*my)
+	mouse.viewangles[qmath.PITCH] = bound(float32(-70), mouse.viewangles[qmath.PITCH], float32(80))
 }
 
-func Mouse_GetViewAngles(viewangles *Vec3_t) {
+func Mouse_GetViewAngles(viewangles *qmath.Vec3_t) {
 	mouse_global.mutex.Lock()
 
 	Mouse_UpdateValues(mouse_global)
@@ -128,7 +130,7 @@ func Mouse_GetViewAngles(viewangles *Vec3_t) {
 	mouse_global.mutex.Unlock()
 }
 
-func Mouse_SetViewAngles(viewangles Vec3_t) {
+func Mouse_SetViewAngles(viewangles qmath.Vec3_t) {
 	mouse_global.mutex.Lock()
 
 	mouse_global.viewangles = viewangles
@@ -136,10 +138,10 @@ func Mouse_SetViewAngles(viewangles Vec3_t) {
 	mouse_global.mutex.Unlock()
 }
 
-func Mouse_AddViewAngles(viewangles Vec3_t) {
+func Mouse_AddViewAngles(viewangles qmath.Vec3_t) {
 	mouse_global.mutex.Lock()
 
-	VectorAdd(viewangles, mouse_global.viewangles, &mouse_global.viewangles)
+	qmath.VectorAdd(viewangles, mouse_global.viewangles, &mouse_global.viewangles)
 
 	mouse_global.mutex.Unlock()
 }

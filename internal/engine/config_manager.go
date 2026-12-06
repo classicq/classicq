@@ -27,6 +27,8 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/qmath"
+
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -61,7 +63,7 @@ func DumpBindings(f io.Writer) {
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = B2i(Key_IsLeftRightSameBind(i))
+		leftright = qmath.B2i(Key_IsLeftRightSameBind(i))
 		if keybindings[i] != nil || leftright != 0 {
 			printed = true
 			str = Key_KeynumToString(i)
