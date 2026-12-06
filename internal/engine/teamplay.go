@@ -1827,7 +1827,7 @@ func TP_LocationName(location qmath.Vec3_t) string {
 	var dist, mindist float32
 	var vec qmath.Vec3_t
 	var node, best *locdata_t
-	var cvar *cvar_t
+	var v *cvar_t
 
 	if locdata == nil || cls.state != ca_active {
 		return tp_name_someplace.string
@@ -1855,8 +1855,8 @@ func TP_LocationName(location qmath.Vec3_t) string {
 			ii += 10
 			for i = 0; i < NUM_LOCMACROS; i++ {
 				if qtext.Q_strncasecmp(in[ii:], locmacros[i].macro, uint(len(locmacros[i].macro))) == 0 {
-					if cvar = Cvar_FindVar(qtext.Va("loc_name_%s", locmacros[i].macro)); cvar != nil {
-						value = cvar.string
+					if v = Cvar_FindVar(qtext.Va("loc_name_%s", locmacros[i].macro)); v != nil {
+						value = v.string
 					} else {
 						value = locmacros[i].val
 					}

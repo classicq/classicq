@@ -27,10 +27,10 @@ import (
 var cl_nopred = cvar_t{name: "cl_nopred", string: "0"}
 var cl_pushlatency = cvar_t{name: "pushlatency", string: "-999", OnChange: OnChange_cl_pushlatency}
 
-func OnChange_cl_pushlatency(cvar *cvar_t, value string) bool {
+func OnChange_cl_pushlatency(v *cvar_t, value string) bool {
 	newvalue := qtext.Q_atof(value)
 	newvalue = min(newvalue, 0)
-	Cvar_SetValue(cvar, newvalue)
+	Cvar_SetValue(v, newvalue)
 	return true
 }
 
