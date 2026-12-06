@@ -108,7 +108,7 @@ func Movie_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("demo_capture", Movie_Demo_Capture_f)
+	cmd.AddCommand("demo_capture", Movie_Demo_Capture_f)
 }
 
 func Movie_StartFrame() float64 {

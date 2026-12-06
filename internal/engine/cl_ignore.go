@@ -441,15 +441,15 @@ func Ignore_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("ignore", Ignore_f)
-	cmd.Cmd_AddCommand("ignorelist", IgnoreList_f)
-	cmd.Cmd_AddCommand("unignore", Unignore_f)
-	cmd.Cmd_AddCommand("ignore_team", Ignoreteam_f)
-	cmd.Cmd_AddCommand("unignore_team", Unignoreteam_f)
-	cmd.Cmd_AddCommand("unignoreAll", UnignoreAll_f)
-	cmd.Cmd_AddCommand("unignoreAll_team", UnignoreteamAll_f)
-	cmd.Cmd_AddCommand("unignore_id", Unignore_ID_f)
-	cmd.Cmd_AddCommand("ignore_id", Ignore_ID_f)
+	cmd.AddCommand("ignore", Ignore_f)
+	cmd.AddCommand("ignorelist", IgnoreList_f)
+	cmd.AddCommand("unignore", Unignore_f)
+	cmd.AddCommand("ignore_team", Ignoreteam_f)
+	cmd.AddCommand("unignore_team", Unignoreteam_f)
+	cmd.AddCommand("unignoreAll", UnignoreAll_f)
+	cmd.AddCommand("unignoreAll_team", UnignoreteamAll_f)
+	cmd.AddCommand("unignore_id", Unignore_ID_f)
+	cmd.AddCommand("ignore_id", Ignore_ID_f)
 }
 
 func Ignore_Init() {

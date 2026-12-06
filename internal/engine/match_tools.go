@@ -1136,13 +1136,13 @@ func Macro_MatchType() string {
 }
 
 func MT_CvarInit() {
-	cmd.Cmd_AddMacro("matchname", Macro_MatchName)
-	cmd.Cmd_AddMacro("matchtype", Macro_MatchType)
+	cmd.AddMacro("matchname", Macro_MatchName)
+	cmd.AddMacro("matchtype", Macro_MatchType)
 
-	cmd.Cmd_AddCommand("match_format_macrolist", MT_Macrolist_f)
-	cmd.Cmd_AddCommand("match_forcestart", MT_Match_ForceStart_f)
-	cmd.Cmd_AddCommand("match_save", MT_SaveMatch_f)
-	cmd.Cmd_AddCommand("mapgroup", MT_MapGroup_f)
+	cmd.AddCommand("match_format_macrolist", MT_Macrolist_f)
+	cmd.AddCommand("match_forcestart", MT_Match_ForceStart_f)
+	cmd.AddCommand("match_save", MT_SaveMatch_f)
+	cmd.AddCommand("mapgroup", MT_MapGroup_f)
 
 	cvar.SetGroup(cvar.GroupMatchTools)
 	cvar.Register(&match_format_solo)

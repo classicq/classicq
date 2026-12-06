@@ -1456,16 +1456,16 @@ func GPU_EndFrame() {
 		// -testrestart exercises vid_restart mid-run
 		if sys.Param("-testrestart") != 0 {
 			if autoshot_frames == 150 {
-				cmd.Cbuf_AddText("menu_video\n")
+				cmd.AddText("menu_video\n")
 			}
 			if autoshot_frames == 200 {
-				cmd.Cbuf_AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
+				cmd.AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
 			}
 			if autoshot_frames == 300 {
-				cmd.Cbuf_AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
+				cmd.AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
 			}
 			if autoshot_frames == 380 {
-				cmd.Cbuf_AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
+				cmd.AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
 			}
 		}
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
@@ -1476,14 +1476,14 @@ func GPU_EndFrame() {
 			}
 			if step != 0 {
 				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					cmd.Cbuf_AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoshot_frames))
+					cmd.AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoshot_frames))
 				}
 				if autoshot_frames == autoshot_shotframe+10*step {
 					Host_Quit()
 				}
 			} else {
 				if autoshot_frames == autoshot_shotframe {
-					cmd.Cbuf_AddText("screenshot autoshot\n")
+					cmd.AddText("screenshot autoshot\n")
 				}
 				if autoshot_frames == autoshot_shotframe+10 {
 					Host_Quit()

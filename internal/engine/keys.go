@@ -384,7 +384,7 @@ func CheckForCommand() bool {
 	}
 	command = command[:s]
 
-	return cvar.Find(command) != nil || cmd.Cmd_FindCommand(command) != nil || cmd.Cmd_FindAlias(command) != nil || cmd.Cmd_IsLegacyCommand(command)
+	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
 }
 
 //===================================================================
@@ -440,8 +440,8 @@ func CompleteCommand() {
 	compl_len = len(s)
 	compl_clen = 0
 
-	c := cmd.Cmd_CompleteCountPossible(s)
-	a := cmd.Cmd_AliasCompleteCountPossible(s)
+	c := cmd.CompleteCount(s)
+	a := cmd.AliasCompleteCount(s)
 	v := cvar.CompleteCount(s)
 
 	if c+a+v > 1 {
@@ -450,7 +450,7 @@ func CompleteCommand() {
 		if c != 0 {
 			console.Printf("\x02" + "Commands:\n")
 			tp := console.NewTable(true)
-			for cmd := cmd.Cmd_functions; cmd != nil; cmd = cmd.Next {
+			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
 				if qtext.CompareFoldN(s, cmd.Name, uint(compl_len)) == 0 {
 					tp.Add(cmd.Name)
 					FindCommonSubString(cmd.Name)
@@ -476,7 +476,7 @@ func CompleteCommand() {
 		if a != 0 {
 			console.Printf("\x02" + "Aliases:\n")
 			tp := console.NewTable(true)
-			for alias := cmd.Cmd_alias; alias != nil; alias = alias.Next {
+			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
 				if qtext.CompareFoldN(s, alias.Name, uint(compl_len)) == 0 {
 					tp.Add(alias.Name)
 					FindCommonSubString(alias.Name)
@@ -488,7 +488,7 @@ func CompleteCommand() {
 	}
 
 	if c+a+v == 1 {
-		text = cmd.Cmd_CompleteCommand(s)
+		text = cmd.Complete(s)
 		if text == "" {
 			text = cvar.Complete(s)
 		}
@@ -646,28 +646,28 @@ func Key_Console(key int) {
 			lf = false
 		} else if (keydown[K_CTRL] || keydown[K_SHIFT]) && cls.state >= ca_connected {
 			if keydown[K_CTRL] {
-				cmd.Cbuf_AddText("say_team ")
+				cmd.AddText("say_team ")
 			} else {
-				cmd.Cbuf_AddText("say ")
+				cmd.AddText("say ")
 			}
-			cmd.Cbuf_AddText(qtext.CString(line[1:]))
+			cmd.AddText(qtext.CString(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
-			cmd.Cbuf_AddText(qtext.CString(line[2:])) // skip the ]/
+			cmd.AddText(qtext.CString(line[2:])) // skip the ]/
 		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
-			cmd.Cbuf_AddText(qtext.CString(line[1:])) // valid command
+			cmd.AddText(qtext.CString(line[1:])) // valid command
 		} else if (cls.state >= ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
 			if cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
-				cmd.Cbuf_AddText("say ")
-				cmd.Cbuf_AddText(qtext.CString(line[1:]))
+				cmd.AddText("say ")
+				cmd.AddText(qtext.CString(line[1:]))
 			}
 		} else {
-			cmd.Cbuf_AddText(qtext.CString(line[1:])) // skip the ]
+			cmd.AddText(qtext.CString(line[1:])) // skip the ]
 		}
 
 		if lf {
-			cmd.Cbuf_AddText("\n")
+			cmd.AddText("\n")
 		}
 		console.Printf("%s\n", qtext.CString(line[:]))
 		edit_line = (edit_line + 1) & 31
@@ -915,12 +915,12 @@ func Key_Message(key int) {
 	case K_ENTER:
 		if chat_buffer[0] != 0 {
 			if chat_team {
-				cmd.Cbuf_AddText("say_team \"")
+				cmd.AddText("say_team \"")
 			} else {
-				cmd.Cbuf_AddText("say \"")
+				cmd.AddText("say \"")
 			}
-			cmd.Cbuf_AddText(qtext.CString(chat_buffer[:]))
-			cmd.Cbuf_AddText("\"\n")
+			cmd.AddText(qtext.CString(chat_buffer[:]))
+			cmd.AddText("\"\n")
 		}
 		key_dest = key_game
 		chat_linepos = 0
@@ -1192,10 +1192,10 @@ func Key_WriteBindings(f io.Writer) {
 
 func Key_CvarInit() {
 	// register our functions
-	cmd.Cmd_AddCommand("bindlist", Key_BindList_f)
-	cmd.Cmd_AddCommand("bind", Key_Bind_f)
-	cmd.Cmd_AddCommand("unbind", Key_Unbind_f)
-	cmd.Cmd_AddCommand("unbindall", Key_Unbindall_f)
+	cmd.AddCommand("bindlist", Key_BindList_f)
+	cmd.AddCommand("bind", Key_Bind_f)
+	cmd.AddCommand("unbind", Key_Unbind_f)
+	cmd.AddCommand("unbindall", Key_Unbindall_f)
 
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&cl_chatmode)
@@ -1377,7 +1377,7 @@ func Key_Event(key int, down bool) {
 				text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 			}
 
-			cmd.Cbuf_AddText(qtext.Truncate(text, 1024))
+			cmd.AddText(qtext.Truncate(text, 1024))
 			keyactive[key] = false
 		}
 		if keyshift[key] != key {
@@ -1390,7 +1390,7 @@ func Key_Event(key int, down bool) {
 					text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
 				}
 
-				cmd.Cbuf_AddText(qtext.Truncate(text, 1024))
+				cmd.AddText(qtext.Truncate(text, 1024))
 				keyactive[keyshift[key]] = false
 			}
 		}
@@ -1413,11 +1413,11 @@ func Key_Event(key int, down bool) {
 					text = fmt.Sprintf("%s %d\n", *kb, key)
 				}
 
-				cmd.Cbuf_AddText(qtext.Truncate(text, 1024))
+				cmd.AddText(qtext.Truncate(text, 1024))
 				keyactive[key] = true
 			} else {
-				cmd.Cbuf_AddText(*kb)
-				cmd.Cbuf_AddText("\n")
+				cmd.AddText(*kb)
+				cmd.AddText("\n")
 			}
 		}
 

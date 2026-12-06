@@ -190,7 +190,7 @@ var old_contrast float32
 
 func V_cshift_f() {
 	// don't allow cheating in TF
-	if cls.state >= ca_connected && cl.teamfortress && cmd.Cbuf_current != cmd.Cbuf_svc {
+	if cls.state >= ca_connected && cl.teamfortress && cmd.CurrentBuffer != cmd.ServerBuffer {
 		return
 	}
 
@@ -201,7 +201,7 @@ func V_cshift_f() {
 }
 
 func V_BonusFlash_f() {
-	if v_bonusflash.Float() == 0 && cmd.Cbuf_current == cmd.Cbuf_svc {
+	if v_bonusflash.Float() == 0 && cmd.CurrentBuffer == cmd.ServerBuffer {
 		return
 	}
 
@@ -262,8 +262,8 @@ func V_Init() {
 }
 
 func V_CvarInit() {
-	cmd.Cmd_AddCommand("v_cshift", V_cshift_f)
-	cmd.Cmd_AddCommand("bf", V_BonusFlash_f)
+	cmd.AddCommand("v_cshift", V_cshift_f)
+	cmd.AddCommand("bf", V_BonusFlash_f)
 
 	cvar.SetGroup(cvar.GroupView)
 	cvar.Register(&cl_rollspeed)
@@ -321,8 +321,8 @@ func V_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddLegacyCommand("gamma", v_gamma.Name)
-	cmd.Cmd_AddLegacyCommand("contrast", v_contrast.Name)
+	cmd.AddLegacy("gamma", v_gamma.Name)
+	cmd.AddLegacy("contrast", v_contrast.Name)
 }
 
 var v_bobtime float64
@@ -926,5 +926,5 @@ func V_Shutdown() {
 
 func Change_v_idle(v *cvar.Var, value string) bool {
 	// Don't allow cheating in TF
-	return cl.teamfortress && cls.state >= ca_connected && cmd.Cbuf_current != cmd.Cbuf_svc
+	return cl.teamfortress && cls.state >= ca_connected && cmd.CurrentBuffer != cmd.ServerBuffer
 }

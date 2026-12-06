@@ -176,7 +176,7 @@ func Log_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("log", Log_log_f)
+	cmd.AddCommand("log", Log_log_f)
 }
 
 func Log_Shutdown() {

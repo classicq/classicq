@@ -294,10 +294,10 @@ func VID_CvarInit() {
 
 	cvar.SetGroup(cvar.GroupInputMouse)
 	cvar.Register(&in_grab_windowed_mouse)
-	cmd.Cmd_AddLegacyCommand("_windowed_mouse", "in_grab_windowed_mouse")
+	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("vid_restart", VID_Restart)
+	cmd.AddCommand("vid_restart", VID_Restart)
 
 	Sys_Video_CvarInit()
 }

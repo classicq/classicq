@@ -190,9 +190,9 @@ func TP_SearchForMsgTriggers(s string, level int) {
 				continue
 			}
 
-			if str, ok := cmd.Cmd_AliasString(t.name); ok {
+			if str, ok := cmd.AliasValue(t.name); ok {
 				vars.lasttrigger_match = qtext.Truncate(s, 256)
-				cmd.Cbuf_AddTextEx(cmd.Cbuf_safe, str)
+				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
 			}
@@ -1514,14 +1514,14 @@ func TP_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("loadloc", TP_LoadLocFile_f)
-	cmd.Cmd_AddCommand("filter", TP_MsgFilter_f)
-	cmd.Cmd_AddCommand("msg_trigger", TP_MsgTrigger_f)
-	cmd.Cmd_AddCommand("teamcolor", TP_TeamColor_f)
-	cmd.Cmd_AddCommand("enemycolor", TP_EnemyColor_f)
-	cmd.Cmd_AddCommand("tp_took", TP_Took_f)
-	cmd.Cmd_AddCommand("tp_pickup", TP_Pickup_f)
-	cmd.Cmd_AddCommand("tp_point", TP_Point_f)
+	cmd.AddCommand("loadloc", TP_LoadLocFile_f)
+	cmd.AddCommand("filter", TP_MsgFilter_f)
+	cmd.AddCommand("msg_trigger", TP_MsgTrigger_f)
+	cmd.AddCommand("teamcolor", TP_TeamColor_f)
+	cmd.AddCommand("enemycolor", TP_EnemyColor_f)
+	cmd.AddCommand("tp_took", TP_Took_f)
+	cmd.AddCommand("tp_pickup", TP_Pickup_f)
+	cmd.AddCommand("tp_point", TP_Point_f)
 }
 
 func TP_Shutdown() {

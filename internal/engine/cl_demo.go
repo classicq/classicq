@@ -1227,13 +1227,13 @@ func CL_Demo_Jump_f() {
 }
 
 func CL_CvarDemoInit() {
-	cmd.Cmd_AddCommand("record", CL_Record_f)
-	cmd.Cmd_AddCommand("stop", CL_Stop_f)
-	cmd.Cmd_AddCommand("playdemo", CL_Play_f)
-	cmd.Cmd_AddCommand("timedemo", CL_TimeDemo_f)
-	cmd.Cmd_AddCommand("easyrecord", CL_EasyRecord_f)
-	cmd.Cmd_AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
-	cmd.Cmd_AddCommand("demo_jump", CL_Demo_Jump_f)
+	cmd.AddCommand("record", CL_Record_f)
+	cmd.AddCommand("stop", CL_Stop_f)
+	cmd.AddCommand("playdemo", CL_Play_f)
+	cmd.AddCommand("timedemo", CL_TimeDemo_f)
+	cmd.AddCommand("easyrecord", CL_EasyRecord_f)
+	cmd.AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
+	cmd.AddCommand("demo_jump", CL_Demo_Jump_f)
 
 	cvar.SetGroup(cvar.GroupDemo)
 	cvar.Register(&demo_dir)

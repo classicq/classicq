@@ -45,8 +45,8 @@ func asciiLower(s string) string {
 // things like kill, say, etc, are commands directed to the server,
 // so when they are typed in at the console, they will need to be forwarded.
 func init() {
-	cmd.Cmd_serverCommand = CL_CheckServerCommand
-	cmd.Cmd_forward = Cmd_ForwardToServer
+	cmd.ServerCommand = CL_CheckServerCommand
+	cmd.Forward = Cmd_ForwardToServer
 }
 
 func Cmd_ForwardToServer() {
@@ -169,7 +169,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if cmd.Cbuf_current != nil && cmd.Cbuf_current != cmd.Cbuf_svc && !Ruleset_AllowPacketCmd() {
+	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !Ruleset_AllowPacketCmd() {
 		console.Printf("Packet commands is disabled during match\n")
 		return
 	}
@@ -446,7 +446,7 @@ func CL_WriteConfig(name string) {
 	fmt.Fprintf(f, "\n// Variables\n")
 	cvar.WriteArchive(f)
 	fmt.Fprintf(f, "\n// Aliases\n")
-	cmd.Cmd_WriteAliases(f)
+	cmd.WriteAliases(f)
 	f.Close()
 }
 
@@ -471,7 +471,7 @@ func CL_WriteConfig_f() {
 }
 
 func Skin_Skins_f() {
-	if cls.state == ca_onserver && cmd.Cbuf_current != cmd.Cbuf_main { // only download when connecting
+	if cls.state == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
 		if cls.netqw != nil {
 			buf := fmt.Sprintf("%cbegin %d", clc_stringcmd, cl.servercount)
 			if len(buf) < 128 {
@@ -490,33 +490,33 @@ func CL_Version_f() {
 
 func CL_InitCommands() {
 	// general commands
-	cmd.Cmd_AddCommand("cmd", CL_ForwardToServer_f)
-	cmd.Cmd_AddCommand("download", CL_Download_f)
-	cmd.Cmd_AddCommand("packet", CL_Packet_f)
-	cmd.Cmd_AddCommand("pause", CL_Pause_f)
-	cmd.Cmd_AddCommand("quit", CL_Quit_f)
-	cmd.Cmd_AddCommand("rcon", CL_Rcon_f)
-	cmd.Cmd_AddCommand("say", CL_Say_f)
-	cmd.Cmd_AddCommand("say_team", CL_Say_f)
-	cmd.Cmd_AddCommand("serverinfo", CL_Serverinfo_f)
-	cmd.Cmd_AddCommand("skins", Skin_Skins_f)
-	cmd.Cmd_AddCommand("user", CL_User_f)
-	cmd.Cmd_AddCommand("users", CL_Users_f)
-	cmd.Cmd_AddCommand("version", CL_Version_f)
-	cmd.Cmd_AddCommand("writeconfig", CL_WriteConfig_f)
+	cmd.AddCommand("cmd", CL_ForwardToServer_f)
+	cmd.AddCommand("download", CL_Download_f)
+	cmd.AddCommand("packet", CL_Packet_f)
+	cmd.AddCommand("pause", CL_Pause_f)
+	cmd.AddCommand("quit", CL_Quit_f)
+	cmd.AddCommand("rcon", CL_Rcon_f)
+	cmd.AddCommand("say", CL_Say_f)
+	cmd.AddCommand("say_team", CL_Say_f)
+	cmd.AddCommand("serverinfo", CL_Serverinfo_f)
+	cmd.AddCommand("skins", Skin_Skins_f)
+	cmd.AddCommand("user", CL_User_f)
+	cmd.AddCommand("users", CL_Users_f)
+	cmd.AddCommand("version", CL_Version_f)
+	cmd.AddCommand("writeconfig", CL_WriteConfig_f)
 
 	// client info setting
-	cmd.Cmd_AddCommand("color", CL_Color_f)
-	cmd.Cmd_AddCommand("fullinfo", CL_FullInfo_f)
-	cmd.Cmd_AddCommand("setinfo", CL_SetInfo_f)
-	cmd.Cmd_AddCommand("userinfo", CL_UserInfo_f)
+	cmd.AddCommand("color", CL_Color_f)
+	cmd.AddCommand("fullinfo", CL_FullInfo_f)
+	cmd.AddCommand("setinfo", CL_SetInfo_f)
+	cmd.AddCommand("userinfo", CL_UserInfo_f)
 
 	// forward to server commands
-	cmd.Cmd_AddCommand("kill", nil)
-	cmd.Cmd_AddCommand("god", nil)
-	cmd.Cmd_AddCommand("give", nil)
-	cmd.Cmd_AddCommand("noclip", nil)
-	cmd.Cmd_AddCommand("fly", nil)
+	cmd.AddCommand("kill", nil)
+	cmd.AddCommand("god", nil)
+	cmd.AddCommand("give", nil)
+	cmd.AddCommand("noclip", nil)
+	cmd.AddCommand("fly", nil)
 }
 
 /*

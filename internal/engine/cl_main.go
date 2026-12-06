@@ -331,7 +331,7 @@ func CL_MakeActive() {
 // Cvar system calls this when a CVAR_USERINFO cvar changes
 func init() {
 	cvar.OnUserinfo = CL_UserinfoChanged
-	cmd.Cmd_frametime = func() float64 { return cls.frametime }
+	cmd.FrameTime = func() float64 { return cls.frametime }
 }
 
 func CL_UserinfoChanged(key, str string) {
@@ -384,7 +384,7 @@ func CL_Connect_f() {
 	proxy := cl_useproxy.Float() != 0 && CL_ConnectedToProxy()
 
 	if proxy {
-		cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s", qtext.Argv(1)))
+		cmd.AddText(fmt.Sprintf("say ,connect %s", qtext.Argv(1)))
 	} else {
 		Host_EndGame()
 		cls.servername = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
@@ -400,8 +400,8 @@ func CL_ConnectedToProxy() bool {
 	}
 
 	for _, s := range qizmo_aliases {
-		alias := cmd.Cmd_FindAlias(s)
-		if alias == nil || alias.Flags&cmd.ALIAS_SERVER == 0 {
+		alias := cmd.FindAlias(s)
+		if alias == nil || alias.Flags&cmd.AliasServer == 0 {
 			return false
 		}
 	}
@@ -426,16 +426,16 @@ func CL_Join_f() {
 
 	if qtext.Argc() == 2 {
 		if proxy {
-			cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
+			cmd.AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
 		} else {
-			cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
+			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
-		cmd.Cbuf_AddText("cmd join\n")
+		cmd.AddText("cmd join\n")
 	} else if proxy {
-		cmd.Cbuf_AddText("say ,reconnect\n")
+		cmd.AddText("say ,reconnect\n")
 	} else {
-		cmd.Cbuf_AddText("reconnect\n")
+		cmd.AddText("reconnect\n")
 	}
 }
 
@@ -458,16 +458,16 @@ func CL_Observe_f() {
 
 	if qtext.Argc() == 2 {
 		if proxy {
-			cmd.Cbuf_AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
+			cmd.AddText(fmt.Sprintf("say ,connect %s\n", qtext.Argv(1)))
 		} else {
-			cmd.Cbuf_AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
+			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
 	} else if cl.z_ext&Z_EXT_JOIN_OBSERVE != 0 {
-		cmd.Cbuf_AddText("cmd observe\n")
+		cmd.AddText("cmd observe\n")
 	} else if proxy {
-		cmd.Cbuf_AddText("say ,reconnect\n")
+		cmd.AddText("say ,reconnect\n")
 	} else {
-		cmd.Cbuf_AddText("reconnect\n")
+		cmd.AddText("reconnect\n")
 	}
 }
 
@@ -478,7 +478,7 @@ func CL_QTVPlay_f() {
 	}
 
 	buf := qtext.Truncate(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect $sb_qtv_proxy\n", qtext.Argv(1)), 512)
-	cmd.Cbuf_AddText(buf)
+	cmd.AddText(buf)
 }
 
 func CL_DNS_f() {
@@ -665,8 +665,8 @@ func CL_ConnectionlessPacket() {
 				localid.Set("")
 			}
 		} else {
-			cmd.Cbuf_AddText(cmdtext)
-			cmd.Cbuf_AddText("\n")
+			cmd.AddText(cmdtext)
+			cmd.AddText("\n")
 			allowremotecmd = false
 		}
 
@@ -926,28 +926,28 @@ func CL_CvarInit() {
 	cvar.Register(&r_drawflat_slopes)
 	cvar.Register(&r_drawflat_walls)
 
-	cmd.Cmd_AddLegacyCommand("demotimescale", "cl_demospeed")
-	cmd.Cmd_AddLegacyCommand("cl_fakeshaft", "cl_trueLightning")
+	cmd.AddLegacy("demotimescale", "cl_demospeed")
+	cmd.AddLegacy("cl_fakeshaft", "cl_trueLightning")
 
 	CL_InitCommands()
 
-	cmd.Cmd_AddCommand("r_drawflat", R_DrawFlat_f)
-	cmd.Cmd_AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
-	cmd.Cmd_AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
-	cmd.Cmd_AddCommand("r_drawflat_set", R_DrawFlat_Set_f)
-	cmd.Cmd_AddCommand("r_drawflat_unset", R_DrawFlat_Unset_f)
-	cmd.Cmd_AddCommand("r_drawflat_writeconfig", R_DrawFlat_Write_Config)
-	cmd.Cmd_AddCommand("disconnect", CL_Disconnect_f)
-	cmd.Cmd_AddCommand("connect", CL_Connect_f)
-	cmd.Cmd_AddCommand("join", CL_Join_f)
-	cmd.Cmd_AddCommand("observe", CL_Observe_f)
-	cmd.Cmd_AddCommand("qtvplay", CL_QTVPlay_f)
-	cmd.Cmd_AddCommand("dns", CL_DNS_f)
-	cmd.Cmd_AddCommand("reconnect", CL_Reconnect_f)
-	cmd.Cmd_AddMacro("connectiontype", CL_Macro_ConnectionType)
-	cmd.Cmd_AddMacro("demoplayback", CL_Macro_Demoplayback)
-	cmd.Cmd_AddMacro("matchstatus", CL_Macro_Serverstatus)
-	cmd.Cmd_AddCommand("toggleconsole", ToggleConsole_f)
+	cmd.AddCommand("r_drawflat", R_DrawFlat_f)
+	cmd.AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
+	cmd.AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
+	cmd.AddCommand("r_drawflat_set", R_DrawFlat_Set_f)
+	cmd.AddCommand("r_drawflat_unset", R_DrawFlat_Unset_f)
+	cmd.AddCommand("r_drawflat_writeconfig", R_DrawFlat_Write_Config)
+	cmd.AddCommand("disconnect", CL_Disconnect_f)
+	cmd.AddCommand("connect", CL_Connect_f)
+	cmd.AddCommand("join", CL_Join_f)
+	cmd.AddCommand("observe", CL_Observe_f)
+	cmd.AddCommand("qtvplay", CL_QTVPlay_f)
+	cmd.AddCommand("dns", CL_DNS_f)
+	cmd.AddCommand("reconnect", CL_Reconnect_f)
+	cmd.AddMacro("connectiontype", CL_Macro_ConnectionType)
+	cmd.AddMacro("demoplayback", CL_Macro_Demoplayback)
+	cmd.AddMacro("matchstatus", CL_Macro_Serverstatus)
+	cmd.AddCommand("toggleconsole", ToggleConsole_f)
 }
 
 func CL_InitClientVersionInfo() {
@@ -1140,7 +1140,7 @@ func CL_Frame(dt float64) {
 	}
 
 	// process console commands
-	cmd.Cbuf_Execute()
+	cmd.Execute()
 
 	// fetch results from server
 	CL_ReadPackets()
@@ -1150,7 +1150,7 @@ func CL_Frame(dt float64) {
 	}
 
 	// process stuffed commands
-	cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc)
+	cmd.ServerBuffer.Execute()
 
 	if !cls.demoplayback || cls.mvdplayback {
 		Mouse_GetViewAngles(&cl.viewangles)
@@ -1647,5 +1647,5 @@ func R_DrawFlat_NewMap() {
 		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
 	}
 
-	cmd.Cbuf_AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname.String()))
+	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname.String()))
 }

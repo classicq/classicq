@@ -529,9 +529,9 @@ func M_Demos_Key(key int) {
 			m_state = m_none
 			VID_SetMouseGrab(1)
 			if keydown[K_CTRL] {
-				cmd.Cbuf_AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
-				cmd.Cbuf_AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			}
 			demo_prevdemo = qtext.Truncate(demolist[demo_base+demo_cursor].name, MAX_DEMO_NAME)
 		}
@@ -813,19 +813,19 @@ func M_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("togglemenu", M_ToggleMenu_f)
+	cmd.AddCommand("togglemenu", M_ToggleMenu_f)
 
-	cmd.Cmd_AddCommand("menu_main", M_Menu_Main_f)
-	cmd.Cmd_AddCommand("menu_multiplayer", M_Menu_MultiPlayer_f)
-	cmd.Cmd_AddCommand("menu_setup", M_Menu_Setup_f)
-	cmd.Cmd_AddCommand("menu_demos", M_Menu_Demos_f)
-	cmd.Cmd_AddCommand("menu_options", M_Menu_Options_f)
-	cmd.Cmd_AddCommand("menu_keys", M_Menu_Keys_f)
-	cmd.Cmd_AddCommand("menu_fps", M_Menu_Fps_f)
-	cmd.Cmd_AddCommand("menu_video", M_Menu_Video_f)
-	cmd.Cmd_AddCommand("help", M_Menu_Help_f)
-	cmd.Cmd_AddCommand("menu_help", M_Menu_Help_f)
-	cmd.Cmd_AddCommand("menu_quit", M_Menu_Quit_f)
+	cmd.AddCommand("menu_main", M_Menu_Main_f)
+	cmd.AddCommand("menu_multiplayer", M_Menu_MultiPlayer_f)
+	cmd.AddCommand("menu_setup", M_Menu_Setup_f)
+	cmd.AddCommand("menu_demos", M_Menu_Demos_f)
+	cmd.AddCommand("menu_options", M_Menu_Options_f)
+	cmd.AddCommand("menu_keys", M_Menu_Keys_f)
+	cmd.AddCommand("menu_fps", M_Menu_Fps_f)
+	cmd.AddCommand("menu_video", M_Menu_Video_f)
+	cmd.AddCommand("help", M_Menu_Help_f)
+	cmd.AddCommand("menu_help", M_Menu_Help_f)
+	cmd.AddCommand("menu_quit", M_Menu_Quit_f)
 }
 
 func M_Draw() {

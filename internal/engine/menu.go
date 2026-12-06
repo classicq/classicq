@@ -876,11 +876,11 @@ func M_Options_GoToConsole() {
 }
 
 func M_Options_ResetToDefaults() {
-	cmd.Cbuf_AddText("exec default.cfg\n")
+	cmd.AddText("exec default.cfg\n")
 }
 
 func M_Options_SaveConfiguration() {
-	cmd.Cbuf_AddText("cfg_save default.cfg\n")
+	cmd.AddText("cfg_save default.cfg\n")
 }
 
 var m_options_fs = 2
@@ -1642,12 +1642,12 @@ func M_Video_Key(key int) {
 				vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
 				vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
 				vid_fullscreen.SetFloat(0)
-				cmd.Cbuf_AddText("vid_restart\n")
+				cmd.AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
 			vid_fullscreen.SetFloat(1)
 			vid_mode.Set("")
-			cmd.Cbuf_AddText("vid_restart\n")
+			cmd.AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()
 		}

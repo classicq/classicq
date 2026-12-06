@@ -225,20 +225,20 @@ func DumpVariables(f io.Writer) {
 
 const MAX_ALIGN_COL = 60
 
-func dumpAlias(f io.Writer, a *cmd.Cmd_alias_t, maxlen int) {
+func dumpAlias(f io.Writer, a *cmd.Alias, maxlen int) {
 	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxlen+3-len(a.Name), "", a.Value)
 }
 
 func DumpAliases(f io.Writer) {
 	var maxlen, i, j, count, lonely_count, minus_index, minus_count int
-	var b, a *cmd.Cmd_alias_t
-	var sorted_aliases, lonely_pluses [2048]*cmd.Cmd_alias_t
+	var b, a *cmd.Alias
+	var sorted_aliases, lonely_pluses [2048]*cmd.Alias
 	var partner, printed bool
 
 	count = 0
 	maxlen = 0
-	for a = cmd.Cmd_alias; count < len(sorted_aliases) && a != nil; a = a.Next {
-		if a.Flags&(cmd.ALIAS_SERVER|cmd.ALIAS_TEMP) == 0 {
+	for a = cmd.Aliases; count < len(sorted_aliases) && a != nil; a = a.Next {
+		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			maxlen = max(maxlen, len(a.Name))
 			count++
 		}
@@ -249,14 +249,14 @@ func DumpAliases(f io.Writer) {
 		return
 	}
 
-	for i, a = 0, cmd.Cmd_alias; i < count; a = a.Next {
-		if a.Flags&(cmd.ALIAS_SERVER|cmd.ALIAS_TEMP) == 0 {
+	for i, a = 0, cmd.Aliases; i < count; a = a.Next {
+		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			sorted_aliases[i] = a
 			i++
 		}
 	}
 
-	sort.Slice(sorted_aliases[:count], func(x, y int) bool { return cmd.Cmd_AliasCompare(sorted_aliases[x], sorted_aliases[y]) < 0 })
+	sort.Slice(sorted_aliases[:count], func(x, y int) bool { return cmd.CompareAliases(sorted_aliases[x], sorted_aliases[y]) < 0 })
 
 	minus_index = -1
 	minus_count = 0
@@ -439,11 +439,11 @@ func ResetVariables(cvar_flags cvar.Flag, userinfo bool) {
 }
 
 func DeleteUserAliases() {
-	var a *cmd.Cmd_alias_t
+	var a *cmd.Alias
 
-	for a = cmd.Cmd_alias; a != nil; a = a.Next {
-		if a.Flags&(cmd.ALIAS_SERVER|cmd.ALIAS_TEMP) == 0 {
-			cmd.Cmd_DeleteAlias(a.Name)
+	for a = cmd.Aliases; a != nil; a = a.Next {
+		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
+			cmd.DeleteAlias(a.Name)
 		}
 	}
 }
@@ -459,25 +459,25 @@ func DeleteUserVariables() {
 }
 
 func ResetPlusCommands() {
-	cmd.Cbuf_AddText("-moveup;-movedown\n")
-	cmd.Cbuf_AddText("-forward;-back\n")
-	cmd.Cbuf_AddText("-moveleft;-moveright\n")
-	cmd.Cbuf_AddText("-attack\n")
-	cmd.Cbuf_AddText("-use\n")
-	cmd.Cbuf_AddText("-jump\n")
-	cmd.Cbuf_AddText("-showscores\n")
-	cmd.Cbuf_AddText("-showteamscores\n")
+	cmd.AddText("-moveup;-movedown\n")
+	cmd.AddText("-forward;-back\n")
+	cmd.AddText("-moveleft;-moveright\n")
+	cmd.AddText("-attack\n")
+	cmd.AddText("-use\n")
+	cmd.AddText("-jump\n")
+	cmd.AddText("-showscores\n")
+	cmd.AddText("-showteamscores\n")
 }
 
 func ResetTeamplayCommands() {
-	cmd.Cbuf_AddText("enemycolor off\nteamcolor	off\n")
-	cmd.Cbuf_AddText("filter clear\n")
+	cmd.AddText("enemycolor off\nteamcolor	off\n")
+	cmd.AddText("filter clear\n")
 	TP_ResetAllTriggers()
-	cmd.Cbuf_AddText("tp_took default\ntp_pickup default\ntp_point default\n")
+	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 
 func ResetMiscCommands() {
-	cmd.Cbuf_AddText("mapgroup clear\n")
+	cmd.AddText("mapgroup clear\n")
 	cls.userinfo = Info_RemoveKey(cls.userinfo, "ec")
 	cls.userinfo = Info_RemoveKey(cls.userinfo, "exec_class")
 	cls.userinfo = Info_RemoveKey(cls.userinfo, "em")
@@ -550,18 +550,18 @@ func ResetConfigs(resetall bool) {
 
 	DeleteUserVariables()
 
-	cmd.Cbuf_AddText("unbindall\n")
+	cmd.AddText("unbindall\n")
 
 	ResetPlusCommands()
 	ResetTeamplayCommands()
 	ResetMiscCommands()
 
-	cmd.Cbuf_AddText("cl_warncmd 0\n")
-	cmd.Cbuf_AddText("exec default.cfg\n")
+	cmd.AddText("cl_warncmd 0\n")
+	cmd.AddText("exec default.cfg\n")
 	if fs.Exists("autoexec.cfg") {
-		cmd.Cbuf_AddText("exec autoexec.cfg\n")
+		cmd.AddText("exec autoexec.cfg\n")
 	}
-	cmd.Cbuf_AddText("cl_warncmd 1\n")
+	cmd.AddText("cl_warncmd 1\n")
 }
 
 func DumpConfig(name string) {
@@ -705,15 +705,15 @@ func LoadConfig_f() {
 
 	console.Printf("Loading config %s ...\n", filename)
 
-	cmd.Cbuf_AddText("cl_warncmd 0\n")
-	cmd.Cbuf_AddText(fmt.Sprintf("exec configs/%s\n", filename))
-	cmd.Cbuf_AddText("cl_warncmd 1\n")
+	cmd.AddText("cl_warncmd 0\n")
+	cmd.AddText(fmt.Sprintf("exec configs/%s\n", filename))
+	cmd.AddText("cl_warncmd 1\n")
 }
 
 func ConfigManager_CvarInit() {
-	cmd.Cmd_AddCommand("cfg_save", SaveConfig_f)
-	cmd.Cmd_AddCommand("cfg_load", LoadConfig_f)
-	cmd.Cmd_AddCommand("cfg_reset", ResetConfigs_f)
+	cmd.AddCommand("cfg_save", SaveConfig_f)
+	cmd.AddCommand("cfg_load", LoadConfig_f)
+	cmd.AddCommand("cfg_reset", ResetConfigs_f)
 
 	cvar.SetGroup(cvar.GroupConfig)
 	cvar.Register(&cfg_save_unchanged)

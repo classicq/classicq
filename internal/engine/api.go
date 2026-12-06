@@ -34,7 +34,7 @@ func HostFrame(dt float64) {
 }
 
 func ConsoleInput(line string) {
-	cmd.Cbuf_AddText(line + "\n")
+	cmd.AddText(line + "\n")
 }
 
 // DumpActive reports whether -dump was given; DumpFrameTime is the fixed

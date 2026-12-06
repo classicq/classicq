@@ -145,11 +145,11 @@ func Host_Init(argv []string) {
 
 	Host_InitMemory()
 
-	cmd.Cbuf_Init()
-	cmd.Cmd_Init()
+	cmd.InitBuffers()
+	cmd.Init()
 	cvar.Init()
 	COM_Init()
-	cmd.Cmd_AddCommand("path", fs.PathCommand)
+	cmd.AddCommand("path", fs.PathCommand)
 
 	VID_CvarInit()
 	S_CvarInit()
@@ -199,26 +199,26 @@ func Host_Init(argv []string) {
 	console.Suppress()
 
 	if dedicated {
-		cmd.Cbuf_AddText("exec server.cfg\n")
-		cmd.Cmd_StuffCmds_f() // process command line arguments
-		cmd.Cbuf_Execute()
+		cmd.AddText("exec server.cfg\n")
+		cmd.StuffCommandLine() // process command line arguments
+		cmd.Execute()
 	} else {
-		cmd.Cbuf_AddText("exec default.cfg\n")
+		cmd.AddText("exec default.cfg\n")
 		if fs.Exists("config.cfg") {
-			cmd.Cbuf_AddText("exec config.cfg\n")
+			cmd.AddText("exec config.cfg\n")
 		}
 		if fs.Exists("autoexec.cfg") {
-			cmd.Cbuf_AddText("exec autoexec.cfg\n")
+			cmd.AddText("exec autoexec.cfg\n")
 		}
-		cmd.Cbuf_AddText("cfg_load default.cfg\n")
-		cmd.Cbuf_Execute()
-		cmd.Cmd_StuffCmds_f() // process command line arguments
-		cmd.Cbuf_AddText("cl_warncmd 1\n")
+		cmd.AddText("cfg_load default.cfg\n")
+		cmd.Execute()
+		cmd.StuffCommandLine() // process command line arguments
+		cmd.AddText("cl_warncmd 1\n")
 	}
 
 	Cmd_ParseLegacyCmdLineCmds()
 
-	cmd.Cbuf_Execute()
+	cmd.Execute()
 
 	console.Unsuppress()
 
@@ -240,7 +240,7 @@ func Host_Init(argv []string) {
 
 	cvar.HostInitialized = true
 
-	cmd.Cmd_EnableFunctionExecution()
+	cmd.EnableFunctions()
 
 	console.Printf("Exe: %s\n", version.BuildTime())
 	console.Printf("\nclassicQ v%s\n\n", version.Number)
@@ -248,7 +248,7 @@ func Host_Init(argv []string) {
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
 		if !com_serveractive {
-			cmd.Cmd_ExecuteString("map start")
+			cmd.ExecuteString("map start")
 		}
 		if !com_serveractive {
 			Host_Error("Couldn't spawn a server")
@@ -283,8 +283,8 @@ func Host_Shutdown() {
 	console.Shutdown()
 	COM_Shutdown()
 	cvar.Shutdown()
-	cmd.Cmd_Shutdown()
-	cmd.Cbuf_Shutdown()
+	cmd.Shutdown()
+	cmd.ShutdownBuffers()
 	Host_ShutdownMemory()
 }
 

@@ -224,20 +224,20 @@ func S_CvarInit() {
 	cvar.ResetGroup()
 
 	// compatibility with old configs
-	cmd.Cmd_AddLegacyCommand("volume", "s_volume")
-	cmd.Cmd_AddLegacyCommand("nosound", "s_nosound")
-	cmd.Cmd_AddLegacyCommand("precache", "s_precache")
-	cmd.Cmd_AddLegacyCommand("loadas8bit", "s_loadas8bit")
-	cmd.Cmd_AddLegacyCommand("ambient_level", "s_ambientlevel")
-	cmd.Cmd_AddLegacyCommand("ambient_fade", "s_ambientfade")
-	cmd.Cmd_AddLegacyCommand("snd_show", "s_show")
+	cmd.AddLegacy("volume", "s_volume")
+	cmd.AddLegacy("nosound", "s_nosound")
+	cmd.AddLegacy("precache", "s_precache")
+	cmd.AddLegacy("loadas8bit", "s_loadas8bit")
+	cmd.AddLegacy("ambient_level", "s_ambientlevel")
+	cmd.AddLegacy("ambient_fade", "s_ambientfade")
+	cmd.AddLegacy("snd_show", "s_show")
 
-	cmd.Cmd_AddCommand("snd_restart", SND_Restart_f)
-	cmd.Cmd_AddCommand("play", S_Play_f)
-	cmd.Cmd_AddCommand("playvol", S_PlayVol_f)
-	cmd.Cmd_AddCommand("stopsound", S_StopAllSounds_f)
-	cmd.Cmd_AddCommand("soundlist", S_SoundList_f)
-	cmd.Cmd_AddCommand("soundinfo", S_SoundInfo_f)
+	cmd.AddCommand("snd_restart", SND_Restart_f)
+	cmd.AddCommand("play", S_Play_f)
+	cmd.AddCommand("playvol", S_PlayVol_f)
+	cmd.AddCommand("stopsound", S_StopAllSounds_f)
+	cmd.AddCommand("soundlist", S_SoundList_f)
+	cmd.AddCommand("soundinfo", S_SoundInfo_f)
 
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
 		if *sounddrivers[i].cvarinit != nil {

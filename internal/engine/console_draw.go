@@ -52,7 +52,7 @@ func Con_CvarInit() {
 	cvar.ResetGroup()
 	console.ParseColors = con_parsecolors.Float() != 0
 
-	cmd.Cmd_AddCommand("clear", console.Clear)
+	cmd.AddCommand("clear", console.Clear)
 }
 
 func con_parsecolors_callback(cvar *cvar.Var, value string) bool {

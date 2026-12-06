@@ -149,11 +149,11 @@ func Sbar_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("+showscores", Sbar_ShowScores)
-	cmd.Cmd_AddCommand("-showscores", Sbar_DontShowScores)
+	cmd.AddCommand("+showscores", Sbar_ShowScores)
+	cmd.AddCommand("-showscores", Sbar_DontShowScores)
 
-	cmd.Cmd_AddCommand("+showteamscores", Sbar_ShowTeamScores)
-	cmd.Cmd_AddCommand("-showteamscores", Sbar_DontShowTeamScores)
+	cmd.AddCommand("+showteamscores", Sbar_ShowTeamScores)
+	cmd.AddCommand("-showteamscores", Sbar_DontShowTeamScores)
 }
 
 func Sbar_Init() {

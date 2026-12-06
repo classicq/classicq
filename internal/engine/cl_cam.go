@@ -497,7 +497,7 @@ func CL_CvarInitCam() {
 	cvar.Register(&cl_chasecam)
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("track", CL_Track_f)
+	cmd.AddCommand("track", CL_Track_f)
 }
 
 func CL_Track_f() {

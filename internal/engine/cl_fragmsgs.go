@@ -771,7 +771,7 @@ func Stats_IsFlagsParsed() bool {
 func Stats_CvarInit() {
 	cvar.Register(&cl_parsefrags)
 	cvar.Register(&cl_loadFragfiles)
-	cmd.Cmd_AddCommand("loadFragfile", Load_FragFile_f)
+	cmd.AddCommand("loadFragfile", Load_FragFile_f)
 }
 
 func Stats_Init() {

@@ -747,7 +747,7 @@ func CL_ParseServerData() {
 
 	cl.teamfortress = qtext.CompareFold(str, "fortress") == 0
 	if cl.teamfortress {
-		cmd.Cbuf_current = cmd.Cbuf_svc // hack
+		cmd.CurrentBuffer = cmd.ServerBuffer // hack
 		v_iyaw_cycle.SetFloat(2)
 		v_iroll_cycle.SetFloat(0.5)
 		v_ipitch_cycle.SetFloat(1)
@@ -772,35 +772,35 @@ func CL_ParseServerData() {
 	// run config.cfg and frontend.cfg in the gamedir if they exist
 	if cfg_legacy_exec.Float() != 0 && (cflag || cfg_legacy_exec.Float() >= 2) {
 		fn := qtext.Truncate(cls.gamedir+"/config.cfg", qtext.MaxOSPath)
-		cmd.Cbuf_AddText("cl_warncmd 0\n")
+		cmd.AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == fs.GameDirName {
-				cmd.Cbuf_AddText("exec config.cfg\n")
+				cmd.AddText("exec config.cfg\n")
 			} else {
-				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/config.cfg\n", cls.gamedirfile))
+				cmd.AddText(fmt.Sprintf("exec ../%s/config.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/config.cfg"); err == nil {
 				f.Close()
-				cmd.Cbuf_AddText("exec config.cfg\n")
+				cmd.AddText("exec config.cfg\n")
 			}
 		}
 		fn = qtext.Truncate(cls.gamedir+"/frontend.cfg", qtext.MaxOSPath)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
 			if cls.gamedirfile == fs.GameDirName {
-				cmd.Cbuf_AddText("exec frontend.cfg\n")
+				cmd.AddText("exec frontend.cfg\n")
 			} else {
-				cmd.Cbuf_AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", cls.gamedirfile))
+				cmd.AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", cls.gamedirfile))
 			}
 		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
 			if f, err := os.Open("qw/frontend.cfg"); err == nil {
 				f.Close()
-				cmd.Cbuf_AddText("exec frontend.cfg\n")
+				cmd.AddText("exec frontend.cfg\n")
 			}
 		}
-		cmd.Cbuf_AddText("cl_warncmd 1\n")
+		cmd.AddText("cl_warncmd 1\n")
 	}
 
 	// parse player slot, high bit means spectator
@@ -1494,18 +1494,18 @@ func CL_ParseStufftext() {
 	Com_DPrintf("stufftext: %s\n", s)
 
 	if strings.HasPrefix(s, "alias _cs") {
-		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, "alias _cs \"wait;+attack;wait;wait;-attack;wait\"\n")
+		cmd.ServerBuffer.AddText("alias _cs \"wait;+attack;wait;wait;-attack;wait\"\n")
 	} else if strings.HasPrefix(s, "alias _y") {
-		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, "alias _y \"wait;-attack;wait;wait;+attack;wait;wait;-attack;wait\"\n")
+		cmd.ServerBuffer.AddText("alias _y \"wait;-attack;wait;wait;+attack;wait;wait;-attack;wait\"\n")
 	} else if s == "cmd snap" || (strings.HasPrefix(s, "r_skyname ") && !strings.Contains(s, "\n")) {
-		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, fmt.Sprintf("%s\n", s))
+		cmd.ServerBuffer.AddText(fmt.Sprintf("%s\n", s))
 	} else {
-		cmd.Cbuf_AddTextEx(cmd.Cbuf_svc, s)
+		cmd.ServerBuffer.AddText(s)
 	}
 
 	// Execute stuffed commands immediately when starting a demo
 	if cls.demoplayback && cls.state != ca_active {
-		cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc) // FIXME: execute cbuf_main too?
+		cmd.ServerBuffer.Execute() // FIXME: execute cbuf_main too?
 	}
 }
 
@@ -1711,7 +1711,7 @@ func CL_ParseServerMessage() {
 			V_ParseDamage()
 
 		case svc_serverdata:
-			cmd.Cbuf_ExecuteEx(cmd.Cbuf_svc) // make sure any stuffed commands are done
+			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
 			vid.recalc_refdef = 1 // leave full screen intermission
 
@@ -1849,7 +1849,7 @@ func CL_ParseServerMessage() {
 			SCR_CenterPrint(MSG_ReadString())
 
 		case svc_sellscreen:
-			cmd.Cmd_ExecuteString("help")
+			cmd.ExecuteString("help")
 
 		case svc_smallkick:
 			cl.ideal_punchangle = -2

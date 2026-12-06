@@ -119,7 +119,7 @@ func FMod_CheckModel(name string, buf []byte, len_ int) {
 
 	if CheckedFiles[i].checked && !CheckedFiles[i].modified && modified {
 		if fmod_warn_time == 0 || cls.realtime-float64(fmod_warn_time) >= 3 {
-			cmd.Cbuf_AddText("say warning: models changed !!  Use f_modified again\n")
+			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
 			fmod_warn_time = float32(cls.realtime)
 		}
 	}
@@ -128,7 +128,7 @@ func FMod_CheckModel(name string, buf []byte, len_ int) {
 }
 
 func FMod_CvarInit() {
-	cmd.Cmd_AddCommand("f_modified", FMod_Response)
+	cmd.AddCommand("f_modified", FMod_Response)
 }
 
 func FMod_Response() {
@@ -155,5 +155,5 @@ func FMod_Response() {
 	if cls.state == ca_disconnected {
 		verb = "echo"
 	}
-	cmd.Cbuf_AddText(fmt.Sprintf("%s %s\n", verb, buf))
+	cmd.AddText(fmt.Sprintf("%s %s\n", verb, buf))
 }

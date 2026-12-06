@@ -392,7 +392,7 @@ func Draw_InitCharset() {
 }
 
 func DrawImp_CvarInit() {
-	cmd.Cmd_AddCommand("loadcharset", Draw_LoadCharset_f)
+	cmd.AddCommand("loadcharset", Draw_LoadCharset_f)
 
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&gl_smoothfont)

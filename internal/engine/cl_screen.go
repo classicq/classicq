@@ -120,7 +120,7 @@ func SCR_NEED_CONSOLE_BACKGROUND() bool {
 }
 
 func OnChange_scr_allowsnap(v *cvar.Var, s string) bool {
-	return cls.state >= ca_connected && cmd.Cbuf_current == cmd.Cbuf_svc
+	return cls.state >= ca_connected && cmd.CurrentBuffer == cmd.ServerBuffer
 }
 
 /**************************** CENTER PRINTING ********************************/
@@ -1557,11 +1557,11 @@ func SCR_CvarInit() {
 
 	cvar.ResetGroup()
 
-	cmd.Cmd_AddCommand("screenshot", SCR_ScreenShot_f)
-	cmd.Cmd_AddCommand("sizeup", SCR_SizeUp_f)
-	cmd.Cmd_AddCommand("sizedown", SCR_SizeDown_f)
-	cmd.Cmd_AddCommand("messagemode", Con_MessageMode_f)
-	cmd.Cmd_AddCommand("messagemode2", Con_MessageMode2_f)
+	cmd.AddCommand("screenshot", SCR_ScreenShot_f)
+	cmd.AddCommand("sizeup", SCR_SizeUp_f)
+	cmd.AddCommand("sizedown", SCR_SizeDown_f)
+	cmd.AddCommand("messagemode", Con_MessageMode_f)
+	cmd.AddCommand("messagemode2", Con_MessageMode2_f)
 }
 
 func SCR_Init() {
