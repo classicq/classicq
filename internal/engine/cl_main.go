@@ -1008,7 +1008,7 @@ func CL_Init() {
 	CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
-	Sleep_Init()
+	Com_Printf("System sleep granularity: %d us\n", Sleep_Init())
 	M_Init()
 }
 

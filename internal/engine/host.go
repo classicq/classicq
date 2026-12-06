@@ -244,6 +244,10 @@ func Host_Init(argv []string) {
 	}
 }
 
+func init() {
+	Sys_OnShutdown = Host_Shutdown
+}
+
 var host_isdown = false
 
 // FIXME: this is a callback from Sys_Quit and Sys_Error. It would be better

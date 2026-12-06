@@ -99,16 +99,19 @@ func get_sleep_granularity() int {
 	return int(avg)
 }
 
-func Sleep_Init() {
-	sleep_granularity = uint(get_sleep_granularity())
-
-	Com_Printf("System sleep granularity: %d us\n", sleep_granularity)
+// Sleep_Init measures the sleep granularity and returns it in
+// microseconds, before the margins the limiter adds.
+func Sleep_Init() uint {
+	measured := uint(get_sleep_granularity())
+	sleep_granularity = measured
 
 	if runtime.GOOS == "linux" {
 		sleep_granularity += sleep_granularity
 	}
 
 	sleep_granularity += sleep_granularity * 2 / 100
+
+	return measured
 }
 
 func Sleep_Sleep(sleeptime uint) {

@@ -34,6 +34,10 @@ func Sys_Printf(format string, a ...any) {
 	fmt.Fprintf(os.Stdout, format, a...)
 }
 
+// Sys_OnShutdown runs before the process exits through Sys_Error or
+// Sys_Quit; the host sets it to its shutdown.
+var Sys_OnShutdown func()
+
 var sys_in_error bool
 
 func Sys_Error(format string, a ...any) {
@@ -41,7 +45,9 @@ func Sys_Error(format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "FATAL: %s\n", text)
 	if !sys_in_error {
 		sys_in_error = true
-		Host_Shutdown()
+		if Sys_OnShutdown != nil {
+			Sys_OnShutdown()
+		}
 		if sdl.ShowSimpleMessageBox != nil {
 			sdl.ShowSimpleMessageBox(sdl.MESSAGEBOX_ERROR, "classicQ fatal error", text, nil)
 		}
@@ -59,7 +65,9 @@ func Sys_StartupError(format string, a ...any) {
 }
 
 func Sys_Quit() {
-	Host_Shutdown()
+	if Sys_OnShutdown != nil {
+		Sys_OnShutdown()
+	}
 	os.Exit(0)
 }
 
