@@ -68,6 +68,15 @@ type cmd_alias_t struct {
 
 // cmd.c
 
+// set at init by the client: the frame time behind the wait command, the
+// filter for commands stuffed by the server and the forwarding of
+// commands without a function
+var (
+	Cmd_frametime     func() float64
+	Cmd_serverCommand func() bool
+	Cmd_forward       func()
+)
+
 var can_execute_functions bool
 
 var (
@@ -256,7 +265,11 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 		if cbuf.wait {
 			// skip out while text still remains in buffer, leaving it for next frame
 			cbuf.wait = false
-			cbuf.runAwayLoop += qmath.Q_rint(0.5 * cls.frametime * MAX_RUNAWAYLOOP)
+			frametime := 0.0
+			if Cmd_frametime != nil {
+				frametime = Cmd_frametime()
+			}
+			cbuf.runAwayLoop += qmath.Q_rint(0.5 * frametime * MAX_RUNAWAYLOOP)
 			return
 		}
 	}
@@ -934,8 +947,8 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 		return // no tokens
 	}
 
-	if cbuf_current == cbuf_svc {
-		if CL_CheckServerCommand() {
+	if cbuf_current == cbuf_svc && Cmd_serverCommand != nil {
+		if Cmd_serverCommand() {
 			return
 		}
 	}
@@ -957,8 +970,8 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 
 			if cmd.function != nil {
 				cmd.function()
-			} else {
-				Cmd_ForwardToServer()
+			} else if Cmd_forward != nil {
+				Cmd_forward()
 			}
 			return
 		}

@@ -326,6 +326,7 @@ func CL_MakeActive() {
 // Cvar system calls this when a CVAR_USERINFO cvar changes
 func init() {
 	Cvar_onUserinfo = CL_UserinfoChanged
+	Cmd_frametime = func() float64 { return cls.frametime }
 }
 
 func CL_UserinfoChanged(key, str string) {

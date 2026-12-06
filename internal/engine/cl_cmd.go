@@ -41,6 +41,11 @@ func asciiLower(s string) string {
 // adds the current command line as a clc_stringcmd to the client message.
 // things like kill, say, etc, are commands directed to the server,
 // so when they are typed in at the console, they will need to be forwarded.
+func init() {
+	Cmd_serverCommand = CL_CheckServerCommand
+	Cmd_forward = Cmd_ForwardToServer
+}
+
 func Cmd_ForwardToServer() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
 		Com_Printf("Can't \"%s\", not connected\n", qtext.Cmd_Argv(0))
