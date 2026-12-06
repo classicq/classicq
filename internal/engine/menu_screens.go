@@ -29,6 +29,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/classicq/classicq/internal/version"
 )
 
 //=============================================================================
@@ -758,7 +760,7 @@ func M_Setup_Key(k int) {
 }
 
 var quitmsg = []string{
-	"0classicQ v" + CLASSICQ_VERSION,
+	"0classicQ v" + version.CLASSICQ_VERSION,
 	"0",
 	"1Programming:",
 	"0David Walton",

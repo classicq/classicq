@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/classicq/classicq/internal/version"
 )
 
 // Sys_CaptureStderr sends stderr to classicq/stderr.log in the user data
@@ -53,7 +55,7 @@ func Sys_CaptureStderr() string {
 		return ""
 	}
 
-	fmt.Fprintf(os.Stderr, "classicQ %s started %s\n", VersionString(), time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(os.Stderr, "classicQ %s started %s\n", version.VersionString(), time.Now().Format("2006-01-02 15:04:05"))
 
 	return path
 }

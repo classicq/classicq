@@ -17,7 +17,11 @@
 
 package engine
 
-import "time"
+import (
+	"time"
+
+	"github.com/classicq/classicq/internal/version"
+)
 
 // host.c -- this is the client only build, so dedicated is a constant.
 
@@ -208,8 +212,8 @@ func Host_Init(argv []string) {
 
 	Cmd_EnableFunctionExecution()
 
-	Com_Printf("Exe: %s\n", BuildTime())
-	Com_Printf("\nclassicQ v%s\n\n", VersionString())
+	Com_Printf("Exe: %s\n", version.BuildTime())
+	Com_Printf("\nclassicQ v%s\n\n", version.VersionString())
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map

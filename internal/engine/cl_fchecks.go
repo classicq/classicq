@@ -17,13 +17,15 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/version"
+
 // cl_fchecks.c: answers to the f_version, f_skins, f_modified, f_server and
 // f_ruleset requests in chat
 
 var f_ruleset_reply_time, f_mod_reply_time, f_version_reply_time, f_skins_reply_time, f_server_reply_time float32
 
 func FChecks_VersionResponse() {
-	Cbuf_AddText(va("say %s %s:"+QW_ARCH+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
+	Cbuf_AddText(va("say %s %s:"+version.QW_ARCH+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
 }
 
 func FChecks_FServerResponse() {

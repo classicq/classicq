@@ -18,6 +18,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/version"
+
 var scr_conalpha = cvar_t{name: "scr_conalpha", string: "0.8"}
 var scr_menualpha = cvar_t{name: "scr_menualpha", string: "0.7"}
 
@@ -293,7 +295,7 @@ func Draw_ConsoleBackground(lines int) {
 		Draw_DrawPictureModulated(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.value)
 	}
 
-	ver := "classicQ v" + CLASSICQ_VERSION
+	ver := "classicQ v" + version.CLASSICQ_VERSION
 	Draw_Alt_String(int(vid.conwidth)-len(ver)*8-8, lines-10, ver)
 }
 

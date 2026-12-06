@@ -21,6 +21,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/classicq/classicq/internal/version"
 )
 
 // ASCII tolower per byte, as the C loops do it in place
@@ -472,8 +474,8 @@ func Skin_Skins_f() {
 }
 
 func CL_Version_f() {
-	Com_Printf("classicQ v%s\n", VersionString())
-	Com_Printf("Exe: %s\n", BuildTime())
+	Com_Printf("classicQ v%s\n", version.VersionString())
+	Com_Printf("Exe: %s\n", version.BuildTime())
 }
 
 func CL_InitCommands() {

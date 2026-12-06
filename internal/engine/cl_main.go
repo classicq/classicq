@@ -23,6 +23,8 @@ import (
 	"os"
 	"runtime"
 	"strings"
+
+	"github.com/classicq/classicq/internal/version"
 )
 
 // cl_main.c -- client main loop
@@ -179,7 +181,7 @@ var validclientnames = []string{
 }
 
 var fversion_clientnames = []string{
-	"classicQ v" + CLASSICQ_VERSION,
+	"classicQ v" + version.CLASSICQ_VERSION,
 	"ezQuake version 1144",
 	"ezQuake version 1517",
 	"ezQuake 1.8.2 stable (build 2029)",
@@ -195,7 +197,7 @@ var validosnames = []string{
 }
 
 var fversion_osnames = []string{
-	QW_PLATFORM,
+	version.QW_PLATFORM,
 	"Cygwin",
 	"Linux",
 	"MorphOS",
@@ -949,7 +951,7 @@ func CL_InitClientVersionInfo() {
 	} else if imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
 		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*FuhQuake", "0.31", MAX_INFO_STRING)
 	} else {
-		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*classicQ", CLASSICQ_VERSION, MAX_INFO_STRING)
+		cls.userinfo = Info_SetValueForStarKey(cls.userinfo, "*classicQ", version.CLASSICQ_VERSION, MAX_INFO_STRING)
 	}
 }
 
