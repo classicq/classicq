@@ -24,14 +24,15 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// Size limits of info strings.
 const (
 	MaxInfoString       = 196
 	MaxServerInfoString = 512
 	MaxLocalInfoString  = 32768
 )
 
-// Searches the string for the given key and returns the associated value,
-// or an empty string.
+// InfoValue returns the value of key in an info string, a run of \key\value
+// pairs, or "" when the key is not there.
 func InfoValue(s, key string) string {
 	i := 0
 	if qtext.At(s, i) == '\\' {
@@ -65,6 +66,7 @@ func InfoValue(s, key string) string {
 	}
 }
 
+// InfoRemove returns s without key.
 func InfoRemove(s, key string) string {
 	if strings.Contains(key, "\\") {
 		console.Printf("Can't use a key with a \\\n")
@@ -101,6 +103,7 @@ func InfoRemove(s, key string) string {
 	}
 }
 
+// InfoRemovePrefixed returns s without the keys that start with prefix.
 func InfoRemovePrefixed(start string, prefix byte) string {
 	s := start
 	i := 0
@@ -133,6 +136,9 @@ func InfoRemovePrefixed(start string, prefix byte) string {
 	}
 }
 
+// InfoSetStar returns s with key set to value, or without key when value is
+// empty. A pair that is not allowed or does not fit in maxSize is reported on
+// the console and s comes back unchanged.
 func InfoSetStar(s, key, value string, maxSize int) string {
 	if strings.Contains(key, "\\") || strings.Contains(value, "\\") {
 		console.Printf("Can't use keys or values with a \\\n")
@@ -180,6 +186,8 @@ func InfoSetStar(s, key, value string, maxSize int) string {
 	return string(out)
 }
 
+// InfoSet is InfoSetStar for keys the user may set: the * keys belong to the
+// server and are refused.
 func InfoSet(s, key, value string, maxSize int) string {
 	if qtext.At(key, 0) == '*' {
 		console.Printf("Can't set * keys\n")
@@ -190,6 +198,7 @@ func InfoSet(s, key, value string, maxSize int) string {
 
 const infoKeyWidth = 20
 
+// InfoPrint prints the pairs of s on the console, one to a line.
 func InfoPrint(s string) {
 	i := 0
 	if qtext.At(s, i) == '\\' {

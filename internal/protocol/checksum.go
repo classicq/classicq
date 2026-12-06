@@ -59,7 +59,9 @@ var sequenceTable = [1024]byte{
 	0x4c, 0xbd, 0xc6, 0x04, 0x86, 0x70, 0xc6, 0x33, 0xc3, 0x15, 0x0f, 0x65, 0x19, 0xfd, 0xc2, 0xd3,
 }
 
-// For proxy protecting
+// SequenceCRC returns the checksum byte of a move: a CRC over at most 60
+// bytes of base and four table bytes picked by sequence. A server drops moves
+// whose checksum is wrong.
 func SequenceCRC(base []byte, length int, sequence int) byte {
 	p := sequenceTable[uint32(sequence)%uint32(len(sequenceTable)-4):]
 

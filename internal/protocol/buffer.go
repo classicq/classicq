@@ -25,25 +25,30 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// Buffer is a network message in a fixed array. Writes append at Size, reads
+// advance ReadPos.
 type Buffer struct {
-	AllowOverflow bool // if false, do a Sys_Error
-	Overflowed    bool // set to true if the buffer size failed
+	AllowOverflow bool // overflowing empties the buffer instead of being fatal
+	Overflowed    bool // a write did not fit
 	Data          []byte
 	MaxSize       int
 	Size          int
 	ReadPos       int
-	BadRead       bool // set if a read goes beyond end of message
+	BadRead       bool // a read ran past Size
 }
 
+// Init points the buffer at data and empties it.
 func (b *Buffer) Init(data []byte) {
 	*b = Buffer{Data: data, MaxSize: len(data)}
 }
 
+// Clear empties the buffer.
 func (b *Buffer) Clear() {
 	b.Size = 0
 	b.Overflowed = false
 }
 
+// space returns the next length bytes of the buffer.
 func (b *Buffer) space(length int) []byte {
 	if b.Size+length > b.MaxSize {
 		if !b.AllowOverflow {
@@ -52,7 +57,7 @@ func (b *Buffer) space(length int) []byte {
 		if length > b.MaxSize {
 			sys.Fatalf("SZ_GetSpace: %d is > full buffer size", length)
 		}
-		sys.Printf("SZ_GetSpace: overflow\n") // because Com_Printf may be redirected
+		sys.Printf("SZ_GetSpace: overflow\n") // the console may be redirected into a buffer
 		b.Clear()
 		b.Overflowed = true
 	}
@@ -62,11 +67,13 @@ func (b *Buffer) space(length int) []byte {
 	return data
 }
 
+// Write appends data.
 func (b *Buffer) Write(data []byte) {
 	copy(b.space(len(data)), data)
 }
 
-// strcats onto the sizebuf, keeping a single trailing 0
+// Print appends to the zero terminated text in the buffer, keeping a single
+// terminator.
 func (b *Buffer) Print(data string) {
 	n := len(data) + 1
 	var p []byte
@@ -80,22 +87,26 @@ func (b *Buffer) Print(data string) {
 	p[n-1] = 0
 }
 
+// WriteInt8 appends the low byte of c.
 func (b *Buffer) WriteInt8(c int) {
 	p := b.space(1)
 	p[0] = byte(c)
 }
 
+// WriteUint8 appends the low byte of c.
 func (b *Buffer) WriteUint8(c int) {
 	p := b.space(1)
 	p[0] = byte(c)
 }
 
+// WriteInt16 appends the low 16 bits of c.
 func (b *Buffer) WriteInt16(c int) {
 	p := b.space(2)
 	p[0] = byte(c & 0xff)
 	p[1] = byte(c >> 8)
 }
 
+// WriteInt32 appends the low 32 bits of c.
 func (b *Buffer) WriteInt32(c int) {
 	p := b.space(4)
 	p[0] = byte(c & 0xff)
@@ -104,33 +115,41 @@ func (b *Buffer) WriteInt32(c int) {
 	p[3] = byte(c >> 24)
 }
 
+// WriteFloat32 appends f.
 func (b *Buffer) WriteFloat32(f float32) {
 	binary.LittleEndian.PutUint32(b.space(4), math.Float32bits(f))
 }
 
+// WriteString appends s and a zero byte.
 func (b *Buffer) WriteString(s string) {
 	p := b.space(len(s) + 1)
 	copy(p, s)
 	p[len(s)] = 0
 }
 
+// WriteCoord appends a coordinate as 16 bits, in eighths of a unit.
 func (b *Buffer) WriteCoord(f float32) {
 	b.WriteInt16(int(f * 8))
 }
 
+// WriteAngle appends an angle as a byte, 256 steps to a turn.
 func (b *Buffer) WriteAngle(f float32) {
 	b.WriteUint8(qmath.Rint(float64(f)*256.0/360.0) & 255)
 }
 
+// WriteAngle16 appends an angle as 16 bits, 65536 steps to a turn.
 func (b *Buffer) WriteAngle16(f float32) {
 	b.WriteInt16(qmath.Rint(float64(f)*65536.0/360.0) & 65535)
 }
 
+// BeginReading rewinds the read position.
 func (b *Buffer) BeginReading() {
 	b.ReadPos = 0
 	b.BadRead = false
 }
 
+// ReadBytes fills dst and reports whether that many bytes were left. When
+// they were not, nothing is read and BadRead stays as it was.
 func (b *Buffer) ReadBytes(dst []byte) bool {
 	size := len(dst)
 	if b.ReadPos+size <= b.Size {
@@ -141,7 +160,8 @@ func (b *Buffer) ReadBytes(dst []byte) bool {
 	return false
 }
 
-// returns -1 and sets msg_badread if no more characters are available
+// ReadInt8 reads a signed byte. Past the end it returns -1 and sets BadRead,
+// as the other integer readers do.
 func (b *Buffer) ReadInt8() int {
 	if b.ReadPos+1 > b.Size {
 		b.BadRead = true
@@ -154,6 +174,7 @@ func (b *Buffer) ReadInt8() int {
 	return c
 }
 
+// ReadUint8 reads a byte.
 func (b *Buffer) ReadUint8() int {
 	if b.ReadPos+1 > b.Size {
 		b.BadRead = true
@@ -166,6 +187,7 @@ func (b *Buffer) ReadUint8() int {
 	return c
 }
 
+// ReadInt16 reads a signed 16 bit value.
 func (b *Buffer) ReadInt16() int {
 	if b.ReadPos+2 > b.Size {
 		b.BadRead = true
@@ -178,6 +200,7 @@ func (b *Buffer) ReadInt16() int {
 	return c
 }
 
+// ReadInt32 reads a signed 32 bit value.
 func (b *Buffer) ReadInt32() int {
 	if b.ReadPos+4 > b.Size {
 		b.BadRead = true
@@ -190,7 +213,8 @@ func (b *Buffer) ReadInt32() int {
 	return c
 }
 
-// C does not check the size here and reads whatever follows in the buffer.
+// ReadFloat32 reads a float. It does not look at Size: past the end it
+// returns what the array holds there and BadRead stays clear.
 func (b *Buffer) ReadFloat32() float32 {
 	var raw [4]byte
 	for i := range raw {
@@ -202,11 +226,12 @@ func (b *Buffer) ReadFloat32() float32 {
 	return math.Float32frombits(binary.LittleEndian.Uint32(raw[:]))
 }
 
+// ReadString reads up to a zero byte or the end of the message.
 func (b *Buffer) ReadString() string {
 	str := make([]byte, 0, 64)
 	for len(str) < 2048-1 {
 		c := b.ReadUint8()
-		if c == -1 || c == 0 { // msg_badread or end of string
+		if c == -1 || c == 0 { // past the end or end of string
 			break
 		}
 		str = append(str, byte(c))
@@ -214,6 +239,8 @@ func (b *Buffer) ReadString() string {
 	return string(str)
 }
 
+// ReadLine reads up to a newline, a zero byte or the end of the message and
+// drops 0xff bytes.
 func (b *Buffer) ReadLine() string {
 	str := make([]byte, 0, 64)
 	for len(str) < 2048-1 {
@@ -229,6 +256,7 @@ func (b *Buffer) ReadLine() string {
 	return string(str)
 }
 
+// ReadAngle16 reads a 16 bit angle.
 func (b *Buffer) ReadAngle16() float32 {
 	return float32(float64(b.ReadInt16()) * (360.0 / 65536))
 }

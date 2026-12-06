@@ -22,8 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// EntityState is the information conveyed from the server in an update
-// message
+// EntityState is what the server sends about one entity in an update.
 type EntityState struct {
 	Number     int // edict index
 	Flags      int // nolerp, etc
@@ -36,18 +35,20 @@ type EntityState struct {
 	Effects    int
 }
 
+// Entities in one update: MaxPacketEntities from a server, more in an MVD demo.
 const (
 	MaxMVDPacketEntities = 300
 	MaxPacketEntities    = 64
 )
 
+// PacketEntities is the entity list of one update, sorted by entity number.
 type PacketEntities struct {
 	Count    int
 	Entities [MaxMVDPacketEntities]EntityState
 }
 
-// the first 16 bits of a packetentities update holds 9 bits of entity number
-// and 7 bits of flags
+// Fields present in a delta coded entity. The first 16 bits of the entity
+// hold 9 bits of its number and the upper 7 of these flags.
 const (
 	UOrigin1  = 1 << 9
 	UOrigin2  = 1 << 10
@@ -67,7 +68,7 @@ const (
 	USolid    = 1 << 6 // the entity should be solid for prediction
 )
 
-// FTE extensions
+// More entity fields, from the FTE extensions.
 const (
 	FTEUEvenMore = 1 << 7
 
@@ -89,8 +90,9 @@ const (
 	FTEU2FarMore    = 1 << 15
 )
 
-// Writes part of a packetentities message.
-// Can delta from either a baseline or a previous packet_entity
+// WriteDeltaEntity appends the fields of to that differ in from, the same
+// entity in an earlier update or its baseline. With force the entity is
+// written even if nothing changed.
 func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
 	if to.Number <= 0 && to.Number >= 512 {
 		sys.Fatalf("MSG_WriteDeltaEntity: Number out of range")
@@ -186,7 +188,8 @@ func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
 	}
 }
 
-// Writes a delta update of a packet_entities_t to the message.
+// WritePacketEntities appends an entity update: to coded against from, the
+// update numbered deltaSequence, or against the baselines when from is nil.
 func (b *Buffer) WritePacketEntities(from *PacketEntities, deltaSequence int, to *PacketEntities, baseline func(number int) *EntityState) {
 	var oldMax int
 

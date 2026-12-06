@@ -21,6 +21,8 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
+// UserCmd is the player's input for one frame: view angles, movement and
+// buttons, held for Msec milliseconds.
 type UserCmd struct {
 	Msec                          byte
 	Angles                        qmath.Vec3
@@ -29,16 +31,14 @@ type UserCmd struct {
 	Impulse                       byte
 }
 
-// usercmd button bits
+// Bits of UserCmd.Buttons.
 const (
 	ButtonAttack = 1 << 0
 	ButtonJump   = 1 << 1
 	ButtonUse    = 1 << 2
 )
 
-// if the high bit of the client to server byte is set, the low bits are
-// client move cmd bits
-// ms and angle2 are always sent, the others are optional
+// Fields present in a delta coded UserCmd.
 const (
 	CMAngle1  = 1 << 0
 	CMAngle3  = 1 << 1
@@ -50,8 +50,9 @@ const (
 	CMAngle2  = 1 << 7
 )
 
-const cmMsec = 1 << 7 // same as CM_ANGLE2
+const cmMsec = 1 << 7 // protocol 26 reuses the bit of CMAngle2
 
+// WriteDeltaUserCmd appends cmd, sending only the fields that differ in from.
 func (b *Buffer) WriteDeltaUserCmd(from, cmd *UserCmd) {
 	// send the movement message
 	bits := 0
@@ -111,6 +112,8 @@ func (b *Buffer) WriteDeltaUserCmd(from, cmd *UserCmd) {
 	b.WriteUint8(int(cmd.Msec))
 }
 
+// ReadDeltaUserCmd reads into move a UserCmd coded against from. Protocol
+// version 26 has its own, older layout.
 func (b *Buffer) ReadDeltaUserCmd(from, move *UserCmd, version int) {
 	*move = *from
 

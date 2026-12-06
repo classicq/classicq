@@ -31,14 +31,14 @@ const (
 	StatActiveWeapon  = 10
 	StatTotalSecrets  = 11
 	StatTotalMonsters = 12
-	StatSecrets       = 13 // bumped on client side by svc_foundsecret
-	StatMonsters      = 14 // bumped by svc_killedmonster
+	StatSecrets       = 13 // bumped by the client on SvcFoundSecret
+	StatMonsters      = 14 // bumped by the client on SvcKilledMonster
 	StatItems         = 15
-	StatViewHeight    = 16 // Z_EXT_VIEWHEIGHT protocol extension
-	StatTime          = 17 // Z_EXT_SERVERTIME protocol extension
+	StatViewHeight    = 16 // sent with the view height extension
+	StatTime          = 17 // sent with ZExtServerTime
 )
 
-// item flags
+// Item bits of StatItems.
 const (
 	ItemShotgun         = 1
 	ItemSuperShotgun    = 2

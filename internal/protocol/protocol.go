@@ -17,35 +17,39 @@
 
 package protocol
 
+// Version is the protocol version the client speaks.
 const Version = 28
 
+// Default UDP ports.
 const (
 	PortClient = 27001
 	PortMaster = 27000
 	PortServer = 27500
 )
 
+// Sizes the protocol fixes.
 const (
 	MaxClients   = 32
-	UpdateBackup = 64 // copies of entity_state_t to keep buffered (must be power of two)
+	UpdateBackup = 64 // updates kept for delta coding, a power of two
 	UpdateMask   = UpdateBackup - 1
 )
 
+// Message size limits.
 const (
 	MaxMsgLen   = 1450 // max length of a reliable message
 	MaxDatagram = 1450 // max length of unreliable message
 )
 
-// per-level limits
+// Limits of one level.
 const (
 	MaxLightStyles = 64
-	MaxModels      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
+	MaxModels      = 2048 // above 256 needs FTEXModelDouble
 	MaxSounds      = 256  // sound index is still a byte everywhere
-	MaxStyleString = 64
+	MaxStyleString = 64   // longest light style
 )
 
-// out of band message id bytes
-// M = master, S = server, C = client, A = any
+// Ids of out of band messages, the byte after the -1 sequence.
+// M is a master, S a server, C a client, A any of them.
 const (
 	S2CChallenge     = 'c'
 	S2CConnection    = 'j'
@@ -59,7 +63,7 @@ const (
 	S2MShutdown      = 'C'
 )
 
-// server to client
+// Server to client message ids.
 const (
 	SvcBad                 = 0
 	SvcNop                 = 1
@@ -84,7 +88,7 @@ const (
 	SvcKilledMonster       = 27
 	SvcFoundSecret         = 28
 	SvcSpawnStaticSound    = 29 // [coord3] [byte] samp [byte] vol [byte] aten
-	SvcIntermission        = 30 // [vec3_t] origin [vec3_t] angle
+	SvcIntermission        = 30 // [coord3] origin [angle3] angles
 	SvcFinale              = 31 // [string] text
 	SvcCDTrack             = 32 // [byte] track
 	SvcSellScreen          = 33
@@ -111,31 +115,31 @@ const (
 	SvcNails2              = 54
 )
 
-// FTE extensions
+// Message ids of the FTE extensions, with the FTEX bit that turns each on.
 const (
-	SvcFTESpawnStatic2    = 21 // FTEX_SPAWNBASELINE2 (FTE_PEXT_SPAWNSTATIC2)
-	SvcFTELightStyleCol   = 57 // FTEX_LIGHTSTYLECOLOUR
-	SvcFTEModelListShort  = 60 // FTEX_MODELDOUBLE
-	SvcFTESpawnBaseline2  = 66 // FTEX_SPAWNSTATIC2 || FTEX_REPLACEMENTDELTAS
-	SvcFTEUpdateStatFloat = 79 // FTEX_CSQC
+	SvcFTESpawnStatic2    = 21 // FTEXSpawnBaseline2
+	SvcFTELightStyleCol   = 57 // FTEXLightStyleColour
+	SvcFTEModelListShort  = 60 // FTEXModelDouble
+	SvcFTESpawnBaseline2  = 66 // FTEXSpawnBaseline2
+	SvcFTEUpdateStatFloat = 79 // FTEXCSQC
 )
 
-// Qizmo extensions
+// SvcQizmoVoice is voice data relayed by a Qizmo proxy.
 const SvcQizmoVoice = 83
 
-// client to server
+// Client to server message ids.
 const (
 	ClcBad       = 0
 	ClcNop       = 1
-	ClcMove      = 3 // [[usercmd_t]
+	ClcMove      = 3 // [byte] checksum [byte] lost packets [UserCmd] the last three
 	ClcStringCmd = 4 // [string] message
 	ClcDelta     = 5 // [byte] sequence number, requests delta compression of message
 	ClcTMove     = 6 // teleport request, spectator only
-	ClcUpload    = 7 // teleport request, spectator only
+	ClcUpload    = 7 // a piece of a file for the server
 )
 
-// playerinfo flags from server
-// playerinfo always sends: playernum, flags, origin[] and framenumber
+// Flags of SvcPlayerInfo: the fields that follow the player number, the
+// flags, the origin and the frame, which are always sent.
 const (
 	PFMsec        = 1 << 0
 	PFCommand     = 1 << 1
@@ -157,7 +161,7 @@ const (
 	PFTransZ   = 1 << 17
 )
 
-// player move types
+// Player move types, three bits of the playerinfo flags.
 const (
 	PMCNormal         = 0 // normal ground movement
 	PMCNormalJumpHeld = 1 // a fake move type for jump debouncing
@@ -166,6 +170,7 @@ const (
 	PMCFly            = 4 // fly, bump into walls
 )
 
+// Fields present in the player delta of an MVD demo.
 const (
 	DFOrigin      = 1
 	DFAngles      = 1 << 3
@@ -205,7 +210,7 @@ const (
 	TELightningBlood = 13
 )
 
-// print flags
+// Print levels of SvcPrint.
 const (
 	PrintLow    = 0 // pickup messages
 	PrintMedium = 1 // death messages
@@ -228,6 +233,7 @@ const (
 	ZExtSupported   = ZExtPMType | ZExtPMTypeNew | ZExtServerTime | ZExtJoinObserve
 )
 
+// Ids of the protocol extensions a server lists in its challenge.
 const (
 	ExtHuff = 0x46465548
 	ExtFTEX = 0x58455446
@@ -235,7 +241,7 @@ const (
 	ExtMVD1 = 0x3144564D // 'MVD1' little-endian, mvdsv 2017+
 )
 
-// MVD-specific extensions (QW_PROTOEXT_MVD1)
+// Bits of the ExtMVD1 extension.
 const (
 	MVD1FloatCoords       = 1 << 0
 	MVD1HighLagTeleport   = 1 << 1
@@ -247,6 +253,7 @@ const (
 	MVD1AntilagClientPos  = 1 << 7
 )
 
+// Bits of the ExtFTEX extension, and what this client asks for.
 const (
 	FTEXScale            = 0x00000002
 	FTEXLightStyleColour = 0x00000004
@@ -277,6 +284,7 @@ const (
 	MVD1Supported = 0
 )
 
+// Kinds of records in a demo file; from DemMultiple on they are MVD only.
 const (
 	DemCmd      = 0
 	DemRead     = 1
