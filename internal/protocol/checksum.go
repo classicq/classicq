@@ -17,7 +17,9 @@
 
 package protocol
 
-import "github.com/classicq/classicq/internal/checksum"
+import (
+	"github.com/classicq/classicq/internal/checksum"
+)
 
 // Only the first 512 bytes of the table are initialized, the rest is just
 // zeros. This is an idiocy in QW but we can't change this, or checksums will

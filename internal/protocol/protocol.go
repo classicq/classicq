@@ -17,10 +17,6 @@
 
 package protocol
 
-import "github.com/classicq/classicq/internal/qmath"
-
-// protocol.h -- communications protocols
-
 const (
 	Version   = 28
 	CheckHash = 0x5157
@@ -30,6 +26,28 @@ const (
 	PortClient = 27001
 	PortMaster = 27000
 	PortServer = 27500
+)
+
+const (
+	MaxClients   = 32
+	UpdateBackup = 64 // copies of entity_state_t to keep buffered (must be power of two)
+	UpdateMask   = UpdateBackup - 1
+)
+
+const (
+	MaxMsgLen   = 1450 // max length of a reliable message
+	MaxDatagram = 1450 // max length of unreliable message
+)
+
+// per-level limits
+const (
+	MaxLightStyles = 64
+	MaxModels      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
+	MaxSounds      = 256  // sound index is still a byte everywhere
+)
+
+const (
+	MaxStyleString = 64
 )
 
 // out of band message id bytes
@@ -154,20 +172,6 @@ const (
 	PMCFly            = 4 // fly, bump into walls
 )
 
-// if the high bit of the client to server byte is set, the low bits are
-// client move cmd bits
-// ms and angle2 are always sent, the others are optional
-const (
-	CMAngle1  = 1 << 0
-	CMAngle3  = 1 << 1
-	CMForward = 1 << 2
-	CMSide    = 1 << 3
-	CMUp      = 1 << 4
-	CMButtons = 1 << 5
-	CMImpulse = 1 << 6
-	CMAngle2  = 1 << 7
-)
-
 const (
 	DFOrigin      = 1
 	DFAngles      = 1 << 3
@@ -177,49 +181,6 @@ const (
 	DFGib         = 1 << 9
 	DFWeaponFrame = 1 << 10
 	DFModel       = 1 << 11
-)
-
-// the first 16 bits of a packetentities update holds 9 bits of entity number
-// and 7 bits of flags
-const (
-	UOrigin1  = 1 << 9
-	UOrigin2  = 1 << 10
-	UOrigin3  = 1 << 11
-	UAngle2   = 1 << 12
-	UFrame    = 1 << 13
-	URemove   = 1 << 14 // REMOVE this entity, don't add it
-	UMoreBits = 1 << 15
-
-	// if MOREBITS is set, these additional flags are read in next
-	UAngle1   = 1 << 0
-	UAngle3   = 1 << 1
-	UModel    = 1 << 2
-	UColormap = 1 << 3
-	USkin     = 1 << 4
-	UEffects  = 1 << 5
-	USolid    = 1 << 6 // the entity should be solid for prediction
-)
-
-// FTE extensions
-const (
-	FTEUEvenMore = 1 << 7
-
-	FTEU2Scale      = 1 << 0
-	FTEU2Trans      = 1 << 1
-	FTEU2Fatness    = 1 << 2
-	FTEU2ModelDbl   = 1 << 3
-	FTEU2Unused1    = 1 << 4
-	FTEU2EntityDbl  = 1 << 5
-	FTEU2EntityDbl2 = 1 << 6
-	FTEU2YetMore    = 1 << 7
-	FTEU2DrawFlags  = 1 << 8
-	FTEU2AbsLight   = 1 << 9
-	FTEU2ColourMod  = 1 << 10
-	FTEU2DPFlags    = 1 << 11
-	FTEU2TagInfo    = 1 << 12
-	FTEU2Light      = 1 << 13
-	FTEU2Effect16   = 1 << 14
-	FTEU2FarMore    = 1 << 15
 )
 
 // a sound with no channel is a local only sound
@@ -248,6 +209,20 @@ const (
 	TETeleport       = 11
 	TEBlood          = 12
 	TELightningBlood = 13
+)
+
+// print flags
+const (
+	PrintLow    = 0 // pickup messages
+	PrintMedium = 1 // death messages
+	PrintHigh   = 2 // critical messages
+	PrintChat   = 3 // chat messages
+)
+
+// game types sent by serverinfo
+const (
+	GameCoop       = 0
+	GameDeathmatch = 1
 )
 
 // ZQuake protocol extensions (*z_ext serverinfo key)
@@ -306,57 +281,6 @@ const (
 
 	FTE2Supported = 0
 	MVD1Supported = 0
-)
-
-/*
-==========================================================
-  ELEMENTS COMMUNICATED ACROSS THE NET
-==========================================================
-*/
-
-const (
-	MaxClients   = 32
-	UpdateBackup = 64 // copies of entity_state_t to keep buffered (must be power of two)
-	UpdateMask   = UpdateBackup - 1
-)
-
-// EntityState is the information conveyed from the server in an update
-// message
-type EntityState struct {
-	Number     int // edict index
-	Flags      int // nolerp, etc
-	Origin     qmath.Vec3
-	Angles     qmath.Vec3
-	ModelIndex int
-	Frame      int
-	Colormap   int
-	SkinNum    int
-	Effects    int
-}
-
-const (
-	MaxMVDPacketEntities = 300
-	MaxPacketEntities    = 64
-)
-
-type PacketEntities struct {
-	Count    int
-	Entities [MaxMVDPacketEntities]EntityState
-}
-
-type UserCmd struct {
-	Msec                          byte
-	Angles                        qmath.Vec3
-	ForwardMove, SideMove, UpMove int16
-	Buttons                       byte
-	Impulse                       byte
-}
-
-// usercmd button bits
-const (
-	ButtonAttack = 1 << 0
-	ButtonJump   = 1 << 1
-	ButtonUse    = 1 << 2
 )
 
 const (

@@ -17,19 +17,8 @@
 
 package protocol
 
-// common.h
+// stats are integers communicated to the client by the server
 const (
-	MaxMsgLen   = 1450 // max length of a reliable message
-	MaxDatagram = 1450 // max length of unreliable message
-
-	// per-level limits
-	MaxLightStyles = 64
-	MaxModels      = 2048 // >256 requires FTEX_MODELDOUBLE on the wire
-	MaxSounds      = 256  // sound index is still a byte everywhere
-
-	MaxStyleString = 64
-
-	// stats are integers communicated to the client by the server
 	MaxStats          = 32
 	StatHealth        = 0
 	StatWeapon        = 2
@@ -47,8 +36,10 @@ const (
 	StatItems         = 15
 	StatViewHeight    = 16 // Z_EXT_VIEWHEIGHT protocol extension
 	StatTime          = 17 // Z_EXT_SERVERTIME protocol extension
+)
 
-	// item flags
+// item flags
+const (
 	ItemShotgun         = 1
 	ItemSuperShotgun    = 2
 	ItemNailgun         = 4
@@ -76,18 +67,4 @@ const (
 	ItemSigil2          = 1 << 29
 	ItemSigil3          = 1 << 30
 	ItemSigil4          = 1 << 31
-
-	// print flags
-	PrintLow    = 0 // pickup messages
-	PrintMedium = 1 // death messages
-	PrintHigh   = 2 // critical messages
-	PrintChat   = 3 // chat messages
-
-	// game types sent by serverinfo
-	GameCoop       = 0
-	GameDeathmatch = 1
-
-	MaxInfoString       = 196
-	MaxServerInfoString = 512
-	MaxLocalInfoString  = 32768
 )

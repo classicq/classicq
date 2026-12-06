@@ -24,11 +24,11 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-/*
-=====================================================================
-  INFO STRINGS
-=====================================================================
-*/
+const (
+	MaxInfoString       = 196
+	MaxServerInfoString = 512
+	MaxLocalInfoString  = 32768
+)
 
 // Searches the string for the given key and returns the associated value,
 // or an empty string.
