@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/dump"
+
 // Entry points for the cmd programs.
 
 func HostInit(argv []string) {
@@ -33,8 +35,8 @@ func ConsoleInput(line string) {
 
 // DumpActive reports whether -dump was given; DumpFrameTime is the fixed
 // step the dump loop runs at, and DemoPlaying tells when it is over.
-func DumpActive() bool       { return Dump_Active() }
-func DumpFrameTime() float64 { return Dump_FrameTime() }
+func DumpActive() bool       { return dump.Dump_Active() }
+func DumpFrameTime() float64 { return dump.Dump_FrameTime() }
 func DemoPlaying() bool      { return cls.demoplayback }
 
 // DumpMain runs the fixed clock loop of -dump and quits.

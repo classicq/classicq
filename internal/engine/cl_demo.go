@@ -25,6 +25,8 @@ import (
 	"os"
 	"runtime"
 	"strings"
+
+	"github.com/classicq/classicq/internal/dump"
 )
 
 var olddemotime, nextdemotime float32
@@ -1039,7 +1041,7 @@ func CL_StopPlayback() {
 	cls.demoplayback = false
 	cl.paused &^= PAUSED_DEMO
 
-	Dump_End()
+	dump.Dump_End()
 
 	if cls.timedemo {
 		cls.timedemo = false

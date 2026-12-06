@@ -20,6 +20,8 @@ package engine
 import (
 	"math"
 	"runtime"
+
+	"github.com/classicq/classicq/internal/dump"
 )
 
 // sleep.c: frame limiter sleep that measures how coarse the system sleep is
@@ -110,7 +112,7 @@ func Sleep_Init() {
 }
 
 func Sleep_Sleep(sleeptime uint) {
-	if Dump_Active() {
+	if dump.Dump_Active() {
 		return
 	}
 

@@ -24,6 +24,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/classicq/classicq/internal/dump"
+
 	"github.com/classicq/classicq/internal/version"
 )
 
@@ -1096,7 +1098,7 @@ func CL_Frame(time float64) {
 	}
 
 	// a -dump run uses the frame clock, not the wall clock
-	if Dump_Active() {
+	if dump.Dump_Active() {
 		cls.realtime += cls.frametime
 	} else {
 		cls.realtime = Sys_DoubleTime()
