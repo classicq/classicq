@@ -22,6 +22,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -81,15 +82,15 @@ func QTVR_Thread(qtvr *qtvr_t) {
 	netdata := sys.Sys_Net_Init()
 
 	if netdata == nil {
-		Com_Printf("QTVR_Thread: Sys_Net_Init failed.\n")
+		console.Com_Printf("QTVR_Thread: Sys_Net_Init failed.\n")
 	} else {
 		if !NET_StringToAdr(netdata, qtvr.server, &serveraddr) {
-			Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
+			console.Com_Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 		} else {
 			socket := sys.Sys_Net_CreateSocket(netdata, serveraddr.Type_)
 
 			if socket == nil {
-				Com_Printf("QTVR_Create: could not create socket.\n")
+				console.Com_Printf("QTVR_Create: could not create socket.\n")
 			} else {
 				sys.Sys_Net_Send(netdata, socket, []byte(qtvr.request), &serveraddr)
 

@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -77,7 +78,7 @@ func checkmovementruleset() bool {
 	}
 
 	if qtext.Atoi(qtext.Cmd_Argv(2)) != movementkey {
-		Com_Printf("Movement scripts disallowed by ruleset\n")
+		console.Com_Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
 
@@ -103,7 +104,7 @@ func KeyDown(b *kbutton_t) {
 	} else if b.down[1] == 0 {
 		b.down[1] = k
 	} else {
-		Com_Printf("Three keys down for a button!\n")
+		console.Com_Printf("Three keys down for a button!\n")
 		return
 	}
 
@@ -338,7 +339,7 @@ func IN_UseUp() {
 
 func IN_WeaponDown() {
 	if qtext.Cmd_Argc() < 2 {
-		Com_Printf("Usage: +weapon <weapon preference list>\n")
+		console.Com_Printf("Usage: +weapon <weapon preference list>\n")
 		return
 	}
 
@@ -471,7 +472,7 @@ func CL_Rotate_f() {
 	var angles qmath.Vec3_t
 
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <degrees>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <degrees>\n", qtext.Cmd_Argv(0))
 		return
 	}
 

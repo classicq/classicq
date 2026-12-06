@@ -21,6 +21,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -515,7 +516,7 @@ func R_RenderView() {
 
 	if r_speeds.value != 0 {
 		time2 = sys.Sys_DoubleTime()
-		Com_Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
+		console.Com_Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
 	}
 }
 
@@ -583,7 +584,7 @@ func R_TimeRefresh_f() {
 	}
 
 	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !Ruleset_AllowTimeRefresh() {
-		Com_Printf("Timerefresh's disabled during match\n")
+		console.Com_Printf("Timerefresh's disabled during match\n")
 		return
 	}
 
@@ -595,7 +596,7 @@ func R_TimeRefresh_f() {
 
 	stop := float32(sys.Sys_DoubleTime())
 	time := stop - start
-	Com_Printf("%f seconds (%f fps)\n", time, 128/time)
+	console.Com_Printf("%f seconds (%f fps)\n", time, 128/time)
 }
 
 func R_Shutdown() {

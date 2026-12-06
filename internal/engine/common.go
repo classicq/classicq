@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/classicq/classicq/internal/checksum"
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -263,7 +264,7 @@ func Info_ValueForKey(s, key string) string {
 
 func Info_RemoveKey(s, key string) string {
 	if strings.Contains(key, "\\") {
-		Com_Printf("Can't use a key with a \\\n")
+		console.Com_Printf("Can't use a key with a \\\n")
 		return s
 	}
 
@@ -331,17 +332,17 @@ func Info_RemovePrefixedKeys(start string, prefix byte) string {
 
 func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 	if strings.Contains(key, "\\") || strings.Contains(value, "\\") {
-		Com_Printf("Can't use keys or values with a \\\n")
+		console.Com_Printf("Can't use keys or values with a \\\n")
 		return s
 	}
 
 	if strings.Contains(key, "\"") || strings.Contains(value, "\"") {
-		Com_Printf("Can't use keys or values with a \"\n")
+		console.Com_Printf("Can't use keys or values with a \"\n")
 		return s
 	}
 
 	if len(key) > 63 || len(value) > 63 {
-		Com_Printf("Keys and values must be < 64 characters.\n")
+		console.Com_Printf("Keys and values must be < 64 characters.\n")
 		return s
 	}
 
@@ -349,7 +350,7 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 		// key exists, make sure we have enough room for new value, if we
 		// don't, don't change it!
 		if len(value)-len(v)+len(s) >= maxsize {
-			Com_Printf("Info string length exceeded\n")
+			console.Com_Printf("Info string length exceeded\n")
 			return s
 		}
 	}
@@ -362,7 +363,7 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 	pair := "\\" + key + "\\" + value
 
 	if len(pair)+len(s) >= maxsize {
-		Com_Printf("Info string length exceeded\n")
+		console.Com_Printf("Info string length exceeded\n")
 		return s
 	}
 
@@ -378,7 +379,7 @@ func Info_SetValueForStarKey(s, key, value string, maxsize int) string {
 
 func Info_SetValueForKey(s, key, value string, maxsize int) string {
 	if qtext.At(key, 0) == '*' {
-		Com_Printf("Can't set * keys\n")
+		console.Com_Printf("Can't set * keys\n")
 		return s
 	}
 	return Info_SetValueForStarKey(s, key, value, maxsize)
@@ -400,10 +401,10 @@ func Info_Print(s string) {
 		if len(key) < INFO_PRINT_FIRST_COLUMN_WIDTH {
 			key += strings.Repeat(" ", INFO_PRINT_FIRST_COLUMN_WIDTH-len(key))
 		}
-		Com_Printf("%s", key)
+		console.Com_Printf("%s", key)
 
 		if qtext.At(s, i) == 0 {
-			Com_Printf("MISSING VALUE\n")
+			console.Com_Printf("MISSING VALUE\n")
 			return
 		}
 
@@ -416,7 +417,7 @@ func Info_Print(s string) {
 		if qtext.At(s, i) != 0 {
 			i++
 		}
-		Com_Printf("%s\n", value)
+		console.Com_Printf("%s\n", value)
 	}
 }
 
@@ -488,5 +489,5 @@ func Com_DPrintf(format string, a ...any) {
 	if developer.value == 0 {
 		return // don't confuse non-developers with techie stuff...
 	}
-	Com_Printf("%s", fmt.Sprintf(format, a...))
+	console.Com_Printf("%s", fmt.Sprintf(format, a...))
 }

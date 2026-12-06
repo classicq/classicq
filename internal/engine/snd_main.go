@@ -19,6 +19,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -94,14 +95,14 @@ const NUMSOUNDDRIVERS = len(sounddrivers)
 
 func S_SoundInfo_f() {
 	if sound_started == 0 || soundcard == nil {
-		Com_Printf("sound system not started\n")
+		console.Com_Printf("sound system not started\n")
 		return
 	}
-	Com_Printf("%s driver\n", soundcard.drivername)
-	Com_Printf("%5d stereo\n", soundcard.channels-1)
-	Com_Printf("%5d samplebits\n", soundcard.samplebits)
-	Com_Printf("%5d speed\n", soundcard.speed)
-	Com_Printf("%5d total_channels\n", total_channels)
+	console.Com_Printf("%s driver\n", soundcard.drivername)
+	console.Com_Printf("%5d stereo\n", soundcard.channels-1)
+	console.Com_Printf("%5d samplebits\n", soundcard.samplebits)
+	console.Com_Printf("%5d speed\n", soundcard.speed)
+	console.Com_Printf("%5d total_channels\n", total_channels)
 }
 
 func S_InitDriver() {
@@ -115,7 +116,7 @@ func S_InitDriver() {
 
 	// -nodisplay runs without SDL (see vid_sdl.go): no driver
 	if vid_nodisplay {
-		Com_ErrorPrintf("Unable to initialise sound output.\n")
+		console.Com_ErrorPrintf("Unable to initialise sound output.\n")
 		sound_started = 0
 		return
 	}
@@ -153,9 +154,9 @@ func S_InitDriver() {
 	}
 
 	if !rc {
-		Com_ErrorPrintf("Unable to initialise sound output.\n")
+		console.Com_ErrorPrintf("Unable to initialise sound output.\n")
 		if qtext.Q_strcasecmp(s_driver.string, "auto") != 0 {
-			Com_Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
+			console.Com_Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
 		soundcard = nil
 		sound_started = 0
@@ -511,7 +512,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3_t, vol, attenuation float32) {
 	S_LockMixer()
 
 	if total_channels == MAX_CHANNELS {
-		Com_Printf("total_channels == MAX_CHANNELS\n")
+		console.Com_Printf("total_channels == MAX_CHANNELS\n")
 		S_UnlockMixer()
 		return
 	}
@@ -526,7 +527,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3_t, vol, attenuation float32) {
 	}
 
 	if sc.loopstart == -1 {
-		Com_Printf("Sound %s not looped\n", sfx.name)
+		console.Com_Printf("Sound %s not looped\n", sfx.name)
 		S_UnlockMixer()
 		return
 	}
@@ -668,7 +669,7 @@ func S_Update(origin, forward, right, up qmath.Vec3_t) {
 			}
 		}
 
-		Com_Printf("----(%d)----\n", total)
+		console.Com_Printf("----(%d)----\n", total)
 	}
 
 	S_UnlockMixer()
@@ -763,13 +764,13 @@ func S_SoundList_f() {
 		size = sc.length * sc.width * (sc.stereo + 1)
 		total += size
 		if sc.loopstart >= 0 {
-			Com_Printf("L")
+			console.Com_Printf("L")
 		} else {
-			Com_Printf(" ")
+			console.Com_Printf(" ")
 		}
-		Com_Printf("(%2db) %6d : %s\n", sc.width*8, size, sfx.name)
+		console.Com_Printf("(%2db) %6d : %s\n", sc.width*8, size, sfx.name)
 	}
-	Com_Printf("Total resident: %d\n", total)
+	console.Com_Printf("Total resident: %d\n", total)
 }
 
 func S_LocalSound(sound string) {
@@ -784,7 +785,7 @@ func S_LocalSound(sound string) {
 
 	sfx = S_PrecacheSound(sound)
 	if sfx == nil {
-		Com_Printf("S_LocalSound: can't cache %s\n", sound)
+		console.Com_Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
 	S_StartSound(cl.playernum+1, -1, sfx, qmath.Vec3_origin, 1, 0)

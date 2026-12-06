@@ -27,6 +27,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -89,16 +90,16 @@ func TP_MsgTrigger_f() {
 	c = qtext.Cmd_Argc()
 
 	if c > 5 {
-		Com_Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
+		console.Com_Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
 		return
 	}
 
 	if c == 1 {
 		if msg_triggers == nil {
-			Com_Printf("no triggers defined\n")
+			console.Com_Printf("no triggers defined\n")
 		} else {
 			for trig = msg_triggers; trig != nil; trig = trig.next {
-				Com_Printf("%s : \"%s\"\n", trig.name, trig.string)
+				console.Com_Printf("%s : \"%s\"\n", trig.name, trig.string)
 			}
 		}
 		return
@@ -106,23 +107,23 @@ func TP_MsgTrigger_f() {
 
 	name = qtext.Cmd_Argv(1)
 	if len(name) > 31 {
-		Com_Printf("trigger name too long\n")
+		console.Com_Printf("trigger name too long\n")
 		return
 	}
 
 	if c == 2 {
 		trig = TP_FindTrigger(name)
 		if trig != nil {
-			Com_Printf("%s: \"%s\"\n", trig.name, trig.string)
+			console.Com_Printf("%s: \"%s\"\n", trig.name, trig.string)
 		} else {
-			Com_Printf("trigger \"%s\" not found\n", name)
+			console.Com_Printf("trigger \"%s\" not found\n", name)
 		}
 		return
 	}
 
 	if c >= 3 {
 		if len(qtext.Cmd_Argv(2)) > 63 {
-			Com_Printf("trigger string too long\n")
+			console.Com_Printf("trigger string too long\n")
 			return
 		}
 
@@ -190,7 +191,7 @@ func TP_SearchForMsgTriggers(s string, level int) {
 				vars.lasttrigger_match = qtext.Strlcpy(s, 256)
 				Cbuf_AddTextEx(cbuf_safe, str)
 			} else {
-				Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
+				console.Com_Printf("trigger \"%s\" has no matching alias\n", t.name)
 			}
 		}
 	}
@@ -447,7 +448,7 @@ func FlagCommand(flags *int, defaultflags int) {
 				str = qtext.Strlcat(str, pknames[i], 255)
 			}
 		}
-		Com_Printf("%s\n", str)
+		console.Com_Printf("%s\n", str)
 		return
 	}
 
@@ -1362,7 +1363,7 @@ func TP_MsgFilter_f() {
 
 	if c = qtext.Cmd_Argc(); c == 1 {
 		if num_filters == 0 {
-			Com_Printf("No filters defined\n")
+			console.Com_Printf("No filters defined\n")
 			return
 		}
 		for i = 0; i < num_filters; i++ {
@@ -1370,9 +1371,9 @@ func TP_MsgFilter_f() {
 			if i != 0 {
 				sep = " "
 			}
-			Com_Printf("%s#%s", sep, filter_strings[i])
+			console.Com_Printf("%s#%s", sep, filter_strings[i])
 		}
-		Com_Printf("\n")
+		console.Com_Printf("\n")
 		return
 	}
 
@@ -1385,11 +1386,11 @@ func TP_MsgFilter_f() {
 	for i = 1; i < c; i++ {
 		s = qtext.Cmd_Argv(i)
 		if qtext.At(s, 0) != '#' {
-			Com_Printf("A filter must start with \"#\"\n")
+			console.Com_Printf("A filter must start with \"#\"\n")
 			return
 		}
 		if strings.IndexByte(s[1:], ' ') != -1 {
-			Com_Printf("A filter may not contain spaces\n")
+			console.Com_Printf("A filter may not contain spaces\n")
 			return
 		}
 		filter_strings[num_filters] = qtext.Strlcpy(s[1:], MAX_FILTER_LENGTH+1)

@@ -23,6 +23,7 @@ import (
 	"sort"
 
 	"github.com/classicq/classicq/internal/checksum"
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -322,26 +323,26 @@ func WAD3_LoadTextureWadFile(filename string) {
 
 	var header [sizeof_wadinfo_t]byte
 	if _, err := io.ReadFull(file, header[:]); err != nil {
-		Com_Printf("WAD3_LoadTextureWadFile: unable to read wad header")
+		console.Com_Printf("WAD3_LoadTextureWadFile: unable to read wad header")
 		file.Close()
 		return
 	}
 
 	if string(header[:4]) != "WAD3" {
-		Com_Printf("WAD3_LoadTextureWadFile: Wad file %s doesn't have WAD3 id\n", filename)
+		console.Com_Printf("WAD3_LoadTextureWadFile: Wad file %s doesn't have WAD3 id\n", filename)
 		file.Close()
 		return
 	}
 
 	numlumps := int(leLong(header[4:]))
 	if numlumps < 1 || numlumps > TEXWAD_MAXIMAGES {
-		Com_Printf("WAD3_LoadTextureWadFile: invalid number of lumps (%d)\n", numlumps)
+		console.Com_Printf("WAD3_LoadTextureWadFile: invalid number of lumps (%d)\n", numlumps)
 		file.Close()
 		return
 	}
 
 	if len(texwadlump)+numlumps > TEXWAD_MAXIMAGES {
-		Com_Printf("WAD3_LoadTextureWadFile: Too many lumps loaded\n")
+		console.Com_Printf("WAD3_LoadTextureWadFile: Too many lumps loaded\n")
 		file.Close()
 		return
 	}
@@ -349,14 +350,14 @@ func WAD3_LoadTextureWadFile(filename string) {
 	// the seek is absolute like in C, so a wad inside a pak reads wrong
 	infotableofs := int(leLong(header[8:]))
 	if _, err := file.Seek(int64(infotableofs), io.SeekStart); err != nil {
-		Com_Printf("WAD3_LoadTextureWadFile: unable to seek to lump table")
+		console.Com_Printf("WAD3_LoadTextureWadFile: unable to seek to lump table")
 		file.Close()
 		return
 	}
 
 	lumps := make([]byte, sizeof_lumpinfo_t*numlumps)
 	if _, err := io.ReadFull(file, lumps); err != nil {
-		Com_Printf("WAD3_LoadTextureWadFile: unable to read lump table")
+		console.Com_Printf("WAD3_LoadTextureWadFile: unable to read lump table")
 		file.Close()
 		return
 	}
@@ -425,13 +426,13 @@ func WAD3_LoadTexture(mt []byte) []byte {
 
 		file := texwadlump[i].file
 		if _, err := file.Seek(int64(texwadlump[i].position), io.SeekStart); err != nil {
-			Com_Printf("WAD3_LoadTexture: corrupt WAD3 file")
+			console.Com_Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
 
 		tex := make([]byte, texwadlump[i].size)
 		if _, err := io.ReadFull(file, tex); err != nil || len(tex) < sizeof_miptex_t {
-			Com_Printf("WAD3_LoadTexture: corrupt WAD3 file")
+			console.Com_Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
 

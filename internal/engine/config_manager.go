@@ -27,6 +27,7 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -571,7 +572,7 @@ func DumpConfig(name string) {
 	if fh, err = os.Create(outfile); err != nil {
 		FS_CreatePath(outfile)
 		if fh, err = os.Create(outfile); err != nil {
-			Com_ErrorPrintf("Couldn't write \"%s\".\n", name)
+			console.Com_ErrorPrintf("Couldn't write \"%s\".\n", name)
 			return
 		}
 	}
@@ -629,7 +630,7 @@ func SaveConfig_f() {
 	var namebuf string
 
 	if qtext.Cmd_Argc() > 2 {
-		Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -640,7 +641,7 @@ func SaveConfig_f() {
 		saveconfig_call_count = 0
 	} else {
 		if saveconfig_call_count == 0 {
-			Com_Printf("please call %s again to save your current setup as default\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("please call %s again to save your current setup as default\n", qtext.Cmd_Argv(0))
 			saveconfig_call_count++
 			return
 		}
@@ -662,16 +663,16 @@ func SaveConfig_f() {
 	}
 
 	DumpConfig(filename)
-	Com_Printf("Saving configuration to %s\n", filename)
+	console.Com_Printf("Saving configuration to %s\n", filename)
 }
 
 func ResetConfigs_f() {
 	if qtext.Cmd_Argc() != 1 {
-		Com_Printf("Usage: %s \n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s \n", qtext.Cmd_Argv(0))
 		return
 	}
 
-	Com_Printf("Resetting configuration to default state...\n")
+	console.Com_Printf("Resetting configuration to default state...\n")
 	ResetConfigs(true)
 }
 
@@ -680,7 +681,7 @@ func LoadConfig_f() {
 	var namebuf string
 
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <filename>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -690,16 +691,16 @@ func LoadConfig_f() {
 
 	fh, err := os.Open(qtext.Va("%s/classicq/configs/%s", com_basedir, filename))
 	if err != nil {
-		Com_Printf("Couldn't load config %s\n", filename)
+		console.Com_Printf("Couldn't load config %s\n", filename)
 		return
 	}
 	fh.Close()
 
-	Con_Suppress()
+	console.Con_Suppress()
 	ResetConfigs(false)
-	Con_Unsuppress()
+	console.Con_Unsuppress()
 
-	Com_Printf("Loading config %s ...\n", filename)
+	console.Com_Printf("Loading config %s ...\n", filename)
 
 	Cbuf_AddText("cl_warncmd 0\n")
 	Cbuf_AddText(qtext.Va("exec configs/%s\n", filename))

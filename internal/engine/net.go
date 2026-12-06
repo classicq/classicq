@@ -20,6 +20,7 @@ package engine
 import (
 	"strings"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -239,7 +240,7 @@ func NET_GetPacket(sock netsrc, message *sizebuf_t, from *sys.Netaddr) bool {
 	ret := sys.Sys_Net_Receive(netdata.sysnetdata, net_socket, message.data[:message.maxsize], from)
 	if ret <= 0 {
 		if ret < 0 {
-			Com_Printf("NET_GetPacket: Network error.\n")
+			console.Com_Printf("NET_GetPacket: Network error.\n")
 		}
 		return false
 	}
@@ -264,7 +265,7 @@ func NET_SendPacket(sock netsrc, data []byte, to *sys.Netaddr) {
 
 	ret := sys.Sys_Net_Send(netdata.sysnetdata, net_socket, data, to)
 	if ret < 0 {
-		Com_Printf("NET_SendPacket: Network error.\n")
+		console.Com_Printf("NET_SendPacket: Network error.\n")
 	}
 }
 
@@ -298,10 +299,10 @@ func NET_ServerConfig(enable bool) {
 
 			netdata.sockets[NS_SERVER] = sys.Sys_Net_CreateSocket(netdata.sysnetdata, sys.NA_IPV4)
 			if netdata.sockets[NS_SERVER] == nil {
-				Com_Printf("WARNING: Couldn't allocate server socket.\n")
+				console.Com_Printf("WARNING: Couldn't allocate server socket.\n")
 			} else {
 				if !sys.Sys_Net_Bind(netdata.sysnetdata, netdata.sockets[NS_SERVER], uint16(port)) {
-					Com_Printf("WARNING: Unable to bind server socket to port.\n")
+					console.Com_Printf("WARNING: Unable to bind server socket to port.\n")
 				} else {
 					return
 				}
@@ -326,7 +327,7 @@ func NET_Init() {
 	netdata = &NetData{}
 	netdata.sysnetdata = sys.Sys_Net_Init()
 	if netdata.sysnetdata == nil {
-		Com_Printf("Failed to initialise networking\n")
+		console.Com_Printf("Failed to initialise networking\n")
 	}
 }
 

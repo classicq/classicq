@@ -27,6 +27,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -361,7 +362,7 @@ func FS_AddGameDirectory(dir string) {
 // Sets the gamedir and path to a different directory.
 func FS_SetGamedir(dir string) {
 	if strings.Contains(dir, "..") || strings.Contains(dir, "/") || strings.Contains(dir, "\\") || strings.Contains(dir, ":") {
-		Com_Printf("Gamedir should be a single filename, not a path\n")
+		console.Com_Printf("Gamedir should be a single filename, not a path\n")
 		return
 	}
 
@@ -487,15 +488,15 @@ func FS_ShutdownFilesystem() {
 }
 
 func FS_Path_f() {
-	Com_Printf("Current search path:\n")
+	console.Com_Printf("Current search path:\n")
 	for s := com_searchpaths; s != nil; s = s.next {
 		if s == com_base_searchpaths {
-			Com_Printf("----------\n")
+			console.Com_Printf("----------\n")
 		}
 		if s.pack != nil {
-			Com_Printf("%s (%d files)\n", s.pack.filename, s.pack.numfiles)
+			console.Com_Printf("%s (%d files)\n", s.pack.filename, s.pack.numfiles)
 		} else {
-			Com_Printf("%s\n", s.filename)
+			console.Com_Printf("%s\n", s.filename)
 		}
 	}
 }

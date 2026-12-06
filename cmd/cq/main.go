@@ -25,6 +25,7 @@ import (
 	"runtime/pprof"
 	"time"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/engine"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/sys"
@@ -56,7 +57,7 @@ func main() {
 	engine.HostInit(os.Args)
 
 	if stderrpath != "" {
-		engine.Com_Printf("stderr goes to %s\n", stderrpath)
+		console.Com_Printf("stderr goes to %s\n", stderrpath)
 	}
 
 	if engine.DumpActive() {

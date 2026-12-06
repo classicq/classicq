@@ -23,6 +23,7 @@ package engine
 import (
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -58,7 +59,7 @@ func R_GetSpriteFrame(e *entity_t) *mspriteframe_t {
 	frame := e.frame
 
 	if frame >= psprite.numframes || frame < 0 {
-		Com_Printf("R_GetSpriteFrame: no such frame %d\n", frame)
+		console.Com_Printf("R_GetSpriteFrame: no such frame %d\n", frame)
 		frame = 0
 	}
 

@@ -23,6 +23,7 @@ import (
 
 	"github.com/classicq/classicq"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -191,13 +192,13 @@ func load_shader(stage sdl.GPUShaderStage, name string, num_samplers, num_unifor
 		ci.Format = sdl.GPU_SHADERFORMAT_MSL
 		ext, entry = "msl", "main0"
 	} else {
-		Com_Printf("GPU: no supported shader format\n")
+		console.Com_Printf("GPU: no supported shader format\n")
 		return nil
 	}
 
 	code, err := classicq.Shaders.ReadFile("shaders/compiled/" + name + "." + ext)
 	if err != nil || len(code) == 0 {
-		Com_Printf("GPU: shader %s.%s missing from the build\n", name, ext)
+		console.Com_Printf("GPU: shader %s.%s missing from the build\n", name, ext)
 		return nil
 	}
 	entrypoint := append([]byte(entry), 0)
@@ -475,7 +476,7 @@ func create_pipelines() int {
 		world_vs == nil || world_fs == nil || world_at_fs == nil || scene_fs == nil || scene_at_fs == nil ||
 		sky_vs == nil || sky_fs == nil || water_fs == nil || alias_fb_fs == nil || mod_fs == nil ||
 		crt_bloom_fs == nil || crt_phosphor_fs == nil {
-		Com_Printf("GPU: shader creation failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: shader creation failed: %s\n", sdl.GetError())
 		return 0
 	}
 
@@ -508,17 +509,17 @@ func create_pipelines() int {
 
 	ok := pipe_ui != nil && pipe_ui_alphatest != nil && pipe_post != nil && pipe_crt_bloom != nil && pipe_crt_phosphor != nil
 	if !ok {
-		Com_Printf("GPU: ui/post pipeline creation failed\n")
+		console.Com_Printf("GPU: ui/post pipeline creation failed\n")
 	}
 	for i := 0; i < SCENE_PIPE_COUNT; i++ {
 		if pipe_scene[i] == nil {
-			Com_Printf("GPU: scene pipeline %d creation failed\n", i)
+			console.Com_Printf("GPU: scene pipeline %d creation failed\n", i)
 			ok = false
 		}
 	}
 
 	if !ok {
-		Com_Printf("GPU: pipeline creation failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: pipeline creation failed: %s\n", sdl.GetError())
 		return 0
 	}
 
@@ -560,7 +561,7 @@ func create_scene_targets(width, height uint32) int {
 
 	scene_color = sdl.CreateGPUTexture(gpu_device, &info)
 	if scene_color == nil {
-		Com_Printf("GPU: scene color target failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: scene color target failed: %s\n", sdl.GetError())
 		return 0
 	}
 
@@ -569,7 +570,7 @@ func create_scene_targets(width, height uint32) int {
 
 	scene_depth = sdl.CreateGPUTexture(gpu_device, &info)
 	if scene_depth == nil {
-		Com_Printf("GPU: scene depth target failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: scene depth target failed: %s\n", sdl.GetError())
 		destroy_scene_targets()
 		return 0
 	}
@@ -631,14 +632,14 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 			sys.COM_CheckParm("-gpudebug") != 0,
 			nil)
 		if gpu_device == nil {
-			Com_Printf("SDL_CreateGPUDevice failed: %s\n", sdl.GetError())
+			console.Com_Printf("SDL_CreateGPUDevice failed: %s\n", sdl.GetError())
 			return 0
 		}
 		created = true
 	}
 
 	if !sdl.ClaimWindowForGPUDevice(gpu_device, window) {
-		Com_Printf("SDL_ClaimWindowForGPUDevice failed: %s\n", sdl.GetError())
+		console.Com_Printf("SDL_ClaimWindowForGPUDevice failed: %s\n", sdl.GetError())
 		if created {
 			GPU_ShutdownAll()
 		}
@@ -675,7 +676,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 				}
 			}
 			if !ok {
-				Com_Printf("GPU: sampler creation failed: %s\n", sdl.GetError())
+				console.Com_Printf("GPU: sampler creation failed: %s\n", sdl.GetError())
 				GPU_ShutdownAll()
 				return 0
 			}
@@ -714,7 +715,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 		if scene_ibuf == nil || scene_itbuf == nil || scene_dynvbuf == nil || scene_dyntbuf == nil ||
 			samp_nearest == nil || samp_linear == nil || samp_nearest_clamp == nil || samp_linear_clamp == nil ||
 			ui_vbuf == nil || ui_tbuf == nil {
-			Com_Printf("GPU: resource creation failed: %s\n", sdl.GetError())
+			console.Com_Printf("GPU: resource creation failed: %s\n", sdl.GetError())
 			GPU_ShutdownAll()
 			return 0
 		}
@@ -724,11 +725,11 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 			return 0
 		}
 
-		Com_Printf("GPU driver: %s\n", sdl.GetGPUDeviceDriver(gpu_device))
+		console.Com_Printf("GPU driver: %s\n", sdl.GetGPUDeviceDriver(gpu_device))
 	} else if newformat != swapchain_format {
 		swapchain_format = newformat
 		if rebuild_post_pipeline() == 0 {
-			Com_Printf("GPU: post pipeline rebuild failed: %s\n", sdl.GetError())
+			console.Com_Printf("GPU: post pipeline rebuild failed: %s\n", sdl.GetError())
 			return 0
 		}
 	}
@@ -862,7 +863,7 @@ func GPU_BeginFrame(width, height uint32) {
 
 	frame_cmdbuf = sdl.AcquireGPUCommandBuffer(gpu_device)
 	if frame_cmdbuf == nil {
-		Com_Printf("GPU: command buffer acquire failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: command buffer acquire failed: %s\n", sdl.GetError())
 		return
 	}
 

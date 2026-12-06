@@ -26,6 +26,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -729,7 +730,7 @@ func SCR_EndLoadingPlaque() {
 /********************************** CONSOLE **********************************/
 
 func SCR_SetUpToDrawConsole() {
-	Con_CheckResize(vid.conwidth)
+	console.Con_CheckResize(vid.conwidth)
 
 	// decide on the height of the console
 	if SCR_NEED_CONSOLE_BACKGROUND() {
@@ -1075,11 +1076,11 @@ func SCR_DrawElements() {
 	} else {
 		if cl.intermission == 1 {
 			Sbar_IntermissionOverlay()
-			Con_ClearNotify()
+			console.Con_ClearNotify()
 		} else if cl.intermission == 2 {
 			Sbar_FinaleOverlay()
 			SCR_CheckDrawCenterString()
-			Con_ClearNotify()
+			console.Con_ClearNotify()
 		}
 
 		if cls.state == ca_active {
@@ -1385,11 +1386,11 @@ func SCR_ScreenShot_f() {
 			f.Close()
 		}
 		if i == 1000 {
-			Com_Printf("Error: Cannot create more than 1000 screenshots\n")
+			console.Com_Printf("Error: Cannot create more than 1000 screenshots\n")
 			return
 		}
 	} else {
-		Com_Printf("Usage: %s [filename]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [filename]\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -1404,7 +1405,7 @@ func SCR_ScreenShot_f() {
 		if success == SSHOT_SUCCESS {
 			verb = "Wrote"
 		}
-		Com_Printf("%s %s\n", verb, name)
+		console.Com_Printf("%s %s\n", verb, name)
 	}
 }
 
@@ -1422,11 +1423,11 @@ func SCR_RSShot_f() {
 	if scr_allowsnap.value == 0 {
 		MSG_WriteByte(&cls.netchan.message, clc_stringcmd)
 		SZ_Print(&cls.netchan.message, "snap\n")
-		Com_Printf("Refusing remote screen shot request.\n")
+		console.Com_Printf("Refusing remote screen shot request.\n")
 		return
 	}
 
-	Com_Printf("Remote screenshot requested.\n")
+	console.Com_Printf("Remote screenshot requested.\n")
 
 	filename := "classicq/temp/__rsshot__"
 
@@ -1443,7 +1444,7 @@ func SCR_RSShot_f() {
 	}
 
 	if success == SSHOT_SUCCESS {
-		Com_Printf("Sending screenshot to server...\n")
+		console.Com_Printf("Sending screenshot to server...\n")
 		CL_StartUpload(filename)
 	}
 
@@ -1479,7 +1480,7 @@ func SCR_CheckAutoScreenshot() {
 	fullsavedname := qtext.Va("%s/%s", sshot_dir, auto_matchname)
 	num := Util_Extend_Filename(fullsavedname, exts)
 	if num == -1 {
-		Com_Printf("Error: no available filenames\n")
+		console.Com_Printf("Error: no available filenames\n")
 		return
 	}
 
@@ -1487,7 +1488,7 @@ func SCR_CheckAutoScreenshot() {
 	fullsavedname = qtext.Va("%s/%s", sshot_dir, savedname)
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {
-		Com_Printf("Match scoreboard saved to %s\n", savedname)
+		console.Com_Printf("Match scoreboard saved to %s\n", savedname)
 	}
 }
 

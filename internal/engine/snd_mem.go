@@ -22,6 +22,7 @@ package engine
 import (
 	"fmt"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -104,13 +105,13 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 	sc = nil
 
 	if data == nil {
-		Com_Printf("Couldn't load %s\n", namebuffer)
+		console.Com_Printf("Couldn't load %s\n", namebuffer)
 	} else {
 		FMod_CheckModel(namebuffer, data, com_filesize)
 
 		info = GetWavinfo(s.name, data, com_filesize)
 		if info.channels != 1 {
-			Com_Printf("%s is a stereo sample\n", s.name)
+			console.Com_Printf("%s is a stereo sample\n", s.name)
 		} else {
 			stepscale = float32(info.rate) / float32(soundcard.speed)
 			len_ = int(float32(info.samples) / stepscale)
@@ -234,7 +235,7 @@ func GetWavinfo(name string, wav []byte, wavlength int) wavinfo_t {
 	// find "RIFF" chunk
 	FindChunk("RIFF")
 	if !(data_p >= 0 && wavTag(data_p+8, "WAVE")) {
-		Com_Printf("Missing RIFF/WAVE chunks\n")
+		console.Com_Printf("Missing RIFF/WAVE chunks\n")
 		return info
 	}
 
@@ -243,14 +244,14 @@ func GetWavinfo(name string, wav []byte, wavlength int) wavinfo_t {
 
 	FindChunk("fmt ")
 	if data_p < 0 {
-		Com_Printf("Missing fmt chunk\n")
+		console.Com_Printf("Missing fmt chunk\n")
 		return info
 	}
 
 	data_p += 8
 	format = int(GetLittleShort())
 	if format != 1 {
-		Com_Printf("Microsoft PCM format only\n")
+		console.Com_Printf("Microsoft PCM format only\n")
 		return info
 	}
 
@@ -281,7 +282,7 @@ func GetWavinfo(name string, wav []byte, wavlength int) wavinfo_t {
 	// find data chunk
 	FindChunk("data")
 	if data_p < 0 {
-		Com_Printf("Missing data chunk\n")
+		console.Com_Printf("Missing data chunk\n")
 		return info
 	}
 

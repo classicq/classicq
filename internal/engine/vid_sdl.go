@@ -22,6 +22,7 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -294,7 +295,7 @@ func Sys_Video_Init() int {
 
 	if sdl.WasInit(sdl.INIT_VIDEO) == 0 {
 		if !sdl.InitSubSystem(sdl.INIT_VIDEO) {
-			Com_Printf("SDL_InitSubSystem(VIDEO) failed: %s\n", sdl.GetError())
+			console.Com_Printf("SDL_InitSubSystem(VIDEO) failed: %s\n", sdl.GetError())
 			return 0
 		}
 	}
@@ -353,7 +354,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 
 	d.window = sdl.CreateWindow("classicQ", int32(width), int32(height), flags)
 	if d.window == nil {
-		Com_Printf("SDL_CreateWindow failed: %s\n", sdl.GetError())
+		console.Com_Printf("SDL_CreateWindow failed: %s\n", sdl.GetError())
 		return nil
 	}
 	sdl.SetWindowPosition(d.window, sdl.WINDOWPOS_CENTERED, sdl.WINDOWPOS_CENTERED)

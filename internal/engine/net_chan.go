@@ -20,6 +20,7 @@ package engine
 import (
 	"encoding/binary"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -243,7 +244,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
 		if netchan_last_error_time-current_time > 5 || developer.value != 0 {
-			Com_Printf("%s:Outgoing message overflow\n", sys.NET_AdrToString(&chann.remote_address))
+			console.Com_Printf("%s:Outgoing message overflow\n", sys.NET_AdrToString(&chann.remote_address))
 			netchan_last_error_time = current_time
 		}
 		return
@@ -316,7 +317,7 @@ func Netchan_Transmit(chann *netchan_t, data []byte) {
 	}
 
 	if showpackets.value != 0 {
-		Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
+		console.Com_Printf("--> s=%d(%d) a=%d(%d) %d\n",
 			chann.outgoing_sequence,
 			qmath.B2i(send_reliable),
 			chann.incoming_sequence,
@@ -345,7 +346,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	sequence_ack &^= 1 << 31
 
 	if showpackets.value != 0 {
-		Com_Printf("<-- s=%d(%d) a=%d(%d) %d\n",
+		console.Com_Printf("<-- s=%d(%d) a=%d(%d) %d\n",
 			sequence,
 			reliable_message,
 			sequence_ack,
@@ -356,7 +357,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 	// discard stale or duplicated packets
 	if sequence <= uint32(chann.incoming_sequence) {
 		if showdrop.value != 0 {
-			Com_Printf("%s:Out of order packet %d at %d\n",
+			console.Com_Printf("%s:Out of order packet %d at %d\n",
 				sys.NET_AdrToString(&chann.remote_address),
 				sequence,
 				chann.incoming_sequence)
@@ -370,7 +371,7 @@ func Netchan_Process(chann *netchan_t, message *sizebuf_t) bool {
 		chann.drop_count += 1
 
 		if showdrop.value != 0 {
-			Com_Printf("%s:Dropped %d packets at %d\n",
+			console.Com_Printf("%s:Dropped %d packets at %d\n",
 				sys.NET_AdrToString(&chann.remote_address),
 				chann.dropped,
 				sequence)

@@ -27,6 +27,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -289,11 +290,11 @@ func SB_Proxy_Connect(server *QWServer) {
 
 	qtvr = QTVR_Create(sb_qtv_lookup.string, sys.NET_AdrToString(&server.addr))
 	if qtvr == nil {
-		Com_Printf("QTV Retriever not running.\n")
+		console.Com_Printf("QTV Retriever not running.\n")
 		return
 	}
 
-	Com_Printf("Retrieving proxy for %s\n", sys.NET_AdrToString(&server.addr))
+	console.Com_Printf("Retrieving proxy for %s\n", sys.NET_AdrToString(&server.addr))
 	qtv_connect_pending = true
 	qtv_connect_time = cls.realtime
 }
@@ -385,7 +386,7 @@ func sb_del_tab_by_name(name string) {
 		}
 	}
 
-	Com_Printf("tab \"%s\" not found.\n", name)
+	console.Com_Printf("tab \"%s\" not found.\n", name)
 }
 
 func SB_Set_Statusbar(format string, a ...any) {
@@ -1752,7 +1753,7 @@ func SB_Frame() {
 			if ok {
 				Cbuf_AddText(qtext.Va("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.string))
 			} else {
-				Com_Printf("Sorry could not get a qtv reply.\n")
+				console.Com_Printf("Sorry could not get a qtv reply.\n")
 			}
 
 			QTVR_Destroy(qtvr)
@@ -1762,7 +1763,7 @@ func SB_Frame() {
 		// C destroys the retriever a second time when the reply and the
 		// timeout fall in the same frame
 		if qtvr != nil && float64(sb_qtv_connect_timeout.value)+qtv_connect_time < cls.realtime {
-			Com_Printf("Sorry qtv lookup timed out.\n")
+			console.Com_Printf("Sorry qtv lookup timed out.\n")
 			qtv_connect_pending = false
 			QTVR_Destroy(qtvr)
 			qtvr = nil
@@ -1856,13 +1857,13 @@ func SB_Quit() {
 
 func SB_List_Tabs_f() {
 	for tab := tab_first; tab != nil; tab = tab.next {
-		Com_Printf("%s\n", tab.name)
+		console.Com_Printf("%s\n", tab.name)
 	}
 }
 
 func SB_Add_Tab_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
 	}
 
 	sb_default_settings = false
@@ -1871,7 +1872,7 @@ func SB_Add_Tab_f() {
 
 func SB_Del_Tab_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [tab name]\n", qtext.Cmd_Argv(0))
 	}
 
 	sb_del_tab_by_name(qtext.Cmd_Argv(1))
@@ -1879,7 +1880,7 @@ func SB_Del_Tab_f() {
 
 func SB_Add_Filter_f() {
 	if qtext.Cmd_Argc() != 5 {
-		Com_Printf("Usage: %s [tab name] [filter name] [filter operator] [value]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [tab name] [filter name] [filter operator] [value]\n", qtext.Cmd_Argv(0))
 	}
 
 	tab := tab_first
@@ -1891,7 +1892,7 @@ func SB_Add_Filter_f() {
 	}
 
 	if tab == nil {
-		Com_Printf("%s: tab %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
+		console.Com_Printf("%s: tab %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(1))
 		return
 	}
 
@@ -1905,8 +1906,8 @@ func SB_Add_Filter_f() {
 	}
 
 	if filter == -1 {
-		Com_Printf("%s: filter type %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(2))
-		Com_Printf("use sb_list_filter_types to get a list of available filters.\n")
+		console.Com_Printf("%s: filter type %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(2))
+		console.Com_Printf("use sb_list_filter_types to get a list of available filters.\n")
 		return
 	}
 
@@ -1927,8 +1928,8 @@ func SB_Add_Filter_f() {
 	}
 
 	if operator == -1 {
-		Com_Printf("%s: filter operator %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(3))
-		Com_Printf("use sb_list_filter_types to get a list of available filters and operators.\n")
+		console.Com_Printf("%s: filter operator %s not found.\n", qtext.Cmd_Argv(0), qtext.Cmd_Argv(3))
+		console.Com_Printf("use sb_list_filter_types to get a list of available filters and operators.\n")
 		return
 	}
 
@@ -1952,7 +1953,7 @@ func SB_Write_Config() {
 
 func SB_Set_Clipboard_f() {
 	if qtext.Cmd_Argc() < 2 {
-		Com_Printf("Usage: %s [clip bord text]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s [clip bord text]\n", qtext.Cmd_Argv(0))
 	}
 
 	buf := ""
@@ -1988,7 +1989,7 @@ func SB_Add_Friend(name string) int {
 		s = friends
 		for s != nil {
 			if s.name == name {
-				Com_Printf("A friend with the name \"%s\" already exists.\n", name)
+				console.Com_Printf("A friend with the name \"%s\" already exists.\n", name)
 				return 1
 			}
 			if s.next != nil {
@@ -2015,7 +2016,7 @@ func SB_Add_Friend(name string) int {
 
 func SB_Remove_Friend(name string) {
 	if friends == nil {
-		Com_Printf("no friends in the friend list\n")
+		console.Com_Printf("no friends in the friend list\n")
 		return
 	}
 
@@ -2042,7 +2043,7 @@ func SB_Remove_Friend(name string) {
 
 func SB_Add_Friend_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -2051,7 +2052,7 @@ func SB_Add_Friend_f() {
 
 func SB_Remove_Friend_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s friend\n", qtext.Cmd_Argv(0))
 		return
 	}
 
@@ -2073,13 +2074,13 @@ func Get_Tab_By_Name(name string) *tab_t {
 
 func SB_Tab_Layout_f() {
 	if qtext.Cmd_Argc() < 3 {
-		Com_Printf("Usage: %s tab_name [ping players map hostname]\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s tab_name [ping players map hostname]\n", qtext.Cmd_Argv(0))
 		return
 	}
 
 	tab := Get_Tab_By_Name(qtext.Cmd_Argv(1))
 	if tab == nil {
-		Com_Printf("could not find a tab with the name \"%s\"\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("could not find a tab with the name \"%s\"\n", qtext.Cmd_Argv(1))
 		return
 	}
 
@@ -2088,7 +2089,7 @@ func SB_Tab_Layout_f() {
 			qtext.Cmd_Argv(i) != "players" &&
 			qtext.Cmd_Argv(i) != "map" &&
 			qtext.Cmd_Argv(i) != "hostname" {
-			Com_Printf("%s is not a valid column type, valid types: ping players map hostname\n", qtext.Cmd_Argv(i))
+			console.Com_Printf("%s is not a valid column type, valid types: ping players map hostname\n", qtext.Cmd_Argv(i))
 			return
 		}
 	}

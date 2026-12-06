@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/sdl"
 )
 
@@ -68,7 +69,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 	var devframes int32
 
 	if bits != 16 {
-		Com_Printf("SDL audio: only 16-bit samples supported (got %d)\n", bits)
+		console.Com_Printf("SDL audio: only 16-bit samples supported (got %d)\n", bits)
 		return false
 	}
 
@@ -79,7 +80,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 	}
 
 	if !sdl.InitSubSystem(sdl.INIT_AUDIO) {
-		Com_Printf("SDL_InitSubSystem(AUDIO) failed: %s\n", sdl.GetError())
+		console.Com_Printf("SDL_InitSubSystem(AUDIO) failed: %s\n", sdl.GetError())
 		return false
 	}
 
@@ -106,7 +107,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 
 	g_stream = sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
 	if g_stream == nil {
-		Com_Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
+		console.Com_Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
 		sdl.QuitSubSystem(sdl.INIT_AUDIO)
 		return false
 	}
@@ -116,7 +117,7 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 
 	sdl.ResumeAudioStreamDevice(g_stream)
 
-	Com_Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
+	console.Com_Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
 		rate, channels, devframes)
 
 	return true

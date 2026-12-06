@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -155,7 +156,7 @@ func Cbuf_AddTextEx(cbuf *cbuf_t, text string) {
 
 	new_bufsize := cbuf.text_end - cbuf.text_start + n
 	if new_bufsize > MAXCMDBUF {
-		Com_Printf("Cbuf_AddText: overflow\n")
+		console.Com_Printf("Cbuf_AddText: overflow\n")
 		return
 	}
 
@@ -180,7 +181,7 @@ func Cbuf_InsertTextEx(cbuf *cbuf_t, text string) {
 
 	new_bufsize := cbuf.text_end - cbuf.text_start + n
 	if new_bufsize > MAXCMDBUF {
-		Com_Printf("Cbuf_InsertText: overflow\n")
+		console.Com_Printf("Cbuf_InsertText: overflow\n")
 		return
 	}
 
@@ -255,8 +256,8 @@ func Cbuf_ExecuteEx(cbuf *cbuf_t) {
 		}
 
 		if cbuf.runAwayLoop > MAX_RUNAWAYLOOP {
-			Com_Printf("\x02" + "A recursive alias has caused an infinite loop.")
-			Com_Printf("\x02" + " Clearing execution buffer to prevent lockup.\n")
+			console.Com_Printf("\x02" + "A recursive alias has caused an infinite loop.")
+			console.Com_Printf("\x02" + " Clearing execution buffer to prevent lockup.\n")
 			cbuf.text_start = MAXCMDBUF >> 1
 			cbuf.text_end = MAXCMDBUF >> 1
 			cbuf.runAwayLoop = 0
@@ -317,7 +318,7 @@ func Cmd_StuffCmds_f() {
 
 func Cmd_Exec_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("exec <filename> : execute a script file\n")
+		console.Com_Printf("exec <filename> : execute a script file\n")
 		return
 	}
 
@@ -331,12 +332,12 @@ func Cmd_Exec_f() {
 			f = FS_LoadMallocFile(name)
 		}
 		if f == nil {
-			Com_Printf("couldn't exec %s\n", qtext.Cmd_Argv(1))
+			console.Com_Printf("couldn't exec %s\n", qtext.Cmd_Argv(1))
 			return
 		}
 	}
 	if cl_warncmd.value != 0 || developer.value != 0 {
-		Com_Printf("execing %s\n", name)
+		console.Com_Printf("execing %s\n", name)
 	}
 
 	if cbuf_current == cbuf_svc {
@@ -351,9 +352,9 @@ func Cmd_Exec_f() {
 // Just prints the rest of the line to the console
 func Cmd_Echo_f() {
 	for i := 1; i < qtext.Cmd_Argc(); i++ {
-		Com_Printf("%s ", qtext.Cmd_Argv(i))
+		console.Com_Printf("%s ", qtext.Cmd_Argv(i))
 	}
-	Com_Printf("\n")
+	console.Com_Printf("\n")
 }
 
 /*
@@ -388,15 +389,15 @@ func Cmd_AliasString(name string) (string, bool) {
 
 func Cmd_Viewalias_f() {
 	if qtext.Cmd_Argc() < 2 {
-		Com_Printf("viewalias <aliasname> : view body of alias\n")
+		console.Com_Printf("viewalias <aliasname> : view body of alias\n")
 		return
 	}
 
 	alias := Cmd_FindAlias(qtext.Cmd_Argv(1))
 	if alias != nil {
-		Com_Printf("%s : \"%s\"\n", qtext.Cmd_Argv(1), alias.value)
+		console.Com_Printf("%s : \"%s\"\n", qtext.Cmd_Argv(1), alias.value)
 	} else {
-		Com_Printf("No such alias: %s\n", qtext.Cmd_Argv(1))
+		console.Com_Printf("No such alias: %s\n", qtext.Cmd_Argv(1))
 	}
 }
 
@@ -429,24 +430,24 @@ func Cmd_AliasList_f() {
 	slices.SortFunc(sorted_aliases, Cmd_AliasCompare)
 
 	for _, a := range sorted_aliases {
-		Com_Printf("\x02%s :", a.name)
-		Com_Printf(" %s\n\n", a.value)
+		console.Com_Printf("\x02%s :", a.name)
+		console.Com_Printf(" %s\n\n", a.value)
 	}
-	Com_Printf("----------\n%d aliases\n", len(sorted_aliases))
+	console.Com_Printf("----------\n%d aliases\n", len(sorted_aliases))
 }
 
 // Creates a new command that executes a command string (possibly ; separated)
 func Cmd_Alias_f() {
 	c := qtext.Cmd_Argc()
 	if c == 1 {
-		Com_Printf("%s <name> <command> : create or modify an alias\n", qtext.Cmd_Argv(0))
-		Com_Printf("aliaslist : list all aliases\n")
+		console.Com_Printf("%s <name> <command> : create or modify an alias\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("aliaslist : list all aliases\n")
 		return
 	}
 
 	s := qtext.Cmd_Argv(1)
 	if len(s) >= MAX_ALIAS_NAME {
-		Com_Printf("Alias name is too long\n")
+		console.Com_Printf("Alias name is too long\n")
 		return
 	}
 
@@ -526,13 +527,13 @@ func Cmd_DeleteAlias(name string) bool {
 
 func Cmd_UnAlias_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("unalias <alias>: erase an existing alias\n")
+		console.Com_Printf("unalias <alias>: erase an existing alias\n")
 		return
 	}
 
 	s := qtext.Cmd_Argv(1)
 	if len(s) >= MAX_ALIAS_NAME {
-		Com_Printf("Alias name is too long\n")
+		console.Com_Printf("Alias name is too long\n")
 		return
 	}
 
@@ -638,7 +639,7 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 
 	// fail if the command is a variable name
 	if Cvar_FindVar(cmd_name) != nil {
-		Com_Printf("Cmd_AddCommand: %s already defined as a var\n", cmd_name)
+		console.Com_Printf("Cmd_AddCommand: %s already defined as a var\n", cmd_name)
 		return
 	}
 
@@ -647,7 +648,7 @@ func Cmd_AddCommand(cmd_name string, function xcommand_t) {
 	// fail if the command already exists
 	for cmd := cmd_hash_array[key]; cmd != nil; cmd = cmd.hash_next {
 		if qtext.Q_strcasecmp(cmd_name, cmd.name) == 0 {
-			Com_Printf("Cmd_AddCommand: %s already defined\n", cmd_name)
+			console.Com_Printf("Cmd_AddCommand: %s already defined\n", cmd_name)
 			return
 		}
 	}
@@ -753,9 +754,9 @@ func Cmd_CmdList_f() {
 	slices.SortFunc(sorted_cmds, func(a, b *cmd_function_t) int { return strings.Compare(a.name, b.name) })
 
 	for _, cmd := range sorted_cmds {
-		Com_Printf("%s\n", cmd.name)
+		console.Com_Printf("%s\n", cmd.name)
 	}
-	Com_Printf("------------\n%d commands\n", len(sorted_cmds))
+	console.Com_Printf("------------\n%d commands\n", len(sorted_cmds))
 }
 
 const MAX_MACROS = 64
@@ -803,7 +804,7 @@ var cmd_sorted_macros []*macro_command_t
 
 func Cmd_MacroList_f() {
 	if macro_count == 0 {
-		Com_Printf("No macros!")
+		console.Com_Printf("No macros!")
 		return
 	}
 
@@ -815,9 +816,9 @@ func Cmd_MacroList_f() {
 	}
 
 	for i := 0; i < macro_count; i++ {
-		Com_Printf("$%s\n", cmd_sorted_macros[i].name)
+		console.Com_Printf("$%s\n", cmd_sorted_macros[i].name)
 	}
-	Com_Printf("---------\n%d macros\n", macro_count)
+	console.Com_Printf("---------\n%d macros\n", macro_count)
 }
 
 // Expands all $cvar expressions to cvar values and all $macro expressions
@@ -938,12 +939,12 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 		if can_execute_functions || qtext.Cmd_argv[0] == "cfg_load" || qtext.Cmd_argv[0] == "exec" || qtext.Cmd_argv[0] == "alias" {
 			if cbuf_current == cbuf_safe {
 				if !cmdInList(msgtrigger_commands, qtext.Cmd_argv[0]) {
-					Com_Printf("\"%s\" cannot be used in message triggers\n", qtext.Cmd_argv[0])
+					console.Com_Printf("\"%s\" cannot be used in message triggers\n", qtext.Cmd_argv[0])
 					return
 				}
 			} else if cbuf_current == cbuf_formatted_comms {
 				if !cmdInList(formatted_comms_commands, qtext.Cmd_argv[0]) {
-					Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
+					console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
 					return
 				}
 			}
@@ -966,7 +967,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 		// check cvars
 		if Cvar_FindVar(qtext.Cmd_Argv(0)) != nil {
 			if cbuf_current == cbuf_formatted_comms {
-				Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
+				console.Com_Printf("\"%s\" cannot be used in combination with teamplay $macros\n", qtext.Cmd_argv[0])
 				return
 			}
 			if Cvar_Command() {
@@ -1006,7 +1007,7 @@ func Cmd_ExecuteStringEx(context *cbuf_t, text string) {
 
 	if cbuf_current != cbuf_svc {
 		if cl_warncmd.value != 0 || developer.value != 0 {
-			Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("Unknown command \"%s\"\n", qtext.Cmd_Argv(0))
 		}
 	}
 }
@@ -1025,7 +1026,7 @@ func is_numeric(c string) bool {
 func Cmd_If_f() {
 	c := qtext.Cmd_Argc()
 	if c < 5 {
-		Com_Printf("Usage: if <expr1> <op> <expr2> <command> [else <command>]\n")
+		console.Com_Printf("Usage: if <expr1> <op> <expr2> <command> [else <command>]\n")
 		return
 	}
 
@@ -1054,8 +1055,8 @@ func Cmd_If_f() {
 	} else if op == "!isin" {
 		result = !strings.Contains(qtext.Cmd_Argv(3), qtext.Cmd_Argv(1))
 	} else {
-		Com_Printf("unknown operator: %s\n", op)
-		Com_Printf("valid operators are ==, =, !=, <>, >, <, >=, <=, isin, !isin\n")
+		console.Com_Printf("unknown operator: %s\n", op)
+		console.Com_Printf("valid operators are ==, =, !=, <>, >, <, >=, <=, isin, !isin\n")
 		return
 	}
 

@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -425,7 +426,7 @@ func Cam_FinishMove(cmd *usercmd_t) {
 		Cam_Lock(i)
 		return
 	}
-	Com_Printf("No target found ...\n")
+	console.Com_Printf("No target found ...\n")
 	autocam = 0
 	cam_locked = false
 }
@@ -499,35 +500,35 @@ func CL_CvarInitCam() {
 
 func CL_Track_f() {
 	if cls.state < ca_connected {
-		Com_Printf("You must be connected to track\n")
+		console.Com_Printf("You must be connected to track\n")
 		return
 	}
 
 	if cl.spectator == 0 {
-		Com_Printf("You can only track in spectator mode\n")
+		console.Com_Printf("You can only track in spectator mode\n")
 		return
 	}
 
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("Usage: %s <name | userid>\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("Usage: %s <name | userid>\n", qtext.Cmd_Argv(0))
 		return
 	}
 
 	arg := qtext.Cmd_Argv(1)
 	slot := Player_GetSlot(arg)
 	if slot == PLAYER_NAME_NOMATCH {
-		Com_Printf("%s : no such player %s\n", qtext.Cmd_Argv(0), arg)
+		console.Com_Printf("%s : no such player %s\n", qtext.Cmd_Argv(0), arg)
 		return
 	} else if slot == PLAYER_ID_NOMATCH {
-		Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(arg))
+		console.Com_Printf("%s : no player with userid %d\n", qtext.Cmd_Argv(0), qtext.Q_atoi(arg))
 		return
 	} else if slot < 0 || slot >= MAX_CLIENTS { // PLAYER_NUM_MISMATCH covered by this
-		Com_Printf("%s : no such player\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : no such player\n", qtext.Cmd_Argv(0))
 		return
 	}
 
 	if cl.players[slot].spectator != 0 {
-		Com_Printf("You cannot track a spectator\n")
+		console.Com_Printf("You cannot track a spectator\n")
 	} else if Cam_TrackNum() != slot {
 		autocam = CAM_TRACK
 		Cam_Lock(slot)

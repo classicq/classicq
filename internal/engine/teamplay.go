@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -975,7 +976,7 @@ func TP_PrintHiddenMessage(buf *string) {
 		msg = string(m)
 	}
 
-	Com_Printf("%s", TP_ParseWhiteText(msg, team, offset))
+	console.Com_Printf("%s", TP_ParseWhiteText(msg, team, offset))
 }
 
 var countnearby_lastframecount = -1
@@ -1553,9 +1554,9 @@ func TP_ColorForcing(topcolor, bottomcolor *int) {
 
 	if qtext.Cmd_Argc() == 1 {
 		if *topcolor < 0 {
-			Com_Printf("\"%s\" is \"off\"\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("\"%s\" is \"off\"\n", qtext.Cmd_Argv(0))
 		} else {
-			Com_Printf("\"%s\" is \"%d %d\"\n", qtext.Cmd_Argv(0), *topcolor, *bottomcolor)
+			console.Com_Printf("\"%s\" is \"%d %d\"\n", qtext.Cmd_Argv(0), *topcolor, *bottomcolor)
 		}
 		return
 	}
@@ -1665,7 +1666,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 
 	locname = "locs/"
 	if len(path)+len(locname)+2+4 > qtext.MAX_OSPATH {
-		Com_Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
+		console.Com_Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
 		return false
 	}
 	locname = qtext.Strlcat(locname, path, qtext.MAX_OSPATH)
@@ -1673,7 +1674,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 
 	if buf = FS_LoadMallocFile(locname); buf == nil {
 		if !quiet {
-			Com_Printf("Could not load %s\n", locname)
+			console.Com_Printf("Could not load %s\n", locname)
 		}
 
 		return false
@@ -1717,7 +1718,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 					break parse
 				case '-':
 					if n != 0 {
-						Com_Printf("Locfile error (line %d): unexpected '-'\n", line)
+						console.Com_Printf("Locfile error (line %d): unexpected '-'\n", line)
 						locSkipToEOL(buf, &p)
 						continue
 					}
@@ -1725,7 +1726,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 				case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 					n = n*10 + int(c-'0')
 				default: // including eol or eof
-					Com_Printf("Locfile error (line %d): couldn't parse coords\n", line)
+					console.Com_Printf("Locfile error (line %d): couldn't parse coords\n", line)
 					locSkipToEOL(buf, &p)
 					continue
 				}
@@ -1761,7 +1762,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 					location = append(location, c)
 				} else if !overflow {
 					overflow = true
-					Com_Printf("Locfile warning (line %d): truncating loc name to %d chars\n", line, MAX_LOC_NAME-1)
+					console.Com_Printf("Locfile warning (line %d): truncating loc name to %d chars\n", line, MAX_LOC_NAME-1)
 				}
 				p++
 			}
@@ -1770,12 +1771,12 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 
 	if loc_numentries != 0 {
 		if !quiet {
-			Com_Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.COM_SkipPath(locname), loc_numentries)
+			console.Com_Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.COM_SkipPath(locname), loc_numentries)
 		}
 	} else {
 		TP_ClearLocs()
 		if !quiet {
-			Com_Printf("Locfile \"%s\" was empty\n", qtext.COM_SkipPath(locname))
+			console.Com_Printf("Locfile \"%s\" was empty\n", qtext.COM_SkipPath(locname))
 		}
 	}
 
@@ -1784,7 +1785,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 
 func TP_LoadLocFile_f() {
 	if qtext.Cmd_Argc() != 2 {
-		Com_Printf("loadloc <filename> : load a loc file\n")
+		console.Com_Printf("loadloc <filename> : load a loc file\n")
 		return
 	}
 	TP_LoadLocFile(qtext.Cmd_Argv(1), false)

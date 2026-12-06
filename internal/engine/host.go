@@ -20,6 +20,7 @@ package engine
 import (
 	"time"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -55,9 +56,9 @@ func Host_Error(format string, a ...any) {
 
 	str := qtext.Strlcpy(qtext.Va(format, a...), 1024)
 
-	Com_Printf("\n===========================\n")
-	Com_Printf("Host_Error: %s\n", str)
-	Com_Printf("===========================\n\n")
+	console.Com_Printf("\n===========================\n")
+	console.Com_Printf("Host_Error: %s\n", str)
+	console.Com_Printf("===========================\n\n")
 
 	CL_Disconnect()
 
@@ -184,7 +185,7 @@ func Host_Init(argv []string) {
 
 	cvarsregged = 1
 
-	Con_Init()
+	console.Con_Init()
 
 	FS_InitFilesystem()
 
@@ -194,7 +195,7 @@ func Host_Init(argv []string) {
 
 	COM_CheckRegistered()
 
-	Con_Suppress()
+	console.Con_Suppress()
 
 	if dedicated {
 		Cbuf_AddText("exec server.cfg\n")
@@ -218,7 +219,7 @@ func Host_Init(argv []string) {
 
 	Cbuf_Execute()
 
-	Con_Unsuppress()
+	console.Con_Unsuppress()
 
 	if !Mouse_Init() {
 		Host_Error("Unable to initialise mouse input\n")
@@ -241,8 +242,8 @@ func Host_Init(argv []string) {
 
 	Cmd_EnableFunctionExecution()
 
-	Com_Printf("Exe: %s\n", version.BuildTime())
-	Com_Printf("\nclassicQ v%s\n\n", version.VersionString())
+	console.Com_Printf("Exe: %s\n", version.BuildTime())
+	console.Com_Printf("\nclassicQ v%s\n\n", version.VersionString())
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
@@ -279,7 +280,7 @@ func Host_Shutdown() {
 	FS_ShutdownFilesystem()
 	NET_Shutdown()
 	Mouse_Shutdown()
-	Con_Shutdown()
+	console.Con_Shutdown()
 	COM_Shutdown()
 	Cvar_Shutdown()
 	Cmd_Shutdown()

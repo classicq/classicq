@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -261,7 +262,7 @@ func VID_Restart() {
 
 		cl.model_precache[i] = Mod_ForName(cl.model_name[i], false)
 		if cl.model_precache[i] == nil {
-			Com_Printf("Unable to reload model '%s'.\n", cl.model_name[i])
+			console.Com_Printf("Unable to reload model '%s'.\n", cl.model_name[i])
 			Host_EndGame()
 			return
 		}

@@ -21,6 +21,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
@@ -57,40 +58,40 @@ func Movie_Start(_time float64) {
 
 func Movie_Stop() {
 	movie_is_capturing = false
-	Com_Printf("Captured %d frames (%.2fs).\n", movie_frame_count, float32(cls.realtime-movie_start_time))
+	console.Com_Printf("Captured %d frames (%.2fs).\n", movie_frame_count, float32(cls.realtime-movie_start_time))
 }
 
 func Movie_Demo_Capture_f() {
 	error_ := qtext.Va("Usage: %s <start time | stop>\n", qtext.Cmd_Argv(0))
 	argc := qtext.Cmd_Argc()
 	if argc != 2 && argc != 3 {
-		Com_Printf("%s", error_)
+		console.Com_Printf("%s", error_)
 		return
 	}
 	if argc == 2 {
 		if qtext.Q_strncasecmp("stop", qtext.Cmd_Argv(1), 4) != 0 {
-			Com_Printf("%s", error_)
+			console.Com_Printf("%s", error_)
 		} else if Movie_IsCapturing() {
 			Movie_Stop()
 		} else {
-			Com_Printf("%s : Not capturing\n", qtext.Cmd_Argv(0))
+			console.Com_Printf("%s : Not capturing\n", qtext.Cmd_Argv(0))
 		}
 		return
 	}
 	if qtext.Q_strncasecmp("start", qtext.Cmd_Argv(1), 5) != 0 {
-		Com_Printf("%s", error_)
+		console.Com_Printf("%s", error_)
 		return
 	} else if Movie_IsCapturing() {
-		Com_Printf("%s : Already capturing\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Already capturing\n", qtext.Cmd_Argv(0))
 		return
 	}
 	if !cls.demoplayback || cls.timedemo {
-		Com_Printf("%s : Must be playing a demo to capture\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Must be playing a demo to capture\n", qtext.Cmd_Argv(0))
 		return
 	}
 	time_ := float64(qtext.Q_atof(qtext.Cmd_Argv(2)))
 	if time_ <= 0 {
-		Com_Printf("%s : Time argument must be positive\n", qtext.Cmd_Argv(0))
+		console.Com_Printf("%s : Time argument must be positive\n", qtext.Cmd_Argv(0))
 		return
 	}
 	Movie_Start(time_)
@@ -146,10 +147,10 @@ func Movie_FinishFrame() {
 
 func OnChange_movie_dir(v *cvar_t, str string) bool {
 	if Movie_IsCapturing() {
-		Com_Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
+		console.Com_Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
 		return true
 	} else if len(str) > 31 {
-		Com_Printf("demo_capture_dir can only contain a maximum of 31 characters\n")
+		console.Com_Printf("demo_capture_dir can only contain a maximum of 31 characters\n")
 		return true
 	}
 
@@ -158,7 +159,7 @@ func OnChange_movie_dir(v *cvar_t, str string) bool {
 	// is vetoed.
 	processed := qtext.Util_Process_Filename(str)
 	if !qtext.Util_Is_Valid_Filename(processed) {
-		Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("demo_capture_dir"))
+		console.Com_Printf("%s", qtext.Util_Invalid_Filename_Msg("demo_capture_dir"))
 		return true
 	}
 

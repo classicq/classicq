@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -505,7 +506,7 @@ func CL_ParsePacketEntities(delta bool) {
 
 		for newnum > oldnum {
 			if full {
-				Com_Printf("WARNING: oldcopy on full update")
+				console.Com_Printf("WARNING: oldcopy on full update")
 				FlushEntityPacket()
 				cl.validsequence = 0 // can't render a frame
 				return
@@ -529,7 +530,7 @@ func CL_ParsePacketEntities(delta bool) {
 			// new from baseline
 			if word&U_REMOVE != 0 {
 				if full {
-					Com_Printf("WARNING: U_REMOVE on full update\n")
+					console.Com_Printf("WARNING: U_REMOVE on full update\n")
 					FlushEntityPacket()
 					cl.validsequence = 0 // can't render a frame
 					return
@@ -551,7 +552,7 @@ func CL_ParsePacketEntities(delta bool) {
 			if full {
 				cl.validsequence = 0
 				deltasequence = 0
-				Com_Printf("WARNING: delta on full update")
+				console.Com_Printf("WARNING: delta on full update")
 			}
 			if word&U_REMOVE != 0 {
 				oldindex++

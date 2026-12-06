@@ -21,6 +21,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/checksum"
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -118,7 +119,7 @@ func GPU_CreateTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.G
 
 	tex := sdl.CreateGPUTexture(device, &ci)
 	if tex == nil {
-		Com_Printf("GPU: texture create failed: %s\n", sdl.GetError())
+		console.Com_Printf("GPU: texture create failed: %s\n", sdl.GetError())
 		return nil
 	}
 
@@ -173,7 +174,7 @@ func GPU_Texture_Set(texnum int, tex *sdl.GPUTexture, width, height uint32, pref
 	device := GPU_GetDevice()
 
 	if texnum < 0 || texnum >= MAX_GPUTEXTURES {
-		Com_Printf("GPU: texnum %d out of range\n", texnum)
+		console.Com_Printf("GPU: texnum %d out of range\n", texnum)
 		if tex != nil && device != nil {
 			sdl.ReleaseGPUTexture(device, tex)
 		}
@@ -438,7 +439,7 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	if glt == nil {
 		if numgltextures >= MAX_GLTEXTURES {
 			// cache only dedups re-uploads, dropping it costs re-upload not correctness
-			Com_Printf("R_LoadTexture: identifier cache full, resetting\n")
+			console.Com_Printf("R_LoadTexture: identifier cache full, resetting\n")
 			numgltextures = 0
 		}
 		glt = &gltextures[numgltextures]
@@ -490,7 +491,7 @@ func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth,
 	}
 
 	if mode&TEX_COMPLAIN != 0 {
-		Com_Printf("Couldn't load %s image\n", qtext.COM_SkipPath(filename))
+		console.Com_Printf("Couldn't load %s image\n", qtext.COM_SkipPath(filename))
 	}
 
 	return nil

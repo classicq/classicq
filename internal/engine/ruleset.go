@@ -17,6 +17,8 @@
 
 package engine
 
+import "github.com/classicq/classicq/internal/console"
+
 type ruleset_s struct {
 	name                 string
 	Init                 func()
@@ -185,9 +187,9 @@ func cl_ruleset_callback(v *cvar_t, str string) bool {
 			return false
 		}
 	}
-	Com_Printf("Invalid ruleset name. Available rulesets are:\n")
+	console.Com_Printf("Invalid ruleset name. Available rulesets are:\n")
 	for _, r := range rulesets {
-		Com_Printf("%s\n", r.name)
+		console.Com_Printf("%s\n", r.name)
 	}
 	return true
 }
