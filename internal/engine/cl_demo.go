@@ -1047,7 +1047,7 @@ func CL_StopPlayback() {
 	cls.demoplayback = false
 	cl.paused &^= PAUSED_DEMO
 
-	dump.Dump_End()
+	dump.Close()
 
 	if cls.timedemo {
 		cls.timedemo = false

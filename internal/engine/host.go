@@ -123,21 +123,21 @@ func Host_Init(argv []string) {
 
 	if i := sys.Param("-dumpfps"); i != 0 && i+1 < len(sys.Args()) {
 		if v := qtext.Q_atoi(sys.Args()[i+1]); v > 0 {
-			dump.Dump_fps = v
+			dump.FPS = v
 		}
 	}
 	if i := sys.Param("-dumpseed"); i != 0 && i+1 < len(sys.Args()) {
-		dump.Dump_seed = qtext.Q_atoi(sys.Args()[i+1])
+		dump.Seed = qtext.Q_atoi(sys.Args()[i+1])
 	}
 	dumpfile := ""
 	if i := sys.Param("-dump"); i != 0 && i+1 < len(sys.Args()) {
 		dumpfile = sys.Args()[i+1]
 	}
-	if err := dump.Dump_Init(dumpfile); err != nil {
+	if err := dump.Open(dumpfile); err != nil {
 		sys.Fatalf("Dump_Init: can't create %s", dumpfile)
 	}
-	if dump.Dump_Active() {
-		sys.Srand(uint32(dump.Dump_seed))
+	if dump.Active() {
+		sys.Srand(uint32(dump.Seed))
 	} else {
 		sys.Srand(uint32(time.Now().Unix()))
 	}

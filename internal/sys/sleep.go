@@ -119,7 +119,7 @@ func CalibrateSleep() time.Duration {
 // with, a spin for the rest.
 func PreciseSleep(d time.Duration) {
 	sleeptime := uint(d / time.Microsecond)
-	if dump.Dump_Active() {
+	if dump.Active() {
 		return
 	}
 

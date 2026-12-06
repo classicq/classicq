@@ -27,29 +27,31 @@ import (
 // The records that read the client state; the file and the format are in
 // package dump.
 
-func hv(v qmath.Vec3_t) string { return dump.Hf(v[0]) + " " + dump.Hf(v[1]) + " " + dump.Hf(v[2]) }
+func hv(v qmath.Vec3_t) string {
+	return dump.Float32Hex(v[0]) + " " + dump.Float32Hex(v[1]) + " " + dump.Float32Hex(v[2])
+}
 
 func Dump_Header(demo string) {
-	if dump.Dump_file == nil {
+	if dump.Writer == nil {
 		return
 	}
-	fmt.Fprintf(dump.Dump_file, "H %s fps=%d seed=%d\n", demo, dump.Dump_fps, dump.Dump_seed)
+	fmt.Fprintf(dump.Writer, "H %s fps=%d seed=%d\n", demo, dump.FPS, dump.Seed)
 }
 
 // start of CL_ParseServerMessage: the netchan sequence and the message size
 func Dump_Message(sequence, size int) {
-	if dump.Dump_file == nil {
+	if dump.Writer == nil {
 		return
 	}
-	fmt.Fprintf(dump.Dump_file, "M %d %d\n", sequence, size)
+	fmt.Fprintf(dump.Writer, "M %d %d\n", sequence, size)
 }
 
 // every svc_* taken out of the message
 func Dump_Svc(cmd int) {
-	if dump.Dump_file == nil {
+	if dump.Writer == nil {
 		return
 	}
-	fmt.Fprintf(dump.Dump_file, "m %d\n", cmd)
+	fmt.Fprintf(dump.Writer, "m %d\n", cmd)
 }
 
 func dump_modelIndex(m *model_t) int {
@@ -65,23 +67,23 @@ func dump_modelIndex(m *model_t) int {
 }
 
 func dump_visents(name string, list *visentlist_t) {
-	fmt.Fprintf(dump.Dump_file, "R %s %d\n", name, list.count)
+	fmt.Fprintf(dump.Writer, "R %s %d\n", name, list.count)
 	for i := 0; i < list.count; i++ {
 		e := &list.list[i]
-		fmt.Fprintf(dump.Dump_file, "r %d %d %d %s %d %s %s\n",
-			dump_modelIndex(e.model), e.frame, e.oldframe, dump.Hf(e.framelerp), e.skinnum, hv(e.origin), hv(e.angles))
+		fmt.Fprintf(dump.Writer, "r %d %d %d %s %d %s %s\n",
+			dump_modelIndex(e.model), e.frame, e.oldframe, dump.Float32Hex(e.framelerp), e.skinnum, hv(e.origin), hv(e.angles))
 	}
 }
 
 // after CL_EmitEntities in CL_Frame, while the client is active
 func Dump_Frame() {
-	if dump.Dump_file == nil || cls.state != ca_active {
+	if dump.Writer == nil || cls.state != ca_active {
 		return
 	}
-	w := dump.Dump_file
+	w := dump.Writer
 
 	fmt.Fprintf(w, "F %d rt=%s dt=%s ct=%s pc=%d vs=%d tr=%d ac=%d\n",
-		cls.framecount, dump.Hd(cls.realtime), dump.Hd(cls.demotime), dump.Hd(cl.time), cl.parsecount, cl.validsequence, spec_track, autocam)
+		cls.framecount, dump.Float64Hex(cls.realtime), dump.Float64Hex(cls.demotime), dump.Float64Hex(cl.time), cl.parsecount, cl.validsequence, spec_track, autocam)
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(cl.simorg), hv(cl.simvel), hv(cl.simangles), hv(cl.viewangles))
 
 	fmt.Fprintf(w, "S")
@@ -117,13 +119,13 @@ func Dump_Frame() {
 // replaces the wall clock main loop: one frame to start the demo from the
 // command line, then fixed steps until it ends
 func Dump_Main() {
-	dt := dump.Dump_FrameTime()
+	dt := dump.FrameTime()
 
 	Host_Frame(dt)
 	for frames := 0; cls.demoplayback && frames < 1000000; frames++ {
 		Host_Frame(dt)
 	}
 
-	dump.Dump_End()
+	dump.Close()
 	Host_Quit()
 }

@@ -1110,7 +1110,7 @@ func CL_Frame(dt float64) {
 	}
 
 	// a -dump run uses the frame clock, not the wall clock
-	if dump.Dump_Active() {
+	if dump.Active() {
 		cls.realtime += cls.frametime
 	} else {
 		cls.realtime = sys.Seconds()
