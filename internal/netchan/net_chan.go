@@ -46,8 +46,6 @@ const (
 )
 
 type Netchan_t struct {
-	fatal_error bool
-
 	sock netsrc
 
 	dropped int // between last packet and previous
@@ -240,8 +238,6 @@ func Netchan_Transmit(chann *Netchan_t, data []byte) {
 
 	if chann.Message.Overflowed { // check for message overflow
 		current_time := sys.Seconds()
-
-		chann.fatal_error = true // FIXME: THIS DOES NOTHING
 
 		if netchan_last_error_time-current_time > 5 || cvar.Developer.Float() != 0 {
 			console.Printf("%s:Outgoing message overflow\n", chann.remote_address.String())

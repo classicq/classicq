@@ -64,10 +64,6 @@ func NET_StringDecToUInt(s string, maxvalue uint32) (int, uint32) {
 	return n, value
 }
 
-func NET_StringToIPv6(s string, a *sys.Addr) int {
-	return 0
-}
-
 func NET_StringToIPv4(s string, a *sys.Addr) int {
 	pos := 0
 	for i := 0; i < 4; i++ {
@@ -101,10 +97,6 @@ func NET_StringToNetAddrNoPort(s string, a *sys.Addr) int {
 	if s == "local" {
 		a.Type = sys.Loopback
 		return 5
-	}
-
-	if n := NET_StringToIPv6(s, a); n != 0 {
-		return n
 	}
 
 	if n := NET_StringToIPv4(s, a); n != 0 {
@@ -159,11 +151,6 @@ func NET_StringToAdr(s string, a *sys.Addr) bool {
 	}
 
 	return true
-}
-
-// The second result is false where C returns NULL.
-func NET_GetHostnameForAddress(addr *sys.Addr) (string, bool) {
-	return sys.ResolveAddr(addr)
 }
 
 /*
@@ -309,10 +296,6 @@ func NET_ServerConfig(enable bool) {
 			netdata.sockets[NS_SERVER] = nil
 		}
 	}
-}
-
-// Sleeps msec or until the server socket is ready; disabled in C as well.
-func NET_Sleep(msec int) {
 }
 
 func NET_Init() {

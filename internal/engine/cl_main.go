@@ -497,7 +497,7 @@ func CL_DNS_f() {
 		console.Printf("Couldn't look up \"%s\"\n", address)
 	} else {
 		console.Printf("IP: %s\n", addr.BaseString())
-		if cname, ok := netchan.NET_GetHostnameForAddress(&addr); ok {
+		if cname, ok := sys.ResolveAddr(&addr); ok {
 			console.Printf("Hostname: %s\n", cname)
 		}
 	}
