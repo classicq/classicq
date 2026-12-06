@@ -9,6 +9,8 @@ func signedLower(c byte) int8 {
 	return int8(c)
 }
 
+// CompareFold compares two strings ignoring ASCII case and returns a
+// negative, zero or positive number. Bytes above ASCII sort first.
 func CompareFold(s1, s2 string) int {
 	var c1, c2 int8
 	i := 0
@@ -23,6 +25,7 @@ func CompareFold(s1, s2 string) int {
 	return int(c1) - int(c2)
 }
 
+// CompareFoldN is CompareFold over at most n bytes.
 func CompareFoldN(s1, s2 string, n uint) int {
 	var c1, c2 int8 = 1, 1
 	i := 0

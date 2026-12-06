@@ -43,16 +43,19 @@ path and directory that all generated files (savegames, screenshots, demos,
 config files) will be saved to.
 */
 
+// GameDirName is the name of the game directory, without its path.
 var GameDirName string
 
+// Left behind by the last Open: the size of the file and where it was
+// found.
 var (
 	FileSize int
 	NetPath  string
 )
 
 var (
-	GameDir string
-	BaseDir string
+	GameDir string // the game directory, with its path
+	BaseDir string // the base directory generated files are written under
 )
 
 // in memory
@@ -81,8 +84,12 @@ type searchpath struct {
 	next     *searchpath
 }
 
+// SearchPaths is the head of the search path, the place looked in first.
 var SearchPaths *searchpath
-var BaseSearchPaths *searchpath // without gamedirs
+
+// BaseSearchPaths is the part of the search path that stays when the game
+// directory changes.
+var BaseSearchPaths *searchpath
 
 func fileLength(f *os.File) int {
 	pos, _ := f.Seek(0, io.SeekCurrent)
@@ -91,7 +98,8 @@ func fileLength(f *os.File) int {
 	return int(end)
 }
 
-// Returns the open file and its length, or nil and -1.
+// OpenRead opens a file by its real path, outside the search path. It
+// returns the file and its length, or nil and -1.
 func OpenRead(path string) (*os.File, int) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -100,7 +108,8 @@ func OpenRead(path string) (*os.File, int) {
 	return f, fileLength(f)
 }
 
-// The filename will be prefixed by com_basedir
+// WriteFile writes data to a file under the base directory, creating the
+// directories on the way.
 func WriteFile(filename string, data []byte) bool {
 	name := qtext.Truncate(BaseDir+"/"+filename, qtext.MaxOSPath)
 
@@ -118,7 +127,7 @@ func WriteFile(filename string, data []byte) bool {
 	return true
 }
 
-// Only used for CopyFile and download
+// CreatePath creates the directories leading to path, not path itself.
 func CreatePath(path string) {
 	if path == "" {
 		return
@@ -134,9 +143,8 @@ func compareName(p packfile, name string) int {
 	return strings.Compare(p.name, name)
 }
 
-// Finds the file in the search path.
-// Sets com_filesize, com_netpath and returns the open file positioned at the
-// data, or nil and -1.
+// Open finds the file in the search path and returns it positioned at the
+// data, with the length, or nil and -1. It sets FileSize and NetPath.
 func Open(filename string) (*os.File, int) {
 	FileSize = -1
 	NetPath = ""
@@ -207,8 +215,7 @@ func Exists(filename string) bool {
 	return false
 }
 
-// Filenames are relative to the quake directory. Returns nil when the file
-// is not found; C also appends a 0 byte, cstr() stands in for that.
+// Load reads a whole file from the search path, nil when it is not found.
 func Load(path string) []byte {
 	// look for it in the filesystem or pack files
 	h, length := Open(path)
@@ -293,10 +300,13 @@ func freeSearchPaths(searchpaths *searchpath) {
 	}
 }
 
+// BaseDirs lists the directories that may hold game directories: next to
+// the executable, the working directory and the user's. The last one is
+// where files are written.
 var BaseDirs []string
 
-// Sets com_gamedir, adds the directory to the head of the path, then loads
-// and adds pak1.pak pak2.pak ...
+// Makes dir the game directory and puts it at the head of the search path,
+// with its pak files in front of it.
 func addDir(dir string) {
 	if len(dir)+1 >= qtext.MaxOSPath {
 		sys.Fatalf("Game directory path too long\n")
@@ -345,13 +355,16 @@ func addDir(dir string) {
 	SearchPaths = firstsearch
 }
 
+// AddGameDir adds the game directory of that name under every base
+// directory to the search path.
 func AddGameDir(dir string) {
 	for _, base := range BaseDirs {
 		addDir(fmt.Sprintf("%s/%s", base, dir))
 	}
 }
 
-// Sets the gamedir and path to a different directory.
+// SetGameDir switches to another game directory: the search path drops
+// the old one and gets the new one.
 func SetGameDir(dir string) {
 	if strings.Contains(dir, "..") || strings.Contains(dir, "/") || strings.Contains(dir, "\\") || strings.Contains(dir, ":") {
 		console.Printf("Gamedir should be a single filename, not a path\n")
@@ -377,7 +390,7 @@ func SetGameDir(dir string) {
 }
 
 var (
-	ReadOnlyDir string
+	ReadOnlyDir string // the directory of the executable, with the shipped data
 	userDir     string
 	legacyDir   string
 )
@@ -386,6 +399,8 @@ func hasSubdir(path, subpath string) bool {
 	return sys.Exists(path + "/" + subpath)
 }
 
+// Init works out the base directories, picks the one to write to and
+// builds the search path.
 func Init() {
 	ReadOnlyDir = sys.ExeDir()
 	userDir = sys.UserDir()
@@ -398,7 +413,7 @@ func Init() {
 		if sys.Exists(legacyDir) && (hasSubdir(legacyDir, "id1") || hasSubdir(legacyDir, "classicq") || hasSubdir(legacyDir, "qw")) {
 			legacywritable = sys.Writable(legacyDir)
 			if legacywritable {
-				preferlegacy = hasSubdir(legacyDir, "classicq/temp") // That directory is created by MT_Init()
+				preferlegacy = hasSubdir(legacyDir, "classicq/temp") // created by the match tools
 			}
 		} else {
 			legacyDir = ""
@@ -474,11 +489,13 @@ func Init() {
 	}
 }
 
+// Shutdown closes the pak files.
 func Shutdown() {
 	freeSearchPaths(SearchPaths)
 	SearchPaths = nil
 }
 
+// PathCommand is the path command: it prints the search path.
 func PathCommand() {
 	console.Printf("Current search path:\n")
 	for s := SearchPaths; s != nil; s = s.next {

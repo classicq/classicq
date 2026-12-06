@@ -24,8 +24,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// common.c: console printing
-
 var mu sync.Mutex
 
 const maxPrint = 4096
@@ -34,7 +32,8 @@ const maxPrint = 4096
 // and the log; the tests capture output through it.
 var Redirect func(string)
 
-// All console printing must go through this in order to be logged to disk
+// Printf prints to the console, to standard output and to the log. It may
+// be called from any goroutine.
 func Printf(format string, a ...any) {
 	msg := fmt.Sprintf(format, a...)
 	if len(msg) > maxPrint-1 {
@@ -56,6 +55,7 @@ func Printf(format string, a ...any) {
 	Print(msg)
 }
 
+// ErrorPrintf is Printf with a red "Error: " in front.
 func ErrorPrintf(format string, a ...any) {
 	msg := fmt.Sprintf(format, a...)
 	if len(msg) > maxPrint-1 {

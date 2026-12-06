@@ -1,7 +1,5 @@
 package qtext
 
-// tokenize_string.c
-
 // C reads the terminating NUL (and one byte past it after an unterminated quote)
 func tokenChar(s string, i int) byte {
 	if i < len(s) {

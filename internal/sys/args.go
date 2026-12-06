@@ -17,8 +17,6 @@
 
 package sys
 
-// The program arguments, common.c
-
 const maxArgs = 50
 
 var argBuf [maxArgs + 1]string
@@ -33,8 +31,8 @@ func Args() []string {
 	return argv[:argc]
 }
 
-// Returns the position (1 to argc-1) in the program's argument list
-// where the given parameter appears, or 0 if not present
+// Param returns the position of parm among the program arguments, or 0
+// when it is not there.
 func Param(parm string) int {
 	for i := 1; i < argc; i++ {
 		if parm == argv[i] {

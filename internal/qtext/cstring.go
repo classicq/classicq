@@ -67,6 +67,7 @@ func Append(dst, src string, size int) string {
 	return dst + src
 }
 
+// IsDigit reports whether c is an ASCII digit.
 func IsDigit(c byte) bool {
 	return c >= '0' && c <= '9'
 }
@@ -134,7 +135,7 @@ func Atof(s string) float64 {
 	return f
 }
 
-// Bound is the bound() macro from common.h, quirks included.
+// Bound clamps b to [a, c]. When the limits cross, a wins.
 func Bound[T cmp.Ordered](a, b, c T) T {
 	if a >= c {
 		return a
@@ -148,14 +149,17 @@ func Bound[T cmp.Ordered](a, b, c T) T {
 	return b
 }
 
+// IsAlnum reports whether c is an ASCII letter or digit.
 func IsAlnum(c byte) bool {
 	return IsDigit(c) || (c|32 >= 'a' && c|32 <= 'z')
 }
 
+// IsSpace reports whether c is ASCII white space.
 func IsSpace(c byte) bool {
 	return c == ' ' || (c >= '\t' && c <= '\r')
 }
 
+// ToLower lowers an ASCII letter and leaves other bytes alone.
 func ToLower(c byte) byte {
 	if c >= 'A' && c <= 'Z' {
 		return c + 'a' - 'A'
@@ -163,7 +167,8 @@ func ToLower(c byte) byte {
 	return c
 }
 
-// Snprintf into a C buffer of size bytes: the result is cut to size-1
+// Snprintf formats as into a buffer of size bytes including the NUL: the
+// result is cut to size-1.
 func Snprintf(size int, format string, a ...any) string {
 	s := fmt.Sprintf(format, a...)
 	if len(s) > size-1 {
@@ -172,10 +177,10 @@ func Snprintf(size int, format string, a ...any) string {
 	return s
 }
 
-// scratchf is snprintf into one reused buffer: the result lives until the
-// next call, so use it right away. scratchfb hands out the bytes.
 var scratchBuf []byte
 
+// Scratchfb is Snprintf into one reused buffer, for the frame paths. The
+// bytes are valid until the next call, so use them right away.
 func Scratchfb(size int, format string, a ...any) []byte {
 	scratchBuf = fmt.Appendf(scratchBuf[:0], format, a...)
 	if len(scratchBuf) > size-1 {
@@ -184,12 +189,13 @@ func Scratchfb(size int, format string, a ...any) []byte {
 	return scratchBuf
 }
 
+// Scratchf is Scratchfb returning a string over the same buffer.
 func Scratchf(size int, format string, a ...any) string {
 	b := Scratchfb(size, format, a...)
 	return unsafe.String(unsafe.SliceData(b), len(b))
 }
 
-// strncmp(a, b, n) == 0
+// EqualN reports whether the first n bytes of a and b are equal.
 func EqualN(a, b string, n int) bool {
 	if len(a) > n {
 		a = a[:n]
@@ -200,7 +206,7 @@ func EqualN(a, b string, n int) bool {
 	return a == b
 }
 
-// Q_strncpyz(dst, s + p, n + 1): up to n bytes of s from offset p
+// Substr returns up to n bytes of s from offset p.
 func Substr(s string, p, n int) string {
 	if p >= len(s) {
 		return ""
@@ -208,8 +214,8 @@ func Substr(s string, p, n int) string {
 	return Truncate(s[p:], n+1)
 }
 
-// strtoul: leading whitespace, optional sign, base 0 picks 8, 10 or 16 from
-// the prefix, stops at the first non-digit
+// ParseUint parses like C's strtoul: leading white space, optional sign,
+// base 0 picks the base from the prefix, stops at the first non-digit.
 func ParseUint(s string, base int) uint64 {
 	i := 0
 	for i < len(s) && IsSpace(s[i]) {
@@ -253,8 +259,10 @@ func ParseUint(s string, base int) uint64 {
 	return v
 }
 
-// C strings living in a byte buffer: a string runs from an index to the
-// next NUL or the end of the buffer.
+// The Buf functions read NUL-terminated strings living in a byte buffer: a
+// string runs from an index to the next NUL or the end of the buffer.
+
+// BufEnd returns the index where the string starting at i ends.
 func BufEnd(b []byte, i int) int {
 	for i < len(b) && b[i] != 0 {
 		i++
@@ -262,6 +270,7 @@ func BufEnd(b []byte, i int) int {
 	return i
 }
 
+// BufString returns the string starting at i.
 func BufString(b []byte, i int) string {
 	if i >= len(b) {
 		return ""
@@ -269,7 +278,7 @@ func BufString(b []byte, i int) string {
 	return string(b[i:BufEnd(b, i)])
 }
 
-// strchr, -1 when c is not before the terminator
+// BufIndexByte returns the index of c in the string starting at i, or -1.
 func BufIndexByte(b []byte, i int, c byte) int {
 	for ; i < len(b) && b[i] != 0; i++ {
 		if b[i] == c {
@@ -279,6 +288,7 @@ func BufIndexByte(b []byte, i int, c byte) int {
 	return -1
 }
 
+// BufAt reads b[i], or 0 outside the buffer.
 func BufAt(b []byte, i int) byte {
 	if i < 0 || i >= len(b) {
 		return 0

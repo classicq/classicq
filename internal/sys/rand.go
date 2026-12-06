@@ -17,15 +17,17 @@
 
 package sys
 
-// The UCRT rand(), whose exact sequence matters.
+// The generator of the Windows C runtime, kept because its exact sequence
+// shows in the game.
 
 var randSeed uint32 = 1
 
-// UCRT generator: seed * 214013 + 2531011, upper bits out.
+// Srand seeds the generator.
 func Srand(seed uint32) {
 	randSeed = seed
 }
 
+// Rand returns the next number of the sequence.
 func Rand() int {
 	randSeed = randSeed*214013 + 2531011
 	return int((randSeed >> 16) & 0x7fff)

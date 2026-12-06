@@ -28,12 +28,11 @@ import (
 	"github.com/classicq/classicq/internal/sdl"
 )
 
-// sys_sdl.c, the parts that need no SDL
-
-// CurTime is the host clock: Host_Frame advances it, the subsystems time
-// their work against it.
+// CurTime is the host clock: the host advances it every frame, the
+// subsystems time their work against it.
 var CurTime float64
 
+// Printf writes to standard output.
 func Printf(format string, a ...any) {
 	fmt.Fprintf(os.Stdout, format, a...)
 }
@@ -44,6 +43,7 @@ var OnShutdown func()
 
 var inError bool
 
+// Fatalf reports an error the client cannot survive, shuts down and exits.
 func Fatalf(format string, a ...any) {
 	text := fmt.Sprintf(format, a...)
 	fmt.Fprintf(os.Stderr, "FATAL: %s\n", text)
@@ -68,6 +68,7 @@ func StartupFatalf(format string, a ...any) {
 	os.Exit(1)
 }
 
+// Quit shuts down and exits.
 func Quit() {
 	if OnShutdown != nil {
 		OnShutdown()
@@ -75,6 +76,7 @@ func Quit() {
 	os.Exit(0)
 }
 
+// Sleep sleeps for about d; on Windows only for whole milliseconds of it.
 func Sleep(d time.Duration) {
 	// C rounds up to whole milliseconds for Sleep(). Rounding down instead
 	// keeps the measured sleep granularity at zero: time.Sleep on Windows
@@ -87,6 +89,7 @@ func Sleep(d time.Duration) {
 	time.Sleep(d)
 }
 
+// RandomBytes fills target from the system random source.
 func RandomBytes(target []byte) {
 	crand.Read(target)
 }
@@ -102,7 +105,8 @@ func init() {
 	}
 }
 
-// The directory holding the executable, "" where C returns NULL.
+// ExeDir returns the directory holding the executable, on macOS the one
+// holding the application bundle; "" when it cannot be found.
 func ExeDir() string {
 	path, err := os.Executable()
 	if err != nil {
@@ -129,6 +133,8 @@ func ExeDir() string {
 	return path
 }
 
+// UserDir returns the per-user data directory. CLASSICQ_USERDATA
+// overrides it.
 func UserDir() string {
 	if env := os.Getenv("CLASSICQ_USERDATA"); env != "" {
 		return env
@@ -147,6 +153,8 @@ func UserDir() string {
 	return home + userSubdir
 }
 
+// LegacyDir returns the working directory, where older installs kept
+// their data.
 func LegacyDir() string {
 	wd, err := os.Getwd()
 	if err != nil {

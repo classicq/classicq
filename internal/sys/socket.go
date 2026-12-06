@@ -10,34 +10,34 @@ import (
 	"time"
 )
 
-// sys_net.h on top of the Go net package. net_win32.c and net_posix.c use
-// nonblocking BSD sockets and select; here every UDP socket has a reader
-// goroutine that feeds a channel, Receive takes from the channel
-// without blocking and Wait waits on it.
+// Every UDP socket has a reader goroutine that feeds a channel; Receive
+// takes from the channel without blocking and Wait waits on it.
 
 type packet struct {
-	data []byte // nil marks a receive error, C returns -1 then
+	data []byte // nil marks a receive error
 	from Addr
 }
 
 const packetBuf = 2048
 
-// packet buffers recycled by Sys_Net_Receive, bigger packets get their own
+// packet buffers recycled by Receive, bigger packets get their own
 var packetPool = sync.Pool{New: func() any { return new([packetBuf]byte) }}
 
+// Socket is a UDP socket that never blocks on receive.
 type Socket struct {
 	Conn       *net.UDPConn
 	domain     AddrType
 	packets    chan packet
 	closed     chan struct{}
-	pending    *packet // taken by Sys_Net_Wait, handed out by the next receive
+	pending    *packet // taken by Wait, handed out by the next Receive
 	pendingbuf packet
-	timer      *time.Timer // reused by Sys_Net_Wait
+	timer      *time.Timer // reused by Wait
 }
 
+// TCPSocket is a TCP connection with one timeout for reads and writes.
 type TCPSocket struct {
 	conn    net.Conn
-	timeout time.Duration // SO_RCVTIMEO and SO_SNDTIMEO of C
+	timeout time.Duration
 }
 
 func addrFromIP(ip net.IP, port int, address *Addr) {
@@ -60,7 +60,8 @@ func udpAddr(address *Addr) *net.UDPAddr {
 	return &net.UDPAddr{IP: net.IP(address.V6.IP[:]), Port: int(address.V6.Port)}
 }
 
-// the first address getaddrinfo returns, whatever its family
+// ResolveName looks up a host name and stores the first address found,
+// whatever its family. The port is left zero.
 func ResolveName(name string, address *Addr) bool {
 	ips, err := net.LookupIP(name)
 	if err != nil || len(ips) == 0 {
@@ -71,8 +72,8 @@ func ResolveName(name string, address *Addr) bool {
 	return true
 }
 
-// The second result is false where C returns false. net_win32.c has the
-// getnameinfo call commented out, so Windows never resolves.
+// ResolveAddr returns the host name of an address. It never resolves on
+// Windows: the C client had the lookup disabled there.
 func ResolveAddr(address *Addr) (string, bool) {
 	if runtime.GOOS == "windows" {
 		return "", false
@@ -151,6 +152,7 @@ func closeSocket(s *Socket) {
 	}
 }
 
+// NewSocket opens a UDP socket on any free port, nil on failure.
 func NewSocket(addrtype AddrType) *Socket {
 	if addrtype != IPv4 && addrtype != IPv6 {
 		return nil
@@ -164,17 +166,19 @@ func NewSocket(addrtype AddrType) *Socket {
 	return s
 }
 
+// Close closes the socket and stops its reader.
 func (s *Socket) Close() {
 	closeSocket(s)
 }
 
-// C binds the existing socket; a Go socket is bound when it is opened, so
-// it is opened again on the port.
+// Bind moves the socket to the given port. A Go socket is bound when it is
+// opened, so it is opened again.
 func (s *Socket) Bind(port uint16) bool {
 	closeSocket(s)
 	return listen(s, int(port))
 }
 
+// Send sends one packet and returns the bytes sent, -1 on error.
 func (s *Socket) Send(data []byte, to *Addr) int {
 	if s.Conn == nil || to == nil {
 		return -1
@@ -188,6 +192,8 @@ func (s *Socket) Send(data []byte, to *Addr) int {
 	return r
 }
 
+// Receive copies the next waiting packet into data and returns its size,
+// 0 when nothing waits, -1 on error.
 func (s *Socket) Receive(data []byte, from *Addr) int {
 	var p packet
 
@@ -220,6 +226,7 @@ func (s *Socket) Receive(data []byte, from *Addr) int {
 	return r
 }
 
+// Wait blocks until a packet arrives or the timeout passes.
 func (s *Socket) Wait(timeout time.Duration) {
 	if s.pending != nil || s.packets == nil {
 		return
@@ -241,6 +248,8 @@ func (s *Socket) Wait(timeout time.Duration) {
 	}
 }
 
+// DialTCP connects to address, nil on failure. The timeout also applies
+// to every later read and write.
 func DialTCP(address *Addr, timeout time.Duration) *TCPSocket {
 	if address.Type != IPv4 && address.Type != IPv6 {
 		return nil
@@ -254,10 +263,12 @@ func DialTCP(address *Addr, timeout time.Duration) *TCPSocket {
 	return &TCPSocket{conn: conn, timeout: timeout}
 }
 
+// Close closes the connection.
 func (s *TCPSocket) Close() {
 	s.conn.Close()
 }
 
+// Send writes all of data and returns its length, -1 on error or timeout.
 func (s *TCPSocket) Send(data []byte) int {
 	sent := 0
 	for sent < len(data) {
@@ -273,7 +284,8 @@ func (s *TCPSocket) Send(data []byte) int {
 	return sent
 }
 
-// 0 at the end of the stream, -1 on an error or timeout, like recv
+// Receive reads into data and returns the bytes read, 0 at the end of the
+// stream, -1 on error or timeout.
 func (s *TCPSocket) Receive(data []byte) int {
 	s.conn.SetReadDeadline(time.Now().Add(s.timeout))
 	r, err := s.conn.Read(data)

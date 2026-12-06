@@ -23,8 +23,7 @@ import (
 	"strings"
 )
 
-// tableprint.c: a list of names printed in as many console columns as fit
-
+// Table is a list of names printed in as many console columns as fit.
 type Table struct {
 	sorted bool
 	items  []string

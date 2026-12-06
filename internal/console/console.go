@@ -27,7 +27,9 @@ import (
 )
 
 // The console is a ring of NUL-terminated lines; all indices are unsigned
-// 32 bit like in C, so wrap-around arithmetic matches.
+// The line store: a ring of text and a ring of line starts into it. The
+// drawing code reads it directly. The counters are 32 bit because the
+// arithmetic relies on them wrapping.
 var (
 	Buf         []byte
 	tail        uint32
@@ -55,9 +57,14 @@ var Log io.Writer
 // the cvar callback keeps it current.
 var ParseColors = true
 
+// MaxNotifyLines is how many recent lines can show over the game view.
 const MaxNotifyLines = 16
 
+// NotifyTimes holds the time each of the recent lines was printed, zero
+// for a line that should not show.
 var NotifyTimes [MaxNotifyLines]uint64
+
+// NotifyStart is the first line the notify area may show.
 var NotifyStart uint32
 
 func copyIn(buf []byte) {
@@ -75,6 +82,8 @@ func copyIn(buf []byte) {
 	}
 }
 
+// LineLength returns the length of the line starting at offset, following
+// it around the end of the buffer.
 func LineLength(offset uint32) uint32 {
 	i := offset
 	for i < Size && Buf[i] != 0 {
@@ -91,7 +100,8 @@ func LineLength(offset uint32) uint32 {
 	return n
 }
 
-// The stitched line as a C string.
+// Stitched returns the line that crosses the end of the buffer, in one
+// piece.
 func Stitched() string {
 	return qtext.CString(Stitch)
 }
@@ -221,6 +231,8 @@ func layoutLine(offset uint32) {
 	}
 }
 
+// Relayout wraps the stored text into lines again, after the width or
+// the colour parsing changed.
 func Relayout() {
 	if First != (Last+1)%MaxLines {
 		i := Lines[First]
@@ -237,6 +249,7 @@ func Relayout() {
 	}
 }
 
+// Clear empties the console.
 func Clear() {
 	tail = 0
 	PartialLine = 0
@@ -245,6 +258,8 @@ func Clear() {
 	Display = Last
 }
 
+// Init allocates the line store. Until then Print writes to standard
+// output.
 func Init() {
 	Size = 1024 * 256
 	Buf = make([]byte, Size)
@@ -256,12 +271,14 @@ func Init() {
 	TextColumns = 65536
 }
 
+// Shutdown frees the line store.
 func Shutdown() {
 	Buf = nil
 	Lines = nil
 	ScrollMarker = ""
 }
 
+// Resize sets the text width from the width of the console in pixels.
 func Resize(pixelwidth uint32) {
 	newtextcolumns := pixelwidth / 8
 	if newtextcolumns > 2 {
@@ -287,14 +304,18 @@ func Resize(pixelwidth uint32) {
 	}
 }
 
+// ClearNotify hides the lines shown over the game view.
 func ClearNotify() {
 	NotifyTimes = [MaxNotifyLines]uint64{}
 }
 
+// Suppress stops printed text from reaching the console; the log still
+// gets it.
 func Suppress() {
 	Suppressed = true
 }
 
+// Unsuppress undoes Suppress.
 func Unsuppress() {
 	Suppressed = false
 }
@@ -315,6 +336,7 @@ func clearSpace(size uint32) {
 	}
 }
 
+// Print adds text to the console and to the log, when one is open.
 func Print(txt string) {
 	if Log != nil {
 		io.WriteString(Log, txt)
@@ -404,6 +426,7 @@ func Print(txt string) {
 	}
 }
 
+// ScrollUp moves the view back by up to numlines.
 func ScrollUp(numlines uint32) {
 	distance := int32(Display - First)
 	if distance < 0 {
@@ -416,6 +439,7 @@ func ScrollUp(numlines uint32) {
 	Display %= MaxLines
 }
 
+// ScrollDown moves the view forward by up to numlines.
 func ScrollDown(numlines uint32) {
 	distance := int32(Last - Display)
 	if distance < 0 {
@@ -428,10 +452,12 @@ func ScrollDown(numlines uint32) {
 	Display %= MaxLines
 }
 
+// Home moves the view to the oldest line.
 func Home() {
 	Display = First
 }
 
+// End moves the view to the newest line.
 func End() {
 	Display = Last
 }

@@ -18,7 +18,7 @@
 
 package qtext
 
-// cmd.c: the tokenized command line, read by every command handler
+// The tokenized command line, read by every command handler.
 
 const maxArgs = 80
 
@@ -28,10 +28,12 @@ var (
 	tokArgs string
 )
 
+// Argc returns the number of tokens on the command line.
 func Argc() int {
 	return tokArgc
 }
 
+// Argv returns one token, "" past the last.
 func Argv(arg int) string {
 	if arg >= tokArgc {
 		return ""
@@ -46,13 +48,13 @@ func SetArgv(arg int, s string) {
 	}
 }
 
-// Returns a single string containing argv(1) to argv(argc() - 1)
+// Args returns everything after the command name, as typed.
 func Args() string {
 	return tokArgs
 }
 
-// Returns a single string containing argv(start) to argv(argc() - 1)
-// Unlike Cmd_Args, shrinks spaces between argvs
+// ArgsFrom joins the tokens from start on with single spaces. Unlike Args
+// it does not keep the original spacing.
 func ArgsFrom(start int) string {
 	text := ""
 	c := Argc()
@@ -65,7 +67,7 @@ func ArgsFrom(start int) string {
 	return text
 }
 
-// Parses the given string into command line tokens.
+// Tokenize splits one line of text into the command line tokens.
 func Tokenize(text string) {
 	idx := 0
 	tokArgc = 0

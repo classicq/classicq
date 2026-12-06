@@ -25,8 +25,8 @@ import (
 	"unsafe"
 )
 
-// utils.c: file names, colour codes and time strings
-
+// ValidFileName reports whether s is safe to use as a file name: plain
+// ASCII, no wildcards and no way up the directory tree.
 func ValidFileName(s string) bool {
 	const badchars = "?*:<>\""
 
@@ -46,12 +46,13 @@ func ValidFileName(s string) bool {
 	return true
 }
 
+// InvalidFileNameMsg returns the console message for a name ValidFileName
+// rejects.
 func InvalidFileNameMsg(s string) string {
 	return Truncate(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
 }
 
-// Backslashes become slashes and a leading slash is dropped; C does it in
-// place, Go returns the result.
+// CleanFileName turns backslashes into slashes and drops a leading slash.
 func CleanFileName(s string) string {
 	s = strings.ReplaceAll(s, "\\", "/")
 	if At(s, 0) == '/' {
@@ -80,7 +81,8 @@ func validColorInfo(s string, i int) bool {
 	return isHex(At(s, i)) && isHex(At(s, i+1)) && isHex(At(s, i+2))
 }
 
-// Visible length of a string with &cRGB and &r colour codes.
+// ColoredLen returns the visible length of a string with &cRGB and &r
+// colour codes.
 func ColoredLen(s string) int {
 	count := 0
 	i := 0
@@ -97,8 +99,8 @@ func ColoredLen(s string) int {
 	return count
 }
 
-// Byte offset after maxlen visible characters; lastcolour, when not nil,
-// receives the colour in effect there.
+// ColoredOffset returns the byte offset after maxlen visible characters;
+// lastcolour, when not nil, receives the colour in effect there.
 func ColoredOffset(s string, maxlen uint, lastcolour *uint16) int {
 	count := uint(0)
 	i := 0
@@ -125,7 +127,8 @@ func ColoredOffset(s string, maxlen uint, lastcolour *uint16) int {
 	return i
 }
 
-// Parses "rgb:r,g,b" (case insensitive, up to the first space) into rgb.
+// ParseRGB parses "rgb:r,g,b" (case insensitive, up to the first space)
+// into rgb.
 func ParseRGB(source string, rgb *[3]float32) bool {
 	var desc []byte
 
@@ -178,9 +181,10 @@ func ParseRGB(source string, rgb *[3]float32) bool {
 	return ok
 }
 
-// the HUD asks every frame, the result lives until the next call
 var hourBuf [8]byte
 
+// HourString formats seconds as hh:mm:ss. The HUD asks every frame, so the
+// result shares one buffer and is valid until the next call.
 func HourString(print_time int) string {
 	tens_hours := (print_time / 36000) % 10
 	hours := (print_time / 3600) % 10
@@ -200,7 +204,7 @@ func HourString(print_time int) string {
 }
 
 // IndexFold returns the index of little in big, ignoring ASCII case,
-// or -1. C returns a pointer into big.
+// or -1.
 func IndexFold(big, little string) int {
 	if little == "" {
 		return 0

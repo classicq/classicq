@@ -27,8 +27,8 @@ import (
 
 // CaptureStderr sends stderr to classicq/stderr.log in the user data
 // directory when the process has no usable stderr (a Windows GUI process, a
-// launcher pointing it at the null device), so Go panics and Sys_Error
-// leave a trace. Returns the file path, "" when stderr is left alone.
+// launcher pointing it at the null device), so Go panics and fatal
+// errors leave a trace. Returns the file path, "" when stderr is left alone.
 func CaptureStderr() string {
 	if stderrUsable() {
 		return ""

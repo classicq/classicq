@@ -23,10 +23,10 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// qtypes.h
-// Vec3 is a point or a direction, float32 like the C vec3_t.
+// Vec3 is a point, a direction or a set of angles.
 type Vec3 [3]float32
 
+// Indexes into a Vec3 of angles.
 const (
 	Pitch = 0 // up / down
 	Yaw   = 1 // left / right
@@ -36,7 +36,7 @@ const (
 // The C macros take floats and compute in double, hence float64 here.
 func degToRad(a float64) float64 { return (a * math.Pi) / 180.0 }
 
-// a BSP plane, gl_model.h
+// Plane is a BSP plane.
 type Plane struct {
 	Normal   Vec3
 	Dist     float32
@@ -44,6 +44,7 @@ type Plane struct {
 	SignBits byte // signx + signy<<1 + signz<<1
 }
 
+// Rint rounds to the nearest integer, halves away from zero.
 func Rint(x float64) int {
 	if x > 0 {
 		return int(x + 0.5)
@@ -111,12 +112,14 @@ func Cross(a, b Vec3) Vec3 {
 	}
 }
 
+// SupCompare reports whether v and w differ by less than m on every axis.
 func SupCompare(v, w Vec3, m float32) bool {
 	return v[0]-w[0] > -m && v[0]-w[0] < m &&
 		v[1]-w[1] > -m && v[1]-w[1] < m &&
 		v[2]-w[2] > -m && v[2]-w[2] < m
 }
 
+// L2Compare reports whether v and w are closer than m.
 func L2Compare(v, w Vec3, m float32) bool {
 	return (v[0]-w[0])*(v[0]-w[0])+
 		(v[1]-w[1])*(v[1]-w[1])+
@@ -133,6 +136,8 @@ func Scale(v Vec3, s float32) Vec3 {
 	return Vec3{v[0] * s, v[1] * s, v[2] * s}
 }
 
+// AngleMod wraps an angle in degrees into one turn, at the precision of
+// the 16-bit angles the protocol sends.
 func AngleMod(a float64) float64 {
 	return (360.0 / 65536) * float64(int(a*(65536/360.0))&65535)
 }
@@ -194,8 +199,6 @@ func (p *Plane) Diff(point Vec3) float32 {
 	return Dot(&point, &p.Normal) - p.Dist
 }
 
-// mathlib.c
-
 func perpendicular(src Vec3) Vec3 {
 	var dst Vec3
 	if src[0] == 0 {
@@ -249,6 +252,7 @@ func RotateAround(dir, point Vec3, degrees float32) Vec3 {
 	return dst
 }
 
+// Btoi returns 1 for true and 0 for false.
 func Btoi(b bool) int {
 	if b {
 		return 1
@@ -289,7 +293,8 @@ func boxOnPlaneSide(emins, emaxs Vec3, p *Plane) int {
 	}
 }
 
-// Any of forward, right and up may be nil.
+// AngleVectors turns angles into the forward, right and up directions.
+// Any of the three may be nil.
 func AngleVectors(angles Vec3, forward, right, up *Vec3) {
 	var angle, sr, sp, sy, cr, cp, cy, temp float32
 
@@ -370,6 +375,7 @@ func (v *Vec3) Normalize() float32 {
 	return length
 }
 
+// ConcatRotations multiplies two rotation matrices into out.
 func ConcatRotations(in1, in2 [3][3]float32, out *[3][3]float32) {
 	out[0][0] = in1[0][0]*in2[0][0] + in1[0][1]*in2[1][0] + in1[0][2]*in2[2][0]
 	out[0][1] = in1[0][0]*in2[0][1] + in1[0][1]*in2[1][1] + in1[0][2]*in2[2][1]
@@ -382,6 +388,8 @@ func ConcatRotations(in1, in2 [3][3]float32, out *[3][3]float32) {
 	out[2][2] = in1[2][0]*in2[0][2] + in1[2][1]*in2[1][2] + in1[2][2]*in2[2][2]
 }
 
+// ConcatTransforms multiplies two matrices of a rotation and a translation
+// into out.
 func ConcatTransforms(in1, in2 [3][4]float32, out *[3][4]float32) {
 	out[0][0] = in1[0][0]*in2[0][0] + in1[0][1]*in2[1][0] + in1[0][2]*in2[2][0]
 	out[0][1] = in1[0][0]*in2[0][1] + in1[0][1]*in2[1][1] + in1[0][2]*in2[2][1]
@@ -397,9 +405,8 @@ func ConcatTransforms(in1, in2 [3][4]float32, out *[3][4]float32) {
 	out[2][3] = in1[2][0]*in2[0][3] + in1[2][1]*in2[1][3] + in1[2][2]*in2[2][3] + in1[2][3]
 }
 
-// Returns mathematically correct (floor-based) quotient and remainder for
-// numer and denom, both of which should contain no fractional part. The
-// quotient must fit in 32 bits.
+// FloorDivMod returns the floor-based quotient and remainder of numer by
+// denom. Both should be whole numbers and the quotient must fit in 32 bits.
 func FloorDivMod(numer, denom float64) (quotient, rem int) {
 	var q, r int
 	var x float64
@@ -426,6 +433,7 @@ func FloorDivMod(numer, denom float64) (quotient, rem int) {
 	return q, r
 }
 
+// GCD returns the greatest common divisor.
 func GCD(i1, i2 int) int {
 	if i1 > i2 {
 		if i2 == 0 {

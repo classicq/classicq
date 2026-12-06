@@ -40,7 +40,7 @@ var Platform = map[string]string{
 	"darwin":  "macOS",
 }[runtime.GOOS]
 
-// There is no compile time in the build, the commit time stands in.
+// BuildTime returns the commit time; the build records no compile time.
 func BuildTime() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, s := range info.Settings {

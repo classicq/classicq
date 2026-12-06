@@ -22,9 +22,9 @@ import (
 	"unsafe"
 )
 
-// sys_sdl.c reads QueryPerformanceCounter on Windows. The Go monotonic clock
-// there steps with the system timer (about 0.5 ms), too coarse for the
-// connection thread and the sleep granularity measurement.
+// The Go monotonic clock on Windows steps with the system timer, too coarse
+// for the connection thread and the sleep granularity measurement, so the
+// performance counter is read directly.
 
 var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
@@ -44,12 +44,15 @@ func performanceCounter() uint64 {
 	return uint64(now)
 }
 
+// Seconds returns a monotonic time in seconds; only differences mean
+// anything.
 func Seconds() float64 {
 	return float64(performanceCounter()) / float64(qpcFreq)
 }
 
-// now * 1000000 / freq, split so it cannot overflow
+// Micros returns the same clock in microseconds.
 func Micros() uint64 {
+	// now * 1000000 / freq, split so it cannot overflow
 	now := performanceCounter()
 	return now/qpcFreq*1000000 + now%qpcFreq*1000000/qpcFreq
 }

@@ -32,10 +32,9 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// cmd.h -- Command buffer and command execution
-
 const maxBuf = 1 << 18
 
+// Buffer is a queue of command text waiting to run.
 type Buffer struct {
 	buf     [maxBuf]byte
 	start   int
@@ -44,8 +43,11 @@ type Buffer struct {
 	runaway int
 }
 
+// Handler is the function behind a command. It reads its arguments from
+// the qtext tokenizer.
 type Handler = func()
 
+// Command is a registered console command.
 type Command struct {
 	hashNext *Command
 	Next     *Command
@@ -64,6 +66,7 @@ const (
 	AliasTemp                          // a tempalias
 )
 
+// Alias is a named piece of command text.
 type Alias struct {
 	hashNext *Alias
 	Next     *Alias
@@ -72,11 +75,9 @@ type Alias struct {
 	Flags    AliasFlag
 }
 
-// cmd.c
-
-// set at init by the client: the frame time behind the wait command, the
-// filter for commands stuffed by the server and the forwarding of
-// commands without a function
+// Hooks set at init by the client: the frame time behind the wait command,
+// the filter for commands stuffed by the server and the forwarding of
+// commands without a function.
 var (
 	FrameTime     func() float64
 	ServerCommand func() bool
@@ -85,13 +86,14 @@ var (
 
 var functionsEnabled bool
 
+// The command buffers. Where a line comes from decides what it may run.
 var (
-	MainBuffer    *Buffer
-	ServerBuffer  *Buffer
-	SafeBuffer    *Buffer
-	commsBuffer   *Buffer
-	savedBuffer   *Buffer
-	CurrentBuffer *Buffer
+	MainBuffer    *Buffer // the console, configs and binds
+	ServerBuffer  *Buffer // text stuffed by the server
+	SafeBuffer    *Buffer // message triggers
+	commsBuffer   *Buffer // lines that used a teamplay macro
+	savedBuffer   *Buffer // startup text held back until EnableFunctions
+	CurrentBuffer *Buffer // the buffer of the line being run
 )
 
 //=============================================================================
@@ -111,14 +113,18 @@ func waitCommand() {
 =============================================================================
 */
 
+// AddText queues text at the end of the main buffer.
 func AddText(text string) {
 	MainBuffer.AddText(text)
 }
 
+// InsertText queues text at the front of the main buffer.
 func InsertText(text string) {
 	MainBuffer.InsertText(text)
 }
 
+// Execute runs every buffer but the server's, which the client runs
+// itself.
 func Execute() {
 	// drain startup commands stranded by a wait during the one-shot replay
 	if functionsEnabled {
@@ -133,6 +139,7 @@ func newBuffer() *Buffer {
 	return &Buffer{start: maxBuf >> 1, end: maxBuf >> 1}
 }
 
+// InitBuffers allocates the buffers.
 func InitBuffers() {
 	MainBuffer = newBuffer()
 	ServerBuffer = newBuffer()
@@ -141,6 +148,7 @@ func InitBuffers() {
 	savedBuffer = newBuffer()
 }
 
+// ShutdownBuffers frees the buffers.
 func ShutdownBuffers() {
 	MainBuffer = nil
 	ServerBuffer = nil
@@ -149,7 +157,6 @@ func ShutdownBuffers() {
 	savedBuffer = nil
 }
 
-// Adds command text at the end of the buffer
 // Pending is the text queued and not run yet.
 func (cbuf *Buffer) Pending() string {
 	return string(cbuf.buf[cbuf.start:cbuf.end])
@@ -185,7 +192,6 @@ func (cbuf *Buffer) AddText(text string) {
 	cbuf.end = cbuf.start + new_bufsize
 }
 
-// Adds command text at the beginning of the buffer
 // InsertText queues text at the front of the buffer, to run next.
 func (cbuf *Buffer) InsertText(text string) {
 	n := len(text)
@@ -303,12 +309,8 @@ func (cbuf *Buffer) Execute() {
 ==============================================================================
 */
 
-/*
-Adds command line parameters as script statements
-Commands lead with a +, and continue until a - or another +
-quake +prog jctest.qp +cmd amlev1
-quake -nosound +cmd amlev1
-*/
+// StuffCommandLine queues the +commands of the program arguments. A
+// command runs from its + to the next + or -.
 func StuffCommandLine() {
 	// build the combined string to parse from
 	if len(sys.Args()) <= 1 {
@@ -383,8 +385,11 @@ func echoCommand() {
 */
 
 var aliasHash [32]*Alias
+
+// Aliases is the head of the list of aliases.
 var Aliases *Alias
 
+// FindAlias returns the alias with that name, nil when there is none.
 func FindAlias(name string) *Alias {
 	key := qtext.Hash(name)
 	for alias := aliasHash[key]; alias != nil; alias = alias.hashNext {
@@ -395,7 +400,7 @@ func FindAlias(name string) *Alias {
 	return nil
 }
 
-// The second result is false where C returns NULL.
+// AliasValue returns the text of the named alias and whether it exists.
 func AliasValue(name string) (string, bool) {
 	key := qtext.Hash(name)
 	for alias := aliasHash[key]; alias != nil; alias = alias.hashNext {
@@ -420,6 +425,8 @@ func viewAliasCommand() {
 	}
 }
 
+// CompareAliases orders aliases for listing: +names first, then -names,
+// then the rest.
 func CompareAliases(a1, a2 *Alias) int {
 	if qtext.At(a1.Name, 0) == '+' {
 		if qtext.At(a2.Name, 0) == '+' {
@@ -504,6 +511,7 @@ func aliasCommand() {
 	a.Value = qtext.ArgsFrom(2)
 }
 
+// DeleteAlias removes the named alias and reports whether it was there.
 func DeleteAlias(name string) bool {
 	key := qtext.Hash(name)
 
@@ -559,7 +567,7 @@ func unAliasCommand() {
 	DeleteAlias(s)
 }
 
-// remove all aliases
+// UnAliasAll removes every alias.
 func UnAliasAll() {
 	Aliases = nil
 
@@ -569,6 +577,7 @@ func UnAliasAll() {
 	}
 }
 
+// DeleteServerAliases removes the aliases the server stuffed.
 func DeleteServerAliases() {
 	for a := Aliases; a != nil; a = a.Next {
 		if a.Flags&AliasServer != 0 {
@@ -577,6 +586,7 @@ func DeleteServerAliases() {
 	}
 }
 
+// WriteAliases writes the archived aliases as config lines.
 func WriteAliases(f io.Writer) {
 	for a := Aliases; a != nil; a = a.Next {
 		if a.Flags&AliasArchive != 0 {
@@ -598,12 +608,15 @@ type legacy struct {
 
 var legacies *legacy
 
+// AddLegacy makes oldname run as newname, for commands and variables
+// that were renamed.
 func AddLegacy(oldname, newname string) {
 	cmd := &legacy{oldname: oldname, newname: newname}
 	cmd.next = legacies
 	legacies = cmd
 }
 
+// IsLegacy reports whether oldname was added with AddLegacy.
 func IsLegacy(oldname string) bool {
 	for cmd := legacies; cmd != nil; cmd = cmd.next {
 		if qtext.CompareFold(cmd.oldname, oldname) == 0 {
@@ -649,8 +662,12 @@ func runLegacy() bool {
 */
 
 var hash [32]*Command
-var Commands *Command // possible commands to execute
 
+// Commands is the head of the list of commands.
+var Commands *Command
+
+// AddCommand registers a command. One with a nil function is forwarded
+// to the server.
 func AddCommand(cmd_name string, function Handler) {
 	if cvar.Sealed {
 		fmt.Printf("Command \"%s\" registered too late\n", cmd_name)
@@ -693,6 +710,7 @@ func exists(cmd_name string) bool {
 	return false
 }
 
+// Find returns the command with that name, nil when there is none.
 func Find(cmd_name string) *Command {
 	key := qtext.Hash(cmd_name)
 	for cmd := hash[key]; cmd != nil; cmd = cmd.hashNext {
@@ -703,7 +721,8 @@ func Find(cmd_name string) *Command {
 	return nil
 }
 
-// Returns "" where C returns NULL.
+// Complete returns the command or alias name partial completes to: an
+// exact match first, then the first name starting with it, "" for none.
 func Complete(partial string) string {
 	n := len(partial)
 	if n == 0 {
@@ -737,6 +756,7 @@ func Complete(partial string) string {
 	return ""
 }
 
+// CompleteCount returns how many command names start with partial.
 func CompleteCount(partial string) int {
 	n := len(partial)
 	if n == 0 {
@@ -751,6 +771,7 @@ func CompleteCount(partial string) int {
 	return c
 }
 
+// AliasCompleteCount returns how many alias names start with partial.
 func AliasCompleteCount(partial string) int {
 	n := len(partial)
 	if n == 0 {
@@ -789,6 +810,9 @@ type macro struct {
 var macros [maxMacros]macro
 var numMacros = 0
 
+// AddMacroFlags registers a $macro; f gives its text when a line is
+// expanded. A line that uses a teamplay macro may only run the commands
+// meant for team messages.
 func AddMacroFlags(s string, f func() string, teamplay bool) {
 	if numMacros == maxMacros {
 		sys.Fatalf("Cmd_AddMacro: macro_count == MAX_MACROS")
@@ -799,11 +823,13 @@ func AddMacroFlags(s string, f func() string, teamplay bool) {
 	numMacros++
 }
 
+// AddMacro registers a $macro that is not a teamplay one.
 func AddMacro(s string, f func() string) {
 	AddMacroFlags(s, f, false)
 }
 
-// The second result is false where C returns NULL.
+// MacroValue returns the text of the macro s starts with and whether
+// there is one; macro_length receives the length of its name.
 func MacroValue(s string, macro_length *int) (string, bool) {
 	for i := 0; i < numMacros; i++ {
 		macro := &macros[i]
@@ -840,7 +866,8 @@ func macroListCommand() {
 	console.Printf("---------\n%d macros\n", numMacros)
 }
 
-// Expands all $cvar expressions to cvar values and all $macro expressions
+// Expand replaces the $cvar and $macro expressions of a command line with
+// their values.
 func Expand(data string, maxlen int) string {
 	dest := make([]byte, 0, len(data))
 	quotes := 0
@@ -1031,6 +1058,8 @@ func executeIn(context *Buffer, text string) {
 	}
 }
 
+// ExecuteString runs one command line right away: a command, a variable,
+// an alias or a legacy name.
 func ExecuteString(text string) {
 	executeIn(nil, text)
 }
@@ -1119,11 +1148,15 @@ func ifCommand() {
 	}
 }
 
+// EnableFunctions lets all commands run. Until the host calls it only
+// config loading does, and the other startup lines are held back; they
+// run here.
 func EnableFunctions() {
 	functionsEnabled = true
 	savedBuffer.Execute()
 }
 
+// Init registers the commands of this package and of the cvar package.
 func Init() {
 	// register our commands
 	AddCommand("exec", execCommand)
@@ -1139,7 +1172,7 @@ func Init() {
 	AddCommand("if", ifCommand)
 	AddCommand("macrolist", macroListCommand)
 
-	// the cvar commands, where Cvar_Init used to register them
+	// the cvar commands; the order of registration shows in completion
 	AddCommand("cvarlist", cvar.ListCommand)
 	AddCommand("toggle", cvar.ToggleCommand)
 	AddCommand("set", cvar.SetCommand)
@@ -1147,6 +1180,7 @@ func Init() {
 	AddCommand("cvar_reset", cvar.ResetCommand)
 }
 
+// Shutdown drops the command list.
 func Shutdown() {
 	Commands = nil
 }

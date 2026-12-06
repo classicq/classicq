@@ -25,7 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/dump"
 )
 
-// sleep.c: frame limiter sleep that measures how coarse the system sleep is
+// Frame limiter sleep that measures how coarse the system sleep is.
 // and spins for the remainder
 
 var sleepGranularity uint

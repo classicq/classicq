@@ -22,15 +22,15 @@ import (
 	"strings"
 )
 
-// sys_net.h
-
+// AddrType is the address family of an Addr.
 type AddrType int
 
+// Address families.
 const (
-	Loopback AddrType = iota // Only used internally
+	Loopback AddrType = iota // only used internally
 	IPv4
 	IPv6
-	NumAddrTypes // Not a real type
+	NumAddrTypes // not a real type
 )
 
 type addrV4 struct {
@@ -43,8 +43,7 @@ type addrV6 struct {
 	Port uint16
 }
 
-// The C union holds one of the two; here both are present and type_ says
-// which one counts.
+// Addr is a network address. Only the part named by Type counts.
 type Addr struct {
 	Type AddrType
 	V4   addrV4
@@ -53,6 +52,7 @@ type Addr struct {
 
 const loopbackIP = 0x7f000001
 
+// EqualBase reports whether a and b are the same host, whatever the port.
 func (a *Addr) EqualBase(b *Addr) bool {
 	if a.Type != b.Type {
 		return false
@@ -73,6 +73,7 @@ func (a *Addr) EqualBase(b *Addr) bool {
 	return false
 }
 
+// Equal reports whether a and b are the same host and port.
 func (a *Addr) Equal(b *Addr) bool {
 	if a.Type != b.Type {
 		return false
@@ -93,6 +94,7 @@ func (a *Addr) Equal(b *Addr) bool {
 	return false
 }
 
+// IsLocal reports whether a is the IPv4 loopback address.
 func (a *Addr) IsLocal() bool {
 	if a.Type != IPv4 {
 		return false
@@ -155,6 +157,7 @@ func (a *Addr) ipv6String(addport bool) string {
 	return s.String()
 }
 
+// String returns the address with its port.
 func (a *Addr) String() string {
 	if a.Type == Loopback {
 		return "loopback"
@@ -166,6 +169,7 @@ func (a *Addr) String() string {
 	return ""
 }
 
+// BaseString returns the address without the port.
 func (a *Addr) BaseString() string {
 	if a.Type == Loopback {
 		return "loopback"

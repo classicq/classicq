@@ -21,19 +21,13 @@ import (
 	"strings"
 )
 
-// common.c: the string side
-
 const (
 	MaxQPath  = 64  // max length of a quake game pathname
 	MaxOSPath = 128 // max length of a filesystem pathname
 )
 
-/*
-============================================================================
-					LIBRARY REPLACEMENT FUNCTIONS
-============================================================================
-*/
-
+// ParseInt parses a number the way Quake does: decimal, hex after 0x, or
+// a character after a quote. It stops at the first byte that does not fit.
 func ParseInt(str string) int {
 	var val int32
 	var sign int32
@@ -80,6 +74,7 @@ func ParseInt(str string) int {
 	}
 }
 
+// ParseFloat parses like ParseInt and also takes a decimal point.
 func ParseFloat(str string) float32 {
 	var val float64
 	var sign int
@@ -143,6 +138,8 @@ func ParseFloat(str string) float32 {
 	return float32(val * float64(sign))
 }
 
+// Hash returns the bucket of a name in the cvar, command and alias
+// tables. It ignores case.
 func Hash(name string) int {
 	var v uint32
 	for i := 0; i < len(name); i++ {
@@ -151,6 +148,7 @@ func Hash(name string) int {
 	return int(v % 32)
 }
 
+// FileName returns the part of pathname after the last slash.
 func FileName(pathname string) string {
 	last := 0
 	for i := 0; i < len(pathname); i++ {
@@ -161,6 +159,7 @@ func FileName(pathname string) string {
 	return pathname[last:]
 }
 
+// StripExt returns s without its extension.
 func StripExt(s string) string {
 	if dot := strings.LastIndexByte(s, '.'); dot >= 0 {
 		return s[:dot]
@@ -168,6 +167,8 @@ func StripExt(s string) string {
 	return s
 }
 
+// TruncateStripExt is StripExt with the result cut to fit a buffer of
+// maxlength bytes including the NUL.
 func TruncateStripExt(in string, maxlength int) string {
 	if dot := strings.LastIndexByte(in, '.'); dot >= 0 && dot+1 < maxlength {
 		maxlength = dot + 1
@@ -175,6 +176,7 @@ func TruncateStripExt(in string, maxlength int) string {
 	return Truncate(in, maxlength)
 }
 
+// Ext returns the extension without the dot, "" when there is none.
 func Ext(in string) string {
 	dot := strings.LastIndexByte(in, '.')
 	if dot < 0 {
@@ -187,7 +189,7 @@ func Ext(in string) string {
 	return ext
 }
 
-// If path doesn't have a .EXT, append extension (extension should include the .)
+// DefaultExt appends extension, dot included, when path has none.
 func DefaultExt(path, extension string, path_size int) string {
 	for i := len(path) - 1; i > 0 && path[i] != '/'; i-- {
 		if path[i] == '.' {
@@ -197,8 +199,8 @@ func DefaultExt(path, extension string, path_size int) string {
 	return Append(path, extension, path_size)
 }
 
-// If path doesn't have an extension or has a different extension, append(!)
-// the specified extension (should include the .)
+// ForceExt appends extension, dot included, unless path already ends with
+// it. A different extension is kept and the new one added after it.
 func ForceExt(path, extension string) string {
 	if strings.HasSuffix(path, extension) {
 		return path

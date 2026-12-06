@@ -39,7 +39,7 @@ const (
 	InitOnly                     // set only from the command line
 	UserCreated                  // created by a set command
 	UserArchive                  // created by a seta command
-	Changed
+	Changed                      // set at least once since the default
 )
 
 // Var is a console variable. A declaration gives Name, Default, Flags and
@@ -63,7 +63,7 @@ type Var struct {
 }
 
 // String is the current value; before the variable is registered or set
-// it is the declared default, as the C static was.
+// it is the declared default.
 func (v *Var) String() string {
 	if !v.live {
 		return v.Default
@@ -88,6 +88,7 @@ func (v *Var) SetStringRaw(s string) { v.str, v.live = s, true }
 // change or a temporary switch is made.
 func (v *Var) SetFloatRaw(f float32) { v.val = f }
 
+// Group is a named set of variables, the way the settings menu lists them.
 type Group struct {
 	Name  string
 	count int
@@ -95,7 +96,7 @@ type Group struct {
 	Next  *Group
 }
 
-// cvar_groups.h
+// The group names.
 const (
 	GroupNone              = "#No Group#"
 	GroupServerPermissions = "Serverside Permissions"
@@ -178,33 +179,35 @@ var groupNames = []string{
 	GroupConfig,
 }
 
-// cvar.c -- dynamic variable tracking
-
-// registration state, set by the host
+// Registration state, set by the host.
 var (
-	Sealed          bool
+	Sealed          bool // registering from here on is a mistake
 	HostInitialized bool // true if into command execution
 )
 
-// set at init by the packages above: the command registry, the client's
-// userinfo and the ruleset check
+// Hooks set at init by the packages above: the command registry, the
+// client's userinfo and the ruleset check.
 var (
 	CmdExists  func(name string) bool
 	OnUserinfo func(key, value string)
 	Validate   func(v *Var, value string, floatvalue float32) bool
 )
 
-// read by the layers below the client
+// Variables read by the layers below the client.
 var (
 	Developer = Var{Name: "developer", str: "0"}
 	WarnCmd   = Var{Name: "cl_warncmd", str: "0"}
 )
 
 var hash [32]*Var
+
+// Vars is the head of the list of all variables, newest first.
 var Vars *Var
 
 var viewDefault = Var{Name: "cvar_viewdefault", str: "1"}
 
+// Find returns the variable with the given name, nil when there is none.
+// Names are case-insensitive.
 func Find(var_name string) *Var {
 	key := qtext.Hash(var_name)
 	for v := hash[key]; v != nil; v = v.hashNext {
@@ -223,6 +226,7 @@ func (v *Var) Reset() {
 	v.Flags &^= Changed
 }
 
+// ResetCommand is the cvar_reset command.
 func ResetCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <variable>\n", qtext.Argv(0))
@@ -236,7 +240,7 @@ func ResetCommand() {
 	}
 }
 
-// "%f" with trailing zeros and a bare dot stripped, as cvar.c does by hand.
+// "%f" with trailing zeros and a bare dot stripped.
 func floatString(value float32) string {
 	val := fmt.Sprintf("%f", float64(value))
 	i := len(val) - 1
@@ -260,6 +264,7 @@ func (v *Var) SetDefault(value float32) {
 	}
 }
 
+// FloatOf returns the value of the named variable, 0 when there is none.
 func FloatOf(var_name string) float32 {
 	v := Find(var_name)
 	if v == nil {
@@ -268,6 +273,7 @@ func FloatOf(var_name string) float32 {
 	return qtext.ParseFloat(v.str)
 }
 
+// StringOf returns the value of the named variable, "" when there is none.
 func StringOf(var_name string) string {
 	v := Find(var_name)
 	if v == nil {
@@ -276,7 +282,8 @@ func StringOf(var_name string) string {
 	return v.str
 }
 
-// Returns "" where C returns NULL.
+// Complete returns the variable name partial completes to: an exact match
+// first, then the first name starting with it, "" for none.
 func Complete(partial string) string {
 	n := len(partial)
 	if n == 0 {
@@ -300,6 +307,7 @@ func Complete(partial string) string {
 	return ""
 }
 
+// CompleteCount returns how many variable names start with partial.
 func CompleteCount(partial string) int {
 	n := len(partial)
 	if n == 0 {
@@ -378,12 +386,14 @@ func (v *Var) ForceSet(value string) {
 	v.Flags = saved_flags
 }
 
-// SetFloat is Set with the number printed like cvar.c does.
+// SetFloat is Set with the number printed without trailing zeros.
 func (v *Var) SetFloat(value float32) {
 	v.Set(floatString(value))
 }
 
 var currentGroup *Group
+
+// Groups is the head of the list of groups.
 var Groups *Group
 
 var groupsReady = false
@@ -408,6 +418,7 @@ func addGroup(name string) *Group {
 	return newgroup
 }
 
+// SetGroup picks the group the following Register calls add to.
 func SetGroup(name string) {
 	for g := Groups; g != nil; g = g.Next {
 		if g.Name == name {
@@ -418,6 +429,7 @@ func SetGroup(name string) {
 	currentGroup = addGroup(name)
 }
 
+// ResetGroup ends the group started by SetGroup.
 func ResetGroup() {
 	currentGroup = nil
 }
@@ -433,9 +445,8 @@ func addToGroup(v *Var) {
 	}
 }
 
-// Adds a freestanding variable to the variable list.
-// If the variable already exists, the value will not be set.
-// The flags will be or'ed in if the variable exists.
+// Register adds a declared variable to the registry. A variable the user
+// already created with set gives its value to the registered one.
 func Register(v *Var) {
 	if Sealed {
 		fmt.Printf("Cvar \"%s\" registered too late\n", v.Name)
@@ -483,6 +494,9 @@ func Register(v *Var) {
 	}
 }
 
+// Command handles a command line whose first token names a variable:
+// alone it prints the value, with arguments it sets it. It reports whether
+// the line was a variable at all.
 func Command() bool {
 	// check variables
 	v := Find(qtext.Argv(0))
@@ -504,8 +518,7 @@ func Command() bool {
 	return true
 }
 
-// Writes lines containing "set variable value" for all variables with the
-// archive flag set to true.
+// WriteArchive writes the archived variables as config lines.
 func WriteArchive(f io.Writer) {
 	// write builtin cvars in a QW compatible way
 	for v := Vars; v != nil; v = v.Next {
@@ -522,6 +535,7 @@ func WriteArchive(f io.Writer) {
 	}
 }
 
+// ToggleCommand is the toggle command.
 func ToggleCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("toggle <cvar> : toggle a cvar on/off\n")
@@ -541,6 +555,7 @@ func ToggleCommand() {
 	}
 }
 
+// ListCommand is the cvarlist command.
 func ListCommand() {
 	var sorted_cvars []*Var
 	for v := Vars; v != nil; v = v.Next {
@@ -564,6 +579,8 @@ func ListCommand() {
 	console.Printf("-------------\n%d variables\n", len(sorted_cvars))
 }
 
+// Create makes a variable that has no declaration in the code, or returns
+// the existing one with that name.
 func Create(name, str string, flags Flag) *Var {
 	if v := Find(name); v != nil {
 		return v
@@ -588,7 +605,7 @@ func Create(name, str string, flags Flag) *Var {
 	return v
 }
 
-// returns true if the cvar was found (and deleted)
+// Delete removes the named variable and reports whether it was there.
 func Delete(name string) bool {
 	key := qtext.Hash(name)
 
@@ -631,6 +648,8 @@ func Delete(name string) bool {
 
 var seta = false
 
+// SetCommand is the set command: it sets a variable, creating it first
+// when needed.
 func SetCommand() {
 	if qtext.Argc() != 3 {
 		console.Printf("Usage: %s <cvar> <value>\n", qtext.Argv(0))
@@ -655,12 +674,14 @@ func SetCommand() {
 	}
 }
 
+// SetaCommand is SetCommand that also archives the variable.
 func SetaCommand() {
 	seta = true
 	SetCommand()
 	seta = false
 }
 
+// IncCommand is the inc command.
 func IncCommand() {
 	c := qtext.Argc()
 	if c != 2 && c != 3 {
@@ -681,16 +702,19 @@ func IncCommand() {
 	v.SetFloat(v.val + delta)
 }
 
+// Init registers the package's own variable.
 func Init() {
 	SetGroup(GroupConsole)
 	Register(&viewDefault)
 	ResetGroup()
 }
 
+// Shutdown drops the groups.
 func Shutdown() {
 	Groups = nil
 }
 
+// CompareNames orders two variables by name, for sorting.
 func CompareNames(v1, v2 *Var) int {
 	return strings.Compare(v1.Name, v2.Name)
 }
