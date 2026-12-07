@@ -25,23 +25,6 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
-type Plane struct {
-	Normal qmath.Vec3
-	Dist   float32
-}
-
-type Trace struct {
-	AllSolid   bool // if true, plane is not valid
-	StartSolid bool // if true, the initial point was in a solid area
-	InOpen     bool
-	InWater    bool
-	Fraction   float32    // time completed, 1.0 = didn't hit anything
-	EndPos     qmath.Vec3 // final position
-	Plane      Plane      // surface normal at impact
-	Ent        int        // entity the surface is on
-	DrawPlane  *qmath.Plane
-}
-
 const MaxPhysEnts = 64
 
 type PhysEnt struct {
