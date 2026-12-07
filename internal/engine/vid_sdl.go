@@ -24,6 +24,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -364,7 +365,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	if runtime.GOOS != "windows" {
 		// Windows takes the icon from the exe resource; other platforms get the PNG
 		var icon_w, icon_h uint
-		icon_pixels := Image_LoadPNG(nil, "icons/256.png", 0, 0, &icon_w, &icon_h)
+		icon_pixels := image.Image_LoadPNG(nil, "icons/256.png", 0, 0, &icon_w, &icon_h)
 		if icon_pixels != nil {
 			icon := sdl.CreateSurfaceFrom(int32(icon_w), int32(icon_h), sdl.PIXELFORMAT_RGBA32,
 				unsafe.Pointer(&icon_pixels[0]), int32(icon_w*4))

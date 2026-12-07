@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
@@ -120,16 +121,16 @@ func Skin_GetSource(skinname string) *SkinSource {
 	if qtext.ParseRGB(skinname, &source.colours) {
 		source.type_ = SKINSOURCE_SOLIDCOLOUR
 	} else if source.data = nil; skinname != "" && func() bool {
-		source.data = Image_LoadPNG(nil, fmt.Sprintf("skins/%s.png", skinname), 0, 0, &source.width, &source.height)
+		source.data = image.Image_LoadPNG(nil, fmt.Sprintf("skins/%s.png", skinname), 0, 0, &source.width, &source.height)
 		return source.data != nil
 	}() {
 		source.type_ = SKINSOURCE_TEXTURE_TRUECOLOUR
 	} else if skinname != "" && func() bool {
-		source.data = Image_LoadPCX(nil, fmt.Sprintf("skins/%s.pcx", skinname), 0, 0, &source.width, &source.height)
+		source.data = image.Image_LoadPCX(nil, fmt.Sprintf("skins/%s.pcx", skinname), 0, 0, &source.width, &source.height)
 		return source.data != nil
 	}() {
 		Skin_SetupTexture(source)
-	} else if source.data = Image_LoadPCX(nil, "skins/base.pcx", 0, 0, &source.width, &source.height); source.data != nil {
+	} else if source.data = image.Image_LoadPCX(nil, "skins/base.pcx", 0, 0, &source.width, &source.height); source.data != nil {
 		Skin_SetupTexture(source)
 	} else if skinname == "base" {
 		if defaultskin != nil {

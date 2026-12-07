@@ -23,6 +23,7 @@ import (
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -356,7 +357,7 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	pixels := data
 	if scaled_width != width || scaled_height != height {
 		scaled := make([]byte, scaled_width*scaled_height*4)
-		Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.Btoi(gl_lerpimages.Float() != 0))
+		image.Image_Resample(data, width, height, scaled, scaled_width, scaled_height, 4, qmath.Btoi(gl_lerpimages.Float() != 0))
 		pixels = scaled
 	}
 
@@ -480,13 +481,13 @@ func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth,
 	}
 
 	name := qtext.Truncate(string(basename)+".tga", qtext.MaxQPath)
-	pixels := Image_LoadTGA(nil, name, matchwidth, matchheight, imagewidth, imageheight)
+	pixels := image.Image_LoadTGA(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}
 
 	name = qtext.Truncate(string(basename)+".png", qtext.MaxQPath)
-	pixels = Image_LoadPNG(nil, name, matchwidth, matchheight, imagewidth, imageheight)
+	pixels = image.Image_LoadPNG(nil, name, matchwidth, matchheight, imagewidth, imageheight)
 	if pixels != nil {
 		return pixels
 	}

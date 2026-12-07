@@ -27,6 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -824,13 +825,13 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 
 		newname := qtext.TruncateStripExt(name, namelen+1)
 
-		newdata = Image_LoadTGA(nil, newname+".tga", 0, 0, &width, &height)
+		newdata = image.Image_LoadTGA(nil, newname+".tga", 0, 0, &width, &height)
 		if newdata == nil {
-			newdata = Image_LoadPNG(nil, newname+".png", 0, 0, &width, &height)
+			newdata = image.Image_LoadPNG(nil, newname+".png", 0, 0, &width, &height)
 		}
 
 		if newdata == nil {
-			data = Image_LoadPCX(nil, newname+".pcx", 0, 0, &width, &height)
+			data = image.Image_LoadPCX(nil, newname+".pcx", 0, 0, &width, &height)
 		}
 
 		if newdata == nil && data == nil {
