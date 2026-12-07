@@ -546,7 +546,7 @@ func CL_DNS_f() {
 }
 
 func CL_ClearState() {
-	snd.S_StopAllSounds()
+	snd.StopAll()
 
 	console.DPrintf("Clearing memory\n")
 
@@ -592,7 +592,7 @@ func CL_Disconnect() {
 	VID_SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
-	snd.S_StopAllSounds()
+	snd.StopAll()
 
 	MT_Disconnect()
 
@@ -646,7 +646,7 @@ func CL_Reconnect_f() {
 		return
 	}
 
-	snd.S_StopAllSounds()
+	snd.StopAll()
 
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
@@ -1054,7 +1054,7 @@ func CL_Init() {
 	}
 	snd.ViewEntity = cl.playernum + 1
 	snd.NoDevice = vid_nodisplay // no SDL to open one with
-	snd.S_Init()
+	snd.Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
@@ -1076,7 +1076,7 @@ func CL_Init() {
 //============================================================================
 
 func CL_BeginLocalConnection() {
-	snd.S_StopAllSounds()
+	snd.StopAll()
 
 	// make sure we're not connected to an external server,
 	// and demo playback is stopped
@@ -1262,7 +1262,7 @@ func CL_Frame(dt float64) {
 		listener.Origin = r_origin
 		listener.Right = vright
 	}
-	snd.S_Update(&listener)
+	snd.Update(&listener)
 
 	MT_Frame()
 
@@ -1283,7 +1283,7 @@ func CL_Shutdown() {
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
 	Skin_Shutdown()
-	snd.S_Shutdown()
+	snd.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
 	if cl_vidinitialised {

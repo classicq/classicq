@@ -1298,7 +1298,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				}
 
 				// now play the sound
-				snd.S_LocalSound(soundname)
+				snd.StartLocal(soundname)
 				return string(b), true
 			}
 			if b[j] == '\\' {

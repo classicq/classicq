@@ -341,7 +341,7 @@ type clientState_t struct {
 	model_name     [protocol.MaxModels]string
 	sound_name     [protocol.MaxSounds]string
 	model_precache [protocol.MaxModels]*model.Model
-	sound_precache [protocol.MaxSounds]*sound.Sfx_t
+	sound_precache [protocol.MaxSounds]*sound.Effect
 
 	levelname     string // for display on solo scoreboard
 	playernum     int

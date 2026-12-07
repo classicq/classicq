@@ -17,8 +17,6 @@
 
 package sound
 
-// snd_sdl.c
-
 import (
 	"fmt"
 	"unsafe"
@@ -28,50 +26,50 @@ import (
 	"github.com/classicq/classicq/internal/sdl"
 )
 
-var s_desiredsamples = cvar.Var{Name: "s_desiredsamples", Default: "512", Flags: cvar.Archive}
+var desiredSamples = cvar.Var{Name: "s_desiredsamples", Default: "512", Flags: cvar.Archive}
 
 // seconds of mixed audio kept queued ahead of the device, never under two fragments
-var s_mixahead = cvar.Var{Name: "s_mixahead", Default: "0.03", Flags: cvar.Archive}
+var mixAhead = cvar.Var{Name: "s_mixahead", Default: "0.03", Flags: cvar.Archive}
 
-var g_stream *sdl.AudioStream
+var sdlStream *sdl.AudioStream
 
-var sdl_audio_buf [4096 * 2]byte // short buf[4096]
+var sdlBuffer [4096 * 2]byte
 
-var sdl_audio_fragment int // device period in sample frames
+var sdlFragment int // device period in sample frames
 
 // The main thread tops the stream up once per frame instead of mixing in
 // an SDL callback: no Go code runs on a foreign thread and the mixer needs
 // no lock. The price is s_mixahead of latency, and a gap when a frame
 // takes longer than that.
-func sdl_audio_update(m *Mixer) {
-	sc := m.soundcard
-	framebytes := sc.channels * (samplebits / 8)
-	ahead := max(int(float64(sc.speed)*float64(s_mixahead.Float())), 2*sdl_audio_fragment)
-	frames := ahead - int(sdl.GetAudioStreamQueued(g_stream))/framebytes
-	maxframes := len(sdl_audio_buf) / framebytes
+func sdlUpdate(m *Mixer) {
+	sc := m.dev
+	framebytes := sc.channels * (sampleBits / 8)
+	ahead := max(int(float64(sc.speed)*float64(mixAhead.Float())), 2*sdlFragment)
+	frames := ahead - int(sdl.GetAudioStreamQueued(sdlStream))/framebytes
+	maxframes := len(sdlBuffer) / framebytes
 
 	for frames > 0 {
 		n := min(frames, maxframes)
-		m.S_MixAudio(sdl_audio_buf[:], n)
-		sdl.PutAudioStreamData(g_stream, unsafe.Pointer(&sdl_audio_buf[0]), int32(n*framebytes))
+		m.mix(sdlBuffer[:], n)
+		sdl.PutAudioStreamData(sdlStream, unsafe.Pointer(&sdlBuffer[0]), int32(n*framebytes))
 		frames -= n
 	}
 }
 
-func sdl_audio_shutdown(sc *SoundCard) {
-	if g_stream != nil {
-		sdl.DestroyAudioStream(g_stream)
-		g_stream = nil
+func sdlClose(sc *device) {
+	if sdlStream != nil {
+		sdl.DestroyAudioStream(sdlStream)
+		sdlStream = nil
 	}
 	sdl.QuitSubSystem(sdl.INIT_AUDIO)
 }
 
-func sdl_audio_init(sc *SoundCard, rate, channels int) bool {
+func sdlOpen(sc *device, rate, channels int) bool {
 	var spec, devspec sdl.AudioSpec
 	var devframes int32
 
-	if s_desiredsamples.Float() > 0 {
-		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(s_desiredsamples.Float())))
+	if desiredSamples.Float() > 0 {
+		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(desiredSamples.Float())))
 	} else {
 		sdl.ResetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES)
 	}
@@ -98,20 +96,20 @@ func sdl_audio_init(sc *SoundCard, rate, channels int) bool {
 
 	sc.channels = channels
 	sc.speed = rate
-	sc.Shutdown = sdl_audio_shutdown
-	sc.Update = sdl_audio_update
+	sc.shutdown = sdlClose
+	sc.update = sdlUpdate
 
-	g_stream = sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
-	if g_stream == nil {
+	sdlStream = sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
+	if sdlStream == nil {
 		console.Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
 		sdl.QuitSubSystem(sdl.INIT_AUDIO)
 		return false
 	}
 
-	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(g_stream), &devspec, &devframes)
-	sdl_audio_fragment = max(int(devframes), 128) // 0 when the query fails
+	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(sdlStream), &devspec, &devframes)
+	sdlFragment = max(int(devframes), 128) // 0 when the query fails
 
-	sdl.ResumeAudioStreamDevice(g_stream)
+	sdl.ResumeAudioStreamDevice(sdlStream)
 
 	console.Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
 		rate, channels, devframes)
@@ -119,9 +117,9 @@ func sdl_audio_init(sc *SoundCard, rate, channels int) bool {
 	return true
 }
 
-func sdl_audio_cvarinit() {
+func sdlRegisterVars() {
 	cvar.SetGroup(cvar.GroupSound)
-	cvar.Register(&s_desiredsamples)
-	cvar.Register(&s_mixahead)
+	cvar.Register(&desiredSamples)
+	cvar.Register(&mixAhead)
 	cvar.ResetGroup()
 }

@@ -967,7 +967,7 @@ func TP_PrintHiddenMessage(buf *string) {
 	}
 
 	if cl_chatsound.Float() != 0 {
-		snd.S_LocalSound("misc/talk.wav")
+		snd.StartLocal("misc/talk.wav")
 	}
 
 	if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {

@@ -22,59 +22,56 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
-// sound.h -- client sound i/o functions
-
-type portable_samplepair_t struct {
+type samplePair struct {
 	left  int32
 	right int32
 }
 
-type sfxcache_t struct {
+type cache struct {
 	length    int
-	loopstart int
+	loopStart int
 	speed     int
 	width     int
 	stereo    int
 	data      []byte // variable sized
 }
 
-type Sfx_t struct {
-	name     string
-	sfxcache *sfxcache_t
+type Effect struct {
+	name  string
+	cache *cache
 }
 
-type channel_t struct {
-	sfx        *Sfx_t     // sfx number
-	leftvol    int        // 0-255 volume
-	rightvol   int        // 0-255 volume
-	end        int        // end time in global paintsamples
-	pos        int        // sample position in sfx
-	entnum     int        // to allow overriding a specific sound
-	entchannel int        //
+type channel struct {
+	sfx        *Effect
+	leftVol    int // 0-255 volume
+	rightVol   int // 0-255 volume
+	end        int // end time in global paintsamples
+	pos        int // sample position in sfx
+	entity     int // to allow overriding a specific sound
+	entChannel int
 	origin     qmath.Vec3 // origin of sound effect
-	dist_mult  float32    // distance multiplier (attenuation/clipK)
-	master_vol int        // 0-255 master volume
+	distMult   float32    // distance multiplier (attenuation/clipK)
+	masterVol  int        // 0-255 master volume
 }
 
-type wavinfo_t struct {
-	rate      int
-	width     int
-	channels  int
-	loopstart int
-	samples   int
-	dataofs   int // chunk starts this many bytes from file start
+type wavInfo struct {
+	rate       int
+	width      int
+	channels   int
+	loopStart  int
+	samples    int
+	dataOffset int // chunk starts this many bytes from file start
 }
 
-// driverprivate is unused by the SDL driver and left out
-type SoundCard struct {
-	Shutdown func(*SoundCard)
-	Update   func(*Mixer) // once per frame, feeds the device
+type device struct {
+	shutdown func(*device)
+	update   func(*Mixer) // once per frame, feeds the device
 
 	channels int
 	speed    int
-	buffer   []byte // current mix destination, set by S_MixAudio
+	buffer   []byte // where the mix in progress goes
 
-	drivername string
+	name string
 }
 
 // Listener is where the sound is heard from. Update gets a fresh one every
@@ -99,43 +96,39 @@ type Mixer struct {
 	// NoDevice keeps the mixer from opening a sound device.
 	NoDevice bool
 
-	soundcard *SoundCard
+	dev *device
 
-	channels       [MAX_CHANNELS]channel_t
-	total_channels int
+	channels    [maxChannels]channel
+	numChannels int
 
-	snd_initialized bool
-	sound_started   bool
+	registered bool
+	started    bool
 
-	listener_origin qmath.Vec3
-	listener_right  qmath.Vec3
+	listenerOrigin qmath.Vec3
+	listenerRight  qmath.Vec3
 
-	paintedtime int // sample PAIRS
+	paintedTime int // in sample frames
 
-	known_sfx []Sfx_t // [MAX_SFX]
-	num_sfx   int
+	effects    []Effect
+	numEffects int
 
-	ambient_sfx [model.NumAmbients]*Sfx_t
+	ambients [model.NumAmbients]*Effect
 
-	plays, volplays int
+	plays, volPlays int
 
 	// scratch of the mix in progress
-	paintbuffer [PAINTBUFFER_SIZE]portable_samplepair_t
-	snd_mixbase int
+	paintBuffer [paintBufferSize]samplePair
+	mixBase     int
 }
 
-// ====================================================================
-// User-setable variables
-// ====================================================================
-
 // the device always takes 16 bit samples
-const samplebits = 16
+const sampleBits = 16
 
 const (
-	MAX_CHANNELS         = 128
-	MAX_DYNAMIC_CHANNELS = 32
+	maxChannels        = 128
+	maxDynamicChannels = 32
 )
 
-// 0 to MAX_DYNAMIC_CHANNELS-1	= normal entity sounds
-// MAX_DYNAMIC_CHANNELS to MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS -1 = water, etc
-// MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS to total_channels = static sounds
+// The first model.NumAmbients channels are the ambient sounds of the leaf
+// the listener is in, the next maxDynamicChannels carry the sounds of
+// entities, and the rest up to numChannels are static sounds of the map.

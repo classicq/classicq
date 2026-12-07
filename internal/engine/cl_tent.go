@@ -61,16 +61,16 @@ var cl_free_explosions *explosion_t
 
 var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model.Model
 
-var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sound.Sfx_t
+var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sound.Effect
 
 func CL_InitTEnts() {
-	cl_sfx_wizhit = snd.S_PrecacheSound("wizard/hit.wav")
-	cl_sfx_knighthit = snd.S_PrecacheSound("hknight/hit.wav")
-	cl_sfx_tink1 = snd.S_PrecacheSound("weapons/tink1.wav")
-	cl_sfx_ric1 = snd.S_PrecacheSound("weapons/ric1.wav")
-	cl_sfx_ric2 = snd.S_PrecacheSound("weapons/ric2.wav")
-	cl_sfx_ric3 = snd.S_PrecacheSound("weapons/ric3.wav")
-	cl_sfx_r_exp3 = snd.S_PrecacheSound("weapons/r_exp3.wav")
+	cl_sfx_wizhit = snd.Precache("wizard/hit.wav")
+	cl_sfx_knighthit = snd.Precache("hknight/hit.wav")
+	cl_sfx_tink1 = snd.Precache("weapons/tink1.wav")
+	cl_sfx_ric1 = snd.Precache("weapons/ric1.wav")
+	cl_sfx_ric2 = snd.Precache("weapons/ric2.wav")
+	cl_sfx_ric3 = snd.Precache("weapons/ric3.wav")
+	cl_sfx_r_exp3 = snd.Precache("weapons/r_exp3.wav")
 }
 
 func CL_ClearTEnts() {
@@ -189,15 +189,15 @@ func cl_readTEntPos() qmath.Vec3 {
 
 func cl_spikeSound(pos qmath.Vec3) {
 	if sys.Rand()%5 != 0 {
-		snd.S_StartSound(-1, 0, cl_sfx_tink1, pos, 1, 1)
+		snd.Start(-1, 0, cl_sfx_tink1, pos, 1, 1)
 	} else {
 		rnd := sys.Rand() & 3
 		if rnd == 1 {
-			snd.S_StartSound(-1, 0, cl_sfx_ric1, pos, 1, 1)
+			snd.Start(-1, 0, cl_sfx_ric1, pos, 1, 1)
 		} else if rnd == 2 {
-			snd.S_StartSound(-1, 0, cl_sfx_ric2, pos, 1, 1)
+			snd.Start(-1, 0, cl_sfx_ric2, pos, 1, 1)
 		} else {
-			snd.S_StartSound(-1, 0, cl_sfx_ric3, pos, 1, 1)
+			snd.Start(-1, 0, cl_sfx_ric3, pos, 1, 1)
 		}
 	}
 }
@@ -208,12 +208,12 @@ func CL_ParseTEnt() {
 	case protocol.TEWizSpike: // spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 20, 30)
-		snd.S_StartSound(-1, 0, cl_sfx_wizhit, pos, 1, 1)
+		snd.Start(-1, 0, cl_sfx_wizhit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
 		pos := cl_readTEntPos()
 		R_RunParticleEffect(pos, qmath.Vec3{}, 226, 20)
-		snd.S_StartSound(-1, 0, cl_sfx_knighthit, pos, 1, 1)
+		snd.Start(-1, 0, cl_sfx_knighthit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
 		pos := cl_readTEntPos()
@@ -251,12 +251,12 @@ func CL_ParseTEnt() {
 			dl.decay = 300
 			dl.type_ = int(dlightColor(r_explosionlightcolor.Float(), lt_explosion, true))
 		}
-		snd.S_StartSound(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
+		snd.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
 		pos := cl_readTEntPos()
 		R_BlobExplosion(pos)
-		snd.S_StartSound(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
+		snd.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TELightning1: // lightning bolts
 		if cl_bolt1_mod == nil {

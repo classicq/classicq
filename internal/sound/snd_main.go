@@ -28,158 +28,150 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// snd_dma.c -- main control for any streaming sound output device
+const nominalClipDist = 1000.0
 
-const sound_nominal_clip_dist = 1000.0
+const maxEffects = 512
 
-const MAX_SFX = 512
+var bgmVolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
+var Volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
+var NoSound = cvar.Var{Name: "s_nosound", Default: "0"}
+var precache = cvar.Var{Name: "s_precache", Default: "1"}
+var loadAs8Bit = cvar.Var{Name: "s_loadas8bit", Default: "0"}
+var khz = cvar.Var{Name: "s_khz", Default: "11"}
+var ambientLevel = cvar.Var{Name: "s_ambientlevel", Default: "1"}
+var ambientFade = cvar.Var{Name: "s_ambientfade", Default: "100"}
+var show = cvar.Var{Name: "s_show", Default: "0"}
+var swapStereo = cvar.Var{Name: "s_swapstereo", Default: "0"}
+var driverName = cvar.Var{Name: "s_driver", Default: "auto"}
 
-var bgmvolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
-var S_volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
-var S_nosound = cvar.Var{Name: "s_nosound", Default: "0"}
-var s_precache = cvar.Var{Name: "s_precache", Default: "1"}
-var s_loadas8bit = cvar.Var{Name: "s_loadas8bit", Default: "0"}
-var s_khz = cvar.Var{Name: "s_khz", Default: "11"}
-var s_ambientlevel = cvar.Var{Name: "s_ambientlevel", Default: "1"}
-var s_ambientfade = cvar.Var{Name: "s_ambientfade", Default: "100"}
-var s_show = cvar.Var{Name: "s_show", Default: "0"}
-var s_swapstereo = cvar.Var{Name: "s_swapstereo", Default: "0"}
-var s_driver = cvar.Var{Name: "s_driver", Default: "auto"}
-
-type SoundDriver struct {
-	name     string
-	init     func(sc *SoundCard, rate, channels int) bool
-	cvarinit func()
+type driver struct {
+	name         string
+	open         func(sc *device, rate, channels int) bool
+	registerVars func()
 }
 
-var sounddrivers = [...]SoundDriver{
-	{"SDL", sdl_audio_init, sdl_audio_cvarinit},
+var drivers = [...]driver{
+	{"SDL", sdlOpen, sdlRegisterVars},
 }
 
-const NUMSOUNDDRIVERS = len(sounddrivers)
-
-// ====================================================================
-// User-setable variables
-// ====================================================================
-
-func (m *Mixer) S_SoundInfo_f() {
-	if !m.sound_started || m.soundcard == nil {
+func (m *Mixer) infoCommand() {
+	if !m.started || m.dev == nil {
 		console.Printf("sound system not started\n")
 		return
 	}
-	console.Printf("%s driver\n", m.soundcard.drivername)
-	console.Printf("%5d stereo\n", m.soundcard.channels-1)
-	console.Printf("%5d samplebits\n", samplebits)
-	console.Printf("%5d speed\n", m.soundcard.speed)
-	console.Printf("%5d total_channels\n", m.total_channels)
+	console.Printf("%s driver\n", m.dev.name)
+	console.Printf("%5d stereo\n", m.dev.channels-1)
+	console.Printf("%5d samplebits\n", sampleBits)
+	console.Printf("%5d speed\n", m.dev.speed)
+	console.Printf("%5d total_channels\n", m.numChannels)
 }
 
-func (m *Mixer) S_InitDriver() {
+func (m *Mixer) openDevice() {
 	rc := false
 	var i int
 	var rate uint
 
-	if !m.snd_initialized {
+	if !m.registered {
 		return
 	}
 
 	if m.NoDevice {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
-		m.sound_started = false
+		m.started = false
 		return
 	}
 
-	m.paintedtime = 0
+	m.paintedTime = 0
 
-	if s_khz.Float() == 44 {
+	if khz.Float() == 44 {
 		rate = 44100
-	} else if s_khz.Float() == 22 {
+	} else if khz.Float() == 22 {
 		rate = 22050
 	} else {
 		rate = 11025
 	}
 
-	m.soundcard = &SoundCard{}
-	for i = 0; i < NUMSOUNDDRIVERS; i++ {
-		if qtext.CompareFold(s_driver.String(), "auto") != 0 {
-			if qtext.CompareFold(sounddrivers[i].name, s_driver.String()) != 0 {
+	m.dev = &device{}
+	for i = 0; i < len(drivers); i++ {
+		if qtext.CompareFold(driverName.String(), "auto") != 0 {
+			if qtext.CompareFold(drivers[i].name, driverName.String()) != 0 {
 				continue
 			}
 		}
 
-		*m.soundcard = SoundCard{}
-		rc = sounddrivers[i].init(m.soundcard, int(rate), 2)
+		*m.dev = device{}
+		rc = drivers[i].open(m.dev, int(rate), 2)
 		if rc {
-			m.soundcard.drivername = sounddrivers[i].name
+			m.dev.name = drivers[i].name
 			break
 		}
 	}
 
-	if i == NUMSOUNDDRIVERS {
-		m.soundcard = nil
+	if i == len(drivers) {
+		m.dev = nil
 	}
 
 	if !rc {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
-		if qtext.CompareFold(s_driver.String(), "auto") != 0 {
+		if qtext.CompareFold(driverName.String(), "auto") != 0 {
 			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
-		m.soundcard = nil
-		m.sound_started = false
+		m.dev = nil
+		m.started = false
 		return
 	}
 
-	m.sound_started = true
+	m.started = true
 }
 
-func (m *Mixer) S_ShutdownDriver() {
-	if !m.sound_started {
+func (m *Mixer) closeDevice() {
+	if !m.started {
 		return
 	}
 
-	m.sound_started = false
+	m.started = false
 
-	m.soundcard.Shutdown(m.soundcard)
+	m.dev.shutdown(m.dev)
 
-	m.soundcard = nil
+	m.dev = nil
 }
 
-func (m *Mixer) SND_Restart_f() {
+func (m *Mixer) restartCommand() {
 	var i int
 
-	m.S_StopAllSounds()
-	m.S_ShutdownDriver()
+	m.StopAll()
+	m.closeDevice()
 
-	for i = 0; i < m.num_sfx; i++ {
-		m.known_sfx[i].sfxcache = nil
+	for i = 0; i < m.numEffects; i++ {
+		m.effects[i].cache = nil
 	}
 
-	if S_nosound.Float() == 0 {
-		m.S_InitDriver()
+	if NoSound.Float() == 0 {
+		m.openDevice()
 
-		for i = 0; i < m.num_sfx; i++ {
-			m.S_LoadSound(&m.known_sfx[i])
+		for i = 0; i < m.numEffects; i++ {
+			m.load(&m.effects[i])
 		}
 
-		m.S_StopAllSounds()
+		m.StopAll()
 	}
 }
 
-func (m *Mixer) S_CvarInit() {
+func (m *Mixer) Register() {
 	var i int
 
 	cvar.SetGroup(cvar.GroupSound)
-	cvar.Register(&bgmvolume)
-	cvar.Register(&S_volume)
-	cvar.Register(&S_nosound)
-	cvar.Register(&s_precache)
-	cvar.Register(&s_loadas8bit)
-	cvar.Register(&s_khz)
-	cvar.Register(&s_ambientlevel)
-	cvar.Register(&s_ambientfade)
-	cvar.Register(&s_show)
-	cvar.Register(&s_swapstereo)
-	cvar.Register(&s_driver)
+	cvar.Register(&bgmVolume)
+	cvar.Register(&Volume)
+	cvar.Register(&NoSound)
+	cvar.Register(&precache)
+	cvar.Register(&loadAs8Bit)
+	cvar.Register(&khz)
+	cvar.Register(&ambientLevel)
+	cvar.Register(&ambientFade)
+	cvar.Register(&show)
+	cvar.Register(&swapStereo)
+	cvar.Register(&driverName)
 
 	cvar.ResetGroup()
 
@@ -192,150 +184,140 @@ func (m *Mixer) S_CvarInit() {
 	cmd.AddLegacy("ambient_fade", "s_ambientfade")
 	cmd.AddLegacy("snd_show", "s_show")
 
-	cmd.AddCommand("snd_restart", m.SND_Restart_f)
-	cmd.AddCommand("play", m.S_Play_f)
-	cmd.AddCommand("playvol", m.S_PlayVol_f)
-	cmd.AddCommand("stopsound", m.S_StopAllSounds_f)
-	cmd.AddCommand("soundlist", m.S_SoundList_f)
-	cmd.AddCommand("soundinfo", m.S_SoundInfo_f)
+	cmd.AddCommand("snd_restart", m.restartCommand)
+	cmd.AddCommand("play", m.playCommand)
+	cmd.AddCommand("playvol", m.playVolCommand)
+	cmd.AddCommand("stopsound", m.stopAllCommand)
+	cmd.AddCommand("soundlist", m.listCommand)
+	cmd.AddCommand("soundinfo", m.infoCommand)
 
-	for i = 0; i < NUMSOUNDDRIVERS; i++ {
-		sounddrivers[i].cvarinit()
+	for i = 0; i < len(drivers); i++ {
+		drivers[i].registerVars()
 	}
 
-	m.snd_initialized = true
+	m.registered = true
 }
 
 // Registered reports whether the variables and commands are registered.
 func (m *Mixer) Registered() bool {
-	return m.snd_initialized
+	return m.registered
 }
 
-func (m *Mixer) S_Init() {
-	if S_nosound.Float() == 0 {
-		m.S_InitDriver()
+func (m *Mixer) Init() {
+	if NoSound.Float() == 0 {
+		m.openDevice()
 	}
 
-	SND_InitScaletable()
+	initScaleTable()
 
-	m.known_sfx = make([]Sfx_t, MAX_SFX)
+	m.effects = make([]Effect, maxEffects)
 
-	m.num_sfx = 0
+	m.numEffects = 0
 
-	m.ambient_sfx[model.AmbientWater] = m.S_PrecacheSound("ambience/water1.wav")
-	m.ambient_sfx[model.AmbientSky] = m.S_PrecacheSound("ambience/wind2.wav")
+	m.ambients[model.AmbientWater] = m.Precache("ambience/water1.wav")
+	m.ambients[model.AmbientSky] = m.Precache("ambience/wind2.wav")
 
-	m.S_StopAllSounds()
+	m.StopAll()
 }
 
-// =======================================================================
-// Shutdown sound engine
-// =======================================================================
-
-func (m *Mixer) S_Shutdown() {
-	m.S_ShutdownDriver()
-	m.known_sfx = nil
+func (m *Mixer) Shutdown() {
+	m.closeDevice()
+	m.effects = nil
 }
 
-// =======================================================================
-// Load a sound
-// =======================================================================
-
-func (m *Mixer) S_FindName(name string) *Sfx_t {
+func (m *Mixer) find(name string) *Effect {
 	var i int
-	var sfx *Sfx_t
+	var sfx *Effect
 
 	if len(name) >= qtext.MaxQPath {
 		sys.Fatalf("Sound name too long: %s", name)
 	}
 
 	// see if already loaded
-	for i = 0; i < m.num_sfx; i++ {
-		if m.known_sfx[i].name == name {
-			return &m.known_sfx[i]
+	for i = 0; i < m.numEffects; i++ {
+		if m.effects[i].name == name {
+			return &m.effects[i]
 		}
 	}
 
-	if m.num_sfx == MAX_SFX {
+	if m.numEffects == maxEffects {
 		sys.Fatalf("S_FindName: out of sfx_t")
 	}
 
-	sfx = &m.known_sfx[i]
+	sfx = &m.effects[i]
 	sfx.name = name
 
-	m.num_sfx++
+	m.numEffects++
 
 	return sfx
 }
 
-func (m *Mixer) S_PrecacheSound(name string) *Sfx_t {
-	sfx := m.S_FindName(name)
+func (m *Mixer) Precache(name string) *Effect {
+	sfx := m.find(name)
 
 	// cache it in
-	if s_precache.Float() != 0 {
-		m.S_LoadSound(sfx)
+	if precache.Float() != 0 {
+		m.load(sfx)
 	}
 
 	return sfx
 }
 
-//=============================================================================
-
-func (m *Mixer) SND_PickChannel(entnum, entchannel int) *channel_t {
-	var ch_idx, first_to_die, life_left int
+func (m *Mixer) pickChannel(entity, entChannel int) *channel {
+	var idx, firstToDie, lifeLeft int
 
 	// Check for replacement sound, or find the best one to replace
-	first_to_die = -1
-	life_left = 0x7fffffff
-	for ch_idx = model.NumAmbients; ch_idx < model.NumAmbients+MAX_DYNAMIC_CHANNELS; ch_idx++ {
-		if entchannel != 0 && // channel 0 never overrides
-			m.channels[ch_idx].entnum == entnum &&
-			(m.channels[ch_idx].entchannel == entchannel || entchannel == -1) { // always override sound from same entity
-			first_to_die = ch_idx
+	firstToDie = -1
+	lifeLeft = 0x7fffffff
+	for idx = model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
+		if entChannel != 0 && // channel 0 never overrides
+			m.channels[idx].entity == entity &&
+			(m.channels[idx].entChannel == entChannel || entChannel == -1) { // always override sound from same entity
+			firstToDie = idx
 			break
 		}
 
 		// don't let monster sounds override player sounds
-		if m.channels[ch_idx].entnum == m.ViewEntity && entnum != m.ViewEntity && m.channels[ch_idx].sfx != nil {
+		if m.channels[idx].entity == m.ViewEntity && entity != m.ViewEntity && m.channels[idx].sfx != nil {
 			continue
 		}
 
-		if m.channels[ch_idx].end-m.paintedtime < life_left {
-			life_left = m.channels[ch_idx].end - m.paintedtime
-			first_to_die = ch_idx
+		if m.channels[idx].end-m.paintedTime < lifeLeft {
+			lifeLeft = m.channels[idx].end - m.paintedTime
+			firstToDie = idx
 		}
 	}
 
-	if first_to_die == -1 {
+	if firstToDie == -1 {
 		return nil
 	}
 
-	if m.channels[first_to_die].sfx != nil {
-		m.channels[first_to_die].sfx = nil
+	if m.channels[firstToDie].sfx != nil {
+		m.channels[firstToDie].sfx = nil
 	}
 
-	return &m.channels[first_to_die]
+	return &m.channels[firstToDie]
 }
 
-func (m *Mixer) SND_Spatialize(ch *channel_t) {
+func (m *Mixer) spatialize(ch *channel) {
 	var dot, dist, lscale, rscale, scale float32
-	var source_vec qmath.Vec3
+	var source qmath.Vec3
 
 	// anything coming from the view entity will always be full volume
-	if ch.entnum == m.ViewEntity {
-		ch.leftvol = ch.master_vol
-		ch.rightvol = ch.master_vol
+	if ch.entity == m.ViewEntity {
+		ch.leftVol = ch.masterVol
+		ch.rightVol = ch.masterVol
 		return
 	}
 
 	// calculate stereo seperation and distance attenuation
 
-	source_vec = qmath.Sub(ch.origin, m.listener_origin)
+	source = qmath.Sub(ch.origin, m.listenerOrigin)
 
-	dist = source_vec.Normalize() * ch.dist_mult
-	dot = qmath.Dot(&m.listener_right, &source_vec)
+	dist = source.Normalize() * ch.distMult
+	dot = qmath.Dot(&m.listenerRight, &source)
 
-	if m.soundcard.channels == 1 {
+	if m.dev.channels == 1 {
 		rscale = 1.0
 		lscale = 1.0
 	} else {
@@ -345,28 +327,24 @@ func (m *Mixer) SND_Spatialize(ch *channel_t) {
 
 	// add in distance effect
 	scale = float32((1.0 - float64(dist)) * float64(rscale))
-	ch.rightvol = int(float32(ch.master_vol) * scale)
-	if ch.rightvol < 0 {
-		ch.rightvol = 0
+	ch.rightVol = int(float32(ch.masterVol) * scale)
+	if ch.rightVol < 0 {
+		ch.rightVol = 0
 	}
 
 	scale = float32((1.0 - float64(dist)) * float64(lscale))
-	ch.leftvol = int(float32(ch.master_vol) * scale)
-	if ch.leftvol < 0 {
-		ch.leftvol = 0
+	ch.leftVol = int(float32(ch.masterVol) * scale)
+	if ch.leftVol < 0 {
+		ch.leftVol = 0
 	}
 }
 
-// =======================================================================
-// Start a sound effect
-// =======================================================================
+func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fvol, attenuation float32) {
+	var target, check *channel
+	var sc *cache
+	var vol, idx, skip int
 
-func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *Sfx_t, origin qmath.Vec3, fvol, attenuation float32) {
-	var target_chan, check *channel_t
-	var sc *sfxcache_t
-	var vol, ch_idx, skip int
-
-	if !m.sound_started {
+	if !m.started {
 		return
 	}
 
@@ -374,67 +352,67 @@ func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *Sfx_t, origin qmath.Ve
 		return
 	}
 
-	if S_nosound.Float() != 0 {
+	if NoSound.Float() != 0 {
 		return
 	}
 
 	vol = int(fvol * 255)
 
 	// pick a channel to play on
-	target_chan = m.SND_PickChannel(entnum, entchannel)
-	if target_chan == nil {
+	target = m.pickChannel(entity, entChannel)
+	if target == nil {
 		return
 	}
 
 	// spatialize
-	*target_chan = channel_t{}
-	target_chan.origin = origin
-	target_chan.dist_mult = attenuation / sound_nominal_clip_dist
-	target_chan.master_vol = vol
-	target_chan.entnum = entnum
-	target_chan.entchannel = entchannel
-	m.SND_Spatialize(target_chan)
+	*target = channel{}
+	target.origin = origin
+	target.distMult = attenuation / nominalClipDist
+	target.masterVol = vol
+	target.entity = entity
+	target.entChannel = entChannel
+	m.spatialize(target)
 
-	if target_chan.leftvol == 0 && target_chan.rightvol == 0 {
+	if target.leftVol == 0 && target.rightVol == 0 {
 		return // not audible at all
 	}
 
 	// new channel
-	sc = m.S_LoadSound(sfx)
+	sc = m.load(sfx)
 	if sc == nil {
-		target_chan.sfx = nil
+		target.sfx = nil
 		return // couldn't load the sound's data
 	}
 
-	target_chan.sfx = sfx
-	target_chan.pos = 0
-	target_chan.end = m.paintedtime + sc.length
+	target.sfx = sfx
+	target.pos = 0
+	target.end = m.paintedTime + sc.length
 
 	// if an identical sound has also been started this frame, offset the pos
 	// a bit to keep it from just making the first one louder
-	for ch_idx = model.NumAmbients; ch_idx < model.NumAmbients+MAX_DYNAMIC_CHANNELS; ch_idx++ {
-		check = &m.channels[ch_idx]
-		if check == target_chan {
+	for idx = model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
+		check = &m.channels[idx]
+		if check == target {
 			continue
 		}
 		if check.sfx == sfx && check.pos == 0 {
-			skip = sys.Rand() % int(0.1*float64(m.soundcard.speed))
-			if skip >= target_chan.end {
-				skip = target_chan.end - 1
+			skip = sys.Rand() % int(0.1*float64(m.dev.speed))
+			if skip >= target.end {
+				skip = target.end - 1
 			}
-			target_chan.pos += skip
-			target_chan.end -= skip
+			target.pos += skip
+			target.end -= skip
 			break
 		}
 	}
 
 }
 
-func (m *Mixer) S_StopSound(entnum, entchannel int) {
+func (m *Mixer) Stop(entity, entChannel int) {
 	var i int
 
-	for i = 0; i < MAX_DYNAMIC_CHANNELS; i++ {
-		if m.channels[i].entnum == entnum && m.channels[i].entchannel == entchannel {
+	for i = 0; i < maxDynamicChannels; i++ {
+		if m.channels[i].entity == entity && m.channels[i].entChannel == entChannel {
 			m.channels[i].end = 0
 			m.channels[i].sfx = nil
 			break
@@ -443,158 +421,156 @@ func (m *Mixer) S_StopSound(entnum, entchannel int) {
 
 }
 
-func (m *Mixer) S_StopAllSounds() {
+func (m *Mixer) StopAll() {
 
-	m.total_channels = MAX_DYNAMIC_CHANNELS + model.NumAmbients // no statics
+	m.numChannels = maxDynamicChannels + model.NumAmbients // no statics
 
-	m.channels = [MAX_CHANNELS]channel_t{}
+	m.channels = [maxChannels]channel{}
 
 }
 
-func (m *Mixer) S_StopAllSounds_f() {
-	m.S_StopAllSounds()
+func (m *Mixer) stopAllCommand() {
+	m.StopAll()
 }
 
-func (m *Mixer) S_StaticSound(sfx *Sfx_t, origin qmath.Vec3, vol, attenuation float32) {
-	var ss *channel_t
-	var sc *sfxcache_t
+func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, vol, attenuation float32) {
+	var ss *channel
+	var sc *cache
 
 	if sfx == nil {
 		return
 	}
 
-	if m.total_channels == MAX_CHANNELS {
+	if m.numChannels == maxChannels {
 		console.Printf("total_channels == MAX_CHANNELS\n")
 		return
 	}
 
-	ss = &m.channels[m.total_channels]
-	m.total_channels++
+	ss = &m.channels[m.numChannels]
+	m.numChannels++
 
-	sc = m.S_LoadSound(sfx)
+	sc = m.load(sfx)
 	if sc == nil {
 		return
 	}
 
-	if sc.loopstart == -1 {
+	if sc.loopStart == -1 {
 		console.Printf("Sound %s not looped\n", sfx.name)
 		return
 	}
 
 	ss.sfx = sfx
 	ss.origin = origin
-	ss.master_vol = int(vol)
-	ss.dist_mult = (attenuation / 64) / sound_nominal_clip_dist
-	ss.end = m.paintedtime + sc.length
+	ss.masterVol = int(vol)
+	ss.distMult = (attenuation / 64) / nominalClipDist
+	ss.end = m.paintedTime + sc.length
 
-	m.SND_Spatialize(ss)
+	m.spatialize(ss)
 
 }
 
-//=============================================================================
-
-func (m *Mixer) S_UpdateAmbientSounds(world *model.Model, frametime float64) {
+func (m *Mixer) updateAmbients(world *model.Model, frametime float64) {
 	var l *model.Leaf
 	var vol float32
-	var ambient_channel int
-	var chan_ *channel_t
+	var amb int
+	var ch *channel
 
 	// calc ambient sound levels
 	if world == nil {
 		return
 	}
 
-	l = world.PointInLeaf(m.listener_origin)
-	if l == nil || s_ambientlevel.Float() == 0 {
-		for ambient_channel = 0; ambient_channel < model.NumAmbients; ambient_channel++ {
-			m.channels[ambient_channel].sfx = nil
+	l = world.PointInLeaf(m.listenerOrigin)
+	if l == nil || ambientLevel.Float() == 0 {
+		for amb = 0; amb < model.NumAmbients; amb++ {
+			m.channels[amb].sfx = nil
 		}
 		return
 	}
 
-	for ambient_channel = 0; ambient_channel < model.NumAmbients; ambient_channel++ {
-		chan_ = &m.channels[ambient_channel]
-		chan_.sfx = m.ambient_sfx[ambient_channel]
+	for amb = 0; amb < model.NumAmbients; amb++ {
+		ch = &m.channels[amb]
+		ch.sfx = m.ambients[amb]
 
-		vol = s_ambientlevel.Float() * float32(l.AmbientLevel[ambient_channel])
+		vol = ambientLevel.Float() * float32(l.AmbientLevel[amb])
 		if vol < 8 {
 			vol = 0
 		}
 
 		// don't adjust volume too fast
-		if float32(chan_.master_vol) < vol {
-			chan_.master_vol = int(float64(chan_.master_vol) + frametime*float64(s_ambientfade.Float()))
-			if float32(chan_.master_vol) > vol {
-				chan_.master_vol = int(vol)
+		if float32(ch.masterVol) < vol {
+			ch.masterVol = int(float64(ch.masterVol) + frametime*float64(ambientFade.Float()))
+			if float32(ch.masterVol) > vol {
+				ch.masterVol = int(vol)
 			}
-		} else if float32(chan_.master_vol) > vol {
-			chan_.master_vol = int(float64(chan_.master_vol) - frametime*float64(s_ambientfade.Float()))
-			if float32(chan_.master_vol) < vol {
-				chan_.master_vol = int(vol)
+		} else if float32(ch.masterVol) > vol {
+			ch.masterVol = int(float64(ch.masterVol) - frametime*float64(ambientFade.Float()))
+			if float32(ch.masterVol) < vol {
+				ch.masterVol = int(vol)
 			}
 		}
 
-		chan_.leftvol = chan_.master_vol
-		chan_.rightvol = chan_.master_vol
+		ch.leftVol = ch.masterVol
+		ch.rightVol = ch.masterVol
 	}
 }
 
 // Called once each time through the main loop
-func (m *Mixer) S_Update(l *Listener) {
+func (m *Mixer) Update(l *Listener) {
 	var i, j, total int
-	var ch, combine *channel_t
+	var ch, combine *channel
 
-	if !m.sound_started {
+	if !m.started {
 		return
 	}
 
-	m.listener_origin = l.Origin
-	m.listener_right = l.Right
+	m.listenerOrigin = l.Origin
+	m.listenerRight = l.Right
 
 	// update general area ambient sound sources
-	m.S_UpdateAmbientSounds(l.World, l.FrameTime)
+	m.updateAmbients(l.World, l.FrameTime)
 
 	combine = nil
 
 	// update spatialization for static and dynamic sounds
-	for i = model.NumAmbients; i < m.total_channels; i++ {
+	for i = model.NumAmbients; i < m.numChannels; i++ {
 		ch = &m.channels[i]
 		if ch.sfx == nil {
 			continue
 		}
-		m.SND_Spatialize(ch) // respatialize channel
-		if ch.leftvol == 0 && ch.rightvol == 0 {
+		m.spatialize(ch) // respatialize channel
+		if ch.leftVol == 0 && ch.rightVol == 0 {
 			continue
 		}
 
 		// try to combine static sounds with a previous channel of the same
 		// sound effect so we don't mix five torches every frame
 
-		if i >= MAX_DYNAMIC_CHANNELS+model.NumAmbients {
+		if i >= maxDynamicChannels+model.NumAmbients {
 			// see if it can just use the last one
 			if combine != nil && combine.sfx == ch.sfx {
-				combine.leftvol += ch.leftvol
-				combine.rightvol += ch.rightvol
-				ch.leftvol = 0
-				ch.rightvol = 0
+				combine.leftVol += ch.leftVol
+				combine.rightVol += ch.rightVol
+				ch.leftVol = 0
+				ch.rightVol = 0
 				continue
 			}
 			// search for one
-			for j = MAX_DYNAMIC_CHANNELS + model.NumAmbients; j < i; j++ {
+			for j = maxDynamicChannels + model.NumAmbients; j < i; j++ {
 				if m.channels[j].sfx == ch.sfx {
 					break
 				}
 			}
 			combine = &m.channels[j]
 
-			if j == m.total_channels {
+			if j == m.numChannels {
 				combine = nil
 			} else {
 				if combine != ch {
-					combine.leftvol += ch.leftvol
-					combine.rightvol += ch.rightvol
-					ch.leftvol = 0
-					ch.rightvol = 0
+					combine.leftVol += ch.leftVol
+					combine.rightVol += ch.rightVol
+					ch.leftVol = 0
+					ch.rightVol = 0
 				}
 				continue
 			}
@@ -602,11 +578,11 @@ func (m *Mixer) S_Update(l *Listener) {
 	}
 
 	// debugging output
-	if s_show.Float() != 0 {
+	if show.Float() != 0 {
 		total = 0
-		for i = 0; i < m.total_channels; i++ {
+		for i = 0; i < m.numChannels; i++ {
 			ch = &m.channels[i]
-			if ch.sfx != nil && (ch.leftvol != 0 || ch.rightvol != 0) {
+			if ch.sfx != nil && (ch.leftVol != 0 || ch.rightVol != 0) {
 				total++
 			}
 		}
@@ -614,43 +590,37 @@ func (m *Mixer) S_Update(l *Listener) {
 		console.Printf("----(%d)----\n", total)
 	}
 
-	if m.soundcard.Update != nil {
-		m.soundcard.Update(m)
+	if m.dev.update != nil {
+		m.dev.update(m)
 	}
 }
 
-// called by the driver from S_Update, once per frame
-func (m *Mixer) S_MixAudio(buf []byte, frames int) {
+// called by the device from Update, once per frame
+func (m *Mixer) mix(buf []byte, frames int) {
 
-	if m.paintedtime > 0x40000000 {
+	if m.paintedTime > 0x40000000 {
 		// time to chop things off to avoid 32 bit limits
-		m.total_channels = MAX_DYNAMIC_CHANNELS + model.NumAmbients
-		m.channels = [MAX_CHANNELS]channel_t{}
-		m.paintedtime = 0
+		m.numChannels = maxDynamicChannels + model.NumAmbients
+		m.channels = [maxChannels]channel{}
+		m.paintedTime = 0
 	}
 
-	m.soundcard.buffer = buf
-	m.snd_mixbase = m.paintedtime
-	m.S_PaintChannels(m.paintedtime + frames)
+	m.dev.buffer = buf
+	m.mixBase = m.paintedTime
+	m.paint(m.paintedTime + frames)
 
 }
-
-/*
-===============================================================================
-console functions
-===============================================================================
-*/
 
 // the play commands give every sound an entity of its own, counting up
 const (
-	s_play_hash    = 345
-	s_playvol_hash = 543
+	playEntity    = 345
+	playVolEntity = 543
 )
 
-func (m *Mixer) S_Play_f() {
+func (m *Mixer) playCommand() {
 	var i int
 	var name string
-	var sfx *Sfx_t
+	var sfx *Effect
 
 	for i = 1; i < qtext.Argc(); i++ {
 		name = qtext.Argv(i)
@@ -658,17 +628,17 @@ func (m *Mixer) S_Play_f() {
 			name = name[:255]
 		}
 		name = qtext.DefaultExt(name, ".wav", 256)
-		sfx = m.S_PrecacheSound(name)
-		m.S_StartSound(s_play_hash+m.plays, 0, sfx, m.listener_origin, 1.0, 0.0)
+		sfx = m.Precache(name)
+		m.Start(playEntity+m.plays, 0, sfx, m.listenerOrigin, 1.0, 0.0)
 		m.plays++
 	}
 }
 
-func (m *Mixer) S_PlayVol_f() {
+func (m *Mixer) playVolCommand() {
 	var i int
 	var vol float32
 	var name string
-	var sfx *Sfx_t
+	var sfx *Effect
 
 	for i = 1; i+1 < qtext.Argc(); i += 2 {
 		name = qtext.Argv(i)
@@ -676,28 +646,28 @@ func (m *Mixer) S_PlayVol_f() {
 			name = name[:255]
 		}
 		name = qtext.DefaultExt(name, ".wav", 256)
-		sfx = m.S_PrecacheSound(name)
+		sfx = m.Precache(name)
 		vol = qtext.ParseFloat(qtext.Argv(i + 1))
-		m.S_StartSound(s_playvol_hash+m.volplays, 0, sfx, m.listener_origin, vol, 0.0)
-		m.volplays++
+		m.Start(playVolEntity+m.volPlays, 0, sfx, m.listenerOrigin, vol, 0.0)
+		m.volPlays++
 	}
 }
 
-func (m *Mixer) S_SoundList_f() {
+func (m *Mixer) listCommand() {
 	var i, size, total int
-	var sfx *Sfx_t
-	var sc *sfxcache_t
+	var sfx *Effect
+	var sc *cache
 
 	total = 0
-	for i = 0; i < m.num_sfx; i++ {
-		sfx = &m.known_sfx[i]
-		sc = sfx.sfxcache
+	for i = 0; i < m.numEffects; i++ {
+		sfx = &m.effects[i]
+		sc = sfx.cache
 		if sc == nil {
 			continue
 		}
 		size = sc.length * sc.width * (sc.stereo + 1)
 		total += size
-		if sc.loopstart >= 0 {
+		if sc.loopStart >= 0 {
 			console.Printf("L")
 		} else {
 			console.Printf(" ")
@@ -707,20 +677,20 @@ func (m *Mixer) S_SoundList_f() {
 	console.Printf("Total resident: %d\n", total)
 }
 
-func (m *Mixer) S_LocalSound(sound string) {
-	var sfx *Sfx_t
+func (m *Mixer) StartLocal(sound string) {
+	var sfx *Effect
 
-	if S_nosound.Float() != 0 {
+	if NoSound.Float() != 0 {
 		return
 	}
-	if !m.sound_started {
+	if !m.started {
 		return
 	}
 
-	sfx = m.S_PrecacheSound(sound)
+	sfx = m.Precache(sound)
 	if sfx == nil {
 		console.Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
-	m.S_StartSound(m.ViewEntity, -1, sfx, qmath.Vec3{}, 1, 0)
+	m.Start(m.ViewEntity, -1, sfx, qmath.Vec3{}, 1, 0)
 }

@@ -108,7 +108,7 @@ func Cmd_ParseLegacyCmdLineCmds() {
 		} else if sys.Args()[i] == "-window" {
 			vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
-			sound.S_nosound.Set("1")
+			sound.NoSound.Set("1")
 		}
 	}
 }
@@ -146,7 +146,7 @@ func Host_Init(argv []string) {
 	cmd.AddCommand("path", fs.PathCommand)
 
 	VID_CvarInit()
-	snd.S_CvarInit()
+	snd.Register()
 	R_CommonCvarInit()
 	Image_CvarInit()
 	R_CvarInit()

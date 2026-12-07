@@ -543,7 +543,7 @@ func CL_Changing_f() {
 		return
 	}
 
-	snd.S_StopAllSounds()
+	snd.StopAll()
 	cls.state = ca_connected // not active anymore, but not disconnected
 
 	Ignore_PreNewMap()
