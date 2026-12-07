@@ -143,8 +143,8 @@ func Cam_Lock(playernum int) {
 }
 
 func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmtrace_t {
-	pmove.origin = vec1
-	return PM_PlayerTrace(pmove.origin, vec2)
+	cl_pmove.origin = vec1
+	return cl_pmove.PM_PlayerTrace(cl_pmove.origin, vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
@@ -153,7 +153,7 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) 
 	var v qmath.Vec3
 
 	vectoangles(*vec, &v)
-	pmove.angles = v
+	cl_pmove.angles = v
 	vec.NormalizeFast()
 	v = qmath.MA(player.origin, 800, *vec)
 	// v is endpos

@@ -550,7 +550,7 @@ func QMB_ClearParticles() {
 func QMB_UpdateParticles() {
 	var oldorg, stop, normal qmath.Vec3
 
-	grav := float32(float64(movevars.gravity) / 800.0)
+	grav := float32(float64(cl_pmove.movevars.gravity) / 800.0)
 
 	for i := 0; i < int(num_particletypes); i++ {
 		pt := &particle_types[i]

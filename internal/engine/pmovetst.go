@@ -31,7 +31,7 @@ var box_planes [6]qmath.Plane
 
 // Set up the planes and clipnodes so that the six floats of a bounding box
 // can just be stored out and get a proper hull_t structure.
-func PM_InitBoxHull() {
+func init() {
 	box_hull.ClipNodes = box_clipnodes[:]
 	box_hull.Planes = box_planes[:]
 	box_hull.FirstClipNode = 0
@@ -87,8 +87,8 @@ func PM_HullPointContents(hull *model.Hull, num int, p qmath.Vec3) int {
 	return num
 }
 
-func PM_PointContents(p qmath.Vec3) int {
-	hull := &pmove.physents[0].model.Hulls[0]
+func (pm *playermove_t) PM_PointContents(p qmath.Vec3) int {
+	hull := &pm.physents[0].model.Hulls[0]
 
 	num := hull.FirstClipNode
 
@@ -223,15 +223,15 @@ func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 q
 }
 
 // Returns false if the given player position is not valid (in solid)
-func PM_TestPlayerPosition(pos qmath.Vec3) bool {
+func (pm *playermove_t) PM_TestPlayerPosition(pos qmath.Vec3) bool {
 	var mins, maxs, pos_l, offset qmath.Vec3
 	var hull *model.Hull
 
-	for i := 0; i < pmove.numphysent; i++ {
-		pe := &pmove.physents[i]
+	for i := 0; i < pm.numphysent; i++ {
+		pe := &pm.physents[i]
 		// get the clipping hull
 		if pe.model != nil {
-			hull = &pmove.physents[i].model.Hulls[1]
+			hull = &pm.physents[i].model.Hulls[1]
 			offset.SetSub(&hull.ClipMins, &player_mins)
 			offset.SetAdd(&offset, &pe.origin)
 			pos_l.SetSub(&pos, &offset)
@@ -250,7 +250,7 @@ func PM_TestPlayerPosition(pos qmath.Vec3) bool {
 	return true
 }
 
-func PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
+func (pm *playermove_t) PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
 	var trace, total pmtrace_t
 	var offset, start_l, end_l, mins, maxs qmath.Vec3
 	var hull *model.Hull
@@ -261,11 +261,11 @@ func PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
 	total.ent = -1
 	total.endpos = end
 
-	for i := 0; i < pmove.numphysent; i++ {
-		pe := &pmove.physents[i]
+	for i := 0; i < pm.numphysent; i++ {
+		pe := &pm.physents[i]
 		// get the clipping hull
 		if pe.model != nil {
-			hull = &pmove.physents[i].model.Hulls[1]
+			hull = &pm.physents[i].model.Hulls[1]
 			offset.SetSub(&hull.ClipMins, &player_mins)
 			offset.SetAdd(&offset, &pe.origin)
 		} else {
@@ -307,7 +307,7 @@ func PM_PlayerTrace(start, end qmath.Vec3) pmtrace_t {
 }
 
 // FIXME: merge with PM_PlayerTrace (PM_Move?)
-func PM_TraceLine(start, end qmath.Vec3) pmtrace_t {
+func (pm *playermove_t) PM_TraceLine(start, end qmath.Vec3) pmtrace_t {
 	var trace, total pmtrace_t
 	var offset, start_l, end_l qmath.Vec3
 	var hull *model.Hull
@@ -318,11 +318,11 @@ func PM_TraceLine(start, end qmath.Vec3) pmtrace_t {
 	total.ent = -1
 	total.endpos = end
 
-	for i := 0; i < pmove.numphysent; i++ {
-		pe := &pmove.physents[i]
+	for i := 0; i < pm.numphysent; i++ {
+		pe := &pm.physents[i]
 		// get the clipping hull
 		if pe.model != nil {
-			hull = &pmove.physents[i].model.Hulls[0]
+			hull = &pm.physents[i].model.Hulls[0]
 		} else {
 			hull = PM_HullForBox(pe.mins, pe.maxs)
 		}

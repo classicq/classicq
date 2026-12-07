@@ -838,15 +838,15 @@ func CL_ParseServerData() {
 	cl.levelname = qtext.Truncate(str, 40)
 
 	// get the movevars
-	movevars.gravity = cl_net_message.ReadFloat32()
-	movevars.stopspeed = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.gravity = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.stopspeed = cl_net_message.ReadFloat32()
 	cl.maxspeed = cl_net_message.ReadFloat32()
-	movevars.spectatormaxspeed = cl_net_message.ReadFloat32()
-	movevars.accelerate = cl_net_message.ReadFloat32()
-	movevars.airaccelerate = cl_net_message.ReadFloat32()
-	movevars.wateraccelerate = cl_net_message.ReadFloat32()
-	movevars.friction = cl_net_message.ReadFloat32()
-	movevars.waterfriction = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.spectatormaxspeed = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.accelerate = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.airaccelerate = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.wateraccelerate = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.friction = cl_net_message.ReadFloat32()
+	cl_pmove.movevars.waterfriction = cl_net_message.ReadFloat32()
 	cl.entgravity = cl_net_message.ReadFloat32()
 
 	// separate the printfs so the server message can have a color
@@ -1302,14 +1302,14 @@ func CL_ProcessServerInfo() {
 
 	// movement vars for prediction
 	cl.bunnyspeedcap = qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "pm_bunnyspeedcap"))
-	movevars.slidefix = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_slidefix"))
-	movevars.airstep = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_airstep"))
+	cl_pmove.movevars.slidefix = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_slidefix"))
+	cl_pmove.movevars.airstep = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_airstep"))
 	if p := protocol.InfoValue(cl.serverinfo, "pm_ktjump"); p != "" {
-		movevars.ktjump = qtext.ParseFloat(p)
+		cl_pmove.movevars.ktjump = qtext.ParseFloat(p)
 	} else if cl.teamfortress {
-		movevars.ktjump = 0
+		cl_pmove.movevars.ktjump = 0
 	} else {
-		movevars.ktjump = 0.5
+		cl_pmove.movevars.ktjump = 0.5
 	}
 
 	// deathmatch and teamplay

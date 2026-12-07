@@ -221,7 +221,6 @@ func Host_Init(argv []string) {
 
 	netchan.Init()
 	QLib_Init()
-	PM_Init()
 	model.Init(modelHost{})
 	SB_Init()
 

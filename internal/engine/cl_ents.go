@@ -1285,10 +1285,10 @@ func CL_LinkPlayers() {
 			}
 			state.command.Msec = byte(msec)
 
-			oldphysent := pmove.numphysent
+			oldphysent := cl_pmove.numphysent
 			CL_SetSolidPlayers(j)
 			CL_PredictUsercmd(state, &exact, &state.command)
-			pmove.numphysent = oldphysent
+			cl_pmove.numphysent = oldphysent
 			ent.origin = exact.origin
 		}
 
@@ -1303,10 +1303,10 @@ func CL_LinkPlayers() {
 
 // Builds all the pmove physents for the current frame
 func CL_SetSolidEntities() {
-	pmove.physents[0].model = cl.worldmodel
-	pmove.physents[0].origin = qmath.Vec3{}
-	pmove.physents[0].info = 0
-	pmove.numphysent = 1
+	cl_pmove.physents[0].model = cl.worldmodel
+	cl_pmove.physents[0].origin = qmath.Vec3{}
+	cl_pmove.physents[0].info = 0
+	cl_pmove.numphysent = 1
 
 	frame := &cl.frames[parsecountmod]
 	pak := &frame.packet_entities
@@ -1314,7 +1314,7 @@ func CL_SetSolidEntities() {
 	for i := 0; i < pak.Count; i++ {
 		state := &pak.Entities[i]
 
-		if pmove.numphysent == MAX_PHYSENTS {
+		if cl_pmove.numphysent == MAX_PHYSENTS {
 			break
 		}
 
@@ -1325,9 +1325,9 @@ func CL_SetSolidEntities() {
 			continue
 		}
 		if cl.model_precache[state.ModelIndex].Hulls[1].FirstClipNode != 0 {
-			pmove.physents[pmove.numphysent].model = cl.model_precache[state.ModelIndex]
-			pmove.physents[pmove.numphysent].origin = state.Origin
-			pmove.numphysent++
+			cl_pmove.physents[cl_pmove.numphysent].model = cl.model_precache[state.ModelIndex]
+			cl_pmove.physents[cl_pmove.numphysent].origin = state.Origin
+			cl_pmove.numphysent++
 		}
 	}
 }
@@ -1399,7 +1399,7 @@ func CL_SetSolidPlayers(playernum int) {
 	for j := 0; j < protocol.MaxClients; j++ {
 		pplayer := &predicted_players[j]
 
-		if pmove.numphysent == MAX_PHYSENTS {
+		if cl_pmove.numphysent == MAX_PHYSENTS {
 			break
 		}
 
@@ -1416,12 +1416,12 @@ func CL_SetSolidPlayers(playernum int) {
 			continue // dead players aren't solid
 		}
 
-		pent := &pmove.physents[pmove.numphysent]
+		pent := &cl_pmove.physents[cl_pmove.numphysent]
 		pent.model = nil
 		pent.origin = pplayer.origin
 		pent.mins = player_mins
 		pent.maxs = player_maxs
-		pmove.numphysent++
+		cl_pmove.numphysent++
 	}
 }
 
