@@ -406,6 +406,32 @@ var firstmodel *model_t
 
 var mod_texwads wad.Textures
 
+// What loading a model needs from the engine above it: the client knows the
+// map and its own models, the renderer keeps the textures.
+type modhost_t interface {
+	// called with every model file before it is parsed
+	FileLoaded(name string, data []byte)
+	// maps/<name>.bsp is the world
+	MapName() string
+	// the map whose lit files this one shares, system when the group is built in
+	MapGroup(mapname string) (group string, system bool)
+	// the texels of a skin of the player model
+	PlayerSkin(pixels []byte, width, height int)
+
+	// mt is the miptex record of the texture, offsets the mip offsets read
+	// from it, nodata is set when the map has no pixels for it
+	LoadTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int)
+	// returns the texture and its fullbright mask, or 0
+	LoadSkin(model *model_t, identifier string, width, height int, pixels []byte) (texnum, fb_texnum int)
+	LoadSpriteFrame(model *model_t, identifier string, width, height int, pixels []byte) int
+	// the skybox a Half-Life map asks for
+	SetSkyName(name string)
+	// cuts a sky or water surface into the polygons it is drawn with
+	Subdivide(model *model_t, surf *msurface_t)
+}
+
+var mod_host modhost_t
+
 // the checkerboard that stands in for a texture a map does not have
 var mod_notexture = mod_makeNoTexture()
 
@@ -587,7 +613,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 		return nil
 	}
 
-	CL_ModelFileLoaded(mod.name, buf)
+	mod_host.FileLoaded(mod.name, buf)
 
 	// call the apropriate loader
 	mod.needload = false
@@ -728,7 +754,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 			copy(mt[sizeof_miptex_t:sizeof_miptex_t+32], mt[sizeof_miptex_t+32*31:sizeof_miptex_t+32*32])
 		}
 
-		R_LoadModelTexture(model, tx, mt, offsets, nodata)
+		mod_host.LoadTexture(model, tx, mt, offsets, nodata)
 	}
 
 	// sequence the animations
@@ -829,14 +855,13 @@ var gl_loadlitfiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 
 func LoadColoredLighting(name string, litfilename *string, litlength *int) []byte {
 	var data []byte
-	var system bool
 
 	if gl_loadlitfiles.Float() == 0 {
 		return nil
 	}
 
-	mapname := TP_MapName()
-	groupname := TP_GetMapGroupName(mapname, &system)
+	mapname := mod_host.MapName()
+	groupname, system := mod_host.MapGroup(mapname)
 
 	if name != fmt.Sprintf("maps/%s.bsp", mapname) {
 		return nil
@@ -1116,7 +1141,7 @@ func mod_surfaceFlags(model *model_t, out *msurface_t, flags byte) byte {
 
 	if ISSKYTEX(out.texinfo.texture.name) { // sky
 		flags |= SURF_DRAWSKY | SURF_DRAWTILED
-		R_SubdivideSurface(model, out) // cut up polygon for warps
+		mod_host.Subdivide(model, out) // cut up polygon for warps
 		return flags
 	}
 
@@ -1126,7 +1151,7 @@ func mod_surfaceFlags(model *model_t, out *msurface_t, flags byte) byte {
 			out.extents[i] = 16384
 			out.texturemins[i] = -8192
 		}
-		R_SubdivideSurface(model, out) // cut up polygon for warps
+		mod_host.Subdivide(model, out) // cut up polygon for warps
 		return flags
 	}
 
@@ -1307,7 +1332,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 		value := qtext.Truncate(token, 1024)
 
 		if key == "sky" || key == "skyname" {
-			r_skyname.Set(value)
+			mod_host.SetSkyName(value)
 		}
 
 		if key == "wad" {
@@ -1815,7 +1840,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 		qerr.Errorf("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.name, mod.bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
 	}
 
-	mod.isworldmodel = mod.name == fmt.Sprintf("maps/%s.bsp", mapname.String())
+	mod.isworldmodel = mod.name == fmt.Sprintf("maps/%s.bsp", mod_host.MapName())
 
 	mod_base = buffer
 
@@ -2187,12 +2212,12 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 
 			// save 8 bit texels for the player model to remap
 			if model.modhint == MOD_PLAYER {
-				Skin_SetDefault(pskintype[4:4+s], uint(pheader.skinwidth), uint(pheader.skinheight))
+				mod_host.PlayerSkin(pskintype[4:4+s], pheader.skinwidth, pheader.skinheight)
 			}
 
 			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", basename, i), 64)
 
-			gl_texnum, fb_texnum = R_LoadModelSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[4:4+s])
+			gl_texnum, fb_texnum = mod_host.LoadSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[4:4+s])
 
 			for k := 0; k < 4; k++ {
 				pheader.gl_texturenum[i][k] = gl_texnum
@@ -2214,7 +2239,7 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 
 				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
 
-				gl_texnum, fb_texnum = R_LoadModelSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[:s])
+				gl_texnum, fb_texnum = mod_host.LoadSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[:s])
 
 				pheader.gl_texturenum[i][j&3] = gl_texnum
 				pheader.fb_texturenum[i][j&3] = fb_texnum
@@ -2450,7 +2475,7 @@ func Mod_LoadSpriteFrame(model *model_t, pin []byte, ppframe **mspriteframe_t, f
 	pspriteframe.right = float32(width + origin[0])
 
 	identifier := qtext.Truncate(fmt.Sprintf("sprites/%s_%d", basename, framenum), 64)
-	pspriteframe.gl_texturenum = R_LoadModelSpriteFrame(model, identifier, width, height, pin[sizeof_dspriteframe_t:sizeof_dspriteframe_t+size])
+	pspriteframe.gl_texturenum = mod_host.LoadSpriteFrame(model, identifier, width, height, pin[sizeof_dspriteframe_t:sizeof_dspriteframe_t+size])
 
 	return pin[sizeof_dspriteframe_t+size:]
 }
@@ -2545,7 +2570,9 @@ func Mod_LoadSpriteModel(mod *model_t, buffer []byte) {
 	mod.type_ = mod_sprite
 }
 
-func Mod_Init() {
+func Mod_Init(host modhost_t) {
+	mod_host = host
+
 	for i := range mod_novis {
 		mod_novis[i] = 0xff
 	}
