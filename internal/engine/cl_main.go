@@ -1052,6 +1052,7 @@ func CL_Init() {
 		FMod_CheckModel(name, data, len(data))
 	}
 	snd.ViewEntity = cl.playernum + 1
+	snd.NoDevice = vid_nodisplay // no SDL to open one with
 	snd.S_Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)

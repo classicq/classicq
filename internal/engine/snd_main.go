@@ -86,8 +86,7 @@ func (m *Mixer) S_InitDriver() {
 		return
 	}
 
-	// -nodisplay runs without SDL (see vid_sdl.go): no driver
-	if vid_nodisplay {
+	if m.NoDevice {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
 		m.sound_started = 0
 		return

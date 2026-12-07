@@ -97,6 +97,9 @@ type Mixer struct {
 	// volume wherever they are and other entities do not take its channels.
 	ViewEntity int
 
+	// NoDevice keeps the mixer from opening a sound device.
+	NoDevice bool
+
 	soundcard *SoundCard
 
 	channels       [MAX_CHANNELS]channel_t
