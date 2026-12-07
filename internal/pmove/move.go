@@ -25,8 +25,11 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
+// MaxPhysEnts is how many solid things a move can run into.
 const MaxPhysEnts = 64
 
+// PhysEnt is something solid in the way of a move: a BSP model with its
+// clipping hulls, or a box.
 type PhysEnt struct {
 	Origin     qmath.Vec3
 	Model      *model.Model // only for bsp models
@@ -34,6 +37,7 @@ type PhysEnt struct {
 	Info       int          // for client or server to identify
 }
 
+// Type is the kind of movement a State is in.
 type Type int
 
 const (
@@ -44,6 +48,8 @@ const (
 	Fly                      // fly, bump into walls
 )
 
+// State holds a player move: what goes in (the player, the solid things
+// around, the command and the server's settings) and what comes out.
 type State struct {
 	// player state
 	Origin        qmath.Vec3
@@ -76,6 +82,7 @@ type State struct {
 	groundPlane        Plane
 }
 
+// Vars are the movement settings of the server.
 type Vars struct {
 	Gravity           float32
 	StopSpeed         float32
@@ -93,7 +100,10 @@ type Vars struct {
 	AirStep           int
 }
 
+// PlayerMins is the low corner of the player's bounding box.
 var PlayerMins = qmath.Vec3{-16, -16, -24}
+
+// PlayerMaxs is its high corner.
 var PlayerMaxs = qmath.Vec3{16, 16, 32}
 
 const (
@@ -581,6 +591,8 @@ func (pm *State) airMove() {
 	}
 }
 
+// CategorizePosition sets OnGround, GroundEnt, WaterLevel and WaterType for
+// the Origin and snaps a standing player to the ground.
 func (pm *State) CategorizePosition() {
 	var point qmath.Vec3
 	var trace Trace

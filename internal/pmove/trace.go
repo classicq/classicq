@@ -25,21 +25,23 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// Plane is the surface a trace ran into, facing the start of the trace.
 type Plane struct {
 	Normal qmath.Vec3
 	Dist   float32
 }
 
+// Trace is the result of moving a point or a box through the world.
 type Trace struct {
 	AllSolid   bool // if true, plane is not valid
 	StartSolid bool // if true, the initial point was in a solid area
 	InOpen     bool
 	InWater    bool
-	Fraction   float32    // time completed, 1.0 = didn't hit anything
-	EndPos     qmath.Vec3 // final position
-	Plane      Plane      // surface normal at impact
-	Ent        int        // entity the surface is on
-	DrawPlane  *qmath.Plane
+	Fraction   float32      // time completed, 1.0 = didn't hit anything
+	EndPos     qmath.Vec3   // final position
+	Plane      Plane        // surface normal at impact
+	Ent        int          // entity the surface is on
+	DrawPlane  *qmath.Plane // the plane of the model that was hit
 }
 
 var boxHull model.Hull
@@ -84,6 +86,8 @@ func hullForBox(mins, maxs *qmath.Vec3) *model.Hull {
 	return &boxHull
 }
 
+// HullPointContents returns the contents of the hull at p, looking below
+// clip node num.
 func HullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
 	for num >= 0 {
 		if num < hull.FirstClipNode || num > hull.LastClipNode {
@@ -131,6 +135,9 @@ func (pm *State) pointContents(p *qmath.Vec3) int {
 // 1/32 epsilon to keep floating point happy
 const distEpsilon = 0.03125
 
+// HullCheck traces the line from p1 to p2 through the hull below clip node
+// num into trace, which the caller has set up, and reports whether the line
+// ran free. p1f and p2f are the fractions of the whole trace at p1 and p2.
 func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Trace) bool {
 	var t1, t2, frac, midf float32
 	var mid qmath.Vec3
@@ -261,6 +268,8 @@ func (pm *State) testPlayerPosition(pos *qmath.Vec3) bool {
 	return true
 }
 
+// PlayerTrace moves the player's box from start to end against the PhysEnts
+// and returns the first thing it hits.
 func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
 	var trace, total Trace
 	var offset, localStart, localEnd, mins, maxs qmath.Vec3
@@ -317,7 +326,7 @@ func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
 	return total
 }
 
-// FIXME: merge with PlayerTrace
+// TraceLine is PlayerTrace for a point instead of the player's box.
 func (pm *State) TraceLine(start, end *qmath.Vec3) Trace {
 	var trace, total Trace
 	var offset, localStart, localEnd qmath.Vec3
