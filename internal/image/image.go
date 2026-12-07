@@ -37,23 +37,23 @@ import (
 // image.c. PNG goes through image/png instead of a dynamically loaded
 // libpng; JPEG (USE_JPEG=0 in the C build) is left out.
 
-const IMAGE_MAX_DIMENSIONS = 4096
+const maxDimension = 4096
 
 /***************************** IMAGE RESAMPLING ******************************/
 
-func Image_Resample32LerpLine(in []byte, out []byte, inwidth, outwidth int) {
+func lerpLine32(in []byte, out []byte, inWidth, outWidth int) {
 	ip, op := 0, 0
-	oldx := 0
+	oldX := 0
 
-	fstep := int(float32(inwidth) * 65536.0 / float32(outwidth))
-	endx := inwidth - 1
-	for j, f := 0, 0; j < outwidth; j, f = j+1, f+fstep {
+	fstep := int(float32(inWidth) * 65536.0 / float32(outWidth))
+	endX := inWidth - 1
+	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fstep {
 		xi := f >> 16
-		if xi != oldx {
-			ip += (xi - oldx) * 4
-			oldx = xi
+		if xi != oldX {
+			ip += (xi - oldX) * 4
+			oldX = xi
 		}
-		if xi < endx {
+		if xi < endX {
 			lerp := f & 0xFFFF
 			out[op+0] = byte((((int(in[ip+4]) - int(in[ip+0])) * lerp) >> 16) + int(in[ip+0]))
 			out[op+1] = byte((((int(in[ip+5]) - int(in[ip+1])) * lerp) >> 16) + int(in[ip+1]))
@@ -69,19 +69,19 @@ func Image_Resample32LerpLine(in []byte, out []byte, inwidth, outwidth int) {
 	}
 }
 
-func Image_Resample24LerpLine(in []byte, out []byte, inwidth, outwidth int) {
+func lerpLine24(in []byte, out []byte, inWidth, outWidth int) {
 	ip, op := 0, 0
-	oldx := 0
+	oldX := 0
 
-	fstep := int(float32(inwidth) * 65536.0 / float32(outwidth))
-	endx := inwidth - 1
-	for j, f := 0, 0; j < outwidth; j, f = j+1, f+fstep {
+	fstep := int(float32(inWidth) * 65536.0 / float32(outWidth))
+	endX := inWidth - 1
+	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fstep {
 		xi := f >> 16
-		if xi != oldx {
-			ip += (xi - oldx) * 3
-			oldx = xi
+		if xi != oldX {
+			ip += (xi - oldX) * 3
+			oldX = xi
 		}
-		if xi < endx {
+		if xi < endX {
 			lerp := f & 0xFFFF
 			out[op+0] = byte((((int(in[ip+3]) - int(in[ip+0])) * lerp) >> 16) + int(in[ip+0]))
 			out[op+1] = byte((((int(in[ip+4]) - int(in[ip+1])) * lerp) >> 16) + int(in[ip+1]))
@@ -97,101 +97,101 @@ func Image_Resample24LerpLine(in []byte, out []byte, inwidth, outwidth int) {
 
 // Vertical pass shared by both pixel sizes: the C code unrolls the per
 // byte lerp four pixels at a time, which comes to the same bytes.
-func image_resampleRows(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, bpp int,
-	lerpLine func(in, out []byte, inwidth, outwidth int)) {
-	inrowbytes := inwidth * bpp
-	outrowbytes := outwidth * bpp
-	endy := inheight - 1
+func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight, bpp int,
+	lerpLine func(in, out []byte, inWidth, outWidth int)) {
+	inRowBytes := inWidth * bpp
+	outRowBytes := outWidth * bpp
+	endY := inHeight - 1
 
 	op := 0
-	fstep := int(float32(inheight) * 65536.0 / float32(outheight))
+	fstep := int(float32(inHeight) * 65536.0 / float32(outHeight))
 
-	row1 := make([]byte, outrowbytes)
-	row2 := make([]byte, outrowbytes)
-	inrow := 0
-	oldy := 0
-	lerpLine(indata[inrow:], row1, inwidth, outwidth)
-	lerpLine(indata[inrow+inrowbytes:], row2, inwidth, outwidth)
-	for i, f := 0, 0; i < outheight; i, f = i+1, f+fstep {
+	row1 := make([]byte, outRowBytes)
+	row2 := make([]byte, outRowBytes)
+	inRow := 0
+	oldY := 0
+	lerpLine(in[inRow:], row1, inWidth, outWidth)
+	lerpLine(in[inRow+inRowBytes:], row2, inWidth, outWidth)
+	for i, f := 0, 0; i < outHeight; i, f = i+1, f+fstep {
 		yi := f >> 16
-		if yi < endy {
+		if yi < endY {
 			lerp := f & 0xFFFF
-			if yi != oldy {
-				inrow = inrowbytes * yi
-				if yi == oldy+1 {
+			if yi != oldY {
+				inRow = inRowBytes * yi
+				if yi == oldY+1 {
 					copy(row1, row2)
 				} else {
-					lerpLine(indata[inrow:], row1, inwidth, outwidth)
+					lerpLine(in[inRow:], row1, inWidth, outWidth)
 				}
-				lerpLine(indata[inrow+inrowbytes:], row2, inwidth, outwidth)
-				oldy = yi
+				lerpLine(in[inRow+inRowBytes:], row2, inWidth, outWidth)
+				oldY = yi
 			}
-			for k := 0; k < outrowbytes; k++ {
+			for k := 0; k < outRowBytes; k++ {
 				r := int(row1[k])
-				outdata[op+k] = byte((((int(row2[k]) - r) * lerp) >> 16) + r)
+				out[op+k] = byte((((int(row2[k]) - r) * lerp) >> 16) + r)
 			}
-			op += outrowbytes
+			op += outRowBytes
 		} else {
-			if yi != oldy {
-				inrow = inrowbytes * yi
-				if yi == oldy+1 {
+			if yi != oldY {
+				inRow = inRowBytes * yi
+				if yi == oldY+1 {
 					copy(row1, row2)
 				} else {
-					lerpLine(indata[inrow:], row1, inwidth, outwidth)
+					lerpLine(in[inRow:], row1, inWidth, outWidth)
 				}
-				oldy = yi
+				oldY = yi
 			}
-			copy(outdata[op:op+outrowbytes], row1)
-			op += outrowbytes
+			copy(out[op:op+outRowBytes], row1)
+			op += outRowBytes
 		}
 	}
 }
 
-func Image_Resample32(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight int, lerp bool) {
+func resample32(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight int, lerp bool) {
 	if lerp {
-		image_resampleRows(indata, inwidth, inheight, outdata, outwidth, outheight, 4, Image_Resample32LerpLine)
+		resampleRows(in, inWidth, inHeight, out, outWidth, outHeight, 4, lerpLine32)
 		return
 	}
 
 	op := 0
-	fracstep := uint32(inwidth) * 0x10000 / uint32(outwidth)
-	for i := 0; i < outheight; i++ {
-		inrow := inwidth * 4 * (i * inheight / outheight)
-		frac := fracstep >> 1
-		for j := 0; j < outwidth; j++ {
-			p := inrow + int(frac>>16)*4
-			copy(outdata[op:op+4], indata[p:p+4])
-			frac += fracstep
+	fracStep := uint32(inWidth) * 0x10000 / uint32(outWidth)
+	for i := 0; i < outHeight; i++ {
+		inRow := inWidth * 4 * (i * inHeight / outHeight)
+		frac := fracStep >> 1
+		for j := 0; j < outWidth; j++ {
+			p := inRow + int(frac>>16)*4
+			copy(out[op:op+4], in[p:p+4])
+			frac += fracStep
 			op += 4
 		}
 	}
 }
 
-func Image_Resample24(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight int, lerp bool) {
+func resample24(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight int, lerp bool) {
 	if lerp {
-		image_resampleRows(indata, inwidth, inheight, outdata, outwidth, outheight, 3, Image_Resample24LerpLine)
+		resampleRows(in, inWidth, inHeight, out, outWidth, outHeight, 3, lerpLine24)
 		return
 	}
 
 	op := 0
-	fracstep := uint32(inwidth) * 0x10000 / uint32(outwidth)
-	for i := 0; i < outheight; i++ {
-		inrow := inwidth * 3 * (i * inheight / outheight)
-		frac := fracstep >> 1
-		for j := 0; j < outwidth; j++ {
-			p := inrow + int(frac>>16)*3
-			copy(outdata[op:op+3], indata[p:p+3])
-			frac += fracstep
+	fracStep := uint32(inWidth) * 0x10000 / uint32(outWidth)
+	for i := 0; i < outHeight; i++ {
+		inRow := inWidth * 3 * (i * inHeight / outHeight)
+		frac := fracStep >> 1
+		for j := 0; j < outWidth; j++ {
+			p := inRow + int(frac>>16)*3
+			copy(out[op:op+3], in[p:p+3])
+			frac += fracStep
 			op += 3
 		}
 	}
 }
 
-func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, bpp int, lerp bool) {
+func Resample(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight, bpp int, lerp bool) {
 	if bpp == 4 {
-		Image_Resample32(indata, inwidth, inheight, outdata, outwidth, outheight, lerp)
+		resample32(in, inWidth, inHeight, out, outWidth, outHeight, lerp)
 	} else if bpp == 3 {
-		Image_Resample24(indata, inwidth, inheight, outdata, outwidth, outheight, lerp)
+		resample24(in, inWidth, inHeight, out, outWidth, outHeight, lerp)
 	} else {
 		sys.Fatalf("Image_Resample: unsupported bpp (%d)", bpp)
 	}
@@ -201,8 +201,8 @@ func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwid
 
 // Reads the whole file the way the C loaders do: the open file is
 // positioned at the start of the entry and com_filesize is its length.
-func image_readFile(filename string) []byte {
-	fin, flen := fs.Open(filename)
+func readFile(name string) []byte {
+	fin, flen := fs.Open(name)
 	if flen == -1 {
 		return nil
 	}
@@ -212,16 +212,16 @@ func image_readFile(filename string) []byte {
 	return buf[:n]
 }
 
-var png_signature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
+var pngSignature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 
-func Image_LoadPNG(filename string, matchwidth, matchheight int) ([]byte, int, int) {
-	buf := image_readFile(filename)
+func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
+	buf := readFile(name)
 	if buf == nil {
 		return nil, 0, 0
 	}
 
-	if !bytes.HasPrefix(buf, png_signature) {
-		console.DPrintf("Invalid PNG image %s\n", qtext.FileName(filename))
+	if !bytes.HasPrefix(buf, pngSignature) {
+		console.DPrintf("Invalid PNG image %s\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 
@@ -231,12 +231,12 @@ func Image_LoadPNG(filename string, matchwidth, matchheight int) ([]byte, int, i
 	}
 	width, height := cfg.Width, cfg.Height
 
-	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		console.DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
+	if width > maxDimension || height > maxDimension {
+		console.DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 
-	if (matchwidth != 0 && width != matchwidth) || (matchheight != 0 && height != matchheight) {
+	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
 		return nil, 0, 0
 	}
 
@@ -276,7 +276,7 @@ func Image_LoadPNG(filename string, matchwidth, matchheight int) ([]byte, int, i
 }
 
 // zlib levels 0..9 onto the four the standard encoder knows
-func image_pngLevel(compression int) png.CompressionLevel {
+func pngLevel(compression int) png.CompressionLevel {
 	switch c := qtext.Bound(0, compression, 9); {
 	case c == 0:
 		return png.NoCompression
@@ -289,12 +289,12 @@ func image_pngLevel(compression int) png.CompressionLevel {
 	}
 }
 
-func image_createFile(filename string) *os.File {
-	name := fmt.Sprintf("%s/%s", fs.BaseDir, filename)
-	fp, err := os.Create(name)
+func createFile(name string) *os.File {
+	path := fmt.Sprintf("%s/%s", fs.BaseDir, name)
+	fp, err := os.Create(path)
 	if err != nil {
-		fs.CreatePath(name)
-		if fp, err = os.Create(name); err != nil {
+		fs.CreatePath(path)
+		if fp, err = os.Create(path); err != nil {
 			return nil
 		}
 	}
@@ -304,7 +304,7 @@ func image_createFile(filename string) *os.File {
 // A negative width means the rows run bottom to top, as the screenshot
 // code hands them over. C then gets a pointer to the last row and walks
 // backwards; here pixels is always the start of the buffer.
-func Image_WritePNG(filename string, compression int, pixels []byte, width, height int) bool {
+func WritePNG(name string, compression int, pixels []byte, width, height int) bool {
 	const bpp = 3
 
 	flipped := width < 0
@@ -312,7 +312,7 @@ func Image_WritePNG(filename string, compression int, pixels []byte, width, heig
 		width = -width
 	}
 
-	fp := image_createFile(filename)
+	fp := createFile(name)
 	if fp == nil {
 		return false
 	}
@@ -332,39 +332,39 @@ func Image_WritePNG(filename string, compression int, pixels []byte, width, heig
 		}
 	}
 
-	enc := png.Encoder{CompressionLevel: image_pngLevel(compression)}
-	return enc.Encode(fp, image_opaque{img}) == nil
+	enc := png.Encoder{CompressionLevel: pngLevel(compression)}
+	return enc.Encode(fp, opaque{img}) == nil
 }
 
 // Drops the alpha channel so the encoder writes an RGB file like libpng
 // does for PNG_COLOR_TYPE_RGB.
-type image_opaque struct{ *image.NRGBA }
+type opaque struct{ *image.NRGBA }
 
-func (im image_opaque) Opaque() bool { return true }
+func (im opaque) Opaque() bool { return true }
 
 /************************************ TGA ************************************/
 
 // Definitions for image types
 const (
-	TGA_MAPPED     = 1  // Uncompressed, color-mapped images
-	TGA_MAPPED_RLE = 9  // Runlength encoded color-mapped images
-	TGA_RGB        = 2  // Uncompressed, RGB images
-	TGA_RGB_RLE    = 10 // Runlength encoded RGB images
-	TGA_MONO       = 3  // Uncompressed, black and white images
-	TGA_MONO_RLE   = 11 // Compressed, black and white images
+	tgaMapped    = 1  // Uncompressed, color-mapped images
+	tgaMappedRLE = 9  // Runlength encoded color-mapped images
+	tgaRGB       = 2  // Uncompressed, RGB images
+	tgaRGBRLE    = 10 // Runlength encoded RGB images
+	tgaMono      = 3  // Uncompressed, black and white images
+	tgaMonoRLE   = 11 // Compressed, black and white images
 )
 
 // Custom definitions to simplify code
 const (
-	MYTGA_MAPPED = 80
-	MYTGA_RGB15  = 81
-	MYTGA_RGB24  = 82
-	MYTGA_RGB32  = 83
-	MYTGA_MONO8  = 84
-	MYTGA_MONO16 = 85
+	pixMapped = 80
+	pixRGB15  = 81
+	pixRGB24  = 82
+	pixRGB32  = 83
+	pixMono8  = 84
+	pixMono16 = 85
 )
 
-type TGAHeader_t struct {
+type tgaHeader struct {
 	idLength, colormapType, imageType byte
 	colormapIndex, colormapLength     uint16
 	colormapSize                      byte
@@ -372,7 +372,7 @@ type TGAHeader_t struct {
 	pixelSize, attributes             byte
 }
 
-func TGA_upsample15(dest []byte, src []byte, alpha bool) {
+func tgaPixel15(dest []byte, src []byte, alpha bool) {
 	dest[2] = (src[0] & 0x1F) << 3
 	dest[1] = (((src[1] & 0x03) << 3) + ((src[0] & 0xE0) >> 5)) << 3
 	dest[0] = ((src[1] & 0x7C) >> 2) << 3
@@ -383,85 +383,85 @@ func TGA_upsample15(dest []byte, src []byte, alpha bool) {
 	}
 }
 
-func TGA_upsample24(dest []byte, src []byte) {
+func tgaPixel24(dest []byte, src []byte) {
 	dest[2] = src[0]
 	dest[1] = src[1]
 	dest[0] = src[2]
 	dest[3] = 255
 }
 
-func TGA_upsample32(dest []byte, src []byte) {
+func tgaPixel32(dest []byte, src []byte) {
 	dest[2] = src[0]
 	dest[1] = src[1]
 	dest[0] = src[2]
 	dest[3] = src[3]
 }
 
-func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, int) {
-	var header TGAHeader_t
+func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
+	var header tgaHeader
 	var rgba [4]byte
 	var palette [256 * 4]byte
-	var mytype int
+	var kind int
 
-	fileBuffer := image_readFile(filename)
-	if fileBuffer == nil {
+	buf := readFile(name)
+	if buf == nil {
 		return nil, 0, 0
 	}
 
 	tgaError := func(msg string) ([]byte, int, int) {
 		if msg != "" {
-			console.DPrintf(msg, qtext.FileName(filename))
+			console.DPrintf(msg, qtext.FileName(name))
 		}
 		return nil, 0, 0
 	}
 
-	if len(fileBuffer) < 19 {
+	if len(buf) < 19 {
 		return tgaError("")
 	}
 
-	header.idLength = fileBuffer[0]
-	header.colormapType = fileBuffer[1]
-	header.imageType = fileBuffer[2]
+	header.idLength = buf[0]
+	header.colormapType = buf[1]
+	header.imageType = buf[2]
 
-	header.colormapIndex = binary.LittleEndian.Uint16(fileBuffer[3:])
-	header.colormapLength = binary.LittleEndian.Uint16(fileBuffer[5:])
-	header.colormapSize = fileBuffer[7]
-	header.xOrigin = binary.LittleEndian.Uint16(fileBuffer[8:])
-	header.yOrigin = binary.LittleEndian.Uint16(fileBuffer[10:])
-	header.width = binary.LittleEndian.Uint16(fileBuffer[12:])
-	header.height = binary.LittleEndian.Uint16(fileBuffer[14:])
+	header.colormapIndex = binary.LittleEndian.Uint16(buf[3:])
+	header.colormapLength = binary.LittleEndian.Uint16(buf[5:])
+	header.colormapSize = buf[7]
+	header.xOrigin = binary.LittleEndian.Uint16(buf[8:])
+	header.yOrigin = binary.LittleEndian.Uint16(buf[10:])
+	header.width = binary.LittleEndian.Uint16(buf[12:])
+	header.height = binary.LittleEndian.Uint16(buf[14:])
 	width := int(header.width)
 	height := int(header.height)
-	header.pixelSize = fileBuffer[16]
-	header.attributes = fileBuffer[17]
+	header.pixelSize = buf[16]
+	header.attributes = buf[17]
 
-	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS || width <= 0 || height <= 0 {
+	if width > maxDimension || height > maxDimension || width <= 0 || height <= 0 {
 		return tgaError("")
 	}
-	if (matchwidth != 0 && width != matchwidth) || (matchheight != 0 && height != matchheight) {
+	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
 		return tgaError("")
 	}
 
 	bpp := (int(header.pixelSize) + 7) >> 3
-	alphabits := int(header.attributes & 0x0F)
+	alphaBits := int(header.attributes & 0x0F)
 	compressed := header.imageType&0x08 != 0
 
 	in := 18 + int(header.idLength)
-	enddata := len(fileBuffer)
+	end := len(buf)
 
 	// error check the image type's pixel size
-	if header.imageType == TGA_RGB || header.imageType == TGA_RGB_RLE {
+	if header.imageType == tgaRGB || header.imageType == tgaRGBRLE {
 		if !(header.pixelSize == 15 || header.pixelSize == 16 || header.pixelSize == 24 || header.pixelSize == 32) {
 			return tgaError("Unsupported TGA image %s: Bad pixel size for RGB image\n")
 		}
 		if header.pixelSize == 24 {
-			mytype = MYTGA_RGB24
+			kind = pixRGB24
 		} else if header.pixelSize == 32 {
-			mytype = MYTGA_RGB32
+			kind = pixRGB32
 		} else {
-			mytype = MYTGA_RGB15
+			kind = pixRGB15
 		}
-	} else if header.imageType == TGA_MAPPED || header.imageType == TGA_MAPPED_RLE {
+	} else if header.imageType == tgaMapped || header.imageType == tgaMappedRLE {
 		if header.pixelSize != 8 {
 			return tgaError("Unsupported TGA image %s: Bad pixel size for color-mapped image.\n")
 		}
@@ -475,26 +475,26 @@ func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, i
 		// read in the palette
 		if header.colormapSize == 15 || header.colormapSize == 16 {
 			for i := 0; i < int(header.colormapLength); i, in = i+1, in+2 {
-				TGA_upsample15(palette[i*4:], fileBuffer[in:], alphabits == 1)
+				tgaPixel15(palette[i*4:], buf[in:], alphaBits == 1)
 			}
 		} else if header.colormapSize == 24 {
 			for i := 0; i < int(header.colormapLength); i, in = i+1, in+3 {
-				TGA_upsample24(palette[i*4:], fileBuffer[in:])
+				tgaPixel24(palette[i*4:], buf[in:])
 			}
 		} else if header.colormapSize == 32 {
 			for i := 0; i < int(header.colormapLength); i, in = i+1, in+4 {
-				TGA_upsample32(palette[i*4:], fileBuffer[in:])
+				tgaPixel32(palette[i*4:], buf[in:])
 			}
 		}
-		mytype = MYTGA_MAPPED
-	} else if header.imageType == TGA_MONO || header.imageType == TGA_MONO_RLE {
-		if !(header.pixelSize == 8 || (header.pixelSize == 16 && alphabits == 8)) {
+		kind = pixMapped
+	} else if header.imageType == tgaMono || header.imageType == tgaMonoRLE {
+		if !(header.pixelSize == 8 || (header.pixelSize == 16 && alphaBits == 8)) {
 			return tgaError("Unsupported TGA image %s: Bad pixel size for grayscale image.\n")
 		}
 		if header.pixelSize == 8 {
-			mytype = MYTGA_MONO8
+			kind = pixMono8
 		} else {
-			mytype = MYTGA_MONO16
+			kind = pixMono16
 		}
 	} else {
 		return tgaError("Unsupported TGA image %s: Bad image type.\n")
@@ -507,13 +507,13 @@ func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, i
 	data := make([]byte, width*height*4)
 
 	// if bit 5 of attributes isn't set, the image has been stored from bottom to top
-	var out, row_inc int
+	var out, rowStep int
 	if header.attributes&0x20 != 0 {
 		out = 0
-		row_inc = 0
+		rowStep = 0
 	} else {
 		out = (height - 1) * width * 4
-		row_inc = -width * 4 * 2
+		rowStep = -width * 4 * 2
 	}
 
 	x, y := 0, 0
@@ -521,45 +521,45 @@ func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, i
 
 	for y < height {
 		// decoder is mostly the same whether it's compressed or not
-		readpixelcount := 0x7FFFFFFF
-		runlen := 0x7FFFFFFF
-		if compressed && in < enddata {
-			runlen = int(fileBuffer[in])
+		readCount := 0x7FFFFFFF
+		runLen := 0x7FFFFFFF
+		if compressed && in < end {
+			runLen = int(buf[in])
 			in++
 			// high bit indicates this is an RLE compressed run
-			if runlen&0x80 != 0 {
-				readpixelcount = 1
+			if runLen&0x80 != 0 {
+				readCount = 1
 			}
-			runlen = 1 + (runlen & 0x7F)
+			runLen = 1 + (runLen & 0x7F)
 		}
 
-		for runlen != 0 && y < height {
-			runlen--
-			if readpixelcount > 0 {
-				readpixelcount--
+		for runLen != 0 && y < height {
+			runLen--
+			if readCount > 0 {
+				readCount--
 				rgba = [4]byte{255, 255, 255, 255}
 
-				if in+bpp <= enddata {
-					switch mytype {
-					case MYTGA_MAPPED:
+				if in+bpp <= end {
+					switch kind {
+					case pixMapped:
 						for i := 0; i < 4; i++ {
-							rgba[i] = palette[int(fileBuffer[in])*4+i]
+							rgba[i] = palette[int(buf[in])*4+i]
 						}
-					case MYTGA_RGB15:
-						TGA_upsample15(rgba[:], fileBuffer[in:], alphabits == 1)
-					case MYTGA_RGB24:
-						TGA_upsample24(rgba[:], fileBuffer[in:])
-					case MYTGA_RGB32:
-						TGA_upsample32(rgba[:], fileBuffer[in:])
-					case MYTGA_MONO8:
-						rgba[0] = fileBuffer[in]
-						rgba[1] = fileBuffer[in]
-						rgba[2] = fileBuffer[in]
-					case MYTGA_MONO16:
-						rgba[0] = fileBuffer[in]
-						rgba[1] = fileBuffer[in]
-						rgba[2] = fileBuffer[in]
-						rgba[3] = fileBuffer[in+1]
+					case pixRGB15:
+						tgaPixel15(rgba[:], buf[in:], alphaBits == 1)
+					case pixRGB24:
+						tgaPixel24(rgba[:], buf[in:])
+					case pixRGB32:
+						tgaPixel32(rgba[:], buf[in:])
+					case pixMono8:
+						rgba[0] = buf[in]
+						rgba[1] = buf[in]
+						rgba[2] = buf[in]
+					case pixMono16:
+						rgba[0] = buf[in]
+						rgba[1] = buf[in]
+						rgba[2] = buf[in]
+						rgba[3] = buf[in+1]
 					}
 					in += bpp
 				}
@@ -571,7 +571,7 @@ func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, i
 				// end of line, advance to next
 				x = 0
 				y++
-				out += row_inc
+				out += rowStep
 			}
 		}
 	}
@@ -579,7 +579,7 @@ func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, i
 	return data, width, height
 }
 
-func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
+func WriteTGA(name string, pixels []byte, width, height int) bool {
 	size := width * height * 3
 	buffer := make([]byte, size+18)
 	buffer[2] = 2 // uncompressed type
@@ -591,7 +591,7 @@ func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
 
 	copy(buffer[18:], pixels[:size])
 
-	return fs.WriteFile(filename, buffer)
+	return fs.WriteFile(name, buffer)
 }
 
 /************************************ PCX ************************************/
@@ -600,46 +600,46 @@ func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
 // xmax, ymax, hres, vres, palette[48], reserved, color_planes,
 // bytes_per_line, palette_type, filler[58], then the data
 const (
-	pcx_xmax = 8
-	pcx_ymax = 10
-	pcx_data = 128
+	pcxXMax = 8
+	pcxYMax = 10
+	pcxData = 128
 )
 
-func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, int) {
-	fin, flen := fs.Open(filename)
+func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
+	fin, flen := fs.Open(name)
 	if flen == -1 {
 		return nil, 0, 0
 	}
 
-	pcxbuf := make([]byte, fs.FileSize)
-	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
-		console.DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(filename))
+	buf := make([]byte, fs.FileSize)
+	if _, err := io.ReadFull(fin, buf); err != nil {
+		console.DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(name))
 		fin.Close()
 		return nil, 0, 0
 	}
 	fin.Close()
 
-	if len(pcxbuf) < pcx_data {
-		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
+	if len(buf) < pcxData {
+		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 
-	pix := pcx_data
+	pix := pcxData
 
-	if pcxbuf[0] != 0x0a || pcxbuf[1] != 5 || pcxbuf[2] != 1 || pcxbuf[3] != 8 {
-		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
+	if buf[0] != 0x0a || buf[1] != 5 || buf[2] != 1 || buf[3] != 8 {
+		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 
-	width := int(int16(binary.LittleEndian.Uint16(pcxbuf[pcx_xmax:]))) + 1
-	height := int(int16(binary.LittleEndian.Uint16(pcxbuf[pcx_ymax:]))) + 1
+	width := int(int16(binary.LittleEndian.Uint16(buf[pcxXMax:]))) + 1
+	height := int(int16(binary.LittleEndian.Uint16(buf[pcxYMax:]))) + 1
 
-	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
-		console.DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
+	if width > maxDimension || height > maxDimension {
+		console.DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 
-	if (matchwidth != 0 && width != matchwidth) || (matchheight != 0 && height != matchheight) {
+	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
 		return nil, 0, 0
 	}
 
@@ -650,8 +650,8 @@ func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, i
 	// zero here instead of whatever follows the buffer
 	next := func() int {
 		b := 0
-		if pix < len(pcxbuf) {
-			b = int(pcxbuf[pix])
+		if pix < len(buf) {
+			b = int(buf[pix])
 		}
 		pix++
 		return b
@@ -660,7 +660,7 @@ func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, i
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
 			if pix > fs.FileSize {
-				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
+				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 				return nil, 0, 0
 			}
 
@@ -670,7 +670,7 @@ func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, i
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
 				if pix > fs.FileSize {
-					console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
+					console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 					return nil, 0, 0
 				}
 				dataByte = next()
@@ -679,7 +679,7 @@ func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, i
 			}
 
 			if runLength+x > width+1 {
-				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
+				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 				return nil, 0, 0
 			}
 
@@ -693,7 +693,7 @@ func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, i
 	}
 
 	if pix > fs.FileSize {
-		console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
+		console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 		return nil, 0, 0
 	}
 

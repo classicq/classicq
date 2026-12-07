@@ -826,13 +826,13 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 		newname := qtext.TruncateStripExt(name, namelen+1)
 
 		var w, h int
-		newdata, w, h = image.Image_LoadTGA(newname+".tga", 0, 0)
+		newdata, w, h = image.LoadTGA(newname+".tga", 0, 0)
 		if newdata == nil {
-			newdata, w, h = image.Image_LoadPNG(newname+".png", 0, 0)
+			newdata, w, h = image.LoadPNG(newname+".png", 0, 0)
 		}
 
 		if newdata == nil {
-			data, w, h = image.Image_LoadPCX(newname+".pcx", 0, 0)
+			data, w, h = image.LoadPCX(newname+".pcx", 0, 0)
 		}
 		width, height = uint(w), uint(h)
 

@@ -364,7 +364,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 
 	if runtime.GOOS != "windows" {
 		// Windows takes the icon from the exe resource; other platforms get the PNG
-		icon_pixels, icon_w, icon_h := image.Image_LoadPNG("icons/256.png", 0, 0)
+		icon_pixels, icon_w, icon_h := image.LoadPNG("icons/256.png", 0, 0)
 		if icon_pixels != nil {
 			icon := sdl.CreateSurfaceFrom(int32(icon_w), int32(icon_h), sdl.PIXELFORMAT_RGBA32,
 				unsafe.Pointer(&icon_pixels[0]), int32(icon_w*4))

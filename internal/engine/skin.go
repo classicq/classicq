@@ -122,19 +122,19 @@ func Skin_GetSource(skinname string) *SkinSource {
 		source.type_ = SKINSOURCE_SOLIDCOLOUR
 	} else if source.data = nil; skinname != "" && func() bool {
 		var w, h int
-		source.data, w, h = image.Image_LoadPNG(fmt.Sprintf("skins/%s.png", skinname), 0, 0)
+		source.data, w, h = image.LoadPNG(fmt.Sprintf("skins/%s.png", skinname), 0, 0)
 		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
 		source.type_ = SKINSOURCE_TEXTURE_TRUECOLOUR
 	} else if skinname != "" && func() bool {
 		var w, h int
-		source.data, w, h = image.Image_LoadPCX(fmt.Sprintf("skins/%s.pcx", skinname), 0, 0)
+		source.data, w, h = image.LoadPCX(fmt.Sprintf("skins/%s.pcx", skinname), 0, 0)
 		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
 		Skin_SetupTexture(source)
-	} else if data, w, h := image.Image_LoadPCX("skins/base.pcx", 0, 0); data != nil {
+	} else if data, w, h := image.LoadPCX("skins/base.pcx", 0, 0); data != nil {
 		source.data, source.width, source.height = data, uint(w), uint(h)
 		Skin_SetupTexture(source)
 	} else if skinname == "base" {
