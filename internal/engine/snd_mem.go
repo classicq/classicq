@@ -128,10 +128,7 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 
 			ResampleSfx(sc, sc.speed, sc.width, data[info.dataofs:])
 
-			// publish only when fully initialized, the mixer reads this from the audio thread
-			S_LockMixer()
 			s.sfxcache = sc
-			S_UnlockMixer()
 		}
 	}
 

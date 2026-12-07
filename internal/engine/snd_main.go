@@ -59,12 +59,6 @@ var ambient_sfx [model.NumAmbients]*sfx_t
 
 var sound_started = 0
 
-// The driver mixes on the main thread (sdl_audio_update), so there is
-// nothing to lock; the calls mark where a threaded mixer would.
-func S_LockMixer() {}
-
-func S_UnlockMixer() {}
-
 var bgmvolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
 var s_volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
 var s_nosound = cvar.Var{Name: "s_nosound", Default: "0"}
@@ -166,9 +160,7 @@ func S_InitDriver() {
 		return
 	}
 
-	S_LockMixer()
 	sound_started = 1
-	S_UnlockMixer()
 }
 
 func S_ShutdownDriver() {
@@ -176,9 +168,7 @@ func S_ShutdownDriver() {
 		return
 	}
 
-	S_LockMixer()
 	sound_started = 0
-	S_UnlockMixer()
 
 	soundcard.Shutdown(soundcard)
 
@@ -418,12 +408,9 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 
 	vol = int(fvol * 255)
 
-	S_LockMixer()
-
 	// pick a channel to play on
 	target_chan = SND_PickChannel(entnum, entchannel)
 	if target_chan == nil {
-		S_UnlockMixer()
 		return
 	}
 
@@ -437,7 +424,6 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 	SND_Spatialize(target_chan)
 
 	if target_chan.leftvol == 0 && target_chan.rightvol == 0 {
-		S_UnlockMixer()
 		return // not audible at all
 	}
 
@@ -445,7 +431,6 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 	sc = S_LoadSound(sfx)
 	if sc == nil {
 		target_chan.sfx = nil
-		S_UnlockMixer()
 		return // couldn't load the sound's data
 	}
 
@@ -471,13 +456,10 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 		}
 	}
 
-	S_UnlockMixer()
 }
 
 func S_StopSound(entnum, entchannel int) {
 	var i int
-
-	S_LockMixer()
 
 	for i = 0; i < MAX_DYNAMIC_CHANNELS; i++ {
 		if channels[i].entnum == entnum && channels[i].entchannel == entchannel {
@@ -487,17 +469,14 @@ func S_StopSound(entnum, entchannel int) {
 		}
 	}
 
-	S_UnlockMixer()
 }
 
 func S_StopAllSounds(clear bool) {
-	S_LockMixer()
 
 	total_channels = MAX_DYNAMIC_CHANNELS + model.NumAmbients // no statics
 
 	channels = [MAX_CHANNELS]channel_t{}
 
-	S_UnlockMixer()
 }
 
 func S_StopAllSounds_f() {
@@ -512,11 +491,8 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 		return
 	}
 
-	S_LockMixer()
-
 	if total_channels == MAX_CHANNELS {
 		console.Printf("total_channels == MAX_CHANNELS\n")
-		S_UnlockMixer()
 		return
 	}
 
@@ -525,13 +501,11 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 
 	sc = S_LoadSound(sfx)
 	if sc == nil {
-		S_UnlockMixer()
 		return
 	}
 
 	if sc.loopstart == -1 {
 		console.Printf("Sound %s not looped\n", sfx.name)
-		S_UnlockMixer()
 		return
 	}
 
@@ -543,7 +517,6 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 
 	SND_Spatialize(ss)
 
-	S_UnlockMixer()
 }
 
 //=============================================================================
@@ -606,8 +579,6 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 	if sound_started == 0 || snd_blocked > 0 {
 		return
 	}
-
-	S_LockMixer()
 
 	listener_origin = origin
 	listener_right = right
@@ -675,8 +646,6 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 		console.Printf("----(%d)----\n", total)
 	}
 
-	S_UnlockMixer()
-
 	if soundcard.Update != nil {
 		soundcard.Update(soundcard)
 	}
@@ -684,11 +653,9 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 
 // called by the driver from S_Update, once per frame
 func S_MixAudio(buf []byte, frames int) {
-	S_LockMixer()
 
 	if sound_started == 0 || snd_blocked > 0 {
 		clear(buf[:frames*soundcard.channels*(soundcard.samplebits/8)])
-		S_UnlockMixer()
 		return
 	}
 
@@ -703,7 +670,6 @@ func S_MixAudio(buf []byte, frames int) {
 	snd_mixbase = paintedtime
 	S_PaintChannels(paintedtime + frames)
 
-	S_UnlockMixer()
 }
 
 /*

@@ -157,7 +157,7 @@ func S_PaintChannels(endtime int) {
 			if ch.leftvol == 0 && ch.rightvol == 0 {
 				continue
 			}
-			// no loading from the audio thread, skip channels without a cache
+			// an ambient channel can be on a sound that was never loaded
 			sc = ch.sfx.sfxcache
 			if sc == nil {
 				ch.sfx = nil
