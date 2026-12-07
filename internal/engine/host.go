@@ -18,7 +18,6 @@
 package engine
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -36,13 +35,6 @@ import (
 
 const dedicated = false
 
-// hostAbort is what longjmp(host_abort) carries in C.
-type hostAbort struct{}
-
-func Host_Abort() {
-	panic(hostAbort{})
-}
-
 func Host_EndGame() {
 	CL_Disconnect()
 
@@ -53,13 +45,13 @@ func Host_EndGame() {
 var host_inerror = false
 
 // This shuts down both the client and server
-func Host_Error(format string, a ...any) {
+func hostError(msg string) {
 	if host_inerror {
 		sys.Fatalf("Host_Error: recursively entered")
 	}
 	host_inerror = true
 
-	str := qtext.Truncate(fmt.Sprintf(format, a...), 1024)
+	str := qtext.Truncate(msg, 1024)
 
 	console.Printf("\n===========================\n")
 	console.Printf("Host_Error: %s\n", str)
@@ -72,8 +64,6 @@ func Host_Error(format string, a ...any) {
 	}
 
 	host_inerror = false
-
-	Host_Abort()
 }
 
 // The hunk and zone are the Go heap; nothing to set up.
@@ -261,6 +251,7 @@ func Host_Init(argv []string) {
 
 func init() {
 	sys.OnShutdown = Host_Shutdown
+	host_onError = hostError
 }
 
 var host_isdown = false
