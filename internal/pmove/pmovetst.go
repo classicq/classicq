@@ -25,49 +25,49 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var box_hull model.Hull
-var box_clipnodes [6]model.ClipNode
-var box_planes [6]qmath.Plane
+var boxHull model.Hull
+var boxClipNodes [6]model.ClipNode
+var boxPlanes [6]qmath.Plane
 
-// Set up the planes and clipnodes so that the six floats of a bounding box
-// can just be stored out and get a proper hull_t structure.
+// The box hull: six axial planes chained into a hull, so that a bounding box
+// only stores its six distances to be traced like a BSP model.
 func init() {
-	box_hull.ClipNodes = box_clipnodes[:]
-	box_hull.Planes = box_planes[:]
-	box_hull.FirstClipNode = 0
-	box_hull.LastClipNode = 5
+	boxHull.ClipNodes = boxClipNodes[:]
+	boxHull.Planes = boxPlanes[:]
+	boxHull.FirstClipNode = 0
+	boxHull.LastClipNode = 5
 
 	for i := 0; i < 6; i++ {
-		box_clipnodes[i].PlaneNum = i
+		boxClipNodes[i].PlaneNum = i
 
 		side := i & 1
 
-		box_clipnodes[i].Children[side] = model.ContentsEmpty
+		boxClipNodes[i].Children[side] = model.ContentsEmpty
 		if i != 5 {
-			box_clipnodes[i].Children[side^1] = i + 1
+			boxClipNodes[i].Children[side^1] = i + 1
 		} else {
-			box_clipnodes[i].Children[side^1] = model.ContentsSolid
+			boxClipNodes[i].Children[side^1] = model.ContentsSolid
 		}
 
-		box_planes[i].Type = byte(i >> 1)
-		box_planes[i].Normal[i>>1] = 1
+		boxPlanes[i].Type = byte(i >> 1)
+		boxPlanes[i].Normal[i>>1] = 1
 	}
 }
 
 // To keep everything totally uniform, bounding boxes are turned into small
 // BSP trees instead of being compared directly.
-func PM_HullForBox(mins, maxs *qmath.Vec3) *model.Hull {
-	box_planes[0].Dist = maxs[0]
-	box_planes[1].Dist = mins[0]
-	box_planes[2].Dist = maxs[1]
-	box_planes[3].Dist = mins[1]
-	box_planes[4].Dist = maxs[2]
-	box_planes[5].Dist = mins[2]
+func hullForBox(mins, maxs *qmath.Vec3) *model.Hull {
+	boxPlanes[0].Dist = maxs[0]
+	boxPlanes[1].Dist = mins[0]
+	boxPlanes[2].Dist = maxs[1]
+	boxPlanes[3].Dist = mins[1]
+	boxPlanes[4].Dist = maxs[2]
+	boxPlanes[5].Dist = mins[2]
 
-	return &box_hull
+	return &boxHull
 }
 
-func PM_HullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
+func HullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
 	for num >= 0 {
 		if num < hull.FirstClipNode || num > hull.LastClipNode {
 			sys.Fatalf("PM_HullPointContents: bad node number")
@@ -87,8 +87,8 @@ func PM_HullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
 	return num
 }
 
-func (pm *Playermove_t) PM_PointContents(p *qmath.Vec3) int {
-	hull := &pm.Physents[0].Model.Hulls[0]
+func (pm *State) pointContents(p *qmath.Vec3) int {
+	hull := &pm.PhysEnts[0].Model.Hulls[0]
 
 	num := hull.FirstClipNode
 
@@ -111,30 +111,24 @@ func (pm *Playermove_t) PM_PointContents(p *qmath.Vec3) int {
 	return num
 }
 
-/*
-===============================================================================
-LINE TESTING IN HULLS
-===============================================================================
-*/
-
 // 1/32 epsilon to keep floating point happy
-const DIST_EPSILON = 0.03125
+const distEpsilon = 0.03125
 
-func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Pmtrace_t) bool {
+func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Trace) bool {
 	var t1, t2, frac, midf float32
 	var mid qmath.Vec3
 
 	// check for empty
 	if num < 0 {
 		if num != model.ContentsSolid {
-			trace.Allsolid = false
+			trace.AllSolid = false
 			if num == model.ContentsEmpty {
-				trace.Inopen = true
+				trace.InOpen = true
 			} else {
-				trace.Inwater = true
+				trace.InWater = true
 			}
 		} else {
-			trace.Startsolid = true
+			trace.StartSolid = true
 		}
 		return true // empty
 	}
@@ -156,17 +150,17 @@ func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *
 	}
 
 	if t1 >= 0 && t2 >= 0 {
-		return PM_RecursiveHullCheck(hull, node.Children[0], p1f, p2f, p1, p2, trace)
+		return HullCheck(hull, node.Children[0], p1f, p2f, p1, p2, trace)
 	}
 	if t1 < 0 && t2 < 0 {
-		return PM_RecursiveHullCheck(hull, node.Children[1], p1f, p2f, p1, p2, trace)
+		return HullCheck(hull, node.Children[1], p1f, p2f, p1, p2, trace)
 	}
 
-	// put the crosspoint DIST_EPSILON pixels on the near side
+	// put the crosspoint distEpsilon units on the near side
 	if t1 < 0 {
-		frac = float32((float64(t1) + DIST_EPSILON) / float64(t1-t2))
+		frac = float32((float64(t1) + distEpsilon) / float64(t1-t2))
 	} else {
-		frac = float32((float64(t1) - DIST_EPSILON) / float64(t1-t2))
+		frac = float32((float64(t1) - distEpsilon) / float64(t1-t2))
 	}
 	frac = qtext.Bound(0, frac, 1)
 
@@ -178,15 +172,15 @@ func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *
 	side := qmath.Btoi(t1 < 0)
 
 	// move up to the node
-	if !PM_RecursiveHullCheck(hull, node.Children[side], p1f, midf, p1, &mid, trace) {
+	if !HullCheck(hull, node.Children[side], p1f, midf, p1, &mid, trace) {
 		return false
 	}
 
-	if PM_HullPointContents(hull, node.Children[side^1], &mid) != model.ContentsSolid { // go past the node
-		return PM_RecursiveHullCheck(hull, node.Children[side^1], midf, p2f, &mid, p2, trace)
+	if HullPointContents(hull, node.Children[side^1], &mid) != model.ContentsSolid { // go past the node
+		return HullCheck(hull, node.Children[side^1], midf, p2f, &mid, p2, trace)
 	}
 
-	if trace.Allsolid {
+	if trace.AllSolid {
 		return false // never got out of the solid area
 	}
 
@@ -199,14 +193,14 @@ func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *
 		trace.Plane.Dist = -plane.Dist
 	}
 
-	trace.Draw_plane = plane
+	trace.DrawPlane = plane
 
-	for PM_HullPointContents(hull, hull.FirstClipNode, &mid) == model.ContentsSolid {
+	for HullPointContents(hull, hull.FirstClipNode, &mid) == model.ContentsSolid {
 		// shouldn't really happen, but does occasionally
 		frac = float32(float64(frac) - 0.1)
 		if frac < 0 {
 			trace.Fraction = midf
-			trace.Endpos = mid
+			trace.EndPos = mid
 			console.DPrintf("backup past 0\n")
 			return false
 		}
@@ -217,32 +211,32 @@ func PM_RecursiveHullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *
 	}
 
 	trace.Fraction = midf
-	trace.Endpos = mid
+	trace.EndPos = mid
 
 	return false
 }
 
 // Returns false if the given player position is not valid (in solid)
-func (pm *Playermove_t) PM_TestPlayerPosition(pos *qmath.Vec3) bool {
-	var mins, maxs, pos_l, offset qmath.Vec3
+func (pm *State) testPlayerPosition(pos *qmath.Vec3) bool {
+	var mins, maxs, localPos, offset qmath.Vec3
 	var hull *model.Hull
 
-	for i := 0; i < pm.Numphysent; i++ {
-		pe := &pm.Physents[i]
+	for i := 0; i < pm.NumPhysEnts; i++ {
+		pe := &pm.PhysEnts[i]
 		// get the clipping hull
 		if pe.Model != nil {
-			hull = &pm.Physents[i].Model.Hulls[1]
-			offset.SetSub(&hull.ClipMins, &Player_mins)
+			hull = &pm.PhysEnts[i].Model.Hulls[1]
+			offset.SetSub(&hull.ClipMins, &PlayerMins)
 			offset.SetAdd(&offset, &pe.Origin)
-			pos_l.SetSub(pos, &offset)
+			localPos.SetSub(pos, &offset)
 		} else {
-			mins.SetSub(&pe.Mins, &Player_maxs)
-			maxs.SetSub(&pe.Maxs, &Player_mins)
-			hull = PM_HullForBox(&mins, &maxs)
-			pos_l.SetSub(pos, &pe.Origin)
+			mins.SetSub(&pe.Mins, &PlayerMaxs)
+			maxs.SetSub(&pe.Maxs, &PlayerMins)
+			hull = hullForBox(&mins, &maxs)
+			localPos.SetSub(pos, &pe.Origin)
 		}
 
-		if PM_HullPointContents(hull, hull.FirstClipNode, &pos_l) == model.ContentsSolid {
+		if HullPointContents(hull, hull.FirstClipNode, &localPos) == model.ContentsSolid {
 			return false
 		}
 	}
@@ -250,54 +244,54 @@ func (pm *Playermove_t) PM_TestPlayerPosition(pos *qmath.Vec3) bool {
 	return true
 }
 
-func (pm *Playermove_t) PM_PlayerTrace(start, end *qmath.Vec3) Pmtrace_t {
-	var trace, total Pmtrace_t
-	var offset, start_l, end_l, mins, maxs qmath.Vec3
+func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
+	var trace, total Trace
+	var offset, localStart, localEnd, mins, maxs qmath.Vec3
 	var hull *model.Hull
 
 	// fill in a default trace
-	total = Pmtrace_t{}
+	total = Trace{}
 	total.Fraction = 1
 	total.Ent = -1
-	total.Endpos = *end
+	total.EndPos = *end
 
-	for i := 0; i < pm.Numphysent; i++ {
-		pe := &pm.Physents[i]
+	for i := 0; i < pm.NumPhysEnts; i++ {
+		pe := &pm.PhysEnts[i]
 		// get the clipping hull
 		if pe.Model != nil {
-			hull = &pm.Physents[i].Model.Hulls[1]
-			offset.SetSub(&hull.ClipMins, &Player_mins)
+			hull = &pm.PhysEnts[i].Model.Hulls[1]
+			offset.SetSub(&hull.ClipMins, &PlayerMins)
 			offset.SetAdd(&offset, &pe.Origin)
 		} else {
-			mins.SetSub(&pe.Mins, &Player_maxs)
-			maxs.SetSub(&pe.Maxs, &Player_mins)
-			hull = PM_HullForBox(&mins, &maxs)
+			mins.SetSub(&pe.Mins, &PlayerMaxs)
+			maxs.SetSub(&pe.Maxs, &PlayerMins)
+			hull = hullForBox(&mins, &maxs)
 			offset = pe.Origin
 		}
 
-		start_l.SetSub(start, &offset)
-		end_l.SetSub(end, &offset)
+		localStart.SetSub(start, &offset)
+		localEnd.SetSub(end, &offset)
 
 		// fill in a default trace
-		trace = Pmtrace_t{}
+		trace = Trace{}
 		trace.Fraction = 1
-		trace.Allsolid = true
-		trace.Endpos = *end
+		trace.AllSolid = true
+		trace.EndPos = *end
 
 		// trace a line through the appropriate clipping hull
-		PM_RecursiveHullCheck(hull, hull.FirstClipNode, 0, 1, &start_l, &end_l, &trace)
+		HullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
 
-		if trace.Allsolid {
-			trace.Startsolid = true
+		if trace.AllSolid {
+			trace.StartSolid = true
 		}
-		if trace.Startsolid {
+		if trace.StartSolid {
 			trace.Fraction = 0
 		}
 
 		// did we clip the move?
 		if trace.Fraction < total.Fraction {
 			// fix trace up by the offset
-			trace.Endpos.SetAdd(&trace.Endpos, &offset)
+			trace.EndPos.SetAdd(&trace.EndPos, &offset)
 			total = trace
 			total.Ent = i
 		}
@@ -306,52 +300,52 @@ func (pm *Playermove_t) PM_PlayerTrace(start, end *qmath.Vec3) Pmtrace_t {
 	return total
 }
 
-// FIXME: merge with PM_PlayerTrace (PM_Move?)
-func (pm *Playermove_t) PM_TraceLine(start, end *qmath.Vec3) Pmtrace_t {
-	var trace, total Pmtrace_t
-	var offset, start_l, end_l qmath.Vec3
+// FIXME: merge with PlayerTrace
+func (pm *State) TraceLine(start, end *qmath.Vec3) Trace {
+	var trace, total Trace
+	var offset, localStart, localEnd qmath.Vec3
 	var hull *model.Hull
 
 	// fill in a default trace
-	total = Pmtrace_t{}
+	total = Trace{}
 	total.Fraction = 1
 	total.Ent = -1
-	total.Endpos = *end
+	total.EndPos = *end
 
-	for i := 0; i < pm.Numphysent; i++ {
-		pe := &pm.Physents[i]
+	for i := 0; i < pm.NumPhysEnts; i++ {
+		pe := &pm.PhysEnts[i]
 		// get the clipping hull
 		if pe.Model != nil {
-			hull = &pm.Physents[i].Model.Hulls[0]
+			hull = &pm.PhysEnts[i].Model.Hulls[0]
 		} else {
-			hull = PM_HullForBox(&pe.Mins, &pe.Maxs)
+			hull = hullForBox(&pe.Mins, &pe.Maxs)
 		}
 
 		offset = pe.Origin
 
-		start_l.SetSub(start, &offset)
-		end_l.SetSub(end, &offset)
+		localStart.SetSub(start, &offset)
+		localEnd.SetSub(end, &offset)
 
 		// fill in a default trace
-		trace = Pmtrace_t{}
+		trace = Trace{}
 		trace.Fraction = 1
-		trace.Allsolid = true
-		trace.Endpos = *end
+		trace.AllSolid = true
+		trace.EndPos = *end
 
 		// trace a line through the apropriate clipping hull
-		PM_RecursiveHullCheck(hull, hull.FirstClipNode, 0, 1, &start_l, &end_l, &trace)
+		HullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
 
-		if trace.Allsolid {
-			trace.Startsolid = true
+		if trace.AllSolid {
+			trace.StartSolid = true
 		}
-		if trace.Startsolid {
+		if trace.StartSolid {
 			trace.Fraction = 0
 		}
 
 		// did we clip the move?
 		if trace.Fraction < total.Fraction {
 			// fix trace up by the offset
-			trace.Endpos.SetAdd(&trace.Endpos, &offset)
+			trace.EndPos.SetAdd(&trace.EndPos, &offset)
 			total = trace
 			total.Ent = i
 		}

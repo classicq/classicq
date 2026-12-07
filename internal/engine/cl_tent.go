@@ -366,9 +366,9 @@ func CL_UpdateBeams() {
 				org[2] += 16
 				b.end = qmath.Add(org, forward)
 
-				trace := cl_pmove.PM_TraceLine(&org, &b.end)
+				trace := cl_pmove.TraceLine(&org, &b.end)
 				if trace.Fraction < 1 {
-					b.end = trace.Endpos
+					b.end = trace.EndPos
 				}
 			}
 		}

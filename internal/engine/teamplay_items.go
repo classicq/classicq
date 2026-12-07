@@ -862,7 +862,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Neg(visitem.dir)
 	v.NormalizeFast()
 	end = qmath.MA(visitem.entorg, visitem.radius, v)
-	trace := cl_pmove.PM_TraceLine(&visitem.vieworg, &end)
+	trace := cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -871,7 +871,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.PM_TraceLine(&visitem.vieworg, &end)
+	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -880,7 +880,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.PM_TraceLine(&visitem.vieworg, &end)
+	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -889,7 +889,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.PM_TraceLine(&visitem.vieworg, &end)
+	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -899,7 +899,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.PM_TraceLine(&visitem.vieworg, &end)
+	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
 	return trace.Fraction == 1
 }
 

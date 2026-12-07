@@ -1068,17 +1068,17 @@ func CL_ParsePlayerinfo() {
 			pm_code := (flags >> protocol.PFPMCShift) & protocol.PFPMCMask
 			if pm_code == protocol.PMCNormal || pm_code == protocol.PMCNormalJumpHeld {
 				if flags&protocol.PFDead != 0 {
-					state.pm_type = int(pmove.PM_DEAD)
+					state.pm_type = int(pmove.Dead)
 				} else {
-					state.pm_type = int(pmove.PM_NORMAL)
+					state.pm_type = int(pmove.Normal)
 					state.jump_held = pm_code == protocol.PMCNormalJumpHeld
 				}
 			} else if pm_code == protocol.PMCOldSpectator {
-				state.pm_type = int(pmove.PM_OLD_SPECTATOR)
+				state.pm_type = int(pmove.OldSpectator)
 			} else if cl.z_ext&protocol.ZExtPMTypeNew != 0 && pm_code == protocol.PMCSpectator {
-				state.pm_type = int(pmove.PM_SPECTATOR)
+				state.pm_type = int(pmove.Spectator)
 			} else if cl.z_ext&protocol.ZExtPMTypeNew != 0 && pm_code == protocol.PMCFly {
-				state.pm_type = int(pmove.PM_FLY)
+				state.pm_type = int(pmove.Fly)
 			} else {
 				// future extension?
 				guess_pm_type = true
@@ -1086,11 +1086,11 @@ func CL_ParsePlayerinfo() {
 		}
 		if guess_pm_type {
 			if cl.players[num].spectator != 0 {
-				state.pm_type = int(pmove.PM_OLD_SPECTATOR)
+				state.pm_type = int(pmove.OldSpectator)
 			} else if flags&protocol.PFDead != 0 {
-				state.pm_type = int(pmove.PM_DEAD)
+				state.pm_type = int(pmove.Dead)
 			} else {
-				state.pm_type = int(pmove.PM_NORMAL)
+				state.pm_type = int(pmove.Normal)
 			}
 		}
 	}
@@ -1286,10 +1286,10 @@ func CL_LinkPlayers() {
 			}
 			state.command.Msec = byte(msec)
 
-			oldphysent := cl_pmove.Numphysent
+			oldphysent := cl_pmove.NumPhysEnts
 			CL_SetSolidPlayers(j)
 			CL_PredictUsercmd(state, &exact, &state.command)
-			cl_pmove.Numphysent = oldphysent
+			cl_pmove.NumPhysEnts = oldphysent
 			ent.origin = exact.origin
 		}
 
@@ -1304,10 +1304,10 @@ func CL_LinkPlayers() {
 
 // Builds all the pmove physents for the current frame
 func CL_SetSolidEntities() {
-	cl_pmove.Physents[0].Model = cl.worldmodel
-	cl_pmove.Physents[0].Origin = qmath.Vec3{}
-	cl_pmove.Physents[0].Info = 0
-	cl_pmove.Numphysent = 1
+	cl_pmove.PhysEnts[0].Model = cl.worldmodel
+	cl_pmove.PhysEnts[0].Origin = qmath.Vec3{}
+	cl_pmove.PhysEnts[0].Info = 0
+	cl_pmove.NumPhysEnts = 1
 
 	frame := &cl.frames[parsecountmod]
 	pak := &frame.packet_entities
@@ -1315,7 +1315,7 @@ func CL_SetSolidEntities() {
 	for i := 0; i < pak.Count; i++ {
 		state := &pak.Entities[i]
 
-		if cl_pmove.Numphysent == pmove.MAX_PHYSENTS {
+		if cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
 			break
 		}
 
@@ -1326,9 +1326,9 @@ func CL_SetSolidEntities() {
 			continue
 		}
 		if cl.model_precache[state.ModelIndex].Hulls[1].FirstClipNode != 0 {
-			cl_pmove.Physents[cl_pmove.Numphysent].Model = cl.model_precache[state.ModelIndex]
-			cl_pmove.Physents[cl_pmove.Numphysent].Origin = state.Origin
-			cl_pmove.Numphysent++
+			cl_pmove.PhysEnts[cl_pmove.NumPhysEnts].Model = cl.model_precache[state.ModelIndex]
+			cl_pmove.PhysEnts[cl_pmove.NumPhysEnts].Origin = state.Origin
+			cl_pmove.NumPhysEnts++
 		}
 	}
 }
@@ -1400,7 +1400,7 @@ func CL_SetSolidPlayers(playernum int) {
 	for j := 0; j < protocol.MaxClients; j++ {
 		pplayer := &predicted_players[j]
 
-		if cl_pmove.Numphysent == pmove.MAX_PHYSENTS {
+		if cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
 			break
 		}
 
@@ -1417,12 +1417,12 @@ func CL_SetSolidPlayers(playernum int) {
 			continue // dead players aren't solid
 		}
 
-		pent := &cl_pmove.Physents[cl_pmove.Numphysent]
+		pent := &cl_pmove.PhysEnts[cl_pmove.NumPhysEnts]
 		pent.Model = nil
 		pent.Origin = pplayer.origin
-		pent.Mins = pmove.Player_mins
-		pent.Maxs = pmove.Player_maxs
-		cl_pmove.Numphysent++
+		pent.Mins = pmove.PlayerMins
+		pent.Maxs = pmove.PlayerMaxs
+		cl_pmove.NumPhysEnts++
 	}
 }
 

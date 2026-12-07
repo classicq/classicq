@@ -143,9 +143,9 @@ func Cam_Lock(playernum int) {
 	Sbar_Changed()
 }
 
-func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Pmtrace_t {
+func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
 	cl_pmove.Origin = vec1
-	return cl_pmove.PM_PlayerTrace(&cl_pmove.Origin, &vec2)
+	return cl_pmove.PlayerTrace(&cl_pmove.Origin, &vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
@@ -160,21 +160,21 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) 
 	// v is endpos
 	// fake a player move
 	trace := Cam_DoTrace(player.origin, v)
-	if trace.Inwater {
+	if trace.InWater {
 		return 9999
 	}
-	*vec = trace.Endpos
-	v = qmath.Sub(trace.Endpos, player.origin)
+	*vec = trace.EndPos
+	v = qmath.Sub(trace.EndPos, player.origin)
 	length := v.Length()
 	if length < 32 || length > 800 {
 		return 9999
 	}
 	if checkvis {
-		v = qmath.Sub(trace.Endpos, self.origin)
+		v = qmath.Sub(trace.EndPos, self.origin)
 		length = v.Length()
 
 		trace = Cam_DoTrace(self.origin, *vec)
-		if trace.Fraction != 1 || trace.Inwater {
+		if trace.Fraction != 1 || trace.InWater {
 			return 9999
 		}
 	}
@@ -186,7 +186,7 @@ func Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
 	var v qmath.Vec3
 
 	trace := Cam_DoTrace(player.origin, vec)
-	if trace.Fraction != 1 || trace.Inwater {
+	if trace.Fraction != 1 || trace.InWater {
 		return false
 	}
 	// check distance, don't let the player get too far away or too close

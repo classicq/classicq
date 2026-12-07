@@ -353,7 +353,7 @@ var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func TruePointContents(p qmath.Vec3) int {
-	return pmove.PM_HullPointContents(&cl.worldmodel.Hulls[0], 0, &p)
+	return pmove.HullPointContents(&cl.worldmodel.Hulls[0], 0, &p)
 }
 
 func ISUNDERWATER(x int) bool {
@@ -361,13 +361,13 @@ func ISUNDERWATER(x int) bool {
 }
 
 func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
-	var trace pmove.Pmtrace_t
+	var trace pmove.Trace
 
 	trace.Fraction = 1
-	if pmove.PM_RecursiveHullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
+	if pmove.HullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
 		return false
 	}
-	*impact = trace.Endpos
+	*impact = trace.EndPos
 	if normal != nil {
 		*normal = trace.Plane.Normal
 	}
@@ -551,7 +551,7 @@ func QMB_ClearParticles() {
 func QMB_UpdateParticles() {
 	var oldorg, stop, normal qmath.Vec3
 
-	grav := float32(float64(cl_pmove.Movevars.Gravity) / 800.0)
+	grav := float32(float64(cl_pmove.Vars.Gravity) / 800.0)
 
 	for i := 0; i < int(num_particletypes); i++ {
 		pt := &particle_types[i]

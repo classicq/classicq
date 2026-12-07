@@ -1440,8 +1440,8 @@ func R_DrawFlat_UpdateSurface(mod *model.Model, surface *model.Surface) {
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *model.Model, trace *pmove.Pmtrace_t, hit func(*model.Surface)) {
-	leaf := mod.PointInLeaf(trace.Endpos)
+func drawflatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surface)) {
+	leaf := mod.PointInLeaf(trace.EndPos)
 
 	if leaf == nil {
 		console.Printf("no leaf returned\n")
@@ -1468,7 +1468,7 @@ func drawflatShotSurfaces(mod *model.Model, trace *pmove.Pmtrace_t, hit func(*mo
 			points[x] = vertex.Position
 		}
 
-		if Point_On_Surface(points, surface.NumEdges, trace.Endpos) != 0 && trace.Draw_plane == surface.Plane {
+		if Point_On_Surface(points, surface.NumEdges, trace.EndPos) != 0 && trace.DrawPlane == surface.Plane {
 			hit(surface)
 		}
 	}
@@ -1497,7 +1497,7 @@ func R_DrawFlatShoot_f() {
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.PM_TraceLine(&r_refdef.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&r_refdef.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
@@ -1522,7 +1522,7 @@ func R_DrawFlatShootUnset_f() {
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.PM_TraceLine(&r_refdef.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&r_refdef.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0

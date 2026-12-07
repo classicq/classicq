@@ -25,118 +25,114 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
-// pm.h
-
-type pmplane_t struct {
+type Plane struct {
 	Normal qmath.Vec3
 	Dist   float32
 }
 
-type Pmtrace_t struct {
-	Allsolid   bool // if true, plane is not valid
-	Startsolid bool // if true, the initial point was in a solid area
-	Inopen     bool
-	Inwater    bool
+type Trace struct {
+	AllSolid   bool // if true, plane is not valid
+	StartSolid bool // if true, the initial point was in a solid area
+	InOpen     bool
+	InWater    bool
 	Fraction   float32    // time completed, 1.0 = didn't hit anything
-	Endpos     qmath.Vec3 // final position
-	Plane      pmplane_t  // surface normal at impact
+	EndPos     qmath.Vec3 // final position
+	Plane      Plane      // surface normal at impact
 	Ent        int        // entity the surface is on
-	Draw_plane *qmath.Plane
+	DrawPlane  *qmath.Plane
 }
 
-const MAX_PHYSENTS = 64
+const MaxPhysEnts = 64
 
-type Physent_t struct {
+type PhysEnt struct {
 	Origin     qmath.Vec3
 	Model      *model.Model // only for bsp models
 	Mins, Maxs qmath.Vec3   // only for non-bsp models
 	Info       int          // for client or server to identify
 }
 
-type Pmtype_t int
+type Type int
 
 const (
-	PM_NORMAL        Pmtype_t = iota // normal ground movement
-	PM_OLD_SPECTATOR                 // fly, no clip to world (QW bug)
-	PM_SPECTATOR                     // fly, no clip to world
-	PM_DEAD                          // no acceleration
-	PM_FLY                           // fly, bump into walls
+	Normal       Type = iota // normal ground movement
+	OldSpectator             // fly, no clip to world (QW bug)
+	Spectator                // fly, no clip to world
+	Dead                     // no acceleration
+	Fly                      // fly, bump into walls
 )
 
-type Playermove_t struct {
+type State struct {
 	// player state
 	Origin        qmath.Vec3
 	Angles        qmath.Vec3
 	Velocity      qmath.Vec3
-	Jump_held     bool
-	Jump_msec     int // msec since last jump
-	Waterjumptime float32
-	Pm_type       Pmtype_t
+	JumpHeld      bool
+	JumpMsec      int // msec since last jump
+	WaterJumpTime float32
+	Type          Type
 
 	// world state
-	Numphysent int
-	Physents   [MAX_PHYSENTS]Physent_t // 0 should be the world
+	NumPhysEnts int
+	PhysEnts    [MaxPhysEnts]PhysEnt // 0 should be the world
 
 	// input
-	Cmd      protocol.UserCmd
-	Movevars Movevars_t
+	Cmd  protocol.UserCmd
+	Vars Vars
 
 	// results
-	Numtouch   int
-	Touchindex [MAX_PHYSENTS]int
-	Onground   bool
-	Groundent  int // index in physents array, only valid when onground is true
-	Waterlevel int
-	Watertype  int
+	NumTouch   int
+	TouchIndex [MaxPhysEnts]int
+	OnGround   bool
+	GroundEnt  int // index into PhysEnts, only valid when OnGround is set
+	WaterLevel int
+	WaterType  int
 
 	// scratch of the move in progress
-	frametime          float32
+	frameTime          float32
 	forward, right, up qmath.Vec3
-	groundplane        pmplane_t
+	groundPlane        Plane
 }
 
-type Movevars_t struct {
+type Vars struct {
 	Gravity           float32
-	Stopspeed         float32
-	Maxspeed          float32
-	Spectatormaxspeed float32
+	StopSpeed         float32
+	MaxSpeed          float32
+	SpectatorMaxSpeed float32
 	Accelerate        float32
-	Airaccelerate     float32
-	Wateraccelerate   float32
+	AirAccelerate     float32
+	WaterAccelerate   float32
 	Friction          float32
-	Waterfriction     float32
-	Entgravity        float32
-	Bunnyspeedcap     float32
-	Ktjump            float32
-	Slidefix          int
-	Airstep           int
+	WaterFriction     float32
+	EntGravity        float32
+	BunnySpeedCap     float32
+	KTJump            float32
+	SlideFix          int
+	AirStep           int
 }
 
-// pm.c
-
-var Player_mins = qmath.Vec3{-16, -16, -24}
-var Player_maxs = qmath.Vec3{16, 16, 32}
+var PlayerMins = qmath.Vec3{-16, -16, -24}
+var PlayerMaxs = qmath.Vec3{16, 16, 32}
 
 const (
-	STEPSIZE        = 18
-	MIN_STEP_NORMAL = 0.7 // roughly 45 degrees
-	STOP_EPSILON    = 0.1
+	stepSize      = 18
+	minStepNormal = 0.7 // roughly 45 degrees
+	stopEpsilon   = 0.1
 
-	pm_flyfriction = 4
+	flyFriction = 4
 
-	BLOCKED_FLOOR = 1
-	BLOCKED_STEP  = 2
-	BLOCKED_OTHER = 4
+	blockedFloor = 1
+	blockedStep  = 2
+	blockedOther = 4
 )
 
 // Slide off of the impacting object
 // returns the blocked flags (1 = floor, 2 = step / wall)
-func PM_ClipVelocity(in, normal, out *qmath.Vec3, overbounce float32) int {
+func clipVelocity(in, normal, out *qmath.Vec3, overbounce float32) int {
 	blocked := 0
 	if normal[2] > 0 {
-		blocked |= BLOCKED_FLOOR // floor
+		blocked |= blockedFloor // floor
 	} else if normal[2] == 0 {
-		blocked |= BLOCKED_STEP // step
+		blocked |= blockedStep // step
 	}
 
 	backoff := qmath.Dot(in, normal) * overbounce
@@ -144,7 +140,7 @@ func PM_ClipVelocity(in, normal, out *qmath.Vec3, overbounce float32) int {
 	for i := 0; i < 3; i++ {
 		change := normal[i] * backoff
 		out[i] = in[i] - change
-		if float64(out[i]) > -STOP_EPSILON && float64(out[i]) < STOP_EPSILON {
+		if float64(out[i]) > -stopEpsilon && float64(out[i]) < stopEpsilon {
 			out[i] = 0
 		}
 	}
@@ -152,29 +148,29 @@ func PM_ClipVelocity(in, normal, out *qmath.Vec3, overbounce float32) int {
 	return blocked
 }
 
-const MAX_CLIP_PLANES = 5
+const maxClipPlanes = 5
 
 // The basic solid body movement clip that slides along multiple planes
-func (pm *Playermove_t) PM_SlideMove() int {
+func (pm *State) slideMove() int {
 	var i, j int
-	var dir, primal_velocity, original_velocity, end qmath.Vec3
-	var planes [MAX_CLIP_PLANES]qmath.Vec3
-	var trace Pmtrace_t
+	var dir, primalVelocity, originalVelocity, end qmath.Vec3
+	var planes [maxClipPlanes]qmath.Vec3
+	var trace Trace
 
 	numbumps := 4
 
 	blocked := 0
-	original_velocity = pm.Velocity
-	primal_velocity = pm.Velocity
+	originalVelocity = pm.Velocity
+	primalVelocity = pm.Velocity
 	numplanes := 0
 
-	time_left := pm.frametime
+	timeLeft := pm.frameTime
 
 	for bumpcount := 0; bumpcount < numbumps; bumpcount++ {
-		end.SetMA(&pm.Origin, time_left, &pm.Velocity)
-		trace = pm.PM_PlayerTrace(&pm.Origin, &end)
+		end.SetMA(&pm.Origin, timeLeft, &pm.Velocity)
+		trace = pm.PlayerTrace(&pm.Origin, &end)
 
-		if trace.Startsolid || trace.Allsolid {
+		if trace.StartSolid || trace.AllSolid {
 			// entity is trapped in another solid
 			pm.Velocity = qmath.Vec3{}
 			return 3
@@ -182,7 +178,7 @@ func (pm *Playermove_t) PM_SlideMove() int {
 
 		if trace.Fraction > 0 {
 			// actually covered some distance
-			pm.Origin = trace.Endpos
+			pm.Origin = trace.EndPos
 			numplanes = 0
 		}
 
@@ -191,23 +187,23 @@ func (pm *Playermove_t) PM_SlideMove() int {
 		}
 
 		// save entity for contact
-		if pm.Numtouch < MAX_PHYSENTS {
-			pm.Touchindex[pm.Numtouch] = trace.Ent
-			pm.Numtouch++
+		if pm.NumTouch < MaxPhysEnts {
+			pm.TouchIndex[pm.NumTouch] = trace.Ent
+			pm.NumTouch++
 		}
 
-		if float64(trace.Plane.Normal[2]) >= MIN_STEP_NORMAL {
-			blocked |= BLOCKED_FLOOR
+		if float64(trace.Plane.Normal[2]) >= minStepNormal {
+			blocked |= blockedFloor
 		} else if trace.Plane.Normal[2] == 0 {
-			blocked |= BLOCKED_STEP
+			blocked |= blockedStep
 		} else {
-			blocked |= BLOCKED_OTHER
+			blocked |= blockedOther
 		}
 
-		time_left -= time_left * trace.Fraction
+		timeLeft -= timeLeft * trace.Fraction
 
 		// cliped to another plane
-		if numplanes >= MAX_CLIP_PLANES {
+		if numplanes >= maxClipPlanes {
 			// this shouldn't really happen
 			pm.Velocity = qmath.Vec3{}
 			break
@@ -216,9 +212,9 @@ func (pm *Playermove_t) PM_SlideMove() int {
 		planes[numplanes] = trace.Plane.Normal
 		numplanes++
 
-		// modify original_velocity so it parallels all of the clip planes
+		// modify originalVelocity so it parallels all of the clip planes
 		for i = 0; i < numplanes; i++ {
-			PM_ClipVelocity(&original_velocity, &planes[i], &pm.Velocity, 1)
+			clipVelocity(&originalVelocity, &planes[i], &pm.Velocity, 1)
 			for j = 0; j < numplanes; j++ {
 				if j != i {
 					if qmath.Dot(&pm.Velocity, &planes[j]) < 0 {
@@ -245,40 +241,40 @@ func (pm *Playermove_t) PM_SlideMove() int {
 		}
 
 		// if velocity is against the original velocity, stop dead to avoid tiny occilations in sloping corners
-		if qmath.Dot(&pm.Velocity, &primal_velocity) <= 0 {
+		if qmath.Dot(&pm.Velocity, &primalVelocity) <= 0 {
 			pm.Velocity = qmath.Vec3{}
 			break
 		}
 	}
 
-	if pm.Waterjumptime != 0 {
-		pm.Velocity = primal_velocity
+	if pm.WaterJumpTime != 0 {
+		pm.Velocity = primalVelocity
 	}
 	return blocked
 }
 
 // Each intersection will try to step over the obstruction instead of sliding along it.
-func (pm *Playermove_t) PM_StepSlideMove(in_air bool) int {
+func (pm *State) stepSlideMove(inAir bool) int {
 	var dest qmath.Vec3
-	var trace Pmtrace_t
+	var trace Trace
 	var original, originalvel, down, up, downvel qmath.Vec3
-	var downdist, updist, stepsize float32
+	var downdist, updist, step float32
 
 	// try sliding forward both on ground and up 16 pixels
 	// take the move that goes farthest
 	original = pm.Origin
 	originalvel = pm.Velocity
 
-	blocked := pm.PM_SlideMove()
+	blocked := pm.slideMove()
 
 	if blocked == 0 {
 		return blocked // moved the entire distance
 	}
 
-	if in_air {
+	if inAir {
 		// don't let us step up unless it's indeed a step we bumped in
 		// (that is, there's solid ground below)
-		if blocked&BLOCKED_STEP == 0 {
+		if blocked&blockedStep == 0 {
 			return blocked
 		}
 
@@ -289,17 +285,17 @@ func (pm *Playermove_t) PM_StepSlideMove(in_air bool) int {
 			org = original
 		}
 		dest = org
-		dest[2] -= STEPSIZE
-		trace = pm.PM_PlayerTrace(&org, &dest)
-		if trace.Fraction == 1 || float64(trace.Plane.Normal[2]) < MIN_STEP_NORMAL {
+		dest[2] -= stepSize
+		trace = pm.PlayerTrace(&org, &dest)
+		if trace.Fraction == 1 || float64(trace.Plane.Normal[2]) < minStepNormal {
 			return blocked
 		}
 
-		// adjust stepsize, otherwise it would be possible to walk up
-		// a step higher than STEPSIZE
-		stepsize = STEPSIZE - (org[2] - trace.Endpos[2])
+		// shorten the step, otherwise it would be possible to walk up
+		// more than stepSize
+		step = stepSize - (org[2] - trace.EndPos[2])
 	} else {
-		stepsize = STEPSIZE
+		step = stepSize
 	}
 
 	down = pm.Origin
@@ -310,28 +306,28 @@ func (pm *Playermove_t) PM_StepSlideMove(in_air bool) int {
 
 	// move up a stair height
 	dest = pm.Origin
-	dest[2] += stepsize
-	trace = pm.PM_PlayerTrace(&pm.Origin, &dest)
-	if !trace.Startsolid && !trace.Allsolid {
-		pm.Origin = trace.Endpos
+	dest[2] += step
+	trace = pm.PlayerTrace(&pm.Origin, &dest)
+	if !trace.StartSolid && !trace.AllSolid {
+		pm.Origin = trace.EndPos
 	}
 
-	if in_air && originalvel[2] < 0 {
+	if inAir && originalvel[2] < 0 {
 		pm.Velocity[2] = 0
 	}
 
-	pm.PM_SlideMove()
+	pm.slideMove()
 
 	// press down the stepheight
 	dest = pm.Origin
-	dest[2] -= stepsize
-	trace = pm.PM_PlayerTrace(&pm.Origin, &dest)
+	dest[2] -= step
+	trace = pm.PlayerTrace(&pm.Origin, &dest)
 	usedown := false
-	if trace.Fraction != 1 && float64(trace.Plane.Normal[2]) < MIN_STEP_NORMAL {
+	if trace.Fraction != 1 && float64(trace.Plane.Normal[2]) < minStepNormal {
 		usedown = true
 	} else {
-		if !trace.Startsolid && !trace.Allsolid {
-			pm.Origin = trace.Endpos
+		if !trace.StartSolid && !trace.AllSolid {
+			pm.Origin = trace.EndPos
 		}
 
 		if pm.Origin[2] < original[2] {
@@ -358,7 +354,7 @@ func (pm *Playermove_t) PM_StepSlideMove(in_air bool) int {
 	// copy z value from slide move
 	pm.Velocity[2] = downvel[2]
 
-	if !pm.Onground && pm.Waterlevel < 2 && blocked&BLOCKED_STEP != 0 {
+	if !pm.OnGround && pm.WaterLevel < 2 && blocked&blockedStep != 0 {
 		// airstep: 16-unit step kills 16% horizontal velocity
 		scale := float32(1 - 0.01*float64(pm.Origin[2]-original[2]))
 		pm.Velocity[0] *= scale
@@ -369,11 +365,11 @@ func (pm *Playermove_t) PM_StepSlideMove(in_air bool) int {
 }
 
 // Handles both ground friction and water friction
-func (pm *Playermove_t) PM_Friction() {
+func (pm *State) friction() {
 	var drop float32
 	var start, stop qmath.Vec3
 
-	if pm.Waterjumptime != 0 {
+	if pm.WaterJumpTime != 0 {
 		return
 	}
 
@@ -381,32 +377,32 @@ func (pm *Playermove_t) PM_Friction() {
 	if speed < 1 {
 		pm.Velocity[0] = 0
 		pm.Velocity[1] = 0
-		if pm.Pm_type == PM_FLY {
+		if pm.Type == Fly {
 			pm.Velocity[2] = 0
 		}
 		return
 	}
 
-	if pm.Waterlevel >= 2 {
+	if pm.WaterLevel >= 2 {
 		// apply water friction, even if in fly mode
-		drop = speed * pm.Movevars.Waterfriction * float32(pm.Waterlevel) * pm.frametime
-	} else if pm.Pm_type == PM_FLY {
+		drop = speed * pm.Vars.WaterFriction * float32(pm.WaterLevel) * pm.frameTime
+	} else if pm.Type == Fly {
 		// apply flymode friction
-		drop = speed * pm_flyfriction * pm.frametime
-	} else if pm.Onground {
+		drop = speed * flyFriction * pm.frameTime
+	} else if pm.OnGround {
 		// apply ground friction
-		friction := pm.Movevars.Friction
+		friction := pm.Vars.Friction
 
 		// if the leading edge is over a dropoff, increase friction
-		if pm.Onground {
+		if pm.OnGround {
 			start[0] = pm.Origin[0] + pm.Velocity[0]/speed*16
 			stop[0] = start[0]
 			start[1] = pm.Origin[1] + pm.Velocity[1]/speed*16
 			stop[1] = start[1]
-			start[2] = pm.Origin[2] + Player_mins[2]
+			start[2] = pm.Origin[2] + PlayerMins[2]
 			stop[2] = start[2] - 34
 
-			trace := pm.PM_PlayerTrace(&start, &stop)
+			trace := pm.PlayerTrace(&start, &stop)
 
 			if trace.Fraction == 1 {
 				friction *= 2
@@ -414,12 +410,12 @@ func (pm *Playermove_t) PM_Friction() {
 		}
 
 		var control float32
-		if speed < pm.Movevars.Stopspeed {
-			control = pm.Movevars.Stopspeed
+		if speed < pm.Vars.StopSpeed {
+			control = pm.Vars.StopSpeed
 		} else {
 			control = speed
 		}
-		drop = control * friction * pm.frametime
+		drop = control * friction * pm.frameTime
 	} else {
 		return // in air, no friction
 	}
@@ -432,11 +428,11 @@ func (pm *Playermove_t) PM_Friction() {
 	pm.Velocity.SetScale(&pm.Velocity, newspeed)
 }
 
-func (pm *Playermove_t) PM_Accelerate(wishdir *qmath.Vec3, wishspeed, accel float32) {
-	if pm.Pm_type == PM_DEAD {
+func (pm *State) accelerate(wishdir *qmath.Vec3, wishspeed, accel float32) {
+	if pm.Type == Dead {
 		return
 	}
-	if pm.Waterjumptime != 0 {
+	if pm.WaterJumpTime != 0 {
 		return
 	}
 
@@ -445,7 +441,7 @@ func (pm *Playermove_t) PM_Accelerate(wishdir *qmath.Vec3, wishspeed, accel floa
 	if addspeed <= 0 {
 		return
 	}
-	accelspeed := accel * pm.frametime * wishspeed
+	accelspeed := accel * pm.frameTime * wishspeed
 	if accelspeed > addspeed {
 		accelspeed = addspeed
 	}
@@ -453,18 +449,18 @@ func (pm *Playermove_t) PM_Accelerate(wishdir *qmath.Vec3, wishspeed, accel floa
 	pm.Velocity.SetMA(&pm.Velocity, accelspeed, wishdir)
 }
 
-func (pm *Playermove_t) PM_AirAccelerate(wishdir *qmath.Vec3, wishspeed, accel float32) {
+func (pm *State) airAccelerate(wishdir *qmath.Vec3, wishspeed, accel float32) {
 	var originalspeed float32
 	wishspd := wishspeed
 
-	if pm.Pm_type == PM_DEAD {
+	if pm.Type == Dead {
 		return
 	}
-	if pm.Waterjumptime != 0 {
+	if pm.WaterJumpTime != 0 {
 		return
 	}
 
-	if pm.Movevars.Bunnyspeedcap > 0 {
+	if pm.Vars.BunnySpeedCap > 0 {
 		originalspeed = float32(math.Sqrt(float64(pm.Velocity[0]*pm.Velocity[0] + pm.Velocity[1]*pm.Velocity[1])))
 	}
 
@@ -474,15 +470,15 @@ func (pm *Playermove_t) PM_AirAccelerate(wishdir *qmath.Vec3, wishspeed, accel f
 	if addspeed <= 0 {
 		return
 	}
-	accelspeed := accel * wishspeed * pm.frametime
+	accelspeed := accel * wishspeed * pm.frameTime
 	accelspeed = min(accelspeed, addspeed)
 
 	pm.Velocity.SetMA(&pm.Velocity, accelspeed, wishdir)
 
-	if pm.Movevars.Bunnyspeedcap > 0 {
+	if pm.Vars.BunnySpeedCap > 0 {
 		newspeed := float32(math.Sqrt(float64(pm.Velocity[0]*pm.Velocity[0] + pm.Velocity[1]*pm.Velocity[1])))
 		if newspeed > originalspeed {
-			speedcap := pm.Movevars.Maxspeed * pm.Movevars.Bunnyspeedcap
+			speedcap := pm.Vars.MaxSpeed * pm.Vars.BunnySpeedCap
 			if newspeed > speedcap {
 				if originalspeed < speedcap {
 					originalspeed = speedcap
@@ -494,7 +490,7 @@ func (pm *Playermove_t) PM_AirAccelerate(wishdir *qmath.Vec3, wishspeed, accel f
 	}
 }
 
-func (pm *Playermove_t) PM_WaterMove() {
+func (pm *State) waterMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	// user intentions
@@ -502,7 +498,7 @@ func (pm *Playermove_t) PM_WaterMove() {
 		wishvel[i] = pm.forward[i]*float32(pm.Cmd.ForwardMove) + pm.right[i]*float32(pm.Cmd.SideMove)
 	}
 
-	if pm.Pm_type != PM_FLY && pm.Cmd.ForwardMove == 0 && pm.Cmd.SideMove == 0 && pm.Cmd.UpMove == 0 {
+	if pm.Type != Fly && pm.Cmd.ForwardMove == 0 && pm.Cmd.SideMove == 0 && pm.Cmd.UpMove == 0 {
 		wishvel[2] -= 60 // drift towards bottom
 	} else {
 		wishvel[2] += float32(pm.Cmd.UpMove)
@@ -511,19 +507,19 @@ func (pm *Playermove_t) PM_WaterMove() {
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()
 
-	if wishspeed > pm.Movevars.Maxspeed {
-		wishvel = qmath.Scale(wishvel, pm.Movevars.Maxspeed/wishspeed)
-		wishspeed = pm.Movevars.Maxspeed
+	if wishspeed > pm.Vars.MaxSpeed {
+		wishvel = qmath.Scale(wishvel, pm.Vars.MaxSpeed/wishspeed)
+		wishspeed = pm.Vars.MaxSpeed
 	}
 	wishspeed = float32(float64(wishspeed) * 0.7)
 
 	// water acceleration
-	pm.PM_Accelerate(&wishdir, wishspeed, pm.Movevars.Wateraccelerate)
+	pm.accelerate(&wishdir, wishspeed, pm.Vars.WaterAccelerate)
 
-	pm.PM_StepSlideMove(false)
+	pm.stepSlideMove(false)
 }
 
-func (pm *Playermove_t) PM_FlyMove() {
+func (pm *State) flyMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	for i := 0; i < 3; i++ {
@@ -535,17 +531,17 @@ func (pm *Playermove_t) PM_FlyMove() {
 	wishdir = wishvel
 	wishspeed := wishdir.Normalize()
 
-	if wishspeed > pm.Movevars.Maxspeed {
-		wishvel = qmath.Scale(wishvel, pm.Movevars.Maxspeed/wishspeed)
-		wishspeed = pm.Movevars.Maxspeed
+	if wishspeed > pm.Vars.MaxSpeed {
+		wishvel = qmath.Scale(wishvel, pm.Vars.MaxSpeed/wishspeed)
+		wishspeed = pm.Vars.MaxSpeed
 	}
 
-	pm.PM_Accelerate(&wishdir, wishspeed, pm.Movevars.Accelerate)
+	pm.accelerate(&wishdir, wishspeed, pm.Vars.Accelerate)
 
-	pm.PM_StepSlideMove(false)
+	pm.stepSlideMove(false)
 }
 
-func (pm *Playermove_t) PM_AirMove() {
+func (pm *State) airMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	fmove := float32(pm.Cmd.ForwardMove)
@@ -565,19 +561,19 @@ func (pm *Playermove_t) PM_AirMove() {
 	wishspeed := wishdir.Normalize()
 
 	// clamp to server defined max speed
-	if wishspeed > pm.Movevars.Maxspeed {
-		wishvel = qmath.Scale(wishvel, pm.Movevars.Maxspeed/wishspeed)
-		wishspeed = pm.Movevars.Maxspeed
+	if wishspeed > pm.Vars.MaxSpeed {
+		wishvel = qmath.Scale(wishvel, pm.Vars.MaxSpeed/wishspeed)
+		wishspeed = pm.Vars.MaxSpeed
 	}
 
-	if pm.Onground {
-		if pm.Velocity[2] > 0 || pm.Movevars.Slidefix == 0 {
+	if pm.OnGround {
+		if pm.Velocity[2] > 0 || pm.Vars.SlideFix == 0 {
 			pm.Velocity[2] = 0
 		}
-		pm.PM_Accelerate(&wishdir, wishspeed, pm.Movevars.Accelerate)
-		pm.Velocity[2] -= pm.Movevars.Entgravity * pm.Movevars.Gravity * pm.frametime
+		pm.accelerate(&wishdir, wishspeed, pm.Vars.Accelerate)
+		pm.Velocity[2] -= pm.Vars.EntGravity * pm.Vars.Gravity * pm.frameTime
 
-		if pm.Movevars.Slidefix == 0 {
+		if pm.Vars.SlideFix == 0 {
 			pm.Velocity[2] = 0
 		}
 
@@ -586,25 +582,25 @@ func (pm *Playermove_t) PM_AirMove() {
 			return
 		}
 
-		pm.PM_StepSlideMove(false)
+		pm.stepSlideMove(false)
 	} else {
 		// not on ground, so little effect on velocity
-		pm.PM_AirAccelerate(&wishdir, wishspeed, pm.Movevars.Accelerate)
+		pm.airAccelerate(&wishdir, wishspeed, pm.Vars.Accelerate)
 
 		// add gravity
-		pm.Velocity[2] -= pm.Movevars.Entgravity * pm.Movevars.Gravity * pm.frametime
+		pm.Velocity[2] -= pm.Vars.EntGravity * pm.Vars.Gravity * pm.frameTime
 
-		if pm.Movevars.Airstep != 0 {
-			pm.PM_StepSlideMove(true)
+		if pm.Vars.AirStep != 0 {
+			pm.stepSlideMove(true)
 		} else {
-			pm.PM_SlideMove()
+			pm.slideMove()
 		}
 	}
 }
 
-func (pm *Playermove_t) PM_CategorizePosition() {
+func (pm *State) CategorizePosition() {
 	var point qmath.Vec3
-	var trace Pmtrace_t
+	var trace Trace
 
 	// if the player hull point one unit down is solid, the player is on ground
 
@@ -613,83 +609,83 @@ func (pm *Playermove_t) PM_CategorizePosition() {
 	point[1] = pm.Origin[1]
 	point[2] = pm.Origin[2] - 1
 	if pm.Velocity[2] > 180 {
-		pm.Onground = false
+		pm.OnGround = false
 	} else {
-		trace = pm.PM_PlayerTrace(&pm.Origin, &point)
-		if trace.Fraction == 1 || float64(trace.Plane.Normal[2]) < MIN_STEP_NORMAL {
-			pm.Onground = false
+		trace = pm.PlayerTrace(&pm.Origin, &point)
+		if trace.Fraction == 1 || float64(trace.Plane.Normal[2]) < minStepNormal {
+			pm.OnGround = false
 		} else {
-			pm.Onground = true
-			pm.Groundent = trace.Ent
-			pm.groundplane = trace.Plane
-			pm.Waterjumptime = 0
+			pm.OnGround = true
+			pm.GroundEnt = trace.Ent
+			pm.groundPlane = trace.Plane
+			pm.WaterJumpTime = 0
 		}
 
 		// standing on an entity other than the world
 		if trace.Ent > 0 {
-			if pm.Numtouch < MAX_PHYSENTS {
-				pm.Touchindex[pm.Numtouch] = trace.Ent
-				pm.Numtouch++
+			if pm.NumTouch < MaxPhysEnts {
+				pm.TouchIndex[pm.NumTouch] = trace.Ent
+				pm.NumTouch++
 			}
 		}
 	}
 
 	// get waterlevel
-	pm.Waterlevel = 0
-	pm.Watertype = model.ContentsEmpty
+	pm.WaterLevel = 0
+	pm.WaterType = model.ContentsEmpty
 
-	point[2] = pm.Origin[2] + Player_mins[2] + 1
-	cont := pm.PM_PointContents(&point)
+	point[2] = pm.Origin[2] + PlayerMins[2] + 1
+	cont := pm.pointContents(&point)
 
 	if cont <= model.ContentsWater {
-		pm.Watertype = cont
-		pm.Waterlevel = 1
-		point[2] = float32(float64(pm.Origin[2]) + float64(Player_mins[2]+Player_maxs[2])*0.5)
-		cont = pm.PM_PointContents(&point)
+		pm.WaterType = cont
+		pm.WaterLevel = 1
+		point[2] = float32(float64(pm.Origin[2]) + float64(PlayerMins[2]+PlayerMaxs[2])*0.5)
+		cont = pm.pointContents(&point)
 		if cont <= model.ContentsWater {
-			pm.Waterlevel = 2
+			pm.WaterLevel = 2
 			point[2] = pm.Origin[2] + 22
-			cont = pm.PM_PointContents(&point)
+			cont = pm.pointContents(&point)
 			if cont <= model.ContentsWater {
-				pm.Waterlevel = 3
+				pm.WaterLevel = 3
 			}
 		}
 	}
 
 	// snap to ground unless in fly mode or underwater
-	if pm.Onground && pm.Pm_type != PM_FLY && pm.Waterlevel < 2 {
-		if !trace.Startsolid && !trace.Allsolid {
-			pm.Origin = trace.Endpos
+	if pm.OnGround && pm.Type != Fly && pm.WaterLevel < 2 {
+		if !trace.StartSolid && !trace.AllSolid {
+			pm.Origin = trace.EndPos
 		}
 	}
 }
 
-func (pm *Playermove_t) PM_CheckJump() {
-	if pm.Pm_type == PM_FLY {
+func (pm *State) checkJump() {
+	if pm.Type == Fly {
 		return
 	}
 
-	if pm.Pm_type == PM_DEAD {
-		pm.Jump_held = true // don't jump on respawn
+	if pm.Type == Dead {
+		pm.JumpHeld = true // don't jump on respawn
 		return
 	}
 
 	if pm.Cmd.Buttons&protocol.ButtonJump == 0 {
-		pm.Jump_held = false
+		pm.JumpHeld = false
 		return
 	}
 
-	if pm.Waterjumptime != 0 {
+	if pm.WaterJumpTime != 0 {
 		return
 	}
 
-	if pm.Waterlevel >= 2 {
+	if pm.WaterLevel >= 2 {
 		// swimming, not jumping
-		pm.Onground = false
+		pm.OnGround = false
 
-		if pm.Watertype == model.ContentsWater {
+		if pm.WaterType == model.ContentsWater {
 			pm.Velocity[2] = 100
-		} else if pm.Watertype == model.ContentsSlime {
+		} else if pm.WaterType == model.ContentsSlime {
 			pm.Velocity[2] = 80
 		} else {
 			pm.Velocity[2] = 50
@@ -697,43 +693,43 @@ func (pm *Playermove_t) PM_CheckJump() {
 		return
 	}
 
-	if !pm.Onground {
+	if !pm.OnGround {
 		return // in air, so no effect
 	}
 
-	if pm.Jump_held && pm.Jump_msec == 0 {
+	if pm.JumpHeld && pm.JumpMsec == 0 {
 		return // don't pogo stick
 	}
 
 	// check for jump bug
-	// groundplane normal was set in the call to PM_CategorizePosition
-	if pm.Velocity[2] < 0 && float64(qmath.Dot(&pm.Velocity, &pm.groundplane.Normal)) < -0.1 {
+	// the ground plane was set by CategorizePosition
+	if pm.Velocity[2] < 0 && float64(qmath.Dot(&pm.Velocity, &pm.groundPlane.Normal)) < -0.1 {
 		// the velocity is pointing into the ground, clip it
-		PM_ClipVelocity(&pm.Velocity, &pm.groundplane.Normal, &pm.Velocity, 1)
+		clipVelocity(&pm.Velocity, &pm.groundPlane.Normal, &pm.Velocity, 1)
 	}
 
-	pm.Onground = false
+	pm.OnGround = false
 	pm.Velocity[2] += 270
 
-	if pm.Movevars.Ktjump > 0 {
-		if pm.Movevars.Ktjump > 1 {
-			pm.Movevars.Ktjump = 1
+	if pm.Vars.KTJump > 0 {
+		if pm.Vars.KTJump > 1 {
+			pm.Vars.KTJump = 1
 		}
 		if pm.Velocity[2] < 270 {
-			pm.Velocity[2] = pm.Velocity[2]*(1-pm.Movevars.Ktjump) + 270*pm.Movevars.Ktjump
+			pm.Velocity[2] = pm.Velocity[2]*(1-pm.Vars.KTJump) + 270*pm.Vars.KTJump
 		}
 	}
 
-	pm.Jump_held = true // don't jump again until released
+	pm.JumpHeld = true // don't jump again until released
 
-	pm.Jump_msec = int(pm.Cmd.Msec)
+	pm.JumpMsec = int(pm.Cmd.Msec)
 }
 
-func (pm *Playermove_t) PM_CheckWaterJump() {
+func (pm *State) checkWaterJump() {
 	var spot qmath.Vec3
 	var flatforward qmath.Vec3
 
-	if pm.Waterjumptime != 0 {
+	if pm.WaterJumpTime != 0 {
 		return
 	}
 
@@ -750,26 +746,26 @@ func (pm *Playermove_t) PM_CheckWaterJump() {
 
 	spot = qmath.MA(pm.Origin, 24, flatforward)
 	spot[2] += 8
-	cont := pm.PM_PointContents(&spot)
+	cont := pm.pointContents(&spot)
 	if cont != model.ContentsSolid {
 		return
 	}
 	spot[2] += 24
-	cont = pm.PM_PointContents(&spot)
+	cont = pm.pointContents(&spot)
 	if cont != model.ContentsEmpty {
 		return
 	}
 	// jump out of water
 	pm.Velocity = qmath.Scale(flatforward, 50)
 	pm.Velocity[2] = 310
-	pm.Waterjumptime = 2 // safety net
-	pm.Jump_held = true  // don't jump again until released
+	pm.WaterJumpTime = 2 // safety net
+	pm.JumpHeld = true   // don't jump again until released
 }
 
-var pm_nudge_sign = [3]int{0, -1, 1}
+var nudgeSign = [3]int{0, -1, 1}
 
 // If the origin is in a solid position, try nudging slightly on all axis to allow for the cut precision of the net coordinates
-func (pm *Playermove_t) PM_NudgePosition() {
+func (pm *State) nudgePosition() {
 	base := pm.Origin
 
 	for i := 0; i < 3; i++ {
@@ -779,10 +775,10 @@ func (pm *Playermove_t) PM_NudgePosition() {
 	for z := 0; z <= 2; z++ {
 		for y := 0; y <= 2; y++ {
 			for x := 0; x <= 2; x++ {
-				pm.Origin[0] = float32(float64(base[0]) + float64(pm_nudge_sign[x])*0.125)
-				pm.Origin[1] = float32(float64(base[1]) + float64(pm_nudge_sign[y])*0.125)
-				pm.Origin[2] = float32(float64(base[2]) + float64(pm_nudge_sign[z])*0.125)
-				if pm.PM_TestPlayerPosition(&pm.Origin) {
+				pm.Origin[0] = float32(float64(base[0]) + float64(nudgeSign[x])*0.125)
+				pm.Origin[1] = float32(float64(base[1]) + float64(nudgeSign[y])*0.125)
+				pm.Origin[2] = float32(float64(base[2]) + float64(nudgeSign[z])*0.125)
+				if pm.testPlayerPosition(&pm.Origin) {
 					return
 				}
 			}
@@ -791,7 +787,7 @@ func (pm *Playermove_t) PM_NudgePosition() {
 	pm.Origin = base
 }
 
-func (pm *Playermove_t) PM_SpectatorMove() {
+func (pm *State) spectatorMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	// friction
@@ -799,14 +795,14 @@ func (pm *Playermove_t) PM_SpectatorMove() {
 	if speed < 1 {
 		pm.Velocity = qmath.Vec3{}
 	} else {
-		friction := float32(float64(pm.Movevars.Friction) * 1.5) // extra friction
+		friction := float32(float64(pm.Vars.Friction) * 1.5) // extra friction
 		var control float32
-		if speed < pm.Movevars.Stopspeed {
-			control = pm.Movevars.Stopspeed
+		if speed < pm.Vars.StopSpeed {
+			control = pm.Vars.StopSpeed
 		} else {
 			control = speed
 		}
-		drop := control * friction * pm.frametime
+		drop := control * friction * pm.frameTime
 
 		// scale the velocity
 		newspeed := speed - drop
@@ -834,92 +830,92 @@ func (pm *Playermove_t) PM_SpectatorMove() {
 	wishspeed := wishdir.Normalize()
 
 	// clamp to server defined max speed
-	if wishspeed > pm.Movevars.Spectatormaxspeed {
-		wishvel = qmath.Scale(wishvel, pm.Movevars.Spectatormaxspeed/wishspeed)
-		wishspeed = pm.Movevars.Spectatormaxspeed
+	if wishspeed > pm.Vars.SpectatorMaxSpeed {
+		wishvel = qmath.Scale(wishvel, pm.Vars.SpectatorMaxSpeed/wishspeed)
+		wishspeed = pm.Vars.SpectatorMaxSpeed
 	}
 
 	currentspeed := qmath.Dot(&pm.Velocity, &wishdir)
 	addspeed := wishspeed - currentspeed
 
 	// Buggy QW spectator mode, kept for compatibility
-	if pm.Pm_type == PM_OLD_SPECTATOR {
+	if pm.Type == OldSpectator {
 		if addspeed <= 0 {
 			return
 		}
 	}
 
 	if addspeed > 0 {
-		accelspeed := pm.Movevars.Accelerate * pm.frametime * wishspeed
+		accelspeed := pm.Vars.Accelerate * pm.frameTime * wishspeed
 		accelspeed = min(accelspeed, addspeed)
 		pm.Velocity.SetMA(&pm.Velocity, accelspeed, &wishdir)
 	}
 
 	// move
-	pm.Origin.SetMA(&pm.Origin, pm.frametime, &pm.Velocity)
+	pm.Origin.SetMA(&pm.Origin, pm.frameTime, &pm.Velocity)
 }
 
-// Returns with origin, angles, and velocity modified in place.
-// Numtouch and touchindex[] will be set if any of the physents were contacted during the move.
-func (pm *Playermove_t) PM_PlayerMove() {
-	pm.frametime = float32(float64(pm.Cmd.Msec) * 0.001)
-	pm.Numtouch = 0
+// Move runs Cmd: Origin, Angles and Velocity change in place, and NumTouch
+// and TouchIndex list the PhysEnts touched on the way.
+func (pm *State) Move() {
+	pm.frameTime = float32(float64(pm.Cmd.Msec) * 0.001)
+	pm.NumTouch = 0
 
 	// take angles directly from command
 	pm.Angles = pm.Cmd.Angles
 	qmath.AngleVectors(pm.Angles, &pm.forward, &pm.right, &pm.up)
 
-	if pm.Pm_type == PM_SPECTATOR || pm.Pm_type == PM_OLD_SPECTATOR {
-		pm.PM_SpectatorMove()
-		pm.Onground = false
+	if pm.Type == Spectator || pm.Type == OldSpectator {
+		pm.spectatorMove()
+		pm.OnGround = false
 		return
 	}
 
-	pm.PM_NudgePosition()
+	pm.nudgePosition()
 
 	// set onground, watertype, and waterlevel
-	pm.PM_CategorizePosition()
+	pm.CategorizePosition()
 
-	if pm.Waterlevel == 2 && pm.Pm_type != PM_FLY {
-		pm.PM_CheckWaterJump()
+	if pm.WaterLevel == 2 && pm.Type != Fly {
+		pm.checkWaterJump()
 	}
 
-	if pm.Velocity[2] < 0 || pm.Pm_type == PM_DEAD {
-		pm.Waterjumptime = 0
+	if pm.Velocity[2] < 0 || pm.Type == Dead {
+		pm.WaterJumpTime = 0
 	}
 
-	if pm.Waterjumptime != 0 {
-		pm.Waterjumptime -= pm.frametime
-		if pm.Waterjumptime < 0 {
-			pm.Waterjumptime = 0
+	if pm.WaterJumpTime != 0 {
+		pm.WaterJumpTime -= pm.frameTime
+		if pm.WaterJumpTime < 0 {
+			pm.WaterJumpTime = 0
 		}
 	}
 
-	if pm.Jump_msec != 0 {
-		pm.Jump_msec += int(pm.Cmd.Msec)
-		if pm.Jump_msec > 50 {
-			pm.Jump_msec = 0
+	if pm.JumpMsec != 0 {
+		pm.JumpMsec += int(pm.Cmd.Msec)
+		if pm.JumpMsec > 50 {
+			pm.JumpMsec = 0
 		}
 	}
 
-	pm.PM_CheckJump()
+	pm.checkJump()
 
-	pm.PM_Friction()
+	pm.friction()
 
-	if pm.Waterlevel >= 2 {
-		pm.PM_WaterMove()
-	} else if pm.Pm_type == PM_FLY {
-		pm.PM_FlyMove()
+	if pm.WaterLevel >= 2 {
+		pm.waterMove()
+	} else if pm.Type == Fly {
+		pm.flyMove()
 	} else {
-		pm.PM_AirMove()
+		pm.airMove()
 	}
 
 	// set onground, watertype, and waterlevel for final spot
-	pm.PM_CategorizePosition()
+	pm.CategorizePosition()
 
 	// this is to make sure landing sound is not played twice
 	// and falling damage is calculated correctly
-	if pm.Onground && pm.Velocity[2] < -300 && float64(qmath.Dot(&pm.Velocity, &pm.groundplane.Normal)) < -0.1 {
-		PM_ClipVelocity(&pm.Velocity, &pm.groundplane.Normal, &pm.Velocity, 1)
+	if pm.OnGround && pm.Velocity[2] < -300 && float64(qmath.Dot(&pm.Velocity, &pm.groundPlane.Normal)) < -0.1 {
+		clipVelocity(&pm.Velocity, &pm.groundPlane.Normal, &pm.Velocity, 1)
 	}
 }
