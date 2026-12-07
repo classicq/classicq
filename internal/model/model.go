@@ -163,16 +163,16 @@ type Host interface {
 	// the texels of a skin of the player model
 	PlayerSkin(pixels []byte, width, height int)
 
-	// mt is the miptex record of the texture, offsets the mip offsets read
+	// miptex is the record of the texture, offsets the mip offsets read
 	// from it, nodata is set when the map has no pixels for it
-	LoadTexture(model *Model, tx *Texture, mt []byte, offsets [MipLevels]uint32, nodata int)
+	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, nodata int)
 	// returns the texture and its fullbright mask, or 0
-	LoadSkin(model *Model, identifier string, width, height int, pixels []byte) (texnum, fb_texnum int)
-	LoadSpriteFrame(model *Model, identifier string, width, height int, pixels []byte) int
+	LoadSkin(m *Model, name string, width, height int, pixels []byte) (tex, fullbright int)
+	LoadSpriteFrame(m *Model, name string, width, height int, pixels []byte) int
 	// the skybox a Half-Life map asks for
 	SetSkyName(name string)
 	// cuts a sky or water surface into the polygons it is drawn with
-	Subdivide(model *Model, surf *Surface)
+	Subdivide(m *Model, s *Surface)
 }
 
 var host Host
