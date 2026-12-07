@@ -160,11 +160,6 @@ const (
 
 type synctype_t int
 
-const (
-	ST_SYNC synctype_t = iota
-	ST_RAND
-)
-
 // r_model.h
 const (
 	SURF_PLANEBACK  = 1 << 1
