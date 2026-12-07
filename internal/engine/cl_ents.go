@@ -22,6 +22,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -276,7 +277,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 			morebits |= uint16(cl_net_message.ReadUint8() << 8)
 		}
 		if morebits&(protocol.FTEU2Unused1|protocol.FTEU2DrawFlags|protocol.FTEU2AbsLight|protocol.FTEU2DPFlags|protocol.FTEU2TagInfo|protocol.FTEU2Light|protocol.FTEU2Effect16|protocol.FTEU2FarMore) != 0 {
-			Host_Error("Unsupported FTE delta morebits 0x%02x\n", morebits)
+			qerr.Host_Error("Unsupported FTE delta morebits 0x%02x\n", morebits)
 		}
 	} else {
 		morebits = 0
@@ -284,14 +285,14 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 
 	if morebits&protocol.FTEU2EntityDbl != 0 {
 		if cls.ftexsupported&protocol.FTEXEntityDbl == 0 {
-			Host_Error("Got unexpected FTE_U2_ENTITYDBL")
+			qerr.Host_Error("Got unexpected FTE_U2_ENTITYDBL")
 		}
 		to.Number += 512
 	}
 
 	if morebits&protocol.FTEU2EntityDbl2 != 0 {
 		if cls.ftexsupported&protocol.FTEXEntityDbl2 == 0 {
-			Host_Error("Got unexpected FTE_U2_ENTITYDBL2")
+			qerr.Host_Error("Got unexpected FTE_U2_ENTITYDBL2")
 		}
 		to.Number += 1024
 	}
@@ -304,7 +305,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 
 	if morebits&protocol.FTEU2ModelDbl != 0 {
 		if cls.ftexsupported&protocol.FTEXModelDouble == 0 {
-			Host_Error("Got unexpected FTE_U2_MODELDBL bit")
+			qerr.Host_Error("Got unexpected FTE_U2_MODELDBL bit")
 		}
 		if bits&protocol.UModel != 0 {
 			to.ModelIndex += 256
@@ -359,28 +360,28 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 
 	if morebits&protocol.FTEU2Scale != 0 {
 		if cls.ftexsupported&protocol.FTEXScale == 0 {
-			Host_Error("Got unexpected FTE_U2_SCALE")
+			qerr.Host_Error("Got unexpected FTE_U2_SCALE")
 		}
 		cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2Trans != 0 {
 		if cls.ftexsupported&protocol.FTEXTrans == 0 {
-			Host_Error("Got unexpected FTE_U2_TRANS")
+			qerr.Host_Error("Got unexpected FTE_U2_TRANS")
 		}
 		cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2Fatness != 0 {
 		if cls.ftexsupported&protocol.FTEXFatness == 0 {
-			Host_Error("Got unexpected FTE_U2_FATNESS")
+			qerr.Host_Error("Got unexpected FTE_U2_FATNESS")
 		}
 		cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2ColourMod != 0 {
 		if cls.ftexsupported&protocol.FTEXColourMod == 0 {
-			Host_Error("Got unexpected FTE_U2_COLOURMOD")
+			qerr.Host_Error("Got unexpected FTE_U2_COLOURMOD")
 		}
 		cl_net_message.ReadUint8()
 		cl_net_message.ReadUint8()
@@ -388,7 +389,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 	}
 
 	if to.ModelIndex >= protocol.MaxModels {
-		Host_Error("Model index %d out of range", to.ModelIndex)
+		qerr.Host_Error("Model index %d out of range", to.ModelIndex)
 	}
 }
 
@@ -403,7 +404,7 @@ func FlushEntityPacket() {
 	for {
 		word := int(uint16(cl_net_message.ReadInt16()))
 		if cl_net_message.BadRead { // something didn't parse right...
-			Host_Error("msg_badread in packetentities")
+			qerr.Host_Error("msg_badread in packetentities")
 			return
 		}
 
@@ -482,7 +483,7 @@ func CL_ParsePacketEntities(delta bool) {
 		word := int(uint16(cl_net_message.ReadInt16()))
 		if cl_net_message.BadRead {
 			// something didn't parse right...
-			Host_Error("msg_badread in packetentities")
+			qerr.Host_Error("msg_badread in packetentities")
 			return
 		}
 
@@ -490,7 +491,7 @@ func CL_ParsePacketEntities(delta bool) {
 			for oldindex < oldp.Count {
 				// copy all the rest of the entities from the old packet
 				if tooMany() {
-					Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+					qerr.Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 				}
 				newp.Entities[newindex] = oldp.Entities[oldindex]
 				CL_SetupPacketEntity(newp.Entities[newindex].Number, &newp.Entities[newindex], false)
@@ -516,7 +517,7 @@ func CL_ParsePacketEntities(delta bool) {
 
 			// copy one of the old entities over to the new packet unchanged
 			if tooMany() {
-				Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+				qerr.Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
 			newp.Entities[newindex] = oldp.Entities[oldindex]
 			CL_SetupPacketEntity(oldnum, &newp.Entities[newindex], word > 511)
@@ -541,7 +542,7 @@ func CL_ParsePacketEntities(delta bool) {
 			}
 
 			if tooMany() {
-				Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+				qerr.Host_Error("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
 			CL_ParseDelta(&cl_entities[newnum].baseline, &newp.Entities[newindex], word)
 			CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
@@ -650,10 +651,10 @@ func CL_LinkPacketEntities() {
 
 		var model *model_t
 		if state.ModelIndex < 0 || state.ModelIndex >= protocol.MaxModels {
-			Host_Error("CL_LinkPacketEntities: bad modelindex")
+			qerr.Host_Error("CL_LinkPacketEntities: bad modelindex")
 		}
 		if model = cl.model_precache[state.ModelIndex]; model == nil {
-			Host_Error("CL_LinkPacketEntities: bad modelindex")
+			qerr.Host_Error("CL_LinkPacketEntities: bad modelindex")
 		}
 
 		ent.model = model
@@ -921,7 +922,7 @@ func CL_ParsePlayerinfo() {
 
 	num := cl_net_message.ReadUint8()
 	if num >= protocol.MaxClients {
-		Host_Error("CL_ParsePlayerinfo: num >= MAX_CLIENTS")
+		qerr.Host_Error("CL_ParsePlayerinfo: num >= MAX_CLIENTS")
 	}
 
 	info := &cl.players[num]
@@ -1236,7 +1237,7 @@ func CL_LinkPlayers() {
 		}
 
 		if ent.model = cl.model_precache[state.modelindex]; ent.model == nil {
-			Host_Error("CL_LinkPlayers: bad modelindex")
+			qerr.Host_Error("CL_LinkPlayers: bad modelindex")
 		}
 		ent.skinnum = state.skinnum
 		if state.modelindex == cl_modelindices[mi_player] {

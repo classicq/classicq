@@ -32,6 +32,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -686,7 +687,7 @@ func CL_ConnectionlessPacket() {
 		if cls.demoplayback {
 			console.Printf("\n======== End of demo ========\n\n")
 			Host_EndGame()
-			Host_Abort()
+			qerr.Host_Abort()
 		}
 	}
 }

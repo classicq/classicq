@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -317,7 +318,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 		if file, flen = fs.Open(fmt.Sprintf("textures/halflife/%s", filename)); flen == -1 {
 			if file, flen = fs.Open(fmt.Sprintf("textures/%s", filename)); flen == -1 {
 				if file, flen = fs.Open(filename); flen == -1 {
-					Host_Error("Couldn't load halflife wad \"%s\"\n", filename)
+					qerr.Host_Error("Couldn't load halflife wad \"%s\"\n", filename)
 				}
 			}
 		}

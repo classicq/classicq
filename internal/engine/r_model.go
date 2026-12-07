@@ -29,6 +29,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -567,7 +568,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 	buf := fs.Load(mod.name)
 	if buf == nil {
 		if crash {
-			Host_Error("Mod_LoadModel: %s not found", mod.name)
+			qerr.Host_Error("Mod_LoadModel: %s not found", mod.name)
 		}
 		return nil
 	}
@@ -728,7 +729,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 	nummiptex := int(leLong(m))
 
 	if nummiptex < 0 || nummiptex > 4096 {
-		Host_Error("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, model.name)
+		qerr.Host_Error("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, model.name)
 	}
 
 	model.numtextures = nummiptex
@@ -773,7 +774,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		tx.height = uint32(leLong(mt[20:]))
 
 		if tx.width&15 != 0 || tx.height&15 != 0 {
-			Host_Error("Mod_LoadTextures: Texture %.16s is not 16 aligned", mtname)
+			qerr.Host_Error("Mod_LoadTextures: Texture %.16s is not 16 aligned", mtname)
 		}
 
 		if nodata == 0 {
@@ -888,7 +889,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 			altanims[altmax] = tx
 			altmax++
 		} else {
-			Host_Error("Mod_LoadTextures: Bad animating texture %.16s", tx.name)
+			qerr.Host_Error("Mod_LoadTextures: Bad animating texture %.16s", tx.name)
 		}
 
 		for j := i + 1; j < nummiptex; j++ {
@@ -917,7 +918,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 					altmax = num + 1
 				}
 			} else {
-				Host_Error("Mod_LoadTextures: Bad animating texture %.16s", tx.name)
+				qerr.Host_Error("Mod_LoadTextures: Bad animating texture %.16s", tx.name)
 			}
 		}
 
@@ -926,7 +927,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		for j := 0; j < max; j++ {
 			tx2 := anims[j]
 			if tx2 == nil {
-				Host_Error("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.name)
+				qerr.Host_Error("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.name)
 			}
 			tx2.anim_total = max * ANIM_CYCLE
 			tx2.anim_min = j * ANIM_CYCLE
@@ -939,7 +940,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		for j := 0; j < altmax; j++ {
 			tx2 := altanims[j]
 			if tx2 == nil {
-				Host_Error("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.name)
+				qerr.Host_Error("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.name)
 			}
 			tx2.anim_total = altmax * ANIM_CYCLE
 			tx2.anim_min = j * ANIM_CYCLE
@@ -1090,7 +1091,7 @@ func Mod_LoadLighting(model *model_t, l *lump_t, bspx *bspx_header_t) {
 
 func Mod_LoadVertexes(model *model_t, l *lump_t) {
 	if l.filelen%12 != 0 {
-		Host_Error("Mod_LoadVertexes: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadVertexes: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / 12
 	in := lumpData(l)
@@ -1108,7 +1109,7 @@ func Mod_LoadVertexes(model *model_t, l *lump_t) {
 
 func Mod_LoadEdges(model *model_t, l *lump_t) {
 	if l.filelen%4 != 0 {
-		Host_Error("Mod_LoadEdges: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadEdges: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / 4
 	in := lumpData(l)
@@ -1125,7 +1126,7 @@ func Mod_LoadEdges(model *model_t, l *lump_t) {
 
 func Mod_LoadEdgesBSP2(model *model_t, l *lump_t) {
 	if l.filelen%8 != 0 {
-		Host_Error("Mod_LoadEdgesBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadEdgesBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / 8
 	in := lumpData(l)
@@ -1144,7 +1145,7 @@ const sizeof_texinfo_t = 40
 
 func Mod_LoadTexinfo(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_texinfo_t != 0 {
-		Host_Error("Mod_LoadTexinfo: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadTexinfo: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_texinfo_t
 	in := lumpData(l)
@@ -1170,7 +1171,7 @@ func Mod_LoadTexinfo(model *model_t, l *lump_t) {
 			o.flags = 0
 		} else {
 			if miptex >= model.numtextures {
-				Host_Error("Mod_LoadTexinfo: miptex >= model->numtextures")
+				qerr.Host_Error("Mod_LoadTexinfo: miptex >= model->numtextures")
 			}
 			o.texture = model.textures[miptex]
 			if o.texture == nil {
@@ -1196,10 +1197,10 @@ func CalcSurfaceExtents(model *model_t, s *msurface_t) {
 		e := model.surfedges[s.firstedge+i]
 		if e < 0 {
 			if -e >= model.numedges {
-				Host_Error("CalcSurfaceExtents: Bad surface edge")
+				qerr.Host_Error("CalcSurfaceExtents: Bad surface edge")
 			}
 		} else if e >= model.numedges {
-			Host_Error("CalcSurfaceExtents: Bad surface edge")
+			qerr.Host_Error("CalcSurfaceExtents: Bad surface edge")
 		}
 
 		if e >= 0 {
@@ -1229,7 +1230,7 @@ func CalcSurfaceExtents(model *model_t, s *msurface_t) {
 		s.texturemins[i] = int16(bmins[i] * 16)
 		s.extents[i] = int16((bmaxs[i] - bmins[i]) * 16)
 		if tex.flags&TEX_SPECIAL == 0 && s.extents[i] > 512 /* 256 */ {
-			Host_Error("CalcSurfaceExtents: Bad surface extents")
+			qerr.Host_Error("CalcSurfaceExtents: Bad surface extents")
 		}
 	}
 }
@@ -1274,7 +1275,7 @@ func mod_lightSamples(model *model_t, lightofs int32) []byte {
 
 func Mod_LoadFaces(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dface_t != 0 {
-		Host_Error("Mod_LoadFaces: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadFaces: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dface_t
 
@@ -1322,7 +1323,7 @@ func Mod_LoadFaces(model *model_t, l *lump_t) {
 
 func Mod_LoadFacesBSP2(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dface29a_t != 0 {
-		Host_Error("Mod_LoadFacesBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadFacesBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dface29a_t
 
@@ -1365,7 +1366,7 @@ func Mod_LoadFacesBSP2(model *model_t, l *lump_t) {
 
 func Mod_LoadSurfedges(model *model_t, l *lump_t) {
 	if l.filelen%4 != 0 {
-		Host_Error("Mod_LoadSurfedges: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadSurfedges: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / 4
 	in := lumpData(l)
@@ -1479,11 +1480,11 @@ func Mod_LoadEntities(model *model_t, l *lump_t) {
 
 func Mod_LoadSubmodels(model *model_t, l *lump_t) []dmodel_t {
 	if l.filelen%sizeof_dmodel_t != 0 {
-		Host_Error("Mod_LoadSubmodels: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadSubmodels: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dmodel_t
 	if count > protocol.MaxModels {
-		Host_Error("Mod_LoadSubmodels : count > MAX_MODELS")
+		qerr.Host_Error("Mod_LoadSubmodels : count > MAX_MODELS")
 	}
 
 	model.numsubmodels = count
@@ -1529,7 +1530,7 @@ func Mod_SetParent(model *model_t, nodenum uint32, parentnum uint32) {
 
 func Mod_LoadNodes(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dnode_t != 0 {
-		Host_Error("Mod_LoadNodes: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadNodes: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dnode_t
 	in := lumpData(l)
@@ -1566,7 +1567,7 @@ func Mod_LoadNodes(model *model_t, l *lump_t) {
 
 func Mod_LoadNodesBSP2(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dnode_bsp2_t != 0 {
-		Host_Error("Mod_LoadNodesBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadNodesBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dnode_bsp2_t
 	in := lumpData(l)
@@ -1603,7 +1604,7 @@ func Mod_LoadNodesBSP2(model *model_t, l *lump_t) {
 
 func Mod_LoadLeafs(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dleaf_t != 0 {
-		Host_Error("Mod_LoadLeafs: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadLeafs: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dleaf_t
 	in := lumpData(l)
@@ -1652,7 +1653,7 @@ func Mod_LoadLeafs(model *model_t, l *lump_t) {
 
 func Mod_LoadLeafsBSP2(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dleaf_bsp2_t != 0 {
-		Host_Error("Mod_LoadLeafsBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadLeafsBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dleaf_bsp2_t
 	in := lumpData(l)
@@ -1710,7 +1711,7 @@ func mod_setHull(hull *hull_t, model *model_t, count int, mins, maxs qmath.Vec3)
 
 func Mod_LoadClipnodes(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dclipnode_t != 0 {
-		Host_Error("Mod_LoadClipnodes: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadClipnodes: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dclipnode_t
 	in := lumpData(l)
@@ -1738,7 +1739,7 @@ func Mod_LoadClipnodes(model *model_t, l *lump_t) {
 
 func Mod_LoadClipnodesBSP2(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dclipnode29a_t != 0 {
-		Host_Error("Mod_LoadClipnodesBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadClipnodesBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dclipnode29a_t
 	in := lumpData(l)
@@ -1786,7 +1787,7 @@ func Mod_MakeHull0(model *model_t) {
 
 func Mod_LoadMarksurfaces(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dmarksurface != 0 {
-		Host_Error("Mod_LoadMarksurfaces: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadMarksurfaces: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dmarksurface
 	in := lumpData(l)
@@ -1798,7 +1799,7 @@ func Mod_LoadMarksurfaces(model *model_t, l *lump_t) {
 	for i := 0; i < count; i++ {
 		j := int(uint16(leShort(in[i*2:])))
 		if j >= model.numsurfaces {
-			Host_Error("Mod_LoadMarksurfaces: bad surface number")
+			qerr.Host_Error("Mod_LoadMarksurfaces: bad surface number")
 		}
 		out[i] = uint32(j)
 	}
@@ -1806,7 +1807,7 @@ func Mod_LoadMarksurfaces(model *model_t, l *lump_t) {
 
 func Mod_LoadMarksurfacesBSP2(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dmarksurface29a != 0 {
-		Host_Error("Mod_LoadMarksurfacesBSP2: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadMarksurfacesBSP2: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dmarksurface29a
 	in := lumpData(l)
@@ -1818,7 +1819,7 @@ func Mod_LoadMarksurfacesBSP2(model *model_t, l *lump_t) {
 	for i := 0; i < count; i++ {
 		j := uint32(leLong(in[i*4:]))
 		if int(j) >= model.numsurfaces {
-			Host_Error("Mod_LoadMarksurfacesBSP2: bad surface number")
+			qerr.Host_Error("Mod_LoadMarksurfacesBSP2: bad surface number")
 		}
 		out[i] = j
 	}
@@ -1826,7 +1827,7 @@ func Mod_LoadMarksurfacesBSP2(model *model_t, l *lump_t) {
 
 func Mod_LoadPlanes(model *model_t, l *lump_t) {
 	if l.filelen%sizeof_dplane_t != 0 {
-		Host_Error("Mod_LoadPlanes: funny lump size in %s", model.name)
+		qerr.Host_Error("Mod_LoadPlanes: funny lump size in %s", model.name)
 	}
 	count := int(l.filelen) / sizeof_dplane_t
 
@@ -1939,7 +1940,7 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 	mod.bspversion = int(header.version)
 
 	if mod.bspversion != Q1_BSPVERSION && mod.bspversion != HL_BSPVERSION && mod.bspversion != Q1_BSPVERSION2 {
-		Host_Error("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.name, mod.bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
+		qerr.Host_Error("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.name, mod.bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
 	}
 
 	mod.isworldmodel = mod.name == fmt.Sprintf("maps/%s.bsp", mapname.String())
@@ -2346,7 +2347,7 @@ func Mod_LoadAllSkins(model *model_t, pheader *aliashdr_t, numskins int, pskinty
 	skin := pskintype[4:]
 
 	if numskins < 1 || numskins > MAX_SKINS {
-		Host_Error("Mod_LoadAllSkins: Invalid # of skins: %d\n", numskins)
+		qerr.Host_Error("Mod_LoadAllSkins: Invalid # of skins: %d\n", numskins)
 	}
 
 	s := pheader.skinwidth * pheader.skinheight
@@ -2467,13 +2468,13 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 	version := int(leLong(pinmodel[4:]))
 
 	if version != ALIAS_VERSION {
-		Host_Error("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", mod.name, version, ALIAS_VERSION)
+		qerr.Host_Error("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", mod.name, version, ALIAS_VERSION)
 		return
 	}
 
 	numframes := int(leLong(pinmodel[68:]))
 	if numframes < 1 || numframes > 65535 {
-		Host_Error("Mod_LoadAliasModel: Invalid number of alias frames")
+		qerr.Host_Error("Mod_LoadAliasModel: Invalid number of alias frames")
 	}
 
 	// allocate space for a working header, plus all the data except the frames, skin and group info
@@ -2488,23 +2489,23 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 	pheader.skinheight = int(leLong(pinmodel[56:]))
 
 	if pheader.skinheight > MAX_LBM_HEIGHT {
-		Host_Error("Mod_LoadAliasModel: model %s has a skin taller than %d", mod.name, MAX_LBM_HEIGHT)
+		qerr.Host_Error("Mod_LoadAliasModel: model %s has a skin taller than %d", mod.name, MAX_LBM_HEIGHT)
 	}
 
 	pheader.numverts = int(leLong(pinmodel[60:]))
 
 	if pheader.numverts <= 0 {
-		Host_Error("Mod_LoadAliasModel: model %s has no vertices", mod.name)
+		qerr.Host_Error("Mod_LoadAliasModel: model %s has no vertices", mod.name)
 	}
 
 	if pheader.numverts > MAXALIASVERTS {
-		Host_Error("Mod_LoadAliasModel: model %s has too many vertices", mod.name)
+		qerr.Host_Error("Mod_LoadAliasModel: model %s has too many vertices", mod.name)
 	}
 
 	pheader.numtris = int(leLong(pinmodel[64:]))
 
 	if pheader.numtris <= 0 {
-		Host_Error("Mod_LoadAliasModel: model %s has no triangles", mod.name)
+		qerr.Host_Error("Mod_LoadAliasModel: model %s has no triangles", mod.name)
 	}
 
 	pheader.numframes = numframes
@@ -2697,7 +2698,7 @@ func Mod_LoadSpriteFrame(model *model_t, pin []byte, ppframe **mspriteframe_t, f
 func Mod_LoadSpriteGroup(model *model_t, pin []byte, pgroup **mspritegroup_t, framenum int) []byte {
 	numframes := int(leLong(pin))
 	if numframes < 1 || numframes >= 65536 {
-		Host_Error("Invalid number of sprite frames")
+		qerr.Host_Error("Invalid number of sprite frames")
 	}
 
 	pspritegroup := &mspritegroup_t{frames: make([]*mspriteframe_t, numframes)}
@@ -2715,7 +2716,7 @@ func Mod_LoadSpriteGroup(model *model_t, pin []byte, pgroup **mspritegroup_t, fr
 	for i := 0; i < numframes; i++ {
 		poutintervals[i] = leFloat(pin_intervals[i*sizeof_dspriteinterval_t:])
 		if poutintervals[i] <= 0.0 {
-			Host_Error("Mod_LoadSpriteGroup: interval <= 0")
+			qerr.Host_Error("Mod_LoadSpriteGroup: interval <= 0")
 		}
 	}
 
@@ -2734,7 +2735,7 @@ func Mod_LoadSpriteModel(mod *model_t, buffer []byte) {
 	version := int(leLong(pin[4:]))
 
 	if version != SPRITE_VERSION {
-		Host_Error("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", mod.name, version, SPRITE_VERSION)
+		qerr.Host_Error("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", mod.name, version, SPRITE_VERSION)
 		return
 	}
 
@@ -2763,7 +2764,7 @@ func Mod_LoadSpriteModel(mod *model_t, buffer []byte) {
 
 	// load the frames
 	if numframes < 1 {
-		Host_Error("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numframes)
+		qerr.Host_Error("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numframes)
 	}
 
 	mod.numframes = numframes

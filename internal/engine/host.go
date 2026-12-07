@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/netchan"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -77,7 +78,7 @@ func Host_Frame(time float64) {
 	defer func() {
 		// something bad happened, or the server disconnected
 		if r := recover(); r != nil {
-			if _, ok := r.(HostAbort); !ok {
+			if _, ok := r.(qerr.HostAbort); !ok {
 				panic(r)
 			}
 		}
@@ -214,7 +215,7 @@ func Host_Init(argv []string) {
 	console.Unsuppress()
 
 	if !Mouse_Init() {
-		Host_Error("Unable to initialise mouse input\n")
+		qerr.Host_Error("Unable to initialise mouse input\n")
 	}
 
 	netchan.Init()
@@ -242,7 +243,7 @@ func Host_Init(argv []string) {
 			cmd.ExecuteString("map start")
 		}
 		if !com_serveractive {
-			Host_Error("Couldn't spawn a server")
+			qerr.Host_Error("Couldn't spawn a server")
 		}
 	} else {
 		VID_Open()
@@ -251,7 +252,7 @@ func Host_Init(argv []string) {
 
 func init() {
 	sys.OnShutdown = Host_Shutdown
-	Host_onError = hostError
+	qerr.Host_onError = hostError
 }
 
 var host_isdown = false

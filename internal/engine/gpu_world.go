@@ -27,6 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -472,11 +473,11 @@ func R_TextureAnimation(base *texture_t) *texture_t {
 	for base.anim_min > relative || base.anim_max <= relative {
 		base = base.anim_next
 		if base == nil {
-			Host_Error("R_TextureAnimation: broken cycle")
+			qerr.Host_Error("R_TextureAnimation: broken cycle")
 		}
 		count++
 		if count > 100 {
-			Host_Error("R_TextureAnimation: infinite cycle")
+			qerr.Host_Error("R_TextureAnimation: infinite cycle")
 		}
 	}
 
@@ -2160,13 +2161,13 @@ func R_CreateSurfaceLightmap(surf *msurface_t) {
 	tmax := (int(surf.extents[1]) >> 4) + 1
 
 	if smax > BLOCK_WIDTH {
-		Host_Error("R_CreateSurfaceLightmap: smax = %d > BLOCK_WIDTH", smax)
+		qerr.Host_Error("R_CreateSurfaceLightmap: smax = %d > BLOCK_WIDTH", smax)
 	}
 	if tmax > BLOCK_HEIGHT {
-		Host_Error("R_CreateSurfaceLightmap: tmax = %d > BLOCK_HEIGHT", tmax)
+		qerr.Host_Error("R_CreateSurfaceLightmap: tmax = %d > BLOCK_HEIGHT", tmax)
 	}
 	if smax*tmax > MAX_LIGHTMAP_SIZE {
-		Host_Error("R_CreateSurfaceLightmap: smax * tmax = %d > MAX_LIGHTMAP_SIZE", smax*tmax)
+		qerr.Host_Error("R_CreateSurfaceLightmap: smax * tmax = %d > MAX_LIGHTMAP_SIZE", smax*tmax)
 	}
 
 	surf.lightmaptexturenum = AllocBlock(smax, tmax, &surf.light_s, &surf.light_t)

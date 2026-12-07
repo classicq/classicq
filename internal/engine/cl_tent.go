@@ -22,6 +22,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -296,7 +297,7 @@ func CL_ParseTEnt() {
 		R_RunParticleEffect(pos, qmath.Vec3{}, 225, 50)
 
 	default:
-		Host_Error("CL_ParseTEnt: bad type")
+		qerr.Host_Error("CL_ParseTEnt: bad type")
 	}
 }
 

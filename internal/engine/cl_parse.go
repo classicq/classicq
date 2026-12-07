@@ -28,6 +28,7 @@ import (
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -264,7 +265,7 @@ func Model_NextDownload() {
 	// all done
 	cl.worldmodel = cl.model_precache[1]
 	if cl.worldmodel == nil {
-		Host_Error("Model_NextDownload: NULL worldmodel")
+		qerr.Host_Error("Model_NextDownload: NULL worldmodel")
 	}
 
 	// Clear out leaf efrag stuff
@@ -750,7 +751,7 @@ func CL_ParseServerData() {
 
 	if protover != protocol.Version &&
 		!(cls.demoplayback && (protover == 26 || protover == 27 || protover == 28)) {
-		Host_Error("Server returned version %d (0x%08x), not %d\nYou probably need to upgrade.\nCheck https://classicq.github.io/", protover, uint32(protover), protocol.Version)
+		qerr.Host_Error("Server returned version %d (0x%08x), not %d\nYou probably need to upgrade.\nCheck https://classicq.github.io/", protover, uint32(protover), protocol.Version)
 	}
 
 	cl.protoversion = protover
@@ -880,7 +881,7 @@ func CL_ParseSoundlist() {
 		}
 		numsounds++
 		if numsounds == protocol.MaxSounds {
-			Host_Error("Server sent too many sound_precache")
+			qerr.Host_Error("Server sent too many sound_precache")
 		}
 		cl.sound_name[numsounds] = qtext.Truncate(str, qtext.MaxQPath)
 	}
@@ -918,11 +919,11 @@ func CL_ParseModellist(extended int) {
 		}
 		nummodels++
 		if nummodels >= protocol.MaxModels {
-			Host_Error("Server sent too many model_precache")
+			qerr.Host_Error("Server sent too many model_precache")
 		}
 		if str[0] == '*' {
 			if nummodels == 1 {
-				Host_Error("Server sent submodel too soon")
+				qerr.Host_Error("Server sent submodel too soon")
 			}
 			cl.model_name[nummodels] = qtext.Truncate(cl.model_name[1]+str, qtext.MaxQPath)
 		} else {
@@ -1054,7 +1055,7 @@ func CL_ParseStartSoundPacket() {
 	channel &= 7
 
 	if ent > CL_MAX_EDICTS {
-		Host_Error("CL_ParseStartSoundPacket: ent = %d", ent)
+		qerr.Host_Error("CL_ParseStartSoundPacket: ent = %d", ent)
 	}
 
 	if cls.mvdplayback {
@@ -1178,7 +1179,7 @@ func CL_PlayerLeaveSlot(player *player_info_t) {
 func CL_UpdateUserinfo() {
 	slot := cl_net_message.ReadUint8()
 	if slot >= protocol.MaxClients {
-		Host_Error("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
+		qerr.Host_Error("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
 	}
 
 	player := &cl.players[slot]
@@ -1200,7 +1201,7 @@ func CL_UpdateUserinfo() {
 func CL_SetInfo() {
 	slot := cl_net_message.ReadUint8()
 	if slot >= protocol.MaxClients {
-		Host_Error("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
+		qerr.Host_Error("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
 	}
 
 	player := &cl.players[slot]
@@ -1526,7 +1527,7 @@ func CL_ParseStufftext() {
 
 func CL_SetStat(stat int, value int) {
 	if stat < 0 || stat >= protocol.MaxStats {
-		Host_Error("CL_SetStat: %d is invalid", stat)
+		qerr.Host_Error("CL_SetStat: %d is invalid", stat)
 	}
 
 	if cls.mvdplayback {
@@ -1672,7 +1673,7 @@ func CL_ParseServerMessage() {
 	// parse the message
 	for {
 		if cl_net_message.BadRead {
-			Host_Error("CL_ParseServerMessage: Bad server message (while parsing %d)", prevcmd)
+			qerr.Host_Error("CL_ParseServerMessage: Bad server message (while parsing %d)", prevcmd)
 			break
 		}
 
@@ -1696,18 +1697,18 @@ func CL_ParseServerMessage() {
 		// other commands
 		switch svc {
 		default:
-			Host_Error("CL_ParseServerMessage: Illegible server message %d\n", svc)
+			qerr.Host_Error("CL_ParseServerMessage: Illegible server message %d\n", svc)
 
 		case protocol.SvcNop:
 
 		case protocol.SvcDisconnect:
 			if cls.state == ca_connected {
-				Host_Error("Server disconnected\n" +
+				qerr.Host_Error("Server disconnected\n" +
 					"Server version may not be compatible")
 			} else {
 				console.DPrintf("Server disconnected\n")
 				Host_EndGame() // the server will be killed if it tries to kick the local player
-				Host_Abort()
+				qerr.Host_Abort()
 			}
 
 		case protocol.SvcTime:
@@ -1750,7 +1751,7 @@ func CL_ParseServerMessage() {
 		case protocol.SvcLightStyle:
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxLightStyles {
-				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
+				qerr.Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			cl_lightstyle[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
 			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
@@ -1766,21 +1767,21 @@ func CL_ParseServerMessage() {
 			Sbar_Changed()
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
-				Host_Error("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
+				qerr.Host_Error("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
 			}
 			cl.players[i].frags = cl_net_message.ReadInt16()
 
 		case protocol.SvcUpdatePing:
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
-				Host_Error("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
+				qerr.Host_Error("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
 			}
 			cl.players[i].ping = cl_net_message.ReadInt16()
 
 		case protocol.SvcUpdatePL:
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
-				Host_Error("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
+				qerr.Host_Error("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
 			}
 			cl.players[i].pl = byte(cl_net_message.ReadUint8())
 
@@ -1788,7 +1789,7 @@ func CL_ParseServerMessage() {
 			// time is sent over as seconds ago
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
-				Host_Error("CL_ParseServerMessage: svc_updateentertime > MAX_CLIENTS")
+				qerr.Host_Error("CL_ParseServerMessage: svc_updateentertime > MAX_CLIENTS")
 			}
 			now := cls.realtime
 			if cls.demoplayback {
@@ -1799,13 +1800,13 @@ func CL_ParseServerMessage() {
 		case protocol.SvcSpawnBaseline:
 			i = cl_net_message.ReadInt16()
 			if i < 0 || i >= CL_MAX_EDICTS {
-				Host_Error("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
+				qerr.Host_Error("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
 			}
 			CL_ParseBaseline(&cl_entities[i].baseline)
 
 		case protocol.SvcSpawnStatic:
 			if !CL_ParseStatic() {
-				Host_Error("CL_ParseServerMessage: CL_ParseStatic() failed")
+				qerr.Host_Error("CL_ParseServerMessage: CL_ParseStatic() failed")
 			}
 
 		case protocol.SvcTempEntity:
@@ -1895,7 +1896,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcNails2:
 			if !cls.mvdplayback {
-				Host_Error("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
+				qerr.Host_Error("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
 			}
 			CL_ParseProjectiles(true)
 
@@ -1913,7 +1914,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcFTEModelListShort:
 			if cls.ftexsupported&protocol.FTEXModelDouble == 0 {
-				Host_Error("Got unexpected svcfte_modellistshort")
+				qerr.Host_Error("Got unexpected svcfte_modellistshort")
 			}
 			CL_ParseModellist(1)
 
@@ -1946,11 +1947,11 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcFTELightStyleCol:
 			if cls.ftexsupported&protocol.FTEXLightStyleColour == 0 {
-				Host_Error("Got unexpected svcfte_lightstylecol")
+				qerr.Host_Error("Got unexpected svcfte_lightstylecol")
 			}
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxLightStyles {
-				Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
+				qerr.Host_Error("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			cl_net_message.ReadUint8() // Discard the colour
 			cl_lightstyle[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
@@ -1958,19 +1959,19 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcFTESpawnStatic2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
-				Host_Error("Got unexpected svcfte_spawnstatic2")
+				qerr.Host_Error("Got unexpected svcfte_spawnstatic2")
 			}
 			CL_ParseFTESpawnStatic2()
 
 		case protocol.SvcFTESpawnBaseline2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
-				Host_Error("Got unexpected svcfte_spawnbaseline2")
+				qerr.Host_Error("Got unexpected svcfte_spawnbaseline2")
 			}
 			CL_ParseFTESpawnBaseLine2()
 
 		case protocol.SvcFTEUpdateStatFloat:
 			if cls.ftexsupported&protocol.FTEXCSQC == 0 {
-				Host_Error("Got unexpected svcfte_updatestatfloat")
+				qerr.Host_Error("Got unexpected svcfte_updatestatfloat")
 			}
 			i = cl_net_message.ReadUint8()
 			f := cl_net_message.ReadFloat32()

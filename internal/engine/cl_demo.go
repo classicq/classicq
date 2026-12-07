@@ -34,6 +34,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -500,7 +501,7 @@ var playbackfile *os.File
 
 func CL_Demo_Read(buf []byte) {
 	if _, err := io.ReadFull(playbackfile, buf); err != nil {
-		Host_Error("Unexpected end of demo")
+		qerr.Host_Error("Unexpected end of demo")
 	}
 }
 
@@ -660,7 +661,7 @@ func CL_GetDemoMessage() bool {
 			readit = true
 
 		default:
-			Host_Error("Corrupted demo")
+			qerr.Host_Error("Corrupted demo")
 			return false
 		}
 
@@ -671,10 +672,10 @@ func CL_GetDemoMessage() bool {
 			if cl_net_message.Size > cl_net_message.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				Host_EndGame()
-				Host_Abort()
+				qerr.Host_Abort()
 			}
 			if cl_net_message.Size < 0 {
-				Host_Error("Unexpected end of demo")
+				qerr.Host_Error("Unexpected end of demo")
 			}
 			if cl_net_message.Size == 0 {
 				continue
