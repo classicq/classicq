@@ -351,7 +351,7 @@ var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func TruePointContents(p qmath.Vec3) int {
-	return PM_HullPointContents(&cl.worldmodel.hulls[0], 0, p)
+	return PM_HullPointContents(&cl.worldmodel.Hulls[0], 0, p)
 }
 
 func ISUNDERWATER(x int) bool {
@@ -362,7 +362,7 @@ func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
 	var trace pmtrace_t
 
 	trace.fraction = 1
-	if PM_RecursiveHullCheck(&cl.worldmodel.hulls[0], 0, 0, 1, start, end, &trace) {
+	if PM_RecursiveHullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, start, end, &trace) {
 		return false
 	}
 	*impact = trace.endpos

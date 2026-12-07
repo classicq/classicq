@@ -1423,22 +1423,22 @@ func r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
 	return true
 }
 
-func R_DrawFlat_UpdateSurface(mod *model_t, surface *msurface_t) {
-	if mod.vertcolours != nil {
-		if surface.polys != nil {
-			for i := surface.polys.firstindex; i < surface.polys.firstindex+surface.polys.numverts; i++ {
-				mod.vertcolours[i*3+0] = surface.color[0]
-				mod.vertcolours[i*3+1] = surface.color[1]
-				mod.vertcolours[i*3+2] = surface.color[2]
+func R_DrawFlat_UpdateSurface(mod *Model_t, surface *Msurface_t) {
+	if mod.Vertcolours != nil {
+		if surface.Polys != nil {
+			for i := surface.Polys.Firstindex; i < surface.Polys.Firstindex+surface.Polys.Numverts; i++ {
+				mod.Vertcolours[i*3+0] = surface.Color[0]
+				mod.Vertcolours[i*3+1] = surface.Color[1]
+				mod.Vertcolours[i*3+2] = surface.Color[2]
 			}
 
-			mod.surface_colours_dirty = true
+			mod.Surface_colours_dirty = true
 		}
 	}
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *model_t, trace *pmtrace_t, hit func(*msurface_t)) {
+func drawflatShotSurfaces(mod *Model_t, trace *pmtrace_t, hit func(*Msurface_t)) {
 	leaf := Mod_PointInLeaf(trace.endpos, mod)
 
 	if leaf == nil {
@@ -1446,27 +1446,27 @@ func drawflatShotSurfaces(mod *model_t, trace *pmtrace_t, hit func(*msurface_t))
 		return
 	}
 
-	marksurface := leaf.firstmarksurfacenum
-	for i := 0; i < leaf.nummarksurfaces; i, marksurface = i+1, marksurface+1 {
-		surface := &mod.surfaces[mod.marksurfaces[marksurface]]
+	marksurface := leaf.Firstmarksurfacenum
+	for i := 0; i < leaf.Nummarksurfaces; i, marksurface = i+1, marksurface+1 {
+		surface := &mod.Surfaces[mod.Marksurfaces[marksurface]]
 
-		points := make([]qmath.Vec3, surface.numedges)
-		for x := 0; x < surface.numedges; x++ {
-			e := mod.surfedges[surface.firstedge+x]
-			if ae := e; (ae < 0 && -ae >= mod.numedges) || ae >= mod.numedges {
+		points := make([]qmath.Vec3, surface.Numedges)
+		for x := 0; x < surface.Numedges; x++ {
+			e := mod.Surfedges[surface.Firstedge+x]
+			if ae := e; (ae < 0 && -ae >= mod.Numedges) || ae >= mod.Numedges {
 				return
 			}
 
-			var vertex *mvertex_t
+			var vertex *Mvertex_t
 			if e >= 0 {
-				vertex = &mod.vertexes[mod.edges[e].v[0]]
+				vertex = &mod.Vertexes[mod.Edges[e].V[0]]
 			} else {
-				vertex = &mod.vertexes[mod.edges[-e].v[1]]
+				vertex = &mod.Vertexes[mod.Edges[-e].V[1]]
 			}
-			points[x] = vertex.position
+			points[x] = vertex.Position
 		}
 
-		if Point_On_Surface(points, surface.numedges, trace.endpos) != 0 && trace.draw_plane == surface.plane {
+		if Point_On_Surface(points, surface.Numedges, trace.endpos) != 0 && trace.draw_plane == surface.Plane {
 			hit(surface)
 		}
 	}
@@ -1497,11 +1497,11 @@ func R_DrawFlatShoot_f() {
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *msurface_t) {
-		surface.is_drawflat = 1
-		surface.color[0] = color[0]
-		surface.color[1] = color[1]
-		surface.color[2] = color[2]
+	drawflatShotSurfaces(mod, &trace, func(surface *Msurface_t) {
+		surface.Is_drawflat = 1
+		surface.Color[0] = color[0]
+		surface.Color[1] = color[1]
+		surface.Color[2] = color[2]
 
 		R_DrawFlat_UpdateSurface(mod, surface)
 	})
@@ -1522,8 +1522,8 @@ func R_DrawFlatShootUnset_f() {
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *msurface_t) {
-		surface.is_drawflat = 0
+	drawflatShotSurfaces(mod, &trace, func(surface *Msurface_t) {
+		surface.Is_drawflat = 0
 
 		R_DrawFlat_UpdateSurface(mod, surface)
 	})
@@ -1536,22 +1536,22 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 
 	mod := cl.worldmodel
 
-	for i := 0; i < mod.numsurfaces; i++ {
-		vec := mod.surfaces[i].plane.Normal
+	for i := 0; i < mod.Numsurfaces; i++ {
+		vec := mod.Surfaces[i].Plane.Normal
 		vec.Normalize()
 		if vec[2] <= z_upper_limit && vec[2] >= z_lower_limit &&
 			vec[1] <= y_upper_limit && vec[1] >= y_lower_limit &&
 			vec[0] <= x_upper_limit && vec[0] >= x_lower_limit {
 			if unset {
-				mod.surfaces[i].is_drawflat = 0
+				mod.Surfaces[i].Is_drawflat = 0
 			} else {
-				mod.surfaces[i].is_drawflat = 1
-				mod.surfaces[i].color[0] = r
-				mod.surfaces[i].color[1] = g
-				mod.surfaces[i].color[2] = b
+				mod.Surfaces[i].Is_drawflat = 1
+				mod.Surfaces[i].Color[0] = r
+				mod.Surfaces[i].Color[1] = g
+				mod.Surfaces[i].Color[2] = b
 			}
 
-			R_DrawFlat_UpdateSurface(mod, &mod.surfaces[i])
+			R_DrawFlat_UpdateSurface(mod, &mod.Surfaces[i])
 		}
 	}
 }
@@ -1596,17 +1596,17 @@ func R_DrawFlat_Set_f() {
 	g := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 	b := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
-	if surface < 0 || surface >= mod.numsurfaces {
+	if surface < 0 || surface >= mod.Numsurfaces {
 		console.Printf("Surface out of range.\n")
 		return
 	}
 
-	mod.surfaces[surface].is_drawflat = 1
-	mod.surfaces[surface].color[0] = r
-	mod.surfaces[surface].color[1] = g
-	mod.surfaces[surface].color[2] = b
+	mod.Surfaces[surface].Is_drawflat = 1
+	mod.Surfaces[surface].Color[0] = r
+	mod.Surfaces[surface].Color[1] = g
+	mod.Surfaces[surface].Color[2] = b
 
-	R_DrawFlat_UpdateSurface(mod, &mod.surfaces[surface])
+	R_DrawFlat_UpdateSurface(mod, &mod.Surfaces[surface])
 }
 
 func R_DrawFlat_Unset_f() {
@@ -1623,12 +1623,12 @@ func R_DrawFlat_Unset_f() {
 
 	surface := qtext.Atoi(qtext.Argv(1))
 
-	if surface < 0 || surface >= mod.numsurfaces {
+	if surface < 0 || surface >= mod.Numsurfaces {
 		console.Printf("Surface out of range.\n")
 		return
 	}
 
-	mod.surfaces[surface].is_drawflat = 0
+	mod.Surfaces[surface].Is_drawflat = 0
 }
 
 func R_DrawFlat_Write_Config() {
@@ -1658,9 +1658,9 @@ func R_DrawFlat_Write_Config() {
 		return
 	}
 
-	for i := 0; i < mod.numsurfaces; i++ {
-		if mod.surfaces[i].is_drawflat == 1 {
-			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, mod.surfaces[i].color[0], mod.surfaces[i].color[1], mod.surfaces[i].color[2])
+	for i := 0; i < mod.Numsurfaces; i++ {
+		if mod.Surfaces[i].Is_drawflat == 1 {
+			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, mod.Surfaces[i].Color[0], mod.Surfaces[i].Color[1], mod.Surfaces[i].Color[2])
 		}
 	}
 	f.Close()

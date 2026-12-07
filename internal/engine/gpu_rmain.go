@@ -168,39 +168,39 @@ func R_AnimateLight() {
 	}
 }
 
-func R_MarkLights(mod *model_t, light *dlight_t, bit int, nodenum uint32) {
-	if nodenum >= uint32(mod.numnodes) {
+func R_MarkLights(mod *Model_t, light *dlight_t, bit int, nodenum uint32) {
+	if nodenum >= uint32(mod.Numnodes) {
 		return
 	}
 
-	node := &mod.nodes[nodenum]
+	node := &mod.Nodes[nodenum]
 
-	splitplane := &mod.planes[node.planenum]
+	splitplane := &mod.Planes[node.Planenum]
 	dist := splitplane.Diff(light.origin)
 
 	if dist > light.radius {
-		R_MarkLights(mod, light, bit, node.childrennum[0])
+		R_MarkLights(mod, light, bit, node.Childrennum[0])
 		return
 	}
 	if dist < -light.radius {
-		R_MarkLights(mod, light, bit, node.childrennum[1])
+		R_MarkLights(mod, light, bit, node.Childrennum[1])
 		return
 	}
 
 	dlightframecount := r_dlightframecount
 
 	// mark the polygons
-	for i := uint32(0); i < node.numsurfaces; i++ {
-		surf := &cl.worldmodel.surfaces[node.firstsurface+i]
-		if surf.dlightframe != dlightframecount {
-			surf.dlightbits = 0
-			surf.dlightframe = dlightframecount
+	for i := uint32(0); i < node.Numsurfaces; i++ {
+		surf := &cl.worldmodel.Surfaces[node.Firstsurface+i]
+		if surf.Dlightframe != dlightframecount {
+			surf.Dlightbits = 0
+			surf.Dlightframe = dlightframecount
 		}
-		surf.dlightbits |= bit
+		surf.Dlightbits |= bit
 	}
 
-	R_MarkLights(mod, light, bit, node.childrennum[0])
-	R_MarkLights(mod, light, bit, node.childrennum[1])
+	R_MarkLights(mod, light, bit, node.Childrennum[0])
+	R_MarkLights(mod, light, bit, node.Childrennum[1])
 }
 
 func R_PushDlights() {
@@ -226,20 +226,20 @@ func R_PushDlights() {
 
 var lightcolor qmath.Vec3
 
-func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
-	var node *mnode_t
+func RecursiveLightPoint(mod *Model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+	var node *Mnode_t
 	var plane *qmath.Plane
 	var front, back float32
 	var mid qmath.Vec3
 
 	for {
-		if nodenum >= uint32(mod.numnodes) {
+		if nodenum >= uint32(mod.Numnodes) {
 			return false // didn't hit anything
 		}
 
-		node = &mod.nodes[nodenum]
+		node = &mod.Nodes[nodenum]
 
-		plane = &mod.planes[node.planenum]
+		plane = &mod.Planes[node.Planenum]
 
 		// calculate mid point
 		if plane.Type < 3 {
@@ -253,7 +253,7 @@ func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start,
 		if (back < 0) != (front < 0) {
 			break
 		}
-		nodenum = node.childrennum[qmath.Btoi(front < 0)]
+		nodenum = node.Childrennum[qmath.Btoi(front < 0)]
 	}
 
 	frac := front / (front - back)
@@ -262,40 +262,40 @@ func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start,
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if RecursiveLightPoint(mod, color, node.childrennum[qmath.Btoi(front < 0)], start, mid) {
+	if RecursiveLightPoint(mod, color, node.Childrennum[qmath.Btoi(front < 0)], start, mid) {
 		return true // hit something
 	}
 
 	// check for impact on this node
-	for i := uint32(0); i < node.numsurfaces; i++ {
-		surf := &cl.worldmodel.surfaces[node.firstsurface+i]
-		if cl.worldmodel.surfflags[node.firstsurface+i]&SURF_DRAWTILED != 0 {
+	for i := uint32(0); i < node.Numsurfaces; i++ {
+		surf := &cl.worldmodel.Surfaces[node.Firstsurface+i]
+		if cl.worldmodel.Surfflags[node.Firstsurface+i]&SURF_DRAWTILED != 0 {
 			continue // no lightmaps
 		}
-		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.texinfo.vecs[0][:])) + surf.texinfo.vecs[0][3])
-		dt := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.texinfo.vecs[1][:])) + surf.texinfo.vecs[1][3])
-		if ds < int(surf.texturemins[0]) || dt < int(surf.texturemins[1]) {
+		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.Texinfo.Vecs[0][:])) + surf.Texinfo.Vecs[0][3])
+		dt := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.Texinfo.Vecs[1][:])) + surf.Texinfo.Vecs[1][3])
+		if ds < int(surf.Texturemins[0]) || dt < int(surf.Texturemins[1]) {
 			continue
 		}
 
-		ds -= int(surf.texturemins[0])
-		dt -= int(surf.texturemins[1])
+		ds -= int(surf.Texturemins[0])
+		dt -= int(surf.Texturemins[1])
 
-		if ds > int(surf.extents[0]) || dt > int(surf.extents[1]) {
+		if ds > int(surf.Extents[0]) || dt > int(surf.Extents[1]) {
 			continue
 		}
 
-		if surf.samples != nil {
+		if surf.Samples != nil {
 			// enhanced to interpolate lighting
 			var r00, g00, b00, r01, g01, b01, r10, g10, b10, r11, g11, b11 int
 			dsfrac := ds & 15
 			dtfrac := dt & 15
-			line3 := ((int(surf.extents[0]) >> 4) + 1) * 3
-			lightmap := ((dt>>4)*((int(surf.extents[0])>>4)+1) + (ds >> 4)) * 3 // LordHavoc: *3 for color
+			line3 := ((int(surf.Extents[0]) >> 4) + 1) * 3
+			lightmap := ((dt>>4)*((int(surf.Extents[0])>>4)+1) + (ds >> 4)) * 3 // LordHavoc: *3 for color
 
-			for maps := 0; maps < MAXLIGHTMAPS && surf.styles[maps] != 255; maps++ {
-				lm := surf.samples[lightmap:]
-				scale := float32(float64(d_lightstylevalue[surf.styles[maps]]) * 1.0 / 256.0)
+			for maps := 0; maps < MAXLIGHTMAPS && surf.Styles[maps] != 255; maps++ {
+				lm := surf.Samples[lightmap:]
+				scale := float32(float64(d_lightstylevalue[surf.Styles[maps]]) * 1.0 / 256.0)
 				r00 = int(float32(r00) + float32(lm[0])*scale)
 				g00 = int(float32(g00) + float32(lm[1])*scale)
 				b00 = int(float32(b00) + float32(lm[2])*scale)
@@ -312,7 +312,7 @@ func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start,
 				g11 = int(float32(g11) + float32(lm[line3+4])*scale)
 				b11 = int(float32(b11) + float32(lm[line3+5])*scale)
 
-				lightmap += ((int(surf.extents[0]) >> 4) + 1) * ((int(surf.extents[1]) >> 4) + 1) * 3 // LordHavoc: *3 for colored lighting
+				lightmap += ((int(surf.Extents[0]) >> 4) + 1) * ((int(surf.Extents[1]) >> 4) + 1) * 3 // LordHavoc: *3 for colored lighting
 			}
 			color[0] += float32((((((((r11 - r10) * dsfrac) >> 4) + r10) - ((((r01 - r00) * dsfrac) >> 4) + r00)) * dtfrac) >> 4) +
 				((((r01 - r00) * dsfrac) >> 4) + r00))
@@ -324,13 +324,13 @@ func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start,
 		return true // success
 	}
 	// go down back side
-	return RecursiveLightPoint(mod, color, node.childrennum[qmath.Btoi(front >= 0)], mid, end)
+	return RecursiveLightPoint(mod, color, node.Childrennum[qmath.Btoi(front >= 0)], mid, end)
 }
 
 func R_LightPoint(p qmath.Vec3) int {
 	var end qmath.Vec3
 
-	if cl.worldmodel.lightdata == nil {
+	if cl.worldmodel.Lightdata == nil {
 		return 255
 	}
 
@@ -368,25 +368,25 @@ func R_SetupFrame() {
 	r_viewleaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
-	if r_viewleaf.contents <= CONTENTS_WATER && r_viewleaf.contents >= CONTENTS_LAVA {
+	if r_viewleaf.Contents <= CONTENTS_WATER && r_viewleaf.Contents >= CONTENTS_LAVA {
 		// look up a bit
 		testorigin = r_origin
 		testorigin[2] += 10
 		leaf := Mod_PointInLeaf(testorigin, cl.worldmodel)
-		if leaf.contents == CONTENTS_EMPTY {
+		if leaf.Contents == CONTENTS_EMPTY {
 			r_viewleaf2 = leaf
 		}
-	} else if r_viewleaf.contents == CONTENTS_EMPTY {
+	} else if r_viewleaf.Contents == CONTENTS_EMPTY {
 		// look down a bit
 		testorigin = r_origin
 		testorigin[2] -= 10
 		leaf := Mod_PointInLeaf(testorigin, cl.worldmodel)
-		if leaf.contents <= CONTENTS_WATER && leaf.contents >= CONTENTS_LAVA {
+		if leaf.Contents <= CONTENTS_WATER && leaf.Contents >= CONTENTS_LAVA {
 			r_viewleaf2 = leaf
 		}
 	}
 
-	V_SetContentsColor(int(r_viewleaf.contents))
+	V_SetContentsColor(int(r_viewleaf.Contents))
 	V_CalcBlend()
 
 	r_cache_thrash = false
@@ -455,12 +455,12 @@ func R_DrawEntitiesOnList(vislist *visentlist_t) {
 
 	for i := 0; i < vislist.count; i++ {
 		currententity = &vislist.list[i]
-		switch currententity.model.type_ {
-		case mod_brush:
+		switch currententity.model.Type_ {
+		case Mod_brush:
 			R_DrawBrushModel(currententity)
-		case mod_alias:
+		case Mod_alias:
 			R_DrawAliasModel(currententity)
-		case mod_sprite:
+		case Mod_sprite:
 			R_DrawSpriteModel(currententity)
 		}
 	}
@@ -581,20 +581,20 @@ func R_NewMap() {
 	r_worldentity = entity_t{}
 	r_worldentity.model = cl.worldmodel
 
-	r_leafefrags = make([]*efrag_t, len(cl.worldmodel.leafs))
+	r_leafefrags = make([]*efrag_t, len(cl.worldmodel.Leafs))
 
 	r_viewleaf = nil
 	R_ClearParticles()
 
 	R_BuildLightmaps()
 
-	for i := 0; i < cl.worldmodel.numtextures; i++ {
-		if cl.worldmodel.textures[i] == nil {
+	for i := 0; i < cl.worldmodel.Numtextures; i++ {
+		if cl.worldmodel.Textures[i] == nil {
 			continue
 		}
 		for waterline := 0; waterline < 2; waterline++ {
-			cl.worldmodel.textures[i].texturechain[waterline] = nil
-			cl.worldmodel.textures[i].texturechain_tail[waterline] = &cl.worldmodel.textures[i].texturechain[waterline]
+			cl.worldmodel.Textures[i].Texturechain[waterline] = nil
+			cl.worldmodel.Textures[i].Texturechain_tail[waterline] = &cl.worldmodel.Textures[i].Texturechain[waterline]
 		}
 	}
 }

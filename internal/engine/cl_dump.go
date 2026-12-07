@@ -32,7 +32,7 @@ func hv(v qmath.Vec3) string {
 	return dump.Float32Hex(v[0]) + " " + dump.Float32Hex(v[1]) + " " + dump.Float32Hex(v[2])
 }
 
-func dump_modelIndex(m *model_t) int {
+func dump_modelIndex(m *Model_t) int {
 	if m == nil {
 		return -1
 	}

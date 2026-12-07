@@ -205,7 +205,7 @@ var stub_cvars = []*cvar.Var{
 	&r_skycolor, &gl_colorlights, &r_farclip, &gl_detail, &gl_caustics,
 	&gl_subdivide_size, &gl_clear, &gl_clearColor, &gl_cull, &gl_smoothmodels,
 	&gl_polyblend, &gl_flashblend, &gl_playermip, &gl_finish, &gl_fb_bmodels,
-	&gl_fb_models, &gl_lightmode, &gl_loadlitfiles, &r_skyname, &gl_water_program,
+	&gl_fb_models, &gl_lightmode, &Gl_loadlitfiles, &r_skyname, &gl_water_program,
 	&gl_part_explosions, &gl_part_trails, &gl_part_spikes, &gl_part_gunshots,
 	&gl_part_blood, &gl_part_telesplash, &gl_part_blobs, &gl_part_lavasplash,
 	&gl_part_inferno, &gl_max_size,
@@ -232,8 +232,8 @@ var r_visframecount, r_framecount int
 var c_brush_polys, c_alias_polys int
 var modelorg qmath.Vec3
 var currententity *entity_t
-var r_viewleaf, r_oldviewleaf *mleaf_t
-var r_viewleaf2, r_oldviewleaf2 *mleaf_t // for watervis hack
+var r_viewleaf, r_oldviewleaf *Mleaf_t
+var r_viewleaf2, r_oldviewleaf2 *Mleaf_t // for watervis hack
 var r_skyboxloaded bool
 
 var particletexture, skyboxtextures int

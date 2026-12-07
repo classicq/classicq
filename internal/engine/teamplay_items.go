@@ -732,7 +732,7 @@ func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	}
 
 	if cl.spectator == 0 && cl.teamplay != 0 && info.team != TP_PlayerTeam() {
-		eyes := state.modelindex != 0 && cl.model_precache[state.modelindex] != nil && cl.model_precache[state.modelindex].modhint == MOD_EYES
+		eyes := state.modelindex != 0 && cl.model_precache[state.modelindex] != nil && cl.model_precache[state.modelindex].Modhint == MOD_EYES
 
 		if state.effects&(EF_BLUE|EF_RED) != 0 || eyes {
 			vars.enemy_powerups = 0
@@ -1072,7 +1072,7 @@ func TP_FindPoint() {
 		var name, buf string
 
 		eyes = beststate.modelindex != 0 && cl.model_precache[beststate.modelindex] != nil &&
-			cl.model_precache[beststate.modelindex].modhint == MOD_EYES
+			cl.model_precache[beststate.modelindex].Modhint == MOD_EYES
 		if cl.teamfortress {
 			teammate = Utils_TF_ColorToTeam(int(bestinfo.real_bottomcolor)) == TP_PlayerTeam()
 
@@ -1164,12 +1164,12 @@ func TP_FindPoint() {
 }
 
 func TP_ISEYESMODEL(x int) bool {
-	return x != 0 && cl.model_precache[x] != nil && cl.model_precache[x].modhint == MOD_EYES
+	return x != 0 && cl.model_precache[x] != nil && cl.model_precache[x].Modhint == MOD_EYES
 }
 
-var tp_last_weaponmodel *model_t
+var tp_last_weaponmodel *Model_t
 
-func TP_ParseWeaponModel(mod *model_t) {
+func TP_ParseWeaponModel(mod *Model_t) {
 	if cl.teamfortress && (cl.spectator == 0 || Cam_TrackNum() != -1) {
 		if mod != nil && tp_last_weaponmodel == nil {
 			TP_ExecTrigger("f_reloadend")

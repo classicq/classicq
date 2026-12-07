@@ -276,7 +276,7 @@ func Model_NextDownload() {
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
-		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, cl.servercount, int32(cl.worldmodel.checksum2))
+		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, cl.servercount, int32(cl.worldmodel.Checksum2))
 		if len(buf) < 128 {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
@@ -305,7 +305,7 @@ func Sound_NextDownload() {
 	}
 
 	// done with sounds, request models now
-	cl.model_precache = [protocol.MaxModels]*model_t{}
+	cl.model_precache = [protocol.MaxModels]*Model_t{}
 	for i := range cl_modelindices {
 		cl_modelindices[i] = -1
 	}

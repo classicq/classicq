@@ -47,7 +47,7 @@ const MAX_PHYSENTS = 64
 
 type physent_t struct {
 	origin     qmath.Vec3
-	model      *model_t   // only for bsp models
+	model      *Model_t   // only for bsp models
 	mins, maxs qmath.Vec3 // only for non-bsp models
 	info       int        // for client or server to identify
 }

@@ -66,13 +66,13 @@ func R_RemoveEfrags(ent *entity_t) {
 	ent.efrag = nil
 }
 
-func R_SplitEntityOnNode(mod *model_t, nodenum uint32) {
+func R_SplitEntityOnNode(mod *Model_t, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
-	if nodenum >= uint32(mod.numnodes) {
-		leafnum := nodenum - uint32(mod.numnodes)
+	if nodenum >= uint32(mod.Numnodes) {
+		leafnum := nodenum - uint32(mod.Numnodes)
 
-		if mod.leafsolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
+		if mod.Leafsolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
 			return
 		}
 
@@ -105,9 +105,9 @@ func R_SplitEntityOnNode(mod *model_t, nodenum uint32) {
 
 	// NODE_MIXED
 
-	node := &mod.nodes[nodenum]
+	node := &mod.Nodes[nodenum]
 
-	splitplane := &mod.planes[node.planenum]
+	splitplane := &mod.Planes[node.Planenum]
 	sides := splitplane.BoxSide(r_emins, r_emaxs)
 
 	if sides == 3 {
@@ -120,11 +120,11 @@ func R_SplitEntityOnNode(mod *model_t, nodenum uint32) {
 
 	// recurse down the contacted sides
 	if sides&1 != 0 {
-		R_SplitEntityOnNode(mod, node.childrennum[0])
+		R_SplitEntityOnNode(mod, node.Childrennum[0])
 	}
 
 	if sides&2 != 0 {
-		R_SplitEntityOnNode(mod, node.childrennum[1])
+		R_SplitEntityOnNode(mod, node.Childrennum[1])
 	}
 }
 
@@ -141,8 +141,8 @@ func R_AddEfrags(ent *entity_t) {
 	entmodel := ent.model
 
 	for i := 0; i < 3; i++ {
-		r_emins[i] = ent.origin[i] + entmodel.mins[i]
-		r_emaxs[i] = ent.origin[i] + entmodel.maxs[i]
+		r_emins[i] = ent.origin[i] + entmodel.Mins[i]
+		r_emaxs[i] = ent.origin[i] + entmodel.Maxs[i]
 	}
 
 	R_SplitEntityOnNode(cl.worldmodel, 0)
@@ -155,19 +155,19 @@ func R_StoreEfrags(pefrag *efrag_t) {
 		pent := pefrag.entity
 		mod := pent.model
 
-		if mod.modhint == MOD_FLAME && r_drawflame.Float() == 0 {
+		if mod.Modhint == MOD_FLAME && r_drawflame.Float() == 0 {
 			continue
 		}
 
-		switch mod.type_ {
-		case mod_alias, mod_brush, mod_sprite:
+		switch mod.Type_ {
+		case Mod_alias, Mod_brush, Mod_sprite:
 			if pent.visframe != r_framecount {
 				CL_AddEntity(pent)
 				pent.visframe = r_framecount // mark that we've recorded this entity for this frame
 			}
 
 		default:
-			sys.Fatalf("R_StoreEfrags: Bad entity type %d", mod.type_)
+			sys.Fatalf("R_StoreEfrags: Bad entity type %d", mod.Type_)
 		}
 	}
 }

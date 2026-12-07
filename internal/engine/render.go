@@ -42,7 +42,7 @@ const (
 type entity_t struct {
 	origin     qmath.Vec3
 	angles     qmath.Vec3
-	model      *model_t       // nil = no model
+	model      *Model_t       // nil = no model
 	skinnum    int            // for Alias models
 	scoreboard *player_info_t // identify player
 	flags      int

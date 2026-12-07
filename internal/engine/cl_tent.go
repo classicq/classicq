@@ -34,7 +34,7 @@ const MAX_BEAMS = 32
 
 type beam_t struct {
 	entity     int
-	model      *model_t
+	model      *Model_t
 	endtime    float32
 	start, end qmath.Vec3
 }
@@ -49,7 +49,7 @@ type explosion_t struct {
 	prev, next *explosion_t
 	origin     qmath.Vec3
 	start      float32
-	model      *model_t
+	model      *Model_t
 }
 
 // cl_free_explosions = linear linked list of free explosions
@@ -57,7 +57,7 @@ var cl_explosions [MAX_EXPLOSIONS]explosion_t
 var cl_explosions_headnode explosion_t
 var cl_free_explosions *explosion_t
 
-var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model_t
+var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *Model_t
 
 var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sfx_t
 
@@ -123,7 +123,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 	cl_free_explosions = ex
 }
 
-func CL_ParseBeam(m *model_t) {
+func CL_ParseBeam(m *Model_t) {
 	var start, end qmath.Vec3
 
 	ent := cl_net_message.ReadInt16()
@@ -420,7 +420,7 @@ func CL_UpdateExplosions() {
 	for ex := hnode.next; ex != hnode; {
 		next := ex.next
 		f := int(10 * (cl.time - float64(ex.start)))
-		if f >= ex.model.numframes {
+		if f >= ex.model.Numframes {
 			CL_FreeExplosion(ex)
 			ex = next
 			continue

@@ -548,7 +548,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 //=============================================================================
 
 func S_UpdateAmbientSounds() {
-	var l *mleaf_t
+	var l *Mleaf_t
 	var vol float32
 	var ambient_channel int
 	var chan_ *channel_t
@@ -574,7 +574,7 @@ func S_UpdateAmbientSounds() {
 		chan_ = &channels[ambient_channel]
 		chan_.sfx = ambient_sfx[ambient_channel]
 
-		vol = s_ambientlevel.Float() * float32(l.ambient_sound_level[ambient_channel])
+		vol = s_ambientlevel.Float() * float32(l.Ambient_sound_level[ambient_channel])
 		if vol < 8 {
 			vol = 0
 		}
