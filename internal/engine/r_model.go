@@ -38,18 +38,6 @@ import (
 
 // r_model.c, r_model.h and bspfile.h -- model loading and caching
 
-// entity effects
-const (
-	EF_BRIGHTFIELD = 1
-	EF_MUZZLEFLASH = 2
-	EF_BRIGHTLIGHT = 4
-	EF_DIMLIGHT    = 8
-	EF_FLAG1       = 16
-	EF_FLAG2       = 32
-	EF_BLUE        = 64
-	EF_RED         = 128
-)
-
 // model flags, from the alias model header
 const (
 	EF_ROCKET  = 1
@@ -178,12 +166,6 @@ const (
 )
 
 // r_model.h
-const (
-	SIDE_FRONT = 0
-	SIDE_BACK  = 1
-	SIDE_ON    = 2
-)
-
 const (
 	SURF_PLANEBACK  = 1 << 1
 	SURF_DRAWSKY    = 1 << 2

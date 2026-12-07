@@ -28,6 +28,18 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// entity effects
+const (
+	EF_BRIGHTFIELD = 1
+	EF_MUZZLEFLASH = 2
+	EF_BRIGHTLIGHT = 4
+	EF_DIMLIGHT    = 8
+	EF_FLAG1       = 16
+	EF_FLAG2       = 32
+	EF_BLUE        = 64
+	EF_RED         = 128
+)
+
 var nullentitystate protocol.EntityState
 var nullcmd protocol.UserCmd // guaranteed to be zero
 

@@ -1508,6 +1508,12 @@ func DrawSkyPolygon(nump int, vecs []float32) {
 
 const MAX_CLIP_VERTS = 64
 
+const (
+	SIDE_FRONT = 0
+	SIDE_BACK  = 1
+	SIDE_ON    = 2
+)
+
 // C keeps these on the stack; Go would zero them on every call, which is most
 // of the sky cost, so each recursion stage owns one set instead
 type skyClipScratch struct {
