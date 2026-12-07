@@ -1315,7 +1315,7 @@ func Mod_LoadEntities(model *model_t, l *lump_t) {
 	}
 	model.entities = make([]byte, l.filelen)
 	copy(model.entities, lumpData(l))
-	if model.bspversion == HL_BSPVERSION && !dedicated {
+	if model.bspversion == HL_BSPVERSION {
 		Mod_ParseWadsFromEntityLump(qtext.CString(model.entities))
 	}
 }
@@ -1484,7 +1484,7 @@ func Mod_LoadLeafs(model *model_t, l *lump_t) {
 			o.ambient_sound_level[j] = b[24+j]
 		}
 
-		if !dedicated && o.contents != CONTENTS_EMPTY {
+		if o.contents != CONTENTS_EMPTY {
 			for j := 0; j < o.nummarksurfaces; j++ {
 				model.surfflags[model.marksurfaces[o.firstmarksurfacenum+uint32(j)]] |= SURF_UNDERWATER
 			}
@@ -1532,7 +1532,7 @@ func Mod_LoadLeafsBSP2(model *model_t, l *lump_t) {
 			o.ambient_sound_level[j] = b[40+j]
 		}
 
-		if !dedicated && o.contents != CONTENTS_EMPTY {
+		if o.contents != CONTENTS_EMPTY {
 			for j := 0; j < o.nummarksurfaces; j++ {
 				model.surfflags[model.marksurfaces[o.firstmarksurfacenum+uint32(j)]] |= SURF_UNDERWATER
 			}
@@ -1843,27 +1843,23 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 	// load into heap
 
 	Mod_LoadEntities(mod, &header.lumps[LUMP_ENTITIES])
-	if !dedicated {
-		Mod_LoadVertexes(mod, &header.lumps[LUMP_VERTEXES])
-		if mod.bspversion == Q1_BSPVERSION2 {
-			Mod_LoadEdgesBSP2(mod, &header.lumps[LUMP_EDGES])
-		} else {
-			Mod_LoadEdges(mod, &header.lumps[LUMP_EDGES])
-		}
-		Mod_LoadSurfedges(mod, &header.lumps[LUMP_SURFEDGES])
-		Mod_LoadTextures(mod, &header.lumps[LUMP_TEXTURES])
-		Mod_LoadLighting(mod, &header.lumps[LUMP_LIGHTING], bspx)
+	Mod_LoadVertexes(mod, &header.lumps[LUMP_VERTEXES])
+	if mod.bspversion == Q1_BSPVERSION2 {
+		Mod_LoadEdgesBSP2(mod, &header.lumps[LUMP_EDGES])
+	} else {
+		Mod_LoadEdges(mod, &header.lumps[LUMP_EDGES])
 	}
+	Mod_LoadSurfedges(mod, &header.lumps[LUMP_SURFEDGES])
+	Mod_LoadTextures(mod, &header.lumps[LUMP_TEXTURES])
+	Mod_LoadLighting(mod, &header.lumps[LUMP_LIGHTING], bspx)
 	Mod_LoadPlanes(mod, &header.lumps[LUMP_PLANES])
-	if !dedicated {
-		Mod_LoadTexinfo(mod, &header.lumps[LUMP_TEXINFO])
-		if mod.bspversion == Q1_BSPVERSION2 {
-			Mod_LoadFacesBSP2(mod, &header.lumps[LUMP_FACES])
-			Mod_LoadMarksurfacesBSP2(mod, &header.lumps[LUMP_MARKSURFACES])
-		} else {
-			Mod_LoadFaces(mod, &header.lumps[LUMP_FACES])
-			Mod_LoadMarksurfaces(mod, &header.lumps[LUMP_MARKSURFACES])
-		}
+	Mod_LoadTexinfo(mod, &header.lumps[LUMP_TEXINFO])
+	if mod.bspversion == Q1_BSPVERSION2 {
+		Mod_LoadFacesBSP2(mod, &header.lumps[LUMP_FACES])
+		Mod_LoadMarksurfacesBSP2(mod, &header.lumps[LUMP_MARKSURFACES])
+	} else {
+		Mod_LoadFaces(mod, &header.lumps[LUMP_FACES])
+		Mod_LoadMarksurfaces(mod, &header.lumps[LUMP_MARKSURFACES])
 	}
 	Mod_LoadVisibility(mod, &header.lumps[LUMP_VISIBILITY])
 	if mod.bspversion == Q1_BSPVERSION2 {
