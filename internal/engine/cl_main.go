@@ -540,7 +540,7 @@ func CL_ClearState() {
 }
 
 // Sends a disconnect message to the server
-// This is also called on Host_Error, so it shouldn't cause any errors
+// This is also called on a host error, so it shouldn't cause any errors
 func CL_Disconnect() {
 	cl.teamfortress = false
 	cls.ftexsupported = 0
