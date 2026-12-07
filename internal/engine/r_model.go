@@ -33,6 +33,7 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/wad"
 )
 
 // r_model.c, r_model.h and bspfile.h -- model loading and caching
@@ -503,7 +504,7 @@ func Mod_LeafPVS(leaf *mleaf_t, model *model_t) []byte {
 func Mod_ClearAll() {
 	firstmodel = nil
 
-	WAD3_ClearTextureWads()
+	wad.WAD3_ClearTextureWads()
 }
 
 func Mod_FindName(name string) *model_t {
@@ -822,7 +823,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 
 		if model.bspversion == HL_BSPVERSION {
-			if data := WAD3_LoadTexture(mt); data != nil {
+			if data := wad.WAD3_LoadTexture(mt); data != nil {
 				fs.NetPath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
@@ -1394,7 +1395,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 	var token string
 	var ok bool
 
-	WAD3_ClearTextureWads()
+	wad.WAD3_ClearTextureWads()
 
 	if data == "" {
 		return
@@ -1454,7 +1455,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						WAD3_LoadTextureWadFile(value[j:i])
+						wad.WAD3_LoadTextureWadFile(value[j:i])
 					}
 					j = i + 1
 					if c == 0 {

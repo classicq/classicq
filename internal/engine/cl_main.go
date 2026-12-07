@@ -37,6 +37,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
+	"github.com/classicq/classicq/internal/wad"
 )
 
 // cl_main.c -- client main loop
@@ -983,7 +984,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	W_LoadWadFile("gfx.wad")
+	wad.W_LoadWadFile("gfx.wad")
 
 	FChecks_Init()
 
@@ -1247,7 +1248,7 @@ func CL_Shutdown() {
 	}
 	host_basepal = nil
 	host_colormap = nil
-	W_UnloadWadFile()
+	wad.W_UnloadWadFile()
 }
 
 // ---- r_drawflat ----

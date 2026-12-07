@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/wad"
 )
 
 // gpu_draw2d.c: the 2D batcher and the picture layer ported from gl_draw.c
@@ -373,7 +374,7 @@ func Draw_LoadCharset_f() {
 }
 
 func Draw_InitCharset() {
-	draw_chars = W_GetLumpName("conchars")
+	draw_chars = wad.W_GetLumpName("conchars")
 	for i := 0; i < 256*64; i++ {
 		if draw_chars[i] == 0 {
 			draw_chars[i] = 255
@@ -633,7 +634,7 @@ func Draw_FadeScreen() {
 
 // a wad picture: int width, short height, then the pixels
 func Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
-	data := W_GetLumpName(name)
+	data := wad.W_GetLumpName(name)
 
 	if data != nil { /* Always true, Quake sucks. */
 		width := uint(leLong(data))
