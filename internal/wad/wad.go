@@ -34,30 +34,15 @@ import (
 
 // wad.h
 const (
-	CMP_NONE = 0
-	CMP_LZSS = 1
-
-	TYP_NONE    = 0
-	TYP_LABEL   = 1
-	TYP_LUMPY   = 64 // 64 + grab command number
-	TYP_PALETTE = 64
-	TYP_QTEX    = 65
-	TYP_QPIC    = 66
-	TYP_SOUND   = 67
-	TYP_MIPTEX  = 68
-
 	sizeof_wadinfo_t  = 12
 	sizeof_lumpinfo_t = 32
 )
 
 type lumpinfo_t struct {
-	filepos     int32
-	disksize    int32
-	size        int32 // uncompressed
-	type_       byte
-	compression byte
-	pad1, pad2  byte
-	name        string // 16 bytes in the file, must be null terminated
+	filepos  int32
+	disksize int32
+	size     int32  // uncompressed
+	name     string // 16 bytes in the file, must be null terminated
 }
 
 // wad.c
@@ -87,14 +72,10 @@ func W_CleanupName(in string) string {
 
 func readLumpinfo(b []byte) lumpinfo_t {
 	return lumpinfo_t{
-		filepos:     int32(binary.LittleEndian.Uint32(b)),
-		disksize:    int32(binary.LittleEndian.Uint32(b[4:])),
-		size:        int32(binary.LittleEndian.Uint32(b[8:])),
-		type_:       b[12],
-		compression: b[13],
-		pad1:        b[14],
-		pad2:        b[15],
-		name:        string(b[16:32]),
+		filepos:  int32(binary.LittleEndian.Uint32(b)),
+		disksize: int32(binary.LittleEndian.Uint32(b[4:])),
+		size:     int32(binary.LittleEndian.Uint32(b[8:])),
+		name:     string(b[16:32]),
 	}
 }
 
@@ -179,8 +160,6 @@ func W_LoadWadFile(filename string) {
 			(int(lump_p.filepos) >= tableend && int(lump_p.filepos+lump_p.size) >= tableend)) {
 			sys.Fatalf("Wad file %s contains lump and info table overlap\n", filename)
 		}
-
-		// SwapPic on TYP_QPIC lumps is a no-op on little endian
 	}
 }
 
