@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -263,7 +264,7 @@ func VID_Restart() {
 			break
 		}
 
-		cl.model_precache[i] = Mod_ForName(cl.model_name[i], false)
+		cl.model_precache[i] = model.Mod_ForName(cl.model_name[i], false)
 		if cl.model_precache[i] == nil {
 			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
 			Host_EndGame()
@@ -353,7 +354,7 @@ func VID_Close() {
 	display_mutex.Lock()
 
 	Skin_Shutdown()
-	Mod_ClearAll()
+	model.Mod_ClearAll()
 	SCR_Shutdown()
 	Sbar_Shutdown()
 	M_VidShutdown()

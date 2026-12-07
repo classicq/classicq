@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
@@ -221,7 +222,7 @@ func Host_Init(argv []string) {
 	netchan.Init()
 	QLib_Init()
 	PM_Init()
-	Mod_Init(modelHost{})
+	model.Mod_Init(modelHost{})
 	SB_Init()
 
 	CL_Init()
@@ -269,7 +270,7 @@ func Host_Shutdown() {
 	SB_Quit()
 	QLib_Shutdown()
 	CL_Shutdown()
-	Mod_Shutdown()
+	model.Mod_Shutdown()
 	fs.Shutdown()
 	netchan.Shutdown()
 	Mouse_Shutdown()

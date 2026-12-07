@@ -21,6 +21,7 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
@@ -126,9 +127,9 @@ func CL_ClearScene() {
 func CL_AddEntity(ent *entity_t) {
 	var vislist *visentlist_t
 
-	if ent.model.Type_ == Mod_sprite {
+	if ent.model.Type_ == model.Mod_sprite {
 		vislist = &cl_alphaents
-	} else if ent.model.Modhint == MOD_PLAYER || ent.model.Modhint == MOD_EYES {
+	} else if ent.model.Modhint == model.MOD_PLAYER || ent.model.Modhint == model.MOD_EYES {
 		vislist = &cl_firstpassents
 		ent.flags |= RF_NOSHADOW
 	} else {
@@ -661,7 +662,7 @@ func CL_LinkPacketEntities() {
 			continue
 		}
 
-		var mod *Model_t
+		var mod *model.Model_t
 		if state.ModelIndex < 0 || state.ModelIndex >= protocol.MaxModels {
 			qerr.Errorf("CL_LinkPacketEntities: bad modelindex")
 		}
@@ -688,7 +689,7 @@ func CL_LinkPacketEntities() {
 
 		// The skin system works differently these days, so entity colour
 		// maps aren't supported anymore.
-		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.model.Modhint == MOD_PLAYER {
+		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.model.Modhint == model.MOD_PLAYER {
 			ent.scoreboard = &cl.players[state.Colormap-1]
 		} else {
 			ent.scoreboard = nil
@@ -708,7 +709,7 @@ func CL_LinkPacketEntities() {
 			ent.origin = qmath.Lerp(cent.old_origin, lerp, cent.current.Origin)
 		}
 
-		if ent.model.Flags&EF_ROTATE != 0 {
+		if ent.model.Flags&model.EF_ROTATE != 0 {
 			ent.angles[0] = 0
 			ent.angles[2] = 0
 			ent.angles[1] = autorotate
@@ -738,7 +739,7 @@ func CL_LinkPacketEntities() {
 		}
 
 		// add trails
-		if mod.Flags&^EF_ROTATE != 0 {
+		if mod.Flags&^model.EF_ROTATE != 0 {
 			var old_origin qmath.Vec3
 			if cent.flags&CENT_TRAILDRAWN == 0 || !qmath.L2Compare(cent.trail_origin, ent.origin, 140) {
 				old_origin = ent.origin // not present last frame or too far away
@@ -747,7 +748,7 @@ func CL_LinkPacketEntities() {
 				old_origin = cent.trail_origin
 			}
 
-			if mod.Flags&EF_ROCKET != 0 {
+			if mod.Flags&model.EF_ROCKET != 0 {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
@@ -776,21 +777,21 @@ func CL_LinkPacketEntities() {
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
 					CL_NewDlight(state.Number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
-			} else if mod.Flags&EF_GRENADE != 0 {
+			} else if mod.Flags&model.EF_GRENADE != 0 {
 				if r_grenadetrail.Float() != 0 {
 					R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 				} else {
 					cent.trail_origin = ent.origin
 				}
-			} else if mod.Flags&EF_GIB != 0 {
+			} else if mod.Flags&model.EF_GIB != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
-			} else if mod.Flags&EF_ZOMGIB != 0 {
+			} else if mod.Flags&model.EF_ZOMGIB != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
-			} else if mod.Flags&EF_TRACER != 0 {
+			} else if mod.Flags&model.EF_TRACER != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
-			} else if mod.Flags&EF_TRACER2 != 0 {
+			} else if mod.Flags&model.EF_TRACER2 != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
-			} else if mod.Flags&EF_TRACER3 != 0 {
+			} else if mod.Flags&model.EF_TRACER3 != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
 			}
 		}

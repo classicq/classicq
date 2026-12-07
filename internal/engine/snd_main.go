@@ -22,6 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -54,7 +55,7 @@ const MAX_SFX = 512
 var known_sfx []sfx_t // [MAX_SFX]
 var num_sfx int
 
-var ambient_sfx [NUM_AMBIENTS]*sfx_t
+var ambient_sfx [model.NUM_AMBIENTS]*sfx_t
 
 var sound_started = 0
 
@@ -259,8 +260,8 @@ func S_Init() {
 
 	num_sfx = 0
 
-	ambient_sfx[AMBIENT_WATER] = S_PrecacheSound("ambience/water1.wav")
-	ambient_sfx[AMBIENT_SKY] = S_PrecacheSound("ambience/wind2.wav")
+	ambient_sfx[model.AMBIENT_WATER] = S_PrecacheSound("ambience/water1.wav")
+	ambient_sfx[model.AMBIENT_SKY] = S_PrecacheSound("ambience/wind2.wav")
 
 	S_StopAllSounds(true)
 }
@@ -324,7 +325,7 @@ func SND_PickChannel(entnum, entchannel int) *channel_t {
 	// Check for replacement sound, or find the best one to replace
 	first_to_die = -1
 	life_left = 0x7fffffff
-	for ch_idx = NUM_AMBIENTS; ch_idx < NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS; ch_idx++ {
+	for ch_idx = model.NUM_AMBIENTS; ch_idx < model.NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS; ch_idx++ {
 		if entchannel != 0 && // channel 0 never overrides
 			channels[ch_idx].entnum == entnum &&
 			(channels[ch_idx].entchannel == entchannel || entchannel == -1) { // always override sound from same entity
@@ -454,7 +455,7 @@ func S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, a
 
 	// if an identical sound has also been started this frame, offset the pos
 	// a bit to keep it from just making the first one louder
-	for ch_idx = NUM_AMBIENTS; ch_idx < NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS; ch_idx++ {
+	for ch_idx = model.NUM_AMBIENTS; ch_idx < model.NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS; ch_idx++ {
 		check = &channels[ch_idx]
 		if check == target_chan {
 			continue
@@ -492,7 +493,7 @@ func S_StopSound(entnum, entchannel int) {
 func S_StopAllSounds(clear bool) {
 	S_LockMixer()
 
-	total_channels = MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS // no statics
+	total_channels = MAX_DYNAMIC_CHANNELS + model.NUM_AMBIENTS // no statics
 
 	channels = [MAX_CHANNELS]channel_t{}
 
@@ -548,7 +549,7 @@ func S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 //=============================================================================
 
 func S_UpdateAmbientSounds() {
-	var l *Mleaf_t
+	var l *model.Mleaf_t
 	var vol float32
 	var ambient_channel int
 	var chan_ *channel_t
@@ -562,15 +563,15 @@ func S_UpdateAmbientSounds() {
 		return
 	}
 
-	l = Mod_PointInLeaf(listener_origin, cl.worldmodel)
+	l = model.Mod_PointInLeaf(listener_origin, cl.worldmodel)
 	if l == nil || s_ambientlevel.Float() == 0 {
-		for ambient_channel = 0; ambient_channel < NUM_AMBIENTS; ambient_channel++ {
+		for ambient_channel = 0; ambient_channel < model.NUM_AMBIENTS; ambient_channel++ {
 			channels[ambient_channel].sfx = nil
 		}
 		return
 	}
 
-	for ambient_channel = 0; ambient_channel < NUM_AMBIENTS; ambient_channel++ {
+	for ambient_channel = 0; ambient_channel < model.NUM_AMBIENTS; ambient_channel++ {
 		chan_ = &channels[ambient_channel]
 		chan_.sfx = ambient_sfx[ambient_channel]
 
@@ -617,7 +618,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 	combine = nil
 
 	// update spatialization for static and dynamic sounds
-	for i = NUM_AMBIENTS; i < total_channels; i++ {
+	for i = model.NUM_AMBIENTS; i < total_channels; i++ {
 		ch = &channels[i]
 		if ch.sfx == nil {
 			continue
@@ -630,7 +631,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 		// try to combine static sounds with a previous channel of the same
 		// sound effect so we don't mix five torches every frame
 
-		if i >= MAX_DYNAMIC_CHANNELS+NUM_AMBIENTS {
+		if i >= MAX_DYNAMIC_CHANNELS+model.NUM_AMBIENTS {
 			// see if it can just use the last one
 			if combine != nil && combine.sfx == ch.sfx {
 				combine.leftvol += ch.leftvol
@@ -640,7 +641,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 				continue
 			}
 			// search for one
-			for j = MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS; j < i; j++ {
+			for j = MAX_DYNAMIC_CHANNELS + model.NUM_AMBIENTS; j < i; j++ {
 				if channels[j].sfx == ch.sfx {
 					break
 				}
@@ -693,7 +694,7 @@ func S_MixAudio(buf []byte, frames int) {
 
 	if paintedtime > 0x40000000 {
 		// time to chop things off to avoid 32 bit limits
-		total_channels = MAX_DYNAMIC_CHANNELS + NUM_AMBIENTS
+		total_channels = MAX_DYNAMIC_CHANNELS + model.NUM_AMBIENTS
 		channels = [MAX_CHANNELS]channel_t{}
 		paintedtime = 0
 	}

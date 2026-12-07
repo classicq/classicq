@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 )
@@ -32,7 +33,7 @@ func hv(v qmath.Vec3) string {
 	return dump.Float32Hex(v[0]) + " " + dump.Float32Hex(v[1]) + " " + dump.Float32Hex(v[2])
 }
 
-func dump_modelIndex(m *Model_t) int {
+func dump_modelIndex(m *model.Model_t) int {
 	if m == nil {
 		return -1
 	}

@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 )
@@ -47,9 +48,9 @@ const MAX_PHYSENTS = 64
 
 type physent_t struct {
 	origin     qmath.Vec3
-	model      *Model_t   // only for bsp models
-	mins, maxs qmath.Vec3 // only for non-bsp models
-	info       int        // for client or server to identify
+	model      *model.Model_t // only for bsp models
+	mins, maxs qmath.Vec3     // only for non-bsp models
+	info       int            // for client or server to identify
 }
 
 type pmtype_t int
@@ -643,21 +644,21 @@ func PM_CategorizePosition() {
 
 	// get waterlevel
 	pmove.waterlevel = 0
-	pmove.watertype = CONTENTS_EMPTY
+	pmove.watertype = model.CONTENTS_EMPTY
 
 	point[2] = pmove.origin[2] + player_mins[2] + 1
 	cont := PM_PointContents(point)
 
-	if cont <= CONTENTS_WATER {
+	if cont <= model.CONTENTS_WATER {
 		pmove.watertype = cont
 		pmove.waterlevel = 1
 		point[2] = float32(float64(pmove.origin[2]) + float64(player_mins[2]+player_maxs[2])*0.5)
 		cont = PM_PointContents(point)
-		if cont <= CONTENTS_WATER {
+		if cont <= model.CONTENTS_WATER {
 			pmove.waterlevel = 2
 			point[2] = pmove.origin[2] + 22
 			cont = PM_PointContents(point)
-			if cont <= CONTENTS_WATER {
+			if cont <= model.CONTENTS_WATER {
 				pmove.waterlevel = 3
 			}
 		}
@@ -694,9 +695,9 @@ func PM_CheckJump() {
 		// swimming, not jumping
 		pmove.onground = false
 
-		if pmove.watertype == CONTENTS_WATER {
+		if pmove.watertype == model.CONTENTS_WATER {
 			pmove.velocity[2] = 100
-		} else if pmove.watertype == CONTENTS_SLIME {
+		} else if pmove.watertype == model.CONTENTS_SLIME {
 			pmove.velocity[2] = 80
 		} else {
 			pmove.velocity[2] = 50
@@ -758,12 +759,12 @@ func PM_CheckWaterJump() {
 	spot = qmath.MA(pmove.origin, 24, flatforward)
 	spot[2] += 8
 	cont := PM_PointContents(spot)
-	if cont != CONTENTS_SOLID {
+	if cont != model.CONTENTS_SOLID {
 		return
 	}
 	spot[2] += 24
 	cont = PM_PointContents(spot)
-	if cont != CONTENTS_EMPTY {
+	if cont != model.CONTENTS_EMPTY {
 		return
 	}
 	// jump out of water

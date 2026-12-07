@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/qmath"
+import (
+	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/qmath"
+)
 
 // render.h -- public interface to refresh functions
 
@@ -42,7 +45,7 @@ const (
 type entity_t struct {
 	origin     qmath.Vec3
 	angles     qmath.Vec3
-	model      *Model_t       // nil = no model
+	model      *model.Model_t // nil = no model
 	skinnum    int            // for Alias models
 	scoreboard *player_info_t // identify player
 	flags      int

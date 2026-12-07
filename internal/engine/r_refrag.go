@@ -19,6 +19,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -66,7 +67,7 @@ func R_RemoveEfrags(ent *entity_t) {
 	ent.efrag = nil
 }
 
-func R_SplitEntityOnNode(mod *Model_t, nodenum uint32) {
+func R_SplitEntityOnNode(mod *model.Model_t, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
 	if nodenum >= uint32(mod.Numnodes) {
@@ -155,12 +156,12 @@ func R_StoreEfrags(pefrag *efrag_t) {
 		pent := pefrag.entity
 		mod := pent.model
 
-		if mod.Modhint == MOD_FLAME && r_drawflame.Float() == 0 {
+		if mod.Modhint == model.MOD_FLAME && r_drawflame.Float() == 0 {
 			continue
 		}
 
 		switch mod.Type_ {
-		case Mod_alias, Mod_brush, Mod_sprite:
+		case model.Mod_alias, model.Mod_brush, model.Mod_sprite:
 			if pent.visframe != r_framecount {
 				CL_AddEntity(pent)
 				pent.visframe = r_framecount // mark that we've recorded this entity for this frame

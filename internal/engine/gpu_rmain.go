@@ -22,6 +22,7 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
@@ -144,7 +145,7 @@ func R_SetFrustum() {
 	frustum[3].Normal = qmath.RotateAround(vright, vpn, -(90 - r_refdef.fov_y/2))
 
 	for i := 0; i < 4; i++ {
-		frustum[i].Type = PLANE_ANYZ
+		frustum[i].Type = model.PLANE_ANYZ
 		frustum[i].Dist = qmath.Dot(&r_origin, &frustum[i].Normal)
 		frustum[i].SignBits = byte(SignbitsForPlane(&frustum[i]))
 	}
@@ -168,7 +169,7 @@ func R_AnimateLight() {
 	}
 }
 
-func R_MarkLights(mod *Model_t, light *dlight_t, bit int, nodenum uint32) {
+func R_MarkLights(mod *model.Model_t, light *dlight_t, bit int, nodenum uint32) {
 	if nodenum >= uint32(mod.Numnodes) {
 		return
 	}
@@ -226,8 +227,8 @@ func R_PushDlights() {
 
 var lightcolor qmath.Vec3
 
-func RecursiveLightPoint(mod *Model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
-	var node *Mnode_t
+func RecursiveLightPoint(mod *model.Model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+	var node *model.Mnode_t
 	var plane *qmath.Plane
 	var front, back float32
 	var mid qmath.Vec3
@@ -269,7 +270,7 @@ func RecursiveLightPoint(mod *Model_t, color *qmath.Vec3, nodenum uint32, start,
 	// check for impact on this node
 	for i := uint32(0); i < node.Numsurfaces; i++ {
 		surf := &cl.worldmodel.Surfaces[node.Firstsurface+i]
-		if cl.worldmodel.Surfflags[node.Firstsurface+i]&SURF_DRAWTILED != 0 {
+		if cl.worldmodel.Surfflags[node.Firstsurface+i]&model.SURF_DRAWTILED != 0 {
 			continue // no lightmaps
 		}
 		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.Texinfo.Vecs[0][:])) + surf.Texinfo.Vecs[0][3])
@@ -293,7 +294,7 @@ func RecursiveLightPoint(mod *Model_t, color *qmath.Vec3, nodenum uint32, start,
 			line3 := ((int(surf.Extents[0]) >> 4) + 1) * 3
 			lightmap := ((dt>>4)*((int(surf.Extents[0])>>4)+1) + (ds >> 4)) * 3 // LordHavoc: *3 for color
 
-			for maps := 0; maps < MAXLIGHTMAPS && surf.Styles[maps] != 255; maps++ {
+			for maps := 0; maps < model.MAXLIGHTMAPS && surf.Styles[maps] != 255; maps++ {
 				lm := surf.Samples[lightmap:]
 				scale := float32(float64(d_lightstylevalue[surf.Styles[maps]]) * 1.0 / 256.0)
 				r00 = int(float32(r00) + float32(lm[0])*scale)
@@ -364,24 +365,24 @@ func R_SetupFrame() {
 	r_oldviewleaf = r_viewleaf
 	r_oldviewleaf2 = r_viewleaf2
 
-	r_viewleaf = Mod_PointInLeaf(r_origin, cl.worldmodel)
+	r_viewleaf = model.Mod_PointInLeaf(r_origin, cl.worldmodel)
 	r_viewleaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
-	if r_viewleaf.Contents <= CONTENTS_WATER && r_viewleaf.Contents >= CONTENTS_LAVA {
+	if r_viewleaf.Contents <= model.CONTENTS_WATER && r_viewleaf.Contents >= model.CONTENTS_LAVA {
 		// look up a bit
 		testorigin = r_origin
 		testorigin[2] += 10
-		leaf := Mod_PointInLeaf(testorigin, cl.worldmodel)
-		if leaf.Contents == CONTENTS_EMPTY {
+		leaf := model.Mod_PointInLeaf(testorigin, cl.worldmodel)
+		if leaf.Contents == model.CONTENTS_EMPTY {
 			r_viewleaf2 = leaf
 		}
-	} else if r_viewleaf.Contents == CONTENTS_EMPTY {
+	} else if r_viewleaf.Contents == model.CONTENTS_EMPTY {
 		// look down a bit
 		testorigin = r_origin
 		testorigin[2] -= 10
-		leaf := Mod_PointInLeaf(testorigin, cl.worldmodel)
-		if leaf.Contents <= CONTENTS_WATER && leaf.Contents >= CONTENTS_LAVA {
+		leaf := model.Mod_PointInLeaf(testorigin, cl.worldmodel)
+		if leaf.Contents <= model.CONTENTS_WATER && leaf.Contents >= model.CONTENTS_LAVA {
 			r_viewleaf2 = leaf
 		}
 	}
@@ -456,11 +457,11 @@ func R_DrawEntitiesOnList(vislist *visentlist_t) {
 	for i := 0; i < vislist.count; i++ {
 		currententity = &vislist.list[i]
 		switch currententity.model.Type_ {
-		case Mod_brush:
+		case model.Mod_brush:
 			R_DrawBrushModel(currententity)
-		case Mod_alias:
+		case model.Mod_alias:
 			R_DrawAliasModel(currententity)
-		case Mod_sprite:
+		case model.Mod_sprite:
 			R_DrawSpriteModel(currententity)
 		}
 	}

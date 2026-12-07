@@ -24,6 +24,7 @@ import (
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -55,8 +56,8 @@ func Mat4_Scale(m []float32, x, y, z float32) {
 
 // ---- sprites ----
 
-func R_GetSpriteFrame(e *entity_t) *Mspriteframe_t {
-	psprite := e.model.Extradata.(*Msprite_t)
+func R_GetSpriteFrame(e *entity_t) *model.Mspriteframe_t {
+	psprite := e.model.Extradata.(*model.Msprite_t)
 	frame := e.frame
 
 	if frame >= psprite.Numframes || frame < 0 {
@@ -64,7 +65,7 @@ func R_GetSpriteFrame(e *entity_t) *Mspriteframe_t {
 		frame = 0
 	}
 
-	if psprite.Frames[frame].Type_ == SPR_SINGLE {
+	if psprite.Frames[frame].Type_ == model.SPR_SINGLE {
 		return psprite.Frames[frame].Frameptr
 	}
 
@@ -96,18 +97,18 @@ func R_DrawSpriteModel(e *entity_t) {
 	currententity = e
 
 	frame := R_GetSpriteFrame(e)
-	psprite := e.model.Extradata.(*Msprite_t)
+	psprite := e.model.Extradata.(*model.Msprite_t)
 
-	if psprite.Type_ == SPR_ORIENTED {
+	if psprite.Type_ == model.SPR_ORIENTED {
 		// bullet marks on walls
 		qmath.AngleVectors(e.angles, nil, &right, &up)
-	} else if psprite.Type_ == SPR_FACING_UPRIGHT {
+	} else if psprite.Type_ == model.SPR_FACING_UPRIGHT {
 		up = qmath.Vec3{0, 0, 1}
 		right[0] = e.origin[1] - r_origin[1]
 		right[1] = -(e.origin[0] - r_origin[0])
 		right[2] = 0
 		right.NormalizeFast()
-	} else if psprite.Type_ == SPR_VP_PARALLEL_UPRIGHT {
+	} else if psprite.Type_ == model.SPR_VP_PARALLEL_UPRIGHT {
 		up = qmath.Vec3{0, 0, 1}
 		right = vright
 	} else {
@@ -157,10 +158,10 @@ func R_DrawSpriteModel(e *entity_t) {
 
 // ---- alias models ----
 
-func R_AliasSetupFullLight(mod *Model_t) {
-	if mod.Modhint == MOD_THUNDERBOLT ||
-		mod.Modhint == MOD_FLAME ||
-		(mod.Modhint == MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
+func R_AliasSetupFullLight(mod *model.Model_t) {
+	if mod.Modhint == model.MOD_THUNDERBOLT ||
+		mod.Modhint == model.MOD_FLAME ||
+		(mod.Modhint == model.MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
 		full_light = true
 	} else {
 		full_light = false
@@ -173,11 +174,11 @@ func R_AliasSetupLighting(ent *entity_t) {
 	clmodel := ent.model
 
 	// make thunderbolt and torches full light
-	if clmodel.Modhint == MOD_THUNDERBOLT {
+	if clmodel.Modhint == model.MOD_THUNDERBOLT {
 		ambientlight = 60 + 150*qtext.Bound(0, gl_shaftlight.Float(), 1)
 		shadelight = 0
 		return
-	} else if clmodel.Modhint == MOD_FLAME {
+	} else if clmodel.Modhint == model.MOD_FLAME {
 		ambientlight = 255
 		shadelight = 0
 		return
@@ -217,7 +218,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 	}
 
 	// never allow players to go totally black
-	if clmodel.Modhint == MOD_PLAYER {
+	if clmodel.Modhint == model.MOD_PLAYER {
 		if ambientlight < 8 {
 			ambientlight, shadelight = 8, 8
 		}
@@ -257,7 +258,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	currententity = ent
 
 	clmodel := ent.model
-	paliashdr := Mod_Extradata(ent.model).(*Aliashdr_t)
+	paliashdr := model.Mod_Extradata(ent.model).(*model.Aliashdr_t)
 
 	if ent.frame >= paliashdr.Numframes || ent.frame < 0 {
 		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.frame)
@@ -313,7 +314,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	Mat4_RotateY(entmatrix[:], -ent.angles[0])
 	Mat4_RotateX(entmatrix[:], ent.angles[2])
 
-	if clmodel.Modhint == MOD_EYES {
+	if clmodel.Modhint == model.MOD_EYES {
 		// double size of eyes, since they are really hard to see in gl
 		Mat4_Translate(entmatrix[:], paliashdr.Scale_origin[0], paliashdr.Scale_origin[1], paliashdr.Scale_origin[2]-30)
 		Mat4_Scale(entmatrix[:], paliashdr.Scale[0]*2, paliashdr.Scale[1]*2, paliashdr.Scale[2]*2)

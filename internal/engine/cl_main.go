@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
@@ -285,7 +286,7 @@ func CL_ModelFileLoaded(name string, data []byte) {
 	default:
 		return
 	}
-	if len(data) < 4 || binary.LittleEndian.Uint32(data) != IDPOLYHEADER {
+	if len(data) < 4 || binary.LittleEndian.Uint32(data) != model.IDPOLYHEADER {
 		return
 	}
 
@@ -1423,7 +1424,7 @@ func r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
 	return true
 }
 
-func R_DrawFlat_UpdateSurface(mod *Model_t, surface *Msurface_t) {
+func R_DrawFlat_UpdateSurface(mod *model.Model_t, surface *model.Msurface_t) {
 	if mod.Vertcolours != nil {
 		if surface.Polys != nil {
 			for i := surface.Polys.Firstindex; i < surface.Polys.Firstindex+surface.Polys.Numverts; i++ {
@@ -1438,8 +1439,8 @@ func R_DrawFlat_UpdateSurface(mod *Model_t, surface *Msurface_t) {
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *Model_t, trace *pmtrace_t, hit func(*Msurface_t)) {
-	leaf := Mod_PointInLeaf(trace.endpos, mod)
+func drawflatShotSurfaces(mod *model.Model_t, trace *pmtrace_t, hit func(*model.Msurface_t)) {
+	leaf := model.Mod_PointInLeaf(trace.endpos, mod)
 
 	if leaf == nil {
 		console.Printf("no leaf returned\n")
@@ -1457,7 +1458,7 @@ func drawflatShotSurfaces(mod *Model_t, trace *pmtrace_t, hit func(*Msurface_t))
 				return
 			}
 
-			var vertex *Mvertex_t
+			var vertex *model.Mvertex_t
 			if e >= 0 {
 				vertex = &mod.Vertexes[mod.Edges[e].V[0]]
 			} else {
@@ -1497,7 +1498,7 @@ func R_DrawFlatShoot_f() {
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *Msurface_t) {
+	drawflatShotSurfaces(mod, &trace, func(surface *model.Msurface_t) {
 		surface.Is_drawflat = 1
 		surface.Color[0] = color[0]
 		surface.Color[1] = color[1]
@@ -1522,7 +1523,7 @@ func R_DrawFlatShootUnset_f() {
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *Msurface_t) {
+	drawflatShotSurfaces(mod, &trace, func(surface *model.Msurface_t) {
 		surface.Is_drawflat = 0
 
 		R_DrawFlat_UpdateSurface(mod, surface)
