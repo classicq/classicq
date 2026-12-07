@@ -1439,8 +1439,8 @@ func R_DrawFlat_UpdateSurface(mod *model.Model, surface *model.Surface) {
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *model.Model, trace *pmtrace_t, hit func(*model.Surface)) {
-	leaf := mod.PointInLeaf(trace.endpos)
+func drawflatShotSurfaces(mod *model.Model, trace *Pmtrace_t, hit func(*model.Surface)) {
+	leaf := mod.PointInLeaf(trace.Endpos)
 
 	if leaf == nil {
 		console.Printf("no leaf returned\n")
@@ -1467,7 +1467,7 @@ func drawflatShotSurfaces(mod *model.Model, trace *pmtrace_t, hit func(*model.Su
 			points[x] = vertex.Position
 		}
 
-		if Point_On_Surface(points, surface.NumEdges, trace.endpos) != 0 && trace.draw_plane == surface.Plane {
+		if Point_On_Surface(points, surface.NumEdges, trace.Endpos) != 0 && trace.Draw_plane == surface.Plane {
 			hit(surface)
 		}
 	}

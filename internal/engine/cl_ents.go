@@ -1285,10 +1285,10 @@ func CL_LinkPlayers() {
 			}
 			state.command.Msec = byte(msec)
 
-			oldphysent := cl_pmove.numphysent
+			oldphysent := cl_pmove.Numphysent
 			CL_SetSolidPlayers(j)
 			CL_PredictUsercmd(state, &exact, &state.command)
-			cl_pmove.numphysent = oldphysent
+			cl_pmove.Numphysent = oldphysent
 			ent.origin = exact.origin
 		}
 
@@ -1303,10 +1303,10 @@ func CL_LinkPlayers() {
 
 // Builds all the pmove physents for the current frame
 func CL_SetSolidEntities() {
-	cl_pmove.physents[0].model = cl.worldmodel
-	cl_pmove.physents[0].origin = qmath.Vec3{}
-	cl_pmove.physents[0].info = 0
-	cl_pmove.numphysent = 1
+	cl_pmove.Physents[0].Model = cl.worldmodel
+	cl_pmove.Physents[0].Origin = qmath.Vec3{}
+	cl_pmove.Physents[0].Info = 0
+	cl_pmove.Numphysent = 1
 
 	frame := &cl.frames[parsecountmod]
 	pak := &frame.packet_entities
@@ -1314,7 +1314,7 @@ func CL_SetSolidEntities() {
 	for i := 0; i < pak.Count; i++ {
 		state := &pak.Entities[i]
 
-		if cl_pmove.numphysent == MAX_PHYSENTS {
+		if cl_pmove.Numphysent == MAX_PHYSENTS {
 			break
 		}
 
@@ -1325,9 +1325,9 @@ func CL_SetSolidEntities() {
 			continue
 		}
 		if cl.model_precache[state.ModelIndex].Hulls[1].FirstClipNode != 0 {
-			cl_pmove.physents[cl_pmove.numphysent].model = cl.model_precache[state.ModelIndex]
-			cl_pmove.physents[cl_pmove.numphysent].origin = state.Origin
-			cl_pmove.numphysent++
+			cl_pmove.Physents[cl_pmove.Numphysent].Model = cl.model_precache[state.ModelIndex]
+			cl_pmove.Physents[cl_pmove.Numphysent].Origin = state.Origin
+			cl_pmove.Numphysent++
 		}
 	}
 }
@@ -1399,7 +1399,7 @@ func CL_SetSolidPlayers(playernum int) {
 	for j := 0; j < protocol.MaxClients; j++ {
 		pplayer := &predicted_players[j]
 
-		if cl_pmove.numphysent == MAX_PHYSENTS {
+		if cl_pmove.Numphysent == MAX_PHYSENTS {
 			break
 		}
 
@@ -1416,12 +1416,12 @@ func CL_SetSolidPlayers(playernum int) {
 			continue // dead players aren't solid
 		}
 
-		pent := &cl_pmove.physents[cl_pmove.numphysent]
-		pent.model = nil
-		pent.origin = pplayer.origin
-		pent.mins = player_mins
-		pent.maxs = player_maxs
-		cl_pmove.numphysent++
+		pent := &cl_pmove.Physents[cl_pmove.Numphysent]
+		pent.Model = nil
+		pent.Origin = pplayer.origin
+		pent.Mins = Player_mins
+		pent.Maxs = Player_maxs
+		cl_pmove.Numphysent++
 	}
 }
 

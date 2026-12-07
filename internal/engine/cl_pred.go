@@ -38,7 +38,7 @@ func OnChange_cl_pushlatency(v *cvar.Var, value string) bool {
 
 // The client's one movement state: prediction, the chase camera and the
 // line traces all run on it.
-var cl_pmove playermove_t
+var cl_pmove Playermove_t
 
 func CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd) {
 	// split up very long moves
@@ -53,37 +53,37 @@ func CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd) {
 		return
 	}
 
-	cl_pmove.origin = from.origin
-	cl_pmove.angles = u.Angles
-	cl_pmove.velocity = from.velocity
+	cl_pmove.Origin = from.origin
+	cl_pmove.Angles = u.Angles
+	cl_pmove.Velocity = from.velocity
 
 	if cl.z_ext&protocol.ZExtPMType != 0 {
-		cl_pmove.jump_msec = 0
+		cl_pmove.Jump_msec = 0
 	} else {
-		cl_pmove.jump_msec = from.jump_msec
+		cl_pmove.Jump_msec = from.jump_msec
 	}
-	cl_pmove.jump_held = from.jump_held
-	cl_pmove.waterjumptime = from.waterjumptime
-	cl_pmove.pm_type = pmtype_t(from.pm_type)
-	cl_pmove.onground = from.onground
+	cl_pmove.Jump_held = from.jump_held
+	cl_pmove.Waterjumptime = from.waterjumptime
+	cl_pmove.Pm_type = Pmtype_t(from.pm_type)
+	cl_pmove.Onground = from.onground
 
-	cl_pmove.cmd = *u
+	cl_pmove.Cmd = *u
 
-	cl_pmove.movevars.entgravity = cl.entgravity
-	cl_pmove.movevars.maxspeed = cl.maxspeed
-	cl_pmove.movevars.bunnyspeedcap = cl.bunnyspeedcap
+	cl_pmove.Movevars.Entgravity = cl.entgravity
+	cl_pmove.Movevars.Maxspeed = cl.maxspeed
+	cl_pmove.Movevars.Bunnyspeedcap = cl.bunnyspeedcap
 
 	cl_pmove.PM_PlayerMove()
 
-	to.waterjumptime = cl_pmove.waterjumptime
-	to.jump_held = cl_pmove.jump_held
-	to.jump_msec = cl_pmove.jump_msec
-	cl_pmove.jump_msec = 0
+	to.waterjumptime = cl_pmove.Waterjumptime
+	to.jump_held = cl_pmove.Jump_held
+	to.jump_msec = cl_pmove.Jump_msec
+	cl_pmove.Jump_msec = 0
 
-	to.origin = cl_pmove.origin
-	to.viewangles = cl_pmove.angles
-	to.velocity = cl_pmove.velocity
-	to.onground = cl_pmove.onground
+	to.origin = cl_pmove.Origin
+	to.viewangles = cl_pmove.Angles
+	to.velocity = cl_pmove.Velocity
+	to.onground = cl_pmove.Onground
 
 	to.weaponframe = from.weaponframe
 	to.pm_type = from.pm_type
@@ -95,11 +95,11 @@ func CL_CategorizePosition() {
 		cl.onground = false // in air
 		return
 	}
-	cl_pmove.velocity = qmath.Vec3{}
-	cl_pmove.origin = cl.simorg
-	cl_pmove.numtouch = 0
+	cl_pmove.Velocity = qmath.Vec3{}
+	cl_pmove.Origin = cl.simorg
+	cl_pmove.Numtouch = 0
 	cl_pmove.PM_CategorizePosition()
-	cl.onground = cl_pmove.onground
+	cl.onground = cl_pmove.Onground
 }
 
 var (
@@ -250,7 +250,7 @@ func CL_LerpMove() {
 
 func cl_predictMoveOut() {
 	CL_CalcCrouch()
-	cl.waterlevel = cl_pmove.waterlevel
+	cl.waterlevel = cl_pmove.Waterlevel
 }
 
 func CL_PredictMove() {
@@ -294,7 +294,7 @@ func CL_PredictMove() {
 		return
 	}
 
-	oldphysent := cl_pmove.numphysent
+	oldphysent := cl_pmove.Numphysent
 	CL_SetSolidPlayers(cl.playernum)
 
 	// run frames until to->senttime >= playertime
@@ -308,10 +308,10 @@ func CL_PredictMove() {
 	}
 
 	to = &cl.frames[(cls.netchan.OutgoingSequence-1)&protocol.UpdateMask]
-	cl_pmove.numphysent = oldphysent
+	cl_pmove.Numphysent = oldphysent
 	cl.simorg = to.playerstate[cl.playernum].origin
 	cl.simvel = to.playerstate[cl.playernum].velocity
-	cl.onground = cl_pmove.onground
+	cl.onground = cl_pmove.Onground
 	CL_LerpMove()
 	cl_predictMoveOut()
 }

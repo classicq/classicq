@@ -360,15 +360,15 @@ func ISUNDERWATER(x int) bool {
 }
 
 func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
-	var trace pmtrace_t
+	var trace Pmtrace_t
 
-	trace.fraction = 1
+	trace.Fraction = 1
 	if PM_RecursiveHullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
 		return false
 	}
-	*impact = trace.endpos
+	*impact = trace.Endpos
 	if normal != nil {
-		*normal = trace.plane.normal
+		*normal = trace.Plane.Normal
 	}
 
 	return true
@@ -550,7 +550,7 @@ func QMB_ClearParticles() {
 func QMB_UpdateParticles() {
 	var oldorg, stop, normal qmath.Vec3
 
-	grav := float32(float64(cl_pmove.movevars.gravity) / 800.0)
+	grav := float32(float64(cl_pmove.Movevars.Gravity) / 800.0)
 
 	for i := 0; i < int(num_particletypes); i++ {
 		pt := &particle_types[i]

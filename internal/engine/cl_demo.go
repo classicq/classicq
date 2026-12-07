@@ -268,15 +268,15 @@ func CL_WriteStartupData() {
 	buf.WriteString(cl.levelname)
 
 	// send the movevars
-	buf.WriteFloat32(cl_pmove.movevars.gravity)
-	buf.WriteFloat32(cl_pmove.movevars.stopspeed)
+	buf.WriteFloat32(cl_pmove.Movevars.Gravity)
+	buf.WriteFloat32(cl_pmove.Movevars.Stopspeed)
 	buf.WriteFloat32(cl.maxspeed)
-	buf.WriteFloat32(cl_pmove.movevars.spectatormaxspeed)
-	buf.WriteFloat32(cl_pmove.movevars.accelerate)
-	buf.WriteFloat32(cl_pmove.movevars.airaccelerate)
-	buf.WriteFloat32(cl_pmove.movevars.wateraccelerate)
-	buf.WriteFloat32(cl_pmove.movevars.friction)
-	buf.WriteFloat32(cl_pmove.movevars.waterfriction)
+	buf.WriteFloat32(cl_pmove.Movevars.Spectatormaxspeed)
+	buf.WriteFloat32(cl_pmove.Movevars.Accelerate)
+	buf.WriteFloat32(cl_pmove.Movevars.Airaccelerate)
+	buf.WriteFloat32(cl_pmove.Movevars.Wateraccelerate)
+	buf.WriteFloat32(cl_pmove.Movevars.Friction)
+	buf.WriteFloat32(cl_pmove.Movevars.Waterfriction)
 	buf.WriteFloat32(cl.entgravity)
 
 	// send music
