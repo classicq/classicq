@@ -432,7 +432,12 @@ func NetQW_Thread_HandleReceivedPacket(netqw *NetQW, netpacket *NetPacket) {
 		netqw.packetloss = byte(((lostpackets * 100) + (PLPACKETHISTORYCOUNT - 1)) / PLPACKETHISTORYCOUNT)
 	}
 
-	if netqw.reliable_buffers_sent != 0 && sequence_number >= netqw.reliable_sequence_number {
+	// A packet the server sends without waiting for one of ours, as on a map
+	// change, is numbered past the last one it has seen, so its own sequence
+	// number does not tell what it answers.
+	acked := binary.LittleEndian.Uint32(buf[4:]) &^ (1 << 31)
+
+	if netqw.reliable_buffers_sent != 0 && acked >= netqw.reliable_sequence_number {
 		// The server should have seen our reliable packet by now...
 
 		if (netqw.incoming_reliable_xor == 0) != (buf[7]&0x80 == 0) {
