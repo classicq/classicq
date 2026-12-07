@@ -1442,7 +1442,7 @@ func SCR_RSShot_f() {
 	pixels := make([]byte, width*height*3)
 
 	GPU_ReadPixels(base, uint32(glwidth), uint32(glheight))
-	image.Image_Resample(base, glwidth, glheight, pixels, width, height, 3, 0)
+	image.Image_Resample(base, glwidth, glheight, pixels, width, height, 3, false)
 	if image.Image_WritePNG(filename, int(image_png_compression_level.Float()), pixels, -width, height) {
 		success = SSHOT_SUCCESS
 	} else {

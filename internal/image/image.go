@@ -147,8 +147,8 @@ func image_resampleRows(indata []byte, inwidth, inheight int, outdata []byte, ou
 	}
 }
 
-func Image_Resample32(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, quality int) {
-	if quality != 0 {
+func Image_Resample32(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight int, lerp bool) {
+	if lerp {
 		image_resampleRows(indata, inwidth, inheight, outdata, outwidth, outheight, 4, Image_Resample32LerpLine)
 		return
 	}
@@ -167,8 +167,8 @@ func Image_Resample32(indata []byte, inwidth, inheight int, outdata []byte, outw
 	}
 }
 
-func Image_Resample24(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, quality int) {
-	if quality != 0 {
+func Image_Resample24(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight int, lerp bool) {
+	if lerp {
 		image_resampleRows(indata, inwidth, inheight, outdata, outwidth, outheight, 3, Image_Resample24LerpLine)
 		return
 	}
@@ -187,11 +187,11 @@ func Image_Resample24(indata []byte, inwidth, inheight int, outdata []byte, outw
 	}
 }
 
-func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, bpp, quality int) {
+func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwidth, outheight, bpp int, lerp bool) {
 	if bpp == 4 {
-		Image_Resample32(indata, inwidth, inheight, outdata, outwidth, outheight, quality)
+		Image_Resample32(indata, inwidth, inheight, outdata, outwidth, outheight, lerp)
 	} else if bpp == 3 {
-		Image_Resample24(indata, inwidth, inheight, outdata, outwidth, outheight, quality)
+		Image_Resample24(indata, inwidth, inheight, outdata, outwidth, outheight, lerp)
 	} else {
 		sys.Fatalf("Image_Resample: unsupported bpp (%d)", bpp)
 	}
@@ -201,12 +201,10 @@ func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwid
 
 // Reads the whole file the way the C loaders do: the open file is
 // positioned at the start of the entry and com_filesize is its length.
-func image_readFile(fin *os.File, filename string) []byte {
-	if fin == nil {
-		var flen int
-		if fin, flen = fs.Open(filename); flen == -1 {
-			return nil
-		}
+func image_readFile(filename string) []byte {
+	fin, flen := fs.Open(filename)
+	if flen == -1 {
+		return nil
 	}
 	buf := make([]byte, fs.FileSize)
 	n, _ := io.ReadFull(fin, buf)
@@ -216,35 +214,35 @@ func image_readFile(fin *os.File, filename string) []byte {
 
 var png_signature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 
-func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
-	buf := image_readFile(fin, filename)
+func Image_LoadPNG(filename string, matchwidth, matchheight int) ([]byte, int, int) {
+	buf := image_readFile(filename)
 	if buf == nil {
-		return nil
+		return nil, 0, 0
 	}
 
 	if !bytes.HasPrefix(buf, png_signature) {
 		console.DPrintf("Invalid PNG image %s\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
 	cfg, err := png.DecodeConfig(bytes.NewReader(buf))
 	if err != nil {
-		return nil
+		return nil, 0, 0
 	}
 	width, height := cfg.Width, cfg.Height
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
 		console.DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
 	if (matchwidth != 0 && width != matchwidth) || (matchheight != 0 && height != matchheight) {
-		return nil
+		return nil, 0, 0
 	}
 
 	img, err := png.Decode(bytes.NewReader(buf))
 	if err != nil {
-		return nil
+		return nil, 0, 0
 	}
 
 	// libpng is set up to deliver 8 bit RGBA with straight alpha whatever
@@ -274,9 +272,7 @@ func Image_LoadPNG(fin *os.File, filename string, matchwidth, matchheight int, i
 		}
 	}
 
-	*imagewidth = uint(width)
-	*imageheight = uint(height)
-	return data
+	return data, width, height
 }
 
 // zlib levels 0..9 onto the four the standard encoder knows
@@ -401,22 +397,22 @@ func TGA_upsample32(dest []byte, src []byte) {
 	dest[3] = src[3]
 }
 
-func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
+func Image_LoadTGA(filename string, matchwidth, matchheight int) ([]byte, int, int) {
 	var header TGAHeader_t
 	var rgba [4]byte
 	var palette [256 * 4]byte
 	var mytype int
 
-	fileBuffer := image_readFile(fin, filename)
+	fileBuffer := image_readFile(filename)
 	if fileBuffer == nil {
-		return nil
+		return nil, 0, 0
 	}
 
-	tgaError := func(msg string) []byte {
+	tgaError := func(msg string) ([]byte, int, int) {
 		if msg != "" {
 			console.DPrintf(msg, qtext.FileName(filename))
 		}
-		return nil
+		return nil, 0, 0
 	}
 
 	if len(fileBuffer) < 19 {
@@ -580,10 +576,7 @@ func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, i
 		}
 	}
 
-	*imagewidth = uint(width)
-	*imageheight = uint(height)
-
-	return data
+	return data, width, height
 }
 
 func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
@@ -612,32 +605,30 @@ const (
 	pcx_data = 128
 )
 
-func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
-	if fin == nil {
-		var flen int
-		if fin, flen = fs.Open(filename); flen == -1 {
-			return nil
-		}
+func Image_LoadPCX(filename string, matchwidth, matchheight int) ([]byte, int, int) {
+	fin, flen := fs.Open(filename)
+	if flen == -1 {
+		return nil, 0, 0
 	}
 
 	pcxbuf := make([]byte, fs.FileSize)
 	if _, err := io.ReadFull(fin, pcxbuf); err != nil {
 		console.DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(filename))
 		fin.Close()
-		return nil
+		return nil, 0, 0
 	}
 	fin.Close()
 
 	if len(pcxbuf) < pcx_data {
 		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
 	pix := pcx_data
 
 	if pcxbuf[0] != 0x0a || pcxbuf[1] != 5 || pcxbuf[2] != 1 || pcxbuf[3] != 8 {
 		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
 	width := int(int16(binary.LittleEndian.Uint16(pcxbuf[pcx_xmax:]))) + 1
@@ -645,11 +636,11 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
 		console.DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
 	if (matchwidth != 0 && width != matchwidth) || (matchheight != 0 && height != matchheight) {
-		return nil
+		return nil, 0, 0
 	}
 
 	data := make([]byte, width*height)
@@ -670,7 +661,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 		for x := 0; x < width; {
 			if pix > fs.FileSize {
 				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
-				return nil
+				return nil, 0, 0
 			}
 
 			dataByte := next()
@@ -680,7 +671,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 				runLength = dataByte & 0x3F
 				if pix > fs.FileSize {
 					console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
-					return nil
+					return nil, 0, 0
 				}
 				dataByte = next()
 			} else {
@@ -689,7 +680,7 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 			if runLength+x > width+1 {
 				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
-				return nil
+				return nil, 0, 0
 			}
 
 			for ; runLength > 0; runLength-- {
@@ -703,10 +694,8 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 
 	if pix > fs.FileSize {
 		console.DPrintf("Malformed PCX image %s\n", qtext.FileName(filename))
-		return nil
+		return nil, 0, 0
 	}
 
-	*imagewidth = uint(width)
-	*imageheight = uint(height)
-	return data
+	return data, width, height
 }

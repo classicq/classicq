@@ -825,14 +825,16 @@ func Draw_LoadPicture(name string, fallback int) *Picture {
 
 		newname := qtext.TruncateStripExt(name, namelen+1)
 
-		newdata = image.Image_LoadTGA(nil, newname+".tga", 0, 0, &width, &height)
+		var w, h int
+		newdata, w, h = image.Image_LoadTGA(newname+".tga", 0, 0)
 		if newdata == nil {
-			newdata = image.Image_LoadPNG(nil, newname+".png", 0, 0, &width, &height)
+			newdata, w, h = image.Image_LoadPNG(newname+".png", 0, 0)
 		}
 
 		if newdata == nil {
-			data = image.Image_LoadPCX(nil, newname+".pcx", 0, 0, &width, &height)
+			data, w, h = image.Image_LoadPCX(newname+".pcx", 0, 0)
 		}
+		width, height = uint(w), uint(h)
 
 		if newdata == nil && data == nil {
 			if namelen > 4 && name[namelen-4:] == ".lmp" {

@@ -121,16 +121,21 @@ func Skin_GetSource(skinname string) *SkinSource {
 	if qtext.ParseRGB(skinname, &source.colours) {
 		source.type_ = SKINSOURCE_SOLIDCOLOUR
 	} else if source.data = nil; skinname != "" && func() bool {
-		source.data = image.Image_LoadPNG(nil, fmt.Sprintf("skins/%s.png", skinname), 0, 0, &source.width, &source.height)
+		var w, h int
+		source.data, w, h = image.Image_LoadPNG(fmt.Sprintf("skins/%s.png", skinname), 0, 0)
+		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
 		source.type_ = SKINSOURCE_TEXTURE_TRUECOLOUR
 	} else if skinname != "" && func() bool {
-		source.data = image.Image_LoadPCX(nil, fmt.Sprintf("skins/%s.pcx", skinname), 0, 0, &source.width, &source.height)
+		var w, h int
+		source.data, w, h = image.Image_LoadPCX(fmt.Sprintf("skins/%s.pcx", skinname), 0, 0)
+		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
 		Skin_SetupTexture(source)
-	} else if source.data = image.Image_LoadPCX(nil, "skins/base.pcx", 0, 0, &source.width, &source.height); source.data != nil {
+	} else if data, w, h := image.Image_LoadPCX("skins/base.pcx", 0, 0); data != nil {
+		source.data, source.width, source.height = data, uint(w), uint(h)
 		Skin_SetupTexture(source)
 	} else if skinname == "base" {
 		if defaultskin != nil {
