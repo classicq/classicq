@@ -19,10 +19,10 @@ package model
 
 // r_mesh.c
 
-func MakeCollisionMap(hdr *Aliashdr_t, collisionrevmap_ret *[]uint16, backside_ret *[]byte) {
-	collisionmap := make([]uint16, hdr.Numverts)
-	collisionrevmap := make([]uint16, hdr.Numverts)
-	backside := make([]byte, hdr.Numverts)
+func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]byte) {
+	collisionmap := make([]uint16, a.NumVerts)
+	collisionrevmap := make([]uint16, a.NumVerts)
+	backside := make([]byte, a.NumVerts)
 
 	collisions := uint32(0)
 
@@ -30,11 +30,11 @@ func MakeCollisionMap(hdr *Aliashdr_t, collisionrevmap_ret *[]uint16, backside_r
 		backside[i] = 3
 	}
 
-	for tri := 0; tri < hdr.Numtris; tri++ {
+	for tri := 0; tri < a.NumTris; tri++ {
 		for i := 0; i < 3; i++ {
-			vert := triangles[tri].vertindex[i]
+			vert := triangles[tri].vertIndex[i]
 			var new_ byte
-			if triangles[tri].facesfront == 0 && stverts[vert].onseam != 0 {
+			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 {
 				new_ = 1
 			} else {
 				new_ = 0
@@ -44,32 +44,32 @@ func MakeCollisionMap(hdr *Aliashdr_t, collisionrevmap_ret *[]uint16, backside_r
 				backside[vert] = new_
 			} else if backside[vert] != 2 && backside[vert] != new_ {
 				collisionmap[collisions] = uint16(vert)
-				collisionrevmap[vert] = uint16(hdr.Numverts + int(collisions))
+				collisionrevmap[vert] = uint16(a.NumVerts + int(collisions))
 				backside[vert] = 2
 				collisions++
 			}
 		}
 	}
 
-	hdr.Totalverts = uint16(hdr.Numverts + int(collisions))
-	hdr.Collisions = collisions
-	hdr.Collisionmap = make([]uint16, collisions)
-	copy(hdr.Collisionmap, collisionmap[:collisions])
+	a.TotalVerts = uint16(a.NumVerts + int(collisions))
+	a.Collisions = collisions
+	a.CollisionMap = make([]uint16, collisions)
+	copy(a.CollisionMap, collisionmap[:collisions])
 
 	*collisionrevmap_ret = collisionrevmap
 	*backside_ret = backside
 }
 
-func MakeIndices(hdr *Aliashdr_t, collisionrevmap []uint16, backside []byte) {
-	indices := make([]uint16, hdr.Numtris*3)
+func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
+	indices := make([]uint16, a.NumTris*3)
 
 	min_ := uint16(65535)
 	max_ := uint16(0)
-	for tri := 0; tri < hdr.Numtris; tri++ {
+	for tri := 0; tri < a.NumTris; tri++ {
 		for i := 0; i < 3; i++ {
-			vert := uint16(triangles[tri].vertindex[i])
+			vert := uint16(triangles[tri].vertIndex[i])
 
-			if triangles[tri].facesfront == 0 && stverts[vert].onseam != 0 && backside[vert] != 1 {
+			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 && backside[vert] != 1 {
 				vert = collisionrevmap[vert]
 			}
 
@@ -84,55 +84,53 @@ func MakeIndices(hdr *Aliashdr_t, collisionrevmap []uint16, backside []byte) {
 		}
 	}
 
-	hdr.Indices = indices
-	hdr.Indexmin = min_
-	hdr.Indexmax = max_
+	a.Indices = indices
+	a.IndexMin = min_
+	a.IndexMax = max_
 }
 
-func MakeTextureCoordinates(hdr *Aliashdr_t, backside []byte) {
-	texcoords := make([]float32, int(hdr.Totalverts)*2)
+func (a *Alias) makeTexCoords(backside []byte) {
+	texcoords := make([]float32, int(a.TotalVerts)*2)
 
 	vert := 0
-	for ; vert < hdr.Numverts; vert++ {
-		s := float32(stverts[vert].s)
-		t := float32(stverts[vert].t)
+	for ; vert < a.NumVerts; vert++ {
+		s := float32(stVerts[vert].s)
+		t := float32(stVerts[vert].t)
 		if backside[vert] == 1 {
-			s += float32(hdr.skinwidth / 2)
+			s += float32(a.skinWidth / 2)
 		}
 
-		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(hdr.skinwidth))
-		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(hdr.skinheight))
+		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
+		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
 	}
 
-	for ; vert < int(hdr.Totalverts); vert++ {
-		s := float32(stverts[hdr.Collisionmap[vert-hdr.Numverts]].s)
-		t := float32(stverts[hdr.Collisionmap[vert-hdr.Numverts]].t)
-		s += float32(hdr.skinwidth / 2)
+	for ; vert < int(a.TotalVerts); vert++ {
+		s := float32(stVerts[a.CollisionMap[vert-a.NumVerts]].s)
+		t := float32(stVerts[a.CollisionMap[vert-a.NumVerts]].t)
+		s += float32(a.skinWidth / 2)
 
-		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(hdr.skinwidth))
-		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(hdr.skinheight))
+		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
+		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
 	}
 
-	hdr.Texcoords = texcoords
+	a.TexCoords = texcoords
 }
 
-func R_MakeAliasModelDisplayLists(m *Model_t, hdr *Aliashdr_t) {
+func (a *Alias) buildMesh() {
 	var collisionrevmap []uint16
 	var backside []byte
 
-	paliashdr := hdr
-
-	MakeCollisionMap(hdr, &collisionrevmap, &backside)
-	MakeIndices(hdr, collisionrevmap, backside)
-	MakeTextureCoordinates(hdr, backside)
+	a.makeCollisionMap(&collisionrevmap, &backside)
+	a.makeIndices(collisionrevmap, backside)
+	a.makeTexCoords(backside)
 
 	// poseverts still point at the raw file bytes, 4 per vertex
-	paliashdr.Realposeverts = make([]trivertx_t, paliashdr.Numverts*paliashdr.Numposes)
-	for i := 0; i < paliashdr.Numposes; i++ {
-		src := poseverts[i]
-		dst := paliashdr.Realposeverts[i*paliashdr.Numverts:]
-		for j := 0; j < paliashdr.Numverts; j++ {
-			dst[j] = trivertx_t{V: [3]byte{src[j*4], src[j*4+1], src[j*4+2]}, Lightnormalindex: src[j*4+3]}
+	a.PoseVerts = make([]TriVertex, a.NumVerts*a.NumPoses)
+	for i := 0; i < a.NumPoses; i++ {
+		src := poseVerts[i]
+		dst := a.PoseVerts[i*a.NumVerts:]
+		for j := 0; j < a.NumVerts; j++ {
+			dst[j] = TriVertex{V: [3]byte{src[j*4], src[j*4+1], src[j*4+2]}, LightNormalIndex: src[j*4+3]}
 		}
 	}
 }

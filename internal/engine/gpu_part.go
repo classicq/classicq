@@ -356,7 +356,7 @@ func TruePointContents(p qmath.Vec3) int {
 }
 
 func ISUNDERWATER(x int) bool {
-	return x == model.CONTENTS_WATER || x == model.CONTENTS_SLIME || x == model.CONTENTS_LAVA
+	return x == model.ContentsWater || x == model.ContentsSlime || x == model.ContentsLava
 }
 
 func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
@@ -599,7 +599,7 @@ func QMB_UpdateParticles() {
 			case pm_normal:
 				oldorg = p.org
 				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
-				if model.CONTENTS_SOLID == TruePointContents(p.org) {
+				if model.ContentsSolid == TruePointContents(p.org) {
 					p.hit = 1
 					p.org = oldorg
 					p.vel = qmath.Vec3{}
@@ -616,19 +616,19 @@ func QMB_UpdateParticles() {
 				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
 			case pm_die:
 				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
-				if model.CONTENTS_SOLID == TruePointContents(p.org) {
+				if model.ContentsSolid == TruePointContents(p.org) {
 					p.die = 0
 				}
 			case pm_bounce:
 				if gl_bounceparticles.Float() == 0 || p.bounces != 0 {
 					p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
-					if model.CONTENTS_SOLID == TruePointContents(p.org) {
+					if model.ContentsSolid == TruePointContents(p.org) {
 						p.die = 0
 					}
 				} else {
 					oldorg = p.org
 					p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
-					if model.CONTENTS_SOLID == TruePointContents(p.org) {
+					if model.ContentsSolid == TruePointContents(p.org) {
 						if TraceLineN(oldorg, p.org, &stop, &normal) {
 							p.org = stop
 							bounce := -pt.custom * qmath.Dot(&p.vel, &normal)

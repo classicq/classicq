@@ -222,7 +222,7 @@ func Host_Init(argv []string) {
 	netchan.Init()
 	QLib_Init()
 	PM_Init()
-	model.Mod_Init(modelHost{})
+	model.Init(modelHost{})
 	SB_Init()
 
 	CL_Init()
@@ -270,7 +270,7 @@ func Host_Shutdown() {
 	SB_Quit()
 	QLib_Shutdown()
 	CL_Shutdown()
-	model.Mod_Shutdown()
+	model.Shutdown()
 	fs.Shutdown()
 	netchan.Shutdown()
 	Mouse_Shutdown()

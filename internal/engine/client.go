@@ -339,7 +339,7 @@ type clientState_t struct {
 	// information that is static for the entire time connected to a server
 	model_name     [protocol.MaxModels]string
 	sound_name     [protocol.MaxSounds]string
-	model_precache [protocol.MaxModels]*model.Model_t
+	model_precache [protocol.MaxModels]*model.Model
 	sound_precache [protocol.MaxSounds]*sfx_t
 
 	levelname     string // for display on solo scoreboard
@@ -347,7 +347,7 @@ type clientState_t struct {
 	viewplayernum int // either playernum or spec_track (in chase camera mode)
 
 	// refresh related state
-	worldmodel   *model.Model_t // cl_entitites[0].model
+	worldmodel   *model.Model // cl_entitites[0].model
 	free_efrags  *efrag_t
 	first_static *static_entity
 	last_static  *static_entity

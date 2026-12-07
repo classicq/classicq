@@ -264,7 +264,7 @@ func VID_Restart() {
 			break
 		}
 
-		cl.model_precache[i] = model.Mod_ForName(cl.model_name[i], false)
+		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
 		if cl.model_precache[i] == nil {
 			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
 			Host_EndGame()
@@ -354,7 +354,7 @@ func VID_Close() {
 	display_mutex.Lock()
 
 	Skin_Shutdown()
-	model.Mod_ClearAll()
+	model.Clear()
 	SCR_Shutdown()
 	Sbar_Shutdown()
 	M_VidShutdown()

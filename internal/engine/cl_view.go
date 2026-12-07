@@ -372,17 +372,17 @@ func V_SetContentsColor(contents int) {
 	}
 
 	switch contents {
-	case model.CONTENTS_EMPTY:
+	case model.ContentsEmpty:
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_empty
-	case model.CONTENTS_LAVA:
+	case model.ContentsLava:
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_lava
-	case model.CONTENTS_SOLID, model.CONTENTS_SLIME:
+	case model.ContentsSolid, model.ContentsSlime:
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_slime
 	default:
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_water
 	}
 
-	if v_contentblend.Float() > 0 && v_contentblend.Float() < 1 && contents != model.CONTENTS_EMPTY {
+	if v_contentblend.Float() > 0 && v_contentblend.Float() < 1 && contents != model.ContentsEmpty {
 		cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * v_contentblend.Float())
 	}
 
@@ -391,7 +391,7 @@ func V_SetContentsColor(contents int) {
 	} else {
 		// ignore gl_cshiftpercent on custom cshifts (set with v_cshift
 		// command) to avoid cheating in TF
-		if contents != model.CONTENTS_EMPTY {
+		if contents != model.ContentsEmpty {
 			if gl_polyblend.Float() == 0 {
 				cl.cshifts[CSHIFT_CONTENTS].percent = 0
 			} else {

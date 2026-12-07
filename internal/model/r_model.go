@@ -40,288 +40,288 @@ import (
 
 // model flags, from the alias model header
 const (
-	EF_ROCKET  = 1
-	EF_GRENADE = 2
-	EF_GIB     = 4
-	EF_ROTATE  = 8
-	EF_TRACER  = 16
-	EF_ZOMGIB  = 32
-	EF_TRACER2 = 64
-	EF_TRACER3 = 128
+	FlagRocket  = 1
+	FlagGrenade = 2
+	FlagGib     = 4
+	FlagRotate  = 8
+	FlagTracer  = 16
+	FlagZomGib  = 32
+	FlagTracer2 = 64
+	FlagTracer3 = 128
 )
 
 // bspfile.h
 const (
-	MAX_MAP_HULLS = 4
-	MAX_MAP_LEAFS = 32767
+	maxMapHulls = 4
+	MaxMapLeafs = 32767
 
-	Q1_BSPVERSION    = 29
-	HL_BSPVERSION    = 30
-	Q1_BSPVERSION2   = 'B' + 'S'<<8 + 'P'<<16 + '2'<<24
-	Q1_BSPVERSION29a = '2' + 'P'<<8 + 'S'<<16 + 'B'<<24
+	BSPVersionQ1   = 29
+	BSPVersionHL   = 30
+	BSPVersion2    = 'B' + 'S'<<8 + 'P'<<16 + '2'<<24
+	BSPVersion2PSB = '2' + 'P'<<8 + 'S'<<16 + 'B'<<24
 
-	LUMP_ENTITIES     = 0
-	LUMP_PLANES       = 1
-	LUMP_TEXTURES     = 2
-	LUMP_VERTEXES     = 3
-	LUMP_VISIBILITY   = 4
-	LUMP_NODES        = 5
-	LUMP_TEXINFO      = 6
-	LUMP_FACES        = 7
-	LUMP_LIGHTING     = 8
-	LUMP_CLIPNODES    = 9
-	LUMP_LEAFS        = 10
-	LUMP_MARKSURFACES = 11
-	LUMP_EDGES        = 12
-	LUMP_SURFEDGES    = 13
-	LUMP_MODELS       = 14
-	HEADER_LUMPS      = 15
+	lumpEntities     = 0
+	lumpPlanes       = 1
+	lumpTextures     = 2
+	lumpVertexes     = 3
+	lumpVisibility   = 4
+	lumpNodes        = 5
+	lumpTexInfo      = 6
+	lumpFaces        = 7
+	lumpLighting     = 8
+	lumpClipNodes    = 9
+	lumpLeafs        = 10
+	lumpMarkSurfaces = 11
+	lumpEdges        = 12
+	lumpSurfEdges    = 13
+	lumpModels       = 14
+	headerLumps      = 15
 
-	PLANE_X    = 0
-	PLANE_Y    = 1
-	PLANE_Z    = 2
-	PLANE_ANYX = 3
-	PLANE_ANYY = 4
-	PLANE_ANYZ = 5
+	PlaneX    = 0
+	PlaneY    = 1
+	PlaneZ    = 2
+	PlaneAnyX = 3
+	PlaneAnyY = 4
+	PlaneAnyZ = 5
 
-	CONTENTS_EMPTY = -1
-	CONTENTS_SOLID = -2
-	CONTENTS_WATER = -3
-	CONTENTS_SLIME = -4
-	CONTENTS_LAVA  = -5
-	CONTENTS_SKY   = -6
+	ContentsEmpty = -1
+	ContentsSolid = -2
+	ContentsWater = -3
+	ContentsSlime = -4
+	ContentsLava  = -5
+	ContentsSky   = -6
 
-	AMBIENT_WATER = 0
-	AMBIENT_SKY   = 1
-	AMBIENT_SLIME = 2
-	AMBIENT_LAVA  = 3
-	NUM_AMBIENTS  = 4
+	AmbientWater = 0
+	AmbientSky   = 1
+	AmbientSlime = 2
+	AmbientLava  = 3
+	NumAmbients  = 4
 
-	MAXLIGHTMAPS = 4
-	MIPLEVELS    = 4
+	MaxLightmaps = 4
+	MipLevels    = 4
 
-	TEX_SPECIAL = 1 // sky or slime, no lightmap or 256 subdivision
+	TexSpecial = 1 // sky or slime, no lightmap or 256 subdivision
 )
 
 // on-disk sizes of the lump records
 const (
-	sizeof_lump_t          = 8
-	sizeof_dheader_t       = 4 + HEADER_LUMPS*sizeof_lump_t
-	sizeof_dmodel_t        = 64
-	sizeof_dplane_t        = 20
-	sizeof_dnode_t         = 24
-	sizeof_dnode_bsp2_t    = 44
-	sizeof_dclipnode_t     = 8
-	sizeof_dclipnode29a_t  = 12
-	sizeof_dleaf_t         = 28
-	sizeof_dleaf_bsp2_t    = 44
-	sizeof_dface_t         = 20
-	sizeof_dface29a_t      = 28
-	sizeof_bspx_header_t   = 8
-	sizeof_bspx_lump_t     = 32
-	sizeof_dmarksurface    = 2
-	sizeof_dmarksurface29a = 4
+	lumpSize            = 8
+	headerSize          = 4 + headerLumps*lumpSize
+	submodelSize        = 64
+	planeSize           = 20
+	nodeSize            = 24
+	nodeSizeBSP2        = 44
+	clipNodeSize        = 8
+	clipNodeSizeBSP2    = 12
+	leafSize            = 28
+	leafSizeBSP2        = 44
+	faceSize            = 20
+	faceSizeBSP2        = 28
+	bspxHeaderSize      = 8
+	bspxLumpSize        = 32
+	markSurfaceSize     = 2
+	markSurfaceSizeBSP2 = 4
 )
 
-type lump_t struct {
-	fileofs, filelen int32
+type lump struct {
+	offset, length int32
 }
 
-type dheader_t struct {
+type header struct {
 	version int32
-	lumps   [HEADER_LUMPS]lump_t
+	lumps   [headerLumps]lump
 }
 
-type dmodel_t struct {
+type submodel struct {
 	mins, maxs [3]float32
 	origin     [3]float32
-	headnode   [MAX_MAP_HULLS]int32
-	visleafs   int32 // not including the solid leaf 0
-	firstface  int32
-	numfaces   int32
+	headNode   [maxMapHulls]int32
+	visLeafs   int32 // not including the solid leaf 0
+	firstFace  int32
+	numFaces   int32
 }
 
-type bspx_lump_t struct {
-	lumpname string
-	fileofs  int32
-	filelen  int32
+type bspxLump struct {
+	name   string
+	offset int32
+	length int32
 }
 
-type bspx_header_t struct {
-	numlumps int32
-	lumps    []bspx_lump_t
+type bspxHeader struct {
+	numLumps int32
+	lumps    []bspxLump
 }
 
 // modelgen.h, spritegn.h
 const (
-	IDPOLYHEADER   = 'O'<<24 + 'P'<<16 + 'D'<<8 + 'I'
-	IDSPRITEHEADER = 'P'<<24 + 'S'<<16 + 'D'<<8 + 'I'
+	AliasMagic  = 'O'<<24 + 'P'<<16 + 'D'<<8 + 'I'
+	spriteMagic = 'P'<<24 + 'S'<<16 + 'D'<<8 + 'I'
 )
 
-type synctype_t int
+type syncType int
 
 // r_model.h
 const (
-	SURF_PLANEBACK  = 1 << 1
-	SURF_DRAWSKY    = 1 << 2
-	SURF_DRAWTURB   = 1 << 3
-	SURF_DRAWTILED  = 1 << 4
-	SURF_UNDERWATER = 1 << 6
-	SURF_DRAWALPHA  = 1 << 7
+	SurfPlaneBack  = 1 << 1
+	SurfDrawSky    = 1 << 2
+	SurfDrawTurb   = 1 << 3
+	SurfDrawTiled  = 1 << 4
+	SurfUnderwater = 1 << 6
+	SurfDrawAlpha  = 1 << 7
 )
 
-type Mvertex_t struct {
+type Vertex struct {
 	Position qmath.Vec3
 }
 
 // pixels holds the mip data of the built-in checkerboard texture, where
 // C puts it right after the struct; offsets index into it
-type Texture_t struct {
-	Name              string
-	Width, Height     uint32
-	Gl_texturenum     int
-	Fb_texturenum     int // index of fullbright mask or 0
-	Texturechain      [2]*Msurface_t
-	Texturechain_tail [2]**Msurface_t
-	Anim_total        int // total tenths in sequence ( 0 = no)
-	Anim_min          int // time for this frame min <=time< max
-	Anim_max          int
-	Anim_next         *Texture_t // in the animation sequence
-	Alternate_anims   *Texture_t // bmodels in frame 1 use these
-	offsets           [MIPLEVELS]uint32
-	Colour            uint32
-	IsLumaTexture     int
-	pixels            []byte
+type Texture struct {
+	Name          string
+	Width, Height uint32
+	Tex           int
+	Fullbright    int // index of fullbright mask or 0
+	Chain         [2]*Surface
+	ChainTail     [2]**Surface
+	AnimTotal     int // total tenths in sequence ( 0 = no)
+	AnimMin       int // time for this frame min <=time< max
+	AnimMax       int
+	AnimNext      *Texture // in the animation sequence
+	AltAnims      *Texture // bmodels in frame 1 use these
+	offsets       [MipLevels]uint32
+	Color         uint32
+	IsLuma        int
+	pixels        []byte
 }
 
-type medge_t struct {
+type Edge struct {
 	V [2]uint32
 }
 
-type mtexinfo_t struct {
+type TexInfo struct {
 	Vecs    [2][4]float32
-	Texture *Texture_t
+	Texture *Texture
 	Flags   int
 }
 
-const WARPVERTEXSIZE = 5 // xyz s1t1
-const VERTEXSIZE = 9     // xyz s1t1 s2t2 s3t3
+const WarpVertexSize = 5 // xyz s1t1
+const VertexSize = 9     // xyz s1t1 s2t2 s3t3
 
-type Glwarppoly struct {
-	Next     *Glwarppoly
-	Numverts int
-	Verts    [][WARPVERTEXSIZE]float32
+type WarpPoly struct {
+	Next     *WarpPoly
+	NumVerts int
+	Verts    [][WarpVertexSize]float32
 }
 
-type Glpoly_t struct {
-	Fb_chain       *Glpoly_t // next fb poly in chain
-	Luma_chain     *Glpoly_t // next luma poly in chain
-	Caustics_chain *Glpoly_t // next caustic poly in chain
-	Detail_chain   *Glpoly_t // next detail poly in chain
-	Numverts       int
-	Firstindex     int
-	Verts          [][VERTEXSIZE]float32
+type Poly struct {
+	FullbrightChain *Poly // next fb poly in chain
+	LumaChain       *Poly // next luma poly in chain
+	CausticsChain   *Poly // next caustic poly in chain
+	DetailChain     *Poly // next detail poly in chain
+	NumVerts        int
+	FirstIndex      int
+	Verts           [][VertexSize]float32
 }
 
-type Msurface_t struct {
+type Surface struct {
 	Plane     *qmath.Plane
-	Firstedge int // look up in model->surfedges[], negative numbers
-	Numedges  int // are backwards edges
+	FirstEdge int // look up in model->surfedges[], negative numbers
+	NumEdges  int // are backwards edges
 
-	Texturemins [2]int16
+	TextureMins [2]int16
 	Extents     [2]int16
 
-	Is_drawflat int
-	Color       [3]float32
+	IsDrawFlat int
+	Color      [3]float32
 
-	Light_s, Light_t int // gl lightmap coordinates
+	LightS, LightT int // gl lightmap coordinates
 
-	Warppolys          *Glwarppoly
-	Polys              *Glpoly_t // multiple if warped
-	Fastpolys          []float32
-	Shadertexcoords    []float32
-	Fastpolyfirstindex uint32
-	Texturechain       *Msurface_t
+	WarpPolys          *WarpPoly
+	Polys              *Poly // multiple if warped
+	FastPolys          []float32
+	ShaderTexCoords    []float32
+	FastPolyFirstIndex uint32
+	ChainNext          *Surface
 
-	Texinfo *mtexinfo_t
+	TexInfo *TexInfo
 
-	Dlightframe        int
-	Dlightbits         int
-	Lightmaptexturenum int
-	Styles             [MAXLIGHTMAPS]byte
-	Cached_light       [MAXLIGHTMAPS]int // values currently used in lightmap
-	Cached_dlight      bool              // true if dynamic light in cache
-	Samples            []byte            // [numstyles*surfsize], into lightdata
+	DlightFrame  int
+	DlightBits   int
+	LightmapNum  int
+	Styles       [MaxLightmaps]byte
+	CachedLight  [MaxLightmaps]int // values currently used in lightmap
+	CachedDlight bool              // true if dynamic light in cache
+	Samples      []byte            // [numstyles*surfsize], into lightdata
 }
 
 // Node children and leafs share one index space: a child number at or
 // past numnodes is a leaf (NODENUM_TO_NODE in C).
-type Mnode_t struct {
-	Visframe     int        // node needs to be traversed if current
-	Minmaxs      [6]float32 // for bounding box culling
-	Parentnum    uint32
-	Planenum     uint32
-	Childrennum  [2]uint32
-	Firstsurface uint32
-	Numsurfaces  uint32
+type Node struct {
+	VisFrame     int        // node needs to be traversed if current
+	MinMaxs      [6]float32 // for bounding box culling
+	ParentNum    uint32
+	PlaneNum     uint32
+	Children     [2]uint32
+	FirstSurface uint32
+	NumSurfaces  uint32
 }
 
-type Mleaf_t struct {
-	Visframe            int        // node needs to be traversed if current
-	Minmaxs             [6]float32 // for bounding box culling
-	Parentnum           uint32
-	Contents            int16 // wil be a negative contents number
-	compressed_vis      []byte
-	Firstmarksurfacenum uint32
-	Nummarksurfaces     int
-	Ambient_sound_level [NUM_AMBIENTS]byte
+type Leaf struct {
+	VisFrame         int        // node needs to be traversed if current
+	MinMaxs          [6]float32 // for bounding box culling
+	ParentNum        uint32
+	Contents         int16 // wil be a negative contents number
+	compressedVis    []byte
+	FirstMarkSurface uint32
+	NumMarkSurfaces  int
+	AmbientLevel     [NumAmbients]byte
 }
 
 // In-memory clipnode; BSP29 short children are sign-extended to int at load.
-type Mclipnode_t struct {
-	Planenum int
+type ClipNode struct {
+	PlaneNum int
 	Children [2]int
 }
 
 // clipnodes and planes are the model's whole arrays, indexed by node
 // number like the C pointers
-type Hull_t struct {
-	Clipnodes     []Mclipnode_t
+type Hull struct {
+	ClipNodes     []ClipNode
 	Planes        []qmath.Plane
-	Firstclipnode int
-	Lastclipnode  int
-	Clip_mins     qmath.Vec3
-	clip_maxs     qmath.Vec3
+	FirstClipNode int
+	LastClipNode  int
+	ClipMins      qmath.Vec3
+	ClipMaxs      qmath.Vec3
 }
 
-type modtype_t int
+type Type int
 
 const (
-	Mod_brush modtype_t = iota
-	Mod_sprite
-	Mod_alias
+	TypeBrush Type = iota
+	TypeSprite
+	TypeAlias
 )
 
-type modhint_t int
+type Hint int
 
 const (
-	MOD_NORMAL modhint_t = iota
-	MOD_PLAYER
-	MOD_EYES
-	MOD_FLAME
-	MOD_THUNDERBOLT
-	MOD_BACKPACK
+	HintNormal Hint = iota
+	HintPlayer
+	HintEyes
+	HintFlame
+	HintThunderbolt
+	HintBackpack
 )
 
-type Model_t struct {
-	next     *Model_t
+type Model struct {
+	next     *Model
 	Name     string
-	needload bool // bmodels and sprites don't cache normally
-	Modhint  modhint_t
-	Type_    modtype_t
+	needLoad bool // bmodels and sprites don't cache normally
+	Hint     Hint
+	Type     Type
 
-	Numframes int
-	synctype  synctype_t
+	NumFrames int
+	sync      syncType
 
 	Flags int
 
@@ -330,80 +330,84 @@ type Model_t struct {
 	Radius     float32
 
 	// brush model
-	Firstmodelsurface, Nummodelsurfaces int
+	FirstModelSurface, NumModelSurfaces int
 
-	Numsubmodels int
-	Submodels    []Model_t
+	NumSubmodels int
+	Submodels    []Model
 
-	numplanes int
+	numPlanes int
 	Planes    []qmath.Plane
 
-	Numleafs int // number of visible leafs, not counting 0
-	Leafs    []Mleaf_t
+	NumLeafs int // number of visible leafs, not counting 0
+	Leafs    []Leaf
 
-	Numvertexes int
-	Vertexes    []Mvertex_t
+	NumVertexes int
+	Vertexes    []Vertex
 
-	Numedges int
-	Edges    []medge_t
+	NumEdges int
+	Edges    []Edge
 
-	Numnodes int
-	Nodes    []Mnode_t
+	NumNodes int
+	Nodes    []Node
 
-	Numtexinfo int
-	texinfo    []mtexinfo_t
+	NumTexInfo int
+	texInfo    []TexInfo
 
-	Numsurfaces int
-	Surfaces    []Msurface_t
+	NumSurfaces int
+	Surfaces    []Surface
 
-	Numsurfedges int
-	Surfedges    []int
+	NumSurfEdges int
+	SurfEdges    []int
 
-	Numclipnodes int
-	clipnodes    []Mclipnode_t
+	NumClipNodes int
+	clipNodes    []ClipNode
 
-	nummarksurfaces int
-	Marksurfaces    []uint32
+	numMarkSurfaces int
+	MarkSurfaces    []uint32
 
-	Hulls [MAX_MAP_HULLS]Hull_t
+	Hulls [maxMapHulls]Hull
 
-	Numtextures int
-	Textures    []*Texture_t
+	NumTextures int
+	Textures    []*Texture
 
-	visdata   []byte
-	Lightdata []byte
+	visData   []byte
+	LightData []byte
 	entities  []byte
 
 	checksum  uint32
 	Checksum2 uint32
 
-	Bspversion   int
-	Isworldmodel bool
+	BSPVersion int
+	IsWorld    bool
 
-	Surfvisible []uint32
-	Surfflags   []byte
-	Leafsolid   []uint32
+	SurfVisible []uint32
+	SurfFlags   []byte
+	LeafSolid   []uint32
 
-	Num_vertices uint32
+	NumVerts uint32
 
-	Surface_colours_dirty bool
+	ColorsDirty bool
 
-	Vertcoords  []float32
-	Vertcolours []float32
+	VertCoords []float32
+	VertColors []float32
 
 	// additional model data
-	Extradata any
+	Extra any
 }
 
-var mod_novis [MAX_MAP_LEAFS / 8]byte
+var noVis [MaxMapLeafs / 8]byte
 
-var firstmodel *Model_t
+var firstModel *Model
 
-var Mod_texwads wad.Textures
+var texWads wad.Textures
+
+func WadTexture(miptex []byte) []byte {
+	return texWads.Load(miptex)
+}
 
 // What loading a model needs from the engine above it: the client knows the
 // map and its own models, the renderer keeps the textures.
-type modhost_t interface {
+type Host interface {
 	// called with every model file before it is parsed
 	FileLoaded(name string, data []byte)
 	// maps/<name>.bsp is the world
@@ -415,23 +419,23 @@ type modhost_t interface {
 
 	// mt is the miptex record of the texture, offsets the mip offsets read
 	// from it, nodata is set when the map has no pixels for it
-	LoadTexture(model *Model_t, tx *Texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int)
+	LoadTexture(model *Model, tx *Texture, mt []byte, offsets [MipLevels]uint32, nodata int)
 	// returns the texture and its fullbright mask, or 0
-	LoadSkin(model *Model_t, identifier string, width, height int, pixels []byte) (texnum, fb_texnum int)
-	LoadSpriteFrame(model *Model_t, identifier string, width, height int, pixels []byte) int
+	LoadSkin(model *Model, identifier string, width, height int, pixels []byte) (texnum, fb_texnum int)
+	LoadSpriteFrame(model *Model, identifier string, width, height int, pixels []byte) int
 	// the skybox a Half-Life map asks for
 	SetSkyName(name string)
 	// cuts a sky or water surface into the polygons it is drawn with
-	Subdivide(model *Model_t, surf *Msurface_t)
+	Subdivide(model *Model, surf *Surface)
 }
 
-var mod_host modhost_t
+var host Host
 
 // the checkerboard that stands in for a texture a map does not have
-var Mod_notexture = mod_makeNoTexture()
+var NoTexture = newNoTexture()
 
-func mod_makeNoTexture() *Texture_t {
-	tx := &Texture_t{pixels: make([]byte, 16*16+8*8+4*4+2*2)}
+func newNoTexture() *Texture {
+	tx := &Texture{pixels: make([]byte, 16*16+8*8+4*4+2*2)}
 	tx.Name = "notexture"
 	tx.Width = 16
 	tx.Height = 16
@@ -458,62 +462,62 @@ func mod_makeNoTexture() *Texture_t {
 }
 
 // Caches the data if needed
-func Mod_Extradata(mod *Model_t) any {
-	if mod.Extradata != nil {
-		return mod.Extradata
+func (m *Model) LoadExtra() any {
+	if m.Extra != nil {
+		return m.Extra
 	}
 
-	Mod_LoadModel(mod, true)
+	m.load(true)
 
-	return mod.Extradata
+	return m.Extra
 }
 
-func Mod_PointInLeaf(p qmath.Vec3, model *Model_t) *Mleaf_t {
-	if model == nil || model.Nodes == nil {
+func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
+	if m == nil || m.Nodes == nil {
 		sys.Fatalf("Mod_PointInLeaf: bad model")
 	}
 
 	nodenum := uint32(0)
 	for {
-		if nodenum >= uint32(model.Numnodes) {
-			return &model.Leafs[nodenum-uint32(model.Numnodes)]
+		if nodenum >= uint32(m.NumNodes) {
+			return &m.Leafs[nodenum-uint32(m.NumNodes)]
 		}
-		node := &model.Nodes[nodenum]
-		plane := &model.Planes[node.Planenum]
+		node := &m.Nodes[nodenum]
+		plane := &m.Planes[node.PlaneNum]
 		d := plane.Diff(p)
 		if d > 0 {
-			nodenum = node.Childrennum[0]
+			nodenum = node.Children[0]
 		} else {
-			nodenum = node.Childrennum[1]
+			nodenum = node.Children[1]
 		}
 	}
 }
 
-var mod_decompressed [MAX_MAP_LEAFS / 8]byte
+var decompressed [MaxMapLeafs / 8]byte
 
-func Mod_DecompressVis(in []byte, model *Model_t) []byte {
-	row := (model.Numleafs + 7) >> 3
+func (m *Model) decompressVis(in []byte) []byte {
+	row := (m.NumLeafs + 7) >> 3
 	out := 0
 
 	if in == nil { // no vis info, so make all visible
 		for row > 0 {
-			mod_decompressed[out] = 0xff
+			decompressed[out] = 0xff
 			out++
 			row--
 		}
-		return mod_decompressed[:]
+		return decompressed[:]
 	}
 
 	for {
 		if in[0] != 0 {
-			mod_decompressed[out] = in[0]
+			decompressed[out] = in[0]
 			out++
 			in = in[1:]
 		} else {
 			c := int(in[1])
 			in = in[2:]
 			for c > 0 {
-				mod_decompressed[out] = 0
+				decompressed[out] = 0
 				out++
 				c--
 			}
@@ -523,25 +527,25 @@ func Mod_DecompressVis(in []byte, model *Model_t) []byte {
 		}
 	}
 
-	return mod_decompressed[:]
+	return decompressed[:]
 }
 
-func Mod_LeafPVS(leaf *Mleaf_t, model *Model_t) []byte {
-	if len(model.Leafs) > 0 && leaf == &model.Leafs[0] {
-		return mod_novis[:]
+func (m *Model) LeafPVS(leaf *Leaf) []byte {
+	if len(m.Leafs) > 0 && leaf == &m.Leafs[0] {
+		return noVis[:]
 	}
-	return Mod_DecompressVis(leaf.compressed_vis, model)
+	return m.decompressVis(leaf.compressedVis)
 }
 
 // The per-type free functions are memory management and have no Go
 // counterpart.
-func Mod_ClearAll() {
-	firstmodel = nil
+func Clear() {
+	firstModel = nil
 
-	Mod_texwads.Close()
+	texWads.Close()
 }
 
-func Mod_FindName(name string) *Model_t {
+func find(name string) *Model {
 	var searchname string
 
 	p := strings.IndexByte(name, '*')
@@ -556,7 +560,7 @@ func Mod_FindName(name string) *Model_t {
 	}
 
 	// search the currently loaded models
-	mod := firstmodel
+	mod := firstModel
 	for mod != nil {
 		if mod.Name == searchname {
 			break
@@ -570,48 +574,48 @@ func Mod_FindName(name string) *Model_t {
 		}
 
 		submodel := qtext.Atoi(name[p+1:])
-		if !(submodel > 0 && submodel < mod.Numsubmodels) {
+		if !(submodel > 0 && submodel < mod.NumSubmodels) {
 			sys.Fatalf("Mod_FindName: Requested submodel %d out of range\n", submodel)
 		}
 
 		mod = &mod.Submodels[submodel-1]
 	} else if mod == nil {
-		mod = &Model_t{}
+		mod = &Model{}
 		mod.Name = name
-		mod.needload = true
+		mod.needLoad = true
 
-		mod.next = firstmodel
-		firstmodel = mod
+		mod.next = firstModel
+		firstModel = mod
 	}
 
 	return mod
 }
 
 // Loads a model into the cache
-func Mod_LoadModel(mod *Model_t, crash bool) *Model_t {
-	if !mod.needload {
-		if mod.Type_ == Mod_alias {
-			if mod.Extradata != nil {
-				return mod
+func (m *Model) load(crash bool) *Model {
+	if !m.needLoad {
+		if m.Type == TypeAlias {
+			if m.Extra != nil {
+				return m
 			}
 		} else {
-			return mod // not cached at all
+			return m // not cached at all
 		}
 	}
 
 	// load the file
-	buf := fs.Load(mod.Name)
+	buf := fs.Load(m.Name)
 	if buf == nil {
 		if crash {
-			qerr.Errorf("Mod_LoadModel: %s not found", mod.Name)
+			qerr.Errorf("Mod_LoadModel: %s not found", m.Name)
 		}
 		return nil
 	}
 
-	mod_host.FileLoaded(mod.Name, buf)
+	host.FileLoaded(m.Name, buf)
 
 	// call the apropriate loader
-	mod.needload = false
+	m.needLoad = false
 
 	var ident uint32
 	if len(buf) >= 4 {
@@ -619,21 +623,21 @@ func Mod_LoadModel(mod *Model_t, crash bool) *Model_t {
 	}
 
 	switch ident {
-	case IDPOLYHEADER:
-		Mod_LoadAliasModel(mod, buf)
-	case IDSPRITEHEADER:
-		Mod_LoadSpriteModel(mod, buf)
+	case AliasMagic:
+		m.loadAlias(buf)
+	case spriteMagic:
+		m.loadSprite(buf)
 	default:
-		Mod_LoadBrushModel(mod, buf)
+		m.loadBrush(buf)
 	}
 
-	return mod
+	return m
 }
 
 // Loads in a model for the given name
-func Mod_ForName(name string, crash bool) *Model_t {
-	mod := Mod_FindName(name)
-	return Mod_LoadModel(mod, crash)
+func ForName(name string, crash bool) *Model {
+	mod := find(name)
+	return mod.load(crash)
 }
 
 /*
@@ -642,19 +646,19 @@ BRUSHMODEL LOADING
 ==============================================================================
 */
 
-var mod_base []byte
+var fileBase []byte
 
-func lumpData(l *lump_t) []byte {
-	return mod_base[l.fileofs : l.fileofs+l.filelen]
+func lumpData(l *lump) []byte {
+	return fileBase[l.offset : l.offset+l.length]
 }
 
-func readHeader(b []byte) dheader_t {
-	var h dheader_t
+func readHeader(b []byte) header {
+	var h header
 
 	h.version = int32(binary.LittleEndian.Uint32(b))
-	for i := 0; i < HEADER_LUMPS; i++ {
-		h.lumps[i].fileofs = int32(binary.LittleEndian.Uint32(b[4+i*8:]))
-		h.lumps[i].filelen = int32(binary.LittleEndian.Uint32(b[8+i*8:]))
+	for i := 0; i < headerLumps; i++ {
+		h.lumps[i].offset = int32(binary.LittleEndian.Uint32(b[4+i*8:]))
+		h.lumps[i].length = int32(binary.LittleEndian.Uint32(b[8+i*8:]))
 	}
 	return h
 }
@@ -663,50 +667,50 @@ func leFloat(b []byte) float32 { return math.Float32frombits(binary.LittleEndian
 func leLong(b []byte) int32    { return int32(binary.LittleEndian.Uint32(b)) }
 func leShort(b []byte) int16   { return int16(binary.LittleEndian.Uint16(b)) }
 
-func ISTURBTEX(model *Model_t, name string) bool {
-	return (model.Bspversion == Q1_BSPVERSION && qtext.At(name, 0) == '*') ||
-		(model.Bspversion == HL_BSPVERSION && qtext.At(name, 0) == '!')
+func (m *Model) IsTurbTexture(name string) bool {
+	return (m.BSPVersion == BSPVersionQ1 && qtext.At(name, 0) == '*') ||
+		(m.BSPVersion == BSPVersionHL && qtext.At(name, 0) == '!')
 }
 
-func ISSKYTEX(name string) bool {
+func IsSkyTexture(name string) bool {
 	return qtext.At(name, 0) == 's' && qtext.At(name, 1) == 'k' && qtext.At(name, 2) == 'y'
 }
 
 // '{' prefix = fence-style texture (palette 255 = transparent), all Q1 BSPs
-func ISALPHATEX(model *Model_t, name string) bool {
+func IsAlphaTexture(name string) bool {
 	return qtext.At(name, 0) == '{'
 }
 
 // miptex_t: name[16], width, height, offsets[4]
-const sizeof_miptex_t = 40
+const miptexSize = 40
 
-func Mod_LoadTextures(model *Model_t, l *lump_t) {
-	var anims, altanims [10]*Texture_t
+func (m *Model) loadTextures(l *lump) {
+	var anims, altanims [10]*Texture
 
-	if l.filelen == 0 {
-		model.Textures = nil
+	if l.length == 0 {
+		m.Textures = nil
 		return
 	}
 
-	m := lumpData(l)
-	nummiptex := int(leLong(m))
+	data := lumpData(l)
+	nummiptex := int(leLong(data))
 
 	if nummiptex < 0 || nummiptex > 4096 {
-		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, model.Name)
+		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, m.Name)
 	}
 
-	model.Numtextures = nummiptex
+	m.NumTextures = nummiptex
 
-	var txblock []Texture_t
+	var txblock []Texture
 	if nummiptex != 0 {
-		model.Textures = make([]*Texture_t, nummiptex)
-		txblock = make([]Texture_t, nummiptex)
+		m.Textures = make([]*Texture, nummiptex)
+		txblock = make([]Texture, nummiptex)
 	}
 
 	for i := 0; i < nummiptex; i++ {
-		var offsets [MIPLEVELS]uint32
+		var offsets [MipLevels]uint32
 
-		dataofs := leLong(m[4+i*4:])
+		dataofs := leLong(data[4+i*4:])
 		if dataofs == -1 {
 			continue
 		}
@@ -717,15 +721,15 @@ func Mod_LoadTextures(model *Model_t, l *lump_t) {
 			dataofs = int32(uint32(dataofs) &^ (1 << 31))
 		}
 
-		mt := m[dataofs:]
+		mt := data[dataofs:]
 		tx := &txblock[i]
-		model.Textures[i] = tx
+		m.Textures[i] = tx
 
 		mtname := qtext.CString(mt[:16])
 		tx.Name = mtname
 		if tx.Name == "" {
 			tx.Name = qtext.Truncate(fmt.Sprintf("unnamed%d", i), 16)
-			console.DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", model.Name, tx.Name)
+			console.DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", m.Name, tx.Name)
 		}
 
 		tx.Width = uint32(leLong(mt[16:]))
@@ -736,35 +740,35 @@ func Mod_LoadTextures(model *Model_t, l *lump_t) {
 		}
 
 		if nodata == 0 {
-			for j := 0; j < MIPLEVELS; j++ {
+			for j := 0; j < MipLevels; j++ {
 				offsets[j] = uint32(leLong(mt[24+j*4:]))
 			}
 		}
 
 		// HACK HACK HACK
-		if mtname == "shot1sid" && tx.Width == 32 && tx.Height == 32 && checksum.CRC(mt[sizeof_miptex_t:sizeof_miptex_t+32*32]) == 65393 {
+		if mtname == "shot1sid" && tx.Width == 32 && tx.Height == 32 && checksum.CRC(mt[miptexSize:miptexSize+32*32]) == 65393 {
 			// This texture in b_shell1.bsp has some of the first 32 pixels painted white.
 			// They are invisible in software, but look really ugly in GL. So we just copy
 			// 32 pixels from the bottom to make it look nice.
-			copy(mt[sizeof_miptex_t:sizeof_miptex_t+32], mt[sizeof_miptex_t+32*31:sizeof_miptex_t+32*32])
+			copy(mt[miptexSize:miptexSize+32], mt[miptexSize+32*31:miptexSize+32*32])
 		}
 
-		mod_host.LoadTexture(model, tx, mt, offsets, nodata)
+		host.LoadTexture(m, tx, mt, offsets, nodata)
 	}
 
 	// sequence the animations
 	for i := 0; i < nummiptex; i++ {
-		tx := model.Textures[i]
+		tx := m.Textures[i]
 		if tx == nil || qtext.At(tx.Name, 0) != '+' {
 			continue
 		}
-		if tx.Anim_next != nil {
+		if tx.AnimNext != nil {
 			continue // already sequenced
 		}
 
 		// find the number of frames in the animation
-		anims = [10]*Texture_t{}
-		altanims = [10]*Texture_t{}
+		anims = [10]*Texture{}
+		altanims = [10]*Texture{}
 
 		max := int(qtext.At(tx.Name, 1))
 		altmax := 0
@@ -786,7 +790,7 @@ func Mod_LoadTextures(model *Model_t, l *lump_t) {
 		}
 
 		for j := i + 1; j < nummiptex; j++ {
-			tx2 := model.Textures[j]
+			tx2 := m.Textures[j]
 			if tx2 == nil || qtext.At(tx2.Name, 0) != '+' {
 				continue
 			}
@@ -822,12 +826,12 @@ func Mod_LoadTextures(model *Model_t, l *lump_t) {
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.Anim_total = max * ANIM_CYCLE
-			tx2.Anim_min = j * ANIM_CYCLE
-			tx2.Anim_max = (j + 1) * ANIM_CYCLE
-			tx2.Anim_next = anims[(j+1)%max]
+			tx2.AnimTotal = max * ANIM_CYCLE
+			tx2.AnimMin = j * ANIM_CYCLE
+			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimNext = anims[(j+1)%max]
 			if altmax != 0 {
-				tx2.Alternate_anims = altanims[0]
+				tx2.AltAnims = altanims[0]
 			}
 		}
 		for j := 0; j < altmax; j++ {
@@ -835,28 +839,28 @@ func Mod_LoadTextures(model *Model_t, l *lump_t) {
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.Anim_total = altmax * ANIM_CYCLE
-			tx2.Anim_min = j * ANIM_CYCLE
-			tx2.Anim_max = (j + 1) * ANIM_CYCLE
-			tx2.Anim_next = altanims[(j+1)%altmax]
+			tx2.AnimTotal = altmax * ANIM_CYCLE
+			tx2.AnimMin = j * ANIM_CYCLE
+			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimNext = altanims[(j+1)%altmax]
 			if max != 0 {
-				tx2.Alternate_anims = anims[0]
+				tx2.AltAnims = anims[0]
 			}
 		}
 	}
 }
 
-var Gl_loadlitfiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
+var LoadLitFiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 
-func LoadColoredLighting(name string, litfilename *string, litlength *int) []byte {
+func loadLitFile(name string, litfilename *string, litlength *int) []byte {
 	var data []byte
 
-	if Gl_loadlitfiles.Float() == 0 {
+	if LoadLitFiles.Float() == 0 {
 		return nil
 	}
 
-	mapname := mod_host.MapName()
-	groupname, system := mod_host.MapGroup(mapname)
+	mapname := host.MapName()
+	groupname, system := host.MapGroup(mapname)
 
 	if name != fmt.Sprintf("maps/%s.bsp", mapname) {
 		return nil
@@ -908,25 +912,25 @@ func LoadColoredLighting(name string, litfilename *string, litlength *int) []byt
 	return data
 }
 
-func Mod_LoadLighting(model *Model_t, l *lump_t, bspx *bspx_header_t) {
+func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 	var litfilename string
 	var litlength int
 	var source string
 
-	model.Lightdata = nil
-	if l.filelen == 0 {
+	m.LightData = nil
+	if l.length == 0 {
 		return
 	}
 
-	if model.Bspversion == HL_BSPVERSION {
-		model.Lightdata = make([]byte, l.filelen)
-		copy(model.Lightdata, lumpData(l))
+	if m.BSPVersion == BSPVersionHL {
+		m.LightData = make([]byte, l.length)
+		copy(m.LightData, lumpData(l))
 		return
 	}
 
 	// check for a .lit file (highest priority for backwards compat)
-	data := LoadColoredLighting(model.Name, &litfilename, &litlength)
-	if data != nil && int(l.filelen)*3 != litlength {
+	data := loadLitFile(m.Name, &litfilename, &litlength)
+	if data != nil && int(l.length)*3 != litlength {
 		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litfilename))
 		data = nil
 	}
@@ -935,8 +939,8 @@ func Mod_LoadLighting(model *Model_t, l *lump_t, bspx *bspx_header_t) {
 	} else {
 		// check for inline RGBLIGHTING in BSPX
 		var bspxsize int
-		bspxdata := Mod_BSPX_FindLump(bspx, "RGBLIGHTING", &bspxsize, mod_base)
-		if bspxdata != nil && bspxsize == int(l.filelen)*3 {
+		bspxdata := findBSPXLump(bspx, "RGBLIGHTING", &bspxsize, fileBase)
+		if bspxdata != nil && bspxsize == int(l.length)*3 {
 			data = make([]byte, bspxsize)
 			copy(data, bspxdata)
 			source = "BSPX RGBLIGHTING"
@@ -948,11 +952,11 @@ func Mod_LoadLighting(model *Model_t, l *lump_t, bspx *bspx_header_t) {
 			console.Printf("Static coloured lighting loaded (%s)\n", source)
 		}
 
-		model.Lightdata = data
+		m.LightData = data
 
 		in := lumpData(l)
-		out := model.Lightdata
-		for i := 0; i < int(l.filelen); i++ {
+		out := m.LightData
+		for i := 0; i < int(l.length); i++ {
 			b := max(int(out[3*i]), max(int(out[3*i+1]), int(out[3*i+2])))
 
 			if b == 0 {
@@ -971,11 +975,11 @@ func Mod_LoadLighting(model *Model_t, l *lump_t, bspx *bspx_header_t) {
 	}
 
 	// no colored lighting available, expand the white lighting data to gray RGB
-	model.Lightdata = make([]byte, int(l.filelen)*3)
+	m.LightData = make([]byte, int(l.length)*3)
 
 	in := lumpData(l)
-	out := model.Lightdata
-	for i := 0; i < int(l.filelen); i++ {
+	out := m.LightData
+	for i := 0; i < int(l.length); i++ {
 		d := in[i]
 		out[3*i] = d
 		out[3*i+1] = d
@@ -983,16 +987,16 @@ func Mod_LoadLighting(model *Model_t, l *lump_t, bspx *bspx_header_t) {
 	}
 }
 
-func Mod_LoadVertexes(model *Model_t, l *lump_t) {
-	if l.filelen%12 != 0 {
-		qerr.Errorf("Mod_LoadVertexes: funny lump size in %s", model.Name)
+func (m *Model) loadVertexes(l *lump) {
+	if l.length%12 != 0 {
+		qerr.Errorf("Mod_LoadVertexes: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / 12
+	count := int(l.length) / 12
 	in := lumpData(l)
-	out := make([]Mvertex_t, count)
+	out := make([]Vertex, count)
 
-	model.Vertexes = out
-	model.Numvertexes = count
+	m.Vertexes = out
+	m.NumVertexes = count
 
 	for i := 0; i < count; i++ {
 		out[i].Position[0] = leFloat(in[i*12:])
@@ -1001,16 +1005,16 @@ func Mod_LoadVertexes(model *Model_t, l *lump_t) {
 	}
 }
 
-func Mod_LoadEdges(model *Model_t, l *lump_t) {
-	if l.filelen%4 != 0 {
-		qerr.Errorf("Mod_LoadEdges: funny lump size in %s", model.Name)
+func (m *Model) loadEdges(l *lump) {
+	if l.length%4 != 0 {
+		qerr.Errorf("Mod_LoadEdges: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / 4
+	count := int(l.length) / 4
 	in := lumpData(l)
-	out := make([]medge_t, count+1)
+	out := make([]Edge, count+1)
 
-	model.Edges = out
-	model.Numedges = count
+	m.Edges = out
+	m.NumEdges = count
 
 	for i := 0; i < count; i++ {
 		out[i].V[0] = uint32(uint16(leShort(in[i*4:])))
@@ -1018,16 +1022,16 @@ func Mod_LoadEdges(model *Model_t, l *lump_t) {
 	}
 }
 
-func Mod_LoadEdgesBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%8 != 0 {
-		qerr.Errorf("Mod_LoadEdgesBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadEdgesBSP2(l *lump) {
+	if l.length%8 != 0 {
+		qerr.Errorf("Mod_LoadEdgesBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / 8
+	count := int(l.length) / 8
 	in := lumpData(l)
-	out := make([]medge_t, count+1)
+	out := make([]Edge, count+1)
 
-	model.Edges = out
-	model.Numedges = count
+	m.Edges = out
+	m.NumEdges = count
 
 	for i := 0; i < count; i++ {
 		out[i].V[0] = uint32(leLong(in[i*8:]))
@@ -1035,21 +1039,21 @@ func Mod_LoadEdgesBSP2(model *Model_t, l *lump_t) {
 	}
 }
 
-const sizeof_texinfo_t = 40
+const texInfoSize = 40
 
-func Mod_LoadTexinfo(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_texinfo_t != 0 {
-		qerr.Errorf("Mod_LoadTexinfo: funny lump size in %s", model.Name)
+func (m *Model) loadTexInfo(l *lump) {
+	if l.length%texInfoSize != 0 {
+		qerr.Errorf("Mod_LoadTexinfo: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_texinfo_t
+	count := int(l.length) / texInfoSize
 	in := lumpData(l)
-	out := make([]mtexinfo_t, count)
+	out := make([]TexInfo, count)
 
-	model.texinfo = out
-	model.Numtexinfo = count
+	m.texInfo = out
+	m.NumTexInfo = count
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_texinfo_t:]
+		b := in[i*texInfoSize:]
 		o := &out[i]
 		for j := 0; j < 2; j++ {
 			for k := 0; k < 4; k++ {
@@ -1060,16 +1064,16 @@ func Mod_LoadTexinfo(model *Model_t, l *lump_t) {
 		miptex := int(leLong(b[32:]))
 		o.Flags = int(leLong(b[36:]))
 
-		if model.Textures == nil {
-			o.Texture = Mod_notexture
+		if m.Textures == nil {
+			o.Texture = NoTexture
 			o.Flags = 0
 		} else {
-			if miptex >= model.Numtextures {
+			if miptex >= m.NumTextures {
 				qerr.Errorf("Mod_LoadTexinfo: miptex >= model->numtextures")
 			}
-			o.Texture = model.Textures[miptex]
+			o.Texture = m.Textures[miptex]
 			if o.Texture == nil {
-				o.Texture = Mod_notexture // texture not found
+				o.Texture = NoTexture // texture not found
 				o.Flags = 0
 			}
 		}
@@ -1077,30 +1081,30 @@ func Mod_LoadTexinfo(model *Model_t, l *lump_t) {
 }
 
 // Fills in s->texturemins[] and s->extents[]
-func CalcSurfaceExtents(model *Model_t, s *Msurface_t) {
+func (m *Model) calcSurfaceExtents(s *Surface) {
 	var mins, maxs [2]float32
 	var bmins, bmaxs [2]int
-	var v *Mvertex_t
+	var v *Vertex
 
 	mins[0], mins[1] = 999999, 999999
 	maxs[0], maxs[1] = -99999, -99999
 
-	tex := s.Texinfo
+	tex := s.TexInfo
 
-	for i := 0; i < s.Numedges; i++ {
-		e := model.Surfedges[s.Firstedge+i]
+	for i := 0; i < s.NumEdges; i++ {
+		e := m.SurfEdges[s.FirstEdge+i]
 		if e < 0 {
-			if -e >= model.Numedges {
+			if -e >= m.NumEdges {
 				qerr.Errorf("CalcSurfaceExtents: Bad surface edge")
 			}
-		} else if e >= model.Numedges {
+		} else if e >= m.NumEdges {
 			qerr.Errorf("CalcSurfaceExtents: Bad surface edge")
 		}
 
 		if e >= 0 {
-			v = &model.Vertexes[model.Edges[e].V[0]]
+			v = &m.Vertexes[m.Edges[e].V[0]]
 		} else {
-			v = &model.Vertexes[model.Edges[-e].V[1]]
+			v = &m.Vertexes[m.Edges[-e].V[1]]
 		}
 
 		for j := 0; j < 2; j++ {
@@ -1121,174 +1125,174 @@ func CalcSurfaceExtents(model *Model_t, s *Msurface_t) {
 		bmins[i] = int(math.Floor(float64(mins[i] / 16)))
 		bmaxs[i] = int(math.Ceil(float64(maxs[i] / 16)))
 
-		s.Texturemins[i] = int16(bmins[i] * 16)
+		s.TextureMins[i] = int16(bmins[i] * 16)
 		s.Extents[i] = int16((bmaxs[i] - bmins[i]) * 16)
-		if tex.Flags&TEX_SPECIAL == 0 && s.Extents[i] > 512 /* 256 */ {
+		if tex.Flags&TexSpecial == 0 && s.Extents[i] > 512 /* 256 */ {
 			qerr.Errorf("CalcSurfaceExtents: Bad surface extents")
 		}
 	}
 }
 
 // the drawing flags shared by both face loaders
-func mod_surfaceFlags(model *Model_t, out *Msurface_t, flags byte) byte {
+func (m *Model) surfaceFlags(out *Surface, flags byte) byte {
 	// set the drawing flags flag
 	// sky, turb and alpha should be mutually exclusive
 
-	if ISSKYTEX(out.Texinfo.Texture.Name) { // sky
-		flags |= SURF_DRAWSKY | SURF_DRAWTILED
-		mod_host.Subdivide(model, out) // cut up polygon for warps
+	if IsSkyTexture(out.TexInfo.Texture.Name) { // sky
+		flags |= SurfDrawSky | SurfDrawTiled
+		host.Subdivide(m, out) // cut up polygon for warps
 		return flags
 	}
 
-	if ISTURBTEX(model, out.Texinfo.Texture.Name) { // turbulent
-		flags |= SURF_DRAWTURB | SURF_DRAWTILED
+	if m.IsTurbTexture(out.TexInfo.Texture.Name) { // turbulent
+		flags |= SurfDrawTurb | SurfDrawTiled
 		for i := 0; i < 2; i++ {
 			out.Extents[i] = 16384
-			out.Texturemins[i] = -8192
+			out.TextureMins[i] = -8192
 		}
-		mod_host.Subdivide(model, out) // cut up polygon for warps
+		host.Subdivide(m, out) // cut up polygon for warps
 		return flags
 	}
 
-	if ISALPHATEX(model, out.Texinfo.Texture.Name) {
-		flags |= SURF_DRAWALPHA
+	if IsAlphaTexture(out.TexInfo.Texture.Name) {
+		flags |= SurfDrawAlpha
 	}
 
 	return flags
 }
 
-func mod_lightSamples(model *Model_t, lightofs int32) []byte {
-	if lightofs == -1 || model.Lightdata == nil {
+func (m *Model) lightSamples(lightofs int32) []byte {
+	if lightofs == -1 || m.LightData == nil {
 		return nil
 	}
-	if model.Bspversion == HL_BSPVERSION {
-		return model.Lightdata[lightofs:]
+	if m.BSPVersion == BSPVersionHL {
+		return m.LightData[lightofs:]
 	}
-	return model.Lightdata[lightofs*3:]
+	return m.LightData[lightofs*3:]
 }
 
-func Mod_LoadFaces(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dface_t != 0 {
-		qerr.Errorf("Mod_LoadFaces: funny lump size in %s", model.Name)
+func (m *Model) loadFaces(l *lump) {
+	if l.length%faceSize != 0 {
+		qerr.Errorf("Mod_LoadFaces: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dface_t
+	count := int(l.length) / faceSize
 
 	if count > 65535 {
 		sys.Fatalf("Mod_LoadFaces: count > 65535")
 	}
 
 	in := lumpData(l)
-	out := make([]Msurface_t, count)
-	model.Surfvisible = make([]uint32, (count+31)/32)
-	model.Surfflags = make([]byte, count)
+	out := make([]Surface, count)
+	m.SurfVisible = make([]uint32, (count+31)/32)
+	m.SurfFlags = make([]byte, count)
 
-	model.Surfaces = out
-	model.Numsurfaces = count
+	m.Surfaces = out
+	m.NumSurfaces = count
 
 	for surfnum := 0; surfnum < count; surfnum++ {
-		b := in[surfnum*sizeof_dface_t:]
+		b := in[surfnum*faceSize:]
 		o := &out[surfnum]
 		var flags byte
 
-		o.Firstedge = int(leLong(b[4:]))
-		o.Numedges = int(leShort(b[8:]))
+		o.FirstEdge = int(leLong(b[4:]))
+		o.NumEdges = int(leShort(b[8:]))
 
 		planenum := int(leShort(b))
 		side := leShort(b[2:])
 		if side != 0 {
-			flags |= SURF_PLANEBACK
+			flags |= SurfPlaneBack
 		}
 
-		o.Plane = &model.Planes[planenum]
+		o.Plane = &m.Planes[planenum]
 
-		o.Texinfo = &model.texinfo[leShort(b[10:])]
+		o.TexInfo = &m.texInfo[leShort(b[10:])]
 
-		CalcSurfaceExtents(model, o)
+		m.calcSurfaceExtents(o)
 
 		// lighting info
-		for i := 0; i < MAXLIGHTMAPS; i++ {
+		for i := 0; i < MaxLightmaps; i++ {
 			o.Styles[i] = b[12+i]
 		}
-		o.Samples = mod_lightSamples(model, leLong(b[16:]))
+		o.Samples = m.lightSamples(leLong(b[16:]))
 
-		model.Surfflags[surfnum] = mod_surfaceFlags(model, o, flags)
+		m.SurfFlags[surfnum] = m.surfaceFlags(o, flags)
 	}
 }
 
-func Mod_LoadFacesBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dface29a_t != 0 {
-		qerr.Errorf("Mod_LoadFacesBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadFacesBSP2(l *lump) {
+	if l.length%faceSizeBSP2 != 0 {
+		qerr.Errorf("Mod_LoadFacesBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dface29a_t
+	count := int(l.length) / faceSizeBSP2
 
 	in := lumpData(l)
-	out := make([]Msurface_t, count)
-	model.Surfvisible = make([]uint32, (count+31)/32)
-	model.Surfflags = make([]byte, count)
+	out := make([]Surface, count)
+	m.SurfVisible = make([]uint32, (count+31)/32)
+	m.SurfFlags = make([]byte, count)
 
-	model.Surfaces = out
-	model.Numsurfaces = count
+	m.Surfaces = out
+	m.NumSurfaces = count
 
 	for surfnum := 0; surfnum < count; surfnum++ {
-		b := in[surfnum*sizeof_dface29a_t:]
+		b := in[surfnum*faceSizeBSP2:]
 		o := &out[surfnum]
 		var flags byte
 
-		o.Firstedge = int(leLong(b[8:]))
-		o.Numedges = int(leLong(b[12:]))
+		o.FirstEdge = int(leLong(b[8:]))
+		o.NumEdges = int(leLong(b[12:]))
 
 		planenum := int(leLong(b))
 		side := leLong(b[4:])
 		if side != 0 {
-			flags |= SURF_PLANEBACK
+			flags |= SurfPlaneBack
 		}
 
-		o.Plane = &model.Planes[planenum]
+		o.Plane = &m.Planes[planenum]
 
-		o.Texinfo = &model.texinfo[leLong(b[16:])]
+		o.TexInfo = &m.texInfo[leLong(b[16:])]
 
-		CalcSurfaceExtents(model, o)
+		m.calcSurfaceExtents(o)
 
-		for i := 0; i < MAXLIGHTMAPS; i++ {
+		for i := 0; i < MaxLightmaps; i++ {
 			o.Styles[i] = b[20+i]
 		}
-		o.Samples = mod_lightSamples(model, leLong(b[24:]))
+		o.Samples = m.lightSamples(leLong(b[24:]))
 
-		model.Surfflags[surfnum] = mod_surfaceFlags(model, o, flags)
+		m.SurfFlags[surfnum] = m.surfaceFlags(o, flags)
 	}
 }
 
-func Mod_LoadSurfedges(model *Model_t, l *lump_t) {
-	if l.filelen%4 != 0 {
-		qerr.Errorf("Mod_LoadSurfedges: funny lump size in %s", model.Name)
+func (m *Model) loadSurfEdges(l *lump) {
+	if l.length%4 != 0 {
+		qerr.Errorf("Mod_LoadSurfedges: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / 4
+	count := int(l.length) / 4
 	in := lumpData(l)
 	out := make([]int, count)
 
-	model.Surfedges = out
-	model.Numsurfedges = count
+	m.SurfEdges = out
+	m.NumSurfEdges = count
 
 	for i := 0; i < count; i++ {
 		out[i] = int(leLong(in[i*4:]))
 	}
 }
 
-func Mod_LoadVisibility(model *Model_t, l *lump_t) {
-	if l.filelen == 0 {
-		model.visdata = nil
+func (m *Model) loadVisibility(l *lump) {
+	if l.length == 0 {
+		m.visData = nil
 		return
 	}
 
-	model.visdata = make([]byte, l.filelen)
-	copy(model.visdata, lumpData(l))
+	m.visData = make([]byte, l.length)
+	copy(m.visData, lumpData(l))
 }
 
-func Mod_ParseWadsFromEntityLump(data string) {
+func openEntityWads(data string) {
 	var token string
 	var ok bool
 
-	Mod_texwads.Close()
+	texWads.Close()
 
 	if data == "" {
 		return
@@ -1327,7 +1331,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 		value := qtext.Truncate(token, 1024)
 
 		if key == "sky" || key == "skyname" {
-			mod_host.SetSkyName(value)
+			host.SetSkyName(value)
 		}
 
 		if key == "wad" {
@@ -1348,7 +1352,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						Mod_texwads.Open(value[j:i])
+						texWads.Open(value[j:i])
 					}
 					j = i + 1
 					if c == 0 {
@@ -1360,368 +1364,368 @@ func Mod_ParseWadsFromEntityLump(data string) {
 	}
 }
 
-func Mod_LoadEntities(model *Model_t, l *lump_t) {
-	if l.filelen == 0 {
-		model.entities = nil
+func (m *Model) loadEntities(l *lump) {
+	if l.length == 0 {
+		m.entities = nil
 		return
 	}
-	model.entities = make([]byte, l.filelen)
-	copy(model.entities, lumpData(l))
-	if model.Bspversion == HL_BSPVERSION {
-		Mod_ParseWadsFromEntityLump(qtext.CString(model.entities))
+	m.entities = make([]byte, l.length)
+	copy(m.entities, lumpData(l))
+	if m.BSPVersion == BSPVersionHL {
+		openEntityWads(qtext.CString(m.entities))
 	}
 }
 
-func Mod_LoadSubmodels(model *Model_t, l *lump_t) []dmodel_t {
-	if l.filelen%sizeof_dmodel_t != 0 {
-		qerr.Errorf("Mod_LoadSubmodels: funny lump size in %s", model.Name)
+func (m *Model) loadSubmodels(l *lump) []submodel {
+	if l.length%submodelSize != 0 {
+		qerr.Errorf("Mod_LoadSubmodels: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dmodel_t
+	count := int(l.length) / submodelSize
 	if count > protocol.MaxModels {
 		qerr.Errorf("Mod_LoadSubmodels : count > MAX_MODELS")
 	}
 
-	model.Numsubmodels = count
+	m.NumSubmodels = count
 
 	if count == 0 {
 		return nil
 	}
 
 	in := lumpData(l)
-	out := make([]dmodel_t, count)
+	out := make([]submodel, count)
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dmodel_t:]
+		b := in[i*submodelSize:]
 		o := &out[i]
 		for j := 0; j < 3; j++ { // spread the mins / maxs by a pixel
 			o.mins[j] = leFloat(b[j*4:]) - 1
 			o.maxs[j] = leFloat(b[12+j*4:]) + 1
 			o.origin[j] = leFloat(b[24+j*4:])
 		}
-		for j := 0; j < MAX_MAP_HULLS; j++ {
-			o.headnode[j] = leLong(b[36+j*4:])
+		for j := 0; j < maxMapHulls; j++ {
+			o.headNode[j] = leLong(b[36+j*4:])
 		}
-		o.visleafs = leLong(b[52:])
-		o.firstface = leLong(b[56:])
-		o.numfaces = leLong(b[60:])
+		o.visLeafs = leLong(b[52:])
+		o.firstFace = leLong(b[56:])
+		o.numFaces = leLong(b[60:])
 	}
 
 	return out
 }
 
-func Mod_SetParent(model *Model_t, nodenum uint32, parentnum uint32) {
-	if nodenum >= uint32(model.Numnodes) {
-		model.Leafs[nodenum-uint32(model.Numnodes)].Parentnum = parentnum
+func (m *Model) setParent(nodenum uint32, parentnum uint32) {
+	if nodenum >= uint32(m.NumNodes) {
+		m.Leafs[nodenum-uint32(m.NumNodes)].ParentNum = parentnum
 		return
 	}
 
-	node := &model.Nodes[nodenum]
-	node.Parentnum = parentnum
+	node := &m.Nodes[nodenum]
+	node.ParentNum = parentnum
 
-	Mod_SetParent(model, node.Childrennum[0], nodenum)
-	Mod_SetParent(model, node.Childrennum[1], nodenum)
+	m.setParent(node.Children[0], nodenum)
+	m.setParent(node.Children[1], nodenum)
 }
 
-func Mod_LoadNodes(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dnode_t != 0 {
-		qerr.Errorf("Mod_LoadNodes: funny lump size in %s", model.Name)
+func (m *Model) loadNodes(l *lump) {
+	if l.length%nodeSize != 0 {
+		qerr.Errorf("Mod_LoadNodes: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dnode_t
+	count := int(l.length) / nodeSize
 	in := lumpData(l)
-	out := make([]Mnode_t, count)
+	out := make([]Node, count)
 
-	model.Nodes = out
-	model.Numnodes = count
+	m.Nodes = out
+	m.NumNodes = count
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dnode_t:]
+		b := in[i*nodeSize:]
 		o := &out[i]
 		for j := 0; j < 3; j++ {
-			o.Minmaxs[j] = float32(leShort(b[8+j*2:]))
-			o.Minmaxs[3+j] = float32(leShort(b[14+j*2:]))
+			o.MinMaxs[j] = float32(leShort(b[8+j*2:]))
+			o.MinMaxs[3+j] = float32(leShort(b[14+j*2:]))
 		}
 
-		o.Planenum = uint32(leLong(b))
+		o.PlaneNum = uint32(leLong(b))
 
-		o.Firstsurface = uint32(uint16(leShort(b[20:])))
-		o.Numsurfaces = uint32(uint16(leShort(b[22:])))
+		o.FirstSurface = uint32(uint16(leShort(b[20:])))
+		o.NumSurfaces = uint32(uint16(leShort(b[22:])))
 
 		for j := 0; j < 2; j++ {
 			p := int(leShort(b[4+j*2:]))
 			if p >= 0 {
-				o.Childrennum[j] = uint32(p)
+				o.Children[j] = uint32(p)
 			} else {
-				o.Childrennum[j] = uint32(model.Numnodes + (-1 - p))
+				o.Children[j] = uint32(m.NumNodes + (-1 - p))
 			}
 		}
 	}
 
-	Mod_SetParent(model, 0, 0xffffffff) // sets nodes and leafs
+	m.setParent(0, 0xffffffff) // sets nodes and leafs
 }
 
-func Mod_LoadNodesBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dnode_bsp2_t != 0 {
-		qerr.Errorf("Mod_LoadNodesBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadNodesBSP2(l *lump) {
+	if l.length%nodeSizeBSP2 != 0 {
+		qerr.Errorf("Mod_LoadNodesBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dnode_bsp2_t
+	count := int(l.length) / nodeSizeBSP2
 	in := lumpData(l)
-	out := make([]Mnode_t, count)
+	out := make([]Node, count)
 
-	model.Nodes = out
-	model.Numnodes = count
+	m.Nodes = out
+	m.NumNodes = count
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dnode_bsp2_t:]
+		b := in[i*nodeSizeBSP2:]
 		o := &out[i]
 		for j := 0; j < 3; j++ {
-			o.Minmaxs[j] = leFloat(b[12+j*4:])
-			o.Minmaxs[3+j] = leFloat(b[24+j*4:])
+			o.MinMaxs[j] = leFloat(b[12+j*4:])
+			o.MinMaxs[3+j] = leFloat(b[24+j*4:])
 		}
 
-		o.Planenum = uint32(leLong(b))
+		o.PlaneNum = uint32(leLong(b))
 
-		o.Firstsurface = uint32(leLong(b[36:]))
-		o.Numsurfaces = uint32(leLong(b[40:]))
+		o.FirstSurface = uint32(leLong(b[36:]))
+		o.NumSurfaces = uint32(leLong(b[40:]))
 
 		for j := 0; j < 2; j++ {
 			p := int(leLong(b[4+j*4:]))
 			if p >= 0 {
-				o.Childrennum[j] = uint32(p)
+				o.Children[j] = uint32(p)
 			} else {
-				o.Childrennum[j] = uint32(model.Numnodes + (-1 - p))
+				o.Children[j] = uint32(m.NumNodes + (-1 - p))
 			}
 		}
 	}
 
-	Mod_SetParent(model, 0, 0xffffffff) // sets nodes and leafs
+	m.setParent(0, 0xffffffff) // sets nodes and leafs
 }
 
-func Mod_LoadLeafs(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dleaf_t != 0 {
-		qerr.Errorf("Mod_LoadLeafs: funny lump size in %s", model.Name)
+func (m *Model) loadLeafs(l *lump) {
+	if l.length%leafSize != 0 {
+		qerr.Errorf("Mod_LoadLeafs: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dleaf_t
+	count := int(l.length) / leafSize
 	in := lumpData(l)
-	out := make([]Mleaf_t, count)
-	model.Leafsolid = make([]uint32, (count+31)/32)
+	out := make([]Leaf, count)
+	m.LeafSolid = make([]uint32, (count+31)/32)
 
-	model.Leafs = out
-	model.Numleafs = count
+	m.Leafs = out
+	m.NumLeafs = count
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dleaf_t:]
+		b := in[i*leafSize:]
 		o := &out[i]
 		for j := 0; j < 3; j++ {
-			o.Minmaxs[j] = float32(leShort(b[8+j*2:]))
-			o.Minmaxs[3+j] = float32(leShort(b[14+j*2:]))
+			o.MinMaxs[j] = float32(leShort(b[8+j*2:]))
+			o.MinMaxs[3+j] = float32(leShort(b[14+j*2:]))
 		}
 
 		p := leLong(b)
 		o.Contents = int16(p)
 
-		if p == CONTENTS_SOLID {
-			model.Leafsolid[i/32] |= 1 << (i % 32)
+		if p == ContentsSolid {
+			m.LeafSolid[i/32] |= 1 << (i % 32)
 		}
 
-		o.Firstmarksurfacenum = uint32(uint16(leShort(b[20:])))
-		o.Nummarksurfaces = int(uint16(leShort(b[22:])))
+		o.FirstMarkSurface = uint32(uint16(leShort(b[20:])))
+		o.NumMarkSurfaces = int(uint16(leShort(b[22:])))
 
 		p = leLong(b[4:])
-		if p == -1 || int(p) >= len(model.visdata) {
-			o.compressed_vis = nil
+		if p == -1 || int(p) >= len(m.visData) {
+			o.compressedVis = nil
 		} else {
-			o.compressed_vis = model.visdata[p:]
+			o.compressedVis = m.visData[p:]
 		}
 
 		for j := 0; j < 4; j++ {
-			o.Ambient_sound_level[j] = b[24+j]
+			o.AmbientLevel[j] = b[24+j]
 		}
 
-		if o.Contents != CONTENTS_EMPTY {
-			for j := 0; j < o.Nummarksurfaces; j++ {
-				model.Surfflags[model.Marksurfaces[o.Firstmarksurfacenum+uint32(j)]] |= SURF_UNDERWATER
+		if o.Contents != ContentsEmpty {
+			for j := 0; j < o.NumMarkSurfaces; j++ {
+				m.SurfFlags[m.MarkSurfaces[o.FirstMarkSurface+uint32(j)]] |= SurfUnderwater
 			}
 		}
 	}
 }
 
-func Mod_LoadLeafsBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dleaf_bsp2_t != 0 {
-		qerr.Errorf("Mod_LoadLeafsBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadLeafsBSP2(l *lump) {
+	if l.length%leafSizeBSP2 != 0 {
+		qerr.Errorf("Mod_LoadLeafsBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dleaf_bsp2_t
+	count := int(l.length) / leafSizeBSP2
 	in := lumpData(l)
-	out := make([]Mleaf_t, count)
-	model.Leafsolid = make([]uint32, (count+31)/32)
+	out := make([]Leaf, count)
+	m.LeafSolid = make([]uint32, (count+31)/32)
 
-	model.Leafs = out
-	model.Numleafs = count
+	m.Leafs = out
+	m.NumLeafs = count
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dleaf_bsp2_t:]
+		b := in[i*leafSizeBSP2:]
 		o := &out[i]
 		for j := 0; j < 3; j++ {
-			o.Minmaxs[j] = leFloat(b[8+j*4:])
-			o.Minmaxs[3+j] = leFloat(b[20+j*4:])
+			o.MinMaxs[j] = leFloat(b[8+j*4:])
+			o.MinMaxs[3+j] = leFloat(b[20+j*4:])
 		}
 
 		p := leLong(b)
 		o.Contents = int16(p)
 
-		if p == CONTENTS_SOLID {
-			model.Leafsolid[i/32] |= 1 << (i % 32)
+		if p == ContentsSolid {
+			m.LeafSolid[i/32] |= 1 << (i % 32)
 		}
 
-		o.Firstmarksurfacenum = uint32(leLong(b[32:]))
-		o.Nummarksurfaces = int(leLong(b[36:]))
+		o.FirstMarkSurface = uint32(leLong(b[32:]))
+		o.NumMarkSurfaces = int(leLong(b[36:]))
 
 		p = leLong(b[4:])
-		if p == -1 || int(p) >= len(model.visdata) {
-			o.compressed_vis = nil
+		if p == -1 || int(p) >= len(m.visData) {
+			o.compressedVis = nil
 		} else {
-			o.compressed_vis = model.visdata[p:]
+			o.compressedVis = m.visData[p:]
 		}
 
 		for j := 0; j < 4; j++ {
-			o.Ambient_sound_level[j] = b[40+j]
+			o.AmbientLevel[j] = b[40+j]
 		}
 
-		if o.Contents != CONTENTS_EMPTY {
-			for j := 0; j < o.Nummarksurfaces; j++ {
-				model.Surfflags[model.Marksurfaces[o.Firstmarksurfacenum+uint32(j)]] |= SURF_UNDERWATER
+		if o.Contents != ContentsEmpty {
+			for j := 0; j < o.NumMarkSurfaces; j++ {
+				m.SurfFlags[m.MarkSurfaces[o.FirstMarkSurface+uint32(j)]] |= SurfUnderwater
 			}
 		}
 	}
 }
 
-func mod_setHull(hull *Hull_t, model *Model_t, count int, mins, maxs qmath.Vec3) {
-	hull.Clipnodes = model.clipnodes
-	hull.Firstclipnode = 0
-	hull.Lastclipnode = count - 1
-	hull.Planes = model.Planes
-	hull.Clip_mins = mins
-	hull.clip_maxs = maxs
+func (m *Model) setHull(hull *Hull, count int, mins, maxs qmath.Vec3) {
+	hull.ClipNodes = m.clipNodes
+	hull.FirstClipNode = 0
+	hull.LastClipNode = count - 1
+	hull.Planes = m.Planes
+	hull.ClipMins = mins
+	hull.ClipMaxs = maxs
 }
 
-func Mod_LoadClipnodes(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dclipnode_t != 0 {
-		qerr.Errorf("Mod_LoadClipnodes: funny lump size in %s", model.Name)
+func (m *Model) loadClipNodes(l *lump) {
+	if l.length%clipNodeSize != 0 {
+		qerr.Errorf("Mod_LoadClipnodes: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dclipnode_t
+	count := int(l.length) / clipNodeSize
 	in := lumpData(l)
-	out := make([]Mclipnode_t, count)
+	out := make([]ClipNode, count)
 
-	model.clipnodes = out
-	model.Numclipnodes = count
+	m.clipNodes = out
+	m.NumClipNodes = count
 
-	if model.Bspversion == HL_BSPVERSION {
-		mod_setHull(&model.Hulls[1], model, count, qmath.Vec3{-16, -16, -36}, qmath.Vec3{16, 16, 36})
-		mod_setHull(&model.Hulls[2], model, count, qmath.Vec3{-32, -32, -32}, qmath.Vec3{32, 32, 32})
-		mod_setHull(&model.Hulls[3], model, count, qmath.Vec3{-16, -16, -18}, qmath.Vec3{16, 16, 18})
+	if m.BSPVersion == BSPVersionHL {
+		m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -36}, qmath.Vec3{16, 16, 36})
+		m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -32}, qmath.Vec3{32, 32, 32})
+		m.setHull(&m.Hulls[3], count, qmath.Vec3{-16, -16, -18}, qmath.Vec3{16, 16, 18})
 	} else {
-		mod_setHull(&model.Hulls[1], model, count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
-		mod_setHull(&model.Hulls[2], model, count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
+		m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+		m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
 	}
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dclipnode_t:]
-		out[i].Planenum = int(leLong(b))
+		b := in[i*clipNodeSize:]
+		out[i].PlaneNum = int(leLong(b))
 		out[i].Children[0] = int(leShort(b[4:]))
 		out[i].Children[1] = int(leShort(b[6:]))
 	}
 }
 
-func Mod_LoadClipnodesBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dclipnode29a_t != 0 {
-		qerr.Errorf("Mod_LoadClipnodesBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadClipNodesBSP2(l *lump) {
+	if l.length%clipNodeSizeBSP2 != 0 {
+		qerr.Errorf("Mod_LoadClipnodesBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dclipnode29a_t
+	count := int(l.length) / clipNodeSizeBSP2
 	in := lumpData(l)
-	out := make([]Mclipnode_t, count)
+	out := make([]ClipNode, count)
 
-	model.clipnodes = out
-	model.Numclipnodes = count
+	m.clipNodes = out
+	m.NumClipNodes = count
 
 	// BSP2 has no HL variant; hull dimensions follow vanilla Q1 values.
-	mod_setHull(&model.Hulls[1], model, count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
-	mod_setHull(&model.Hulls[2], model, count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
+	m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+	m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dclipnode29a_t:]
-		out[i].Planenum = int(leLong(b))
+		b := in[i*clipNodeSizeBSP2:]
+		out[i].PlaneNum = int(leLong(b))
 		out[i].Children[0] = int(leLong(b[4:]))
 		out[i].Children[1] = int(leLong(b[8:]))
 	}
 }
 
 // Deplicate the drawing hull structure as a clipping hull
-func Mod_MakeHull0(model *Model_t) {
-	hull := &model.Hulls[0]
+func (m *Model) makeHull0() {
+	hull := &m.Hulls[0]
 
-	count := model.Numnodes
-	out := make([]Mclipnode_t, count)
+	count := m.NumNodes
+	out := make([]ClipNode, count)
 
-	hull.Clipnodes = out
-	hull.Firstclipnode = 0
-	hull.Lastclipnode = count - 1
-	hull.Planes = model.Planes
+	hull.ClipNodes = out
+	hull.FirstClipNode = 0
+	hull.LastClipNode = count - 1
+	hull.Planes = m.Planes
 
 	for i := 0; i < count; i++ {
-		in := &model.Nodes[i]
-		out[i].Planenum = int(in.Planenum)
+		in := &m.Nodes[i]
+		out[i].PlaneNum = int(in.PlaneNum)
 		for j := 0; j < 2; j++ {
-			if in.Childrennum[j] >= uint32(model.Numnodes) {
-				out[i].Children[j] = int(model.Leafs[in.Childrennum[j]-uint32(model.Numnodes)].Contents)
+			if in.Children[j] >= uint32(m.NumNodes) {
+				out[i].Children[j] = int(m.Leafs[in.Children[j]-uint32(m.NumNodes)].Contents)
 			} else {
-				out[i].Children[j] = int(in.Childrennum[j])
+				out[i].Children[j] = int(in.Children[j])
 			}
 		}
 	}
 }
 
-func Mod_LoadMarksurfaces(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dmarksurface != 0 {
-		qerr.Errorf("Mod_LoadMarksurfaces: funny lump size in %s", model.Name)
+func (m *Model) loadMarkSurfaces(l *lump) {
+	if l.length%markSurfaceSize != 0 {
+		qerr.Errorf("Mod_LoadMarksurfaces: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dmarksurface
+	count := int(l.length) / markSurfaceSize
 	in := lumpData(l)
 	out := make([]uint32, count)
 
-	model.Marksurfaces = out
-	model.nummarksurfaces = count
+	m.MarkSurfaces = out
+	m.numMarkSurfaces = count
 
 	for i := 0; i < count; i++ {
 		j := int(uint16(leShort(in[i*2:])))
-		if j >= model.Numsurfaces {
+		if j >= m.NumSurfaces {
 			qerr.Errorf("Mod_LoadMarksurfaces: bad surface number")
 		}
 		out[i] = uint32(j)
 	}
 }
 
-func Mod_LoadMarksurfacesBSP2(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dmarksurface29a != 0 {
-		qerr.Errorf("Mod_LoadMarksurfacesBSP2: funny lump size in %s", model.Name)
+func (m *Model) loadMarkSurfacesBSP2(l *lump) {
+	if l.length%markSurfaceSizeBSP2 != 0 {
+		qerr.Errorf("Mod_LoadMarksurfacesBSP2: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dmarksurface29a
+	count := int(l.length) / markSurfaceSizeBSP2
 	in := lumpData(l)
 	out := make([]uint32, count)
 
-	model.Marksurfaces = out
-	model.nummarksurfaces = count
+	m.MarkSurfaces = out
+	m.numMarkSurfaces = count
 
 	for i := 0; i < count; i++ {
 		j := uint32(leLong(in[i*4:]))
-		if int(j) >= model.Numsurfaces {
+		if int(j) >= m.NumSurfaces {
 			qerr.Errorf("Mod_LoadMarksurfacesBSP2: bad surface number")
 		}
 		out[i] = j
 	}
 }
 
-func Mod_LoadPlanes(model *Model_t, l *lump_t) {
-	if l.filelen%sizeof_dplane_t != 0 {
-		qerr.Errorf("Mod_LoadPlanes: funny lump size in %s", model.Name)
+func (m *Model) loadPlanes(l *lump) {
+	if l.length%planeSize != 0 {
+		qerr.Errorf("Mod_LoadPlanes: funny lump size in %s", m.Name)
 	}
-	count := int(l.filelen) / sizeof_dplane_t
+	count := int(l.length) / planeSize
 
 	if count > 65535 {
 		sys.Fatalf("Mod_LoadPlanes: count > 65535")
@@ -1730,11 +1734,11 @@ func Mod_LoadPlanes(model *Model_t, l *lump_t) {
 	in := lumpData(l)
 	out := make([]qmath.Plane, count)
 
-	model.Planes = out
-	model.numplanes = count
+	m.Planes = out
+	m.numPlanes = count
 
 	for i := 0; i < count; i++ {
-		b := in[i*sizeof_dplane_t:]
+		b := in[i*planeSize:]
 		o := &out[i]
 		bits := 0
 		for j := 0; j < 3; j++ {
@@ -1750,7 +1754,7 @@ func Mod_LoadPlanes(model *Model_t, l *lump_t) {
 	}
 }
 
-func RadiusFromBounds(mins, maxs qmath.Vec3) float32 {
+func radiusFromBounds(mins, maxs qmath.Vec3) float32 {
 	var corner qmath.Vec3
 
 	for i := 0; i < 3; i++ {
@@ -1765,18 +1769,18 @@ func RadiusFromBounds(mins, maxs qmath.Vec3) float32 {
 }
 
 // Returns the data of a named BSPX lump (or nil).
-func Mod_BSPX_FindLump(bspx *bspx_header_t, name string, plumpsize *int, mod_base []byte) []byte {
+func findBSPXLump(bspx *bspxHeader, lumpName string, plumpsize *int, data []byte) []byte {
 	if bspx == nil {
 		return nil
 	}
 
 	for i := range bspx.lumps {
 		lump := &bspx.lumps[i]
-		if lump.lumpname == name {
+		if lump.name == lumpName {
 			if plumpsize != nil {
-				*plumpsize = int(lump.filelen)
+				*plumpsize = int(lump.length)
 			}
-			return mod_base[lump.fileofs : lump.fileofs+lump.filelen]
+			return data[lump.offset : lump.offset+lump.length]
 		}
 	}
 
@@ -1784,39 +1788,39 @@ func Mod_BSPX_FindLump(bspx *bspx_header_t, name string, plumpsize *int, mod_bas
 }
 
 // Locate BSPX header past last BSP lump
-func Mod_LoadBSPX(filesize int, mod_base []byte) *bspx_header_t {
-	header := readHeader(mod_base)
+func loadBSPX(filesize int, data []byte) *bspxHeader {
+	header := readHeader(data)
 
 	xofs := 0
-	for i := 0; i < HEADER_LUMPS; i++ {
-		end := int(header.lumps[i].fileofs + header.lumps[i].filelen)
+	for i := 0; i < headerLumps; i++ {
+		end := int(header.lumps[i].offset + header.lumps[i].length)
 		if end > xofs {
 			xofs = end
 		}
 	}
 
-	if xofs+sizeof_bspx_header_t > filesize {
+	if xofs+bspxHeaderSize > filesize {
 		return nil
 	}
 
-	if string(mod_base[xofs:xofs+4]) != "BSPX" {
+	if string(data[xofs:xofs+4]) != "BSPX" {
 		return nil
 	}
 
-	xheader := &bspx_header_t{}
-	xheader.numlumps = leLong(mod_base[xofs+4:])
-	if xheader.numlumps < 0 || xofs+sizeof_bspx_header_t+int(xheader.numlumps)*sizeof_bspx_lump_t > filesize {
+	xheader := &bspxHeader{}
+	xheader.numLumps = leLong(data[xofs+4:])
+	if xheader.numLumps < 0 || xofs+bspxHeaderSize+int(xheader.numLumps)*bspxLumpSize > filesize {
 		return nil
 	}
 
-	xheader.lumps = make([]bspx_lump_t, xheader.numlumps)
+	xheader.lumps = make([]bspxLump, xheader.numLumps)
 	for i := range xheader.lumps {
-		b := mod_base[xofs+sizeof_bspx_header_t+i*sizeof_bspx_lump_t:]
+		b := data[xofs+bspxHeaderSize+i*bspxLumpSize:]
 		lump := &xheader.lumps[i]
-		lump.lumpname = qtext.CString(b[:24])
-		lump.fileofs = leLong(b[24:])
-		lump.filelen = leLong(b[28:])
-		if lump.fileofs < 0 || lump.filelen < 0 || uint32(lump.fileofs+lump.filelen) > uint32(filesize) {
+		lump.name = qtext.CString(b[:24])
+		lump.offset = leLong(b[24:])
+		lump.length = leLong(b[28:])
+		if lump.offset < 0 || lump.length < 0 || uint32(lump.offset+lump.length) > uint32(filesize) {
 			return nil
 		}
 	}
@@ -1824,38 +1828,38 @@ func Mod_LoadBSPX(filesize int, mod_base []byte) *bspx_header_t {
 	return xheader
 }
 
-func Mod_LoadBrushModel(mod *Model_t, buffer []byte) {
-	mod.Type_ = Mod_brush
+func (m *Model) loadBrush(buffer []byte) {
+	m.Type = TypeBrush
 
 	header := readHeader(buffer)
 
-	mod.Bspversion = int(header.version)
+	m.BSPVersion = int(header.version)
 
-	if mod.Bspversion != Q1_BSPVERSION && mod.Bspversion != HL_BSPVERSION && mod.Bspversion != Q1_BSPVERSION2 {
-		qerr.Errorf("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", mod.Name, mod.Bspversion, Q1_BSPVERSION, HL_BSPVERSION, Q1_BSPVERSION2)
+	if m.BSPVersion != BSPVersionQ1 && m.BSPVersion != BSPVersionHL && m.BSPVersion != BSPVersion2 {
+		qerr.Errorf("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", m.Name, m.BSPVersion, BSPVersionQ1, BSPVersionHL, BSPVersion2)
 	}
 
-	mod.Isworldmodel = mod.Name == fmt.Sprintf("maps/%s.bsp", mod_host.MapName())
+	m.IsWorld = m.Name == fmt.Sprintf("maps/%s.bsp", host.MapName())
 
-	mod_base = buffer
+	fileBase = buffer
 
-	bspx := Mod_LoadBSPX(fs.FileSize, mod_base)
+	bspx := loadBSPX(fs.FileSize, fileBase)
 	if bspx != nil {
-		console.DPrintf("BSPX header in %s: %d lumps\n", mod.Name, bspx.numlumps)
+		console.DPrintf("BSPX header in %s: %d lumps\n", m.Name, bspx.numLumps)
 		for j := range bspx.lumps {
-			console.DPrintf("  [%d] %s (%d bytes)\n", j, bspx.lumps[j].lumpname, bspx.lumps[j].filelen)
+			console.DPrintf("  [%d] %s (%d bytes)\n", j, bspx.lumps[j].name, bspx.lumps[j].length)
 		}
 	}
 
-	if mod.Isworldmodel {
+	if m.IsWorld {
 		var bspformat string
-		if mod.Bspversion == Q1_BSPVERSION {
+		if m.BSPVersion == BSPVersionQ1 {
 			bspformat = "BSP29"
-		} else if mod.Bspversion == HL_BSPVERSION {
+		} else if m.BSPVersion == BSPVersionHL {
 			bspformat = "BSP30 (HalfLife)"
-		} else if mod.Bspversion == Q1_BSPVERSION2 {
+		} else if m.BSPVersion == BSPVersion2 {
 			bspformat = "BSP2"
-		} else if mod.Bspversion == Q1_BSPVERSION29a {
+		} else if m.BSPVersion == BSPVersion2PSB {
 			bspformat = "2PSB"
 		} else {
 			bspformat = "unknown"
@@ -1863,108 +1867,108 @@ func Mod_LoadBrushModel(mod *Model_t, buffer []byte) {
 
 		if bspx != nil {
 			s := "s"
-			if bspx.numlumps == 1 {
+			if bspx.numLumps == 1 {
 				s = ""
 			}
-			console.Printf("%s: %s + BSPX (%d lump%s)\n", mod.Name, bspformat, bspx.numlumps, s)
+			console.Printf("%s: %s + BSPX (%d lump%s)\n", m.Name, bspformat, bspx.numLumps, s)
 		} else {
-			console.Printf("%s: %s\n", mod.Name, bspformat)
+			console.Printf("%s: %s\n", m.Name, bspformat)
 		}
 	}
 
 	// checksum all of the map, except for entities
-	mod.checksum = 0
-	mod.Checksum2 = 0
+	m.checksum = 0
+	m.Checksum2 = 0
 
-	for i := 0; i < HEADER_LUMPS; i++ {
-		if i == LUMP_ENTITIES {
+	for i := 0; i < headerLumps; i++ {
+		if i == lumpEntities {
 			continue
 		}
 
-		checksumvalue := checksum.MD4Fold(lumpData(&header.lumps[i])[:int(header.lumps[i].filelen)])
+		checksumvalue := checksum.MD4Fold(lumpData(&header.lumps[i])[:int(header.lumps[i].length)])
 
-		mod.checksum ^= checksumvalue
+		m.checksum ^= checksumvalue
 
-		if i == LUMP_VISIBILITY || i == LUMP_LEAFS || i == LUMP_NODES {
+		if i == lumpVisibility || i == lumpLeafs || i == lumpNodes {
 			continue
 		}
 
-		mod.Checksum2 ^= checksumvalue
+		m.Checksum2 ^= checksumvalue
 	}
 
 	// load into heap
 
-	Mod_LoadEntities(mod, &header.lumps[LUMP_ENTITIES])
-	Mod_LoadVertexes(mod, &header.lumps[LUMP_VERTEXES])
-	if mod.Bspversion == Q1_BSPVERSION2 {
-		Mod_LoadEdgesBSP2(mod, &header.lumps[LUMP_EDGES])
+	m.loadEntities(&header.lumps[lumpEntities])
+	m.loadVertexes(&header.lumps[lumpVertexes])
+	if m.BSPVersion == BSPVersion2 {
+		m.loadEdgesBSP2(&header.lumps[lumpEdges])
 	} else {
-		Mod_LoadEdges(mod, &header.lumps[LUMP_EDGES])
+		m.loadEdges(&header.lumps[lumpEdges])
 	}
-	Mod_LoadSurfedges(mod, &header.lumps[LUMP_SURFEDGES])
-	Mod_LoadTextures(mod, &header.lumps[LUMP_TEXTURES])
-	Mod_LoadLighting(mod, &header.lumps[LUMP_LIGHTING], bspx)
-	Mod_LoadPlanes(mod, &header.lumps[LUMP_PLANES])
-	Mod_LoadTexinfo(mod, &header.lumps[LUMP_TEXINFO])
-	if mod.Bspversion == Q1_BSPVERSION2 {
-		Mod_LoadFacesBSP2(mod, &header.lumps[LUMP_FACES])
-		Mod_LoadMarksurfacesBSP2(mod, &header.lumps[LUMP_MARKSURFACES])
+	m.loadSurfEdges(&header.lumps[lumpSurfEdges])
+	m.loadTextures(&header.lumps[lumpTextures])
+	m.loadLighting(&header.lumps[lumpLighting], bspx)
+	m.loadPlanes(&header.lumps[lumpPlanes])
+	m.loadTexInfo(&header.lumps[lumpTexInfo])
+	if m.BSPVersion == BSPVersion2 {
+		m.loadFacesBSP2(&header.lumps[lumpFaces])
+		m.loadMarkSurfacesBSP2(&header.lumps[lumpMarkSurfaces])
 	} else {
-		Mod_LoadFaces(mod, &header.lumps[LUMP_FACES])
-		Mod_LoadMarksurfaces(mod, &header.lumps[LUMP_MARKSURFACES])
+		m.loadFaces(&header.lumps[lumpFaces])
+		m.loadMarkSurfaces(&header.lumps[lumpMarkSurfaces])
 	}
-	Mod_LoadVisibility(mod, &header.lumps[LUMP_VISIBILITY])
-	if mod.Bspversion == Q1_BSPVERSION2 {
-		Mod_LoadLeafsBSP2(mod, &header.lumps[LUMP_LEAFS])
-		Mod_LoadNodesBSP2(mod, &header.lumps[LUMP_NODES])
-		Mod_LoadClipnodesBSP2(mod, &header.lumps[LUMP_CLIPNODES])
+	m.loadVisibility(&header.lumps[lumpVisibility])
+	if m.BSPVersion == BSPVersion2 {
+		m.loadLeafsBSP2(&header.lumps[lumpLeafs])
+		m.loadNodesBSP2(&header.lumps[lumpNodes])
+		m.loadClipNodesBSP2(&header.lumps[lumpClipNodes])
 	} else {
-		Mod_LoadLeafs(mod, &header.lumps[LUMP_LEAFS])
-		Mod_LoadNodes(mod, &header.lumps[LUMP_NODES])
-		Mod_LoadClipnodes(mod, &header.lumps[LUMP_CLIPNODES])
+		m.loadLeafs(&header.lumps[lumpLeafs])
+		m.loadNodes(&header.lumps[lumpNodes])
+		m.loadClipNodes(&header.lumps[lumpClipNodes])
 	}
-	subdmodels := Mod_LoadSubmodels(mod, &header.lumps[LUMP_MODELS])
+	subdmodels := m.loadSubmodels(&header.lumps[lumpModels])
 
-	Mod_MakeHull0(mod)
+	m.makeHull0()
 
-	mod.Numframes = 2 // regular and alternate animation
+	m.NumFrames = 2 // regular and alternate animation
 
-	if mod.Numsubmodels != 0 {
-		if mod.Numsubmodels > 1 {
-			mod.Submodels = make([]Model_t, mod.Numsubmodels-1)
+	if m.NumSubmodels != 0 {
+		if m.NumSubmodels > 1 {
+			m.Submodels = make([]Model, m.NumSubmodels-1)
 		} else {
-			mod.Submodels = nil
+			m.Submodels = nil
 		}
 
-		mainmodel := mod
+		mainmodel := m
 
 		// set up the submodels (FIXME: this is confusing)
-		for i := 0; i < mod.Numsubmodels; i++ {
+		for i := 0; i < m.NumSubmodels; i++ {
 			bm := &subdmodels[i]
 
-			mod.Hulls[0].Firstclipnode = int(bm.headnode[0])
-			for j := 1; j < MAX_MAP_HULLS; j++ {
-				mod.Hulls[j].Firstclipnode = int(bm.headnode[j])
-				mod.Hulls[j].Lastclipnode = mod.Numclipnodes - 1
+			m.Hulls[0].FirstClipNode = int(bm.headNode[0])
+			for j := 1; j < maxMapHulls; j++ {
+				m.Hulls[j].FirstClipNode = int(bm.headNode[j])
+				m.Hulls[j].LastClipNode = m.NumClipNodes - 1
 			}
 
-			mod.Firstmodelsurface = int(bm.firstface)
-			mod.Nummodelsurfaces = int(bm.numfaces)
+			m.FirstModelSurface = int(bm.firstFace)
+			m.NumModelSurfaces = int(bm.numFaces)
 
-			mod.Maxs = bm.maxs
-			mod.Mins = bm.mins
+			m.Maxs = bm.maxs
+			m.Mins = bm.mins
 
-			mod.Radius = RadiusFromBounds(mod.Mins, mod.Maxs)
+			m.Radius = radiusFromBounds(m.Mins, m.Maxs)
 
-			mod.Numleafs = int(bm.visleafs)
+			m.NumLeafs = int(bm.visLeafs)
 
-			if i < mod.Numsubmodels-1 {
+			if i < m.NumSubmodels-1 {
 				// duplicate the basic information
 
-				nextmodel := &mod.Submodels[i]
-				*nextmodel = *mod
+				nextmodel := &m.Submodels[i]
+				*nextmodel = *m
 				nextmodel.Name = fmt.Sprintf("%s*%d", mainmodel.Name, i+1)
-				mod = nextmodel
+				m = nextmodel
 			}
 		}
 	}
@@ -1978,149 +1982,149 @@ ALIAS MODELS
 
 // modelgen.h
 const (
-	ALIAS_VERSION = 6
-	ALIAS_ONSEAM  = 0x0020
+	aliasVersion = 6
+	aliasOnSeam  = 0x0020
 
-	ALIAS_SINGLE = 0
-	ALIAS_GROUP  = 1
+	aliasSingle = 0
+	aliasGroup  = 1
 
-	ALIAS_SKIN_SINGLE = 0
-	ALIAS_SKIN_GROUP  = 1
+	aliasSkinSingle = 0
+	aliasSkinGroup  = 1
 
-	DT_FACES_FRONT = 0x0010
+	DTFacesFront = 0x0010
 
-	sizeof_mdl_t          = 84
-	sizeof_stvert_t       = 12
-	sizeof_dtriangle_t    = 16
-	sizeof_trivertx_t     = 4
-	sizeof_daliasframe_t  = 24
-	sizeof_daliasgroup_t  = 12
-	sizeof_daliasinterval = 4
+	aliasHeaderSize   = 84
+	stVertSize        = 12
+	triangleSize      = 16
+	triVertexSize     = 4
+	aliasFrameSize    = 24
+	aliasGroupSize    = 12
+	aliasIntervalSize = 4
 )
 
 // r_local.h
 const (
-	MAX_LBM_HEIGHT        = 480
-	ALIAS_BASE_SIZE_RATIO = 1.0 / 11.0
+	maxSkinHeight      = 480
+	aliasBaseSizeRatio = 1.0 / 11.0
 )
 
-type trivertx_t struct {
+type TriVertex struct {
 	V                [3]byte
-	Lightnormalindex byte
+	LightNormalIndex byte
 }
 
-type stvert_t struct {
-	onseam int
+type stVert struct {
+	onSeam int
 	s      int
 	t      int
 }
 
-type mtriangle_t struct {
-	facesfront int
-	vertindex  [3]int
+type triangle struct {
+	facesFront int
+	vertIndex  [3]int
 }
 
-type maliasframedesc_t struct {
-	Firstpose int
-	Numposes  int
+type AliasFrame struct {
+	FirstPose int
+	NumPoses  int
 	Interval  float32
-	Bboxmin   qmath.Vec3
-	Bboxmax   qmath.Vec3
+	BBoxMin   qmath.Vec3
+	BBoxMax   qmath.Vec3
 	Radius    float32
 	name      string
 }
 
-const MAX_SKINS = 32
+const maxSkins = 32
 
-type Aliashdr_t struct {
+type Alias struct {
 	Scale          qmath.Vec3
-	Scale_origin   qmath.Vec3
-	boundingradius float32
-	eyeposition    qmath.Vec3
-	Numskins       int
-	skinwidth      int
-	skinheight     int
-	Numverts       int
-	Numtris        int
-	Numframes      int
+	ScaleOrigin    qmath.Vec3
+	boundingRadius float32
+	eyePosition    qmath.Vec3
+	NumSkins       int
+	skinWidth      int
+	skinHeight     int
+	NumVerts       int
+	NumTris        int
+	NumFrames      int
 	size           float32
 
 	// vertex array stuff, filled by R_MakeAliasModelDisplayLists
-	Totalverts    uint16
-	Collisions    uint32
-	Collisionmap  []uint16
-	Indices       []uint16
-	Indexmin      uint16
-	Indexmax      uint16
-	Texcoords     []float32
-	Realposeverts []trivertx_t // numverts * numposes
+	TotalVerts   uint16
+	Collisions   uint32
+	CollisionMap []uint16
+	Indices      []uint16
+	IndexMin     uint16
+	IndexMax     uint16
+	TexCoords    []float32
+	PoseVerts    []TriVertex // numverts * numposes
 
-	Numposes int
+	NumPoses int
 
-	Gl_texturenum [MAX_SKINS][4]int
-	Fb_texturenum [MAX_SKINS][4]int
-	Frames        []maliasframedesc_t
+	Tex        [maxSkins][4]int
+	Fullbright [maxSkins][4]int
+	Frames     []AliasFrame
 }
 
 const (
-	MAXALIASVERTS  = 2048
-	MAXALIASFRAMES = 256
-	MAXALIASTRIS   = 2048
+	maxAliasVerts  = 2048
+	maxAliasFrames = 256
+	maxAliasTris   = 2048
 )
 
-var stverts [MAXALIASVERTS]stvert_t
-var triangles [MAXALIASTRIS]mtriangle_t
+var stVerts [maxAliasVerts]stVert
+var triangles [maxAliasTris]triangle
 
 // a pose is a single set of vertexes.  a frame may be
 // an animating sequence of poses; each entry is the file data from the
 // pose's first trivertx_t on
-var poseverts [MAXALIASFRAMES][]byte
-var posenum int
+var poseVerts [maxAliasFrames][]byte
+var poseNum int
 
-func Mod_LoadAliasFrame(pheader *Aliashdr_t, pin []byte, frame *maliasframedesc_t) []byte {
+func (a *Alias) loadFrame(pin []byte, frame *AliasFrame) []byte {
 	frame.name = qtext.CString(pin[8:24])
-	frame.Firstpose = posenum
-	frame.Numposes = 1
+	frame.FirstPose = poseNum
+	frame.NumPoses = 1
 
 	for i := 0; i < 3; i++ {
 		// these are byte values, so we don't have to worry about endianness
-		frame.Bboxmin[i] = float32(pin[i])*pheader.Scale[i] + pheader.Scale_origin[i]
-		frame.Bboxmax[i] = float32(pin[4+i])*pheader.Scale[i] + pheader.Scale_origin[i]
+		frame.BBoxMin[i] = float32(pin[i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMax[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
-	frame.Radius = RadiusFromBounds(frame.Bboxmin, frame.Bboxmax)
+	frame.Radius = radiusFromBounds(frame.BBoxMin, frame.BBoxMax)
 
-	pinframe := pin[sizeof_daliasframe_t:]
+	pinframe := pin[aliasFrameSize:]
 
-	poseverts[posenum] = pinframe
-	posenum++
+	poseVerts[poseNum] = pinframe
+	poseNum++
 
-	return pinframe[pheader.Numverts*sizeof_trivertx_t:]
+	return pinframe[a.NumVerts*triVertexSize:]
 }
 
-func Mod_LoadAliasGroup(pheader *Aliashdr_t, pin []byte, frame *maliasframedesc_t) []byte {
+func (a *Alias) loadFrameGroup(pin []byte, frame *AliasFrame) []byte {
 	numframes := int(leLong(pin))
 
-	frame.Firstpose = posenum
-	frame.Numposes = numframes
+	frame.FirstPose = poseNum
+	frame.NumPoses = numframes
 
 	for i := 0; i < 3; i++ {
 		// these are byte values, so we don't have to worry about endianness
-		frame.Bboxmin[i] = float32(pin[4+i])*pheader.Scale[i] + pheader.Scale_origin[i]
-		frame.Bboxmax[i] = float32(pin[8+i])*pheader.Scale[i] + pheader.Scale_origin[i]
+		frame.BBoxMin[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMax[i] = float32(pin[8+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
-	frame.Radius = RadiusFromBounds(frame.Bboxmin, frame.Bboxmax)
+	frame.Radius = radiusFromBounds(frame.BBoxMin, frame.BBoxMax)
 
-	pin_intervals := pin[sizeof_daliasgroup_t:]
+	pin_intervals := pin[aliasGroupSize:]
 
 	frame.Interval = leFloat(pin_intervals)
 
-	ptemp := pin_intervals[numframes*sizeof_daliasinterval:]
+	ptemp := pin_intervals[numframes*aliasIntervalSize:]
 
 	for i := 0; i < numframes; i++ {
-		poseverts[posenum] = ptemp[sizeof_daliasframe_t:]
-		posenum++
+		poseVerts[poseNum] = ptemp[aliasFrameSize:]
+		poseNum++
 
-		ptemp = ptemp[sizeof_daliasframe_t+pheader.Numverts*sizeof_trivertx_t:]
+		ptemp = ptemp[aliasFrameSize+a.NumVerts*triVertexSize:]
 	}
 
 	return ptemp
@@ -2128,18 +2132,18 @@ func Mod_LoadAliasGroup(pheader *Aliashdr_t, pin []byte, frame *maliasframedesc_
 
 //=========================================================
 
-type floodfill_t struct {
+type fillPoint struct {
 	x, y int16
 }
 
 // must be a power of 2
-const FLOODFILL_FIFO_SIZE = 0x1000
-const FLOODFILL_FIFO_MASK = FLOODFILL_FIFO_SIZE - 1
+const fillFifoSize = 0x1000
+const fillFifoMask = fillFifoSize - 1
 
 // Fill background pixels so mipmapping doesn't have haloes - Ed
-func Mod_FloodFillSkin(skin []byte, skinwidth, skinheight int) {
+func floodFillSkin(skin []byte, skinwidth, skinheight int) {
 	fillcolor := skin[0] // assume this is the pixel to fill
-	var fifo [FLOODFILL_FIFO_SIZE]floodfill_t
+	var fifo [fillFifoSize]fillPoint
 	inpt, outpt := 0, 0
 
 	// The search for opaque black in the palette compares against a value
@@ -2152,20 +2156,20 @@ func Mod_FloodFillSkin(skin []byte, skinwidth, skinheight int) {
 	}
 
 	fifo[inpt].x, fifo[inpt].y = 0, 0
-	inpt = (inpt + 1) & FLOODFILL_FIFO_MASK
+	inpt = (inpt + 1) & fillFifoMask
 
 	for outpt != inpt {
 		x, y := int(fifo[outpt].x), int(fifo[outpt].y)
 		fdc := filledcolor
 		pos := x + skinwidth*y
 
-		outpt = (outpt + 1) & FLOODFILL_FIFO_MASK
+		outpt = (outpt + 1) & fillFifoMask
 
 		step := func(off, dx, dy int) {
 			if skin[pos+off] == fillcolor {
 				skin[pos+off] = 255
 				fifo[inpt].x, fifo[inpt].y = int16(x+dx), int16(y+dy)
-				inpt = (inpt + 1) & FLOODFILL_FIFO_MASK
+				inpt = (inpt + 1) & fillFifoMask
 			} else if skin[pos+off] != 255 {
 				fdc = int(skin[pos+off])
 			}
@@ -2187,36 +2191,36 @@ func Mod_FloodFillSkin(skin []byte, skinwidth, skinheight int) {
 	}
 }
 
-func Mod_LoadAllSkins(model *Model_t, pheader *Aliashdr_t, numskins int, pskintype []byte) []byte {
+func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte {
 	var gl_texnum, fb_texnum int
 
 	// the C code takes this once, so every flood fill works on the first skin
 	skin := pskintype[4:]
 
-	if numskins < 1 || numskins > MAX_SKINS {
+	if numskins < 1 || numskins > maxSkins {
 		qerr.Errorf("Mod_LoadAllSkins: Invalid # of skins: %d\n", numskins)
 	}
 
-	s := pheader.skinwidth * pheader.skinheight
+	s := pheader.skinWidth * pheader.skinHeight
 
-	basename := qtext.TruncateStripExt(qtext.FileName(model.Name), 64)
+	basename := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
 	for i := 0; i < numskins; i++ {
-		if leLong(pskintype) == ALIAS_SKIN_SINGLE {
-			Mod_FloodFillSkin(skin, pheader.skinwidth, pheader.skinheight)
+		if leLong(pskintype) == aliasSkinSingle {
+			floodFillSkin(skin, pheader.skinWidth, pheader.skinHeight)
 
 			// save 8 bit texels for the player model to remap
-			if model.Modhint == MOD_PLAYER {
-				mod_host.PlayerSkin(pskintype[4:4+s], pheader.skinwidth, pheader.skinheight)
+			if m.Hint == HintPlayer {
+				host.PlayerSkin(pskintype[4:4+s], pheader.skinWidth, pheader.skinHeight)
 			}
 
 			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", basename, i), 64)
 
-			gl_texnum, fb_texnum = mod_host.LoadSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[4:4+s])
+			gl_texnum, fb_texnum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[4:4+s])
 
 			for k := 0; k < 4; k++ {
-				pheader.Gl_texturenum[i][k] = gl_texnum
-				pheader.Fb_texturenum[i][k] = fb_texnum
+				pheader.Tex[i][k] = gl_texnum
+				pheader.Fullbright[i][k] = fb_texnum
 			}
 
 			pskintype = pskintype[4+s:]
@@ -2230,21 +2234,21 @@ func Mod_LoadAllSkins(model *Model_t, pheader *Aliashdr_t, numskins int, pskinty
 
 			j := 0
 			for j = 0; j < groupskins; j++ {
-				Mod_FloodFillSkin(skin, pheader.skinwidth, pheader.skinheight)
+				floodFillSkin(skin, pheader.skinWidth, pheader.skinHeight)
 
 				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
 
-				gl_texnum, fb_texnum = mod_host.LoadSkin(model, identifier, pheader.skinwidth, pheader.skinheight, pskintype[:s])
+				gl_texnum, fb_texnum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[:s])
 
-				pheader.Gl_texturenum[i][j&3] = gl_texnum
-				pheader.Fb_texturenum[i][j&3] = fb_texnum
+				pheader.Tex[i][j&3] = gl_texnum
+				pheader.Fullbright[i][j&3] = fb_texnum
 
 				pskintype = pskintype[s:]
 			}
 
 			for k := j; j < 4; j++ {
-				pheader.Gl_texturenum[i][j&3] = pheader.Gl_texturenum[i][j-k]
-				pheader.Fb_texturenum[i][j&3] = pheader.Fb_texturenum[i][j-k]
+				pheader.Tex[i][j&3] = pheader.Tex[i][j-k]
+				pheader.Fullbright[i][j&3] = pheader.Fullbright[i][j-k]
 			}
 		}
 	}
@@ -2254,28 +2258,28 @@ func Mod_LoadAllSkins(model *Model_t, pheader *Aliashdr_t, numskins int, pskinty
 
 //=========================================================================
 
-func Mod_LoadAliasModel(mod *Model_t, buffer []byte) {
+func (m *Model) loadAlias(buffer []byte) {
 	// some models are special
-	if mod.Name == "progs/player.mdl" {
-		mod.Modhint = MOD_PLAYER
-	} else if mod.Name == "progs/eyes.mdl" {
-		mod.Modhint = MOD_EYES
-	} else if mod.Name == "progs/flame.mdl" || mod.Name == "progs/flame2.mdl" {
-		mod.Modhint = MOD_FLAME
-	} else if mod.Name == "progs/bolt.mdl" || mod.Name == "progs/bolt2.mdl" || mod.Name == "progs/bolt3.mdl" {
-		mod.Modhint = MOD_THUNDERBOLT
-	} else if mod.Name == "progs/backpack.mdl" {
-		mod.Modhint = MOD_BACKPACK
+	if m.Name == "progs/player.mdl" {
+		m.Hint = HintPlayer
+	} else if m.Name == "progs/eyes.mdl" {
+		m.Hint = HintEyes
+	} else if m.Name == "progs/flame.mdl" || m.Name == "progs/flame2.mdl" {
+		m.Hint = HintFlame
+	} else if m.Name == "progs/bolt.mdl" || m.Name == "progs/bolt2.mdl" || m.Name == "progs/bolt3.mdl" {
+		m.Hint = HintThunderbolt
+	} else if m.Name == "progs/backpack.mdl" {
+		m.Hint = HintBackpack
 	} else {
-		mod.Modhint = MOD_NORMAL
+		m.Hint = HintNormal
 	}
 
 	pinmodel := buffer
 
 	version := int(leLong(pinmodel[4:]))
 
-	if version != ALIAS_VERSION {
-		qerr.Errorf("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", mod.Name, version, ALIAS_VERSION)
+	if version != aliasVersion {
+		qerr.Errorf("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", m.Name, version, aliasVersion)
 		return
 	}
 
@@ -2285,106 +2289,106 @@ func Mod_LoadAliasModel(mod *Model_t, buffer []byte) {
 	}
 
 	// allocate space for a working header, plus all the data except the frames, skin and group info
-	pheader := &Aliashdr_t{Frames: make([]maliasframedesc_t, numframes)}
+	pheader := &Alias{Frames: make([]AliasFrame, numframes)}
 
-	mod.Flags = int(leLong(pinmodel[76:]))
+	m.Flags = int(leLong(pinmodel[76:]))
 
 	// endian-adjust and copy the data, starting with the alias model header
-	pheader.boundingradius = leFloat(pinmodel[32:])
-	pheader.Numskins = int(leLong(pinmodel[48:]))
-	pheader.skinwidth = int(leLong(pinmodel[52:]))
-	pheader.skinheight = int(leLong(pinmodel[56:]))
+	pheader.boundingRadius = leFloat(pinmodel[32:])
+	pheader.NumSkins = int(leLong(pinmodel[48:]))
+	pheader.skinWidth = int(leLong(pinmodel[52:]))
+	pheader.skinHeight = int(leLong(pinmodel[56:]))
 
-	if pheader.skinheight > MAX_LBM_HEIGHT {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has a skin taller than %d", mod.Name, MAX_LBM_HEIGHT)
+	if pheader.skinHeight > maxSkinHeight {
+		qerr.Errorf("Mod_LoadAliasModel: model %s has a skin taller than %d", m.Name, maxSkinHeight)
 	}
 
-	pheader.Numverts = int(leLong(pinmodel[60:]))
+	pheader.NumVerts = int(leLong(pinmodel[60:]))
 
-	if pheader.Numverts <= 0 {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has no vertices", mod.Name)
+	if pheader.NumVerts <= 0 {
+		qerr.Errorf("Mod_LoadAliasModel: model %s has no vertices", m.Name)
 	}
 
-	if pheader.Numverts > MAXALIASVERTS {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has too many vertices", mod.Name)
+	if pheader.NumVerts > maxAliasVerts {
+		qerr.Errorf("Mod_LoadAliasModel: model %s has too many vertices", m.Name)
 	}
 
-	pheader.Numtris = int(leLong(pinmodel[64:]))
+	pheader.NumTris = int(leLong(pinmodel[64:]))
 
-	if pheader.Numtris <= 0 {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has no triangles", mod.Name)
+	if pheader.NumTris <= 0 {
+		qerr.Errorf("Mod_LoadAliasModel: model %s has no triangles", m.Name)
 	}
 
-	pheader.Numframes = numframes
+	pheader.NumFrames = numframes
 
-	pheader.size = float32(float64(leFloat(pinmodel[80:])) * ALIAS_BASE_SIZE_RATIO)
-	mod.synctype = synctype_t(leLong(pinmodel[72:]))
-	mod.Numframes = pheader.Numframes
+	pheader.size = float32(float64(leFloat(pinmodel[80:])) * aliasBaseSizeRatio)
+	m.sync = syncType(leLong(pinmodel[72:]))
+	m.NumFrames = pheader.NumFrames
 
 	for i := 0; i < 3; i++ {
 		pheader.Scale[i] = leFloat(pinmodel[8+i*4:])
-		pheader.Scale_origin[i] = leFloat(pinmodel[20+i*4:])
-		pheader.eyeposition[i] = leFloat(pinmodel[36+i*4:])
+		pheader.ScaleOrigin[i] = leFloat(pinmodel[20+i*4:])
+		pheader.eyePosition[i] = leFloat(pinmodel[36+i*4:])
 	}
 
 	// load the skins
-	pskintype := pinmodel[sizeof_mdl_t:]
-	pskintype = Mod_LoadAllSkins(mod, pheader, pheader.Numskins, pskintype)
+	pskintype := pinmodel[aliasHeaderSize:]
+	pskintype = m.loadSkins(pheader, pheader.NumSkins, pskintype)
 
 	// load base s and t vertices
 	pinstverts := pskintype
 
-	for i := 0; i < pheader.Numverts; i++ {
-		b := pinstverts[i*sizeof_stvert_t:]
-		stverts[i].onseam = int(leLong(b))
-		stverts[i].s = int(leLong(b[4:]))
-		stverts[i].t = int(leLong(b[8:]))
+	for i := 0; i < pheader.NumVerts; i++ {
+		b := pinstverts[i*stVertSize:]
+		stVerts[i].onSeam = int(leLong(b))
+		stVerts[i].s = int(leLong(b[4:]))
+		stVerts[i].t = int(leLong(b[8:]))
 	}
 
 	// load triangle lists
-	pintriangles := pinstverts[pheader.Numverts*sizeof_stvert_t:]
+	pintriangles := pinstverts[pheader.NumVerts*stVertSize:]
 
-	for i := 0; i < pheader.Numtris; i++ {
-		b := pintriangles[i*sizeof_dtriangle_t:]
-		triangles[i].facesfront = int(leLong(b))
+	for i := 0; i < pheader.NumTris; i++ {
+		b := pintriangles[i*triangleSize:]
+		triangles[i].facesFront = int(leLong(b))
 
 		for j := 0; j < 3; j++ {
-			triangles[i].vertindex[j] = int(leLong(b[4+j*4:]))
+			triangles[i].vertIndex[j] = int(leLong(b[4+j*4:]))
 		}
 	}
 
 	// load the frames
-	posenum = 0
-	pframetype := pintriangles[pheader.Numtris*sizeof_dtriangle_t:]
+	poseNum = 0
+	pframetype := pintriangles[pheader.NumTris*triangleSize:]
 
-	mod.Mins = qmath.Vec3{255, 255, 255}
-	mod.Maxs = qmath.Vec3{0, 0, 0}
+	m.Mins = qmath.Vec3{255, 255, 255}
+	m.Maxs = qmath.Vec3{0, 0, 0}
 
 	for i := 0; i < numframes; i++ {
 		frametype := leLong(pframetype)
 
-		if frametype == ALIAS_SINGLE {
-			pframetype = Mod_LoadAliasFrame(pheader, pframetype[4:], &pheader.Frames[i])
+		if frametype == aliasSingle {
+			pframetype = pheader.loadFrame(pframetype[4:], &pheader.Frames[i])
 		} else {
-			pframetype = Mod_LoadAliasGroup(pheader, pframetype[4:], &pheader.Frames[i])
+			pframetype = pheader.loadFrameGroup(pframetype[4:], &pheader.Frames[i])
 		}
 
 		for j := 0; j < 3; j++ {
-			mod.Mins[j] = min(mod.Mins[j], pheader.Frames[i].Bboxmin[j])
-			mod.Maxs[j] = max(mod.Maxs[j], pheader.Frames[i].Bboxmax[j])
+			m.Mins[j] = min(m.Mins[j], pheader.Frames[i].BBoxMin[j])
+			m.Maxs[j] = max(m.Maxs[j], pheader.Frames[i].BBoxMax[j])
 		}
 	}
 
-	mod.Radius = RadiusFromBounds(mod.Mins, mod.Maxs)
+	m.Radius = radiusFromBounds(m.Mins, m.Maxs)
 
-	pheader.Numposes = posenum
+	pheader.NumPoses = poseNum
 
-	mod.Type_ = Mod_alias
+	m.Type = TypeAlias
 
 	// build the draw lists
-	R_MakeAliasModelDisplayLists(mod, pheader)
+	pheader.buildMesh()
 
-	mod.Extradata = pheader
+	m.Extra = pheader
 }
 
 /*
@@ -2395,67 +2399,67 @@ SPRITE MODELS
 
 // spritegn.h
 const (
-	SPRITE_VERSION = 1
+	spriteVersion = 1
 
-	SPR_VP_PARALLEL_UPRIGHT  = 0
-	SPR_FACING_UPRIGHT       = 1
-	SPR_VP_PARALLEL          = 2
-	SPR_ORIENTED             = 3
-	SPR_VP_PARALLEL_ORIENTED = 4
+	SpriteVPParallelUpright  = 0
+	SpriteFacingUpright      = 1
+	SpriteVPParallel         = 2
+	SpriteOriented           = 3
+	SpriteVPParallelOriented = 4
 
-	sizeof_dsprite_t         = 36
-	sizeof_dspriteframe_t    = 16
-	sizeof_dspritegroup_t    = 4
-	sizeof_dspriteinterval_t = 4
+	spriteHeaderSize   = 36
+	spriteFrameSize    = 16
+	spriteGroupSize    = 4
+	spriteIntervalSize = 4
 )
 
-type spriteframetype_t int
+type SpriteFrameType int
 
 const (
-	SPR_SINGLE spriteframetype_t = iota
-	SPR_GROUP
+	SpriteFrameSingle SpriteFrameType = iota
+	SpriteFrameGroup
 )
 
-type Mspriteframe_t struct {
-	width         int
-	height        int
-	Up, Down      float32
-	Left, Right   float32
-	Gl_texturenum int
+type SpriteFrame struct {
+	width       int
+	height      int
+	Up, Down    float32
+	Left, Right float32
+	Tex         int
 }
 
-type mspritegroup_t struct {
-	Numframes int
+type SpriteGroup struct {
+	NumFrames int
 	Intervals []float32
-	Frames    []*Mspriteframe_t
+	Frames    []*SpriteFrame
 }
 
 // C keeps one pointer and casts it by type; here a group has its own field.
-type mspriteframedesc_t struct {
-	Type_    spriteframetype_t
-	Frameptr *Mspriteframe_t
-	Group    *mspritegroup_t
+type SpriteFrameDesc struct {
+	Type  SpriteFrameType
+	Frame *SpriteFrame
+	Group *SpriteGroup
 }
 
-type Msprite_t struct {
-	Type_      int
-	maxwidth   int
-	maxheight  int
-	Numframes  int
-	beamlength float32 // remove?
-	Frames     []mspriteframedesc_t
+type Sprite struct {
+	Type       int
+	maxWidth   int
+	maxHeight  int
+	NumFrames  int
+	beamLength float32 // remove?
+	Frames     []SpriteFrameDesc
 }
 
-func Mod_LoadSpriteFrame(model *Model_t, pin []byte, ppframe **Mspriteframe_t, framenum int) []byte {
+func (m *Model) loadSpriteFrame(pin []byte, ppframe **SpriteFrame, framenum int) []byte {
 	var origin [2]int
 
-	basename := qtext.TruncateStripExt(qtext.FileName(model.Name), 64)
+	basename := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
 	width := int(leLong(pin[8:]))
 	height := int(leLong(pin[12:]))
 	size := width * height
 
-	pspriteframe := &Mspriteframe_t{}
+	pspriteframe := &SpriteFrame{}
 
 	*ppframe = pspriteframe
 
@@ -2470,109 +2474,109 @@ func Mod_LoadSpriteFrame(model *Model_t, pin []byte, ppframe **Mspriteframe_t, f
 	pspriteframe.Right = float32(width + origin[0])
 
 	identifier := qtext.Truncate(fmt.Sprintf("sprites/%s_%d", basename, framenum), 64)
-	pspriteframe.Gl_texturenum = mod_host.LoadSpriteFrame(model, identifier, width, height, pin[sizeof_dspriteframe_t:sizeof_dspriteframe_t+size])
+	pspriteframe.Tex = host.LoadSpriteFrame(m, identifier, width, height, pin[spriteFrameSize:spriteFrameSize+size])
 
-	return pin[sizeof_dspriteframe_t+size:]
+	return pin[spriteFrameSize+size:]
 }
 
-func Mod_LoadSpriteGroup(model *Model_t, pin []byte, pgroup **mspritegroup_t, framenum int) []byte {
+func (m *Model) loadSpriteGroup(pin []byte, pgroup **SpriteGroup, framenum int) []byte {
 	numframes := int(leLong(pin))
 	if numframes < 1 || numframes >= 65536 {
 		qerr.Errorf("Invalid number of sprite frames")
 	}
 
-	pspritegroup := &mspritegroup_t{Frames: make([]*Mspriteframe_t, numframes)}
+	pspritegroup := &SpriteGroup{Frames: make([]*SpriteFrame, numframes)}
 
-	pspritegroup.Numframes = numframes
+	pspritegroup.NumFrames = numframes
 
 	*pgroup = pspritegroup
 
-	pin_intervals := pin[sizeof_dspritegroup_t:]
+	pin_intervals := pin[spriteGroupSize:]
 
 	poutintervals := make([]float32, numframes)
 
 	pspritegroup.Intervals = poutintervals
 
 	for i := 0; i < numframes; i++ {
-		poutintervals[i] = leFloat(pin_intervals[i*sizeof_dspriteinterval_t:])
+		poutintervals[i] = leFloat(pin_intervals[i*spriteIntervalSize:])
 		if poutintervals[i] <= 0.0 {
 			qerr.Errorf("Mod_LoadSpriteGroup: interval <= 0")
 		}
 	}
 
-	ptemp := pin_intervals[numframes*sizeof_dspriteinterval_t:]
+	ptemp := pin_intervals[numframes*spriteIntervalSize:]
 
 	for i := 0; i < numframes; i++ {
-		ptemp = Mod_LoadSpriteFrame(model, ptemp, &pspritegroup.Frames[i], framenum*100+i)
+		ptemp = m.loadSpriteFrame(ptemp, &pspritegroup.Frames[i], framenum*100+i)
 	}
 
 	return ptemp
 }
 
-func Mod_LoadSpriteModel(mod *Model_t, buffer []byte) {
+func (m *Model) loadSprite(buffer []byte) {
 	pin := buffer
 
 	version := int(leLong(pin[4:]))
 
-	if version != SPRITE_VERSION {
-		qerr.Errorf("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", mod.Name, version, SPRITE_VERSION)
+	if version != spriteVersion {
+		qerr.Errorf("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", m.Name, version, spriteVersion)
 		return
 	}
 
 	numframes := int(leLong(pin[24:]))
 
-	psprite := &Msprite_t{}
+	psprite := &Sprite{}
 	if numframes >= 1 {
-		psprite.Frames = make([]mspriteframedesc_t, numframes)
+		psprite.Frames = make([]SpriteFrameDesc, numframes)
 	}
 
-	mod.Extradata = psprite
+	m.Extra = psprite
 
-	psprite.Type_ = int(leLong(pin[8:]))
-	psprite.maxwidth = int(leLong(pin[16:]))
-	psprite.maxheight = int(leLong(pin[20:]))
-	psprite.beamlength = leFloat(pin[28:])
-	mod.synctype = synctype_t(leLong(pin[32:]))
-	psprite.Numframes = numframes
+	psprite.Type = int(leLong(pin[8:]))
+	psprite.maxWidth = int(leLong(pin[16:]))
+	psprite.maxHeight = int(leLong(pin[20:]))
+	psprite.beamLength = leFloat(pin[28:])
+	m.sync = syncType(leLong(pin[32:]))
+	psprite.NumFrames = numframes
 
-	mod.Mins[0] = float32(-psprite.maxwidth / 2)
-	mod.Mins[1] = mod.Mins[0]
-	mod.Maxs[0] = float32(psprite.maxwidth / 2)
-	mod.Maxs[1] = mod.Maxs[0]
-	mod.Mins[2] = float32(-psprite.maxheight / 2)
-	mod.Maxs[2] = float32(psprite.maxheight / 2)
+	m.Mins[0] = float32(-psprite.maxWidth / 2)
+	m.Mins[1] = m.Mins[0]
+	m.Maxs[0] = float32(psprite.maxWidth / 2)
+	m.Maxs[1] = m.Maxs[0]
+	m.Mins[2] = float32(-psprite.maxHeight / 2)
+	m.Maxs[2] = float32(psprite.maxHeight / 2)
 
 	// load the frames
 	if numframes < 1 {
 		qerr.Errorf("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numframes)
 	}
 
-	mod.Numframes = numframes
+	m.NumFrames = numframes
 
-	pframetype := pin[sizeof_dsprite_t:]
+	pframetype := pin[spriteHeaderSize:]
 
 	for i := 0; i < numframes; i++ {
-		frametype := spriteframetype_t(leLong(pframetype))
-		psprite.Frames[i].Type_ = frametype
+		frametype := SpriteFrameType(leLong(pframetype))
+		psprite.Frames[i].Type = frametype
 
-		if frametype == SPR_SINGLE {
-			pframetype = Mod_LoadSpriteFrame(mod, pframetype[4:], &psprite.Frames[i].Frameptr, i)
+		if frametype == SpriteFrameSingle {
+			pframetype = m.loadSpriteFrame(pframetype[4:], &psprite.Frames[i].Frame, i)
 		} else {
-			pframetype = Mod_LoadSpriteGroup(mod, pframetype[4:], &psprite.Frames[i].Group, i)
+			pframetype = m.loadSpriteGroup(pframetype[4:], &psprite.Frames[i].Group, i)
 		}
 	}
 
-	mod.Type_ = Mod_sprite
+	m.Type = TypeSprite
 }
 
-func Mod_Init(host modhost_t) {
-	mod_host = host
+func Init(h Host) {
+	host = h
 
-	for i := range mod_novis {
-		mod_novis[i] = 0xff
+	for i := range noVis {
+		noVis[i] = 0xff
 	}
 }
 
-func Mod_Shutdown() {
-	Mod_ClearAll()
+func Shutdown() {
+	Clear()
 }

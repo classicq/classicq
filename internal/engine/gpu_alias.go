@@ -56,22 +56,22 @@ func Mat4_Scale(m []float32, x, y, z float32) {
 
 // ---- sprites ----
 
-func R_GetSpriteFrame(e *entity_t) *model.Mspriteframe_t {
-	psprite := e.model.Extradata.(*model.Msprite_t)
+func R_GetSpriteFrame(e *entity_t) *model.SpriteFrame {
+	psprite := e.model.Extra.(*model.Sprite)
 	frame := e.frame
 
-	if frame >= psprite.Numframes || frame < 0 {
+	if frame >= psprite.NumFrames || frame < 0 {
 		console.Printf("R_GetSpriteFrame: no such frame %d\n", frame)
 		frame = 0
 	}
 
-	if psprite.Frames[frame].Type_ == model.SPR_SINGLE {
-		return psprite.Frames[frame].Frameptr
+	if psprite.Frames[frame].Type == model.SpriteFrameSingle {
+		return psprite.Frames[frame].Frame
 	}
 
 	pspritegroup := psprite.Frames[frame].Group
 	pintervals := pspritegroup.Intervals
-	numframes := pspritegroup.Numframes
+	numframes := pspritegroup.NumFrames
 	fullinterval := pintervals[numframes-1]
 
 	time := float32(cl.time)
@@ -97,18 +97,18 @@ func R_DrawSpriteModel(e *entity_t) {
 	currententity = e
 
 	frame := R_GetSpriteFrame(e)
-	psprite := e.model.Extradata.(*model.Msprite_t)
+	psprite := e.model.Extra.(*model.Sprite)
 
-	if psprite.Type_ == model.SPR_ORIENTED {
+	if psprite.Type == model.SpriteOriented {
 		// bullet marks on walls
 		qmath.AngleVectors(e.angles, nil, &right, &up)
-	} else if psprite.Type_ == model.SPR_FACING_UPRIGHT {
+	} else if psprite.Type == model.SpriteFacingUpright {
 		up = qmath.Vec3{0, 0, 1}
 		right[0] = e.origin[1] - r_origin[1]
 		right[1] = -(e.origin[0] - r_origin[0])
 		right[2] = 0
 		right.NormalizeFast()
-	} else if psprite.Type_ == model.SPR_VP_PARALLEL_UPRIGHT {
+	} else if psprite.Type == model.SpriteVPParallelUpright {
 		up = qmath.Vec3{0, 0, 1}
 		right = vright
 	} else {
@@ -153,15 +153,15 @@ func R_DrawSpriteModel(e *entity_t) {
 	idx[4] = firstvert + 2
 	idx[5] = firstvert + 3
 
-	Scene_AddBatch(SCENE_PIPE_TEX_ALPHATEST, frame.Gl_texturenum, nil, GPU_GetDynamicSceneVB(), firstindex, 6, r_viewproj[:])
+	Scene_AddBatch(SCENE_PIPE_TEX_ALPHATEST, frame.Tex, nil, GPU_GetDynamicSceneVB(), firstindex, 6, r_viewproj[:])
 }
 
 // ---- alias models ----
 
-func R_AliasSetupFullLight(mod *model.Model_t) {
-	if mod.Modhint == model.MOD_THUNDERBOLT ||
-		mod.Modhint == model.MOD_FLAME ||
-		(mod.Modhint == model.MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
+func R_AliasSetupFullLight(mod *model.Model) {
+	if mod.Hint == model.HintThunderbolt ||
+		mod.Hint == model.HintFlame ||
+		(mod.Hint == model.HintPlayer && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
 		full_light = true
 	} else {
 		full_light = false
@@ -174,11 +174,11 @@ func R_AliasSetupLighting(ent *entity_t) {
 	clmodel := ent.model
 
 	// make thunderbolt and torches full light
-	if clmodel.Modhint == model.MOD_THUNDERBOLT {
+	if clmodel.Hint == model.HintThunderbolt {
 		ambientlight = 60 + 150*qtext.Bound(0, gl_shaftlight.Float(), 1)
 		shadelight = 0
 		return
-	} else if clmodel.Modhint == model.MOD_FLAME {
+	} else if clmodel.Hint == model.HintFlame {
 		ambientlight = 255
 		shadelight = 0
 		return
@@ -218,7 +218,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 	}
 
 	// never allow players to go totally black
-	if clmodel.Modhint == model.MOD_PLAYER {
+	if clmodel.Hint == model.HintPlayer {
 		if ambientlight < 8 {
 			ambientlight, shadelight = 8, 8
 		}
@@ -258,13 +258,13 @@ func R_DrawAliasModel(ent *entity_t) {
 	currententity = ent
 
 	clmodel := ent.model
-	paliashdr := model.Mod_Extradata(ent.model).(*model.Aliashdr_t)
+	paliashdr := ent.model.LoadExtra().(*model.Alias)
 
-	if ent.frame >= paliashdr.Numframes || ent.frame < 0 {
+	if ent.frame >= paliashdr.NumFrames || ent.frame < 0 {
 		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.frame)
 		ent.frame = 0
 	}
-	if ent.oldframe >= paliashdr.Numframes || ent.oldframe < 0 {
+	if ent.oldframe >= paliashdr.NumFrames || ent.oldframe < 0 {
 		console.DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.oldframe)
 		ent.oldframe = 0
 	}
@@ -286,12 +286,12 @@ func R_DrawAliasModel(ent *entity_t) {
 			}
 		} else {
 			if r_framelerp == 1 {
-				mins = qmath.Add(ent.origin, frame.Bboxmin)
-				maxs = qmath.Add(ent.origin, frame.Bboxmax)
+				mins = qmath.Add(ent.origin, frame.BBoxMin)
+				maxs = qmath.Add(ent.origin, frame.BBoxMax)
 			} else {
 				for i := 0; i < 3; i++ {
-					mins[i] = ent.origin[i] + min(oldframe.Bboxmin[i], frame.Bboxmin[i])
-					maxs[i] = ent.origin[i] + max(oldframe.Bboxmax[i], frame.Bboxmax[i])
+					mins[i] = ent.origin[i] + min(oldframe.BBoxMin[i], frame.BBoxMin[i])
+					maxs[i] = ent.origin[i] + max(oldframe.BBoxMax[i], frame.BBoxMax[i])
 				}
 			}
 			if R_CullBox(mins, maxs) {
@@ -305,7 +305,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	shadedots = &r_avertexnormal_dots[int(float64(ent.angles[1])*(SHADEDOT_QUANT/360.0))&(SHADEDOT_QUANT-1)]
 
-	c_alias_polys += paliashdr.Numtris
+	c_alias_polys += paliashdr.NumTris
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
 	Mat4_Identity(entmatrix[:])
@@ -314,16 +314,16 @@ func R_DrawAliasModel(ent *entity_t) {
 	Mat4_RotateY(entmatrix[:], -ent.angles[0])
 	Mat4_RotateX(entmatrix[:], ent.angles[2])
 
-	if clmodel.Modhint == model.MOD_EYES {
+	if clmodel.Hint == model.HintEyes {
 		// double size of eyes, since they are really hard to see in gl
-		Mat4_Translate(entmatrix[:], paliashdr.Scale_origin[0], paliashdr.Scale_origin[1], paliashdr.Scale_origin[2]-30)
+		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2]-30)
 		Mat4_Scale(entmatrix[:], paliashdr.Scale[0]*2, paliashdr.Scale[1]*2, paliashdr.Scale[2]*2)
 	} else if ent.flags&RF_WEAPONMODEL != 0 {
 		scale := float32(0.5 + float64(qtext.Bound(0, r_viewmodelsize.Float(), 1)/2))
-		Mat4_Translate(entmatrix[:], paliashdr.Scale_origin[0], paliashdr.Scale_origin[1], paliashdr.Scale_origin[2])
+		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
 		Mat4_Scale(entmatrix[:], paliashdr.Scale[0]*scale, paliashdr.Scale[1], paliashdr.Scale[2])
 	} else {
-		Mat4_Translate(entmatrix[:], paliashdr.Scale_origin[0], paliashdr.Scale_origin[1], paliashdr.Scale_origin[2])
+		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
 		Mat4_Scale(entmatrix[:], paliashdr.Scale[0], paliashdr.Scale[1], paliashdr.Scale[2])
 	}
 
@@ -331,13 +331,13 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	anim := int(cl.time*10) & 3
 	skinnum := ent.skinnum
-	if skinnum >= paliashdr.Numskins || skinnum < 0 {
+	if skinnum >= paliashdr.NumSkins || skinnum < 0 {
 		console.DPrintf("R_DrawAliasModel: no such skin # %d\n", skinnum)
 		skinnum = 0
 	}
 
-	texture := paliashdr.Gl_texturenum[skinnum][anim]
-	fb_texture := paliashdr.Fb_texturenum[skinnum][anim]
+	texture := paliashdr.Tex[skinnum][anim]
+	fb_texture := paliashdr.Fullbright[skinnum][anim]
 
 	var modelalpha float32 = 1
 	if ent.flags&RF_WEAPONMODEL != 0 {
@@ -364,20 +364,20 @@ func R_DrawAliasModel(ent *entity_t) {
 	}
 
 	// pose selection
-	pose1 := oldframe.Firstpose
-	if oldframe.Numposes > 1 {
-		pose1 += int(cl.time/float64(oldframe.Interval)) % oldframe.Numposes
+	pose1 := oldframe.FirstPose
+	if oldframe.NumPoses > 1 {
+		pose1 += int(cl.time/float64(oldframe.Interval)) % oldframe.NumPoses
 	}
 
-	pose2 := frame.Firstpose
-	if frame.Numposes > 1 {
-		pose2 += int(cl.time/float64(frame.Interval)) % frame.Numposes
+	pose2 := frame.FirstPose
+	if frame.NumPoses > 1 {
+		pose2 += int(cl.time/float64(frame.Interval)) % frame.NumPoses
 	}
 
-	numverts := paliashdr.Numverts
-	numindices := uint32(paliashdr.Numtris * 3)
+	numverts := paliashdr.NumVerts
+	numindices := uint32(paliashdr.NumTris * 3)
 
-	v := Scene_AllocVerts(uint32(paliashdr.Totalverts), &firstvert)
+	v := Scene_AllocVerts(uint32(paliashdr.TotalVerts), &firstvert)
 	if v == nil {
 		return
 	}
@@ -386,8 +386,8 @@ func R_DrawAliasModel(ent *entity_t) {
 		return
 	}
 
-	verts1 := paliashdr.Realposeverts[pose1*numverts:]
-	verts2 := paliashdr.Realposeverts[pose2*numverts:]
+	verts1 := paliashdr.PoseVerts[pose1*numverts:]
+	verts2 := paliashdr.PoseVerts[pose2*numverts:]
 
 	alphabyte := byte(qtext.Bound(0, modelalpha*255, 255))
 
@@ -405,23 +405,23 @@ func R_DrawAliasModel(ent *entity_t) {
 			v[i].pos[k] = float32(verts1[i].V[k]) + lerpfrac*float32(int(verts2[i].V[k])-int(verts1[i].V[k]))
 		}
 
-		l := float32(float64(shadeInterpolate(shadedots[verts1[i].Lightnormalindex], lerpfrac, shadedots[verts2[i].Lightnormalindex])) / 127.0)
+		l := float32(float64(shadeInterpolate(shadedots[verts1[i].LightNormalIndex], lerpfrac, shadedots[verts2[i].LightNormalIndex])) / 127.0)
 		l = l*shadelight + ambientlight
 		l = min(l, 255)
 		l = max(l, 0)
 		lc := byte(l)
 
-		v[i].st[0] = paliashdr.Texcoords[i*2+0]
-		v[i].st[1] = paliashdr.Texcoords[i*2+1]
+		v[i].st[0] = paliashdr.TexCoords[i*2+0]
+		v[i].st[1] = paliashdr.TexCoords[i*2+1]
 		v[i].lm = [2]float32{}
 		v[i].rgba = [4]uint8{lc, lc, lc, alphabyte}
 	}
 
 	// duplicated verts for the seam, texcoords carry the +skinwidth/2 shift
 	for i := 0; i < int(paliashdr.Collisions); i++ {
-		v[numverts+i] = v[paliashdr.Collisionmap[i]]
-		v[numverts+i].st[0] = paliashdr.Texcoords[(numverts+i)*2+0]
-		v[numverts+i].st[1] = paliashdr.Texcoords[(numverts+i)*2+1]
+		v[numverts+i] = v[paliashdr.CollisionMap[i]]
+		v[numverts+i].st[0] = paliashdr.TexCoords[(numverts+i)*2+0]
+		v[numverts+i].st[1] = paliashdr.TexCoords[(numverts+i)*2+1]
 	}
 
 	for i := 0; i < int(numindices); i++ {

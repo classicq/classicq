@@ -35,7 +35,7 @@ const MAX_BEAMS = 32
 
 type beam_t struct {
 	entity     int
-	model      *model.Model_t
+	model      *model.Model
 	endtime    float32
 	start, end qmath.Vec3
 }
@@ -50,7 +50,7 @@ type explosion_t struct {
 	prev, next *explosion_t
 	origin     qmath.Vec3
 	start      float32
-	model      *model.Model_t
+	model      *model.Model
 }
 
 // cl_free_explosions = linear linked list of free explosions
@@ -58,7 +58,7 @@ var cl_explosions [MAX_EXPLOSIONS]explosion_t
 var cl_explosions_headnode explosion_t
 var cl_free_explosions *explosion_t
 
-var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model.Model_t
+var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model.Model
 
 var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sfx_t
 
@@ -124,7 +124,7 @@ func CL_FreeExplosion(ex *explosion_t) {
 	cl_free_explosions = ex
 }
 
-func CL_ParseBeam(m *model.Model_t) {
+func CL_ParseBeam(m *model.Model) {
 	var start, end qmath.Vec3
 
 	ent := cl_net_message.ReadInt16()
@@ -173,7 +173,7 @@ func CL_ExplosionSprite(pos qmath.Vec3) {
 	ex.origin = pos
 	ex.start = float32(cl.time)
 	if cl_explo_mod == nil {
-		cl_explo_mod = model.Mod_ForName("progs/s_explod.spr", true)
+		cl_explo_mod = model.ForName("progs/s_explod.spr", true)
 	}
 	ex.model = cl_explo_mod
 }
@@ -259,19 +259,19 @@ func CL_ParseTEnt() {
 
 	case protocol.TELightning1: // lightning bolts
 		if cl_bolt1_mod == nil {
-			cl_bolt1_mod = model.Mod_ForName("progs/bolt.mdl", true)
+			cl_bolt1_mod = model.ForName("progs/bolt.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt1_mod)
 
 	case protocol.TELightning2: // lightning bolts
 		if cl_bolt2_mod == nil {
-			cl_bolt2_mod = model.Mod_ForName("progs/bolt2.mdl", true)
+			cl_bolt2_mod = model.ForName("progs/bolt2.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt2_mod)
 
 	case protocol.TELightning3: // lightning bolts
 		if cl_bolt3_mod == nil {
-			cl_bolt3_mod = model.Mod_ForName("progs/bolt3.mdl", true)
+			cl_bolt3_mod = model.ForName("progs/bolt3.mdl", true)
 		}
 		CL_ParseBeam(cl_bolt3_mod)
 
@@ -421,7 +421,7 @@ func CL_UpdateExplosions() {
 	for ex := hnode.next; ex != hnode; {
 		next := ex.next
 		f := int(10 * (cl.time - float64(ex.start)))
-		if f >= ex.model.Numframes {
+		if f >= ex.model.NumFrames {
 			CL_FreeExplosion(ex)
 			ex = next
 			continue

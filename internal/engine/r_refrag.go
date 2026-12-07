@@ -67,13 +67,13 @@ func R_RemoveEfrags(ent *entity_t) {
 	ent.efrag = nil
 }
 
-func R_SplitEntityOnNode(mod *model.Model_t, nodenum uint32) {
+func R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
-	if nodenum >= uint32(mod.Numnodes) {
-		leafnum := nodenum - uint32(mod.Numnodes)
+	if nodenum >= uint32(mod.NumNodes) {
+		leafnum := nodenum - uint32(mod.NumNodes)
 
-		if mod.Leafsolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
+		if mod.LeafSolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
 			return
 		}
 
@@ -108,7 +108,7 @@ func R_SplitEntityOnNode(mod *model.Model_t, nodenum uint32) {
 
 	node := &mod.Nodes[nodenum]
 
-	splitplane := &mod.Planes[node.Planenum]
+	splitplane := &mod.Planes[node.PlaneNum]
 	sides := splitplane.BoxSide(r_emins, r_emaxs)
 
 	if sides == 3 {
@@ -121,11 +121,11 @@ func R_SplitEntityOnNode(mod *model.Model_t, nodenum uint32) {
 
 	// recurse down the contacted sides
 	if sides&1 != 0 {
-		R_SplitEntityOnNode(mod, node.Childrennum[0])
+		R_SplitEntityOnNode(mod, node.Children[0])
 	}
 
 	if sides&2 != 0 {
-		R_SplitEntityOnNode(mod, node.Childrennum[1])
+		R_SplitEntityOnNode(mod, node.Children[1])
 	}
 }
 
@@ -156,19 +156,19 @@ func R_StoreEfrags(pefrag *efrag_t) {
 		pent := pefrag.entity
 		mod := pent.model
 
-		if mod.Modhint == model.MOD_FLAME && r_drawflame.Float() == 0 {
+		if mod.Hint == model.HintFlame && r_drawflame.Float() == 0 {
 			continue
 		}
 
-		switch mod.Type_ {
-		case model.Mod_alias, model.Mod_brush, model.Mod_sprite:
+		switch mod.Type {
+		case model.TypeAlias, model.TypeBrush, model.TypeSprite:
 			if pent.visframe != r_framecount {
 				CL_AddEntity(pent)
 				pent.visframe = r_framecount // mark that we've recorded this entity for this frame
 			}
 
 		default:
-			sys.Fatalf("R_StoreEfrags: Bad entity type %d", mod.Type_)
+			sys.Fatalf("R_StoreEfrags: Bad entity type %d", mod.Type)
 		}
 	}
 }

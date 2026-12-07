@@ -233,7 +233,7 @@ func Model_NextDownload() {
 			break
 		}
 
-		cl.model_precache[i] = model.Mod_ForName(cl.model_name[i], false)
+		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
 
 		if strings.HasPrefix(cl.model_name[i], "progs/v_") {
 			switch cl.model_name[i][8:] {
@@ -306,7 +306,7 @@ func Sound_NextDownload() {
 	}
 
 	// done with sounds, request models now
-	cl.model_precache = [protocol.MaxModels]*model.Model_t{}
+	cl.model_precache = [protocol.MaxModels]*model.Model{}
 	for i := range cl_modelindices {
 		cl_modelindices[i] = -1
 	}
