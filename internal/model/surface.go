@@ -25,6 +25,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+const MaxLightmaps = 4
+
 const (
 	SurfPlaneBack  = 1 << 1
 	SurfDrawSky    = 1 << 2

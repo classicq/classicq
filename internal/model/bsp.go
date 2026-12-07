@@ -32,14 +32,13 @@ import (
 )
 
 const (
-	maxMapHulls = 4
-	MaxMapLeafs = 32767
-
 	BSPVersionQ1   = 29
 	BSPVersionHL   = 30
 	BSPVersion2    = 'B' + 'S'<<8 + 'P'<<16 + '2'<<24
 	BSPVersion2PSB = '2' + 'P'<<8 + 'S'<<16 + 'B'<<24
+)
 
+const (
 	lumpEntities     = 0
 	lumpPlanes       = 1
 	lumpTextures     = 2
@@ -56,31 +55,15 @@ const (
 	lumpSurfEdges    = 13
 	lumpModels       = 14
 	headerLumps      = 15
+)
 
+const (
 	PlaneX    = 0
 	PlaneY    = 1
 	PlaneZ    = 2
 	PlaneAnyX = 3
 	PlaneAnyY = 4
 	PlaneAnyZ = 5
-
-	ContentsEmpty = -1
-	ContentsSolid = -2
-	ContentsWater = -3
-	ContentsSlime = -4
-	ContentsLava  = -5
-	ContentsSky   = -6
-
-	AmbientWater = 0
-	AmbientSky   = 1
-	AmbientSlime = 2
-	AmbientLava  = 3
-	NumAmbients  = 4
-
-	MaxLightmaps = 4
-	MipLevels    = 4
-
-	TexSpecial = 1 // sky or slime, no lightmap or 256 subdivision
 )
 
 // on-disk sizes of the lump records

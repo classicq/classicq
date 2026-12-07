@@ -27,6 +27,10 @@ import (
 	"github.com/classicq/classicq/internal/wad"
 )
 
+const MipLevels = 4
+
+const TexSpecial = 1 // sky or slime, no lightmap or 256 subdivision
+
 // pixels holds the mip data of the built-in checkerboard texture, where
 // C puts it right after the struct; offsets index into it
 type Texture struct {

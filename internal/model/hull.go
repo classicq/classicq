@@ -22,6 +22,17 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
+const maxMapHulls = 4
+
+const (
+	ContentsEmpty = -1
+	ContentsSolid = -2
+	ContentsWater = -3
+	ContentsSlime = -4
+	ContentsLava  = -5
+	ContentsSky   = -6
+)
+
 // In-memory clipnode; BSP29 short children are sign-extended to int at load.
 type ClipNode struct {
 	PlaneNum int

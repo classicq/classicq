@@ -23,6 +23,16 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+const MaxMapLeafs = 32767
+
+const (
+	AmbientWater = 0
+	AmbientSky   = 1
+	AmbientSlime = 2
+	AmbientLava  = 3
+	NumAmbients  = 4
+)
+
 // Node children and leafs share one index space: a child number at or
 // past numnodes is a leaf (NODENUM_TO_NODE in C).
 type Node struct {
