@@ -318,7 +318,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 		if file, flen = fs.Open(fmt.Sprintf("textures/halflife/%s", filename)); flen == -1 {
 			if file, flen = fs.Open(fmt.Sprintf("textures/%s", filename)); flen == -1 {
 				if file, flen = fs.Open(filename); flen == -1 {
-					qerr.Host_Error("Couldn't load halflife wad \"%s\"\n", filename)
+					qerr.Errorf("Couldn't load halflife wad \"%s\"\n", filename)
 				}
 			}
 		}

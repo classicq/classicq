@@ -78,7 +78,7 @@ func Host_Frame(time float64) {
 	defer func() {
 		// something bad happened, or the server disconnected
 		if r := recover(); r != nil {
-			if _, ok := r.(qerr.HostAbort); !ok {
+			if _, ok := r.(qerr.Abort); !ok {
 				panic(r)
 			}
 		}
@@ -215,7 +215,7 @@ func Host_Init(argv []string) {
 	console.Unsuppress()
 
 	if !Mouse_Init() {
-		qerr.Host_Error("Unable to initialise mouse input\n")
+		qerr.Errorf("Unable to initialise mouse input\n")
 	}
 
 	netchan.Init()
@@ -243,7 +243,7 @@ func Host_Init(argv []string) {
 			cmd.ExecuteString("map start")
 		}
 		if !com_serveractive {
-			qerr.Host_Error("Couldn't spawn a server")
+			qerr.Errorf("Couldn't spawn a server")
 		}
 	} else {
 		VID_Open()
@@ -252,7 +252,7 @@ func Host_Init(argv []string) {
 
 func init() {
 	sys.OnShutdown = Host_Shutdown
-	qerr.Host_onError = hostError
+	qerr.OnError = hostError
 }
 
 var host_isdown = false

@@ -19,17 +19,13 @@ package qerr
 
 import "fmt"
 
-// HostAbort is what longjmp(host_abort) carries in C.
-type HostAbort struct{}
+// Abort is what longjmp(host_abort) carries in C.
+type Abort struct{}
 
-func Host_Abort() {
-	panic(HostAbort{})
-}
+// OnError reports the error and drops the connection. Set by the host.
+var OnError func(msg string)
 
-// Host_onError reports the error and drops the connection. Set by the host.
-var Host_onError func(msg string)
-
-func Host_Error(format string, a ...any) {
-	Host_onError(fmt.Sprintf(format, a...))
-	Host_Abort()
+func Errorf(format string, a ...any) {
+	OnError(fmt.Sprintf(format, a...))
+	panic(Abort{})
 }

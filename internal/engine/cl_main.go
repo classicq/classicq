@@ -687,7 +687,7 @@ func CL_ConnectionlessPacket() {
 		if cls.demoplayback {
 			console.Printf("\n======== End of demo ========\n\n")
 			Host_EndGame()
-			qerr.Host_Abort()
+			panic(qerr.Abort{})
 		}
 	}
 }

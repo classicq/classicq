@@ -297,7 +297,7 @@ func CL_ParseTEnt() {
 		R_RunParticleEffect(pos, qmath.Vec3{}, 225, 50)
 
 	default:
-		qerr.Host_Error("CL_ParseTEnt: bad type")
+		qerr.Errorf("CL_ParseTEnt: bad type")
 	}
 }
 

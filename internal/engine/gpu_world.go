@@ -473,11 +473,11 @@ func R_TextureAnimation(base *texture_t) *texture_t {
 	for base.anim_min > relative || base.anim_max <= relative {
 		base = base.anim_next
 		if base == nil {
-			qerr.Host_Error("R_TextureAnimation: broken cycle")
+			qerr.Errorf("R_TextureAnimation: broken cycle")
 		}
 		count++
 		if count > 100 {
-			qerr.Host_Error("R_TextureAnimation: infinite cycle")
+			qerr.Errorf("R_TextureAnimation: infinite cycle")
 		}
 	}
 
@@ -2161,13 +2161,13 @@ func R_CreateSurfaceLightmap(surf *msurface_t) {
 	tmax := (int(surf.extents[1]) >> 4) + 1
 
 	if smax > BLOCK_WIDTH {
-		qerr.Host_Error("R_CreateSurfaceLightmap: smax = %d > BLOCK_WIDTH", smax)
+		qerr.Errorf("R_CreateSurfaceLightmap: smax = %d > BLOCK_WIDTH", smax)
 	}
 	if tmax > BLOCK_HEIGHT {
-		qerr.Host_Error("R_CreateSurfaceLightmap: tmax = %d > BLOCK_HEIGHT", tmax)
+		qerr.Errorf("R_CreateSurfaceLightmap: tmax = %d > BLOCK_HEIGHT", tmax)
 	}
 	if smax*tmax > MAX_LIGHTMAP_SIZE {
-		qerr.Host_Error("R_CreateSurfaceLightmap: smax * tmax = %d > MAX_LIGHTMAP_SIZE", smax*tmax)
+		qerr.Errorf("R_CreateSurfaceLightmap: smax * tmax = %d > MAX_LIGHTMAP_SIZE", smax*tmax)
 	}
 
 	surf.lightmaptexturenum = AllocBlock(smax, tmax, &surf.light_s, &surf.light_t)

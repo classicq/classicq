@@ -501,7 +501,7 @@ var playbackfile *os.File
 
 func CL_Demo_Read(buf []byte) {
 	if _, err := io.ReadFull(playbackfile, buf); err != nil {
-		qerr.Host_Error("Unexpected end of demo")
+		qerr.Errorf("Unexpected end of demo")
 	}
 }
 
@@ -661,7 +661,7 @@ func CL_GetDemoMessage() bool {
 			readit = true
 
 		default:
-			qerr.Host_Error("Corrupted demo")
+			qerr.Errorf("Corrupted demo")
 			return false
 		}
 
@@ -672,10 +672,10 @@ func CL_GetDemoMessage() bool {
 			if cl_net_message.Size > cl_net_message.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				Host_EndGame()
-				qerr.Host_Abort()
+				panic(qerr.Abort{})
 			}
 			if cl_net_message.Size < 0 {
-				qerr.Host_Error("Unexpected end of demo")
+				qerr.Errorf("Unexpected end of demo")
 			}
 			if cl_net_message.Size == 0 {
 				continue
