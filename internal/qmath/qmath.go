@@ -192,11 +192,11 @@ func AngleLerp(a Vec3, frac float32, b Vec3) Vec3 {
 }
 
 // Diff is the signed distance of point from the plane.
-func (p *Plane) Diff(point Vec3) float32 {
+func (p *Plane) Diff(point *Vec3) float32 {
 	if p.Type < 3 {
 		return point[p.Type] - p.Dist
 	}
-	return Dot(&point, &p.Normal) - p.Dist
+	return Dot(point, &p.Normal) - p.Dist
 }
 
 func perpendicular(src Vec3) Vec3 {

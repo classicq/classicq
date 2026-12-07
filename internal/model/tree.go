@@ -76,7 +76,7 @@ func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 		}
 		node := &m.Nodes[nodenum]
 		plane := &m.Planes[node.PlaneNum]
-		d := plane.Diff(p)
+		d := plane.Diff(&p)
 		if d > 0 {
 			nodenum = node.Children[0]
 		} else {

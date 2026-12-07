@@ -115,7 +115,7 @@ func R_CullBox(mins, maxs qmath.Vec3) bool {
 // Returns true if the sphere is completely outside the frustum
 func R_CullSphere(centre qmath.Vec3, radius float32) bool {
 	for i := 0; i < 4; i++ {
-		if frustum[i].Diff(centre) <= -radius {
+		if frustum[i].Diff(&centre) <= -radius {
 			return true
 		}
 	}
@@ -177,7 +177,7 @@ func R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
 	node := &mod.Nodes[nodenum]
 
 	splitplane := &mod.Planes[node.PlaneNum]
-	dist := splitplane.Diff(light.origin)
+	dist := splitplane.Diff(&light.origin)
 
 	if dist > light.radius {
 		R_MarkLights(mod, light, bit, node.Children[0])

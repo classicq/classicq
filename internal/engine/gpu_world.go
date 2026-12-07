@@ -218,7 +218,7 @@ func R_BuildDlightList(surf *model.Surface) int {
 
 		dlightbits &^= uint32(1) << uint(lnum)
 
-		dist := surf.Plane.Diff(cl_dlights[lnum].origin)
+		dist := surf.Plane.Diff(&cl_dlights[lnum].origin)
 		irad := int((float64(cl_dlights[lnum].radius) - math.Abs(float64(dist))) * 256)
 		iminlight := int(cl_dlights[lnum].minlight * 256)
 		if irad < iminlight {
@@ -1796,7 +1796,7 @@ func R_DrawBrushModel(e *entity_t) {
 
 		// find which side of the node we are on
 		pplane := psurf.Plane
-		dot := pplane.Diff(modelorg)
+		dot := pplane.Diff(&modelorg)
 
 		flags := clmodel.SurfFlags[clmodel.FirstModelSurface+i]
 
@@ -1901,7 +1901,7 @@ func R_RecursiveWorldNode(mod *model.Model, nodenum uint32, clipflags int) {
 		// node is just a decision point, so go down the apropriate sides
 		// find which side of the node we are on
 		plane := &mod.Planes[node.PlaneNum]
-		dot := plane.Diff(modelorg)
+		dot := plane.Diff(&modelorg)
 		side := 0
 		if dot < 0 {
 			side = 1

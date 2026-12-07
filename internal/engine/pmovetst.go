@@ -76,7 +76,7 @@ func PM_HullPointContents(hull *model.Hull, num int, p qmath.Vec3) int {
 		node := &hull.ClipNodes[num]
 		plane := &hull.Planes[node.PlaneNum]
 
-		d := plane.Diff(p)
+		d := plane.Diff(&p)
 		if d < 0 {
 			num = node.Children[1]
 		} else {
@@ -100,7 +100,7 @@ func (pm *playermove_t) PM_PointContents(p qmath.Vec3) int {
 		node := &hull.ClipNodes[num]
 		plane := &hull.Planes[node.PlaneNum]
 
-		d := plane.Diff(p)
+		d := plane.Diff(&p)
 		if d < 0 {
 			num = node.Children[1]
 		} else {
