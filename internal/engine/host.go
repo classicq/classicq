@@ -77,7 +77,7 @@ func Host_Frame(time float64) {
 	defer func() {
 		// something bad happened, or the server disconnected
 		if r := recover(); r != nil {
-			if _, ok := r.(hostAbort); !ok {
+			if _, ok := r.(HostAbort); !ok {
 				panic(r)
 			}
 		}
@@ -251,7 +251,7 @@ func Host_Init(argv []string) {
 
 func init() {
 	sys.OnShutdown = Host_Shutdown
-	host_onError = hostError
+	Host_onError = hostError
 }
 
 var host_isdown = false

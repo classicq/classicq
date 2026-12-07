@@ -19,17 +19,17 @@ package engine
 
 import "fmt"
 
-// hostAbort is what longjmp(host_abort) carries in C.
-type hostAbort struct{}
+// HostAbort is what longjmp(host_abort) carries in C.
+type HostAbort struct{}
 
 func Host_Abort() {
-	panic(hostAbort{})
+	panic(HostAbort{})
 }
 
-// host_onError reports the error and drops the connection. Set by the host.
-var host_onError func(msg string)
+// Host_onError reports the error and drops the connection. Set by the host.
+var Host_onError func(msg string)
 
 func Host_Error(format string, a ...any) {
-	host_onError(fmt.Sprintf(format, a...))
+	Host_onError(fmt.Sprintf(format, a...))
 	Host_Abort()
 }
