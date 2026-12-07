@@ -20,6 +20,7 @@ package engine
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"image"
 	"image/color"
@@ -516,10 +517,6 @@ func TGA_upsample32(dest []byte, src []byte) {
 	dest[3] = src[3]
 }
 
-func BuffLittleShort(buffer []byte) uint16 {
-	return uint16(buffer[1])<<8 | uint16(buffer[0])
-}
-
 func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
 	var header TGAHeader_t
 	var rgba [4]byte
@@ -546,13 +543,13 @@ func Image_LoadTGA(fin *os.File, filename string, matchwidth, matchheight int, i
 	header.colormapType = fileBuffer[1]
 	header.imageType = fileBuffer[2]
 
-	header.colormapIndex = BuffLittleShort(fileBuffer[3:])
-	header.colormapLength = BuffLittleShort(fileBuffer[5:])
+	header.colormapIndex = binary.LittleEndian.Uint16(fileBuffer[3:])
+	header.colormapLength = binary.LittleEndian.Uint16(fileBuffer[5:])
 	header.colormapSize = fileBuffer[7]
-	header.xOrigin = BuffLittleShort(fileBuffer[8:])
-	header.yOrigin = BuffLittleShort(fileBuffer[10:])
-	header.width = BuffLittleShort(fileBuffer[12:])
-	header.height = BuffLittleShort(fileBuffer[14:])
+	header.xOrigin = binary.LittleEndian.Uint16(fileBuffer[8:])
+	header.yOrigin = binary.LittleEndian.Uint16(fileBuffer[10:])
+	header.width = binary.LittleEndian.Uint16(fileBuffer[12:])
+	header.height = binary.LittleEndian.Uint16(fileBuffer[14:])
 	width := int(header.width)
 	height := int(header.height)
 	header.pixelSize = fileBuffer[16]
@@ -761,8 +758,8 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 		return nil
 	}
 
-	width := int(leShort(pcxbuf[pcx_xmax:])) + 1
-	height := int(leShort(pcxbuf[pcx_ymax:])) + 1
+	width := int(int16(binary.LittleEndian.Uint16(pcxbuf[pcx_xmax:]))) + 1
+	height := int(int16(binary.LittleEndian.Uint16(pcxbuf[pcx_ymax:]))) + 1
 
 	if width > IMAGE_MAX_DIMENSIONS || height > IMAGE_MAX_DIMENSIONS {
 		console.DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(filename))
