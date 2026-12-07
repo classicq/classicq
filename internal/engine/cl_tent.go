@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -60,7 +61,7 @@ var cl_free_explosions *explosion_t
 
 var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model.Model
 
-var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *Sfx_t
+var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sound.Sfx_t
 
 func CL_InitTEnts() {
 	cl_sfx_wizhit = snd.S_PrecacheSound("wizard/hit.wav")

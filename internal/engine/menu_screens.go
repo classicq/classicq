@@ -34,6 +34,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
 )
@@ -1009,7 +1010,7 @@ func M_Init() {
 		Menu_AddItem(optionsmenu, MenuItemButton_Create("Reset to defaults", 0, M_Options_ResetToDefaults))
 		Menu_AddItem(optionsmenu, MenuItemButton_Create("Save configuration", 1, M_Options_SaveConfiguration))
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Sound volume", 0, 0.5, 0.05, &S_volume))
+		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Sound volume", 0, 0.5, 0.05, &sound.S_volume))
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
 		Menu_AddItem(optionsmenu, MenuItemCvarPosNegBoolean_Create("Invert mouse", &m_pitch))
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Mouse speed", 1, 11, 0.5, &sensitivity))

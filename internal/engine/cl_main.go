@@ -38,6 +38,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
 	"github.com/classicq/classicq/internal/wad"
@@ -46,7 +47,7 @@ import (
 // cl_main.c -- client main loop
 
 // The client's one sound mixer.
-var snd Mixer
+var snd sound.Mixer
 
 var movementkey int
 
@@ -1256,7 +1257,7 @@ func CL_Frame(dt float64) {
 	CL_DecayLights()
 
 	// update audio
-	listener := Listener{World: cl.worldmodel, FrameTime: cls.frametime}
+	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
 		listener.Origin = r_origin
 		listener.Right = vright

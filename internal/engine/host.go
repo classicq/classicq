@@ -29,6 +29,7 @@ import (
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
 )
@@ -107,7 +108,7 @@ func Cmd_ParseLegacyCmdLineCmds() {
 		} else if sys.Args()[i] == "-window" {
 			vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
-			S_nosound.Set("1")
+			sound.S_nosound.Set("1")
 		}
 	}
 }
