@@ -43,7 +43,8 @@ var sdl_audio_fragment int // device period in sample frames
 // an SDL callback: no Go code runs on a foreign thread and the mixer needs
 // no lock. The price is s_mixahead of latency, and a gap when a frame
 // takes longer than that.
-func sdl_audio_update(sc *SoundCard) {
+func sdl_audio_update(m *Mixer) {
+	sc := m.soundcard
 	framebytes := sc.channels * (sc.samplebits / 8)
 	ahead := max(int(float64(sc.speed)*float64(s_mixahead.Float())), 2*sdl_audio_fragment)
 	frames := ahead - int(sdl.GetAudioStreamQueued(g_stream))/framebytes
@@ -51,7 +52,7 @@ func sdl_audio_update(sc *SoundCard) {
 
 	for frames > 0 {
 		n := min(frames, maxframes)
-		S_MixAudio(sdl_audio_buf[:], n)
+		m.S_MixAudio(sdl_audio_buf[:], n)
 		sdl.PutAudioStreamData(g_stream, unsafe.Pointer(&sdl_audio_buf[0]), int32(n*framebytes))
 		frames -= n
 	}

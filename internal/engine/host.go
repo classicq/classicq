@@ -145,7 +145,7 @@ func Host_Init(argv []string) {
 	cmd.AddCommand("path", fs.PathCommand)
 
 	VID_CvarInit()
-	S_CvarInit()
+	snd.S_CvarInit()
 	R_CommonCvarInit()
 	Image_CvarInit()
 	R_CvarInit()

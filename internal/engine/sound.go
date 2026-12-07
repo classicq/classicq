@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/qmath"
+import (
+	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/qmath"
+)
 
 // sound.h -- client sound i/o functions
 
@@ -65,7 +68,7 @@ type wavinfo_t struct {
 // driverprivate is unused by the SDL driver and left out
 type SoundCard struct {
 	Shutdown func(*SoundCard)
-	Update   func(*SoundCard) // once per frame, feeds the device
+	Update   func(*Mixer) // once per frame, feeds the device
 
 	channels   int
 	samplebits int
@@ -73,6 +76,38 @@ type SoundCard struct {
 	buffer     []byte // current mix destination, set by S_MixAudio
 
 	drivername string
+}
+
+// Mixer is the sound system: the device, the loaded sounds and the channels
+// they play on.
+type Mixer struct {
+	soundcard *SoundCard
+
+	channels       [MAX_CHANNELS]channel_t
+	total_channels int
+
+	snd_initialized bool
+	sound_started   int
+
+	listener_origin qmath.Vec3
+	listener_right  qmath.Vec3
+
+	paintedtime int // sample PAIRS
+
+	known_sfx []sfx_t // [MAX_SFX]
+	num_sfx   int
+
+	ambient_sfx [model.NumAmbients]*sfx_t
+
+	plays, volplays int
+
+	// scratch of the mix in progress
+	paintbuffer      [PAINTBUFFER_SIZE]portable_samplepair_t
+	snd_p            []int32 // paintbuffer seen as a flat array, as C casts it
+	snd_linear_count int
+	snd_vol          int32
+	snd_out          []byte // 16-bit little endian samples
+	snd_mixbase      int
 }
 
 type SoundCvarInitFunc func()

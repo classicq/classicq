@@ -45,6 +45,9 @@ import (
 
 // cl_main.c -- client main loop
 
+// The client's one sound mixer.
+var snd Mixer
+
 var movementkey int
 
 var rcon_password = cvar.Var{Name: "rcon_password", Default: ""}
@@ -542,7 +545,7 @@ func CL_DNS_f() {
 }
 
 func CL_ClearState() {
-	S_StopAllSounds(true)
+	snd.S_StopAllSounds(true)
 
 	console.DPrintf("Clearing memory\n")
 
@@ -587,7 +590,7 @@ func CL_Disconnect() {
 	VID_SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
-	S_StopAllSounds(true)
+	snd.S_StopAllSounds(true)
 
 	MT_Disconnect()
 
@@ -641,7 +644,7 @@ func CL_Reconnect_f() {
 		return
 	}
 
-	S_StopAllSounds(true)
+	snd.S_StopAllSounds(true)
 
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
@@ -1044,7 +1047,7 @@ func CL_Init() {
 	VID_Init(host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
-	S_Init()
+	snd.S_Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
@@ -1066,7 +1069,7 @@ func CL_Init() {
 //============================================================================
 
 func CL_BeginLocalConnection() {
-	S_StopAllSounds(true)
+	snd.S_StopAllSounds(true)
 
 	// make sure we're not connected to an external server,
 	// and demo playback is stopped
@@ -1248,9 +1251,9 @@ func CL_Frame(dt float64) {
 
 	// update audio
 	if cls.state == ca_active {
-		S_Update(r_origin, vpn, vright, vup)
+		snd.S_Update(r_origin, vpn, vright, vup)
 	} else {
-		S_Update(qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{})
+		snd.S_Update(qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{})
 	}
 
 	MT_Frame()
@@ -1272,7 +1275,7 @@ func CL_Shutdown() {
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
 	Skin_Shutdown()
-	S_Shutdown()
+	snd.S_Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
 	if cl_vidinitialised {

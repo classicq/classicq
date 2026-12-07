@@ -1286,7 +1286,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				// clean up the message
 				b = append(b[:j], b[i:]...)
 
-				if !snd_initialized {
+				if !snd.snd_initialized {
 					return string(b), false
 				}
 
@@ -1298,7 +1298,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				}
 
 				// now play the sound
-				S_LocalSound(soundname)
+				snd.S_LocalSound(soundname)
 				return string(b), true
 			}
 			if b[j] == '\\' {

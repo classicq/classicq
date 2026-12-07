@@ -303,7 +303,7 @@ func Sound_NextDownload() {
 		if cl.sound_name[i] == "" {
 			break
 		}
-		cl.sound_precache[i] = S_PrecacheSound(cl.sound_name[i])
+		cl.sound_precache[i] = snd.S_PrecacheSound(cl.sound_name[i])
 	}
 
 	// done with sounds, request models now
@@ -1017,7 +1017,7 @@ func CL_ParseStaticSound() {
 	atten := cl_net_message.ReadUint8()
 
 	if cl_staticsounds.Float() != 0 {
-		S_StaticSound(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
+		snd.S_StaticSound(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
 	}
 }
 
@@ -1062,7 +1062,7 @@ func CL_ParseStartSoundPacket() {
 		}
 	}
 
-	S_StartSound(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
+	snd.S_StartSound(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == cl.playernum+1 {
 		TP_CheckPickupSound(cl.sound_name[sound_num], pos)
@@ -1467,7 +1467,7 @@ func CL_ParsePrint() {
 		}
 
 		if !suppress_talksound {
-			S_LocalSound("misc/talk.wav")
+			snd.S_LocalSound("misc/talk.wav")
 		}
 
 		if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
@@ -1758,7 +1758,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcStopSound:
 			i = cl_net_message.ReadInt16()
-			S_StopSound(i>>3, i&7)
+			snd.S_StopSound(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
 			Sbar_Changed()

@@ -27,14 +27,14 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-func ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
+func (m *Mixer) ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 	var outcount int
 	var srcsample int
 	var stepscale float32
 	var i int
 	var sample, samplefrac, fracstep int
 
-	stepscale = float32(inrate) / float32(soundcard.speed) // this is usually 0.5, 1, or 2
+	stepscale = float32(inrate) / float32(m.soundcard.speed) // this is usually 0.5, 1, or 2
 
 	outcount = int(float32(sc.length) / stepscale)
 	sc.length = outcount
@@ -42,7 +42,7 @@ func ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 		sc.loopstart = int(float32(sc.loopstart) / stepscale)
 	}
 
-	sc.speed = soundcard.speed
+	sc.speed = m.soundcard.speed
 	if s_loadas8bit.Float() != 0 {
 		sc.width = 1
 	} else {
@@ -81,7 +81,7 @@ func ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 
 //=============================================================================
 
-func S_LoadSound(s *sfx_t) *sfxcache_t {
+func (m *Mixer) S_LoadSound(s *sfx_t) *sfxcache_t {
 	var namebuffer string
 	var data []byte
 	var info wavinfo_t
@@ -89,7 +89,7 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 	var stepscale float32
 	var sc *sfxcache_t
 
-	if soundcard == nil {
+	if m.soundcard == nil {
 		return nil
 	}
 
@@ -114,7 +114,7 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 		if info.channels != 1 {
 			console.Printf("%s is a stereo sample\n", s.name)
 		} else {
-			stepscale = float32(info.rate) / float32(soundcard.speed)
+			stepscale = float32(info.rate) / float32(m.soundcard.speed)
 			len_ = int(float32(info.samples) / stepscale)
 
 			len_ = len_ * info.width * info.channels
@@ -126,7 +126,7 @@ func S_LoadSound(s *sfx_t) *sfxcache_t {
 			sc.width = info.width
 			sc.stereo = info.channels
 
-			ResampleSfx(sc, sc.speed, sc.width, data[info.dataofs:])
+			m.ResampleSfx(sc, sc.speed, sc.width, data[info.dataofs:])
 
 			s.sfxcache = sc
 		}

@@ -450,7 +450,7 @@ func M_Demos_Key(key int) {
 		M_LeaveMenu(m_multiplayer)
 
 	case int(K_UPARROW):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		if demo_cursor > 0 {
 			demo_cursor--
 		} else if demo_base > 0 {
@@ -458,7 +458,7 @@ func M_Demos_Key(key int) {
 		}
 
 	case int(K_DOWNARROW):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		if demo_cursor+demo_base < demolist_count-1 {
 			if demo_cursor < DEMO_MAXLINES-1 {
 				demo_cursor++
@@ -468,12 +468,12 @@ func M_Demos_Key(key int) {
 		}
 
 	case int(K_HOME):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		demo_cursor = 0
 		demo_base = 0
 
 	case int(K_END):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		if demolist_count > DEMO_MAXLINES {
 			demo_cursor = DEMO_MAXLINES - 1
 			demo_base = demolist_count - demo_cursor - 1
@@ -483,7 +483,7 @@ func M_Demos_Key(key int) {
 		}
 
 	case int(K_PGUP):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		demo_cursor -= DEMO_MAXLINES - 1
 		if demo_cursor < 0 {
 			demo_base += demo_cursor
@@ -494,7 +494,7 @@ func M_Demos_Key(key int) {
 		}
 
 	case int(K_PGDN):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		demo_cursor += DEMO_MAXLINES - 1
 		if demo_base+demo_cursor >= demolist_count {
 			demo_cursor = demolist_count - demo_base - 1
@@ -655,32 +655,32 @@ func M_Setup_Key(k int) {
 		M_LeaveMenu(m_multiplayer)
 
 	case int(K_UPARROW):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		setup_cursor--
 		if setup_cursor < 0 {
 			setup_cursor = NUM_SETUP_CMDS - 1
 		}
 
 	case int(K_DOWNARROW):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		setup_cursor++
 		if setup_cursor >= NUM_SETUP_CMDS {
 			setup_cursor = 0
 		}
 
 	case int(K_HOME):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		setup_cursor = 0
 
 	case int(K_END):
-		S_LocalSound("misc/menu1.wav")
+		snd.S_LocalSound("misc/menu1.wav")
 		setup_cursor = NUM_SETUP_CMDS - 1
 
 	case int(K_LEFTARROW):
 		if setup_cursor < 3 || setup_cursor > 4 {
 			return
 		}
-		S_LocalSound("misc/menu3.wav")
+		snd.S_LocalSound("misc/menu3.wav")
 		if setup_cursor == 3 {
 			setup_top = setup_top - 1
 		}
@@ -691,7 +691,7 @@ func M_Setup_Key(k int) {
 		if setup_cursor < 3 || setup_cursor > 4 {
 			return
 		}
-		S_LocalSound("misc/menu3.wav")
+		snd.S_LocalSound("misc/menu3.wav")
 		if setup_cursor == 3 {
 			setup_top = setup_top + 1
 		}
@@ -924,7 +924,7 @@ func M_Draw() {
 	}
 
 	if m_entersound {
-		S_LocalSound("misc/menu2.wav")
+		snd.S_LocalSound("misc/menu2.wav")
 		m_entersound = false
 	}
 }

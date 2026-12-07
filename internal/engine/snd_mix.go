@@ -28,76 +28,70 @@ import (
 
 const PAINTBUFFER_SIZE = 512
 
-var paintbuffer [PAINTBUFFER_SIZE]portable_samplepair_t
 var snd_scaletable [32][256]int32
-var snd_p []int32 // paintbuffer seen as a flat array, as C casts it
-var snd_linear_count int
-var snd_vol int32
-var snd_out []byte // 16-bit little endian samples
-var snd_mixbase int
 
-func Snd_WriteLinearBlastStereo16() {
+func (m *Mixer) Snd_WriteLinearBlastStereo16() {
 	var i int
 	var val int32
 
-	for i = 0; i < snd_linear_count; i += 2 {
-		val = (snd_p[i] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
-		val = (snd_p[i+1] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
+	for i = 0; i < m.snd_linear_count; i += 2 {
+		val = (m.snd_p[i] * m.snd_vol) >> 8
+		binary.LittleEndian.PutUint16(m.snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
+		val = (m.snd_p[i+1] * m.snd_vol) >> 8
+		binary.LittleEndian.PutUint16(m.snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
 	}
 }
 
-func Snd_WriteLinearBlastStereo16_SwapStereo() {
+func (m *Mixer) Snd_WriteLinearBlastStereo16_SwapStereo() {
 	var i int
 	var val int32
 
-	for i = 0; i < snd_linear_count; i += 2 {
-		val = (snd_p[i+1] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
-		val = (snd_p[i] * snd_vol) >> 8
-		binary.LittleEndian.PutUint16(snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
+	for i = 0; i < m.snd_linear_count; i += 2 {
+		val = (m.snd_p[i+1] * m.snd_vol) >> 8
+		binary.LittleEndian.PutUint16(m.snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
+		val = (m.snd_p[i] * m.snd_vol) >> 8
+		binary.LittleEndian.PutUint16(m.snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
 	}
 }
 
-func S_TransferStereo16(endtime int) {
-	snd_vol = int32(s_volume.Float() * 256)
+func (m *Mixer) S_TransferStereo16(endtime int) {
+	m.snd_vol = int32(s_volume.Float() * 256)
 
-	snd_p = unsafe.Slice(&paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
-	snd_out = soundcard.buffer[((paintedtime-snd_mixbase)<<1)*2:]
-	snd_linear_count = (endtime - paintedtime) << 1
+	m.snd_p = unsafe.Slice(&m.paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
+	m.snd_out = m.soundcard.buffer[((m.paintedtime-m.snd_mixbase)<<1)*2:]
+	m.snd_linear_count = (endtime - m.paintedtime) << 1
 
 	if s_swapstereo.Float() != 0 {
-		Snd_WriteLinearBlastStereo16_SwapStereo()
+		m.Snd_WriteLinearBlastStereo16_SwapStereo()
 	} else {
-		Snd_WriteLinearBlastStereo16()
+		m.Snd_WriteLinearBlastStereo16()
 	}
 }
 
-func S_TransferPaintBuffer(endtime int) {
+func (m *Mixer) S_TransferPaintBuffer(endtime int) {
 	var out_idx int
 	var count int
 	var p []int32
 	var pi int
 	var step int
 	var val int32
-	var snd_vol int32
+	var vol int32
 
-	if soundcard.samplebits == 16 && soundcard.channels == 2 {
-		S_TransferStereo16(endtime)
+	if m.soundcard.samplebits == 16 && m.soundcard.channels == 2 {
+		m.S_TransferStereo16(endtime)
 		return
 	}
 
-	p = unsafe.Slice(&paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
-	count = (endtime - paintedtime) * soundcard.channels
-	out_idx = (paintedtime - snd_mixbase) * soundcard.channels
-	step = 3 - soundcard.channels
-	snd_vol = int32(s_volume.Float() * 256)
+	p = unsafe.Slice(&m.paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
+	count = (endtime - m.paintedtime) * m.soundcard.channels
+	out_idx = (m.paintedtime - m.snd_mixbase) * m.soundcard.channels
+	step = 3 - m.soundcard.channels
+	vol = int32(s_volume.Float() * 256)
 
-	if soundcard.samplebits == 16 {
-		out := soundcard.buffer
+	if m.soundcard.samplebits == 16 {
+		out := m.soundcard.buffer
 		for ; count > 0; count-- {
-			val = (p[pi] * snd_vol) >> 8
+			val = (p[pi] * vol) >> 8
 			pi += step
 			if val > 0x7fff {
 				val = 0x7fff
@@ -107,10 +101,10 @@ func S_TransferPaintBuffer(endtime int) {
 			binary.LittleEndian.PutUint16(out[2*out_idx:], uint16(val))
 			out_idx++
 		}
-	} else if soundcard.samplebits == 8 {
-		out := soundcard.buffer
+	} else if m.soundcard.samplebits == 8 {
+		out := m.soundcard.buffer
 		for ; count > 0; count-- {
-			val = (p[pi] * snd_vol) >> 8
+			val = (p[pi] * vol) >> 8
 			pi += step
 			if val > 0x7fff {
 				val = 0x7fff
@@ -131,26 +125,26 @@ CHANNEL MIXING
 ===============================================================================
 */
 
-func S_PaintChannels(endtime int) {
+func (m *Mixer) S_PaintChannels(endtime int) {
 	var i int
 	var end int
 	var ch *channel_t
 	var sc *sfxcache_t
 	var ltime, count int
 
-	for paintedtime < endtime {
+	for m.paintedtime < endtime {
 		// if paintbuffer is smaller than DMA buffer
 		end = endtime
-		if endtime-paintedtime > PAINTBUFFER_SIZE {
-			end = paintedtime + PAINTBUFFER_SIZE
+		if endtime-m.paintedtime > PAINTBUFFER_SIZE {
+			end = m.paintedtime + PAINTBUFFER_SIZE
 		}
 
 		// clear the paint buffer
-		clear(paintbuffer[:end-paintedtime])
+		clear(m.paintbuffer[:end-m.paintedtime])
 
 		// paint in the channels.
-		for i = 0; i < total_channels; i++ {
-			ch = &channels[i]
+		for i = 0; i < m.total_channels; i++ {
+			ch = &m.channels[i]
 			if ch.sfx == nil {
 				continue
 			}
@@ -164,7 +158,7 @@ func S_PaintChannels(endtime int) {
 				continue
 			}
 
-			ltime = paintedtime
+			ltime = m.paintedtime
 
 			for ltime < end { // paint up to end
 				if ch.end < end {
@@ -175,9 +169,9 @@ func S_PaintChannels(endtime int) {
 
 				if count > 0 {
 					if sc.width == 1 {
-						SND_PaintChannelFrom8(ch, sc, count)
+						m.SND_PaintChannelFrom8(ch, sc, count)
 					} else {
-						SND_PaintChannelFrom16(ch, sc, count)
+						m.SND_PaintChannelFrom16(ch, sc, count)
 					}
 
 					ltime += count
@@ -197,8 +191,8 @@ func S_PaintChannels(endtime int) {
 		}
 
 		// transfer out according to DMA format
-		S_TransferPaintBuffer(end)
-		paintedtime = end
+		m.S_TransferPaintBuffer(end)
+		m.paintedtime = end
 	}
 }
 
@@ -212,7 +206,7 @@ func SND_InitScaletable() {
 	}
 }
 
-func SND_PaintChannelFrom8(ch *channel_t, sc *sfxcache_t, count int) {
+func (m *Mixer) SND_PaintChannelFrom8(ch *channel_t, sc *sfxcache_t, count int) {
 	var data int
 	var lscale, rscale *[256]int32
 	var sfx []byte
@@ -231,14 +225,14 @@ func SND_PaintChannelFrom8(ch *channel_t, sc *sfxcache_t, count int) {
 
 	for i = 0; i < count; i++ {
 		data = int(sfx[i])
-		paintbuffer[i].left += lscale[data]
-		paintbuffer[i].right += rscale[data]
+		m.paintbuffer[i].left += lscale[data]
+		m.paintbuffer[i].right += rscale[data]
 	}
 
 	ch.pos += count
 }
 
-func SND_PaintChannelFrom16(ch *channel_t, sc *sfxcache_t, count int) {
+func (m *Mixer) SND_PaintChannelFrom16(ch *channel_t, sc *sfxcache_t, count int) {
 	var data int32
 	var left, right int32
 	var leftvol, rightvol int32
@@ -253,8 +247,8 @@ func SND_PaintChannelFrom16(ch *channel_t, sc *sfxcache_t, count int) {
 		data = int32(int16(uint16(sfx[2*i]) | uint16(sfx[2*i+1])<<8))
 		left = (data * leftvol) >> 8
 		right = (data * rightvol) >> 8
-		paintbuffer[i].left += left
-		paintbuffer[i].right += right
+		m.paintbuffer[i].left += left
+		m.paintbuffer[i].right += right
 	}
 
 	ch.pos += count
