@@ -26,7 +26,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// The console is a ring of NUL-terminated lines; all indices are unsigned
 // The line store: a ring of text and a ring of line starts into it. The
 // drawing code reads it directly. The counters are 32 bit because the
 // arithmetic relies on them wrapping.

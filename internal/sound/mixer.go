@@ -351,10 +351,9 @@ func (m *Mixer) spatialize(ch *channel) {
 	}
 }
 
-// Start plays a sound at origin for an entity. It takes the place of the
-// sound the entity has on that channel: channel 0 never replaces, -1
-// replaces any sound of the entity. fvol is 0 to 1, attenuation says how
-// fast the sound fades with distance, 0 for not at all.
+// Start plays a sound at origin for an entity, in place of the sound the
+// entity has on that channel. Channel 0 never replaces, -1 replaces any
+// sound of the entity.
 func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fvol, attenuation float32) {
 	var target, check *channel
 	var sc *cache

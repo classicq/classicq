@@ -110,8 +110,6 @@ func (a *Addr) IsLocal() bool {
 	return false
 }
 
-// The output never gets near the 64 byte buffer of C, so the size juggling
-// is left out.
 func (a *Addr) ipv6String(addport bool) string {
 	addr := &a.V6.IP
 	biggestzeroblockstart := -1

@@ -28,8 +28,7 @@ import (
 
 // NextFreeSuffix returns the first free _NNN suffix for filename with any
 // of the extensions, -1 when none is free. A relative name is looked up
-// under the base directory. Unlike the C client it knows an absolute
-// Windows path, which there never found the earlier files.
+// under the base directory.
 func NextFreeSuffix(filename string, ext []string) int {
 	maxextlen := 0
 	for _, e := range ext {
