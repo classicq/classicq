@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
@@ -86,9 +87,9 @@ func W_CleanupName(in string) string {
 
 func readLumpinfo(b []byte) lumpinfo_t {
 	return lumpinfo_t{
-		filepos:     leLong(b),
-		disksize:    leLong(b[4:]),
-		size:        leLong(b[8:]),
+		filepos:     int32(binary.LittleEndian.Uint32(b)),
+		disksize:    int32(binary.LittleEndian.Uint32(b[4:])),
+		size:        int32(binary.LittleEndian.Uint32(b[8:])),
 		type_:       b[12],
 		compression: b[13],
 		pad1:        b[14],
@@ -111,8 +112,8 @@ func W_LoadWadFile(filename string) {
 		sys.Fatalf("Wad file %s doesn't have WAD2 id\n", filename)
 	}
 
-	wad_numlumps = int(leLong(wad_base[4:]))
-	infotableofs := int(leLong(wad_base[8:]))
+	wad_numlumps = int(int32(binary.LittleEndian.Uint32(wad_base[4:])))
+	infotableofs := int(int32(binary.LittleEndian.Uint32(wad_base[8:])))
 
 	if wad_numlumps >= 65536 {
 		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, wad_numlumps)
@@ -283,6 +284,9 @@ WAD3 Texture Loading for BSP 3.0 Support
 
 const TEXWAD_MAXIMAGES = 16384
 
+// a miptex starts with its name, width, height and four mip offsets
+const miptexHeaderSize = 40
+
 type texwadlump_t struct {
 	name     string
 	file     *os.File
@@ -337,7 +341,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 		return
 	}
 
-	numlumps := int(leLong(header[4:]))
+	numlumps := int(int32(binary.LittleEndian.Uint32(header[4:])))
 	if numlumps < 1 || numlumps > TEXWAD_MAXIMAGES {
 		console.Printf("WAD3_LoadTextureWadFile: invalid number of lumps (%d)\n", numlumps)
 		file.Close()
@@ -351,7 +355,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 	}
 
 	// the seek is absolute like in C, so a wad inside a pak reads wrong
-	infotableofs := int(leLong(header[8:]))
+	infotableofs := int(int32(binary.LittleEndian.Uint32(header[8:])))
 	if _, err := file.Seek(int64(infotableofs), io.SeekStart); err != nil {
 		console.Printf("WAD3_LoadTextureWadFile: unable to seek to lump table")
 		file.Close()
@@ -385,13 +389,13 @@ func WAD3_LoadTextureWadFile(filename string) {
 
 // converts paletted to rgba
 func ConvertWad3ToRGBA(tex []byte) []byte {
-	offset := int(leLong(tex[24:]))
+	offset := int(int32(binary.LittleEndian.Uint32(tex[24:])))
 	if offset == 0 {
 		sys.Fatalf("ConvertWad3ToRGBA: tex->offsets[0] == 0")
 	}
 
-	width := int(leLong(tex[16:]))
-	height := int(leLong(tex[20:]))
+	width := int(int32(binary.LittleEndian.Uint32(tex[16:])))
+	height := int(int32(binary.LittleEndian.Uint32(tex[20:])))
 	image_size := width * height
 	in := tex[offset:]
 	data := make([]byte, image_size*4)
@@ -417,7 +421,7 @@ func ConvertWad3ToRGBA(tex []byte) []byte {
 // mt is the miptex_t from the map; the pixels come from it or from one of
 // the loaded texture wads
 func WAD3_LoadTexture(mt []byte) []byte {
-	if leLong(mt[24:]) != 0 {
+	if int32(binary.LittleEndian.Uint32(mt[24:])) != 0 {
 		return ConvertWad3ToRGBA(mt)
 	}
 
@@ -434,12 +438,12 @@ func WAD3_LoadTexture(mt []byte) []byte {
 		}
 
 		tex := make([]byte, texwadlump[i].size)
-		if _, err := io.ReadFull(file, tex); err != nil || len(tex) < sizeof_miptex_t {
+		if _, err := io.ReadFull(file, tex); err != nil || len(tex) < miptexHeaderSize {
 			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
 
-		if leLong(tex[16:]) == leLong(mt[16:]) && leLong(tex[20:]) == leLong(mt[20:]) {
+		if int32(binary.LittleEndian.Uint32(tex[16:])) == int32(binary.LittleEndian.Uint32(mt[16:])) && int32(binary.LittleEndian.Uint32(tex[20:])) == int32(binary.LittleEndian.Uint32(mt[20:])) {
 			return ConvertWad3ToRGBA(tex)
 		}
 		return nil
