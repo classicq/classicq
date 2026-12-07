@@ -559,6 +559,7 @@ func CL_ClearState() {
 
 	// wipe the entire cl structure
 	cl = clientState_t{}
+	snd.ViewEntity = cl.playernum + 1
 
 	cls.netchan.Message.Clear()
 
@@ -1050,6 +1051,7 @@ func CL_Init() {
 	snd.FileLoaded = func(name string, data []byte) {
 		FMod_CheckModel(name, data, len(data))
 	}
+	snd.ViewEntity = cl.playernum + 1
 	snd.S_Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
@@ -1253,11 +1255,12 @@ func CL_Frame(dt float64) {
 	CL_DecayLights()
 
 	// update audio
+	listener := Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
-		snd.S_Update(r_origin, vpn, vright, vup)
-	} else {
-		snd.S_Update(qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{})
+		listener.Origin = r_origin
+		listener.Right = vright
 	}
+	snd.S_Update(&listener)
 
 	MT_Frame()
 

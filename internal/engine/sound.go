@@ -78,11 +78,24 @@ type SoundCard struct {
 	drivername string
 }
 
+// Listener is where the sound is heard from. Update gets a fresh one every
+// frame.
+type Listener struct {
+	Origin    qmath.Vec3
+	Right     qmath.Vec3
+	World     *model.Model // gives the ambient levels, nil outside a map
+	FrameTime float64      // seconds since the last update
+}
+
 // Mixer is the sound system: the device, the loaded sounds and the channels
 // they play on.
 type Mixer struct {
 	// FileLoaded, when set, is given every sound file before it is parsed.
 	FileLoaded func(name string, data []byte)
+
+	// ViewEntity is the entity the listener is. Its sounds play at full
+	// volume wherever they are and other entities do not take its channels.
+	ViewEntity int
 
 	soundcard *SoundCard
 

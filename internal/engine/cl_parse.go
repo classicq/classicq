@@ -833,6 +833,7 @@ func CL_ParseServerData() {
 			cl.playernum &^= 128
 		}
 	}
+	snd.ViewEntity = cl.playernum + 1
 
 	// get the full level name
 	str = cl_net_message.ReadString()

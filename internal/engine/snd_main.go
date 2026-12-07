@@ -299,7 +299,7 @@ func (m *Mixer) SND_PickChannel(entnum, entchannel int) *channel_t {
 		}
 
 		// don't let monster sounds override player sounds
-		if m.channels[ch_idx].entnum == cl.playernum+1 && entnum != cl.playernum+1 && m.channels[ch_idx].sfx != nil {
+		if m.channels[ch_idx].entnum == m.ViewEntity && entnum != m.ViewEntity && m.channels[ch_idx].sfx != nil {
 			continue
 		}
 
@@ -325,7 +325,7 @@ func (m *Mixer) SND_Spatialize(ch *channel_t) {
 	var source_vec qmath.Vec3
 
 	// anything coming from the view entity will always be full volume
-	if ch.entnum == cl.playernum+1 {
+	if ch.entnum == m.ViewEntity {
 		ch.leftvol = ch.master_vol
 		ch.rightvol = ch.master_vol
 		return
@@ -496,18 +496,18 @@ func (m *Mixer) S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation fl
 
 //=============================================================================
 
-func (m *Mixer) S_UpdateAmbientSounds() {
+func (m *Mixer) S_UpdateAmbientSounds(world *model.Model, frametime float64) {
 	var l *model.Leaf
 	var vol float32
 	var ambient_channel int
 	var chan_ *channel_t
 
 	// calc ambient sound levels
-	if cl.worldmodel == nil {
+	if world == nil {
 		return
 	}
 
-	l = cl.worldmodel.PointInLeaf(m.listener_origin)
+	l = world.PointInLeaf(m.listener_origin)
 	if l == nil || s_ambientlevel.Float() == 0 {
 		for ambient_channel = 0; ambient_channel < model.NumAmbients; ambient_channel++ {
 			m.channels[ambient_channel].sfx = nil
@@ -526,12 +526,12 @@ func (m *Mixer) S_UpdateAmbientSounds() {
 
 		// don't adjust volume too fast
 		if float32(chan_.master_vol) < vol {
-			chan_.master_vol = int(float64(chan_.master_vol) + cls.frametime*float64(s_ambientfade.Float()))
+			chan_.master_vol = int(float64(chan_.master_vol) + frametime*float64(s_ambientfade.Float()))
 			if float32(chan_.master_vol) > vol {
 				chan_.master_vol = int(vol)
 			}
 		} else if float32(chan_.master_vol) > vol {
-			chan_.master_vol = int(float64(chan_.master_vol) - cls.frametime*float64(s_ambientfade.Float()))
+			chan_.master_vol = int(float64(chan_.master_vol) - frametime*float64(s_ambientfade.Float()))
 			if float32(chan_.master_vol) < vol {
 				chan_.master_vol = int(vol)
 			}
@@ -543,7 +543,7 @@ func (m *Mixer) S_UpdateAmbientSounds() {
 }
 
 // Called once each time through the main loop
-func (m *Mixer) S_Update(origin, forward, right, up qmath.Vec3) {
+func (m *Mixer) S_Update(l *Listener) {
 	var i, j, total int
 	var ch, combine *channel_t
 
@@ -551,11 +551,11 @@ func (m *Mixer) S_Update(origin, forward, right, up qmath.Vec3) {
 		return
 	}
 
-	m.listener_origin = origin
-	m.listener_right = right
+	m.listener_origin = l.Origin
+	m.listener_right = l.Right
 
 	// update general area ambient sound sources
-	m.S_UpdateAmbientSounds()
+	m.S_UpdateAmbientSounds(l.World, l.FrameTime)
 
 	combine = nil
 
@@ -730,5 +730,5 @@ func (m *Mixer) S_LocalSound(sound string) {
 		console.Printf("S_LocalSound: can't cache %s\n", sound)
 		return
 	}
-	m.S_StartSound(cl.playernum+1, -1, sfx, qmath.Vec3{}, 1, 0)
+	m.S_StartSound(m.ViewEntity, -1, sfx, qmath.Vec3{}, 1, 0)
 }
