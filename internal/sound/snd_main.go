@@ -72,7 +72,7 @@ func (m *Mixer) S_SoundInfo_f() {
 	}
 	console.Printf("%s driver\n", m.soundcard.drivername)
 	console.Printf("%5d stereo\n", m.soundcard.channels-1)
-	console.Printf("%5d samplebits\n", m.soundcard.samplebits)
+	console.Printf("%5d samplebits\n", samplebits)
 	console.Printf("%5d speed\n", m.soundcard.speed)
 	console.Printf("%5d total_channels\n", m.total_channels)
 }
@@ -112,7 +112,7 @@ func (m *Mixer) S_InitDriver() {
 			}
 
 			*m.soundcard = SoundCard{}
-			rc = (*sounddrivers[i].init)(m.soundcard, int(rate), 2, 16)
+			rc = (*sounddrivers[i].init)(m.soundcard, int(rate), 2)
 			if rc {
 				m.soundcard.drivername = sounddrivers[i].name
 				break
@@ -623,11 +623,6 @@ func (m *Mixer) S_Update(l *Listener) {
 
 // called by the driver from S_Update, once per frame
 func (m *Mixer) S_MixAudio(buf []byte, frames int) {
-
-	if m.sound_started == 0 {
-		clear(buf[:frames*m.soundcard.channels*(m.soundcard.samplebits/8)])
-		return
-	}
 
 	if m.paintedtime > 0x40000000 {
 		// time to chop things off to avoid 32 bit limits

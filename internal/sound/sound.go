@@ -70,10 +70,9 @@ type SoundCard struct {
 	Shutdown func(*SoundCard)
 	Update   func(*Mixer) // once per frame, feeds the device
 
-	channels   int
-	samplebits int
-	speed      int
-	buffer     []byte // current mix destination, set by S_MixAudio
+	channels int
+	speed    int
+	buffer   []byte // current mix destination, set by S_MixAudio
 
 	drivername string
 }
@@ -126,11 +125,14 @@ type Mixer struct {
 }
 
 type SoundCvarInitFunc func()
-type SoundInitFunc func(sc *SoundCard, rate, channels, bits int) bool
+type SoundInitFunc func(sc *SoundCard, rate, channels int) bool
 
 // ====================================================================
 // User-setable variables
 // ====================================================================
+
+// the device always takes 16 bit samples
+const samplebits = 16
 
 const (
 	MAX_CHANNELS         = 128

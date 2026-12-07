@@ -21,7 +21,6 @@ package sound
 
 import (
 	"encoding/binary"
-	"unsafe"
 
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -53,51 +52,23 @@ func (m *Mixer) S_TransferStereo16(endtime int) {
 }
 
 func (m *Mixer) S_TransferPaintBuffer(endtime int) {
-	var out_idx int
-	var count int
-	var p []int32
-	var pi int
-	var step int
-	var val int32
-	var vol int32
-
-	if m.soundcard.samplebits == 16 && m.soundcard.channels == 2 {
+	if m.soundcard.channels == 2 {
 		m.S_TransferStereo16(endtime)
 		return
 	}
 
-	p = unsafe.Slice(&m.paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
-	count = (endtime - m.paintedtime) * m.soundcard.channels
-	out_idx = (m.paintedtime - m.snd_mixbase) * m.soundcard.channels
-	step = 3 - m.soundcard.channels
-	vol = int32(S_volume.Float() * 256)
-
-	if m.soundcard.samplebits == 16 {
-		out := m.soundcard.buffer
-		for ; count > 0; count-- {
-			val = (p[pi] * vol) >> 8
-			pi += step
-			if val > 0x7fff {
-				val = 0x7fff
-			} else if val < -0x8000 {
-				val = -0x8000
-			}
-			binary.LittleEndian.PutUint16(out[2*out_idx:], uint16(val))
-			out_idx++
+	// a mono device gets the left side
+	vol := int32(S_volume.Float() * 256)
+	pairs := m.paintbuffer[:endtime-m.paintedtime]
+	out := m.soundcard.buffer[2*(m.paintedtime-m.snd_mixbase):]
+	for i := range pairs {
+		val := (pairs[i].left * vol) >> 8
+		if val > 0x7fff {
+			val = 0x7fff
+		} else if val < -0x8000 {
+			val = -0x8000
 		}
-	} else if m.soundcard.samplebits == 8 {
-		out := m.soundcard.buffer
-		for ; count > 0; count-- {
-			val = (p[pi] * vol) >> 8
-			pi += step
-			if val > 0x7fff {
-				val = 0x7fff
-			} else if val < -0x8000 {
-				val = -0x8000
-			}
-			out[out_idx] = byte((val >> 8) + 128)
-			out_idx++
-		}
+		binary.LittleEndian.PutUint16(out[2*i:], uint16(val))
 	}
 }
 

@@ -45,7 +45,7 @@ var sdl_audio_fragment int // device period in sample frames
 // takes longer than that.
 func sdl_audio_update(m *Mixer) {
 	sc := m.soundcard
-	framebytes := sc.channels * (sc.samplebits / 8)
+	framebytes := sc.channels * (samplebits / 8)
 	ahead := max(int(float64(sc.speed)*float64(s_mixahead.Float())), 2*sdl_audio_fragment)
 	frames := ahead - int(sdl.GetAudioStreamQueued(g_stream))/framebytes
 	maxframes := len(sdl_audio_buf) / framebytes
@@ -66,14 +66,9 @@ func sdl_audio_shutdown(sc *SoundCard) {
 	sdl.QuitSubSystem(sdl.INIT_AUDIO)
 }
 
-func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
+func sdl_audio_init(sc *SoundCard, rate, channels int) bool {
 	var spec, devspec sdl.AudioSpec
 	var devframes int32
-
-	if bits != 16 {
-		console.Printf("SDL audio: only 16-bit samples supported (got %d)\n", bits)
-		return false
-	}
 
 	if s_desiredsamples.Float() > 0 {
 		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(s_desiredsamples.Float())))
@@ -102,7 +97,6 @@ func sdl_audio_init(sc *SoundCard, rate, channels, bits int) bool {
 	spec.Channels = int32(channels)
 
 	sc.channels = channels
-	sc.samplebits = 16
 	sc.speed = rate
 	sc.Shutdown = sdl_audio_shutdown
 	sc.Update = sdl_audio_update
