@@ -81,7 +81,7 @@ func (m *Mixer) ResampleSfx(sc *sfxcache_t, inrate, inwidth int, data []byte) {
 
 //=============================================================================
 
-func (m *Mixer) S_LoadSound(s *sfx_t) *sfxcache_t {
+func (m *Mixer) S_LoadSound(s *Sfx_t) *sfxcache_t {
 	var namebuffer string
 	var data []byte
 	var info wavinfo_t

@@ -35,8 +35,8 @@ const sound_nominal_clip_dist = 1000.0
 const MAX_SFX = 512
 
 var bgmvolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
-var s_volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
-var s_nosound = cvar.Var{Name: "s_nosound", Default: "0"}
+var S_volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
+var S_nosound = cvar.Var{Name: "s_nosound", Default: "0"}
 var s_precache = cvar.Var{Name: "s_precache", Default: "1"}
 var s_loadas8bit = cvar.Var{Name: "s_loadas8bit", Default: "0"}
 var s_khz = cvar.Var{Name: "s_khz", Default: "11"}
@@ -82,7 +82,7 @@ func (m *Mixer) S_InitDriver() {
 	var i int
 	var rate uint
 
-	if !m.snd_initialized {
+	if !m.Snd_initialized {
 		return
 	}
 
@@ -159,7 +159,7 @@ func (m *Mixer) SND_Restart_f() {
 		m.known_sfx[i].sfxcache = nil
 	}
 
-	if s_nosound.Float() == 0 {
+	if S_nosound.Float() == 0 {
 		m.S_InitDriver()
 
 		for i = 0; i < m.num_sfx; i++ {
@@ -175,8 +175,8 @@ func (m *Mixer) S_CvarInit() {
 
 	cvar.SetGroup(cvar.GroupSound)
 	cvar.Register(&bgmvolume)
-	cvar.Register(&s_volume)
-	cvar.Register(&s_nosound)
+	cvar.Register(&S_volume)
+	cvar.Register(&S_nosound)
 	cvar.Register(&s_precache)
 	cvar.Register(&s_loadas8bit)
 	cvar.Register(&s_khz)
@@ -210,17 +210,17 @@ func (m *Mixer) S_CvarInit() {
 		}
 	}
 
-	m.snd_initialized = true
+	m.Snd_initialized = true
 }
 
 func (m *Mixer) S_Init() {
-	if s_nosound.Float() == 0 {
+	if S_nosound.Float() == 0 {
 		m.S_InitDriver()
 	}
 
 	SND_InitScaletable()
 
-	m.known_sfx = make([]sfx_t, MAX_SFX)
+	m.known_sfx = make([]Sfx_t, MAX_SFX)
 
 	m.num_sfx = 0
 
@@ -243,9 +243,9 @@ func (m *Mixer) S_Shutdown() {
 // Load a sound
 // =======================================================================
 
-func (m *Mixer) S_FindName(name string) *sfx_t {
+func (m *Mixer) S_FindName(name string) *Sfx_t {
 	var i int
-	var sfx *sfx_t
+	var sfx *Sfx_t
 
 	if len(name) >= qtext.MaxQPath {
 		sys.Fatalf("Sound name too long: %s", name)
@@ -270,7 +270,7 @@ func (m *Mixer) S_FindName(name string) *sfx_t {
 	return sfx
 }
 
-func (m *Mixer) S_PrecacheSound(name string) *sfx_t {
+func (m *Mixer) S_PrecacheSound(name string) *Sfx_t {
 	sfx := m.S_FindName(name)
 
 	// cache it in
@@ -363,7 +363,7 @@ func (m *Mixer) SND_Spatialize(ch *channel_t) {
 // Start a sound effect
 // =======================================================================
 
-func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Vec3, fvol, attenuation float32) {
+func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *Sfx_t, origin qmath.Vec3, fvol, attenuation float32) {
 	var target_chan, check *channel_t
 	var sc *sfxcache_t
 	var vol, ch_idx, skip int
@@ -376,7 +376,7 @@ func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *sfx_t, origin qmath.Ve
 		return
 	}
 
-	if s_nosound.Float() != 0 {
+	if S_nosound.Float() != 0 {
 		return
 	}
 
@@ -457,7 +457,7 @@ func (m *Mixer) S_StopAllSounds_f() {
 	m.S_StopAllSounds(true)
 }
 
-func (m *Mixer) S_StaticSound(sfx *sfx_t, origin qmath.Vec3, vol, attenuation float32) {
+func (m *Mixer) S_StaticSound(sfx *Sfx_t, origin qmath.Vec3, vol, attenuation float32) {
 	var ss *channel_t
 	var sc *sfxcache_t
 
@@ -657,7 +657,7 @@ const (
 func (m *Mixer) S_Play_f() {
 	var i int
 	var name string
-	var sfx *sfx_t
+	var sfx *Sfx_t
 
 	for i = 1; i < qtext.Argc(); i++ {
 		name = qtext.Argv(i)
@@ -675,7 +675,7 @@ func (m *Mixer) S_PlayVol_f() {
 	var i int
 	var vol float32
 	var name string
-	var sfx *sfx_t
+	var sfx *Sfx_t
 
 	for i = 1; i+1 < qtext.Argc(); i += 2 {
 		name = qtext.Argv(i)
@@ -692,7 +692,7 @@ func (m *Mixer) S_PlayVol_f() {
 
 func (m *Mixer) S_SoundList_f() {
 	var i, size, total int
-	var sfx *sfx_t
+	var sfx *Sfx_t
 	var sc *sfxcache_t
 
 	total = 0
@@ -715,9 +715,9 @@ func (m *Mixer) S_SoundList_f() {
 }
 
 func (m *Mixer) S_LocalSound(sound string) {
-	var sfx *sfx_t
+	var sfx *Sfx_t
 
-	if s_nosound.Float() != 0 {
+	if S_nosound.Float() != 0 {
 		return
 	}
 	if m.sound_started == 0 {

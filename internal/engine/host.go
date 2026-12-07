@@ -107,7 +107,7 @@ func Cmd_ParseLegacyCmdLineCmds() {
 		} else if sys.Args()[i] == "-window" {
 			vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
-			s_nosound.Set("1")
+			S_nosound.Set("1")
 		}
 	}
 }

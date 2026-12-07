@@ -38,13 +38,13 @@ type sfxcache_t struct {
 	data      []byte // variable sized
 }
 
-type sfx_t struct {
+type Sfx_t struct {
 	name     string
 	sfxcache *sfxcache_t
 }
 
 type channel_t struct {
-	sfx        *sfx_t     // sfx number
+	sfx        *Sfx_t     // sfx number
 	leftvol    int        // 0-255 volume
 	rightvol   int        // 0-255 volume
 	end        int        // end time in global paintsamples
@@ -105,7 +105,7 @@ type Mixer struct {
 	channels       [MAX_CHANNELS]channel_t
 	total_channels int
 
-	snd_initialized bool
+	Snd_initialized bool
 	sound_started   int
 
 	listener_origin qmath.Vec3
@@ -113,10 +113,10 @@ type Mixer struct {
 
 	paintedtime int // sample PAIRS
 
-	known_sfx []sfx_t // [MAX_SFX]
+	known_sfx []Sfx_t // [MAX_SFX]
 	num_sfx   int
 
-	ambient_sfx [model.NumAmbients]*sfx_t
+	ambient_sfx [model.NumAmbients]*Sfx_t
 
 	plays, volplays int
 
