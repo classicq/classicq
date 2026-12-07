@@ -825,6 +825,8 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 	}
 }
 
+var gl_loadlitfiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
+
 func LoadColoredLighting(name string, litfilename *string, litlength *int) []byte {
 	var data []byte
 	var system bool

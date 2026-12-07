@@ -181,7 +181,6 @@ var (
 	gl_fb_bmodels               = cvar.Var{Name: "gl_fb_bmodels", Default: "1"}
 	gl_fb_models                = cvar.Var{Name: "gl_fb_models", Default: "1"}
 	gl_lightmode                = cvar.Var{Name: "gl_lightmode", Default: "1"}
-	gl_loadlitfiles             = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 	gl_water_program            = cvar.Var{Name: "gl_water_program", Default: "1"}
 	gl_part_explosions          = cvar.Var{Name: "gl_part_explosions", Default: "1"}
 	gl_part_trails              = cvar.Var{Name: "gl_part_trails", Default: "0"}
