@@ -18,6 +18,7 @@
 package wad
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -47,9 +48,10 @@ type lumpinfo_t struct {
 
 // wad.c
 
-var wad_numlumps int
-var wad_lumps []lumpinfo_t
-var wad_base []byte
+type File struct {
+	base  []byte
+	lumps []lumpinfo_t
+}
 
 // Lowercases name and pads with spaces and a terminating 0 to the length
 // of lumpinfo_t->name. Used so lumpname lookups can proceed rapidly by
@@ -79,9 +81,9 @@ func readLumpinfo(b []byte) lumpinfo_t {
 	}
 }
 
-func W_LoadWadFile(filename string) {
-	wad_base = fs.Load(filename)
-	if wad_base == nil {
+func W_LoadWadFile(filename string) *File {
+	f := &File{base: fs.Load(filename)}
+	if f.base == nil {
 		sys.Fatalf("W_LoadWadFile: couldn't load %s", filename)
 	}
 
@@ -89,35 +91,35 @@ func W_LoadWadFile(filename string) {
 		sys.Fatalf("Wad file %s is too large (%d bytes)\n", filename, fs.FileSize)
 	}
 
-	if len(wad_base) < sizeof_wadinfo_t || string(wad_base[:4]) != "WAD2" {
+	if len(f.base) < sizeof_wadinfo_t || string(f.base[:4]) != "WAD2" {
 		sys.Fatalf("Wad file %s doesn't have WAD2 id\n", filename)
 	}
 
-	wad_numlumps = int(int32(binary.LittleEndian.Uint32(wad_base[4:])))
-	infotableofs := int(int32(binary.LittleEndian.Uint32(wad_base[8:])))
+	numlumps := int(int32(binary.LittleEndian.Uint32(f.base[4:])))
+	infotableofs := int(int32(binary.LittleEndian.Uint32(f.base[8:])))
 
-	if wad_numlumps >= 65536 {
-		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, wad_numlumps)
+	if numlumps >= 65536 {
+		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, numlumps)
 	}
 
 	if infotableofs >= 512*1024*1024 {
 		sys.Fatalf("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
 	}
 
-	if infotableofs >= fs.FileSize || infotableofs+wad_numlumps*sizeof_lumpinfo_t > fs.FileSize {
+	if infotableofs >= fs.FileSize || infotableofs+numlumps*sizeof_lumpinfo_t > fs.FileSize {
 		sys.Fatalf("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
-	wad_lumps = make([]lumpinfo_t, wad_numlumps)
-	for i := 0; i < wad_numlumps; i++ {
-		wad_lumps[i] = readLumpinfo(wad_base[infotableofs+i*sizeof_lumpinfo_t:])
-		wad_lumps[i].name = W_CleanupName(wad_lumps[i].name)
+	f.lumps = make([]lumpinfo_t, numlumps)
+	for i := 0; i < numlumps; i++ {
+		f.lumps[i] = readLumpinfo(f.base[infotableofs+i*sizeof_lumpinfo_t:])
+		f.lumps[i].name = W_CleanupName(f.lumps[i].name)
 	}
 
-	sort.Slice(wad_lumps, func(a, b int) bool { return wad_lumps[a].filepos < wad_lumps[b].filepos })
+	sort.Slice(f.lumps, func(a, b int) bool { return f.lumps[a].filepos < f.lumps[b].filepos })
 
-	for i := range wad_lumps {
-		lump_p := &wad_lumps[i]
+	for i := range f.lumps {
+		lump_p := &f.lumps[i]
 
 		// W_CleanupName stops at the first NUL, so a full 16 byte name is
 		// the unterminated case
@@ -131,8 +133,8 @@ func W_LoadWadFile(filename string) {
 
 		// Now find the largest possible size of the lump...
 		var lump_end int
-		if i+1 != wad_numlumps {
-			lump_end = int(wad_lumps[i+1].filepos)
+		if i+1 != numlumps {
+			lump_end = int(f.lumps[i+1].filepos)
 		} else {
 			lump_end = fs.FileSize
 		}
@@ -155,26 +157,22 @@ func W_LoadWadFile(filename string) {
 			sys.Fatalf("Wad file %s contains out of bounds lump\n", filename)
 		}
 
-		tableend := infotableofs + wad_numlumps*sizeof_lumpinfo_t
+		tableend := infotableofs + numlumps*sizeof_lumpinfo_t
 		if !((int(lump_p.filepos) <= infotableofs && int(lump_p.filepos+lump_p.size) <= infotableofs) ||
 			(int(lump_p.filepos) >= tableend && int(lump_p.filepos+lump_p.size) >= tableend)) {
 			sys.Fatalf("Wad file %s contains lump and info table overlap\n", filename)
 		}
 	}
+
+	return f
 }
 
-func W_UnloadWadFile() {
-	wad_base = nil
-	wad_lumps = nil
-	wad_numlumps = 0
-}
-
-func W_GetLumpinfo(name string) *lumpinfo_t {
+func (f *File) W_GetLumpinfo(name string) *lumpinfo_t {
 	clean := W_CleanupName(name)
 
-	for i := range wad_lumps {
-		if clean == wad_lumps[i].name {
-			return &wad_lumps[i]
+	for i := range f.lumps {
+		if clean == f.lumps[i].name {
+			return &f.lumps[i]
 		}
 	}
 
@@ -183,16 +181,16 @@ func W_GetLumpinfo(name string) *lumpinfo_t {
 }
 
 // Returns the lump data, which runs on to the end of the wad.
-func W_GetLumpName(name string) []byte {
-	lump := W_GetLumpinfo(name)
+func (f *File) W_GetLumpName(name string) []byte {
+	lump := f.W_GetLumpinfo(name)
 
 	if name == "conchars" {
-		if checksum.CRC(wad_base[lump.filepos:lump.filepos+lump.size]) == 798 {
-			W_InsertOcranaLeds(wad_base[lump.filepos:])
+		if checksum.CRC(f.base[lump.filepos:lump.filepos+lump.size]) == 798 {
+			W_InsertOcranaLeds(f.base[lump.filepos:])
 		}
 	}
 
-	return wad_base[lump.filepos:]
+	return f.base[lump.filepos:]
 }
 
 var ocrana_leds = [4][8][8]byte{
@@ -273,27 +271,29 @@ type texwadlump_t struct {
 	size     int
 }
 
-var texwadlump []texwadlump_t
+type Textures struct {
+	lumps []texwadlump_t
+}
 
-func WAD3_ClearTextureWads() {
-	for i := range texwadlump {
-		if texwadlump[i].file == nil {
+func (t *Textures) WAD3_ClearTextureWads() {
+	for i := range t.lumps {
+		if t.lumps[i].file == nil {
 			continue
 		}
 
-		for j := i + 1; j < len(texwadlump); j++ {
-			if texwadlump[j].file == texwadlump[i].file {
-				texwadlump[j].file = nil
+		for j := i + 1; j < len(t.lumps); j++ {
+			if t.lumps[j].file == t.lumps[i].file {
+				t.lumps[j].file = nil
 			}
 		}
 
-		texwadlump[i].file.Close()
+		t.lumps[i].file.Close()
 	}
 
-	texwadlump = nil
+	t.lumps = nil
 }
 
-func WAD3_LoadTextureWadFile(filename string) {
+func (t *Textures) WAD3_LoadTextureWadFile(filename string) {
 	var file *os.File
 	var flen int
 
@@ -327,7 +327,7 @@ func WAD3_LoadTextureWadFile(filename string) {
 		return
 	}
 
-	if len(texwadlump)+numlumps > TEXWAD_MAXIMAGES {
+	if len(t.lumps)+numlumps > TEXWAD_MAXIMAGES {
 		console.Printf("WAD3_LoadTextureWadFile: Too many lumps loaded\n")
 		file.Close()
 		return
@@ -352,17 +352,17 @@ func WAD3_LoadTextureWadFile(filename string) {
 		lump_p := readLumpinfo(lumps[i*sizeof_lumpinfo_t:])
 		lump_p.name = W_CleanupName(lump_p.name)
 		j := 0
-		for j = 0; j < len(texwadlump); j++ {
-			if lump_p.name == texwadlump[j].name {
+		for j = 0; j < len(t.lumps); j++ {
+			if lump_p.name == t.lumps[j].name {
 				break
 			}
 		}
-		if j == len(texwadlump) {
-			texwadlump = append(texwadlump, texwadlump_t{name: qtext.Truncate(lump_p.name, qtext.MaxQPath)})
+		if j == len(t.lumps) {
+			t.lumps = append(t.lumps, texwadlump_t{name: qtext.Truncate(lump_p.name, qtext.MaxQPath)})
 		}
-		texwadlump[j].file = file
-		texwadlump[j].position = int(lump_p.filepos)
-		texwadlump[j].size = int(lump_p.disksize)
+		t.lumps[j].file = file
+		t.lumps[j].position = int(lump_p.filepos)
+		t.lumps[j].size = int(lump_p.disksize)
 	}
 }
 
@@ -399,30 +399,30 @@ func ConvertWad3ToRGBA(tex []byte) []byte {
 
 // mt is the miptex_t from the map; the pixels come from it or from one of
 // the loaded texture wads
-func WAD3_LoadTexture(mt []byte) []byte {
+func (t *Textures) WAD3_LoadTexture(mt []byte) []byte {
 	if int32(binary.LittleEndian.Uint32(mt[24:])) != 0 {
 		return ConvertWad3ToRGBA(mt)
 	}
 
 	texname := W_CleanupName(qtext.CString(mt[:16]))
-	for i := range texwadlump {
-		if texname != texwadlump[i].name {
+	for i := range t.lumps {
+		if texname != t.lumps[i].name {
 			continue
 		}
 
-		file := texwadlump[i].file
-		if _, err := file.Seek(int64(texwadlump[i].position), io.SeekStart); err != nil {
+		file := t.lumps[i].file
+		if _, err := file.Seek(int64(t.lumps[i].position), io.SeekStart); err != nil {
 			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
 
-		tex := make([]byte, texwadlump[i].size)
+		tex := make([]byte, t.lumps[i].size)
 		if _, err := io.ReadFull(file, tex); err != nil || len(tex) < miptexHeaderSize {
 			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
 
-		if int32(binary.LittleEndian.Uint32(tex[16:])) == int32(binary.LittleEndian.Uint32(mt[16:])) && int32(binary.LittleEndian.Uint32(tex[20:])) == int32(binary.LittleEndian.Uint32(mt[20:])) {
+		if bytes.Equal(tex[16:24], mt[16:24]) {
 			return ConvertWad3ToRGBA(tex)
 		}
 		return nil

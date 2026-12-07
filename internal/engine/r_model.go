@@ -423,6 +423,8 @@ var mod_novis [MAX_MAP_LEAFS / 8]byte
 
 var firstmodel *model_t
 
+var mod_texwads wad.Textures
+
 // Caches the data if needed
 func Mod_Extradata(mod *model_t) any {
 	if mod.extradata != nil {
@@ -504,7 +506,7 @@ func Mod_LeafPVS(leaf *mleaf_t, model *model_t) []byte {
 func Mod_ClearAll() {
 	firstmodel = nil
 
-	wad.WAD3_ClearTextureWads()
+	mod_texwads.WAD3_ClearTextureWads()
 }
 
 func Mod_FindName(name string) *model_t {
@@ -823,7 +825,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 
 		if model.bspversion == HL_BSPVERSION {
-			if data := wad.WAD3_LoadTexture(mt); data != nil {
+			if data := mod_texwads.WAD3_LoadTexture(mt); data != nil {
 				fs.NetPath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
@@ -1395,7 +1397,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 	var token string
 	var ok bool
 
-	wad.WAD3_ClearTextureWads()
+	mod_texwads.WAD3_ClearTextureWads()
 
 	if data == "" {
 		return
@@ -1455,7 +1457,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						wad.WAD3_LoadTextureWadFile(value[j:i])
+						mod_texwads.WAD3_LoadTextureWadFile(value[j:i])
 					}
 					j = i + 1
 					if c == 0 {
