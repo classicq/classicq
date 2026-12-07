@@ -55,6 +55,18 @@ func Printf(format string, a ...any) {
 	Print(msg)
 }
 
+// Developer reports whether DPrintf prints; the cvar package points it at
+// the developer variable.
+var Developer = func() bool { return false }
+
+// DPrintf is Printf for messages shown only in developer mode.
+func DPrintf(format string, a ...any) {
+	if !Developer() {
+		return
+	}
+	Printf(format, a...)
+}
+
 // ErrorPrintf is Printf with a red "Error: " in front.
 func ErrorPrintf(format string, a ...any) {
 	msg := fmt.Sprintf(format, a...)

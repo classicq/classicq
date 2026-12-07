@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -205,7 +206,7 @@ func PM_RecursiveHullCheck(hull *hull_t, num int, p1f, p2f float32, p1, p2 qmath
 		if frac < 0 {
 			trace.fraction = midf
 			trace.endpos = mid
-			Com_DPrintf("backup past 0\n")
+			console.DPrintf("backup past 0\n")
 			return false
 		}
 		midf = p1f + (p2f-p1f)*frac

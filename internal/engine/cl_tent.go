@@ -20,6 +20,7 @@ package engine
 import (
 	"math"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -162,7 +163,7 @@ func CL_ParseBeam(m *model_t) {
 			return
 		}
 	}
-	Com_DPrintf("beam list overflow!\n")
+	console.DPrintf("beam list overflow!\n")
 }
 
 func CL_ExplosionSprite(pos qmath.Vec3) {

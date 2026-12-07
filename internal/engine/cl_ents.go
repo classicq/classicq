@@ -395,7 +395,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 func FlushEntityPacket() {
 	var olde, newe protocol.EntityState
 
-	Com_DPrintf("FlushEntityPacket\n")
+	console.DPrintf("FlushEntityPacket\n")
 
 	cl.frames[cls.netchan.IncomingSequence&protocol.UpdateMask].invalid = true
 
@@ -442,7 +442,7 @@ func CL_ParsePacketEntities(delta bool) {
 		}
 
 		if int(from&protocol.UpdateMask) != oldpacket&protocol.UpdateMask {
-			Com_DPrintf("WARNING: from mismatch\n")
+			console.DPrintf("WARNING: from mismatch\n")
 			FlushEntityPacket()
 			cl.validsequence = 0
 			return

@@ -506,7 +506,7 @@ func CL_DNS_f() {
 func CL_ClearState() {
 	S_StopAllSounds(true)
 
-	Com_DPrintf("Clearing memory\n")
+	console.DPrintf("Clearing memory\n")
 
 	CL_CleanupActiveDownload(false)
 	cls.downloadtype = dl_none
@@ -769,7 +769,7 @@ func CL_ReadPackets() {
 		}
 
 		if cl_net_message.Size < 8 && !cls.mvdplayback {
-			Com_DPrintf("%s: Runt packet\n", cl_net_from.String())
+			console.DPrintf("%s: Runt packet\n", cl_net_from.String())
 			continue
 		}
 

@@ -199,6 +199,10 @@ var (
 	WarnCmd   = Var{Name: "cl_warncmd", str: "0"}
 )
 
+func init() {
+	console.Developer = Developer.Bool
+}
+
 var hash [32]*Var
 
 // Vars is the head of the list of all variables, newest first.

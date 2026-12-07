@@ -330,7 +330,7 @@ func CL_RequestNextDownload() {
 	case dl_sound:
 		Sound_NextDownload()
 	default:
-		Com_DPrintf("Unknown download type.\n")
+		console.DPrintf("Unknown download type.\n")
 	}
 }
 
@@ -472,7 +472,7 @@ func CL_ChunkedDownloadHeader(filesize int, filename string) {
 	if filesize < 0 {
 		switch filesize {
 		case -3:
-			Com_DPrintf("Server cancelled download of \"%s\"\n", filename)
+			console.DPrintf("Server cancelled download of \"%s\"\n", filename)
 		case -2:
 			console.Printf("Server refused upload of \"%s\"\n", filename)
 		default:
@@ -559,7 +559,7 @@ func CL_ParseChunkedDownloadOOB() {
 	}
 	dlnum := cl_net_message.ReadInt32()
 	if dlnum != chunked_download_number {
-		Com_DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", dlnum, chunked_download_number)
+		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", dlnum, chunked_download_number)
 		return
 	}
 	if cl_net_message.ReadPos+1 > cl_net_message.Size {
@@ -657,7 +657,7 @@ func CL_NextUpload() {
 	cls.netchan.Message.WriteUint8(percent)
 	cls.netchan.Message.Write(buffer)
 
-	Com_DPrintf("UPLOAD: %6d: %d written\n", upload_pos-r, r)
+	console.DPrintf("UPLOAD: %6d: %d written\n", upload_pos-r, r)
 
 	if upload_pos != upload_size {
 		return
@@ -692,7 +692,7 @@ func CL_StartUpload(filename string) {
 		return
 	}
 
-	Com_DPrintf("Upload starting of %d...\n", size)
+	console.DPrintf("Upload starting of %d...\n", size)
 
 	upload_data = make([]byte, size)
 	if n, _ := io.ReadFull(f, upload_data); n != size {
@@ -717,7 +717,7 @@ func CL_StartUpload(filename string) {
 func CL_ParseServerData() {
 	cflag := false
 
-	Com_DPrintf("Serverdata packet received.\n")
+	console.DPrintf("Serverdata packet received.\n")
 
 	// wipe the clientState_t struct
 	CL_ClearState()
@@ -1209,7 +1209,7 @@ func CL_SetInfo() {
 	value := qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 
 	if !cl.teamfortress { // don't allow cheating in TF
-		Com_DPrintf("SETINFO %s: %s=%s\n", player.name, key, value)
+		console.DPrintf("SETINFO %s: %s=%s\n", player.name, key, value)
 	}
 
 	player.userinfo = protocol.InfoSetStar(player.userinfo, key, value, protocol.MaxInfoString)
@@ -1333,7 +1333,7 @@ func CL_ParseServerInfoChange() {
 	key := qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 	value := qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 
-	Com_DPrintf("SERVERINFO: %s=%s\n", key, value)
+	console.DPrintf("SERVERINFO: %s=%s\n", key, value)
 
 	cl.serverinfo = protocol.InfoSet(cl.serverinfo, key, value, protocol.MaxServerInfoString)
 
@@ -1506,7 +1506,7 @@ func CL_ParsePrint() {
 func CL_ParseStufftext() {
 	s := cl_net_message.ReadString()
 
-	Com_DPrintf("stufftext: %s\n", s)
+	console.DPrintf("stufftext: %s\n", s)
 
 	if strings.HasPrefix(s, "alias _cs") {
 		cmd.ServerBuffer.AddText("alias _cs \"wait;+attack;wait;wait;-attack;wait\"\n")
@@ -1705,7 +1705,7 @@ func CL_ParseServerMessage() {
 				Host_Error("Server disconnected\n" +
 					"Server version may not be compatible")
 			} else {
-				Com_DPrintf("Server disconnected\n")
+				console.DPrintf("Server disconnected\n")
 				Host_EndGame() // the server will be killed if it tries to kick the local player
 				Host_Abort()
 			}

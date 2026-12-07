@@ -18,11 +18,9 @@
 package engine
 
 import (
-	"fmt"
 	"math"
 	"math/bits"
 
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 )
@@ -77,12 +75,4 @@ func COM_Init() int {
 }
 
 func COM_Shutdown() {
-}
-
-// A Com_Printf that only shows up if the "developer" cvar is set
-func Com_DPrintf(format string, a ...any) {
-	if cvar.Developer.Float() == 0 {
-		return // don't confuse non-developers with techie stuff...
-	}
-	console.Printf("%s", fmt.Sprintf(format, a...))
 }

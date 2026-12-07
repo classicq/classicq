@@ -766,7 +766,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		tx.name = mtname
 		if tx.name == "" {
 			tx.name = qtext.Truncate(fmt.Sprintf("unnamed%d", i), 16)
-			Com_DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", model.name, tx.name)
+			console.DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", model.name, tx.name)
 		}
 
 		tx.width = uint32(leLong(mt[16:]))
@@ -1948,9 +1948,9 @@ func Mod_LoadBrushModel(mod *model_t, buffer []byte) {
 
 	bspx := Mod_LoadBSPX(fs.FileSize, mod_base)
 	if bspx != nil {
-		Com_DPrintf("BSPX header in %s: %d lumps\n", mod.name, bspx.numlumps)
+		console.DPrintf("BSPX header in %s: %d lumps\n", mod.name, bspx.numlumps)
 		for j := range bspx.lumps {
-			Com_DPrintf("  [%d] %s (%d bytes)\n", j, bspx.lumps[j].lumpname, bspx.lumps[j].filelen)
+			console.DPrintf("  [%d] %s (%d bytes)\n", j, bspx.lumps[j].lumpname, bspx.lumps[j].filelen)
 		}
 	}
 

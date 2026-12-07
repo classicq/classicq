@@ -669,7 +669,7 @@ func CL_GetDemoMessage() bool {
 			CL_Demo_Read(b4[:])
 			cl_net_message.Size = int(lei32(b4[:]))
 			if cl_net_message.Size > cl_net_message.MaxSize {
-				Com_DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
+				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				Host_EndGame()
 				Host_Abort()
 			}

@@ -260,11 +260,11 @@ func R_DrawAliasModel(ent *entity_t) {
 	paliashdr := Mod_Extradata(ent.model).(*aliashdr_t)
 
 	if ent.frame >= paliashdr.numframes || ent.frame < 0 {
-		Com_DPrintf("R_DrawAliasModel: no such frame %d\n", ent.frame)
+		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.frame)
 		ent.frame = 0
 	}
 	if ent.oldframe >= paliashdr.numframes || ent.oldframe < 0 {
-		Com_DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.oldframe)
+		console.DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.oldframe)
 		ent.oldframe = 0
 	}
 
@@ -331,7 +331,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	anim := int(cl.time*10) & 3
 	skinnum := ent.skinnum
 	if skinnum >= paliashdr.numskins || skinnum < 0 {
-		Com_DPrintf("R_DrawAliasModel: no such skin # %d\n", skinnum)
+		console.DPrintf("R_DrawAliasModel: no such skin # %d\n", skinnum)
 		skinnum = 0
 	}
 
