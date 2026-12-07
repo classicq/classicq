@@ -1496,7 +1496,7 @@ func R_DrawFlatShoot_f() {
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.PM_TraceLine(r_refdef.vieworg, vec)
+	trace := cl_pmove.PM_TraceLine(&r_refdef.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
@@ -1521,7 +1521,7 @@ func R_DrawFlatShootUnset_f() {
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.PM_TraceLine(r_refdef.vieworg, vec)
+	trace := cl_pmove.PM_TraceLine(&r_refdef.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0

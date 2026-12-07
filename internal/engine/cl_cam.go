@@ -144,7 +144,7 @@ func Cam_Lock(playernum int) {
 
 func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmtrace_t {
 	cl_pmove.origin = vec1
-	return cl_pmove.PM_PlayerTrace(cl_pmove.origin, vec2)
+	return cl_pmove.PM_PlayerTrace(&cl_pmove.origin, &vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
