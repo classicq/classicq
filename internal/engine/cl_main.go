@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
@@ -269,6 +270,39 @@ func cl_imitate_os_callback(v *cvar.Var, str string) bool {
 
 var emodel_name = "emodel"
 var pmodel_name = "pmodel"
+
+// Called with every model file before it is parsed.
+func CL_ModelFileLoaded(name string, data []byte) {
+	FMod_CheckModel(name, data, len(data))
+
+	// the server compares the player and eyes models with its own
+	var key string
+	switch name {
+	case "progs/player.mdl":
+		key = pmodel_name
+	case "progs/eyes.mdl":
+		key = emodel_name
+	default:
+		return
+	}
+	if len(data) < 4 || binary.LittleEndian.Uint32(data) != IDPOLYHEADER {
+		return
+	}
+
+	crc := checksum.CRC(data)
+	st := fmt.Sprintf("%d", int(crc))
+	cls.userinfo = protocol.InfoSet(cls.userinfo, key, st, protocol.MaxInfoString)
+
+	if cls.state >= ca_connected {
+		if cls.netqw != nil {
+			st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, key, int(crc))
+
+			if len(st) < 128 {
+				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
+			}
+		}
+	}
+}
 
 //============================================================================
 

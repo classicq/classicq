@@ -557,7 +557,7 @@ func Mod_LoadModel(mod *model_t, crash bool) *model_t {
 		return nil
 	}
 
-	FMod_CheckModel(mod.name, buf, fs.FileSize)
+	CL_ModelFileLoaded(mod.name, buf)
 
 	// call the apropriate loader
 	mod.needload = false
@@ -2228,27 +2228,6 @@ func Mod_LoadAliasModel(mod *model_t, buffer []byte) {
 		mod.modhint = MOD_BACKPACK
 	} else {
 		mod.modhint = MOD_NORMAL
-	}
-
-	if mod.modhint == MOD_PLAYER || mod.modhint == MOD_EYES {
-		name := emodel_name
-		if mod.modhint == MOD_PLAYER {
-			name = pmodel_name
-		}
-
-		crc := checksum.CRC(buffer[:fs.FileSize])
-		st := fmt.Sprintf("%d", int(crc))
-		cls.userinfo = protocol.InfoSet(cls.userinfo, name, st, protocol.MaxInfoString)
-
-		if cls.state >= ca_connected {
-			if cls.netqw != nil {
-				st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, name, int(crc))
-
-				if len(st) < 128 {
-					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
-				}
-			}
-		}
 	}
 
 	pinmodel := buffer
