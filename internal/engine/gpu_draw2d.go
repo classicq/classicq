@@ -376,7 +376,7 @@ func Draw_LoadCharset_f() {
 }
 
 func Draw_InitCharset() {
-	draw_chars = draw_wad.W_GetLumpName("conchars")
+	draw_chars = draw_wad.Lump("conchars")
 	for i := 0; i < 256*64; i++ {
 		if draw_chars[i] == 0 {
 			draw_chars[i] = 255
@@ -636,7 +636,7 @@ func Draw_FadeScreen() {
 
 // a wad picture: int width, short height, then the pixels
 func Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
-	data := draw_wad.W_GetLumpName(name)
+	data := draw_wad.Lump(name)
 
 	if data != nil { /* Always true, Quake sucks. */
 		width := uint(leLong(data))

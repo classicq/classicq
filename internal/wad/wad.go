@@ -35,13 +35,13 @@ import (
 
 // wad.h
 const (
-	sizeof_wadinfo_t  = 12
-	sizeof_lumpinfo_t = 32
+	headerSize = 12
+	entrySize  = 32
 )
 
-type lumpinfo_t struct {
-	filepos  int32
-	disksize int32
+type entry struct {
+	pos      int32
+	diskSize int32
 	size     int32  // uncompressed
 	name     string // 16 bytes in the file, must be null terminated
 }
@@ -49,18 +49,18 @@ type lumpinfo_t struct {
 // wad.c
 
 type File struct {
-	base  []byte
-	lumps []lumpinfo_t
+	data  []byte
+	lumps []entry
 }
 
 // Lowercases name and pads with spaces and a terminating 0 to the length
 // of lumpinfo_t->name. Used so lumpname lookups can proceed rapidly by
 // comparing 4 chars at a time.
-func W_CleanupName(in string) string {
+func cleanName(name string) string {
 	var out []byte
 
 	for i := 0; i < 16; i++ {
-		c := qtext.At(in, i)
+		c := qtext.At(name, i)
 		if c == 0 {
 			break
 		}
@@ -72,18 +72,18 @@ func W_CleanupName(in string) string {
 	return string(out)
 }
 
-func readLumpinfo(b []byte) lumpinfo_t {
-	return lumpinfo_t{
-		filepos:  int32(binary.LittleEndian.Uint32(b)),
-		disksize: int32(binary.LittleEndian.Uint32(b[4:])),
+func readEntry(b []byte) entry {
+	return entry{
+		pos:      int32(binary.LittleEndian.Uint32(b)),
+		diskSize: int32(binary.LittleEndian.Uint32(b[4:])),
 		size:     int32(binary.LittleEndian.Uint32(b[8:])),
 		name:     string(b[16:32]),
 	}
 }
 
-func W_LoadWadFile(filename string) *File {
-	f := &File{base: fs.Load(filename)}
-	if f.base == nil {
+func Load(filename string) *File {
+	f := &File{data: fs.Load(filename)}
+	if f.data == nil {
 		sys.Fatalf("W_LoadWadFile: couldn't load %s", filename)
 	}
 
@@ -91,75 +91,75 @@ func W_LoadWadFile(filename string) *File {
 		sys.Fatalf("Wad file %s is too large (%d bytes)\n", filename, fs.FileSize)
 	}
 
-	if len(f.base) < sizeof_wadinfo_t || string(f.base[:4]) != "WAD2" {
+	if len(f.data) < headerSize || string(f.data[:4]) != "WAD2" {
 		sys.Fatalf("Wad file %s doesn't have WAD2 id\n", filename)
 	}
 
-	numlumps := int(int32(binary.LittleEndian.Uint32(f.base[4:])))
-	infotableofs := int(int32(binary.LittleEndian.Uint32(f.base[8:])))
+	numLumps := int(int32(binary.LittleEndian.Uint32(f.data[4:])))
+	dirOffset := int(int32(binary.LittleEndian.Uint32(f.data[8:])))
 
-	if numlumps >= 65536 {
-		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, numlumps)
+	if numLumps >= 65536 {
+		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, numLumps)
 	}
 
-	if infotableofs >= 512*1024*1024 {
-		sys.Fatalf("Wad file %s has invalid info table offset (%d)\n", filename, infotableofs)
+	if dirOffset >= 512*1024*1024 {
+		sys.Fatalf("Wad file %s has invalid info table offset (%d)\n", filename, dirOffset)
 	}
 
-	if infotableofs >= fs.FileSize || infotableofs+numlumps*sizeof_lumpinfo_t > fs.FileSize {
+	if dirOffset >= fs.FileSize || dirOffset+numLumps*entrySize > fs.FileSize {
 		sys.Fatalf("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
-	f.lumps = make([]lumpinfo_t, numlumps)
-	for i := 0; i < numlumps; i++ {
-		f.lumps[i] = readLumpinfo(f.base[infotableofs+i*sizeof_lumpinfo_t:])
-		f.lumps[i].name = W_CleanupName(f.lumps[i].name)
+	f.lumps = make([]entry, numLumps)
+	for i := 0; i < numLumps; i++ {
+		f.lumps[i] = readEntry(f.data[dirOffset+i*entrySize:])
+		f.lumps[i].name = cleanName(f.lumps[i].name)
 	}
 
-	sort.Slice(f.lumps, func(a, b int) bool { return f.lumps[a].filepos < f.lumps[b].filepos })
+	sort.Slice(f.lumps, func(a, b int) bool { return f.lumps[a].pos < f.lumps[b].pos })
 
 	for i := range f.lumps {
-		lump_p := &f.lumps[i]
+		e := &f.lumps[i]
 
 		// W_CleanupName stops at the first NUL, so a full 16 byte name is
 		// the unterminated case
-		if len(lump_p.name) == 16 {
+		if len(e.name) == 16 {
 			sys.Fatalf("Was file %s corrupt. Unterminated lump name.\n", filename)
 		}
 
-		if lump_p.size <= 0 || lump_p.size >= 512*1024*1024 {
-			sys.Fatalf("Wad file %s contains lump with invalid size (%d)\n", filename, lump_p.size)
+		if e.size <= 0 || e.size >= 512*1024*1024 {
+			sys.Fatalf("Wad file %s contains lump with invalid size (%d)\n", filename, e.size)
 		}
 
 		// Now find the largest possible size of the lump...
-		var lump_end int
-		if i+1 != numlumps {
-			lump_end = int(f.lumps[i+1].filepos)
+		var end int
+		if i+1 != numLumps {
+			end = int(f.lumps[i+1].pos)
 		} else {
-			lump_end = fs.FileSize
+			end = fs.FileSize
 		}
 
 		// If the lump info table is somewhere inside the computed max size, crop it to the beginning of the lump info table
-		if infotableofs >= int(lump_p.filepos) && infotableofs <= lump_end {
-			lump_end = infotableofs
+		if dirOffset >= int(e.pos) && dirOffset <= end {
+			end = dirOffset
 		}
 
-		if lump_end-int(lump_p.filepos) < int(lump_p.size) {
-			lump_p.size = int32(lump_end - int(lump_p.filepos))
+		if end-int(e.pos) < int(e.size) {
+			e.size = int32(end - int(e.pos))
 		}
 
 		// Now verify that the lump is inside the file and not inside the lump info table
-		if lump_p.filepos < 0 || int(lump_p.filepos) >= fs.FileSize {
-			sys.Fatalf("Wad file %s contains lump with invalid offset (%d)\n", filename, lump_p.filepos)
+		if e.pos < 0 || int(e.pos) >= fs.FileSize {
+			sys.Fatalf("Wad file %s contains lump with invalid offset (%d)\n", filename, e.pos)
 		}
 
-		if int(lump_p.filepos+lump_p.size) >= fs.FileSize {
+		if int(e.pos+e.size) >= fs.FileSize {
 			sys.Fatalf("Wad file %s contains out of bounds lump\n", filename)
 		}
 
-		tableend := infotableofs + numlumps*sizeof_lumpinfo_t
-		if !((int(lump_p.filepos) <= infotableofs && int(lump_p.filepos+lump_p.size) <= infotableofs) ||
-			(int(lump_p.filepos) >= tableend && int(lump_p.filepos+lump_p.size) >= tableend)) {
+		dirEnd := dirOffset + numLumps*entrySize
+		if !((int(e.pos) <= dirOffset && int(e.pos+e.size) <= dirOffset) ||
+			(int(e.pos) >= dirEnd && int(e.pos+e.size) >= dirEnd)) {
 			sys.Fatalf("Wad file %s contains lump and info table overlap\n", filename)
 		}
 	}
@@ -167,8 +167,8 @@ func W_LoadWadFile(filename string) *File {
 	return f
 }
 
-func (f *File) W_GetLumpinfo(name string) *lumpinfo_t {
-	clean := W_CleanupName(name)
+func (f *File) find(name string) *entry {
+	clean := cleanName(name)
 
 	for i := range f.lumps {
 		if clean == f.lumps[i].name {
@@ -181,19 +181,19 @@ func (f *File) W_GetLumpinfo(name string) *lumpinfo_t {
 }
 
 // Returns the lump data, which runs on to the end of the wad.
-func (f *File) W_GetLumpName(name string) []byte {
-	lump := f.W_GetLumpinfo(name)
+func (f *File) Lump(name string) []byte {
+	lump := f.find(name)
 
 	if name == "conchars" {
-		if checksum.CRC(f.base[lump.filepos:lump.filepos+lump.size]) == 798 {
-			W_InsertOcranaLeds(f.base[lump.filepos:])
+		if checksum.CRC(f.data[lump.pos:lump.pos+lump.size]) == 798 {
+			insertOcranaLEDs(f.data[lump.pos:])
 		}
 	}
 
-	return f.base[lump.filepos:]
+	return f.data[lump.pos:]
 }
 
-var ocrana_leds = [4][8][8]byte{
+var ocranaLEDs = [4][8][8]byte{
 	/* green */
 	{
 		{0x00, 0x38, 0x3b, 0x3b, 0x3b, 0x3b, 0x35, 0x00},
@@ -240,15 +240,15 @@ var ocrana_leds = [4][8][8]byte{
 	},
 }
 
-func W_InsertOcranaLeds(data []byte) {
+func insertOcranaLEDs(data []byte) {
 	for i := 0; i < 4; i++ {
-		leddata := (0x80 >> 4 << 10) + (0x06 << 3) + (i << 3)
+		pos := (0x80 >> 4 << 10) + (0x06 << 3) + (i << 3)
 		for y := 0; y < 8; y++ {
 			for x := 0; x < 8; x++ {
-				data[leddata] = ocrana_leds[i][y][x]
-				leddata++
+				data[pos] = ocranaLEDs[i][y][x]
+				pos++
 			}
-			leddata += 128 - 8
+			pos += 128 - 8
 		}
 	}
 }
@@ -259,23 +259,23 @@ WAD3 Texture Loading for BSP 3.0 Support
 =============================================================================
 */
 
-const TEXWAD_MAXIMAGES = 16384
+const maxTextures = 16384
 
 // a miptex starts with its name, width, height and four mip offsets
 const miptexHeaderSize = 40
 
-type texwadlump_t struct {
-	name     string
-	file     *os.File
-	position int
-	size     int
+type texture struct {
+	name string
+	file *os.File
+	pos  int
+	size int
 }
 
 type Textures struct {
-	lumps []texwadlump_t
+	lumps []texture
 }
 
-func (t *Textures) WAD3_ClearTextureWads() {
+func (t *Textures) Close() {
 	for i := range t.lumps {
 		if t.lumps[i].file == nil {
 			continue
@@ -293,7 +293,7 @@ func (t *Textures) WAD3_ClearTextureWads() {
 	t.lumps = nil
 }
 
-func (t *Textures) WAD3_LoadTextureWadFile(filename string) {
+func (t *Textures) Open(filename string) {
 	var file *os.File
 	var flen int
 
@@ -307,7 +307,7 @@ func (t *Textures) WAD3_LoadTextureWadFile(filename string) {
 		}
 	}
 
-	var header [sizeof_wadinfo_t]byte
+	var header [headerSize]byte
 	if _, err := io.ReadFull(file, header[:]); err != nil {
 		console.Printf("WAD3_LoadTextureWadFile: unable to read wad header")
 		file.Close()
@@ -320,54 +320,54 @@ func (t *Textures) WAD3_LoadTextureWadFile(filename string) {
 		return
 	}
 
-	numlumps := int(int32(binary.LittleEndian.Uint32(header[4:])))
-	if numlumps < 1 || numlumps > TEXWAD_MAXIMAGES {
-		console.Printf("WAD3_LoadTextureWadFile: invalid number of lumps (%d)\n", numlumps)
+	numLumps := int(int32(binary.LittleEndian.Uint32(header[4:])))
+	if numLumps < 1 || numLumps > maxTextures {
+		console.Printf("WAD3_LoadTextureWadFile: invalid number of dir (%d)\n", numLumps)
 		file.Close()
 		return
 	}
 
-	if len(t.lumps)+numlumps > TEXWAD_MAXIMAGES {
-		console.Printf("WAD3_LoadTextureWadFile: Too many lumps loaded\n")
+	if len(t.lumps)+numLumps > maxTextures {
+		console.Printf("WAD3_LoadTextureWadFile: Too many dir loaded\n")
 		file.Close()
 		return
 	}
 
 	// the seek is absolute like in C, so a wad inside a pak reads wrong
-	infotableofs := int(int32(binary.LittleEndian.Uint32(header[8:])))
-	if _, err := file.Seek(int64(infotableofs), io.SeekStart); err != nil {
+	dirOffset := int(int32(binary.LittleEndian.Uint32(header[8:])))
+	if _, err := file.Seek(int64(dirOffset), io.SeekStart); err != nil {
 		console.Printf("WAD3_LoadTextureWadFile: unable to seek to lump table")
 		file.Close()
 		return
 	}
 
-	lumps := make([]byte, sizeof_lumpinfo_t*numlumps)
-	if _, err := io.ReadFull(file, lumps); err != nil {
+	dir := make([]byte, entrySize*numLumps)
+	if _, err := io.ReadFull(file, dir); err != nil {
 		console.Printf("WAD3_LoadTextureWadFile: unable to read lump table")
 		file.Close()
 		return
 	}
 
-	for i := 0; i < numlumps; i++ {
-		lump_p := readLumpinfo(lumps[i*sizeof_lumpinfo_t:])
-		lump_p.name = W_CleanupName(lump_p.name)
+	for i := 0; i < numLumps; i++ {
+		e := readEntry(dir[i*entrySize:])
+		e.name = cleanName(e.name)
 		j := 0
 		for j = 0; j < len(t.lumps); j++ {
-			if lump_p.name == t.lumps[j].name {
+			if e.name == t.lumps[j].name {
 				break
 			}
 		}
 		if j == len(t.lumps) {
-			t.lumps = append(t.lumps, texwadlump_t{name: qtext.Truncate(lump_p.name, qtext.MaxQPath)})
+			t.lumps = append(t.lumps, texture{name: qtext.Truncate(e.name, qtext.MaxQPath)})
 		}
 		t.lumps[j].file = file
-		t.lumps[j].position = int(lump_p.filepos)
-		t.lumps[j].size = int(lump_p.disksize)
+		t.lumps[j].pos = int(e.pos)
+		t.lumps[j].size = int(e.diskSize)
 	}
 }
 
 // converts paletted to rgba
-func ConvertWad3ToRGBA(tex []byte) []byte {
+func miptexRGBA(tex []byte) []byte {
 	offset := int(int32(binary.LittleEndian.Uint32(tex[24:])))
 	if offset == 0 {
 		sys.Fatalf("ConvertWad3ToRGBA: tex->offsets[0] == 0")
@@ -375,11 +375,11 @@ func ConvertWad3ToRGBA(tex []byte) []byte {
 
 	width := int(int32(binary.LittleEndian.Uint32(tex[16:])))
 	height := int(int32(binary.LittleEndian.Uint32(tex[20:])))
-	image_size := width * height
+	size := width * height
 	in := tex[offset:]
-	data := make([]byte, image_size*4)
-	pal := in[((image_size*85)>>6)+2:]
-	for i := 0; i < image_size; i++ {
+	data := make([]byte, size*4)
+	pal := in[((size*85)>>6)+2:]
+	for i := 0; i < size; i++ {
 		p := int(in[i])
 		if tex[0] == '{' && p == 255 {
 			data[i*4+0] = 0
@@ -399,19 +399,19 @@ func ConvertWad3ToRGBA(tex []byte) []byte {
 
 // mt is the miptex_t from the map; the pixels come from it or from one of
 // the loaded texture wads
-func (t *Textures) WAD3_LoadTexture(mt []byte) []byte {
-	if int32(binary.LittleEndian.Uint32(mt[24:])) != 0 {
-		return ConvertWad3ToRGBA(mt)
+func (t *Textures) Load(miptex []byte) []byte {
+	if int32(binary.LittleEndian.Uint32(miptex[24:])) != 0 {
+		return miptexRGBA(miptex)
 	}
 
-	texname := W_CleanupName(qtext.CString(mt[:16]))
+	name := cleanName(qtext.CString(miptex[:16]))
 	for i := range t.lumps {
-		if texname != t.lumps[i].name {
+		if name != t.lumps[i].name {
 			continue
 		}
 
 		file := t.lumps[i].file
-		if _, err := file.Seek(int64(t.lumps[i].position), io.SeekStart); err != nil {
+		if _, err := file.Seek(int64(t.lumps[i].pos), io.SeekStart); err != nil {
 			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
 			return nil
 		}
@@ -422,8 +422,8 @@ func (t *Textures) WAD3_LoadTexture(mt []byte) []byte {
 			return nil
 		}
 
-		if bytes.Equal(tex[16:24], mt[16:24]) {
-			return ConvertWad3ToRGBA(tex)
+		if bytes.Equal(tex[16:24], miptex[16:24]) {
+			return miptexRGBA(tex)
 		}
 		return nil
 	}

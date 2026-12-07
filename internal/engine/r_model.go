@@ -506,7 +506,7 @@ func Mod_LeafPVS(leaf *mleaf_t, model *model_t) []byte {
 func Mod_ClearAll() {
 	firstmodel = nil
 
-	mod_texwads.WAD3_ClearTextureWads()
+	mod_texwads.Close()
 }
 
 func Mod_FindName(name string) *model_t {
@@ -825,7 +825,7 @@ func Mod_LoadTextures(model *model_t, l *lump_t) {
 		}
 
 		if model.bspversion == HL_BSPVERSION {
-			if data := mod_texwads.WAD3_LoadTexture(mt); data != nil {
+			if data := mod_texwads.Load(mt); data != nil {
 				fs.NetPath = ""
 				alpha_flag := 0
 				if ISALPHATEX(model, tx.name) {
@@ -1397,7 +1397,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 	var token string
 	var ok bool
 
-	mod_texwads.WAD3_ClearTextureWads()
+	mod_texwads.Close()
 
 	if data == "" {
 		return
@@ -1457,7 +1457,7 @@ func Mod_ParseWadsFromEntityLump(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						mod_texwads.WAD3_LoadTextureWadFile(value[j:i])
+						mod_texwads.Open(value[j:i])
 					}
 					j = i + 1
 					if c == 0 {

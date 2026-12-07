@@ -984,7 +984,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	draw_wad = wad.W_LoadWadFile("gfx.wad")
+	draw_wad = wad.Load("gfx.wad")
 
 	FChecks_Init()
 
