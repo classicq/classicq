@@ -156,7 +156,7 @@ func R_LoadModelTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLE
 		data = mt[offsets[mipTexLevel]:]
 	} else {
 		// C points at the checkerboard mip and then draws a fresh one over it
-		texname = r_notexture_mip.name
+		texname = mod_notexture.name
 		width = 32 >> mipTexLevel
 		height = 32 >> mipTexLevel
 		data = mod_checkerboard(width, height, 16/(1<<mipTexLevel))

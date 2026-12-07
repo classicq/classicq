@@ -814,12 +814,10 @@ func R_ClearTextureChains(clmodel *model_t) {
 		}
 	}
 
-	if r_notexture_mip != nil {
-		r_notexture_mip.texturechain[0] = nil
-		r_notexture_mip.texturechain_tail[0] = &r_notexture_mip.texturechain[0]
-		r_notexture_mip.texturechain[1] = nil
-		r_notexture_mip.texturechain_tail[1] = &r_notexture_mip.texturechain[1]
-	}
+	mod_notexture.texturechain[0] = nil
+	mod_notexture.texturechain_tail[0] = &mod_notexture.texturechain[0]
+	mod_notexture.texturechain[1] = nil
+	mod_notexture.texturechain_tail[1] = &mod_notexture.texturechain[1]
 
 	skychain = nil
 	skychain_tail = &skychain

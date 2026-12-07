@@ -406,6 +406,36 @@ var firstmodel *model_t
 
 var mod_texwads wad.Textures
 
+// the checkerboard that stands in for a texture a map does not have
+var mod_notexture = mod_makeNoTexture()
+
+func mod_makeNoTexture() *texture_t {
+	tx := &texture_t{pixels: make([]byte, 16*16+8*8+4*4+2*2)}
+	tx.name = "notexture"
+	tx.width = 16
+	tx.height = 16
+	tx.offsets[0] = 0
+	tx.offsets[1] = tx.offsets[0] + 16*16
+	tx.offsets[2] = tx.offsets[1] + 8*8
+	tx.offsets[3] = tx.offsets[2] + 4*4
+
+	for m := 0; m < 4; m++ {
+		dest := tx.offsets[m]
+		for y := 0; y < (16 >> m); y++ {
+			for x := 0; x < (16 >> m); x++ {
+				if (y < (8 >> m)) != (x < (8 >> m)) {
+					tx.pixels[dest] = 0
+				} else {
+					tx.pixels[dest] = 0x0e
+				}
+				dest++
+			}
+		}
+	}
+
+	return tx
+}
+
 // Caches the data if needed
 func Mod_Extradata(mod *model_t) any {
 	if mod.extradata != nil {
@@ -1009,7 +1039,7 @@ func Mod_LoadTexinfo(model *model_t, l *lump_t) {
 		o.flags = int(leLong(b[36:]))
 
 		if model.textures == nil {
-			o.texture = r_notexture_mip // checkerboard texture
+			o.texture = mod_notexture
 			o.flags = 0
 		} else {
 			if miptex >= model.numtextures {
@@ -1017,7 +1047,7 @@ func Mod_LoadTexinfo(model *model_t, l *lump_t) {
 			}
 			o.texture = model.textures[miptex]
 			if o.texture == nil {
-				o.texture = r_notexture_mip // texture not found
+				o.texture = mod_notexture // texture not found
 				o.flags = 0
 			}
 		}

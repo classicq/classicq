@@ -521,49 +521,10 @@ func R_RenderView() {
 
 var lightmode int // set to gl_lightmode on mapchange
 
-var r_notexture_mip *texture_t
-
-func R_InitTextures() int {
-	// create a simple checkerboard texture for the default
-	r_notexture_mip = &texture_t{pixels: make([]byte, 16*16+8*8+4*4+2*2)}
-	r_notexture_mip.name = "notexture"
-	r_notexture_mip.width = 16
-	r_notexture_mip.height = 16
-	r_notexture_mip.offsets[0] = 0
-	r_notexture_mip.offsets[1] = r_notexture_mip.offsets[0] + 16*16
-	r_notexture_mip.offsets[2] = r_notexture_mip.offsets[1] + 8*8
-	r_notexture_mip.offsets[3] = r_notexture_mip.offsets[2] + 4*4
-
-	for m := 0; m < 4; m++ {
-		dest := r_notexture_mip.offsets[m]
-		for y := 0; y < (16 >> m); y++ {
-			for x := 0; x < (16 >> m); x++ {
-				if (y < (8 >> m)) != (x < (8 >> m)) {
-					r_notexture_mip.pixels[dest] = 0
-				} else {
-					r_notexture_mip.pixels[dest] = 0x0e
-				}
-				dest++
-			}
-		}
-	}
-
-	return 1
-}
-
-func R_ShutdownTextures() {
-	r_notexture_mip = nil
-}
-
 func R_Init() int {
 	R_Texture_Init()
 
-	if R_InitTextures() == 0 {
-		return 0
-	}
-
 	if R_InitParticles() == 0 {
-		R_ShutdownTextures()
 		return 0
 	}
 
@@ -599,7 +560,6 @@ func R_TimeRefresh_f() {
 func R_Shutdown() {
 	World_Shutdown()
 	R_ShutdownParticles()
-	R_ShutdownTextures()
 	R_Texture_Shutdown()
 }
 
