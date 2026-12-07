@@ -85,6 +85,7 @@ var show_framestddev_y = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
 
 var scr_sshot_format = cvar.Var{Name: "sshot_format", Default: DEFAULT_SSHOT_FORMAT}
 var scr_sshot_dir = cvar.Var{Name: "sshot_dir", Default: ""}
+var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
@@ -1504,6 +1505,14 @@ func SCR_AutoScreenshot(matchname string) {
 }
 
 /************************************ INIT ************************************/
+
+func Image_CvarInit() {
+	cvar.SetGroup(cvar.GroupScreenshots)
+
+	cvar.Register(&image_png_compression_level)
+
+	cvar.ResetGroup()
+}
 
 func SCR_CvarInit() {
 	cvar.SetGroup(cvar.GroupView)

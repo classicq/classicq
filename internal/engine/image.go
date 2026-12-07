@@ -28,7 +28,6 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -38,8 +37,6 @@ import (
 // libpng; JPEG (USE_JPEG=0 in the C build) is left out.
 
 const IMAGE_MAX_DIMENSIONS = 4096
-
-var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 /***************************** IMAGE RESAMPLING ******************************/
 
@@ -873,19 +870,4 @@ func Image_WritePCX(filename string, data []byte, width, height int, palette []b
 	pcx = append(pcx, palette[:768]...)
 
 	return fs.WriteFile(filename, pcx)
-}
-
-/*********************************** INIT ************************************/
-
-func Image_CvarInit() {
-	cvar.SetGroup(cvar.GroupScreenshots)
-
-	cvar.Register(&image_png_compression_level)
-
-	cvar.ResetGroup()
-}
-
-// image/png needs no loading, the module is simply registered
-func Image_Init() {
-	QLib_RegisterModule(qlib_libpng, func() {})
 }

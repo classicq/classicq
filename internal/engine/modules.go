@@ -75,6 +75,11 @@ func QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
 	registeredModules[module].shutdown = shutdown
 }
 
+// image/png needs no loading, the module is simply registered
+func Image_Init() {
+	QLib_RegisterModule(qlib_libpng, func() {})
+}
+
 func QLib_isModuleLoaded(module qlib_id_t) bool {
 	if module < 0 || module >= qlib_nummodules {
 		sys.Fatalf("QLib_isModuleLoaded: bad module %d", module)
