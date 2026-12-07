@@ -168,22 +168,22 @@ func R_AnimateLight() {
 	}
 }
 
-func R_MarkLights(model *model_t, light *dlight_t, bit int, nodenum uint32) {
-	if nodenum >= uint32(model.numnodes) {
+func R_MarkLights(mod *model_t, light *dlight_t, bit int, nodenum uint32) {
+	if nodenum >= uint32(mod.numnodes) {
 		return
 	}
 
-	node := &model.nodes[nodenum]
+	node := &mod.nodes[nodenum]
 
-	splitplane := &model.planes[node.planenum]
+	splitplane := &mod.planes[node.planenum]
 	dist := splitplane.Diff(light.origin)
 
 	if dist > light.radius {
-		R_MarkLights(model, light, bit, node.childrennum[0])
+		R_MarkLights(mod, light, bit, node.childrennum[0])
 		return
 	}
 	if dist < -light.radius {
-		R_MarkLights(model, light, bit, node.childrennum[1])
+		R_MarkLights(mod, light, bit, node.childrennum[1])
 		return
 	}
 
@@ -199,8 +199,8 @@ func R_MarkLights(model *model_t, light *dlight_t, bit int, nodenum uint32) {
 		surf.dlightbits |= bit
 	}
 
-	R_MarkLights(model, light, bit, node.childrennum[0])
-	R_MarkLights(model, light, bit, node.childrennum[1])
+	R_MarkLights(mod, light, bit, node.childrennum[0])
+	R_MarkLights(mod, light, bit, node.childrennum[1])
 }
 
 func R_PushDlights() {
@@ -226,20 +226,20 @@ func R_PushDlights() {
 
 var lightcolor qmath.Vec3
 
-func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+func RecursiveLightPoint(mod *model_t, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
 	var node *mnode_t
 	var plane *qmath.Plane
 	var front, back float32
 	var mid qmath.Vec3
 
 	for {
-		if nodenum >= uint32(model.numnodes) {
+		if nodenum >= uint32(mod.numnodes) {
 			return false // didn't hit anything
 		}
 
-		node = &model.nodes[nodenum]
+		node = &mod.nodes[nodenum]
 
-		plane = &model.planes[node.planenum]
+		plane = &mod.planes[node.planenum]
 
 		// calculate mid point
 		if plane.Type < 3 {
@@ -262,7 +262,7 @@ func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, star
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if RecursiveLightPoint(model, color, node.childrennum[qmath.Btoi(front < 0)], start, mid) {
+	if RecursiveLightPoint(mod, color, node.childrennum[qmath.Btoi(front < 0)], start, mid) {
 		return true // hit something
 	}
 
@@ -324,7 +324,7 @@ func RecursiveLightPoint(model *model_t, color *qmath.Vec3, nodenum uint32, star
 		return true // success
 	}
 	// go down back side
-	return RecursiveLightPoint(model, color, node.childrennum[qmath.Btoi(front >= 0)], mid, end)
+	return RecursiveLightPoint(mod, color, node.childrennum[qmath.Btoi(front >= 0)], mid, end)
 }
 
 func R_LightPoint(p qmath.Vec3) int {

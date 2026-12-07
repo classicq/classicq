@@ -28,12 +28,12 @@ import (
 // the textures of the models: replacement images, the pixels from the model
 // files and their fullbright masks
 
-func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
-	if model.bspversion == HL_BSPVERSION {
+func Mod_LoadExternalTexture(mod *model_t, tx *texture_t, mode int) int {
+	if mod.bspversion == HL_BSPVERSION {
 		return 0
 	}
 
-	if model.isworldmodel {
+	if mod.isworldmodel {
 		if gl_externalTextures_world.Float() == 0 {
 			return 0
 		}
@@ -47,15 +47,15 @@ func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
 	mapname := TP_MapName()
 	groupname := TP_GetMapGroupName(mapname, nil)
 
-	if model.isworldmodel {
+	if mod.isworldmodel {
 		if tx.gl_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s/%s", mapname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
-			if !ISTURBTEX(model, name) {
+			if !ISTURBTEX(mod, name) {
 				tx.fb_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s/%s_luma", mapname, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		} else {
 			if groupname != "" {
 				if tx.gl_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s/%s", groupname, name), name, 0, 0, mode); tx.gl_texturenum != 0 {
-					if !ISTURBTEX(model, name) {
+					if !ISTURBTEX(mod, name) {
 						tx.fb_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s/%s_luma", groupname, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 					}
 				}
@@ -63,7 +63,7 @@ func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
 		}
 	} else {
 		if tx.gl_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/bmodels/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
-			if !ISTURBTEX(model, name) {
+			if !ISTURBTEX(mod, name) {
 				tx.fb_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/bmodels/%s_luma", name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		}
@@ -71,7 +71,7 @@ func Mod_LoadExternalTexture(model *model_t, tx *texture_t, mode int) int {
 
 	if tx.gl_texturenum == 0 {
 		if tx.gl_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s", name), name, 0, 0, mode); tx.gl_texturenum != 0 {
-			if !ISTURBTEX(model, name) {
+			if !ISTURBTEX(mod, name) {
 				tx.fb_texturenum = R_LoadTextureImage(fmt.Sprintf("textures/%s_luma", name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|TEX_LUMA)
 			}
 		}
@@ -102,13 +102,13 @@ func mod_checkerboard(width, height, step int) []byte {
 
 // Loads a texture of a map or brush model. mt is its miptex record, offsets
 // the mip offsets read from it, nodata is set when the map has no pixels.
-func R_LoadModelTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int) {
+func R_LoadModelTexture(mod *model_t, tx *texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int) {
 	if nodata == 0 && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.height*tx.width)>>1)]
 		tx.colour = 255<<24 + d_8to24table[pixel]&0xffffff
 	}
 
-	if model.isworldmodel && model.bspversion != HL_BSPVERSION && ISSKYTEX(tx.name) {
+	if mod.isworldmodel && mod.bspversion != HL_BSPVERSION && ISSKYTEX(tx.name) {
 		if nodata != 0 {
 			R_InitSky(mod_checkerboard(int(tx.width), int(tx.height), 16))
 		} else {
@@ -119,8 +119,8 @@ func R_LoadModelTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLE
 	}
 
 	noscale_flag := 0
-	if (gl_scaleModelTextures.Float() == 0 && !model.isworldmodel) ||
-		(gl_scaleTurbTextures.Float() == 0 && ISTURBTEX(model, tx.name)) {
+	if (gl_scaleModelTextures.Float() == 0 && !mod.isworldmodel) ||
+		(gl_scaleTurbTextures.Float() == 0 && ISTURBTEX(mod, tx.name)) {
 		noscale_flag = TEX_NOSCALE
 	}
 	texmode := TEX_MIPMAP | noscale_flag
@@ -129,15 +129,15 @@ func R_LoadModelTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLE
 		mipTexLevel = int(gl_miptexLevel.Float())
 	}
 
-	if Mod_LoadExternalTexture(model, tx, texmode) != 0 {
+	if Mod_LoadExternalTexture(mod, tx, texmode) != 0 {
 		return
 	}
 
-	if model.bspversion == HL_BSPVERSION {
+	if mod.bspversion == HL_BSPVERSION {
 		if data := mod_texwads.Load(mt); data != nil {
 			fs.NetPath = ""
 			alpha_flag := 0
-			if ISALPHATEX(model, tx.name) {
+			if ISALPHATEX(mod, tx.name) {
 				alpha_flag = TEX_ALPHA
 			}
 			tx.gl_texturenum = R_LoadTexturePixels(data, tx.name, int(tx.width), int(tx.height), texmode|alpha_flag)
@@ -166,11 +166,11 @@ func R_LoadModelTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLE
 		brighten_flag = TEX_BRIGHTEN
 	}
 	alpha_flag := 0
-	if ISALPHATEX(model, tx.name) {
+	if ISALPHATEX(mod, tx.name) {
 		alpha_flag = TEX_ALPHA
 	}
 	tx.gl_texturenum = R_LoadTexture(texname, width, height, data, texmode|brighten_flag|alpha_flag, 1)
-	if !ISTURBTEX(model, tx.name) && Img_HasFullbrights(data, width*height) {
+	if !ISTURBTEX(mod, tx.name) && Img_HasFullbrights(data, width*height) {
 		tx.fb_texturenum = R_LoadTexture(fmt.Sprintf("@fb_%s", texname), width, height, data, texmode|TEX_FULLBRIGHT, 1)
 	}
 }
@@ -185,8 +185,8 @@ func Img_HasFullbrights(pixels []byte, size int) bool {
 	return false
 }
 
-func Mod_LoadExternalSkin(model *model_t, identifier string, fb_texnum *int) int {
-	if model.modhint == MOD_EYES || model.modhint == MOD_BACKPACK {
+func Mod_LoadExternalSkin(mod *model_t, identifier string, fb_texnum *int) int {
+	if mod.modhint == MOD_EYES || mod.modhint == MOD_BACKPACK {
 		*fb_texnum = 0
 		return 0
 	}
@@ -209,13 +209,13 @@ func Mod_LoadExternalSkin(model *model_t, identifier string, fb_texnum *int) int
 }
 
 // Returns the texture of an alias model skin and its fullbright mask, or 0.
-func R_LoadModelSkin(model *model_t, identifier string, width, height int, pixels []byte) (gl_texnum, fb_texnum int) {
+func R_LoadModelSkin(mod *model_t, identifier string, width, height int, pixels []byte) (gl_texnum, fb_texnum int) {
 	texmode := TEX_MIPMAP
-	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !mod.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 
-	if gl_texnum = Mod_LoadExternalSkin(model, identifier, &fb_texnum); gl_texnum == 0 {
+	if gl_texnum = Mod_LoadExternalSkin(mod, identifier, &fb_texnum); gl_texnum == 0 {
 		gl_texnum = R_LoadTexture(identifier, width, height, pixels, texmode, 1)
 
 		if Img_HasFullbrights(pixels, width*height) {
@@ -226,9 +226,9 @@ func R_LoadModelSkin(model *model_t, identifier string, width, height int, pixel
 	return gl_texnum, fb_texnum
 }
 
-func Mod_LoadExternalSpriteSkin(model *model_t, identifier string) int {
+func Mod_LoadExternalSpriteSkin(mod *model_t, identifier string) int {
 	texmode := TEX_MIPMAP | TEX_ALPHA
-	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !mod.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 
@@ -243,13 +243,13 @@ func Mod_LoadExternalSpriteSkin(model *model_t, identifier string) int {
 	return texnum
 }
 
-func R_LoadModelSpriteFrame(model *model_t, identifier string, width, height int, pixels []byte) int {
+func R_LoadModelSpriteFrame(mod *model_t, identifier string, width, height int, pixels []byte) int {
 	texmode := TEX_MIPMAP | TEX_ALPHA
-	if gl_scaleModelTextures.Float() == 0 && !model.isworldmodel {
+	if gl_scaleModelTextures.Float() == 0 && !mod.isworldmodel {
 		texmode |= TEX_NOSCALE
 	}
 
-	texnum := Mod_LoadExternalSpriteSkin(model, identifier)
+	texnum := Mod_LoadExternalSpriteSkin(mod, identifier)
 	if texnum == 0 {
 		texnum = R_LoadTexture(identifier, width, height, pixels, texmode, 1)
 	}

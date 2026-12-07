@@ -100,15 +100,15 @@ type worldvb_t struct {
 var worldvbs [protocol.MaxModels]worldvb_t
 var num_worldvbs int
 
-func surfacesKey(model *model_t) *msurface_t {
-	if len(model.surfaces) == 0 {
+func surfacesKey(mod *model_t) *msurface_t {
+	if len(mod.surfaces) == 0 {
 		return nil
 	}
-	return &model.surfaces[0]
+	return &mod.surfaces[0]
 }
 
-func World_FindVB(model *model_t) *worldvb_t {
-	key := surfacesKey(model)
+func World_FindVB(mod *model_t) *worldvb_t {
+	key := surfacesKey(mod)
 	for i := 0; i < num_worldvbs; i++ {
 		if worldvbs[i].surfaces == key {
 			return &worldvbs[i]
@@ -544,14 +544,14 @@ func R_RenderDynamicLightmaps(fa *msurface_t) {
 }
 
 // uploads happen later in World_UploadLightmaps, only the CPU copy is touched here
-func R_RenderAllDynamicLightmaps(model *model_t) {
-	for i := 0; i < model.numtextures; i++ {
-		if model.textures[i] == nil || (model.textures[i].texturechain[0] == nil && model.textures[i].texturechain[1] == nil) {
+func R_RenderAllDynamicLightmaps(mod *model_t) {
+	for i := 0; i < mod.numtextures; i++ {
+		if mod.textures[i] == nil || (mod.textures[i].texturechain[0] == nil && mod.textures[i].texturechain[1] == nil) {
 			continue
 		}
 
 		for waterline := 0; waterline < 2; waterline++ {
-			for s := model.textures[i].texturechain[waterline]; s != nil; s = s.texturechain {
+			for s := mod.textures[i].texturechain[waterline]; s != nil; s = s.texturechain {
 				R_RenderDynamicLightmaps(s)
 			}
 		}
@@ -830,7 +830,7 @@ func R_ClearTextureChains(clmodel *model_t) {
 	drawflatchain_tail = &drawflatchain
 }
 
-func DrawTextureChains(model *model_t) {
+func DrawTextureChains(mod *model_t) {
 	var firstindex uint32
 
 	drawLumasGlowing := (com_serveractive || cl.allow_lumas) && gl_fb_bmodels.Float() != 0
@@ -841,12 +841,12 @@ func DrawTextureChains(model *model_t) {
 		return
 	}
 
-	for i := 0; i < model.numtextures; i++ {
-		if model.textures[i] == nil || (model.textures[i].texturechain[0] == nil && model.textures[i].texturechain[1] == nil) {
+	for i := 0; i < mod.numtextures; i++ {
+		if mod.textures[i] == nil || (mod.textures[i].texturechain[0] == nil && mod.textures[i].texturechain[1] == nil) {
 			continue
 		}
 
-		t := R_TextureAnimation(model.textures[i])
+		t := R_TextureAnimation(mod.textures[i])
 
 		draw_fbs := t.isLumaTexture != 0 || gl_fb_bmodels.Float() != 0
 
@@ -855,7 +855,7 @@ func DrawTextureChains(model *model_t) {
 		runpage := -1
 
 		for waterline := 0; waterline < 2; waterline++ {
-			for s := model.textures[i].texturechain[waterline]; s != nil; s = s.texturechain {
+			for s := mod.textures[i].texturechain[waterline]; s != nil; s = s.texturechain {
 				if s.polys == nil {
 					continue
 				}
@@ -933,20 +933,20 @@ func DrawTextureChains(model *model_t) {
 	EmitDetailPolys()
 }
 
-func R_UpdateFlatColours(model *model_t) {
-	if !model.surface_colours_dirty || model.vertcolours == nil {
+func R_UpdateFlatColours(mod *model_t) {
+	if !mod.surface_colours_dirty || mod.vertcolours == nil {
 		return
 	}
 
-	vb := World_FindVB(model)
+	vb := World_FindVB(mod)
 	if vb == nil || vb.verts == nil {
 		return
 	}
 
 	for i := uint32(0); i < vb.litverts; i++ {
-		vb.verts[i].rgba[0] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+0], 1) * 255)
-		vb.verts[i].rgba[1] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+1], 1) * 255)
-		vb.verts[i].rgba[2] = byte(qtext.Bound(float32(0), model.vertcolours[i*3+2], 1) * 255)
+		vb.verts[i].rgba[0] = byte(qtext.Bound(float32(0), mod.vertcolours[i*3+0], 1) * 255)
+		vb.verts[i].rgba[1] = byte(qtext.Bound(float32(0), mod.vertcolours[i*3+1], 1) * 255)
+		vb.verts[i].rgba[2] = byte(qtext.Bound(float32(0), mod.vertcolours[i*3+2], 1) * 255)
 		vb.verts[i].rgba[3] = 255
 	}
 
@@ -957,10 +957,10 @@ func R_UpdateFlatColours(model *model_t) {
 		vb.buf = newbuf
 	}
 
-	model.surface_colours_dirty = false
+	mod.surface_colours_dirty = false
 }
 
-func R_DrawFlat(model *model_t) {
+func R_DrawFlat(mod *model_t) {
 	var firstindex uint32
 
 	if r_drawflat_enable.Float() == 0 {
@@ -1031,7 +1031,7 @@ func R_DrawAlphaChain() {
 // ---- water ----
 
 // Emits a water batch from the pre-built fastpoly range, shader does the warp
-func EmitWaterPolys(model *model_t, fa *msurface_t) {
+func EmitWaterPolys(mod *model_t, fa *msurface_t) {
 	var firstindex uint32
 
 	if r_fastturb.Float() != 0 {
@@ -1040,7 +1040,7 @@ func EmitWaterPolys(model *model_t, fa *msurface_t) {
 		return
 	}
 
-	vb := World_FindVB(model)
+	vb := World_FindVB(mod)
 	if vb == nil || fa.fastpolys == nil {
 		return
 	}
@@ -1172,7 +1172,7 @@ func SubdividePolygon(warpface *msurface_t, numverts int, verts []float32) {
 }
 
 // Breaks a polygon up along axial 64 unit boundaries so that turbulent and sky warps can be done reasonably.
-func R_SubdivideSurface(model *model_t, fa *msurface_t) {
+func R_SubdivideSurface(mod *model_t, fa *msurface_t) {
 	var verts [64 * 3]float32
 
 	// Build simple verts for fastturb/fastsky
@@ -1181,13 +1181,13 @@ func R_SubdivideSurface(model *model_t, fa *msurface_t) {
 
 	// convert edges back to a normal polygon
 	for i := 0; i < fa.numedges && i < 64; i++ {
-		lindex := model.surfedges[fa.firstedge+i]
+		lindex := mod.surfedges[fa.firstedge+i]
 
 		var vec qmath.Vec3
 		if lindex > 0 {
-			vec = model.vertexes[model.edges[lindex].v[0]].position
+			vec = mod.vertexes[mod.edges[lindex].v[0]].position
 		} else {
-			vec = model.vertexes[model.edges[-lindex].v[1]].position
+			vec = mod.vertexes[mod.edges[-lindex].v[1]].position
 		}
 		verts[i*3+0] = vec[0]
 		verts[i*3+1] = vec[1]
@@ -1836,22 +1836,22 @@ func R_DrawBrushModel(e *entity_t) {
 	}
 }
 
-func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
+func R_RecursiveWorldNode(mod *model_t, nodenum uint32, clipflags int) {
 	var pleaf *mleaf_t
 	var node *mnode_t
 	var visframe int
 	var minmaxs *[6]float32
 
-	if nodenum >= uint32(model.numnodes) {
-		leafnum := nodenum - uint32(model.numnodes)
-		if model.leafsolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
+	if nodenum >= uint32(mod.numnodes) {
+		leafnum := nodenum - uint32(mod.numnodes)
+		if mod.leafsolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
 			return // solid
 		}
-		pleaf = &model.leafs[leafnum]
+		pleaf = &mod.leafs[leafnum]
 		visframe = pleaf.visframe
 		minmaxs = &pleaf.minmaxs
 	} else {
-		node = &model.nodes[nodenum]
+		node = &mod.nodes[nodenum]
 		visframe = node.visframe
 		minmaxs = &node.minmaxs
 	}
@@ -1882,7 +1882,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 
 		if c != 0 {
 			for {
-				surfnum := model.marksurfaces[mark]
+				surfnum := mod.marksurfaces[mark]
 				cl.worldmodel.surfvisible[surfnum/32] |= 1 << (surfnum % 32)
 				mark++
 				c--
@@ -1893,13 +1893,13 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// deal with model fragments in this leaf
-		if ef := r_leafefrags[nodenum-uint32(model.numnodes)]; ef != nil {
+		if ef := r_leafefrags[nodenum-uint32(mod.numnodes)]; ef != nil {
 			R_StoreEfrags(ef)
 		}
 	} else {
 		// node is just a decision point, so go down the apropriate sides
 		// find which side of the node we are on
-		plane := &model.planes[node.planenum]
+		plane := &mod.planes[node.planenum]
 		dot := plane.Diff(modelorg)
 		side := 0
 		if dot < 0 {
@@ -1907,7 +1907,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// recurse down the children, front side first
-		R_RecursiveWorldNode(model, node.childrennum[side], clipflags)
+		R_RecursiveWorldNode(mod, node.childrennum[side], clipflags)
 
 		// draw stuff
 		c := int(node.numsurfaces)
@@ -1954,7 +1954,7 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// recurse down the back side
-		R_RecursiveWorldNode(model, node.childrennum[qmath.Btoi(side == 0)], clipflags)
+		R_RecursiveWorldNode(mod, node.childrennum[qmath.Btoi(side == 0)], clipflags)
 	}
 }
 
@@ -2105,7 +2105,7 @@ func AllocBlock(w, h int, x, y *int) int {
 	return 0
 }
 
-func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
+func BuildSurfaceDisplayList(mod *model_t, fa *msurface_t) {
 	// reconstruct the polygon
 	lnumverts := fa.numedges
 
@@ -2114,13 +2114,13 @@ func BuildSurfaceDisplayList(model *model_t, fa *msurface_t) {
 	fa.polys = poly
 
 	for i := 0; i < lnumverts; i++ {
-		lindex := model.surfedges[fa.firstedge+i]
+		lindex := mod.surfedges[fa.firstedge+i]
 
 		var vec qmath.Vec3
 		if lindex > 0 {
-			vec = model.vertexes[model.edges[lindex].v[0]].position
+			vec = mod.vertexes[mod.edges[lindex].v[0]].position
 		} else {
-			vec = model.vertexes[model.edges[-lindex].v[1]].position
+			vec = mod.vertexes[mod.edges[-lindex].v[1]].position
 		}
 		s := qmath.Dot(&vec, (*qmath.Vec3)(fa.texinfo.vecs[0][:])) + fa.texinfo.vecs[0][3]
 		s /= float32(fa.texinfo.texture.width)

@@ -1423,23 +1423,23 @@ func r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
 	return true
 }
 
-func R_DrawFlat_UpdateSurface(model *model_t, surface *msurface_t) {
-	if model.vertcolours != nil {
+func R_DrawFlat_UpdateSurface(mod *model_t, surface *msurface_t) {
+	if mod.vertcolours != nil {
 		if surface.polys != nil {
 			for i := surface.polys.firstindex; i < surface.polys.firstindex+surface.polys.numverts; i++ {
-				model.vertcolours[i*3+0] = surface.color[0]
-				model.vertcolours[i*3+1] = surface.color[1]
-				model.vertcolours[i*3+2] = surface.color[2]
+				mod.vertcolours[i*3+0] = surface.color[0]
+				mod.vertcolours[i*3+1] = surface.color[1]
+				mod.vertcolours[i*3+2] = surface.color[2]
 			}
 
-			model.surface_colours_dirty = true
+			mod.surface_colours_dirty = true
 		}
 	}
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t)) {
-	leaf := Mod_PointInLeaf(trace.endpos, model)
+func drawflatShotSurfaces(mod *model_t, trace *pmtrace_t, hit func(*msurface_t)) {
+	leaf := Mod_PointInLeaf(trace.endpos, mod)
 
 	if leaf == nil {
 		console.Printf("no leaf returned\n")
@@ -1448,20 +1448,20 @@ func drawflatShotSurfaces(model *model_t, trace *pmtrace_t, hit func(*msurface_t
 
 	marksurface := leaf.firstmarksurfacenum
 	for i := 0; i < leaf.nummarksurfaces; i, marksurface = i+1, marksurface+1 {
-		surface := &model.surfaces[model.marksurfaces[marksurface]]
+		surface := &mod.surfaces[mod.marksurfaces[marksurface]]
 
 		points := make([]qmath.Vec3, surface.numedges)
 		for x := 0; x < surface.numedges; x++ {
-			e := model.surfedges[surface.firstedge+x]
-			if ae := e; (ae < 0 && -ae >= model.numedges) || ae >= model.numedges {
+			e := mod.surfedges[surface.firstedge+x]
+			if ae := e; (ae < 0 && -ae >= mod.numedges) || ae >= mod.numedges {
 				return
 			}
 
 			var vertex *mvertex_t
 			if e >= 0 {
-				vertex = &model.vertexes[model.edges[e].v[0]]
+				vertex = &mod.vertexes[mod.edges[e].v[0]]
 			} else {
-				vertex = &model.vertexes[model.edges[-e].v[1]]
+				vertex = &mod.vertexes[mod.edges[-e].v[1]]
 			}
 			points[x] = vertex.position
 		}
@@ -1490,20 +1490,20 @@ func R_DrawFlatShoot_f() {
 	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(model, &trace, func(surface *msurface_t) {
+	drawflatShotSurfaces(mod, &trace, func(surface *msurface_t) {
 		surface.is_drawflat = 1
 		surface.color[0] = color[0]
 		surface.color[1] = color[1]
 		surface.color[2] = color[2]
 
-		R_DrawFlat_UpdateSurface(model, surface)
+		R_DrawFlat_UpdateSurface(mod, surface)
 	})
 }
 
@@ -1515,17 +1515,17 @@ func R_DrawFlatShootUnset_f() {
 		return
 	}
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
 
 	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
 
 	trace := PM_TraceLine(r_refdef.vieworg, vec)
 
-	drawflatShotSurfaces(model, &trace, func(surface *msurface_t) {
+	drawflatShotSurfaces(mod, &trace, func(surface *msurface_t) {
 		surface.is_drawflat = 0
 
-		R_DrawFlat_UpdateSurface(model, surface)
+		R_DrawFlat_UpdateSurface(mod, surface)
 	})
 }
 
@@ -1534,24 +1534,24 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 		return
 	}
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 
-	for i := 0; i < model.numsurfaces; i++ {
-		vec := model.surfaces[i].plane.Normal
+	for i := 0; i < mod.numsurfaces; i++ {
+		vec := mod.surfaces[i].plane.Normal
 		vec.Normalize()
 		if vec[2] <= z_upper_limit && vec[2] >= z_lower_limit &&
 			vec[1] <= y_upper_limit && vec[1] >= y_lower_limit &&
 			vec[0] <= x_upper_limit && vec[0] >= x_lower_limit {
 			if unset {
-				model.surfaces[i].is_drawflat = 0
+				mod.surfaces[i].is_drawflat = 0
 			} else {
-				model.surfaces[i].is_drawflat = 1
-				model.surfaces[i].color[0] = r
-				model.surfaces[i].color[1] = g
-				model.surfaces[i].color[2] = b
+				mod.surfaces[i].is_drawflat = 1
+				mod.surfaces[i].color[0] = r
+				mod.surfaces[i].color[1] = g
+				mod.surfaces[i].color[2] = b
 			}
 
-			R_DrawFlat_UpdateSurface(model, &model.surfaces[i])
+			R_DrawFlat_UpdateSurface(mod, &mod.surfaces[i])
 		}
 	}
 }
@@ -1589,24 +1589,24 @@ func R_DrawFlat_Set_f() {
 		return
 	}
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
 	r := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
 	g := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 	b := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
-	if surface < 0 || surface >= model.numsurfaces {
+	if surface < 0 || surface >= mod.numsurfaces {
 		console.Printf("Surface out of range.\n")
 		return
 	}
 
-	model.surfaces[surface].is_drawflat = 1
-	model.surfaces[surface].color[0] = r
-	model.surfaces[surface].color[1] = g
-	model.surfaces[surface].color[2] = b
+	mod.surfaces[surface].is_drawflat = 1
+	mod.surfaces[surface].color[0] = r
+	mod.surfaces[surface].color[1] = g
+	mod.surfaces[surface].color[2] = b
 
-	R_DrawFlat_UpdateSurface(model, &model.surfaces[surface])
+	R_DrawFlat_UpdateSurface(mod, &mod.surfaces[surface])
 }
 
 func R_DrawFlat_Unset_f() {
@@ -1619,16 +1619,16 @@ func R_DrawFlat_Unset_f() {
 		return
 	}
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
 
-	if surface < 0 || surface >= model.numsurfaces {
+	if surface < 0 || surface >= mod.numsurfaces {
 		console.Printf("Surface out of range.\n")
 		return
 	}
 
-	model.surfaces[surface].is_drawflat = 0
+	mod.surfaces[surface].is_drawflat = 0
 }
 
 func R_DrawFlat_Write_Config() {
@@ -1636,7 +1636,7 @@ func R_DrawFlat_Write_Config() {
 		return
 	}
 
-	model := cl.worldmodel
+	mod := cl.worldmodel
 
 	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, mapname.String())
 
@@ -1658,9 +1658,9 @@ func R_DrawFlat_Write_Config() {
 		return
 	}
 
-	for i := 0; i < model.numsurfaces; i++ {
-		if model.surfaces[i].is_drawflat == 1 {
-			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, model.surfaces[i].color[0], model.surfaces[i].color[1], model.surfaces[i].color[2])
+	for i := 0; i < mod.numsurfaces; i++ {
+		if mod.surfaces[i].is_drawflat == 1 {
+			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, mod.surfaces[i].color[0], mod.surfaces[i].color[1], mod.surfaces[i].color[2])
 		}
 	}
 	f.Close()

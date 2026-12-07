@@ -1169,15 +1169,15 @@ func TP_ISEYESMODEL(x int) bool {
 
 var tp_last_weaponmodel *model_t
 
-func TP_ParseWeaponModel(model *model_t) {
+func TP_ParseWeaponModel(mod *model_t) {
 	if cl.teamfortress && (cl.spectator == 0 || Cam_TrackNum() != -1) {
-		if model != nil && tp_last_weaponmodel == nil {
+		if mod != nil && tp_last_weaponmodel == nil {
 			TP_ExecTrigger("f_reloadend")
-		} else if model == nil && tp_last_weaponmodel != nil {
+		} else if mod == nil && tp_last_weaponmodel != nil {
 			TP_ExecTrigger("f_reloadstart")
 		}
 	}
-	tp_last_weaponmodel = model
+	tp_last_weaponmodel = mod
 }
 
 func TP_StatChanged(stat, value int) {

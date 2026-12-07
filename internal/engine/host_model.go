@@ -38,22 +38,22 @@ func (modelHost) PlayerSkin(pixels []byte, width, height int) {
 	Skin_SetDefault(pixels, uint(width), uint(height))
 }
 
-func (modelHost) LoadTexture(model *model_t, tx *texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int) {
-	R_LoadModelTexture(model, tx, mt, offsets, nodata)
+func (modelHost) LoadTexture(mod *model_t, tx *texture_t, mt []byte, offsets [MIPLEVELS]uint32, nodata int) {
+	R_LoadModelTexture(mod, tx, mt, offsets, nodata)
 }
 
-func (modelHost) LoadSkin(model *model_t, identifier string, width, height int, pixels []byte) (int, int) {
-	return R_LoadModelSkin(model, identifier, width, height, pixels)
+func (modelHost) LoadSkin(mod *model_t, identifier string, width, height int, pixels []byte) (int, int) {
+	return R_LoadModelSkin(mod, identifier, width, height, pixels)
 }
 
-func (modelHost) LoadSpriteFrame(model *model_t, identifier string, width, height int, pixels []byte) int {
-	return R_LoadModelSpriteFrame(model, identifier, width, height, pixels)
+func (modelHost) LoadSpriteFrame(mod *model_t, identifier string, width, height int, pixels []byte) int {
+	return R_LoadModelSpriteFrame(mod, identifier, width, height, pixels)
 }
 
 func (modelHost) SetSkyName(name string) {
 	r_skyname.Set(name)
 }
 
-func (modelHost) Subdivide(model *model_t, surf *msurface_t) {
-	R_SubdivideSurface(model, surf)
+func (modelHost) Subdivide(mod *model_t, surf *msurface_t) {
+	R_SubdivideSurface(mod, surf)
 }

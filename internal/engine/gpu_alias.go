@@ -157,10 +157,10 @@ func R_DrawSpriteModel(e *entity_t) {
 
 // ---- alias models ----
 
-func R_AliasSetupFullLight(model *model_t) {
-	if model.modhint == MOD_THUNDERBOLT ||
-		model.modhint == MOD_FLAME ||
-		(model.modhint == MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
+func R_AliasSetupFullLight(mod *model_t) {
+	if mod.modhint == MOD_THUNDERBOLT ||
+		mod.modhint == MOD_FLAME ||
+		(mod.modhint == MOD_PLAYER && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
 		full_light = true
 	} else {
 		full_light = false

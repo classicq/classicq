@@ -661,15 +661,15 @@ func CL_LinkPacketEntities() {
 			continue
 		}
 
-		var model *model_t
+		var mod *model_t
 		if state.ModelIndex < 0 || state.ModelIndex >= protocol.MaxModels {
 			qerr.Errorf("CL_LinkPacketEntities: bad modelindex")
 		}
-		if model = cl.model_precache[state.ModelIndex]; model == nil {
+		if mod = cl.model_precache[state.ModelIndex]; mod == nil {
 			qerr.Errorf("CL_LinkPacketEntities: bad modelindex")
 		}
 
-		ent.model = model
+		ent.model = mod
 		if state.ModelIndex == cl_modelindices[mi_rocket] {
 			if cl_rocket2grenade.Float() != 0 && cl_modelindices[mi_grenade] != -1 {
 				ent.model = cl.model_precache[cl_modelindices[mi_grenade]]
@@ -738,7 +738,7 @@ func CL_LinkPacketEntities() {
 		}
 
 		// add trails
-		if model.flags&^EF_ROTATE != 0 {
+		if mod.flags&^EF_ROTATE != 0 {
 			var old_origin qmath.Vec3
 			if cent.flags&CENT_TRAILDRAWN == 0 || !qmath.L2Compare(cent.trail_origin, ent.origin, 140) {
 				old_origin = ent.origin // not present last frame or too far away
@@ -747,7 +747,7 @@ func CL_LinkPacketEntities() {
 				old_origin = cent.trail_origin
 			}
 
-			if model.flags&EF_ROCKET != 0 {
+			if mod.flags&EF_ROCKET != 0 {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
@@ -776,21 +776,21 @@ func CL_LinkPacketEntities() {
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
 					CL_NewDlight(state.Number, ent.origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
-			} else if model.flags&EF_GRENADE != 0 {
+			} else if mod.flags&EF_GRENADE != 0 {
 				if r_grenadetrail.Float() != 0 {
 					R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 				} else {
 					cent.trail_origin = ent.origin
 				}
-			} else if model.flags&EF_GIB != 0 {
+			} else if mod.flags&EF_GIB != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
-			} else if model.flags&EF_ZOMGIB != 0 {
+			} else if mod.flags&EF_ZOMGIB != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
-			} else if model.flags&EF_TRACER != 0 {
+			} else if mod.flags&EF_TRACER != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
-			} else if model.flags&EF_TRACER2 != 0 {
+			} else if mod.flags&EF_TRACER2 != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
-			} else if model.flags&EF_TRACER3 != 0 {
+			} else if mod.flags&EF_TRACER3 != 0 {
 				R_ParticleTrail(old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
 			}
 		}
