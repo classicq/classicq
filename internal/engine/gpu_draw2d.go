@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
@@ -639,8 +640,8 @@ func Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
 	data := draw_wad.Lump(name)
 
 	if data != nil { /* Always true, Quake sucks. */
-		width := uint(leLong(data))
-		height := uint(leShort(data[4:]))
+		width := uint(int32(binary.LittleEndian.Uint32(data)))
+		height := uint(int16(binary.LittleEndian.Uint16(data[4:])))
 
 		if width < 32768 && height < 32768 {
 			newdata := make([]byte, width*height)
@@ -658,8 +659,8 @@ func Draw_LoadLmpPicture(fh *os.File, rwidth, rheight *uint) []byte {
 	var header [8]byte
 
 	if _, err := io.ReadFull(fh, header[:]); err == nil {
-		width := uint(leLong(header[:]))
-		height := uint(leLong(header[4:]))
+		width := uint(int32(binary.LittleEndian.Uint32(header[:])))
+		height := uint(int32(binary.LittleEndian.Uint32(header[4:])))
 
 		if width < 32768 && height < 32768 {
 			size := width * height
