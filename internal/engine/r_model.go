@@ -2119,18 +2119,10 @@ func Mod_FloodFillSkin(skin []byte, skinwidth, skinheight int) {
 	fillcolor := skin[0] // assume this is the pixel to fill
 	var fifo [FLOODFILL_FIFO_SIZE]floodfill_t
 	inpt, outpt := 0, 0
-	filledcolor := -1
 
-	if filledcolor == -1 {
-		filledcolor = 0
-		// attempt to find opaque black
-		for i := 0; i < 256; i++ {
-			if d_8to24table[i] == 255<<0 { // alpha 1.0
-				filledcolor = i
-				break
-			}
-		}
-	}
+	// The search for opaque black in the palette compares against a value
+	// no entry has, so the fill has always used colour 0.
+	const filledcolor = 0
 
 	// can't fill to filled color or to transparent color (used as visited marker)
 	if int(fillcolor) == filledcolor || fillcolor == 255 {
