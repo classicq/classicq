@@ -1830,7 +1830,6 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcCDTrack:
 			cl.cdtrack = cl_net_message.ReadUint8()
-			CDAudio_Play(byte(cl.cdtrack), true)
 
 		case protocol.SvcIntermission:
 			cl.intermission = 1
@@ -1935,11 +1934,6 @@ func CL_ParseServerMessage() {
 				cl.paused |= PAUSED_SERVER
 			} else {
 				cl.paused &^= PAUSED_SERVER
-			}
-			if cl.paused != 0 {
-				CDAudio_Pause()
-			} else {
-				CDAudio_Resume()
 			}
 
 		case protocol.SvcFTELightStyleCol:

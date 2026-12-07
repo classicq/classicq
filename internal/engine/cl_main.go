@@ -1045,7 +1045,6 @@ func CL_Init() {
 	cl_vidinitialised = true
 	Image_Init()
 	S_Init()
-	CDAudio_Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
@@ -1254,8 +1253,6 @@ func CL_Frame(dt float64) {
 		S_Update(qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{}, qmath.Vec3{})
 	}
 
-	CDAudio_Update()
-
 	MT_Frame()
 
 	if Movie_IsCapturing() {
@@ -1275,7 +1272,6 @@ func CL_Shutdown() {
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
 	Skin_Shutdown()
-	CDAudio_Shutdown()
 	S_Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
