@@ -23,8 +23,10 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// MaxMapLeafs is the most leafs a map can have.
 const MaxMapLeafs = 32767
 
+// The ambient sounds a leaf has a volume for.
 const (
 	AmbientWater = 0
 	AmbientSky   = 1
@@ -33,8 +35,8 @@ const (
 	NumAmbients  = 4
 )
 
-// Node children and leafs share one index space: a child number at or
-// past numnodes is a leaf (NODENUM_TO_NODE in C).
+// Node is an inner node of the BSP tree. Nodes and leafs share one index
+// space: a child number at or past NumNodes is a leaf.
 type Node struct {
 	VisFrame     int        // node needs to be traversed if current
 	MinMaxs      [6]float32 // for bounding box culling
@@ -45,6 +47,8 @@ type Node struct {
 	NumSurfaces  uint32
 }
 
+// Leaf is a leaf of the BSP tree: a convex volume with its contents, the
+// surfaces that touch it and what can be seen from it.
 type Leaf struct {
 	VisFrame         int        // node needs to be traversed if current
 	MinMaxs          [6]float32 // for bounding box culling
@@ -56,8 +60,10 @@ type Leaf struct {
 	AmbientLevel     [NumAmbients]byte
 }
 
+// what the solid leaf sees: everything
 var noVis [MaxMapLeafs / 8]byte
 
+// PointInLeaf returns the leaf the point is in.
 func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 	if m == nil || m.Nodes == nil {
 		sys.Fatalf("Mod_PointInLeaf: bad model")
@@ -79,8 +85,11 @@ func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 	}
 }
 
+// the buffer decompressVis returns
 var decompressed [MaxMapLeafs / 8]byte
 
+// decompressVis expands the run length coded visibility of a leaf into a bit
+// per leaf. The result is good until the next call.
 func (m *Model) decompressVis(in []byte) []byte {
 	row := (m.NumLeafs + 7) >> 3
 	out := 0
@@ -116,6 +125,8 @@ func (m *Model) decompressVis(in []byte) []byte {
 	return decompressed[:]
 }
 
+// LeafPVS returns the leafs that can be seen from leaf, a bit per leaf. The
+// result is good until the next call.
 func (m *Model) LeafPVS(leaf *Leaf) []byte {
 	if len(m.Leafs) > 0 && leaf == &m.Leafs[0] {
 		return noVis[:]

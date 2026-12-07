@@ -27,12 +27,16 @@ import (
 	"github.com/classicq/classicq/internal/wad"
 )
 
+// MipLevels is the number of mip levels a map stores of a texture.
 const MipLevels = 4
 
-const TexSpecial = 1 // sky or slime, no lightmap or 256 subdivision
+// TexSpecial is the TexInfo flag of sky and liquids: no lightmap and no limit
+// on the size of a surface.
+const TexSpecial = 1
 
-// pixels holds the mip data of the built-in checkerboard texture, where
-// C puts it right after the struct; offsets index into it
+// Texture is a texture of a map. The renderer sets the texture numbers and
+// links the surfaces to draw into the chains. Only the built-in checkerboard
+// has its mips in pixels, at offsets.
 type Texture struct {
 	Name          string
 	Width, Height uint32
@@ -51,6 +55,7 @@ type Texture struct {
 	pixels        []byte
 }
 
+// TexInfo maps the vertices of a surface to texture coordinates.
 type TexInfo struct {
 	Vecs    [2][4]float32
 	Texture *Texture
@@ -59,11 +64,14 @@ type TexInfo struct {
 
 var texWads wad.Textures
 
+// WadTexture returns the RGBA pixels of a Half-Life map texture from the wads
+// the map names, or nil when none has it.
 func WadTexture(miptex []byte) []byte {
 	return texWads.Load(miptex)
 }
 
-// the checkerboard that stands in for a texture a map does not have
+// NoTexture is the checkerboard that stands in for a texture a map does not
+// have.
 var NoTexture = newNoTexture()
 
 func newNoTexture() *Texture {
@@ -93,21 +101,25 @@ func newNoTexture() *Texture {
 	return tx
 }
 
+// IsTurbTexture tells whether the name is that of a liquid in the format of
+// the map.
 func (m *Model) IsTurbTexture(name string) bool {
 	return (m.BSPVersion == BSPVersionQ1 && qtext.At(name, 0) == '*') ||
 		(m.BSPVersion == BSPVersionHL && qtext.At(name, 0) == '!')
 }
 
+// IsSkyTexture tells whether the name is that of a sky.
 func IsSkyTexture(name string) bool {
 	return qtext.At(name, 0) == 's' && qtext.At(name, 1) == 'k' && qtext.At(name, 2) == 'y'
 }
 
-// '{' prefix = fence-style texture (palette 255 = transparent), all Q1 BSPs
+// IsAlphaTexture tells whether the name is that of a fence texture, where
+// palette index 255 is transparent.
 func IsAlphaTexture(name string) bool {
 	return qtext.At(name, 0) == '{'
 }
 
-// miptex_t: name[16], width, height, offsets[4]
+// a texture record: name[16], width, height, offsets[4]
 const miptexSize = 40
 
 func (m *Model) loadTextures(l *lump) {

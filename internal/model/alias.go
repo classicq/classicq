@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// the alias model file
 const (
 	aliasVersion = 6
 	aliasOnSeam  = 0x0020
@@ -49,6 +50,8 @@ const (
 	aliasBaseSizeRatio = 1.0 / 11.0
 )
 
+// TriVertex is a vertex of a pose: a position packed into bytes and an index
+// into the table of normals.
 type TriVertex struct {
 	V                [3]byte
 	LightNormalIndex byte
@@ -65,6 +68,8 @@ type triangle struct {
 	vertIndex  [3]int
 }
 
+// AliasFrame is a frame of an alias model: one pose, or a group of poses
+// played at an interval.
 type AliasFrame struct {
 	FirstPose int
 	NumPoses  int
@@ -77,6 +82,7 @@ type AliasFrame struct {
 
 const maxSkins = 32
 
+// Alias is what an alias model has past the common Model fields.
 type Alias struct {
 	Scale          qmath.Vec3
 	ScaleOrigin    qmath.Vec3
@@ -90,7 +96,7 @@ type Alias struct {
 	NumFrames      int
 	size           float32
 
-	// vertex array stuff, filled by R_MakeAliasModelDisplayLists
+	// the arrays the model is drawn from, filled by buildMesh
 	TotalVerts   uint16
 	Collisions   uint32
 	CollisionMap []uint16
@@ -118,7 +124,7 @@ var triangles [maxAliasTris]triangle
 
 // a pose is a single set of vertexes.  a frame may be
 // an animating sequence of poses; each entry is the file data from the
-// pose's first trivertx_t on
+// pose's first vertex on
 var poseVerts [maxAliasFrames][]byte
 var poseNum int
 
@@ -179,7 +185,7 @@ type fillPoint struct {
 const fillFifoSize = 0x1000
 const fillFifoMask = fillFifoSize - 1
 
-// Fill background pixels so mipmapping doesn't have haloes - Ed
+// floodFillSkin fills the background of a skin so mipmapping has no haloes.
 func floodFillSkin(skin []byte, skinwidth, skinheight int) {
 	fillcolor := skin[0] // assume this is the pixel to fill
 	var fifo [fillFifoSize]fillPoint
@@ -233,7 +239,7 @@ func floodFillSkin(skin []byte, skinwidth, skinheight int) {
 func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte {
 	var gl_texnum, fb_texnum int
 
-	// the C code takes this once, so every flood fill works on the first skin
+	// taken once, as in the original: every flood fill works on the first skin
 	skin := pskintype[4:]
 
 	if numskins < 1 || numskins > maxSkins {

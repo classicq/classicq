@@ -29,7 +29,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// model flags, from the alias model header
+// Flags from the header of an alias model: the trail the client gives an
+// entity that uses it, or its spin.
 const (
 	FlagRocket  = 1
 	FlagGrenade = 2
@@ -41,23 +42,31 @@ const (
 	FlagTracer3 = 128
 )
 
+// The first four bytes of an alias model and of a sprite. Any other file is
+// loaded as a map.
 const (
 	AliasMagic  = 'O'<<24 + 'P'<<16 + 'D'<<8 + 'I'
 	spriteMagic = 'P'<<24 + 'S'<<16 + 'D'<<8 + 'I'
 )
 
+// syncType is the animation sync field of the alias and sprite headers. It is
+// kept as loaded, nothing uses it.
 type syncType int
 
+// Type is the kind of a model.
 type Type int
 
+// The kinds of models: a map or a part of one, a sprite, an alias model.
 const (
 	TypeBrush Type = iota
 	TypeSprite
 	TypeAlias
 )
 
+// Hint marks the few models the client and the renderer treat specially.
 type Hint int
 
+// The hints, set from the file name of an alias model.
 const (
 	HintNormal Hint = iota
 	HintPlayer
@@ -67,6 +76,8 @@ const (
 	HintBackpack
 )
 
+// Model is a loaded map, alias model or sprite. A map carries its inline
+// models in Submodels, the other kinds keep their *Alias or *Sprite in Extra.
 type Model struct {
 	next     *Model
 	Name     string
@@ -151,33 +162,38 @@ type Model struct {
 
 var firstModel *Model
 
-// What loading a model needs from the engine above it: the client knows the
-// map and its own models, the renderer keeps the textures.
+// Host is what loading a model needs from the engine above it: the client
+// knows the map and its own models, the renderer keeps the textures.
 type Host interface {
-	// called with every model file before it is parsed
+	// FileLoaded is called with every model file before it is parsed.
 	FileLoaded(name string, data []byte)
-	// maps/<name>.bsp is the world
+	// MapName is the current map: maps/<name>.bsp is the world.
 	MapName() string
-	// the map whose lit files this one shares, system when the group is built in
+	// MapGroup returns the map whose lit files the given one shares, and
+	// whether that group is a built-in one.
 	MapGroup(mapname string) (group string, system bool)
-	// the texels of a skin of the player model
+	// PlayerSkin gets the texels of each skin of the player model.
 	PlayerSkin(pixels []byte, width, height int)
 
-	// miptex is the record of the texture, offsets the mip offsets read
-	// from it, nodata is set when the map has no pixels for it
+	// LoadTexture uploads a texture of a map and sets its texture numbers.
+	// miptex is its record in the map, offsets the mip offsets read from
+	// it, nodata is set when the map has no pixels for it.
 	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, nodata int)
-	// returns the texture and its fullbright mask, or 0
+	// LoadSkin uploads a skin of an alias model and returns its texture and
+	// its fullbright mask, or 0.
 	LoadSkin(m *Model, name string, width, height int, pixels []byte) (tex, fullbright int)
+	// LoadSpriteFrame uploads a frame of a sprite and returns its texture.
 	LoadSpriteFrame(m *Model, name string, width, height int, pixels []byte) int
-	// the skybox a Half-Life map asks for
+	// SetSkyName sets the skybox a Half-Life map asks for.
 	SetSkyName(name string)
-	// cuts a sky or water surface into the polygons it is drawn with
+	// Subdivide cuts a sky or water surface into the polygons it is drawn
+	// with.
 	Subdivide(m *Model, s *Surface)
 }
 
 var host Host
 
-// Caches the data if needed
+// LoadExtra returns Extra, loading the model first when it is not there.
 func (m *Model) LoadExtra() any {
 	if m.Extra != nil {
 		return m.Extra
@@ -188,14 +204,16 @@ func (m *Model) LoadExtra() any {
 	return m.Extra
 }
 
-// The per-type free functions are memory management and have no Go
-// counterpart.
+// Clear forgets all loaded models and closes the texture wads.
 func Clear() {
 	firstModel = nil
 
 	texWads.Close()
 }
 
+// find returns the model of that name, a new one that is yet to be loaded
+// when there is none. A * and a number after the name of a loaded map pick
+// one of its inline models.
 func find(name string) *Model {
 	var searchname string
 
@@ -242,7 +260,8 @@ func find(name string) *Model {
 	return mod
 }
 
-// Loads a model into the cache
+// load reads and parses the file of the model, unless that is done. It
+// returns nil when the file is missing and crash is not set.
 func (m *Model) load(crash bool) *Model {
 	if !m.needLoad {
 		if m.Type == TypeAlias {
@@ -285,7 +304,8 @@ func (m *Model) load(crash bool) *Model {
 	return m
 }
 
-// Loads in a model for the given name
+// ForName returns the model of that name, loading it on first use. A missing
+// file gives nil, or a host error when crash is set.
 func ForName(name string, crash bool) *Model {
 	mod := find(name)
 	return mod.load(crash)
@@ -309,6 +329,7 @@ func radiusFromBounds(mins, maxs qmath.Vec3) float32 {
 	return corner.Length()
 }
 
+// Init sets the engine the loader calls into.
 func Init(h Host) {
 	host = h
 
@@ -317,6 +338,7 @@ func Init(h Host) {
 	}
 }
 
+// Shutdown forgets all loaded models.
 func Shutdown() {
 	Clear()
 }

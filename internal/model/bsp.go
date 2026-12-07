@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// The map formats: Quake, Half-Life, and BSP2 with its older 2PSB spelling.
 const (
 	BSPVersionQ1   = 29
 	BSPVersionHL   = 30
@@ -38,6 +39,7 @@ const (
 	BSPVersion2PSB = '2' + 'P'<<8 + 'S'<<16 + 'B'<<24
 )
 
+// the lumps of a map, in the order of its header
 const (
 	lumpEntities     = 0
 	lumpPlanes       = 1
@@ -57,6 +59,8 @@ const (
 	headerLumps      = 15
 )
 
+// The plane types: the first three are axial, the others name the axis the
+// normal is closest to.
 const (
 	PlaneX    = 0
 	PlaneY    = 1
@@ -104,6 +108,7 @@ type submodel struct {
 	numFaces   int32
 }
 
+// BSPX: named lumps appended after the last lump of the header
 type bspxLump struct {
 	name   string
 	offset int32
@@ -115,6 +120,7 @@ type bspxHeader struct {
 	lumps    []bspxLump
 }
 
+// the file of the map being loaded; lump offsets count from its start
 var fileBase []byte
 
 func lumpData(l *lump) []byte {

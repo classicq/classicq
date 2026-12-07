@@ -17,8 +17,6 @@
 
 package model
 
-// r_mesh.c
-
 func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]byte) {
 	collisionmap := make([]uint16, a.NumVerts)
 	collisionrevmap := make([]uint16, a.NumVerts)
@@ -116,6 +114,8 @@ func (a *Alias) makeTexCoords(backside []byte) {
 	a.TexCoords = texcoords
 }
 
+// buildMesh turns the triangles of the model being loaded into the vertex,
+// index and texture coordinate arrays it is drawn from.
 func (a *Alias) buildMesh() {
 	var collisionrevmap []uint16
 	var backside []byte

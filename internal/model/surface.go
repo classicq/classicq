@@ -25,8 +25,10 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// MaxLightmaps is the number of light styles a surface can have.
 const MaxLightmaps = 4
 
+// Surface flags, kept in Model.SurfFlags.
 const (
 	SurfPlaneBack  = 1 << 1
 	SurfDrawSky    = 1 << 2
@@ -36,10 +38,12 @@ const (
 	SurfDrawAlpha  = 1 << 7
 )
 
+// Vertex is a vertex of a map.
 type Vertex struct {
 	Position qmath.Vec3
 }
 
+// Edge joins two vertices, given by their numbers.
 type Edge struct {
 	V [2]uint32
 }
@@ -47,12 +51,14 @@ type Edge struct {
 const WarpVertexSize = 5 // xyz s1t1
 const VertexSize = 9     // xyz s1t1 s2t2 s3t3
 
+// WarpPoly is a piece of a sky or water surface.
 type WarpPoly struct {
 	Next     *WarpPoly
 	NumVerts int
 	Verts    [][WarpVertexSize]float32
 }
 
+// Poly is the polygon a surface is drawn with.
 type Poly struct {
 	FullbrightChain *Poly // next fb poly in chain
 	LumaChain       *Poly // next luma poly in chain
@@ -63,9 +69,11 @@ type Poly struct {
 	Verts           [][VertexSize]float32
 }
 
+// Surface is a face of a map. The polygons, the chain link and the fields
+// from DlightFrame on are working state of the renderer.
 type Surface struct {
 	Plane     *qmath.Plane
-	FirstEdge int // look up in model->surfedges[], negative numbers
+	FirstEdge int // look up in Model.SurfEdges, negative numbers
 	NumEdges  int // are backwards edges
 
 	TextureMins [2]int16
@@ -146,7 +154,7 @@ func (m *Model) loadEdgesBSP2(l *lump) {
 	}
 }
 
-// Fills in s->texturemins[] and s->extents[]
+// calcSurfaceExtents fills in the texture mins and the extents of a surface.
 func (m *Model) calcSurfaceExtents(s *Surface) {
 	var mins, maxs [2]float32
 	var bmins, bmaxs [2]int

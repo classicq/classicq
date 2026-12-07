@@ -22,8 +22,10 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 )
 
+// a map has a collision hull per size of box
 const maxMapHulls = 4
 
+// What a leaf is filled with.
 const (
 	ContentsEmpty = -1
 	ContentsSolid = -2
@@ -33,14 +35,15 @@ const (
 	ContentsSky   = -6
 )
 
-// In-memory clipnode; BSP29 short children are sign-extended to int at load.
+// ClipNode is a node of a collision hull. A negative child is the contents
+// on that side; the 16 bit children of the Quake format are sign extended.
 type ClipNode struct {
 	PlaneNum int
 	Children [2]int
 }
 
-// clipnodes and planes are the model's whole arrays, indexed by node
-// number like the C pointers
+// Hull is a BSP tree for collision against a box of one size. ClipNodes and
+// Planes are the whole arrays of the map, indexed by node number.
 type Hull struct {
 	ClipNodes     []ClipNode
 	Planes        []qmath.Plane
@@ -110,7 +113,7 @@ func (m *Model) loadClipNodesBSP2(l *lump) {
 	}
 }
 
-// Deplicate the drawing hull structure as a clipping hull
+// makeHull0 builds the clipping hull for points from the drawing tree.
 func (m *Model) makeHull0() {
 	hull := &m.Hulls[0]
 

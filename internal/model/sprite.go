@@ -24,6 +24,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// The sprite file: its version, the ways a sprite faces the viewer and the
+// sizes of its records.
 const (
 	spriteVersion = 1
 
@@ -39,13 +41,16 @@ const (
 	spriteIntervalSize = 4
 )
 
+// SpriteFrameType tells a single frame from a group.
 type SpriteFrameType int
 
+// The frame types.
 const (
 	SpriteFrameSingle SpriteFrameType = iota
 	SpriteFrameGroup
 )
 
+// SpriteFrame is one picture of a sprite.
 type SpriteFrame struct {
 	width       int
 	height      int
@@ -54,19 +59,21 @@ type SpriteFrame struct {
 	Tex         int
 }
 
+// SpriteGroup is a sequence of frames played at intervals.
 type SpriteGroup struct {
 	NumFrames int
 	Intervals []float32
 	Frames    []*SpriteFrame
 }
 
-// C keeps one pointer and casts it by type; here a group has its own field.
+// SpriteFrameDesc is a frame of a sprite: Frame or Group is set, by Type.
 type SpriteFrameDesc struct {
 	Type  SpriteFrameType
 	Frame *SpriteFrame
 	Group *SpriteGroup
 }
 
+// Sprite is what a sprite has past the common Model fields.
 type Sprite struct {
 	Type       int
 	maxWidth   int
