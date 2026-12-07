@@ -22,6 +22,7 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
@@ -1067,17 +1068,17 @@ func CL_ParsePlayerinfo() {
 			pm_code := (flags >> protocol.PFPMCShift) & protocol.PFPMCMask
 			if pm_code == protocol.PMCNormal || pm_code == protocol.PMCNormalJumpHeld {
 				if flags&protocol.PFDead != 0 {
-					state.pm_type = int(PM_DEAD)
+					state.pm_type = int(pmove.PM_DEAD)
 				} else {
-					state.pm_type = int(PM_NORMAL)
+					state.pm_type = int(pmove.PM_NORMAL)
 					state.jump_held = pm_code == protocol.PMCNormalJumpHeld
 				}
 			} else if pm_code == protocol.PMCOldSpectator {
-				state.pm_type = int(PM_OLD_SPECTATOR)
+				state.pm_type = int(pmove.PM_OLD_SPECTATOR)
 			} else if cl.z_ext&protocol.ZExtPMTypeNew != 0 && pm_code == protocol.PMCSpectator {
-				state.pm_type = int(PM_SPECTATOR)
+				state.pm_type = int(pmove.PM_SPECTATOR)
 			} else if cl.z_ext&protocol.ZExtPMTypeNew != 0 && pm_code == protocol.PMCFly {
-				state.pm_type = int(PM_FLY)
+				state.pm_type = int(pmove.PM_FLY)
 			} else {
 				// future extension?
 				guess_pm_type = true
@@ -1085,11 +1086,11 @@ func CL_ParsePlayerinfo() {
 		}
 		if guess_pm_type {
 			if cl.players[num].spectator != 0 {
-				state.pm_type = int(PM_OLD_SPECTATOR)
+				state.pm_type = int(pmove.PM_OLD_SPECTATOR)
 			} else if flags&protocol.PFDead != 0 {
-				state.pm_type = int(PM_DEAD)
+				state.pm_type = int(pmove.PM_DEAD)
 			} else {
-				state.pm_type = int(PM_NORMAL)
+				state.pm_type = int(pmove.PM_NORMAL)
 			}
 		}
 	}
@@ -1314,7 +1315,7 @@ func CL_SetSolidEntities() {
 	for i := 0; i < pak.Count; i++ {
 		state := &pak.Entities[i]
 
-		if cl_pmove.Numphysent == MAX_PHYSENTS {
+		if cl_pmove.Numphysent == pmove.MAX_PHYSENTS {
 			break
 		}
 
@@ -1399,7 +1400,7 @@ func CL_SetSolidPlayers(playernum int) {
 	for j := 0; j < protocol.MaxClients; j++ {
 		pplayer := &predicted_players[j]
 
-		if cl_pmove.Numphysent == MAX_PHYSENTS {
+		if cl_pmove.Numphysent == pmove.MAX_PHYSENTS {
 			break
 		}
 
@@ -1419,8 +1420,8 @@ func CL_SetSolidPlayers(playernum int) {
 		pent := &cl_pmove.Physents[cl_pmove.Numphysent]
 		pent.Model = nil
 		pent.Origin = pplayer.origin
-		pent.Mins = Player_mins
-		pent.Maxs = Player_maxs
+		pent.Mins = pmove.Player_mins
+		pent.Maxs = pmove.Player_maxs
 		cl_pmove.Numphysent++
 	}
 }

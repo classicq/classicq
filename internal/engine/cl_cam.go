@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -142,7 +143,7 @@ func Cam_Lock(playernum int) {
 	Sbar_Changed()
 }
 
-func Cam_DoTrace(vec1, vec2 qmath.Vec3) Pmtrace_t {
+func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Pmtrace_t {
 	cl_pmove.Origin = vec1
 	return cl_pmove.PM_PlayerTrace(&cl_pmove.Origin, &vec2)
 }

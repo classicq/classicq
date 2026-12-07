@@ -26,6 +26,7 @@ import (
 
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -352,7 +353,7 @@ var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func TruePointContents(p qmath.Vec3) int {
-	return PM_HullPointContents(&cl.worldmodel.Hulls[0], 0, &p)
+	return pmove.PM_HullPointContents(&cl.worldmodel.Hulls[0], 0, &p)
 }
 
 func ISUNDERWATER(x int) bool {
@@ -360,10 +361,10 @@ func ISUNDERWATER(x int) bool {
 }
 
 func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
-	var trace Pmtrace_t
+	var trace pmove.Pmtrace_t
 
 	trace.Fraction = 1
-	if PM_RecursiveHullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
+	if pmove.PM_RecursiveHullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
 		return false
 	}
 	*impact = trace.Endpos

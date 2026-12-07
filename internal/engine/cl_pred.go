@@ -21,6 +21,7 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -38,7 +39,7 @@ func OnChange_cl_pushlatency(v *cvar.Var, value string) bool {
 
 // The client's one movement state: prediction, the chase camera and the
 // line traces all run on it.
-var cl_pmove Playermove_t
+var cl_pmove pmove.Playermove_t
 
 func CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd) {
 	// split up very long moves
@@ -64,7 +65,7 @@ func CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd) {
 	}
 	cl_pmove.Jump_held = from.jump_held
 	cl_pmove.Waterjumptime = from.waterjumptime
-	cl_pmove.Pm_type = Pmtype_t(from.pm_type)
+	cl_pmove.Pm_type = pmove.Pmtype_t(from.pm_type)
 	cl_pmove.Onground = from.onground
 
 	cl_pmove.Cmd = *u

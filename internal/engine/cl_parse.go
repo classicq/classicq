@@ -28,6 +28,7 @@ import (
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
@@ -823,7 +824,7 @@ func CL_ParseServerData() {
 		cl.playernum = protocol.MaxClients - 1
 		cl.spectator = 1
 		for i := 0; i < protocol.UpdateBackup; i++ {
-			cl.frames[i].playerstate[cl.playernum].pm_type = int(PM_SPECTATOR)
+			cl.frames[i].playerstate[cl.playernum].pm_type = int(pmove.PM_SPECTATOR)
 		}
 	} else {
 		cl.playernum = cl_net_message.ReadUint8()

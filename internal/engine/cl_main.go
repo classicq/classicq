@@ -33,6 +33,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
@@ -1439,7 +1440,7 @@ func R_DrawFlat_UpdateSurface(mod *model.Model, surface *model.Surface) {
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *model.Model, trace *Pmtrace_t, hit func(*model.Surface)) {
+func drawflatShotSurfaces(mod *model.Model, trace *pmove.Pmtrace_t, hit func(*model.Surface)) {
 	leaf := mod.PointInLeaf(trace.Endpos)
 
 	if leaf == nil {
