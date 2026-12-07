@@ -33,6 +33,9 @@ import (
 
 var pngSignature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 
+// LoadPNG reads a PNG file into 8 bit RGBA with straight alpha. A nonzero
+// matchWidth or matchHeight refuses any other size; the pixels are nil when
+// the file is missing or unusable.
 func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	buf := readFile(name)
 	if buf == nil {
@@ -64,8 +67,7 @@ func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		return nil, 0, 0
 	}
 
-	// libpng is set up to deliver 8 bit RGBA with straight alpha whatever
-	// the file holds
+	// the result is 8 bit RGBA with straight alpha whatever the file holds
 	data := make([]byte, width*height*4)
 	switch im := img.(type) {
 	case *image.NRGBA:
@@ -94,7 +96,8 @@ func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	return data, width, height
 }
 
-// zlib levels 0..9 onto the four the standard encoder knows
+// pngLevel maps the zlib levels 0..9 onto the four the standard encoder
+// knows.
 func pngLevel(compression int) png.CompressionLevel {
 	switch c := qtext.Bound(0, compression, 9); {
 	case c == 0:
@@ -108,6 +111,8 @@ func pngLevel(compression int) png.CompressionLevel {
 	}
 }
 
+// createFile creates a file under the base directory, with the directories
+// on the way when they are missing.
 func createFile(name string) *os.File {
 	path := fmt.Sprintf("%s/%s", fs.BaseDir, name)
 	fp, err := os.Create(path)
@@ -120,9 +125,9 @@ func createFile(name string) *os.File {
 	return fp
 }
 
-// A negative width means the rows run bottom to top, as the screenshot
-// code hands them over. C then gets a pointer to the last row and walks
-// backwards; here pixels is always the start of the buffer.
+// WritePNG writes 24 bit RGB pixels as a PNG file under the base directory.
+// A negative width means the rows run bottom to top, the way the screenshot
+// code hands them over.
 func WritePNG(name string, compression int, pixels []byte, width, height int) bool {
 	const bpp = 3
 
@@ -155,8 +160,7 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) bo
 	return enc.Encode(fp, opaque{img}) == nil
 }
 
-// Drops the alpha channel so the encoder writes an RGB file like libpng
-// does for PNG_COLOR_TYPE_RGB.
+// opaque makes the encoder write an RGB file, without the alpha channel.
 type opaque struct{ *image.NRGBA }
 
 func (im opaque) Opaque() bool { return true }

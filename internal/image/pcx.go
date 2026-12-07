@@ -27,15 +27,17 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// pcx_t: manufacturer, version, encoding, bits_per_pixel, xmin, ymin,
+// The PCX header: manufacturer, version, encoding, bits_per_pixel, xmin, ymin,
 // xmax, ymax, hres, vres, palette[48], reserved, color_planes,
-// bytes_per_line, palette_type, filler[58], then the data
+// bytes_per_line, palette_type, filler[58], then the data.
 const (
 	pcxXMax = 8
 	pcxYMax = 10
 	pcxData = 128
 )
 
+// LoadPCX reads an 8 bit PCX file into palette indices, one byte a pixel.
+// Size matching and the result are as in LoadPNG.
 func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	fin, flen := fs.Open(name)
 	if flen == -1 {
@@ -77,8 +79,8 @@ func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	data := make([]byte, width*height)
 	out := 0
 
-	// C checks the position after the read, so the byte past the end is a
-	// zero here instead of whatever follows the buffer
+	// the position is checked after the read, so a byte past the end reads
+	// as zero
 	next := func() int {
 		b := 0
 		if pix < len(buf) {

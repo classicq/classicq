@@ -26,7 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// Definitions for image types
+// Image types of the TGA header.
 const (
 	tgaMapped    = 1  // Uncompressed, color-mapped images
 	tgaMappedRLE = 9  // Runlength encoded color-mapped images
@@ -36,7 +36,7 @@ const (
 	tgaMonoRLE   = 11 // Compressed, black and white images
 )
 
-// Custom definitions to simplify code
+// Pixel layouts the decoder tells apart.
 const (
 	pixMapped = 80
 	pixRGB15  = 81
@@ -79,6 +79,9 @@ func tgaPixel32(dest []byte, src []byte) {
 	dest[3] = src[3]
 }
 
+// LoadTGA reads a TGA file into 8 bit RGBA: true colour, colour mapped or
+// grayscale, plain or run length encoded. Size matching and the result are
+// as in LoadPNG.
 func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	var header tgaHeader
 	var rgba [4]byte
@@ -261,6 +264,8 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	return data, width, height
 }
 
+// WriteTGA writes 24 bit pixels as an uncompressed TGA file under the base
+// directory. The buffer goes out as it is: TGA holds BGR, bottom row first.
 func WriteTGA(name string, pixels []byte, width, height int) bool {
 	size := width * height * 3
 	buffer := make([]byte, size+18)

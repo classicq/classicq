@@ -24,13 +24,11 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 )
 
-// image.c. PNG goes through image/png instead of a dynamically loaded
-// libpng; JPEG (USE_JPEG=0 in the C build) is left out.
-
+// maxDimension is the largest width or height the loaders accept.
 const maxDimension = 4096
 
-// Reads the whole file the way the C loaders do: the open file is
-// positioned at the start of the entry and com_filesize is its length.
+// readFile returns the whole file. The open file stands at the start of the
+// entry, which may sit inside a pak, and fs.FileSize is its length.
 func readFile(name string) []byte {
 	fin, flen := fs.Open(name)
 	if flen == -1 {

@@ -76,8 +76,8 @@ func lerpLine24(in []byte, out []byte, inWidth, outWidth int) {
 	}
 }
 
-// Vertical pass shared by both pixel sizes: the C code unrolls the per
-// byte lerp four pixels at a time, which comes to the same bytes.
+// resampleRows is the vertical pass shared by both pixel sizes; lerpLine
+// scales one row.
 func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight, bpp int,
 	lerpLine func(in, out []byte, inWidth, outWidth int)) {
 	inRowBytes := inWidth * bpp
@@ -168,6 +168,8 @@ func resample24(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeigh
 	}
 }
 
+// Resample scales an image of 3 or 4 bytes a pixel into out, with linear
+// filtering when lerp is set and the nearest pixel otherwise.
 func Resample(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight, bpp int, lerp bool) {
 	if bpp == 4 {
 		resample32(in, inWidth, inHeight, out, outWidth, outHeight, lerp)
