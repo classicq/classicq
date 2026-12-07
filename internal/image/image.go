@@ -197,100 +197,6 @@ func Image_Resample(indata []byte, inwidth, inheight int, outdata []byte, outwid
 	}
 }
 
-func Image_MipReduce(in []byte, out []byte, width, height *int, bpp int) {
-	ip, op := 0, 0
-
-	nextrow := *width * bpp
-
-	if *width > 1 {
-		*width >>= 1
-		if *height > 1 {
-			*height >>= 1
-			if bpp == 4 {
-				for y := 0; y < *height; y++ {
-					for x := 0; x < *width; x++ {
-						out[op+0] = byte((int(in[ip+0]) + int(in[ip+4]) + int(in[ip+nextrow]) + int(in[ip+nextrow+4])) >> 2)
-						out[op+1] = byte((int(in[ip+1]) + int(in[ip+5]) + int(in[ip+nextrow+1]) + int(in[ip+nextrow+5])) >> 2)
-						out[op+2] = byte((int(in[ip+2]) + int(in[ip+6]) + int(in[ip+nextrow+2]) + int(in[ip+nextrow+6])) >> 2)
-						out[op+3] = byte((int(in[ip+3]) + int(in[ip+7]) + int(in[ip+nextrow+3]) + int(in[ip+nextrow+7])) >> 2)
-						op += 4
-						ip += 8
-					}
-					ip += nextrow
-				}
-			} else if bpp == 3 {
-				for y := 0; y < *height; y++ {
-					for x := 0; x < *width; x++ {
-						out[op+0] = byte((int(in[ip+0]) + int(in[ip+3]) + int(in[ip+nextrow]) + int(in[ip+nextrow+3])) >> 2)
-						out[op+1] = byte((int(in[ip+1]) + int(in[ip+4]) + int(in[ip+nextrow+1]) + int(in[ip+nextrow+4])) >> 2)
-						out[op+2] = byte((int(in[ip+2]) + int(in[ip+5]) + int(in[ip+nextrow+2]) + int(in[ip+nextrow+5])) >> 2)
-						op += 3
-						ip += 6
-					}
-					ip += nextrow
-				}
-			} else {
-				sys.Fatalf("Image_MipReduce: unsupported bpp (%d)", bpp)
-			}
-		} else {
-			if bpp == 4 {
-				for y := 0; y < *height; y++ {
-					for x := 0; x < *width; x++ {
-						out[op+0] = byte((int(in[ip+0]) + int(in[ip+4])) >> 1)
-						out[op+1] = byte((int(in[ip+1]) + int(in[ip+5])) >> 1)
-						out[op+2] = byte((int(in[ip+2]) + int(in[ip+6])) >> 1)
-						out[op+3] = byte((int(in[ip+3]) + int(in[ip+7])) >> 1)
-						op += 4
-						ip += 8
-					}
-				}
-			} else if bpp == 3 {
-				for y := 0; y < *height; y++ {
-					for x := 0; x < *width; x++ {
-						out[op+0] = byte((int(in[ip+0]) + int(in[ip+3])) >> 1)
-						out[op+1] = byte((int(in[ip+1]) + int(in[ip+4])) >> 1)
-						out[op+2] = byte((int(in[ip+2]) + int(in[ip+5])) >> 1)
-						op += 3
-						ip += 6
-					}
-				}
-			} else {
-				sys.Fatalf("Image_MipReduce: unsupported bpp (%d)", bpp)
-			}
-		}
-	} else if *height > 1 {
-		*height >>= 1
-		if bpp == 4 {
-			for y := 0; y < *height; y++ {
-				for x := 0; x < *width; x++ {
-					out[op+0] = byte((int(in[ip+0]) + int(in[ip+nextrow])) >> 1)
-					out[op+1] = byte((int(in[ip+1]) + int(in[ip+nextrow+1])) >> 1)
-					out[op+2] = byte((int(in[ip+2]) + int(in[ip+nextrow+2])) >> 1)
-					out[op+3] = byte((int(in[ip+3]) + int(in[ip+nextrow+3])) >> 1)
-					op += 4
-					ip += 4
-				}
-				ip += nextrow
-			}
-		} else if bpp == 3 {
-			for y := 0; y < *height; y++ {
-				for x := 0; x < *width; x++ {
-					out[op+0] = byte((int(in[ip+0]) + int(in[ip+nextrow])) >> 1)
-					out[op+1] = byte((int(in[ip+1]) + int(in[ip+nextrow+1])) >> 1)
-					out[op+2] = byte((int(in[ip+2]) + int(in[ip+nextrow+2])) >> 1)
-					op += 3
-					ip += 3
-				}
-				ip += nextrow
-			}
-		} else {
-			sys.Fatalf("Image_MipReduce: unsupported bpp (%d)", bpp)
-		}
-	} else {
-		sys.Fatalf("Image_MipReduce: Input texture has dimensions %dx%d", *width, *height)
-	}
-}
-
 /************************************ PNG ************************************/
 
 // Reads the whole file the way the C loaders do: the open file is
@@ -439,28 +345,6 @@ func Image_WritePNG(filename string, compression int, pixels []byte, width, heig
 type image_opaque struct{ *image.NRGBA }
 
 func (im image_opaque) Opaque() bool { return true }
-
-func Image_WritePNGPLTE(filename string, compression int, pixels []byte, width, height int, palette []byte) bool {
-	rowbytes := width
-
-	fp := image_createFile(filename)
-	if fp == nil {
-		return false
-	}
-	defer fp.Close()
-
-	pal := make(color.Palette, 256)
-	for i := range pal {
-		pal[i] = color.NRGBA{palette[i*3], palette[i*3+1], palette[i*3+2], 255}
-	}
-	img := image.NewPaletted(image.Rect(0, 0, width, height), pal)
-	for i := 0; i < height; i++ {
-		copy(img.Pix[i*img.Stride:i*img.Stride+width], pixels[i*rowbytes:i*rowbytes+width])
-	}
-
-	enc := png.Encoder{CompressionLevel: image_pngLevel(compression)}
-	return enc.Encode(fp, img) == nil
-}
 
 /************************************ TGA ************************************/
 
@@ -723,11 +607,9 @@ func Image_WriteTGA(filename string, pixels []byte, width, height int) bool {
 // xmax, ymax, hres, vres, palette[48], reserved, color_planes,
 // bytes_per_line, palette_type, filler[58], then the data
 const (
-	pcx_xmax           = 8
-	pcx_ymax           = 10
-	pcx_bytes_per_line = 66
-	pcx_palette_type   = 68
-	pcx_data           = 128
+	pcx_xmax = 8
+	pcx_ymax = 10
+	pcx_data = 128
 )
 
 func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, imagewidth, imageheight *uint) []byte {
@@ -827,44 +709,4 @@ func Image_LoadPCX(fin *os.File, filename string, matchwidth, matchheight int, i
 	*imagewidth = uint(width)
 	*imageheight = uint(height)
 	return data
-}
-
-func Image_WritePCX(filename string, data []byte, width, height int, palette []byte) bool {
-	pcx := make([]byte, 0, width*height*2+1000)
-
-	hdr := make([]byte, pcx_data)
-	hdr[0] = 0x0a
-	hdr[1] = 5
-	hdr[2] = 1
-	hdr[3] = 8
-	hdr[pcx_xmax] = byte(width - 1)
-	hdr[pcx_xmax+1] = byte((width - 1) >> 8)
-	hdr[pcx_ymax] = byte(height - 1)
-	hdr[pcx_ymax+1] = byte((height - 1) >> 8)
-	hdr[12] = byte(width)
-	hdr[13] = byte(width >> 8)
-	hdr[14] = byte(height)
-	hdr[15] = byte(height >> 8)
-	hdr[65] = 1
-	hdr[pcx_bytes_per_line] = byte(width)
-	hdr[pcx_bytes_per_line+1] = byte(width >> 8)
-	hdr[pcx_palette_type] = 1
-	pcx = append(pcx, hdr...)
-
-	dp := 0
-	for i := 0; i < height; i++ {
-		for j := 0; j < width; j++ {
-			if data[dp]&0xc0 != 0xc0 {
-				pcx = append(pcx, data[dp])
-			} else {
-				pcx = append(pcx, 0xc1, data[dp])
-			}
-			dp++
-		}
-	}
-
-	pcx = append(pcx, 0x0c)
-	pcx = append(pcx, palette[:768]...)
-
-	return fs.WriteFile(filename, pcx)
 }
