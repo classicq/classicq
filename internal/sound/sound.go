@@ -36,6 +36,8 @@ type cache struct {
 	data      []byte // variable sized
 }
 
+// Effect is a sound by name. Its samples are loaded when they are first
+// needed, at the rate of the device.
 type Effect struct {
 	name  string
 	cache *cache

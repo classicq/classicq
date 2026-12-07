@@ -33,8 +33,13 @@ const nominalClipDist = 1000.0
 const maxEffects = 512
 
 var bgmVolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
+
+// Volume scales everything the mixer puts out.
 var Volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
+
+// NoSound turns the sound off: no device is opened and nothing starts.
 var NoSound = cvar.Var{Name: "s_nosound", Default: "0"}
+
 var precache = cvar.Var{Name: "s_precache", Default: "1"}
 var loadAs8Bit = cvar.Var{Name: "s_loadas8bit", Default: "0"}
 var khz = cvar.Var{Name: "s_khz", Default: "11"}
@@ -157,6 +162,8 @@ func (m *Mixer) restartCommand() {
 	}
 }
 
+// Register adds the sound variables and console commands. It comes before
+// Init.
 func (m *Mixer) Register() {
 	var i int
 
@@ -203,6 +210,8 @@ func (m *Mixer) Registered() bool {
 	return m.registered
 }
 
+// Init opens the device, unless the sound is turned off, and finds the
+// ambient sounds.
 func (m *Mixer) Init() {
 	if NoSound.Float() == 0 {
 		m.openDevice()
@@ -220,6 +229,7 @@ func (m *Mixer) Init() {
 	m.StopAll()
 }
 
+// Shutdown closes the device and forgets the sounds.
 func (m *Mixer) Shutdown() {
 	m.closeDevice()
 	m.effects = nil
@@ -252,6 +262,8 @@ func (m *Mixer) find(name string) *Effect {
 	return sfx
 }
 
+// Precache returns the sound of that name, a path under sound/. With
+// s_precache off the file is not read until the sound first plays.
 func (m *Mixer) Precache(name string) *Effect {
 	sfx := m.find(name)
 
@@ -339,6 +351,10 @@ func (m *Mixer) spatialize(ch *channel) {
 	}
 }
 
+// Start plays a sound at origin for an entity. It takes the place of the
+// sound the entity has on that channel: channel 0 never replaces, -1
+// replaces any sound of the entity. fvol is 0 to 1, attenuation says how
+// fast the sound fades with distance, 0 for not at all.
 func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fvol, attenuation float32) {
 	var target, check *channel
 	var sc *cache
@@ -408,9 +424,12 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fv
 
 }
 
+// Stop ends the sound an entity plays on a channel.
 func (m *Mixer) Stop(entity, entChannel int) {
 	var i int
 
+	// the scan C does: from the ambient channels on, short of the last
+	// dynamic ones
 	for i = 0; i < maxDynamicChannels; i++ {
 		if m.channels[i].entity == entity && m.channels[i].entChannel == entChannel {
 			m.channels[i].end = 0
@@ -421,6 +440,7 @@ func (m *Mixer) Stop(entity, entChannel int) {
 
 }
 
+// StopAll silences every channel and drops the static sounds.
 func (m *Mixer) StopAll() {
 
 	m.numChannels = maxDynamicChannels + model.NumAmbients // no statics
@@ -433,6 +453,8 @@ func (m *Mixer) stopAllCommand() {
 	m.StopAll()
 }
 
+// StartStatic adds a looping sound that belongs to the map, a torch for
+// one. It plays until StopAll.
 func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, vol, attenuation float32) {
 	var ss *channel
 	var sc *cache
@@ -515,7 +537,9 @@ func (m *Mixer) updateAmbients(world *model.Model, frametime float64) {
 	}
 }
 
-// Called once each time through the main loop
+// Update moves the listener, fades the ambient sounds, places every channel
+// around the listener again and mixes what the device asks for. The client
+// calls it once per frame.
 func (m *Mixer) Update(l *Listener) {
 	var i, j, total int
 	var ch, combine *channel
@@ -595,7 +619,8 @@ func (m *Mixer) Update(l *Listener) {
 	}
 }
 
-// called by the device from Update, once per frame
+// mix paints the next frames sample frames into buf. The device calls it
+// from Update.
 func (m *Mixer) mix(buf []byte, frames int) {
 
 	if m.paintedTime > 0x40000000 {
@@ -677,6 +702,8 @@ func (m *Mixer) listCommand() {
 	console.Printf("Total resident: %d\n", total)
 }
 
+// StartLocal plays a sound by name at full volume, as the listener's own:
+// the menu clicks and the chat beep.
 func (m *Mixer) StartLocal(sound string) {
 	var sfx *Effect
 
