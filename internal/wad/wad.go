@@ -27,12 +27,12 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// wad.h
 const (
 	headerSize = 12
 	entrySize  = 32
 )
 
+// entry is a lump in the directory of a wad.
 type entry struct {
 	pos      int32
 	diskSize int32
@@ -40,16 +40,14 @@ type entry struct {
 	name     string // 16 bytes in the file, must be null terminated
 }
 
-// wad.c
-
+// File is a WAD2 file held in memory.
 type File struct {
 	data  []byte
 	lumps []entry
 }
 
-// Lowercases name and pads with spaces and a terminating 0 to the length
-// of lumpinfo_t->name. Used so lumpname lookups can proceed rapidly by
-// comparing 4 chars at a time.
+// cleanName returns name the way lump names are compared: in lower case and
+// at most 16 bytes long.
 func cleanName(name string) string {
 	var out []byte
 
@@ -75,6 +73,8 @@ func readEntry(b []byte) entry {
 	}
 }
 
+// Load reads a WAD2 file from the search path and checks its directory. A
+// missing or damaged file is fatal.
 func Load(filename string) *File {
 	f := &File{data: fs.Load(filename)}
 	if f.data == nil {
@@ -115,7 +115,7 @@ func Load(filename string) *File {
 	for i := range f.lumps {
 		e := &f.lumps[i]
 
-		// W_CleanupName stops at the first NUL, so a full 16 byte name is
+		// cleanName stops at the first NUL, so a full 16 byte name is
 		// the unterminated case
 		if len(e.name) == 16 {
 			sys.Fatalf("Was file %s corrupt. Unterminated lump name.\n", filename)
@@ -174,10 +174,12 @@ func (f *File) find(name string) *entry {
 	return nil
 }
 
-// Returns the lump data, which runs on to the end of the wad.
+// Lump returns the data of the named lump. The slice runs on to the end of
+// the file. A missing lump is fatal.
 func (f *File) Lump(name string) []byte {
 	lump := f.find(name)
 
+	// the stock charset has no LED glyphs
 	if name == "conchars" {
 		if checksum.CRC(f.data[lump.pos:lump.pos+lump.size]) == 798 {
 			insertOcranaLEDs(f.data[lump.pos:])

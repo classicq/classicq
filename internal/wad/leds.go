@@ -17,6 +17,8 @@
 
 package wad
 
+// The green, red, yellow and blue LED glyphs drawn by Ocrana, for the
+// characters 0x86 to 0x89.
 var ocranaLEDs = [4][8][8]byte{
 	/* green */
 	{
@@ -64,6 +66,7 @@ var ocranaLEDs = [4][8][8]byte{
 	},
 }
 
+// insertOcranaLEDs draws the LED glyphs into a charset of 128 by 128 pixels.
 func insertOcranaLEDs(data []byte) {
 	for i := 0; i < 4; i++ {
 		pos := (0x80 >> 4 << 10) + (0x06 << 3) + (i << 3)

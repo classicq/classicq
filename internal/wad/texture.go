@@ -36,6 +36,7 @@ const maxTextures = 16384
 // a miptex starts with its name, width, height and four mip offsets
 const miptexHeaderSize = 40
 
+// texture is a lump of an open texture wad.
 type texture struct {
 	name string
 	file *os.File
@@ -43,10 +44,13 @@ type texture struct {
 	size int
 }
 
+// Textures is the set of open Half-Life texture wads that a map takes its
+// textures from. The zero value is an empty set.
 type Textures struct {
 	lumps []texture
 }
 
+// Close closes the wad files and empties the set.
 func (t *Textures) Close() {
 	for i := range t.lumps {
 		if t.lumps[i].file == nil {
@@ -65,6 +69,8 @@ func (t *Textures) Close() {
 	t.lumps = nil
 }
 
+// Open adds the lumps of a WAD3 file to the set; a lump replaces an earlier
+// one of the same name. A file that cannot be found is a host error.
 func (t *Textures) Open(filename string) {
 	var file *os.File
 	var flen int
@@ -138,7 +144,8 @@ func (t *Textures) Open(filename string) {
 	}
 }
 
-// converts paletted to rgba
+// miptexRGBA converts the paletted pixels of a miptex to RGBA. In a texture
+// named with a leading '{' the last palette entry is transparent.
 func miptexRGBA(tex []byte) []byte {
 	offset := int(int32(binary.LittleEndian.Uint32(tex[24:])))
 	if offset == 0 {
@@ -169,8 +176,9 @@ func miptexRGBA(tex []byte) []byte {
 	return data
 }
 
-// mt is the miptex_t from the map; the pixels come from it or from one of
-// the loaded texture wads
+// Load returns the RGBA pixels of a map texture: from the miptex itself when
+// it has them, otherwise from the lump of the same name and size in the set.
+// It returns nil when there is none.
 func (t *Textures) Load(miptex []byte) []byte {
 	if int32(binary.LittleEndian.Uint32(miptex[24:])) != 0 {
 		return miptexRGBA(miptex)
