@@ -1991,8 +1991,6 @@ const (
 	aliasSkinSingle = 0
 	aliasSkinGroup  = 1
 
-	DTFacesFront = 0x0010
-
 	aliasHeaderSize   = 84
 	stVertSize        = 12
 	triangleSize      = 16
