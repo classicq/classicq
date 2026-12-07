@@ -546,7 +546,7 @@ func CL_DNS_f() {
 }
 
 func CL_ClearState() {
-	snd.S_StopAllSounds(true)
+	snd.S_StopAllSounds()
 
 	console.DPrintf("Clearing memory\n")
 
@@ -592,7 +592,7 @@ func CL_Disconnect() {
 	VID_SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
-	snd.S_StopAllSounds(true)
+	snd.S_StopAllSounds()
 
 	MT_Disconnect()
 
@@ -646,7 +646,7 @@ func CL_Reconnect_f() {
 		return
 	}
 
-	snd.S_StopAllSounds(true)
+	snd.S_StopAllSounds()
 
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
@@ -1076,7 +1076,7 @@ func CL_Init() {
 //============================================================================
 
 func CL_BeginLocalConnection() {
-	snd.S_StopAllSounds(true)
+	snd.S_StopAllSounds()
 
 	// make sure we're not connected to an external server,
 	// and demo playback is stopped

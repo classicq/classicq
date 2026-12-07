@@ -104,8 +104,8 @@ type Mixer struct {
 	channels       [MAX_CHANNELS]channel_t
 	total_channels int
 
-	Snd_initialized bool
-	sound_started   int
+	snd_initialized bool
+	sound_started   bool
 
 	listener_origin qmath.Vec3
 	listener_right  qmath.Vec3
@@ -123,9 +123,6 @@ type Mixer struct {
 	paintbuffer [PAINTBUFFER_SIZE]portable_samplepair_t
 	snd_mixbase int
 }
-
-type SoundCvarInitFunc func()
-type SoundInitFunc func(sc *SoundCard, rate, channels int) bool
 
 // ====================================================================
 // User-setable variables

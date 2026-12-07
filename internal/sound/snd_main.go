@@ -48,15 +48,12 @@ var s_driver = cvar.Var{Name: "s_driver", Default: "auto"}
 
 type SoundDriver struct {
 	name     string
-	init     *SoundInitFunc
-	cvarinit *SoundCvarInitFunc
+	init     func(sc *SoundCard, rate, channels int) bool
+	cvarinit func()
 }
 
-var SNDSDL_CvarInit SoundCvarInitFunc
-var SNDSDL_Init SoundInitFunc
-
 var sounddrivers = [...]SoundDriver{
-	{"SDL", &SNDSDL_Init, &SNDSDL_CvarInit},
+	{"SDL", sdl_audio_init, sdl_audio_cvarinit},
 }
 
 const NUMSOUNDDRIVERS = len(sounddrivers)
@@ -66,7 +63,7 @@ const NUMSOUNDDRIVERS = len(sounddrivers)
 // ====================================================================
 
 func (m *Mixer) S_SoundInfo_f() {
-	if m.sound_started == 0 || m.soundcard == nil {
+	if !m.sound_started || m.soundcard == nil {
 		console.Printf("sound system not started\n")
 		return
 	}
@@ -82,13 +79,13 @@ func (m *Mixer) S_InitDriver() {
 	var i int
 	var rate uint
 
-	if !m.Snd_initialized {
+	if !m.snd_initialized {
 		return
 	}
 
 	if m.NoDevice {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
-		m.sound_started = 0
+		m.sound_started = false
 		return
 	}
 
@@ -104,19 +101,17 @@ func (m *Mixer) S_InitDriver() {
 
 	m.soundcard = &SoundCard{}
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
-		if *sounddrivers[i].init != nil {
-			if qtext.CompareFold(s_driver.String(), "auto") != 0 {
-				if qtext.CompareFold(sounddrivers[i].name, s_driver.String()) != 0 {
-					continue
-				}
+		if qtext.CompareFold(s_driver.String(), "auto") != 0 {
+			if qtext.CompareFold(sounddrivers[i].name, s_driver.String()) != 0 {
+				continue
 			}
+		}
 
-			*m.soundcard = SoundCard{}
-			rc = (*sounddrivers[i].init)(m.soundcard, int(rate), 2)
-			if rc {
-				m.soundcard.drivername = sounddrivers[i].name
-				break
-			}
+		*m.soundcard = SoundCard{}
+		rc = sounddrivers[i].init(m.soundcard, int(rate), 2)
+		if rc {
+			m.soundcard.drivername = sounddrivers[i].name
+			break
 		}
 	}
 
@@ -130,19 +125,19 @@ func (m *Mixer) S_InitDriver() {
 			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
 		m.soundcard = nil
-		m.sound_started = 0
+		m.sound_started = false
 		return
 	}
 
-	m.sound_started = 1
+	m.sound_started = true
 }
 
 func (m *Mixer) S_ShutdownDriver() {
-	if m.sound_started == 0 {
+	if !m.sound_started {
 		return
 	}
 
-	m.sound_started = 0
+	m.sound_started = false
 
 	m.soundcard.Shutdown(m.soundcard)
 
@@ -152,7 +147,7 @@ func (m *Mixer) S_ShutdownDriver() {
 func (m *Mixer) SND_Restart_f() {
 	var i int
 
-	m.S_StopAllSounds(true)
+	m.S_StopAllSounds()
 	m.S_ShutdownDriver()
 
 	for i = 0; i < m.num_sfx; i++ {
@@ -166,7 +161,7 @@ func (m *Mixer) SND_Restart_f() {
 			m.S_LoadSound(&m.known_sfx[i])
 		}
 
-		m.S_StopAllSounds(true)
+		m.S_StopAllSounds()
 	}
 }
 
@@ -205,12 +200,15 @@ func (m *Mixer) S_CvarInit() {
 	cmd.AddCommand("soundinfo", m.S_SoundInfo_f)
 
 	for i = 0; i < NUMSOUNDDRIVERS; i++ {
-		if *sounddrivers[i].cvarinit != nil {
-			(*sounddrivers[i].cvarinit)()
-		}
+		sounddrivers[i].cvarinit()
 	}
 
-	m.Snd_initialized = true
+	m.snd_initialized = true
+}
+
+// Registered reports whether the variables and commands are registered.
+func (m *Mixer) Registered() bool {
+	return m.snd_initialized
 }
 
 func (m *Mixer) S_Init() {
@@ -227,7 +225,7 @@ func (m *Mixer) S_Init() {
 	m.ambient_sfx[model.AmbientWater] = m.S_PrecacheSound("ambience/water1.wav")
 	m.ambient_sfx[model.AmbientSky] = m.S_PrecacheSound("ambience/wind2.wav")
 
-	m.S_StopAllSounds(true)
+	m.S_StopAllSounds()
 }
 
 // =======================================================================
@@ -368,7 +366,7 @@ func (m *Mixer) S_StartSound(entnum, entchannel int, sfx *Sfx_t, origin qmath.Ve
 	var sc *sfxcache_t
 	var vol, ch_idx, skip int
 
-	if m.sound_started == 0 {
+	if !m.sound_started {
 		return
 	}
 
@@ -445,7 +443,7 @@ func (m *Mixer) S_StopSound(entnum, entchannel int) {
 
 }
 
-func (m *Mixer) S_StopAllSounds(clear bool) {
+func (m *Mixer) S_StopAllSounds() {
 
 	m.total_channels = MAX_DYNAMIC_CHANNELS + model.NumAmbients // no statics
 
@@ -454,7 +452,7 @@ func (m *Mixer) S_StopAllSounds(clear bool) {
 }
 
 func (m *Mixer) S_StopAllSounds_f() {
-	m.S_StopAllSounds(true)
+	m.S_StopAllSounds()
 }
 
 func (m *Mixer) S_StaticSound(sfx *Sfx_t, origin qmath.Vec3, vol, attenuation float32) {
@@ -546,7 +544,7 @@ func (m *Mixer) S_Update(l *Listener) {
 	var i, j, total int
 	var ch, combine *channel_t
 
-	if m.sound_started == 0 {
+	if !m.sound_started {
 		return
 	}
 
@@ -715,7 +713,7 @@ func (m *Mixer) S_LocalSound(sound string) {
 	if S_nosound.Float() != 0 {
 		return
 	}
-	if m.sound_started == 0 {
+	if !m.sound_started {
 		return
 	}
 

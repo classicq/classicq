@@ -125,8 +125,3 @@ func sdl_audio_cvarinit() {
 	cvar.Register(&s_mixahead)
 	cvar.ResetGroup()
 }
-
-func init() {
-	SNDSDL_Init = sdl_audio_init
-	SNDSDL_CvarInit = sdl_audio_cvarinit
-}
