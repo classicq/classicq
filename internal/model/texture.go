@@ -1,0 +1,390 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//
+// See the GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+
+package model
+
+import (
+	"fmt"
+
+	"github.com/classicq/classicq/internal/checksum"
+	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/qerr"
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/wad"
+)
+
+// pixels holds the mip data of the built-in checkerboard texture, where
+// C puts it right after the struct; offsets index into it
+type Texture struct {
+	Name          string
+	Width, Height uint32
+	Tex           int
+	Fullbright    int // index of fullbright mask or 0
+	Chain         [2]*Surface
+	ChainTail     [2]**Surface
+	AnimTotal     int // total tenths in sequence ( 0 = no)
+	AnimMin       int // time for this frame min <=time< max
+	AnimMax       int
+	AnimNext      *Texture // in the animation sequence
+	AltAnims      *Texture // bmodels in frame 1 use these
+	offsets       [MipLevels]uint32
+	Color         uint32
+	IsLuma        int
+	pixels        []byte
+}
+
+type TexInfo struct {
+	Vecs    [2][4]float32
+	Texture *Texture
+	Flags   int
+}
+
+var texWads wad.Textures
+
+func WadTexture(miptex []byte) []byte {
+	return texWads.Load(miptex)
+}
+
+// the checkerboard that stands in for a texture a map does not have
+var NoTexture = newNoTexture()
+
+func newNoTexture() *Texture {
+	tx := &Texture{pixels: make([]byte, 16*16+8*8+4*4+2*2)}
+	tx.Name = "notexture"
+	tx.Width = 16
+	tx.Height = 16
+	tx.offsets[0] = 0
+	tx.offsets[1] = tx.offsets[0] + 16*16
+	tx.offsets[2] = tx.offsets[1] + 8*8
+	tx.offsets[3] = tx.offsets[2] + 4*4
+
+	for m := 0; m < 4; m++ {
+		dest := tx.offsets[m]
+		for y := 0; y < (16 >> m); y++ {
+			for x := 0; x < (16 >> m); x++ {
+				if (y < (8 >> m)) != (x < (8 >> m)) {
+					tx.pixels[dest] = 0
+				} else {
+					tx.pixels[dest] = 0x0e
+				}
+				dest++
+			}
+		}
+	}
+
+	return tx
+}
+
+func (m *Model) IsTurbTexture(name string) bool {
+	return (m.BSPVersion == BSPVersionQ1 && qtext.At(name, 0) == '*') ||
+		(m.BSPVersion == BSPVersionHL && qtext.At(name, 0) == '!')
+}
+
+func IsSkyTexture(name string) bool {
+	return qtext.At(name, 0) == 's' && qtext.At(name, 1) == 'k' && qtext.At(name, 2) == 'y'
+}
+
+// '{' prefix = fence-style texture (palette 255 = transparent), all Q1 BSPs
+func IsAlphaTexture(name string) bool {
+	return qtext.At(name, 0) == '{'
+}
+
+// miptex_t: name[16], width, height, offsets[4]
+const miptexSize = 40
+
+func (m *Model) loadTextures(l *lump) {
+	var anims, altanims [10]*Texture
+
+	if l.length == 0 {
+		m.Textures = nil
+		return
+	}
+
+	data := lumpData(l)
+	nummiptex := int(leLong(data))
+
+	if nummiptex < 0 || nummiptex > 4096 {
+		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, m.Name)
+	}
+
+	m.NumTextures = nummiptex
+
+	var txblock []Texture
+	if nummiptex != 0 {
+		m.Textures = make([]*Texture, nummiptex)
+		txblock = make([]Texture, nummiptex)
+	}
+
+	for i := 0; i < nummiptex; i++ {
+		var offsets [MipLevels]uint32
+
+		dataofs := leLong(data[4+i*4:])
+		if dataofs == -1 {
+			continue
+		}
+
+		nodata := 0
+		if uint32(dataofs)&(1<<31) != 0 {
+			nodata = 1
+			dataofs = int32(uint32(dataofs) &^ (1 << 31))
+		}
+
+		mt := data[dataofs:]
+		tx := &txblock[i]
+		m.Textures[i] = tx
+
+		mtname := qtext.CString(mt[:16])
+		tx.Name = mtname
+		if tx.Name == "" {
+			tx.Name = qtext.Truncate(fmt.Sprintf("unnamed%d", i), 16)
+			console.DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", m.Name, tx.Name)
+		}
+
+		tx.Width = uint32(leLong(mt[16:]))
+		tx.Height = uint32(leLong(mt[20:]))
+
+		if tx.Width&15 != 0 || tx.Height&15 != 0 {
+			qerr.Errorf("Mod_LoadTextures: Texture %.16s is not 16 aligned", mtname)
+		}
+
+		if nodata == 0 {
+			for j := 0; j < MipLevels; j++ {
+				offsets[j] = uint32(leLong(mt[24+j*4:]))
+			}
+		}
+
+		// HACK HACK HACK
+		if mtname == "shot1sid" && tx.Width == 32 && tx.Height == 32 && checksum.CRC(mt[miptexSize:miptexSize+32*32]) == 65393 {
+			// This texture in b_shell1.bsp has some of the first 32 pixels painted white.
+			// They are invisible in software, but look really ugly in GL. So we just copy
+			// 32 pixels from the bottom to make it look nice.
+			copy(mt[miptexSize:miptexSize+32], mt[miptexSize+32*31:miptexSize+32*32])
+		}
+
+		host.LoadTexture(m, tx, mt, offsets, nodata)
+	}
+
+	// sequence the animations
+	for i := 0; i < nummiptex; i++ {
+		tx := m.Textures[i]
+		if tx == nil || qtext.At(tx.Name, 0) != '+' {
+			continue
+		}
+		if tx.AnimNext != nil {
+			continue // already sequenced
+		}
+
+		// find the number of frames in the animation
+		anims = [10]*Texture{}
+		altanims = [10]*Texture{}
+
+		max := int(qtext.At(tx.Name, 1))
+		altmax := 0
+		if max >= 'a' && max <= 'z' {
+			max -= 'a' - 'A'
+		}
+		if max >= '0' && max <= '9' {
+			max -= '0'
+			altmax = 0
+			anims[max] = tx
+			max++
+		} else if max >= 'A' && max <= 'J' {
+			altmax = max - 'A'
+			max = 0
+			altanims[altmax] = tx
+			altmax++
+		} else {
+			qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
+		}
+
+		for j := i + 1; j < nummiptex; j++ {
+			tx2 := m.Textures[j]
+			if tx2 == nil || qtext.At(tx2.Name, 0) != '+' {
+				continue
+			}
+			if tx2.Name[2:] != tx.Name[2:] {
+				continue
+			}
+
+			num := int(qtext.At(tx2.Name, 1))
+			if num >= 'a' && num <= 'z' {
+				num -= 'a' - 'A'
+			}
+			if num >= '0' && num <= '9' {
+				num -= '0'
+				anims[num] = tx2
+				if num+1 > max {
+					max = num + 1
+				}
+			} else if num >= 'A' && num <= 'J' {
+				num = num - 'A'
+				altanims[num] = tx2
+				if num+1 > altmax {
+					altmax = num + 1
+				}
+			} else {
+				qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
+			}
+		}
+
+		const ANIM_CYCLE = 2
+		// link them all together
+		for j := 0; j < max; j++ {
+			tx2 := anims[j]
+			if tx2 == nil {
+				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
+			}
+			tx2.AnimTotal = max * ANIM_CYCLE
+			tx2.AnimMin = j * ANIM_CYCLE
+			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimNext = anims[(j+1)%max]
+			if altmax != 0 {
+				tx2.AltAnims = altanims[0]
+			}
+		}
+		for j := 0; j < altmax; j++ {
+			tx2 := altanims[j]
+			if tx2 == nil {
+				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
+			}
+			tx2.AnimTotal = altmax * ANIM_CYCLE
+			tx2.AnimMin = j * ANIM_CYCLE
+			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimNext = altanims[(j+1)%altmax]
+			if max != 0 {
+				tx2.AltAnims = anims[0]
+			}
+		}
+	}
+}
+
+const texInfoSize = 40
+
+func (m *Model) loadTexInfo(l *lump) {
+	if l.length%texInfoSize != 0 {
+		qerr.Errorf("Mod_LoadTexinfo: funny lump size in %s", m.Name)
+	}
+	count := int(l.length) / texInfoSize
+	in := lumpData(l)
+	out := make([]TexInfo, count)
+
+	m.texInfo = out
+	m.NumTexInfo = count
+
+	for i := 0; i < count; i++ {
+		b := in[i*texInfoSize:]
+		o := &out[i]
+		for j := 0; j < 2; j++ {
+			for k := 0; k < 4; k++ {
+				o.Vecs[j][k] = leFloat(b[(j*4+k)*4:])
+			}
+		}
+
+		miptex := int(leLong(b[32:]))
+		o.Flags = int(leLong(b[36:]))
+
+		if m.Textures == nil {
+			o.Texture = NoTexture
+			o.Flags = 0
+		} else {
+			if miptex >= m.NumTextures {
+				qerr.Errorf("Mod_LoadTexinfo: miptex >= model->numtextures")
+			}
+			o.Texture = m.Textures[miptex]
+			if o.Texture == nil {
+				o.Texture = NoTexture // texture not found
+				o.Flags = 0
+			}
+		}
+	}
+}
+
+func openEntityWads(data string) {
+	var token string
+	var ok bool
+
+	texWads.Close()
+
+	if data == "" {
+		return
+	}
+	if token, data, ok = qtext.Parse(data); !ok {
+		return
+	}
+
+	if qtext.At(token, 0) != '{' {
+		return // error
+	}
+
+	for {
+		if token, data, ok = qtext.Parse(data); !ok {
+			return // error
+		}
+
+		if qtext.At(token, 0) == '}' {
+			break // end of worldspawn
+		}
+
+		key := token
+		if qtext.At(key, 0) == '_' {
+			key = key[1:]
+		}
+		key = qtext.Truncate(key, 1024)
+
+		for len(key) > 0 && key[len(key)-1] == ' ' { // remove trailing spaces
+			key = key[:len(key)-1]
+		}
+
+		if token, data, ok = qtext.Parse(data); !ok {
+			return // error
+		}
+
+		value := qtext.Truncate(token, 1024)
+
+		if key == "sky" || key == "skyname" {
+			host.SetSkyName(value)
+		}
+
+		if key == "wad" {
+			j := 0
+			i := 0
+			for i = 0; i < len(value); i++ {
+				if value[i] != ';' && value[i] != '\\' && value[i] != '/' && value[i] != ':' {
+					break
+				}
+			}
+			if qtext.At(value, i) == 0 {
+				continue
+			}
+			for ; i < 1024; i++ {
+				// ignore path - the \\ check is for HalfLife... stupid windoze 'programmers'...
+				c := qtext.At(value, i)
+				if c == '\\' || c == '/' || c == ':' {
+					j = i + 1
+				} else if c == ';' || c == 0 {
+					if j < i {
+						texWads.Open(value[j:i])
+					}
+					j = i + 1
+					if c == 0 {
+						break
+					}
+				}
+			}
+		}
+	}
+}
