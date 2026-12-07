@@ -81,6 +81,9 @@ type SoundCard struct {
 // Mixer is the sound system: the device, the loaded sounds and the channels
 // they play on.
 type Mixer struct {
+	// FileLoaded, when set, is given every sound file before it is parsed.
+	FileLoaded func(name string, data []byte)
+
 	soundcard *SoundCard
 
 	channels       [MAX_CHANNELS]channel_t

@@ -1047,6 +1047,9 @@ func CL_Init() {
 	VID_Init(host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
+	snd.FileLoaded = func(name string, data []byte) {
+		FMod_CheckModel(name, data, len(data))
+	}
 	snd.S_Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)

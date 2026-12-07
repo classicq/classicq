@@ -108,7 +108,9 @@ func (m *Mixer) S_LoadSound(s *sfx_t) *sfxcache_t {
 	if data == nil {
 		console.Printf("Couldn't load %s\n", namebuffer)
 	} else {
-		FMod_CheckModel(namebuffer, data, fs.FileSize)
+		if m.FileLoaded != nil {
+			m.FileLoaded(namebuffer, data)
+		}
 
 		info = GetWavinfo(s.name, data, fs.FileSize)
 		if info.channels != 1 {
