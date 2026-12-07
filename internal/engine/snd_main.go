@@ -39,10 +39,7 @@ var soundcard *SoundCard
 var channels [MAX_CHANNELS]channel_t
 var total_channels int
 
-var snd_blocked = 0
 var snd_initialized = false
-
-var snd_ambient = true
 
 var listener_origin qmath.Vec3
 var listener_right qmath.Vec3
@@ -527,10 +524,6 @@ func S_UpdateAmbientSounds() {
 	var ambient_channel int
 	var chan_ *channel_t
 
-	if !snd_ambient {
-		return
-	}
-
 	// calc ambient sound levels
 	if cl.worldmodel == nil {
 		return
@@ -576,7 +569,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 	var i, j, total int
 	var ch, combine *channel_t
 
-	if sound_started == 0 || snd_blocked > 0 {
+	if sound_started == 0 {
 		return
 	}
 
@@ -654,7 +647,7 @@ func S_Update(origin, forward, right, up qmath.Vec3) {
 // called by the driver from S_Update, once per frame
 func S_MixAudio(buf []byte, frames int) {
 
-	if sound_started == 0 || snd_blocked > 0 {
+	if sound_started == 0 {
 		clear(buf[:frames*soundcard.channels*(soundcard.samplebits/8)])
 		return
 	}
