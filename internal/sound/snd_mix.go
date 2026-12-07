@@ -30,41 +30,25 @@ const PAINTBUFFER_SIZE = 512
 
 var snd_scaletable [32][256]int32
 
-func (m *Mixer) Snd_WriteLinearBlastStereo16() {
-	var i int
-	var val int32
-
-	for i = 0; i < m.snd_linear_count; i += 2 {
-		val = (m.snd_p[i] * m.snd_vol) >> 8
-		binary.LittleEndian.PutUint16(m.snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
-		val = (m.snd_p[i+1] * m.snd_vol) >> 8
-		binary.LittleEndian.PutUint16(m.snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
-	}
-}
-
-func (m *Mixer) Snd_WriteLinearBlastStereo16_SwapStereo() {
-	var i int
-	var val int32
-
-	for i = 0; i < m.snd_linear_count; i += 2 {
-		val = (m.snd_p[i+1] * m.snd_vol) >> 8
-		binary.LittleEndian.PutUint16(m.snd_out[2*i:], uint16(qtext.Bound(-32768, val, 32767)))
-		val = (m.snd_p[i] * m.snd_vol) >> 8
-		binary.LittleEndian.PutUint16(m.snd_out[2*(i+1):], uint16(qtext.Bound(-32768, val, 32767)))
-	}
-}
-
 func (m *Mixer) S_TransferStereo16(endtime int) {
-	m.snd_vol = int32(S_volume.Float() * 256)
+	vol := int32(S_volume.Float() * 256)
 
-	m.snd_p = unsafe.Slice(&m.paintbuffer[0].left, 2*PAINTBUFFER_SIZE)
-	m.snd_out = m.soundcard.buffer[((m.paintedtime-m.snd_mixbase)<<1)*2:]
-	m.snd_linear_count = (endtime - m.paintedtime) << 1
+	pairs := m.paintbuffer[:endtime-m.paintedtime]
+	out := m.soundcard.buffer[4*(m.paintedtime-m.snd_mixbase):]
+	out = out[:4*len(pairs)]
 
 	if s_swapstereo.Float() != 0 {
-		m.Snd_WriteLinearBlastStereo16_SwapStereo()
+		for i := range pairs {
+			frame := out[4*i : 4*i+4]
+			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].right*vol)>>8, 32767)))
+			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].left*vol)>>8, 32767)))
+		}
 	} else {
-		m.Snd_WriteLinearBlastStereo16()
+		for i := range pairs {
+			frame := out[4*i : 4*i+4]
+			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].left*vol)>>8, 32767)))
+			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].right*vol)>>8, 32767)))
+		}
 	}
 }
 

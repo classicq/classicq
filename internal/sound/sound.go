@@ -121,12 +121,8 @@ type Mixer struct {
 	plays, volplays int
 
 	// scratch of the mix in progress
-	paintbuffer      [PAINTBUFFER_SIZE]portable_samplepair_t
-	snd_p            []int32 // paintbuffer seen as a flat array, as C casts it
-	snd_linear_count int
-	snd_vol          int32
-	snd_out          []byte // 16-bit little endian samples
-	snd_mixbase      int
+	paintbuffer [PAINTBUFFER_SIZE]portable_samplepair_t
+	snd_mixbase int
 }
 
 type SoundCvarInitFunc func()
