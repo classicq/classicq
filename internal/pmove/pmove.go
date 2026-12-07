@@ -127,7 +127,6 @@ const (
 	BLOCKED_FLOOR = 1
 	BLOCKED_STEP  = 2
 	BLOCKED_OTHER = 4
-	BLOCKED_ANY   = 7
 )
 
 // Slide off of the impacting object
