@@ -268,11 +268,6 @@ func Model_NextDownload() {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	// Clear out leaf efrag stuff
-	for i := 1; i < cl.worldmodel.numleafs+1; i++ {
-		cl.worldmodel.leafs[i].efrags = nil
-	}
-
 	R_NewMap()
 	TP_NewMap()
 	MT_NewMap()

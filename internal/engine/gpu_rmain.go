@@ -621,10 +621,7 @@ func R_NewMap() {
 	r_worldentity = entity_t{}
 	r_worldentity.model = cl.worldmodel
 
-	// clear out efrags in case the level hasn't been reloaded
-	for i := 0; i < cl.worldmodel.numleafs; i++ {
-		cl.worldmodel.leafs[i].efrags = nil
-	}
+	r_leafefrags = make([]*efrag_t, len(cl.worldmodel.leafs))
 
 	r_viewleaf = nil
 	R_ClearParticles()

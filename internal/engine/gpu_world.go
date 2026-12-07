@@ -1895,8 +1895,8 @@ func R_RecursiveWorldNode(model *model_t, nodenum uint32, clipflags int) {
 		}
 
 		// deal with model fragments in this leaf
-		if pleaf.efrags != nil {
-			R_StoreEfrags(&pleaf.efrags)
+		if ef := r_leafefrags[nodenum-uint32(model.numnodes)]; ef != nil {
+			R_StoreEfrags(ef)
 		}
 	} else {
 		// node is just a decision point, so go down the apropriate sides

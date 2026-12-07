@@ -27,7 +27,7 @@ const (
 )
 
 type efrag_t struct {
-	leaf     *mleaf_t
+	leafnum  uint32
 	leafnext *efrag_t
 	entity   *entity_t
 	entnext  *efrag_t

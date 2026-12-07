@@ -277,7 +277,6 @@ type mleaf_t struct {
 	parentnum           uint32
 	contents            int16 // wil be a negative contents number
 	compressed_vis      []byte
-	efrags              *efrag_t
 	firstmarksurfacenum uint32
 	nummarksurfaces     int
 	ambient_sound_level [NUM_AMBIENTS]byte
@@ -1622,7 +1621,6 @@ func Mod_LoadLeafs(model *model_t, l *lump_t) {
 		} else {
 			o.compressed_vis = model.visdata[p:]
 		}
-		o.efrags = nil
 
 		for j := 0; j < 4; j++ {
 			o.ambient_sound_level[j] = b[24+j]
@@ -1671,7 +1669,6 @@ func Mod_LoadLeafsBSP2(model *model_t, l *lump_t) {
 		} else {
 			o.compressed_vis = model.visdata[p:]
 		}
-		o.efrags = nil
 
 		for j := 0; j < 4; j++ {
 			o.ambient_sound_level[j] = b[40+j]

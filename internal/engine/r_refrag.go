@@ -28,6 +28,9 @@ import (
 // node index like entity_t.topnode: leafs past numnodes, 0xffffffff for none
 var r_pefragtopnode uint32
 
+// the efrags of each leaf of the world, by leaf number
+var r_leafefrags []*efrag_t
+
 var lastlink **efrag_t
 var r_emins, r_emaxs qmath.Vec3
 var r_addent *entity_t
@@ -37,7 +40,7 @@ func R_RemoveEfrags(ent *entity_t) {
 	ef := ent.efrag
 
 	for ef != nil {
-		prev := &ef.leaf.efrags
+		prev := &r_leafefrags[ef.leafnum]
 		for {
 			walk := *prev
 			if walk == nil {
@@ -77,8 +80,6 @@ func R_SplitEntityOnNode(model *model_t, nodenum uint32) {
 			r_pefragtopnode = nodenum
 		}
 
-		leaf := &model.leafs[leafnum]
-
 		// grab an efrag off the free list
 		ef := cl.free_efrags
 		if ef == nil {
@@ -95,9 +96,9 @@ func R_SplitEntityOnNode(model *model_t, nodenum uint32) {
 		ef.entnext = nil
 
 		// set the leaf links
-		ef.leaf = leaf
-		ef.leafnext = leaf.efrags
-		leaf.efrags = ef
+		ef.leafnum = leafnum
+		ef.leafnext = r_leafefrags[leafnum]
+		r_leafefrags[leafnum] = ef
 
 		return
 	}
@@ -149,8 +150,8 @@ func R_AddEfrags(ent *entity_t) {
 	ent.topnode = r_pefragtopnode
 }
 
-func R_StoreEfrags(ppefrag **efrag_t) {
-	for pefrag := *ppefrag; pefrag != nil; pefrag = pefrag.leafnext {
+func R_StoreEfrags(pefrag *efrag_t) {
+	for ; pefrag != nil; pefrag = pefrag.leafnext {
 		pent := pefrag.entity
 		model := pent.model
 
