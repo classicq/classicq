@@ -27,49 +27,49 @@ import (
 )
 
 var Sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
-var M_pitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
-var m_yaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
-var m_accel = cvar.Var{Name: "m_accel", Default: "0"}
-var m_filter = cvar.Var{Name: "m_filter", Default: "0"}
+var MousePitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
+var mouseYaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
+var mouseAccel = cvar.Var{Name: "m_accel", Default: "0"}
+var mouseFilter = cvar.Var{Name: "m_filter", Default: "0"}
 
 type Mouse struct {
 	// Motion returns the mouse movement since its last call.
-	Motion func() (mousex, mousey int)
+	Motion func() (dx, dy int)
 
-	mutex      sync.Mutex
-	active     bool
-	viewangles qmath.Vec3
-	oldmousex  int
-	oldmousey  int
+	mu     sync.Mutex
+	active bool
+	angles qmath.Vec3
+	oldX   int
+	oldY   int
 
 	// cvar shadowing
 	sensitivity float32
-	m_pitch     float32
-	m_yaw       float32
-	m_accel     float32
-	m_filter    float32
+	pitch       float32
+	yaw         float32
+	accel       float32
+	filter      float32
 }
 
 func (m *Mouse) cvarChanged(v *cvar.Var, value string) bool {
 	v.Set(value)
 
 	if m.active {
-		m.mutex.Lock()
+		m.mu.Lock()
 
 		switch v {
 		case &Sensitivity:
 			m.sensitivity = Sensitivity.Float()
-		case &M_pitch:
-			m.m_pitch = M_pitch.Float()
-		case &m_yaw:
-			m.m_yaw = m_yaw.Float()
-		case &m_accel:
-			m.m_accel = m_accel.Float()
-		case &m_filter:
-			m.m_filter = m_filter.Float()
+		case &MousePitch:
+			m.pitch = MousePitch.Float()
+		case &mouseYaw:
+			m.yaw = mouseYaw.Float()
+		case &mouseAccel:
+			m.accel = mouseAccel.Float()
+		case &mouseFilter:
+			m.filter = mouseFilter.Float()
 		}
 
-		m.mutex.Unlock()
+		m.mu.Unlock()
 	}
 
 	return true
@@ -77,86 +77,86 @@ func (m *Mouse) cvarChanged(v *cvar.Var, value string) bool {
 
 func (m *Mouse) update() {
 	var mx, my float64
-	var filterfrac float32
-	var mousespeed float32
+	var frac float32
+	var speed float32
 
-	mousex, mousey := m.Motion()
+	dx, dy := m.Motion()
 
-	if m.m_filter != 0 {
-		filterfrac = float32(float64(qtext.Bound(float32(0), m.m_filter, float32(1))) / 2.0)
-		mx = float64(float32(mousex)*(1-filterfrac) + float32(m.oldmousex)*filterfrac)
-		my = float64(float32(mousey)*(1-filterfrac) + float32(m.oldmousey)*filterfrac)
+	if m.filter != 0 {
+		frac = float32(float64(qtext.Bound(float32(0), m.filter, float32(1))) / 2.0)
+		mx = float64(float32(dx)*(1-frac) + float32(m.oldX)*frac)
+		my = float64(float32(dy)*(1-frac) + float32(m.oldY)*frac)
 	} else {
-		mx = float64(mousex)
-		my = float64(mousey)
+		mx = float64(dx)
+		my = float64(dy)
 	}
 
-	m.oldmousex = mousex
-	m.oldmousey = mousey
+	m.oldX = dx
+	m.oldY = dy
 
-	if m.m_accel != 0 {
-		mousespeed = float32(math.Sqrt(float64(mousex*mousex + mousey*mousey)))
-		mx *= float64(mousespeed*m.m_accel + m.sensitivity)
-		my *= float64(mousespeed*m.m_accel + m.sensitivity)
+	if m.accel != 0 {
+		speed = float32(math.Sqrt(float64(dx*dx + dy*dy)))
+		mx *= float64(speed*m.accel + m.sensitivity)
+		my *= float64(speed*m.accel + m.sensitivity)
 	} else {
 		mx *= float64(m.sensitivity)
 		my *= float64(m.sensitivity)
 	}
 
-	m.viewangles[qmath.Yaw] = float32(float64(m.viewangles[qmath.Yaw]) - float64(m.m_yaw)*mx)
+	m.angles[qmath.Yaw] = float32(float64(m.angles[qmath.Yaw]) - float64(m.yaw)*mx)
 
-	if m.viewangles[qmath.Yaw] < 0 {
-		m.viewangles[qmath.Yaw] = float32(360 - math.Mod(float64(-m.viewangles[qmath.Yaw]), 360))
-	} else if m.viewangles[qmath.Yaw] >= 360 {
-		m.viewangles[qmath.Yaw] = float32(math.Mod(float64(m.viewangles[qmath.Yaw]), 360))
+	if m.angles[qmath.Yaw] < 0 {
+		m.angles[qmath.Yaw] = float32(360 - math.Mod(float64(-m.angles[qmath.Yaw]), 360))
+	} else if m.angles[qmath.Yaw] >= 360 {
+		m.angles[qmath.Yaw] = float32(math.Mod(float64(m.angles[qmath.Yaw]), 360))
 	}
 
-	m.viewangles[qmath.Pitch] = float32(float64(m.viewangles[qmath.Pitch]) + float64(m.m_pitch)*my)
-	m.viewangles[qmath.Pitch] = qtext.Bound(float32(-70), m.viewangles[qmath.Pitch], float32(80))
+	m.angles[qmath.Pitch] = float32(float64(m.angles[qmath.Pitch]) + float64(m.pitch)*my)
+	m.angles[qmath.Pitch] = qtext.Bound(float32(-70), m.angles[qmath.Pitch], float32(80))
 }
 
 func (m *Mouse) Angles() qmath.Vec3 {
-	m.mutex.Lock()
+	m.mu.Lock()
 
 	m.update()
 
-	viewangles := m.viewangles
+	angles := m.angles
 
-	m.mutex.Unlock()
+	m.mu.Unlock()
 
-	return viewangles
+	return angles
 }
 
-func (m *Mouse) SetAngles(viewangles qmath.Vec3) {
-	m.mutex.Lock()
+func (m *Mouse) SetAngles(angles qmath.Vec3) {
+	m.mu.Lock()
 
-	m.viewangles = viewangles
+	m.angles = angles
 
-	m.mutex.Unlock()
+	m.mu.Unlock()
 }
 
-func (m *Mouse) AddAngles(viewangles qmath.Vec3) {
-	m.mutex.Lock()
+func (m *Mouse) AddAngles(angles qmath.Vec3) {
+	m.mu.Lock()
 
-	m.viewangles = qmath.Add(viewangles, m.viewangles)
+	m.angles = qmath.Add(angles, m.angles)
 
-	m.mutex.Unlock()
+	m.mu.Unlock()
 }
 
 func (m *Mouse) Init() {
-	m.mutex.Lock()
+	m.mu.Lock()
 
-	m.viewangles = qmath.Vec3{}
-	m.oldmousex = 0
-	m.oldmousey = 0
+	m.angles = qmath.Vec3{}
+	m.oldX = 0
+	m.oldY = 0
 
 	m.sensitivity = Sensitivity.Float()
-	m.m_pitch = M_pitch.Float()
-	m.m_yaw = m_yaw.Float()
-	m.m_accel = m_accel.Float()
-	m.m_filter = m_filter.Float()
+	m.pitch = MousePitch.Float()
+	m.yaw = mouseYaw.Float()
+	m.accel = mouseAccel.Float()
+	m.filter = mouseFilter.Float()
 
-	m.mutex.Unlock()
+	m.mu.Unlock()
 
 	m.active = true
 }
@@ -166,14 +166,14 @@ func (m *Mouse) Shutdown() {
 }
 
 func (m *Mouse) Register() {
-	for _, v := range []*cvar.Var{&Sensitivity, &M_pitch, &m_yaw, &m_accel, &m_filter} {
+	for _, v := range []*cvar.Var{&Sensitivity, &MousePitch, &mouseYaw, &mouseAccel, &mouseFilter} {
 		v.OnChange = m.cvarChanged
 	}
 
 	cvar.SetGroup(cvar.GroupInputMouse)
 	cvar.Register(&Sensitivity)
-	cvar.Register(&M_pitch)
-	cvar.Register(&m_yaw)
-	cvar.Register(&m_accel)
-	cvar.Register(&m_filter)
+	cvar.Register(&MousePitch)
+	cvar.Register(&mouseYaw)
+	cvar.Register(&mouseAccel)
+	cvar.Register(&mouseFilter)
 }

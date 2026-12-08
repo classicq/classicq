@@ -46,7 +46,7 @@ func Key_CvarInit() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&cl_chatmode)
 
-	input.Key_Register()
+	input.Register()
 }
 
 func Key_Init() {
@@ -60,49 +60,49 @@ func Key_Init() {
 	for i := 32; i < 128; i++ {
 		consolekeys[i] = true
 	}
-	for _, k := range []input.Keynum_t{input.K_ENTER, input.K_TAB, input.K_LEFTARROW, input.K_RIGHTARROW, input.K_UPARROW, input.K_DOWNARROW, input.K_BACKSPACE,
-		input.K_INS, input.K_DEL, input.K_HOME, input.K_END, input.K_PGUP, input.K_PGDN, input.K_ALT, input.K_LALT, input.K_RALT, input.K_CTRL, input.K_LCTRL, input.K_RCTRL,
-		input.K_SHIFT, input.K_LSHIFT, input.K_RSHIFT, input.K_MWHEELUP, input.K_MWHEELDOWN, input.K_PASTE} {
+	for _, k := range []input.Key{input.KeyEnter, input.KeyTab, input.KeyLeftArrow, input.KeyRightArrow, input.KeyUpArrow, input.KeyDownArrow, input.KeyBackspace,
+		input.KeyIns, input.KeyDel, input.KeyHome, input.KeyEnd, input.KeyPgUp, input.KeyPgDn, input.KeyAlt, input.KeyLAlt, input.KeyRAlt, input.KeyCtrl, input.KeyLCtrl, input.KeyRCtrl,
+		input.KeyShift, input.KeyLShift, input.KeyRShift, input.KeyWheelUp, input.KeyWheelDown, input.KeyPaste} {
 		consolekeys[k] = true
 	}
 	consolekeys['`'] = false
 	consolekeys['~'] = false
 
-	menubound[input.K_ESCAPE] = true
+	menubound[input.KeyEscape] = true
 	for i := 0; i < 12; i++ {
-		menubound[int(input.K_F1)+i] = true
+		menubound[int(input.KeyF1)+i] = true
 	}
 }
 
 // Called by the system between frames for both key up and key down events
-func Key_Event(key input.Keynum_t, down bool) {
-	if !input.Key_WheelStep(key, down) {
+func Key_Event(key input.Key, down bool) {
+	if !input.WheelStep(key, down) {
 		return
 	}
 
-	if key == input.K_LALT || key == input.K_RALT {
-		Key_Event(input.K_ALT, down)
-	} else if key == input.K_LCTRL || key == input.K_RCTRL {
-		Key_Event(input.K_CTRL, down)
-	} else if key == input.K_LSHIFT || key == input.K_RSHIFT {
-		Key_Event(input.K_SHIFT, down)
-	} else if key == input.K_LWIN || key == input.K_RWIN {
-		Key_Event(input.K_WIN, down)
+	if key == input.KeyLAlt || key == input.KeyRAlt {
+		Key_Event(input.KeyAlt, down)
+	} else if key == input.KeyLCtrl || key == input.KeyRCtrl {
+		Key_Event(input.KeyCtrl, down)
+	} else if key == input.KeyLShift || key == input.KeyRShift {
+		Key_Event(input.KeyShift, down)
+	} else if key == input.KeyLWin || key == input.KeyRWin {
+		Key_Event(input.KeyWin, down)
 	}
 
 	// update auto-repeat status
-	if input.Key_SetDown(key, down) > 1 {
-		if (key != input.K_BACKSPACE && key != input.K_DEL &&
-			key != input.K_LEFTARROW && key != input.K_RIGHTARROW &&
-			key != input.K_UPARROW && key != input.K_DOWNARROW &&
-			key != input.K_PGUP && key != input.K_PGDN && (key < 32 || key > 126 || key == '`')) ||
+	if input.SetDown(key, down) > 1 {
+		if (key != input.KeyBackspace && key != input.KeyDel &&
+			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
+			key != input.KeyUpArrow && key != input.KeyDownArrow &&
+			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
 			(key_dest == key_game && cls.state == ca_active) {
 			return // ignore most autorepeats
 		}
 	}
 
 	// handle escape specialy, so the user can never unbind it
-	if key == input.K_ESCAPE {
+	if key == input.KeyEscape {
 		if !down {
 			return
 		}
@@ -137,7 +137,7 @@ func Key_Event(key input.Keynum_t, down bool) {
 	// These will occur even in console mode, to keep the character from continuing an action started before a
 	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
 	if !down {
-		input.Key_Release(key, movementkey)
+		input.Release(key, movementkey)
 		return
 	}
 
@@ -145,7 +145,7 @@ func Key_Event(key input.Keynum_t, down bool) {
 	if (key_dest == key_menu && menubound[key]) ||
 		((key_dest == key_console || key_dest == key_message) && !consolekeys[key]) ||
 		(key_dest == key_game && (cls.state == ca_active || !consolekeys[key])) {
-		input.Key_Press(key, movementkey)
+		input.Press(key, movementkey)
 		return
 	}
 
@@ -153,8 +153,8 @@ func Key_Event(key input.Keynum_t, down bool) {
 		return // other systems only care about key down events
 	}
 
-	if input.Key_Down(input.K_SHIFT) {
-		key = input.Key_Shifted(key)
+	if input.Down(input.KeyShift) {
+		key = key.Shifted()
 	}
 
 	switch key_dest {
@@ -175,11 +175,11 @@ func Key_Event(key input.Keynum_t, down bool) {
 }
 
 func Key_ClearStates() {
-	for key := input.Keynum_t(0); key < 256; key++ {
-		if input.Key_Down(key) {
+	for key := input.Key(0); key < 256; key++ {
+		if input.Down(key) {
 			Key_Event(key, false)
 		}
 	}
 
-	input.Key_ClearRepeats()
+	input.ClearRepeats()
 }

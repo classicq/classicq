@@ -423,7 +423,7 @@ func handle_textbox(key int, str []byte, position *int) {
 	size := len(str)
 	length := qtext.BufEnd(str, 0)
 
-	if key == int(input.K_LEFTARROW) {
+	if key == int(input.KeyLeftArrow) {
 		*position -= 1
 		if *position < 0 {
 			*position = 0
@@ -431,7 +431,7 @@ func handle_textbox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.K_RIGHTARROW) {
+	if key == int(input.KeyRightArrow) {
 		*position += 1
 		if *position > length {
 			*position = length
@@ -439,7 +439,7 @@ func handle_textbox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.K_DEL) {
+	if key == int(input.KeyDel) {
 		i := *position
 		if *position >= length-1 {
 			return
@@ -451,7 +451,7 @@ func handle_textbox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.K_BACKSPACE) {
+	if key == int(input.KeyBackspace) {
 		i := *position - 1
 		if *position < 1 {
 			return
@@ -772,12 +772,12 @@ func SB_Update_Tabs() {
 }
 
 func SB_Help_Handler(key int) {
-	if key == int(input.K_ESCAPE) {
+	if key == int(input.KeyEscape) {
 		sb_active_window = sb_help_prev
 		return
 	}
 
-	if key == int(input.K_RIGHTARROW) {
+	if key == int(input.KeyRightArrow) {
 		sb_active_help_window++
 		if sb_active_help_window >= SB_HELP_WINDOWS {
 			sb_active_help_window = 0
@@ -785,7 +785,7 @@ func SB_Help_Handler(key int) {
 		return
 	}
 
-	if key == int(input.K_LEFTARROW) {
+	if key == int(input.KeyLeftArrow) {
 		sb_active_help_window--
 		if sb_active_help_window <= 0 {
 			sb_active_help_window = SB_HELP_WINDOWS - 1
@@ -815,11 +815,11 @@ func sb_selected_server(tab *tab_t) *QWServer {
 }
 
 func SB_Key(key int) {
-	if key >= int(input.K_F1) && key <= int(input.K_F12) {
-		if kb, ok := input.Key_Binding(input.Keynum_t(key)); ok {
+	if key >= int(input.KeyF1) && key <= int(input.KeyF12) {
+		if kb, ok := input.Binding(input.Key(key)); ok {
 			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
 				cmd.AddText(qtext.Snprintf(1024, "%s %d\n", kb, key))
-				input.Key_Hold(input.Keynum_t(key))
+				input.Hold(input.Key(key))
 			} else {
 				cmd.AddText(kb)
 				cmd.AddText("\n")
@@ -834,7 +834,7 @@ func SB_Key(key int) {
 		return
 	}
 
-	if key == 'h' && input.Key_Down(input.K_CTRL) {
+	if key == 'h' && input.Down(input.KeyCtrl) {
 		sb_help_prev = sb_active_window
 		sb_active_window = SB_HELP
 		return
@@ -855,7 +855,7 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_DOWNARROW) {
+		if key == int(input.KeyDownArrow) {
 			sb_selected_filter++
 			if sb_selected_filter >= len(tab_active.filters) {
 				sb_selected_filter = 0
@@ -863,7 +863,7 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_UPARROW) {
+		if key == int(input.KeyUpArrow) {
 			sb_selected_filter--
 			if sb_selected_filter < 0 {
 				sb_selected_filter = len(tab_active.filters)
@@ -871,16 +871,16 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_INS) {
+		if key == int(input.KeyIns) {
 			sb_filter_insert = true
 			return
 		}
 
-		if key == int(input.K_ENTER) {
+		if key == int(input.KeyEnter) {
 			return
 		}
 
-		if key == int(input.K_DEL) {
+		if key == int(input.KeyDel) {
 			sb_filter_delete = true
 			return
 		}
@@ -892,12 +892,12 @@ func SB_Key(key int) {
 		if sb_player_filter {
 			tab.changed = true
 			update := false
-			if key == int(input.K_ESCAPE) {
+			if key == int(input.KeyEscape) {
 				sb_player_filter = false
 				return
 			}
 
-			if key == int(input.K_ENTER) {
+			if key == int(input.KeyEnter) {
 				sb_player_filter = false
 			}
 
@@ -914,7 +914,7 @@ func SB_Key(key int) {
 				update_tab(tab)
 			}
 
-			if key != int(input.K_UPARROW) && key != int(input.K_DOWNARROW) && key != int(input.K_ENTER) {
+			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
 				return
 			}
 		}
@@ -922,12 +922,12 @@ func SB_Key(key int) {
 		if sb_text_filter {
 			tab.changed = true
 			update := false
-			if key == int(input.K_ESCAPE) {
+			if key == int(input.KeyEscape) {
 				sb_text_filter = false
 				return
 			}
 
-			if key == int(input.K_ENTER) {
+			if key == int(input.KeyEnter) {
 				sb_text_filter = false
 			}
 
@@ -944,7 +944,7 @@ func SB_Key(key int) {
 				update_tab(tab)
 			}
 
-			if key != int(input.K_UPARROW) && key != int(input.K_DOWNARROW) && key != int(input.K_ENTER) {
+			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
 				return
 			}
 		}
@@ -954,21 +954,21 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_INS) {
+		if key == int(input.KeyIns) {
 			if tab_active.friends {
 				return
 			}
 			sb_server_insert = true
 		}
 
-		if key == int(input.K_UPARROW) {
+		if key == int(input.KeyUpArrow) {
 			if sb_qw_server == nil {
 				return
 			}
 
-			if input.Key_Down(input.K_SHIFT) {
+			if input.Down(input.KeyShift) {
 				tab.sb_position -= 10
-			} else if input.Key_Down(input.K_CTRL) {
+			} else if input.Down(input.KeyCtrl) {
 				tab.sb_position -= 20
 			} else {
 				tab.sb_position--
@@ -989,14 +989,14 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_DOWNARROW) {
+		if key == int(input.KeyDownArrow) {
 			if sb_qw_server == nil {
 				return
 			}
 
-			if input.Key_Down(input.K_SHIFT) {
+			if input.Down(input.KeyShift) {
 				tab.sb_position += 10
-			} else if input.Key_Down(input.K_CTRL) {
+			} else if input.Down(input.KeyCtrl) {
 				tab.sb_position += 20
 			} else {
 				tab.sb_position++
@@ -1016,7 +1016,7 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == int(input.K_ENTER) {
+		if key == int(input.KeyEnter) {
 			if sb_qw_server == nil {
 				return
 			}
@@ -1026,14 +1026,14 @@ func SB_Key(key int) {
 				return
 			}
 
-			if input.Key_Down(input.K_CTRL) {
+			if input.Down(input.KeyCtrl) {
 				cmd.AddText("spectator 1\n")
 				cmd.AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
 				SB_Close()
 				return
 			}
 
-			if input.Key_Down(input.K_SHIFT) {
+			if input.Down(input.KeyShift) {
 				SB_Proxy_Connect(server)
 				SB_Close()
 				return
@@ -1050,7 +1050,7 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == 'f' && input.Key_Down(input.K_CTRL) {
+		if key == 'f' && input.Down(input.KeyCtrl) {
 			sb_player_filter = true
 			return
 		}
@@ -1061,7 +1061,7 @@ func SB_Key(key int) {
 		}
 
 		if key == 'r' {
-			if input.Key_Down(input.K_CTRL) {
+			if input.Down(input.KeyCtrl) {
 				if sb_ctrlr_count_in_session == 0 && serverscanner != nil {
 					ServerScanner_RescanAll(serverscanner)
 				} else {
@@ -1084,7 +1084,7 @@ func SB_Key(key int) {
 		}
 	}
 
-	if key == int(input.K_ESCAPE) {
+	if key == int(input.KeyEscape) {
 		SB_Close()
 		return
 	}
@@ -1176,7 +1176,7 @@ func check_selected_type(type_ int) int {
 }
 
 func SB_Filter_Insert_Handler(key int) {
-	if key == int(input.K_ENTER) {
+	if key == int(input.KeyEnter) {
 		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, qtext.BufString(sb_filter_insert_value[:], 0))
 		sb_filter_insert = false
 		sb_filter_insert_value_position = 0
@@ -1185,7 +1185,7 @@ func SB_Filter_Insert_Handler(key int) {
 		return
 	}
 
-	if key == int(input.K_TAB) {
+	if key == int(input.KeyTab) {
 		sb_filter_insert_selected_box++
 		if sb_filter_insert_selected_box > 2 {
 			sb_filter_insert_selected_box = 0
@@ -1194,15 +1194,15 @@ func SB_Filter_Insert_Handler(key int) {
 		return
 	}
 
-	if key == int(input.K_ESCAPE) {
+	if key == int(input.KeyEscape) {
 		sb_filter_insert = false
 		return
 	}
 
 	if sb_filter_insert_selected_box == 1 {
-		if key == int(input.K_DOWNARROW) {
+		if key == int(input.KeyDownArrow) {
 			sb_filter_insert_selected_type--
-		} else if key == int(input.K_UPARROW) {
+		} else if key == int(input.KeyUpArrow) {
 			sb_filter_insert_selected_type++
 		}
 
@@ -1216,9 +1216,9 @@ func SB_Filter_Insert_Handler(key int) {
 	}
 
 	if sb_filter_insert_selected_box == 0 {
-		if key == int(input.K_DOWNARROW) {
+		if key == int(input.KeyDownArrow) {
 			sb_filter_insert_selected_key--
-		} else if key == int(input.K_UPARROW) {
+		} else if key == int(input.KeyUpArrow) {
 			sb_filter_insert_selected_key++
 		}
 
@@ -1242,7 +1242,7 @@ func SB_Filter_Delete_Filter() {
 }
 
 func SB_Server_Insert_Handler(key int) {
-	if key == int(input.K_TAB) {
+	if key == int(input.KeyTab) {
 		sb_server_insert_selected_box++
 		if sb_server_insert_selected_box > 1 {
 			sb_server_insert_selected_box = 0
@@ -1250,12 +1250,12 @@ func SB_Server_Insert_Handler(key int) {
 		return
 	}
 
-	if key == int(input.K_ESCAPE) {
+	if key == int(input.KeyEscape) {
 		sb_server_insert = false
 		return
 	}
 
-	if key == int(input.K_ENTER) {
+	if key == int(input.KeyEnter) {
 		// SB_Server_Add does nothing
 		sb_server_insert = false
 		return

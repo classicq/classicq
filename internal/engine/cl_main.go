@@ -1119,7 +1119,7 @@ func CL_MinFrameTime() float64 {
 var cl_extratime = 0.001
 
 func CL_Frame(dt float64) {
-	var key input.Keynum_t
+	var key input.Key
 	var down bool
 
 	cl_extratime += dt

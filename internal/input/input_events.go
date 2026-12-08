@@ -21,191 +21,191 @@ import (
 	"github.com/classicq/classicq/internal/sdl"
 )
 
-const KEYQ_SIZE = 256
+const queueSize = 256
 
-type keyqent struct {
-	key  Keynum_t
+type keyEvent struct {
+	key  Key
 	down bool
 }
 
-type InputQueue struct {
-	keyq      [KEYQ_SIZE]keyqent
-	keyq_head uint
-	keyq_tail uint
+type Queue struct {
+	keys [queueSize]keyEvent
+	head uint
+	tail uint
 
-	mouse_dx float32
-	mouse_dy float32
+	dx float32
+	dy float32
 }
 
-func sdl_keycode_to_quake(sym sdl.Keycode) Keynum_t {
+func keyFromSDL(sym sdl.Keycode) Key {
 	switch sym {
 	case sdl.SDLK_TAB:
-		return K_TAB
+		return KeyTab
 	case sdl.SDLK_RETURN:
-		return K_ENTER
+		return KeyEnter
 	case sdl.SDLK_ESCAPE:
-		return K_ESCAPE
+		return KeyEscape
 	case sdl.SDLK_SPACE:
-		return K_SPACE
+		return KeySpace
 	case sdl.SDLK_BACKSPACE:
-		return K_BACKSPACE
+		return KeyBackspace
 
 	case sdl.SDLK_CAPSLOCK:
-		return K_CAPSLOCK
+		return KeyCapsLock
 	case sdl.SDLK_PRINTSCREEN:
-		return K_PRINTSCR
+		return KeyPrintScreen
 	case sdl.SDLK_SCROLLLOCK:
-		return K_SCRLCK
+		return KeyScrollLock
 	case sdl.SDLK_PAUSE:
-		return K_PAUSE
+		return KeyPause
 
 	case sdl.SDLK_UP:
-		return K_UPARROW
+		return KeyUpArrow
 	case sdl.SDLK_DOWN:
-		return K_DOWNARROW
+		return KeyDownArrow
 	case sdl.SDLK_LEFT:
-		return K_LEFTARROW
+		return KeyLeftArrow
 	case sdl.SDLK_RIGHT:
-		return K_RIGHTARROW
+		return KeyRightArrow
 
 	case sdl.SDLK_LALT:
-		return K_LALT
+		return KeyLAlt
 	case sdl.SDLK_RALT:
-		return K_RALT
+		return KeyRAlt
 	case sdl.SDLK_LCTRL:
-		return K_LCTRL
+		return KeyLCtrl
 	case sdl.SDLK_RCTRL:
-		return K_RCTRL
+		return KeyRCtrl
 	case sdl.SDLK_LSHIFT:
-		return K_LSHIFT
+		return KeyLShift
 	case sdl.SDLK_RSHIFT:
-		return K_RSHIFT
+		return KeyRShift
 
 	case sdl.SDLK_F1:
-		return K_F1
+		return KeyF1
 	case sdl.SDLK_F2:
-		return K_F2
+		return KeyF2
 	case sdl.SDLK_F3:
-		return K_F3
+		return KeyF3
 	case sdl.SDLK_F4:
-		return K_F4
+		return KeyF4
 	case sdl.SDLK_F5:
-		return K_F5
+		return KeyF5
 	case sdl.SDLK_F6:
-		return K_F6
+		return KeyF6
 	case sdl.SDLK_F7:
-		return K_F7
+		return KeyF7
 	case sdl.SDLK_F8:
-		return K_F8
+		return KeyF8
 	case sdl.SDLK_F9:
-		return K_F9
+		return KeyF9
 	case sdl.SDLK_F10:
-		return K_F10
+		return KeyF10
 	case sdl.SDLK_F11:
-		return K_F11
+		return KeyF11
 	case sdl.SDLK_F12:
-		return K_F12
+		return KeyF12
 
 	case sdl.SDLK_INSERT:
-		return K_INS
+		return KeyIns
 	case sdl.SDLK_DELETE:
-		return K_DEL
+		return KeyDel
 	case sdl.SDLK_PAGEUP:
-		return K_PGUP
+		return KeyPgUp
 	case sdl.SDLK_PAGEDOWN:
-		return K_PGDN
+		return KeyPgDn
 	case sdl.SDLK_HOME:
-		return K_HOME
+		return KeyHome
 	case sdl.SDLK_END:
-		return K_END
+		return KeyEnd
 
 	case sdl.SDLK_LGUI:
-		return K_LWIN
+		return KeyLWin
 	case sdl.SDLK_RGUI:
-		return K_RWIN
+		return KeyRWin
 	case sdl.SDLK_MENU:
-		return K_MENU
+		return KeyMenu
 
 	case sdl.SDLK_NUMLOCKCLEAR:
-		return KP_NUMLOCK
+		return KeyKPNumLock
 	case sdl.SDLK_KP_DIVIDE:
-		return KP_SLASH
+		return KeyKPSlash
 	case sdl.SDLK_KP_MULTIPLY:
-		return KP_STAR
+		return KeyKPStar
 	case sdl.SDLK_KP_MINUS:
-		return KP_MINUS
+		return KeyKPMinus
 	case sdl.SDLK_KP_PLUS:
-		return KP_PLUS
+		return KeyKPPlus
 	case sdl.SDLK_KP_ENTER:
-		return KP_ENTER
+		return KeyKPEnter
 	case sdl.SDLK_KP_PERIOD:
-		return KP_DEL
+		return KeyKPDel
 	case sdl.SDLK_KP_0:
-		return KP_INS
+		return KeyKPIns
 	case sdl.SDLK_KP_1:
-		return KP_END
+		return KeyKPEnd
 	case sdl.SDLK_KP_2:
-		return KP_DOWNARROW
+		return KeyKPDownArrow
 	case sdl.SDLK_KP_3:
-		return KP_PGDN
+		return KeyKPPgDn
 	case sdl.SDLK_KP_4:
-		return KP_LEFTARROW
+		return KeyKPLeftArrow
 	case sdl.SDLK_KP_5:
-		return KP_5
+		return KeyKP5
 	case sdl.SDLK_KP_6:
-		return KP_RIGHTARROW
+		return KeyKPRightArrow
 	case sdl.SDLK_KP_7:
-		return KP_HOME
+		return KeyKPHome
 	case sdl.SDLK_KP_8:
-		return KP_UPARROW
+		return KeyKPUpArrow
 	case sdl.SDLK_KP_9:
-		return KP_PGUP
+		return KeyKPPgUp
 
 	default:
 		if sym >= 32 && sym < 127 {
-			return Keynum_t(sym)
+			return Key(sym)
 		}
 		return 0
 	}
 }
 
-func (q *InputQueue) push(k Keynum_t, down bool) {
-	next := (q.keyq_head + 1) % KEYQ_SIZE
-	if next == q.keyq_tail {
+func (q *Queue) push(k Key, down bool) {
+	next := (q.head + 1) % queueSize
+	if next == q.tail {
 		return
 	}
-	q.keyq[q.keyq_head].key = k
-	q.keyq[q.keyq_head].down = down
-	q.keyq_head = next
+	q.keys[q.head].key = k
+	q.keys[q.head].down = down
+	q.head = next
 }
 
 // Handle takes a key, mouse button, wheel or mouse motion event.
-func (q *InputQueue) Handle(ev *sdl.Event) {
+func (q *Queue) Handle(ev *sdl.Event) {
 	switch ev.Type() {
 	case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP:
-		var k Keynum_t
+		var k Key
 		if ev.Key().Scancode == sdl.SCANCODE_GRAVE {
 			k = '`'
 		} else {
-			k = sdl_keycode_to_quake(ev.Key().Key)
+			k = keyFromSDL(ev.Key().Key)
 		}
 		if k != 0 {
 			q.push(k, ev.Type() == sdl.EVENT_KEY_DOWN)
 		}
 
 	case sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP:
-		var k Keynum_t
+		var k Key
 		switch int(ev.Button().Button) {
 		case sdl.BUTTON_LEFT:
-			k = K_MOUSE1
+			k = KeyMouse1
 		case sdl.BUTTON_RIGHT:
-			k = K_MOUSE2
+			k = KeyMouse2
 		case sdl.BUTTON_MIDDLE:
-			k = K_MOUSE3
+			k = KeyMouse3
 		case sdl.BUTTON_X1:
-			k = K_MOUSE4
+			k = KeyMouse4
 		case sdl.BUTTON_X2:
-			k = K_MOUSE5
+			k = KeyMouse5
 		}
 		if k != 0 {
 			q.push(k, ev.Type() == sdl.EVENT_MOUSE_BUTTON_DOWN)
@@ -214,9 +214,9 @@ func (q *InputQueue) Handle(ev *sdl.Event) {
 	case sdl.EVENT_MOUSE_WHEEL:
 		// integer_y folds fractional touchpad deltas into whole ticks
 		ticks := int(ev.Wheel().IntegerY)
-		k := K_MWHEELDOWN
+		k := KeyWheelDown
 		if ticks > 0 {
-			k = K_MWHEELUP
+			k = KeyWheelUp
 		}
 		if ticks < 0 {
 			ticks = -ticks
@@ -227,28 +227,28 @@ func (q *InputQueue) Handle(ev *sdl.Event) {
 		}
 
 	case sdl.EVENT_MOUSE_MOTION:
-		q.mouse_dx += ev.Motion().Xrel
-		q.mouse_dy += ev.Motion().Yrel
+		q.dx += ev.Motion().Xrel
+		q.dy += ev.Motion().Yrel
 	}
 }
 
 // Next takes the oldest key event off the queue.
-func (q *InputQueue) Next() (key Keynum_t, down, ok bool) {
-	if q.keyq_head == q.keyq_tail {
+func (q *Queue) Next() (key Key, down, ok bool) {
+	if q.head == q.tail {
 		return 0, false, false
 	}
 
-	e := q.keyq[q.keyq_tail]
-	q.keyq_tail = (q.keyq_tail + 1) % KEYQ_SIZE
+	e := q.keys[q.tail]
+	q.tail = (q.tail + 1) % queueSize
 	return e.key, e.down, true
 }
 
 // Motion returns the mouse movement gathered so far in whole pixels and
 // keeps the fraction.
-func (q *InputQueue) Motion() (mousex, mousey int) {
-	dx := int(q.mouse_dx)
-	dy := int(q.mouse_dy)
-	q.mouse_dx -= float32(dx)
-	q.mouse_dy -= float32(dy)
-	return dx, dy
+func (q *Queue) Motion() (x, y int) {
+	x = int(q.dx)
+	y = int(q.dy)
+	q.dx -= float32(x)
+	q.dy -= float32(y)
+	return x, y
 }

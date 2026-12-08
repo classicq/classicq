@@ -55,7 +55,7 @@ type sdldisplay struct {
 	fullscreen int
 	mode       string
 
-	input input.InputQueue
+	input input.Queue
 
 	focus_changed int
 }
@@ -241,7 +241,7 @@ func Sys_Video_Update(display *sdldisplay, rects *vrect_t) {
 	GPU_EndFrame()
 }
 
-func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Keynum_t, down *bool) int {
+func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) int {
 	d := display
 	if d == nil {
 		return 0

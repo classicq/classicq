@@ -59,8 +59,8 @@ func M_SinglePlayer_Draw() {
 
 func M_SinglePlayer_Key(key int) {
 	switch key {
-	case int(input.K_BACKSPACE), int(input.K_ESCAPE), int(input.K_ENTER):
-		if key == int(input.K_BACKSPACE) {
+	case int(input.KeyBackspace), int(input.KeyEscape), int(input.KeyEnter):
+		if key == int(input.KeyBackspace) {
 			m_topmenu = m_none
 		}
 		M_LeaveMenu(m_main)
@@ -444,14 +444,14 @@ func M_Demos_Key(key int) {
 	var sort_target demo_sort_t
 
 	switch key {
-	case int(input.K_BACKSPACE), int(input.K_ESCAPE):
-		if key == int(input.K_BACKSPACE) {
+	case int(input.KeyBackspace), int(input.KeyEscape):
+		if key == int(input.KeyBackspace) {
 			m_topmenu = m_none
 		}
 		demo_prevdemo = qtext.Truncate(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
 		M_LeaveMenu(m_multiplayer)
 
-	case int(input.K_UPARROW):
+	case int(input.KeyUpArrow):
 		snd.StartLocal("misc/menu1.wav")
 		if demo_cursor > 0 {
 			demo_cursor--
@@ -459,7 +459,7 @@ func M_Demos_Key(key int) {
 			demo_base--
 		}
 
-	case int(input.K_DOWNARROW):
+	case int(input.KeyDownArrow):
 		snd.StartLocal("misc/menu1.wav")
 		if demo_cursor+demo_base < demolist_count-1 {
 			if demo_cursor < DEMO_MAXLINES-1 {
@@ -469,12 +469,12 @@ func M_Demos_Key(key int) {
 			}
 		}
 
-	case int(input.K_HOME):
+	case int(input.KeyHome):
 		snd.StartLocal("misc/menu1.wav")
 		demo_cursor = 0
 		demo_base = 0
 
-	case int(input.K_END):
+	case int(input.KeyEnd):
 		snd.StartLocal("misc/menu1.wav")
 		if demolist_count > DEMO_MAXLINES {
 			demo_cursor = DEMO_MAXLINES - 1
@@ -484,7 +484,7 @@ func M_Demos_Key(key int) {
 			demo_cursor = demolist_count - 1
 		}
 
-	case int(input.K_PGUP):
+	case int(input.KeyPgUp):
 		snd.StartLocal("misc/menu1.wav")
 		demo_cursor -= DEMO_MAXLINES - 1
 		if demo_cursor < 0 {
@@ -495,7 +495,7 @@ func M_Demos_Key(key int) {
 			demo_cursor = 0
 		}
 
-	case int(input.K_PGDN):
+	case int(input.KeyPgDn):
 		snd.StartLocal("misc/menu1.wav")
 		demo_cursor += DEMO_MAXLINES - 1
 		if demo_base+demo_cursor >= demolist_count {
@@ -509,7 +509,7 @@ func M_Demos_Key(key int) {
 			}
 		}
 
-	case int(input.K_ENTER):
+	case int(input.KeyEnter):
 		if demolist_count == 0 || demolist[demo_base+demo_cursor].type_ == dt_msg {
 			break
 		}
@@ -530,7 +530,7 @@ func M_Demos_Key(key int) {
 			key_dest = key_game
 			m_state = m_none
 			VID_SetMouseGrab(1)
-			if input.Key_Down(input.K_CTRL) {
+			if input.Down(input.KeyCtrl) {
 				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
 				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
@@ -539,7 +539,7 @@ func M_Demos_Key(key int) {
 		}
 
 	case 'n', 's', 't':
-		if !input.Key_Down(input.K_CTRL) {
+		if !input.Down(input.KeyCtrl) {
 			break
 		}
 
@@ -560,7 +560,7 @@ func M_Demos_Key(key int) {
 		Demo_SortDemos()
 		Demo_PositionCursor()
 
-	case int(input.K_SPACE):
+	case int(input.KeySpace):
 		demo_prevdemo = qtext.Truncate(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
 		Demo_ReadDirectory()
 	}
@@ -653,32 +653,32 @@ func M_Setup_Key(k int) {
 	var l int
 
 	switch k {
-	case int(input.K_ESCAPE):
+	case int(input.KeyEscape):
 		M_LeaveMenu(m_multiplayer)
 
-	case int(input.K_UPARROW):
+	case int(input.KeyUpArrow):
 		snd.StartLocal("misc/menu1.wav")
 		setup_cursor--
 		if setup_cursor < 0 {
 			setup_cursor = NUM_SETUP_CMDS - 1
 		}
 
-	case int(input.K_DOWNARROW):
+	case int(input.KeyDownArrow):
 		snd.StartLocal("misc/menu1.wav")
 		setup_cursor++
 		if setup_cursor >= NUM_SETUP_CMDS {
 			setup_cursor = 0
 		}
 
-	case int(input.K_HOME):
+	case int(input.KeyHome):
 		snd.StartLocal("misc/menu1.wav")
 		setup_cursor = 0
 
-	case int(input.K_END):
+	case int(input.KeyEnd):
 		snd.StartLocal("misc/menu1.wav")
 		setup_cursor = NUM_SETUP_CMDS - 1
 
-	case int(input.K_LEFTARROW):
+	case int(input.KeyLeftArrow):
 		if setup_cursor < 3 || setup_cursor > 4 {
 			return
 		}
@@ -689,7 +689,7 @@ func M_Setup_Key(k int) {
 		if setup_cursor == 4 {
 			setup_bottom = setup_bottom - 1
 		}
-	case int(input.K_RIGHTARROW):
+	case int(input.KeyRightArrow):
 		if setup_cursor < 3 || setup_cursor > 4 {
 			return
 		}
@@ -701,7 +701,7 @@ func M_Setup_Key(k int) {
 			setup_bottom = setup_bottom + 1
 		}
 
-	case int(input.K_ENTER):
+	case int(input.KeyEnter):
 		name.Set(setup_name)
 		team.Set(setup_team)
 		name_short.Set(fmt.Sprintf("%3s", setup_name_short))
@@ -710,7 +710,7 @@ func M_Setup_Key(k int) {
 		m_entersound = true
 		M_Menu_MultiPlayer_f()
 
-	case int(input.K_BACKSPACE):
+	case int(input.KeyBackspace):
 		if setup_cursor == 0 {
 			if len(setup_name) != 0 {
 				setup_name = setup_name[:len(setup_name)-1]
@@ -1013,7 +1013,7 @@ func M_Init() {
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Sound volume", 0, 0.5, 0.05, &sound.Volume))
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarPosNegBoolean_Create("Invert mouse", &input.M_pitch))
+		Menu_AddItem(optionsmenu, MenuItemCvarPosNegBoolean_Create("Invert mouse", &input.MousePitch))
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Mouse speed", 1, 11, 0.5, &input.Sensitivity))
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("In-game view size", 30, 100, 10, &scr_viewsize))

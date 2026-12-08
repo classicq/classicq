@@ -322,14 +322,14 @@ func Key_Console(key int) {
 	line := &key_lines[edit_line]
 	lineLen := func() int { return len(qtext.CString(line[:])) }
 
-	switch input.Keynum_t(key) {
-	case input.K_ENTER:
+	switch input.Key(key) {
+	case input.KeyEnter:
 		lf := true
 		// backslash text are commands
 		if line[1] == '/' && line[2] == '/' {
 			lf = false
-		} else if (input.Key_Down(input.K_CTRL) || input.Key_Down(input.K_SHIFT)) && cls.state >= ca_connected {
-			if input.Key_Down(input.K_CTRL) {
+		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && cls.state >= ca_connected {
+			if input.Down(input.KeyCtrl) {
 				cmd.AddText("say_team ")
 			} else {
 				cmd.AddText("say ")
@@ -365,16 +365,16 @@ func Key_Console(key int) {
 		}
 		return
 
-	case input.K_TAB:
+	case input.KeyTab:
 		// command completion
-		if input.Key_Down(input.K_CTRL) {
+		if input.Down(input.KeyCtrl) {
 			CompleteName()
 		} else {
 			CompleteCommand()
 		}
 		return
 
-	case input.K_BACKSPACE:
+	case input.KeyBackspace:
 		if key_linepos > 1 {
 			copy(line[key_linepos-1:], line[key_linepos:])
 			line[MAXCMDLINE-1] = 0
@@ -382,15 +382,15 @@ func Key_Console(key int) {
 		}
 		return
 
-	case input.K_DEL:
+	case input.KeyDel:
 		if key_linepos < lineLen() {
 			copy(line[key_linepos:], line[key_linepos+1:])
 			line[MAXCMDLINE-1] = 0
 		}
 		return
 
-	case input.K_RIGHTARROW:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyRightArrow:
+		if input.Down(input.KeyCtrl) {
 			// word right
 			i := lineLen()
 			for key_linepos < i && line[key_linepos] != ' ' {
@@ -406,8 +406,8 @@ func Key_Console(key int) {
 		}
 		return
 
-	case input.K_LEFTARROW:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyLeftArrow:
+		if input.Down(input.KeyCtrl) {
 			// word left
 			for key_linepos > 1 && line[key_linepos-1] == ' ' {
 				key_linepos--
@@ -422,8 +422,8 @@ func Key_Console(key int) {
 		}
 		return
 
-	case input.K_UPARROW:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyUpArrow:
+		if input.Down(input.KeyCtrl) {
 			AdjustConsoleHeight(-10)
 			return
 		}
@@ -440,8 +440,8 @@ func Key_Console(key int) {
 		key_linepos = lineLen()
 		return
 
-	case input.K_DOWNARROW:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyDownArrow:
+		if input.Down(input.KeyCtrl) {
 			AdjustConsoleHeight(10)
 			return
 		}
@@ -465,39 +465,39 @@ func Key_Console(key int) {
 		}
 		return
 
-	case input.K_PGUP, input.K_MWHEELUP:
-		if input.Key_Down(input.K_CTRL) && input.Keynum_t(key) == input.K_PGUP {
+	case input.KeyPgUp, input.KeyWheelUp:
+		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgUp {
 			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollUp(2)
 		}
 		return
 
-	case input.K_MWHEELDOWN, input.K_PGDN:
-		if input.Key_Down(input.K_CTRL) && input.Keynum_t(key) == input.K_PGDN {
+	case input.KeyWheelDown, input.KeyPgDn:
+		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgDn {
 			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollDown(2)
 		}
 		return
 
-	case input.K_HOME:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyHome:
+		if input.Down(input.KeyCtrl) {
 			console.Home()
 		} else {
 			key_linepos = 1
 		}
 		return
 
-	case input.K_END:
-		if input.Key_Down(input.K_CTRL) {
+	case input.KeyEnd:
+		if input.Down(input.KeyCtrl) {
 			console.End()
 		} else {
 			key_linepos = lineLen()
 		}
 		return
 	}
-	if ((key == 'V' || key == 'v') && input.Key_Down(input.K_CTRL)) || input.Keynum_t(key) == input.K_PASTE {
+	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || input.Key(key) == input.KeyPaste {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > MAXCMDLINE-1 {
@@ -515,7 +515,7 @@ func Key_Console(key int) {
 		return
 	}
 
-	if key == 'u' && input.Key_Down(input.K_CTRL) {
+	if key == 'u' && input.Down(input.KeyCtrl) {
 		if key_linepos > 1 {
 			tail := qtext.CString(line[key_linepos:])
 			editLinePut(1, tail, MAXCMDLINE-1)
@@ -528,7 +528,7 @@ func Key_Console(key int) {
 		return // non printable
 	}
 
-	if input.Key_Down(input.K_CTRL) {
+	if input.Down(input.KeyCtrl) {
 		if key >= '0' && key <= '9' {
 			key = key - '0' + 0x12 // yellow number
 		} else {
@@ -571,7 +571,7 @@ func Key_Console(key int) {
 		}
 	}
 
-	if input.Key_Down(input.K_ALT) {
+	if input.Down(input.KeyAlt) {
 		key |= 128 // red char
 	}
 
@@ -595,8 +595,8 @@ var chat_linepos int
 func Key_Message(key int) {
 	chatLen := func() int { return len(qtext.CString(chat_buffer[:])) }
 
-	switch input.Keynum_t(key) {
-	case input.K_ENTER:
+	switch input.Key(key) {
+	case input.KeyEnter:
 		if chat_buffer[0] != 0 {
 			if chat_team {
 				cmd.AddText("say_team \"")
@@ -611,33 +611,33 @@ func Key_Message(key int) {
 		chat_buffer[0] = 0
 		return
 
-	case input.K_ESCAPE:
+	case input.KeyEscape:
 		key_dest = key_game
 		chat_buffer[0] = 0
 		chat_linepos = 0
 		return
 
-	case input.K_HOME:
+	case input.KeyHome:
 		chat_linepos = 0
 		return
 
-	case input.K_END:
+	case input.KeyEnd:
 		chat_linepos = chatLen()
 		return
 
-	case input.K_LEFTARROW:
+	case input.KeyLeftArrow:
 		if chat_linepos > 0 {
 			chat_linepos--
 		}
 		return
 
-	case input.K_RIGHTARROW:
+	case input.KeyRightArrow:
 		if chat_linepos < chatLen() {
 			chat_linepos++
 		}
 		return
 
-	case input.K_BACKSPACE:
+	case input.KeyBackspace:
 		if chat_linepos > 0 {
 			copy(chat_buffer[chat_linepos-1:], chat_buffer[chat_linepos:])
 			chat_buffer[MAXCMDLINE-1] = 0
@@ -645,7 +645,7 @@ func Key_Message(key int) {
 		}
 		return
 
-	case input.K_DEL:
+	case input.KeyDel:
 		if chat_buffer[chat_linepos] != 0 {
 			copy(chat_buffer[chat_linepos:], chat_buffer[chat_linepos+1:])
 			chat_buffer[MAXCMDLINE-1] = 0
@@ -654,7 +654,7 @@ func Key_Message(key int) {
 	}
 
 	// pastes into the console line, as the C code does
-	if (key == 'V' || key == 'v') && input.Key_Down(input.K_CTRL) {
+	if (key == 'V' || key == 'v') && input.Down(input.KeyCtrl) {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			line := &key_lines[edit_line]
 			lineLen := len(qtext.CString(line[:]))

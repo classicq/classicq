@@ -56,7 +56,7 @@ const BIND_ALIGN_COL = 20
 
 // a binding that is unset prints as C's "(null)"
 func bindingText(i int) string {
-	if b, ok := input.Key_Binding(input.Keynum_t(i)); ok {
+	if b, ok := input.Binding(input.Key(i)); ok {
 		return b
 	}
 	return "(null)"
@@ -69,10 +69,10 @@ func DumpBindings(f io.Writer) {
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = qmath.Btoi(input.Key_IsLeftRightSameBind(input.Keynum_t(i)))
-		if _, bound := input.Key_Binding(input.Keynum_t(i)); bound || leftright != 0 {
+		leftright = qmath.Btoi(input.SidesMatch(input.Key(i)))
+		if _, bound := input.Binding(input.Key(i)); bound || leftright != 0 {
 			printed = true
-			str = input.Key_KeynumToString(input.Keynum_t(i))
+			str = input.Key(i).String()
 			stringlen = BIND_ALIGN_COL - len(str) - 6
 			if i == ';' {
 				fmt.Fprintf(f, "bind  \";\"%*s\"%s\"\n", stringlen, "", bindingText(i))
