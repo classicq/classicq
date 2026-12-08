@@ -35,8 +35,6 @@ import (
 // is opened and SDL is never called (cqconsole runs headless); the GPU
 // layer then has no device and skips its work.
 
-const KEYQ_SIZE = 256
-
 func OnChange_vid_vsync(v *cvar.Var, value string) bool {
 	v.SetFloatRaw(qtext.ParseFloat(value))
 	GPU_SetVsync(int(v.Float()))
@@ -47,11 +45,6 @@ var vid_vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive, O
 
 var vid_nodisplay bool
 
-type keyqent struct {
-	key  keynum_t
-	down bool
-}
-
 type sdldisplay struct {
 	window *sdl.Window
 
@@ -61,156 +54,9 @@ type sdldisplay struct {
 	fullscreen int
 	mode       string
 
-	mouse_dx float32
-	mouse_dy float32
-
-	keyq      [KEYQ_SIZE]keyqent
-	keyq_head uint
-	keyq_tail uint
+	input InputQueue
 
 	focus_changed int
-}
-
-func sdl_keycode_to_quake(sym sdl.Keycode) keynum_t {
-	switch sym {
-	case sdl.SDLK_TAB:
-		return K_TAB
-	case sdl.SDLK_RETURN:
-		return K_ENTER
-	case sdl.SDLK_ESCAPE:
-		return K_ESCAPE
-	case sdl.SDLK_SPACE:
-		return K_SPACE
-	case sdl.SDLK_BACKSPACE:
-		return K_BACKSPACE
-
-	case sdl.SDLK_CAPSLOCK:
-		return K_CAPSLOCK
-	case sdl.SDLK_PRINTSCREEN:
-		return K_PRINTSCR
-	case sdl.SDLK_SCROLLLOCK:
-		return K_SCRLCK
-	case sdl.SDLK_PAUSE:
-		return K_PAUSE
-
-	case sdl.SDLK_UP:
-		return K_UPARROW
-	case sdl.SDLK_DOWN:
-		return K_DOWNARROW
-	case sdl.SDLK_LEFT:
-		return K_LEFTARROW
-	case sdl.SDLK_RIGHT:
-		return K_RIGHTARROW
-
-	case sdl.SDLK_LALT:
-		return K_LALT
-	case sdl.SDLK_RALT:
-		return K_RALT
-	case sdl.SDLK_LCTRL:
-		return K_LCTRL
-	case sdl.SDLK_RCTRL:
-		return K_RCTRL
-	case sdl.SDLK_LSHIFT:
-		return K_LSHIFT
-	case sdl.SDLK_RSHIFT:
-		return K_RSHIFT
-
-	case sdl.SDLK_F1:
-		return K_F1
-	case sdl.SDLK_F2:
-		return K_F2
-	case sdl.SDLK_F3:
-		return K_F3
-	case sdl.SDLK_F4:
-		return K_F4
-	case sdl.SDLK_F5:
-		return K_F5
-	case sdl.SDLK_F6:
-		return K_F6
-	case sdl.SDLK_F7:
-		return K_F7
-	case sdl.SDLK_F8:
-		return K_F8
-	case sdl.SDLK_F9:
-		return K_F9
-	case sdl.SDLK_F10:
-		return K_F10
-	case sdl.SDLK_F11:
-		return K_F11
-	case sdl.SDLK_F12:
-		return K_F12
-
-	case sdl.SDLK_INSERT:
-		return K_INS
-	case sdl.SDLK_DELETE:
-		return K_DEL
-	case sdl.SDLK_PAGEUP:
-		return K_PGUP
-	case sdl.SDLK_PAGEDOWN:
-		return K_PGDN
-	case sdl.SDLK_HOME:
-		return K_HOME
-	case sdl.SDLK_END:
-		return K_END
-
-	case sdl.SDLK_LGUI:
-		return K_LWIN
-	case sdl.SDLK_RGUI:
-		return K_RWIN
-	case sdl.SDLK_MENU:
-		return K_MENU
-
-	case sdl.SDLK_NUMLOCKCLEAR:
-		return KP_NUMLOCK
-	case sdl.SDLK_KP_DIVIDE:
-		return KP_SLASH
-	case sdl.SDLK_KP_MULTIPLY:
-		return KP_STAR
-	case sdl.SDLK_KP_MINUS:
-		return KP_MINUS
-	case sdl.SDLK_KP_PLUS:
-		return KP_PLUS
-	case sdl.SDLK_KP_ENTER:
-		return KP_ENTER
-	case sdl.SDLK_KP_PERIOD:
-		return KP_DEL
-	case sdl.SDLK_KP_0:
-		return KP_INS
-	case sdl.SDLK_KP_1:
-		return KP_END
-	case sdl.SDLK_KP_2:
-		return KP_DOWNARROW
-	case sdl.SDLK_KP_3:
-		return KP_PGDN
-	case sdl.SDLK_KP_4:
-		return KP_LEFTARROW
-	case sdl.SDLK_KP_5:
-		return KP_5
-	case sdl.SDLK_KP_6:
-		return KP_RIGHTARROW
-	case sdl.SDLK_KP_7:
-		return KP_HOME
-	case sdl.SDLK_KP_8:
-		return KP_UPARROW
-	case sdl.SDLK_KP_9:
-		return KP_PGUP
-
-	default:
-		if sym >= 32 && sym < 127 {
-			return keynum_t(sym)
-		}
-		return 0
-	}
-}
-
-func push_key(d *sdldisplay, k keynum_t, down bool) {
-	next := (d.keyq_head + 1) % KEYQ_SIZE
-	if next == d.keyq_tail {
-		return
-	}
-	d.keyq[d.keyq_head].key = k
-	d.keyq[d.keyq_head].down = down
-	d.keyq_head = next
 }
 
 func pump_events(d *sdldisplay) {
@@ -225,53 +71,10 @@ func pump_events(d *sdldisplay) {
 		case sdl.EVENT_QUIT:
 			sys.Quit()
 
-		case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP:
-			var k keynum_t
-			if ev.Key().Scancode == sdl.SCANCODE_GRAVE {
-				k = '`'
-			} else {
-				k = sdl_keycode_to_quake(ev.Key().Key)
-			}
-			if k != 0 {
-				push_key(d, k, ev.Type() == sdl.EVENT_KEY_DOWN)
-			}
-
-		case sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP:
-			var k keynum_t
-			switch int(ev.Button().Button) {
-			case sdl.BUTTON_LEFT:
-				k = K_MOUSE1
-			case sdl.BUTTON_RIGHT:
-				k = K_MOUSE2
-			case sdl.BUTTON_MIDDLE:
-				k = K_MOUSE3
-			case sdl.BUTTON_X1:
-				k = K_MOUSE4
-			case sdl.BUTTON_X2:
-				k = K_MOUSE5
-			}
-			if k != 0 {
-				push_key(d, k, ev.Type() == sdl.EVENT_MOUSE_BUTTON_DOWN)
-			}
-
-		case sdl.EVENT_MOUSE_WHEEL:
-			// integer_y folds fractional touchpad deltas into whole ticks
-			ticks := int(ev.Wheel().IntegerY)
-			k := K_MWHEELDOWN
-			if ticks > 0 {
-				k = K_MWHEELUP
-			}
-			if ticks < 0 {
-				ticks = -ticks
-			}
-			for ; ticks > 0; ticks-- {
-				push_key(d, k, true)
-				push_key(d, k, false)
-			}
-
-		case sdl.EVENT_MOUSE_MOTION:
-			d.mouse_dx += ev.Motion().Xrel
-			d.mouse_dy += ev.Motion().Yrel
+		case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP,
+			sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP,
+			sdl.EVENT_MOUSE_WHEEL, sdl.EVENT_MOUSE_MOTION:
+			d.input.Handle(&ev)
 
 		case sdl.EVENT_WINDOW_FOCUS_GAINED, sdl.EVENT_WINDOW_FOCUS_LOST:
 			d.focus_changed = 1
@@ -443,17 +246,18 @@ func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *keynum_t, down *bool) in
 		return 0
 	}
 
-	if d.keyq_head == d.keyq_tail {
+	k, kdown, ok := d.input.Next()
+	if !ok {
 		pump_events(d)
+
+		k, kdown, ok = d.input.Next()
+		if !ok {
+			return 0
+		}
 	}
 
-	if d.keyq_head == d.keyq_tail {
-		return 0
-	}
-
-	*keynum = d.keyq[d.keyq_tail].key
-	*down = d.keyq[d.keyq_tail].down
-	d.keyq_tail = (d.keyq_tail + 1) % KEYQ_SIZE
+	*keynum = k
+	*down = kdown
 	return 1
 }
 
@@ -462,12 +266,7 @@ func Sys_Video_GetMouseMovement(display *sdldisplay) (mousex, mousey int) {
 	if d == nil {
 		return 0, 0
 	}
-	// report whole pixels, keep fractional remainder
-	dx := int(d.mouse_dx)
-	dy := int(d.mouse_dy)
-	d.mouse_dx -= float32(dx)
-	d.mouse_dy -= float32(dy)
-	return dx, dy
+	return d.input.Motion()
 }
 
 func Sys_Video_GrabMouse(display *sdldisplay, dograb int) {
