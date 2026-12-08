@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -378,7 +379,7 @@ func VID_Update(rects *vrect_t) {
 	Sys_Video_Update(display, rects)
 }
 
-func VID_GetKeyEvent(key *Keynum_t, down *bool) bool {
+func VID_GetKeyEvent(key *input.Keynum_t, down *bool) bool {
 	return Sys_Video_GetKeyEvent(display, key, down) != 0
 }
 

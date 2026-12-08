@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -399,8 +400,8 @@ func Menu_HideItem(menu *Menu, menuitem *MenuItem) {
 
 func Menu_HandleKey(menu *Menu, key int) {
 	switch key {
-	case int(K_BACKSPACE), int(K_ESCAPE):
-		if key == int(K_BACKSPACE) {
+	case int(input.K_BACKSPACE), int(input.K_ESCAPE):
+		if key == int(input.K_BACKSPACE) {
 			m_topmenu = m_none
 		}
 		if menu != nil {
@@ -415,20 +416,20 @@ func Menu_HandleKey(menu *Menu, key int) {
 	}
 
 	switch key {
-	case int(K_HOME), int(K_PGUP):
+	case int(input.K_HOME), int(input.K_PGUP):
 		menu.cursor = 0
 
-	case int(K_END), int(K_PGDN):
+	case int(input.K_END), int(input.K_PGDN):
 		menu.cursor = menu.numselectableitems - 1
 
-	case int(K_UPARROW):
+	case int(input.K_UPARROW):
 		if menu.cursor == 0 {
 			menu.cursor = menu.numselectableitems - 1
 		} else {
 			menu.cursor--
 		}
 
-	case int(K_DOWNARROW):
+	case int(input.K_DOWNARROW):
 		if menu.cursor == menu.numselectableitems-1 {
 			menu.cursor = 0
 		} else {
@@ -477,7 +478,7 @@ func Menu_AddItem(menu *Menu, menuitem *MenuItem) {
 func MenuItemButton_HandleKey(menuitem *MenuItem, key int) {
 	menuitembutton := menuitem.sub.(*MenuItemButton)
 
-	if key == int(K_ENTER) {
+	if key == int(input.K_ENTER) {
 		snd.StartLocal("misc/menu2.wav")
 		menuitembutton.callback()
 	}
@@ -526,10 +527,10 @@ func MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
 
 	switch key {
-	case int(K_ENTER), int(K_RIGHTARROW):
+	case int(input.K_ENTER), int(input.K_RIGHTARROW):
 		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
-	case int(K_LEFTARROW):
+	case int(input.K_LEFTARROW):
 		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
 
 	default:
@@ -573,7 +574,7 @@ func MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
 
 	switch key {
-	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
+	case int(input.K_ENTER), int(input.K_RIGHTARROW), int(input.K_LEFTARROW):
 		snd.StartLocal("misc/menu3.wav")
 		menuitemcvarboolean.cvar.SetFloat(float32(qmath.Btoi(menuitemcvarboolean.cvar.Float() == 0)))
 	}
@@ -611,7 +612,7 @@ func MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) {
 	menuitemcvarposnegboolean := menuitem.sub.(*MenuItemCvarPosNegBoolean)
 
 	switch key {
-	case int(K_ENTER), int(K_RIGHTARROW), int(K_LEFTARROW):
+	case int(input.K_ENTER), int(input.K_RIGHTARROW), int(input.K_LEFTARROW):
 		snd.StartLocal("misc/menu3.wav")
 		menuitemcvarposnegboolean.cvar.SetFloat(-menuitemcvarposnegboolean.cvar.Float())
 	}
@@ -655,7 +656,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 	value = int(menuitemcvarmultiselect.cvar.Float())
 
 	switch key {
-	case int(K_ENTER), int(K_RIGHTARROW):
+	case int(input.K_ENTER), int(input.K_RIGHTARROW):
 		snd.StartLocal("misc/menu2.wav")
 		value++
 		if value >= menuitemcvarmultiselect.numvalues {
@@ -664,7 +665,7 @@ func MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 
 		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
 
-	case int(K_LEFTARROW):
+	case int(input.K_LEFTARROW):
 		snd.StartLocal("misc/menu2.wav")
 		value--
 		if value < 0 {
@@ -733,7 +734,7 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	new_v = v
 
 	switch key {
-	case int(K_ENTER), int(K_RIGHTARROW):
+	case int(input.K_ENTER), int(input.K_RIGHTARROW):
 		new_v = m.values[m.numvalues-1]
 		for i = 0; i < m.numvalues; i++ {
 			if m.values[i] > v {
@@ -742,7 +743,7 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 			}
 		}
 
-	case int(K_LEFTARROW):
+	case int(input.K_LEFTARROW):
 		new_v = m.values[0]
 		for i = m.numvalues; i > 0; i-- {
 			if m.values[i-1] < v {
@@ -817,34 +818,34 @@ func M_Main_Draw() {
 
 func M_Main_Key(key int) {
 	switch key {
-	case int(K_ESCAPE):
+	case int(input.K_ESCAPE):
 		key_dest = key_game
 		m_state = m_none
 		VID_SetMouseGrab(1)
 
-	case int(K_UPARROW):
+	case int(input.K_UPARROW):
 		snd.StartLocal("misc/menu1.wav")
 		m_main_cursor--
 		if m_main_cursor < 0 {
 			m_main_cursor = MAIN_ITEMS - 1
 		}
 
-	case int(K_DOWNARROW):
+	case int(input.K_DOWNARROW):
 		snd.StartLocal("misc/menu1.wav")
 		m_main_cursor++
 		if m_main_cursor >= MAIN_ITEMS {
 			m_main_cursor = 0
 		}
 
-	case int(K_HOME), int(K_PGUP):
+	case int(input.K_HOME), int(input.K_PGUP):
 		snd.StartLocal("misc/menu1.wav")
 		m_main_cursor = 0
 
-	case int(K_END), int(K_PGDN):
+	case int(input.K_END), int(input.K_PGDN):
 		snd.StartLocal("misc/menu1.wav")
 		m_main_cursor = MAIN_ITEMS - 1
 
-	case int(K_ENTER):
+	case int(input.K_ENTER):
 		m_entersound = true
 
 		switch m_main_cursor {
@@ -956,13 +957,13 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 	count = 0
 
 	for j = 0; j < 256; j++ {
-		b, ok := Key_Binding(Keynum_t(j))
+		b, ok := input.Key_Binding(input.Keynum_t(j))
 		if !ok {
 			continue
 		}
 		if b == command {
 			if count != 0 {
-				if j == twokeys[0]+1 && (twokeys[0] == int(K_LCTRL) || twokeys[0] == int(K_LSHIFT) || twokeys[0] == int(K_LALT)) {
+				if j == twokeys[0]+1 && (twokeys[0] == int(input.K_LCTRL) || twokeys[0] == int(input.K_LSHIFT) || twokeys[0] == int(input.K_LALT)) {
 
 					twokeys[0]--
 					continue
@@ -972,7 +973,7 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 			count++
 			if count == 2 {
 
-				if Key_IsLeftRightSameBind(Keynum_t(twokeys[1])) {
+				if input.Key_IsLeftRightSameBind(input.Keynum_t(twokeys[1])) {
 					twokeys[1]++
 				}
 				break
@@ -985,12 +986,12 @@ func M_UnbindCommand(command string) {
 	var j int
 
 	for j = 0; j < 256; j++ {
-		b, ok := Key_Binding(Keynum_t(j))
+		b, ok := input.Key_Binding(input.Keynum_t(j))
 		if !ok {
 			continue
 		}
 		if b == command {
-			Key_Unbind(Keynum_t(j))
+			input.Key_Unbind(input.Keynum_t(j))
 		}
 	}
 }
@@ -1024,12 +1025,12 @@ func menuBindingsDraw(names [][2]string, cursor int, grab bool) {
 		if keys[0] == -1 {
 			M_Print(172, y, "???")
 		} else {
-			name = Key_KeynumToString(Keynum_t(keys[0]))
+			name = input.Key_KeynumToString(input.Keynum_t(keys[0]))
 			M_Print(172, y, name)
 			x = len(name) * 8
 			if keys[1] != -1 {
 				M_Print(172+x+8, y, "or")
-				M_Print(172+x+32, y, Key_KeynumToString(Keynum_t(keys[1])))
+				M_Print(172+x+32, y, input.Key_KeynumToString(input.Keynum_t(keys[1])))
 			}
 		}
 	}
@@ -1047,10 +1048,10 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 	if *grab {
 		// defining a key
 		snd.StartLocal("misc/menu1.wav")
-		if k == int(K_ESCAPE) {
+		if k == int(input.K_ESCAPE) {
 			*grab = false
 		} else if k != '`' {
-			Key_SetBinding(Keynum_t(k), names[*cursor][0])
+			input.Key_SetBinding(input.Keynum_t(k), names[*cursor][0])
 		}
 
 		*grab = false
@@ -1058,13 +1059,13 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 	}
 
 	switch k {
-	case int(K_BACKSPACE), int(K_ESCAPE):
-		if k == int(K_BACKSPACE) {
+	case int(input.K_BACKSPACE), int(input.K_ESCAPE):
+		if k == int(input.K_BACKSPACE) {
 			m_topmenu = m_none
 		}
 		M_LeaveMenu(m_options)
 
-	case int(K_LEFTARROW), int(K_UPARROW):
+	case int(input.K_LEFTARROW), int(input.K_UPARROW):
 		snd.StartLocal("misc/menu1.wav")
 		for {
 			*cursor--
@@ -1076,7 +1077,7 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 			}
 		}
 
-	case int(K_DOWNARROW), int(K_RIGHTARROW):
+	case int(input.K_DOWNARROW), int(input.K_RIGHTARROW):
 		snd.StartLocal("misc/menu1.wav")
 		for {
 			*cursor++
@@ -1088,21 +1089,21 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 			}
 		}
 
-	case int(K_HOME), int(K_PGUP):
+	case int(input.K_HOME), int(input.K_PGUP):
 		snd.StartLocal("misc/menu1.wav")
 		*cursor = 0
 		for names[*cursor][0] == "" {
 			*cursor++
 		}
 
-	case int(K_END), int(K_PGDN):
+	case int(input.K_END), int(input.K_PGDN):
 		snd.StartLocal("misc/menu1.wav")
 		*cursor = len(names) - 1
 		for names[*cursor][0] == "" {
 			*cursor--
 		}
 
-	case int(K_ENTER): // go into bind mode
+	case int(input.K_ENTER): // go into bind mode
 		M_FindKeysForCommand(names[*cursor][0], &keys)
 		snd.StartLocal("misc/menu2.wav")
 		if keys[1] != -1 {
@@ -1110,7 +1111,7 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 		}
 		*grab = true
 
-	case int(K_DEL): // delete bindings
+	case int(input.K_DEL): // delete bindings
 		snd.StartLocal("misc/menu2.wav")
 		M_UnbindCommand(names[*cursor][0])
 	}
@@ -1372,7 +1373,7 @@ func M_Video_Verify_Draw() {
 
 func M_Video_Verify_Key(key int) {
 	switch key {
-	case int(K_BACKSPACE), int(K_ESCAPE), 'n':
+	case int(input.K_BACKSPACE), int(input.K_ESCAPE), 'n':
 		M_Menu_Video_Verify_Revert()
 		M_Menu_Video_Verify_Cleanup()
 		M_LeaveMenu(m_video)
@@ -1587,14 +1588,14 @@ func M_Video_Draw() {
 
 func M_Video_Key(key int) {
 	switch key {
-	case int(K_BACKSPACE), int(K_ESCAPE):
-		if key == int(K_BACKSPACE) {
+	case int(input.K_BACKSPACE), int(input.K_ESCAPE):
+		if key == int(input.K_BACKSPACE) {
 			m_topmenu = m_none
 		}
 		video_selectedmodeline = ""
 		M_LeaveMenu(m_options)
 
-	case int(K_UPARROW):
+	case int(input.K_UPARROW):
 		snd.StartLocal("misc/menu1.wav")
 
 		if video_typenum == 0 {
@@ -1606,7 +1607,7 @@ func M_Video_Key(key int) {
 				video_fullscreenmodecursor--
 			}
 		}
-	case int(K_DOWNARROW):
+	case int(input.K_DOWNARROW):
 		snd.StartLocal("misc/menu1.wav")
 
 		if video_typenum == 0 && video_windowmodecursor < NUMWINDOWEDRESOLUTIONS-1 {
@@ -1615,7 +1616,7 @@ func M_Video_Key(key int) {
 			video_fullscreenmodecursor++
 		}
 
-	case int(K_LEFTARROW):
+	case int(input.K_LEFTARROW):
 		snd.StartLocal("misc/menu1.wav")
 
 		if video_typenum != 0 {
@@ -1624,7 +1625,7 @@ func M_Video_Key(key int) {
 			video_typenum = 1
 		}
 
-	case int(K_RIGHTARROW):
+	case int(input.K_RIGHTARROW):
 		snd.StartLocal("misc/menu1.wav")
 
 		video_typenum++
@@ -1632,7 +1633,7 @@ func M_Video_Key(key int) {
 			video_typenum = 0
 		}
 
-	case int(K_ENTER):
+	case int(input.K_ENTER):
 		m_entersound = true
 
 		if video_typenum == 0 {
@@ -1668,20 +1669,20 @@ func M_Help_Draw() {
 
 func M_Help_Key(key int) {
 	switch key {
-	case int(K_BACKSPACE), int(K_ESCAPE):
-		if key == int(K_BACKSPACE) {
+	case int(input.K_BACKSPACE), int(input.K_ESCAPE):
+		if key == int(input.K_BACKSPACE) {
 			m_topmenu = m_none
 		}
 		M_LeaveMenu(m_main)
 
-	case int(K_UPARROW), int(K_RIGHTARROW):
+	case int(input.K_UPARROW), int(input.K_RIGHTARROW):
 		m_entersound = true
 		help_page++
 		if help_page >= NUM_HELP_PAGES {
 			help_page = 0
 		}
 
-	case int(K_DOWNARROW), int(K_LEFTARROW):
+	case int(input.K_DOWNARROW), int(input.K_LEFTARROW):
 		m_entersound = true
 		help_page--
 		if help_page < 0 {
@@ -1713,7 +1714,7 @@ func M_Menu_Quit_f() {
 
 func M_Quit_Key(key int) {
 	switch key {
-	case int(K_ESCAPE), 'n', 'N':
+	case int(input.K_ESCAPE), 'n', 'N':
 		if wasInMenus {
 			m_state = m_quit_prevstate
 			m_entersound = true
@@ -1723,7 +1724,7 @@ func M_Quit_Key(key int) {
 			VID_SetMouseGrab(1)
 		}
 
-	case int(K_ENTER), 'Y', 'y':
+	case int(input.K_ENTER), 'Y', 'y':
 		key_dest = key_console
 		Host_Quit()
 

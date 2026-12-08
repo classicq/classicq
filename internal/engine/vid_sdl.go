@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/image"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -54,7 +55,7 @@ type sdldisplay struct {
 	fullscreen int
 	mode       string
 
-	input InputQueue
+	input input.InputQueue
 
 	focus_changed int
 }
@@ -240,7 +241,7 @@ func Sys_Video_Update(display *sdldisplay, rects *vrect_t) {
 	GPU_EndFrame()
 }
 
-func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *Keynum_t, down *bool) int {
+func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Keynum_t, down *bool) int {
 	d := display
 	if d == nil {
 		return 0

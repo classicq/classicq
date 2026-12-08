@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -55,7 +56,7 @@ const BIND_ALIGN_COL = 20
 
 // a binding that is unset prints as C's "(null)"
 func bindingText(i int) string {
-	if b, ok := Key_Binding(Keynum_t(i)); ok {
+	if b, ok := input.Key_Binding(input.Keynum_t(i)); ok {
 		return b
 	}
 	return "(null)"
@@ -68,10 +69,10 @@ func DumpBindings(f io.Writer) {
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = qmath.Btoi(Key_IsLeftRightSameBind(Keynum_t(i)))
-		if _, bound := Key_Binding(Keynum_t(i)); bound || leftright != 0 {
+		leftright = qmath.Btoi(input.Key_IsLeftRightSameBind(input.Keynum_t(i)))
+		if _, bound := input.Key_Binding(input.Keynum_t(i)); bound || leftright != 0 {
 			printed = true
-			str = Key_KeynumToString(Keynum_t(i))
+			str = input.Key_KeynumToString(input.Keynum_t(i))
 			stringlen = BIND_ALIGN_COL - len(str) - 6
 			if i == ';' {
 				fmt.Fprintf(f, "bind  \";\"%*s\"%s\"\n", stringlen, "", bindingText(i))

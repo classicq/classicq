@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/pmove"
@@ -49,7 +50,7 @@ import (
 // The client's one sound mixer.
 var snd sound.Mixer
 
-var mouse = Mouse{Motion: VID_GetMouseMovement}
+var mouse = input.Mouse{Motion: VID_GetMouseMovement}
 
 var movementkey int
 
@@ -1118,7 +1119,7 @@ func CL_MinFrameTime() float64 {
 var cl_extratime = 0.001
 
 func CL_Frame(dt float64) {
-	var key Keynum_t
+	var key input.Keynum_t
 	var down bool
 
 	cl_extratime += dt
