@@ -327,8 +327,8 @@ func Key_Console(key int) {
 		// backslash text are commands
 		if line[1] == '/' && line[2] == '/' {
 			lf = false
-		} else if (keydown[K_CTRL] || keydown[K_SHIFT]) && cls.state >= ca_connected {
-			if keydown[K_CTRL] {
+		} else if (Key_Down(K_CTRL) || Key_Down(K_SHIFT)) && cls.state >= ca_connected {
+			if Key_Down(K_CTRL) {
 				cmd.AddText("say_team ")
 			} else {
 				cmd.AddText("say ")
@@ -366,7 +366,7 @@ func Key_Console(key int) {
 
 	case K_TAB:
 		// command completion
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			CompleteName()
 		} else {
 			CompleteCommand()
@@ -389,7 +389,7 @@ func Key_Console(key int) {
 		return
 
 	case K_RIGHTARROW:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			// word right
 			i := lineLen()
 			for key_linepos < i && line[key_linepos] != ' ' {
@@ -406,7 +406,7 @@ func Key_Console(key int) {
 		return
 
 	case K_LEFTARROW:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			// word left
 			for key_linepos > 1 && line[key_linepos-1] == ' ' {
 				key_linepos--
@@ -422,7 +422,7 @@ func Key_Console(key int) {
 		return
 
 	case K_UPARROW:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			AdjustConsoleHeight(-10)
 			return
 		}
@@ -440,7 +440,7 @@ func Key_Console(key int) {
 		return
 
 	case K_DOWNARROW:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			AdjustConsoleHeight(10)
 			return
 		}
@@ -465,7 +465,7 @@ func Key_Console(key int) {
 		return
 
 	case K_PGUP, K_MWHEELUP:
-		if keydown[K_CTRL] && keynum_t(key) == K_PGUP {
+		if Key_Down(K_CTRL) && keynum_t(key) == K_PGUP {
 			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollUp(2)
@@ -473,7 +473,7 @@ func Key_Console(key int) {
 		return
 
 	case K_MWHEELDOWN, K_PGDN:
-		if keydown[K_CTRL] && keynum_t(key) == K_PGDN {
+		if Key_Down(K_CTRL) && keynum_t(key) == K_PGDN {
 			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollDown(2)
@@ -481,7 +481,7 @@ func Key_Console(key int) {
 		return
 
 	case K_HOME:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			console.Home()
 		} else {
 			key_linepos = 1
@@ -489,14 +489,14 @@ func Key_Console(key int) {
 		return
 
 	case K_END:
-		if keydown[K_CTRL] {
+		if Key_Down(K_CTRL) {
 			console.End()
 		} else {
 			key_linepos = lineLen()
 		}
 		return
 	}
-	if ((key == 'V' || key == 'v') && keydown[K_CTRL]) || keynum_t(key) == K_PASTE {
+	if ((key == 'V' || key == 'v') && Key_Down(K_CTRL)) || keynum_t(key) == K_PASTE {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > MAXCMDLINE-1 {
@@ -514,7 +514,7 @@ func Key_Console(key int) {
 		return
 	}
 
-	if key == 'u' && keydown[K_CTRL] {
+	if key == 'u' && Key_Down(K_CTRL) {
 		if key_linepos > 1 {
 			tail := qtext.CString(line[key_linepos:])
 			editLinePut(1, tail, MAXCMDLINE-1)
@@ -527,7 +527,7 @@ func Key_Console(key int) {
 		return // non printable
 	}
 
-	if keydown[K_CTRL] {
+	if Key_Down(K_CTRL) {
 		if key >= '0' && key <= '9' {
 			key = key - '0' + 0x12 // yellow number
 		} else {
@@ -570,7 +570,7 @@ func Key_Console(key int) {
 		}
 	}
 
-	if keydown[K_ALT] {
+	if Key_Down(K_ALT) {
 		key |= 128 // red char
 	}
 
@@ -653,7 +653,7 @@ func Key_Message(key int) {
 	}
 
 	// pastes into the console line, as the C code does
-	if (key == 'V' || key == 'v') && keydown[K_CTRL] {
+	if (key == 'V' || key == 'v') && Key_Down(K_CTRL) {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			line := &key_lines[edit_line]
 			lineLen := len(qtext.CString(line[:]))

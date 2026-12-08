@@ -529,7 +529,7 @@ func M_Demos_Key(key int) {
 			key_dest = key_game
 			m_state = m_none
 			VID_SetMouseGrab(1)
-			if keydown[K_CTRL] {
+			if Key_Down(K_CTRL) {
 				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
 				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
@@ -538,7 +538,7 @@ func M_Demos_Key(key int) {
 		}
 
 	case 'n', 's', 't':
-		if !keydown[K_CTRL] {
+		if !Key_Down(K_CTRL) {
 			break
 		}
 

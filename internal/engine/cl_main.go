@@ -1181,7 +1181,7 @@ func CL_Frame(dt float64) {
 	M_PerFramePreRender()
 
 	for VID_GetKeyEvent(&key, &down) {
-		Key_Event(int(key), down)
+		Key_Event(key, down)
 	}
 
 	if focuschanged {

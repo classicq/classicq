@@ -815,13 +815,12 @@ func sb_selected_server(tab *tab_t) *QWServer {
 
 func SB_Key(key int) {
 	if key >= int(K_F1) && key <= int(K_F12) {
-		kb := keybindings[key]
-		if kb != nil {
-			if len(*kb) > 0 && (*kb)[0] == '+' { // button commands add keynum as a parm
-				cmd.AddText(qtext.Snprintf(1024, "%s %d\n", *kb, key))
-				keyactive[key] = true
+		if kb, ok := Key_Binding(keynum_t(key)); ok {
+			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
+				cmd.AddText(qtext.Snprintf(1024, "%s %d\n", kb, key))
+				Key_Hold(keynum_t(key))
 			} else {
-				cmd.AddText(*kb)
+				cmd.AddText(kb)
 				cmd.AddText("\n")
 			}
 		}
@@ -834,7 +833,7 @@ func SB_Key(key int) {
 		return
 	}
 
-	if key == 'h' && keydown[K_CTRL] {
+	if key == 'h' && Key_Down(K_CTRL) {
 		sb_help_prev = sb_active_window
 		sb_active_window = SB_HELP
 		return
@@ -966,9 +965,9 @@ func SB_Key(key int) {
 				return
 			}
 
-			if keydown[K_SHIFT] {
+			if Key_Down(K_SHIFT) {
 				tab.sb_position -= 10
-			} else if keydown[K_CTRL] {
+			} else if Key_Down(K_CTRL) {
 				tab.sb_position -= 20
 			} else {
 				tab.sb_position--
@@ -994,9 +993,9 @@ func SB_Key(key int) {
 				return
 			}
 
-			if keydown[K_SHIFT] {
+			if Key_Down(K_SHIFT) {
 				tab.sb_position += 10
-			} else if keydown[K_CTRL] {
+			} else if Key_Down(K_CTRL) {
 				tab.sb_position += 20
 			} else {
 				tab.sb_position++
@@ -1026,14 +1025,14 @@ func SB_Key(key int) {
 				return
 			}
 
-			if keydown[K_CTRL] {
+			if Key_Down(K_CTRL) {
 				cmd.AddText("spectator 1\n")
 				cmd.AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
 				SB_Close()
 				return
 			}
 
-			if keydown[K_SHIFT] {
+			if Key_Down(K_SHIFT) {
 				SB_Proxy_Connect(server)
 				SB_Close()
 				return
@@ -1050,7 +1049,7 @@ func SB_Key(key int) {
 			return
 		}
 
-		if key == 'f' && keydown[K_CTRL] {
+		if key == 'f' && Key_Down(K_CTRL) {
 			sb_player_filter = true
 			return
 		}
@@ -1061,7 +1060,7 @@ func SB_Key(key int) {
 		}
 
 		if key == 'r' {
-			if keydown[K_CTRL] {
+			if Key_Down(K_CTRL) {
 				if sb_ctrlr_count_in_session == 0 && serverscanner != nil {
 					ServerScanner_RescanAll(serverscanner)
 				} else {

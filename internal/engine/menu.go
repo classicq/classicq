@@ -950,18 +950,17 @@ func M_Menu_Keys_f() {
 
 func M_FindKeysForCommand(command string, twokeys *[2]int) {
 	var count, j int
-	var b *string
 
 	twokeys[0] = -1
 	twokeys[1] = -1
 	count = 0
 
 	for j = 0; j < 256; j++ {
-		b = keybindings[j]
-		if b == nil {
+		b, ok := Key_Binding(keynum_t(j))
+		if !ok {
 			continue
 		}
-		if *b == command {
+		if b == command {
 			if count != 0 {
 				if j == twokeys[0]+1 && (twokeys[0] == int(K_LCTRL) || twokeys[0] == int(K_LSHIFT) || twokeys[0] == int(K_LALT)) {
 
@@ -984,14 +983,13 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 
 func M_UnbindCommand(command string) {
 	var j int
-	var b *string
 
 	for j = 0; j < 256; j++ {
-		b = keybindings[j]
-		if b == nil {
+		b, ok := Key_Binding(keynum_t(j))
+		if !ok {
 			continue
 		}
-		if *b == command {
+		if b == command {
 			Key_Unbind(j)
 		}
 	}

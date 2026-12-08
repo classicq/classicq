@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
@@ -169,8 +170,8 @@ var m_wheel_factor = cvar.Var{Name: "m_wheel_factor", Default: "0"}
 
 var keybindings [256]*string // nil is unbound, an empty binding is legal
 
-var keyshift [256]int    // key to map to if shift held down in console
-var key_repeats [256]int // if > 1, it is autorepeating
+var keyshift [256]keynum_t // key to map to if shift held down in console
+var key_repeats [256]int   // if > 1, it is autorepeating
 var keydown [256]bool
 var keyactive [256]bool
 
@@ -507,6 +508,79 @@ func Key_WriteBindings(f io.Writer) {
 	}
 }
 
+func Key_Register() {
+	cmd.AddCommand("bindlist", Key_BindList_f)
+	cmd.AddCommand("bind", Key_Bind_f)
+	cmd.AddCommand("unbind", Key_Unbind_f)
+	cmd.AddCommand("unbindall", Key_Unbindall_f)
+
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&m_wheel_factor)
+
+	cvar.ResetGroup()
+}
+
+func init() {
+	for i := range keyshift {
+		keyshift[i] = keynum_t(i)
+	}
+	for i := 'a'; i <= 'z'; i++ {
+		keyshift[i] = keynum_t(i - 'a' + 'A')
+	}
+	keyshift['1'] = '!'
+	keyshift['2'] = '@'
+	keyshift['3'] = '#'
+	keyshift['4'] = '$'
+	keyshift['5'] = '%'
+	keyshift['6'] = '^'
+	keyshift['7'] = '&'
+	keyshift['8'] = '*'
+	keyshift['9'] = '('
+	keyshift['0'] = ')'
+	keyshift['-'] = '_'
+	keyshift['='] = '+'
+	keyshift[','] = '<'
+	keyshift['.'] = '>'
+	keyshift['/'] = '?'
+	keyshift[';'] = ':'
+	keyshift['\''] = '"'
+	keyshift['['] = '{'
+	keyshift[']'] = '}'
+	keyshift['`'] = '~'
+	keyshift['\\'] = '|'
+}
+
+func Key_Shifted(key keynum_t) keynum_t {
+	return keyshift[key]
+}
+
+func Key_Binding(key keynum_t) (command string, ok bool) {
+	if b := keybindings[key]; b != nil {
+		return *b, true
+	}
+	return "", false
+}
+
+func Key_Down(key keynum_t) bool {
+	return keydown[key]
+}
+
+// Returns the repeat count of the key, which is above one while it
+// autorepeats and zero once it is up.
+func Key_SetDown(key keynum_t, down bool) int {
+	keydown[key] = down
+	if !down {
+		key_repeats[key] = 0
+		return 0
+	}
+	key_repeats[key]++
+	return key_repeats[key]
+}
+
+func Key_ClearRepeats() {
+	key_repeats = [256]int{}
+}
+
 func ismovementcommand(s string) bool {
 	/* World's ugliest hack */
 
@@ -518,3 +592,96 @@ func ismovementcommand(s string) bool {
 }
 
 var mwheelstate int
+
+// Counts a wheel event against m_wheel_factor and reports whether it goes
+// through. Other keys always do.
+func Key_WheelStep(key keynum_t, down bool) bool {
+	if key != K_MWHEELDOWN && key != K_MWHEELUP {
+		return true
+	}
+
+	mwheelfactor := int(m_wheel_factor.Float())
+	if mwheelfactor > 0 {
+		if key == K_MWHEELDOWN {
+			if down {
+				mwheelstate--
+			}
+
+			if mwheelstate > -mwheelfactor {
+				return false
+			}
+		}
+
+		if key == K_MWHEELUP {
+			if down {
+				mwheelstate++
+			}
+
+			if mwheelstate < mwheelfactor {
+				return false
+			}
+		}
+
+		if !down {
+			mwheelstate = 0
+		}
+	}
+
+	return true
+}
+
+// Runs the binding of a key that went down. A button command gets the key
+// number as a parameter, so that the release can be matched with it; token
+// goes with the movement commands.
+func Key_Press(key keynum_t, token int) {
+	kb := keybindings[key]
+	if kb == nil {
+		return
+	}
+
+	if qtext.At(*kb, 0) == '+' {
+		var text string
+		if ismovementcommand(*kb) {
+			text = fmt.Sprintf("%s %d %d\n", *kb, key, token)
+		} else {
+			text = fmt.Sprintf("%s %d\n", *kb, key)
+		}
+
+		cmd.AddText(qtext.Truncate(text, 1024))
+		keyactive[key] = true
+	} else {
+		cmd.AddText(*kb)
+		cmd.AddText("\n")
+	}
+}
+
+// Marks the key as having started a button command.
+func Key_Hold(key keynum_t) {
+	keyactive[key] = true
+}
+
+// Ends the button command the key started, and the one bound to its
+// shifted character.
+func Key_Release(key keynum_t, token int) {
+	releaseButton(key, key, token)
+	if shifted := keyshift[key]; shifted != key {
+		releaseButton(shifted, key, token)
+	}
+}
+
+func releaseButton(bound, key keynum_t, token int) {
+	kb := keybindings[bound]
+	if kb == nil || qtext.At(*kb, 0) != '+' || !keyactive[bound] {
+		return
+	}
+
+	var text string
+	if ismovementcommand(*kb) {
+		text = fmt.Sprintf("-%s %d %d\n", (*kb)[1:], key, token)
+	} else {
+		text = fmt.Sprintf("-%s %d\n", (*kb)[1:], key)
+	}
+
+	cmd.AddText(qtext.Truncate(text, 1024))
+	keyactive[bound] = false
+}
