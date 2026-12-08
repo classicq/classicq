@@ -1110,13 +1110,15 @@ func QMB_RunParticleEffect(org, dir qmath.Vec3, col, count int) {
 			chunkcount = 3
 		}
 		particlecount := max(1, count>>1)
+		// with fewer particles than chunks every particle gets one
+		every := max(1, particlecount/chunkcount)
 		AddParticle(p_gunblast, org, blastcount, float32(blastsize), blasttime, nil, zerodir)
 		for i := 0; i < particlecount; i++ {
 			neworg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
 			neworg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
 			neworg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
 			AddParticle(p_smoke, neworg, 1, 4, float32(float64(float32(0.825))+float64((sys.Rand()%10)-5)/40.0), nil, zerodir)
-			if i%(particlecount/chunkcount) == 0 {
+			if i%every == 0 {
 				AddParticle(p_chunk, neworg, 1, 0.75, 3.75, nil, zerodir)
 			}
 		}
