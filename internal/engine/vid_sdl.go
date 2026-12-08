@@ -330,6 +330,12 @@ func Sys_Video_BeginFrame(display *sdldisplay) {
 	d := display
 	if d != nil && d.window != nil {
 		GPU_BeginFrame(uint32(d.width), uint32(d.height))
+		return
+	}
+	if vid_nodisplay {
+		// nothing presents the frame, so nothing else empties the buffers
+		Draw2D_FrameReset()
+		Scene_FrameReset()
 	}
 }
 

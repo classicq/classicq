@@ -2265,8 +2265,9 @@ func World_BuildModelBuffer(m *model.Model) {
 		}
 	}
 
+	// without a display the batches are still recorded against the CPU copy
 	buf := GPU_CreateStaticVertexBuffer(verts)
-	if buf == nil {
+	if buf == nil && !vid_nodisplay {
 		return
 	}
 
