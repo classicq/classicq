@@ -956,7 +956,7 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 	count = 0
 
 	for j = 0; j < 256; j++ {
-		b, ok := Key_Binding(keynum_t(j))
+		b, ok := Key_Binding(Keynum_t(j))
 		if !ok {
 			continue
 		}
@@ -972,7 +972,7 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 			count++
 			if count == 2 {
 
-				if Key_IsLeftRightSameBind(keynum_t(twokeys[1])) {
+				if Key_IsLeftRightSameBind(Keynum_t(twokeys[1])) {
 					twokeys[1]++
 				}
 				break
@@ -985,12 +985,12 @@ func M_UnbindCommand(command string) {
 	var j int
 
 	for j = 0; j < 256; j++ {
-		b, ok := Key_Binding(keynum_t(j))
+		b, ok := Key_Binding(Keynum_t(j))
 		if !ok {
 			continue
 		}
 		if b == command {
-			Key_Unbind(keynum_t(j))
+			Key_Unbind(Keynum_t(j))
 		}
 	}
 }
@@ -1024,12 +1024,12 @@ func menuBindingsDraw(names [][2]string, cursor int, grab bool) {
 		if keys[0] == -1 {
 			M_Print(172, y, "???")
 		} else {
-			name = Key_KeynumToString(keynum_t(keys[0]))
+			name = Key_KeynumToString(Keynum_t(keys[0]))
 			M_Print(172, y, name)
 			x = len(name) * 8
 			if keys[1] != -1 {
 				M_Print(172+x+8, y, "or")
-				M_Print(172+x+32, y, Key_KeynumToString(keynum_t(keys[1])))
+				M_Print(172+x+32, y, Key_KeynumToString(Keynum_t(keys[1])))
 			}
 		}
 	}
@@ -1050,7 +1050,7 @@ func menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 		if k == int(K_ESCAPE) {
 			*grab = false
 		} else if k != '`' {
-			Key_SetBinding(keynum_t(k), names[*cursor][0])
+			Key_SetBinding(Keynum_t(k), names[*cursor][0])
 		}
 
 		*grab = false

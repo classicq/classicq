@@ -815,10 +815,10 @@ func sb_selected_server(tab *tab_t) *QWServer {
 
 func SB_Key(key int) {
 	if key >= int(K_F1) && key <= int(K_F12) {
-		if kb, ok := Key_Binding(keynum_t(key)); ok {
+		if kb, ok := Key_Binding(Keynum_t(key)); ok {
 			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
 				cmd.AddText(qtext.Snprintf(1024, "%s %d\n", kb, key))
-				Key_Hold(keynum_t(key))
+				Key_Hold(Keynum_t(key))
 			} else {
 				cmd.AddText(kb)
 				cmd.AddText("\n")

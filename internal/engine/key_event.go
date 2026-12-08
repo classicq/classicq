@@ -59,7 +59,7 @@ func Key_Init() {
 	for i := 32; i < 128; i++ {
 		consolekeys[i] = true
 	}
-	for _, k := range []keynum_t{K_ENTER, K_TAB, K_LEFTARROW, K_RIGHTARROW, K_UPARROW, K_DOWNARROW, K_BACKSPACE,
+	for _, k := range []Keynum_t{K_ENTER, K_TAB, K_LEFTARROW, K_RIGHTARROW, K_UPARROW, K_DOWNARROW, K_BACKSPACE,
 		K_INS, K_DEL, K_HOME, K_END, K_PGUP, K_PGDN, K_ALT, K_LALT, K_RALT, K_CTRL, K_LCTRL, K_RCTRL,
 		K_SHIFT, K_LSHIFT, K_RSHIFT, K_MWHEELUP, K_MWHEELDOWN, K_PASTE} {
 		consolekeys[k] = true
@@ -74,7 +74,7 @@ func Key_Init() {
 }
 
 // Called by the system between frames for both key up and key down events
-func Key_Event(key keynum_t, down bool) {
+func Key_Event(key Keynum_t, down bool) {
 	if !Key_WheelStep(key, down) {
 		return
 	}
@@ -174,7 +174,7 @@ func Key_Event(key keynum_t, down bool) {
 }
 
 func Key_ClearStates() {
-	for key := keynum_t(0); key < 256; key++ {
+	for key := Keynum_t(0); key < 256; key++ {
 		if Key_Down(key) {
 			Key_Event(key, false)
 		}

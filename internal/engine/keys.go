@@ -29,19 +29,19 @@ import (
 
 // keys.h
 
-type keynum_t int
+type Keynum_t int
 
 // these are the key numbers that should be passed to Key_Event
 const (
-	K_TAB    keynum_t = 9
-	K_ENTER  keynum_t = 13
-	K_ESCAPE keynum_t = 27
-	K_SPACE  keynum_t = 32
+	K_TAB    Keynum_t = 9
+	K_ENTER  Keynum_t = 13
+	K_ESCAPE Keynum_t = 27
+	K_SPACE  Keynum_t = 32
 )
 
 // normal keys should be passed as lowercased ascii
 const (
-	K_BACKSPACE keynum_t = 127 + iota
+	K_BACKSPACE Keynum_t = 127 + iota
 	K_CAPSLOCK
 	K_PRINTSCR
 	K_SCRLCK
@@ -105,7 +105,7 @@ const (
 
 // mouse buttons generate virtual keys
 const (
-	K_MOUSE1 keynum_t = 200 + iota
+	K_MOUSE1 Keynum_t = 200 + iota
 	K_MOUSE2
 	K_MOUSE3
 	K_MOUSE4
@@ -170,14 +170,14 @@ var m_wheel_factor = cvar.Var{Name: "m_wheel_factor", Default: "0"}
 
 var keybindings [256]*string // nil is unbound, an empty binding is legal
 
-var keyshift [256]keynum_t // key to map to if shift held down in console
+var keyshift [256]Keynum_t // key to map to if shift held down in console
 var key_repeats [256]int   // if > 1, it is autorepeating
 var keydown [256]bool
 var keyactive [256]bool
 
 type keyname_t struct {
 	name   string
-	keynum keynum_t
+	keynum Keynum_t
 }
 
 var keynames = []keyname_t{
@@ -328,12 +328,12 @@ var keynames = []keyname_t{
 
 // Returns a key number to be used to index keybindings[] by looking at the given string.
 // Single ascii characters return themselves, while the K_* names are matched up.
-func Key_StringToKeynum(str string) keynum_t {
+func Key_StringToKeynum(str string) Keynum_t {
 	if str == "" {
 		return -1
 	}
 	if len(str) == 1 {
-		return keynum_t(str[0])
+		return Keynum_t(str[0])
 	}
 
 	for i := range keynames {
@@ -346,7 +346,7 @@ func Key_StringToKeynum(str string) keynum_t {
 
 // Returns a string (either a single ascii char, or a K_* name) for the given keynum.
 // FIXME: handle quote special (general escape sequence?)
-func Key_KeynumToString(keynum keynum_t) string {
+func Key_KeynumToString(keynum Keynum_t) string {
 	if keynum == -1 {
 		return "<KEY NOT FOUND>"
 	}
@@ -363,7 +363,7 @@ func Key_KeynumToString(keynum keynum_t) string {
 	return "<UNKNOWN KEYNUM>"
 }
 
-func Key_SetBinding(keynum keynum_t, binding string) {
+func Key_SetBinding(keynum Keynum_t, binding string) {
 	if keynum == -1 {
 		return
 	}
@@ -378,7 +378,7 @@ func Key_SetBinding(keynum keynum_t, binding string) {
 	keybindings[keynum] = &b
 }
 
-func Key_Unbind(keynum keynum_t) {
+func Key_Unbind(keynum Keynum_t) {
 	if keynum == -1 {
 		return
 	}
@@ -408,14 +408,14 @@ func Key_Unbind_f() {
 }
 
 func Key_Unbindall_f() {
-	for i := keynum_t(0); i < 256; i++ {
+	for i := Keynum_t(0); i < 256; i++ {
 		if keybindings[i] != nil {
 			Key_Unbind(i)
 		}
 	}
 }
 
-func Key_PrintBindInfo(keynum keynum_t, keyname string) {
+func Key_PrintBindInfo(keynum Keynum_t, keyname string) {
 	if keyname == "" {
 		keyname = Key_KeynumToString(keynum)
 	}
@@ -433,7 +433,7 @@ func Key_PrintBindInfo(keynum keynum_t, keyname string) {
 }
 
 // checks if LCTRL and RCTRL are both bound and bound to the same thing
-func Key_IsLeftRightSameBind(b keynum_t) bool {
+func Key_IsLeftRightSameBind(b Keynum_t) bool {
 	if b < 0 || b >= 256 {
 		return false
 	}
@@ -474,7 +474,7 @@ func Key_Bind_f() {
 }
 
 func Key_BindList_f() {
-	for i := keynum_t(0); i < 256; i++ {
+	for i := Keynum_t(0); i < 256; i++ {
 		if Key_IsLeftRightSameBind(i) {
 			console.Printf("%s \"%s\"\n", Key_KeynumToString(i), *keybindings[i+1])
 			i += 2
@@ -488,7 +488,7 @@ func Key_BindList_f() {
 
 // Writes lines containing "bind key value"
 func Key_WriteBindings(f io.Writer) {
-	for i := keynum_t(0); i < 256; i++ {
+	for i := Keynum_t(0); i < 256; i++ {
 		leftright := Key_IsLeftRightSameBind(i)
 		if leftright || keybindings[i] != nil {
 			if i == ';' {
@@ -522,10 +522,10 @@ func Key_Register() {
 
 func init() {
 	for i := range keyshift {
-		keyshift[i] = keynum_t(i)
+		keyshift[i] = Keynum_t(i)
 	}
 	for i := 'a'; i <= 'z'; i++ {
-		keyshift[i] = keynum_t(i - 'a' + 'A')
+		keyshift[i] = Keynum_t(i - 'a' + 'A')
 	}
 	keyshift['1'] = '!'
 	keyshift['2'] = '@'
@@ -550,24 +550,24 @@ func init() {
 	keyshift['\\'] = '|'
 }
 
-func Key_Shifted(key keynum_t) keynum_t {
+func Key_Shifted(key Keynum_t) Keynum_t {
 	return keyshift[key]
 }
 
-func Key_Binding(key keynum_t) (command string, ok bool) {
+func Key_Binding(key Keynum_t) (command string, ok bool) {
 	if b := keybindings[key]; b != nil {
 		return *b, true
 	}
 	return "", false
 }
 
-func Key_Down(key keynum_t) bool {
+func Key_Down(key Keynum_t) bool {
 	return keydown[key]
 }
 
 // Returns the repeat count of the key, which is above one while it
 // autorepeats and zero once it is up.
-func Key_SetDown(key keynum_t, down bool) int {
+func Key_SetDown(key Keynum_t, down bool) int {
 	keydown[key] = down
 	if !down {
 		key_repeats[key] = 0
@@ -595,7 +595,7 @@ var mwheelstate int
 
 // Counts a wheel event against m_wheel_factor and reports whether it goes
 // through. Other keys always do.
-func Key_WheelStep(key keynum_t, down bool) bool {
+func Key_WheelStep(key Keynum_t, down bool) bool {
 	if key != K_MWHEELDOWN && key != K_MWHEELUP {
 		return true
 	}
@@ -633,7 +633,7 @@ func Key_WheelStep(key keynum_t, down bool) bool {
 // Runs the binding of a key that went down. A button command gets the key
 // number as a parameter, so that the release can be matched with it; token
 // goes with the movement commands.
-func Key_Press(key keynum_t, token int) {
+func Key_Press(key Keynum_t, token int) {
 	kb := keybindings[key]
 	if kb == nil {
 		return
@@ -656,20 +656,20 @@ func Key_Press(key keynum_t, token int) {
 }
 
 // Marks the key as having started a button command.
-func Key_Hold(key keynum_t) {
+func Key_Hold(key Keynum_t) {
 	keyactive[key] = true
 }
 
 // Ends the button command the key started, and the one bound to its
 // shifted character.
-func Key_Release(key keynum_t, token int) {
+func Key_Release(key Keynum_t, token int) {
 	releaseButton(key, key, token)
 	if shifted := keyshift[key]; shifted != key {
 		releaseButton(shifted, key, token)
 	}
 }
 
-func releaseButton(bound, key keynum_t, token int) {
+func releaseButton(bound, key Keynum_t, token int) {
 	kb := keybindings[bound]
 	if kb == nil || qtext.At(*kb, 0) != '+' || !keyactive[bound] {
 		return

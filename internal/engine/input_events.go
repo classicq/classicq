@@ -24,7 +24,7 @@ import (
 const KEYQ_SIZE = 256
 
 type keyqent struct {
-	key  keynum_t
+	key  Keynum_t
 	down bool
 }
 
@@ -37,7 +37,7 @@ type InputQueue struct {
 	mouse_dy float32
 }
 
-func sdl_keycode_to_quake(sym sdl.Keycode) keynum_t {
+func sdl_keycode_to_quake(sym sdl.Keycode) Keynum_t {
 	switch sym {
 	case sdl.SDLK_TAB:
 		return K_TAB
@@ -163,13 +163,13 @@ func sdl_keycode_to_quake(sym sdl.Keycode) keynum_t {
 
 	default:
 		if sym >= 32 && sym < 127 {
-			return keynum_t(sym)
+			return Keynum_t(sym)
 		}
 		return 0
 	}
 }
 
-func (q *InputQueue) push(k keynum_t, down bool) {
+func (q *InputQueue) push(k Keynum_t, down bool) {
 	next := (q.keyq_head + 1) % KEYQ_SIZE
 	if next == q.keyq_tail {
 		return
@@ -183,7 +183,7 @@ func (q *InputQueue) push(k keynum_t, down bool) {
 func (q *InputQueue) Handle(ev *sdl.Event) {
 	switch ev.Type() {
 	case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP:
-		var k keynum_t
+		var k Keynum_t
 		if ev.Key().Scancode == sdl.SCANCODE_GRAVE {
 			k = '`'
 		} else {
@@ -194,7 +194,7 @@ func (q *InputQueue) Handle(ev *sdl.Event) {
 		}
 
 	case sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP:
-		var k keynum_t
+		var k Keynum_t
 		switch int(ev.Button().Button) {
 		case sdl.BUTTON_LEFT:
 			k = K_MOUSE1
@@ -233,7 +233,7 @@ func (q *InputQueue) Handle(ev *sdl.Event) {
 }
 
 // Next takes the oldest key event off the queue.
-func (q *InputQueue) Next() (key keynum_t, down, ok bool) {
+func (q *InputQueue) Next() (key Keynum_t, down, ok bool) {
 	if q.keyq_head == q.keyq_tail {
 		return 0, false, false
 	}

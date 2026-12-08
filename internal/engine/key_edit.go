@@ -321,7 +321,7 @@ func Key_Console(key int) {
 	line := &key_lines[edit_line]
 	lineLen := func() int { return len(qtext.CString(line[:])) }
 
-	switch keynum_t(key) {
+	switch Keynum_t(key) {
 	case K_ENTER:
 		lf := true
 		// backslash text are commands
@@ -465,7 +465,7 @@ func Key_Console(key int) {
 		return
 
 	case K_PGUP, K_MWHEELUP:
-		if Key_Down(K_CTRL) && keynum_t(key) == K_PGUP {
+		if Key_Down(K_CTRL) && Keynum_t(key) == K_PGUP {
 			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollUp(2)
@@ -473,7 +473,7 @@ func Key_Console(key int) {
 		return
 
 	case K_MWHEELDOWN, K_PGDN:
-		if Key_Down(K_CTRL) && keynum_t(key) == K_PGDN {
+		if Key_Down(K_CTRL) && Keynum_t(key) == K_PGDN {
 			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollDown(2)
@@ -496,7 +496,7 @@ func Key_Console(key int) {
 		}
 		return
 	}
-	if ((key == 'V' || key == 'v') && Key_Down(K_CTRL)) || keynum_t(key) == K_PASTE {
+	if ((key == 'V' || key == 'v') && Key_Down(K_CTRL)) || Keynum_t(key) == K_PASTE {
 		if clipText := VID_GetClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > MAXCMDLINE-1 {
@@ -594,7 +594,7 @@ var chat_linepos int
 func Key_Message(key int) {
 	chatLen := func() int { return len(qtext.CString(chat_buffer[:])) }
 
-	switch keynum_t(key) {
+	switch Keynum_t(key) {
 	case K_ENTER:
 		if chat_buffer[0] != 0 {
 			if chat_team {

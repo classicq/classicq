@@ -26,8 +26,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
-var m_pitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
+var Sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
+var M_pitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
 var m_yaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
 var m_accel = cvar.Var{Name: "m_accel", Default: "0"}
 var m_filter = cvar.Var{Name: "m_filter", Default: "0"}
@@ -57,10 +57,10 @@ func (m *Mouse) cvarChanged(v *cvar.Var, value string) bool {
 		m.mutex.Lock()
 
 		switch v {
-		case &sensitivity:
-			m.sensitivity = sensitivity.Float()
-		case &m_pitch:
-			m.m_pitch = m_pitch.Float()
+		case &Sensitivity:
+			m.sensitivity = Sensitivity.Float()
+		case &M_pitch:
+			m.m_pitch = M_pitch.Float()
 		case &m_yaw:
 			m.m_yaw = m_yaw.Float()
 		case &m_accel:
@@ -150,8 +150,8 @@ func (m *Mouse) Init() {
 	m.oldmousex = 0
 	m.oldmousey = 0
 
-	m.sensitivity = sensitivity.Float()
-	m.m_pitch = m_pitch.Float()
+	m.sensitivity = Sensitivity.Float()
+	m.m_pitch = M_pitch.Float()
 	m.m_yaw = m_yaw.Float()
 	m.m_accel = m_accel.Float()
 	m.m_filter = m_filter.Float()
@@ -166,13 +166,13 @@ func (m *Mouse) Shutdown() {
 }
 
 func (m *Mouse) Register() {
-	for _, v := range []*cvar.Var{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
+	for _, v := range []*cvar.Var{&Sensitivity, &M_pitch, &m_yaw, &m_accel, &m_filter} {
 		v.OnChange = m.cvarChanged
 	}
 
 	cvar.SetGroup(cvar.GroupInputMouse)
-	cvar.Register(&sensitivity)
-	cvar.Register(&m_pitch)
+	cvar.Register(&Sensitivity)
+	cvar.Register(&M_pitch)
 	cvar.Register(&m_yaw)
 	cvar.Register(&m_accel)
 	cvar.Register(&m_filter)

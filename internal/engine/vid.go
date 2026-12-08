@@ -378,7 +378,7 @@ func VID_Update(rects *vrect_t) {
 	Sys_Video_Update(display, rects)
 }
 
-func VID_GetKeyEvent(key *keynum_t, down *bool) bool {
+func VID_GetKeyEvent(key *Keynum_t, down *bool) bool {
 	return Sys_Video_GetKeyEvent(display, key, down) != 0
 }
 
