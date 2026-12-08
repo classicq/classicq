@@ -1,0 +1,695 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//
+// See the GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+
+package engine
+
+import (
+	"strings"
+
+	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qtext"
+)
+
+var cl_chatmode = cvar.Var{Name: "cl_chatmode", Default: "2"}
+
+var key_lines [32][MAXCMDLINE]byte
+var key_linepos int
+
+var edit_line int
+var history_line int
+
+// the edit line as a C string
+func editLine() string {
+	return qtext.CString(key_lines[edit_line][:])
+}
+
+// Q_strncpyz into the edit line at pos with a buffer of size bytes left
+func editLinePut(pos int, s string, size int) {
+	if size <= 0 || pos >= MAXCMDLINE {
+		return
+	}
+	s = qtext.Truncate(s, size)
+	line := key_lines[edit_line][pos:]
+	n := copy(line, s)
+	if n < len(line) {
+		line[n] = 0
+	}
+}
+
+/*
+==============================================================================
+			LINE TYPING INTO THE CONSOLE
+==============================================================================
+*/
+
+func CheckForCommand() bool {
+	command := qtext.Truncate(editLine()[1:], 256)
+	s := 0
+	for s < len(command) && int8(command[s]) > ' ' {
+		s++
+	}
+	command = command[:s]
+
+	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
+}
+
+//===================================================================
+//  Advanced command completion
+
+var compl_common string
+var compl_clen int
+var compl_len int
+
+func FindCommonSubString(s string) {
+	if compl_clen == 0 {
+		compl_common = qtext.Truncate(s, 64)
+		compl_clen = len(compl_common)
+	} else {
+		for compl_clen > compl_len && qtext.CompareFoldN(s, compl_common, uint(compl_clen)) != 0 {
+			compl_clen--
+		}
+	}
+}
+
+func CompleteCommand() {
+	var text string
+	line := &key_lines[edit_line]
+
+	if key_linepos < 2 || qtext.IsSpace(line[key_linepos-1]) {
+		return
+	}
+
+	start := key_linepos - 1
+	for start >= 1 && !qtext.IsSpace(line[start]) {
+		start--
+	}
+	if start == 0 {
+		start = 1
+	}
+	if qtext.IsSpace(line[start]) {
+		start++
+	}
+	end := key_linepos - 1
+
+	size := min(end-start+1, MAXCMDLINE-1)
+	token := string(line[start : start+size])
+
+	s := token
+	if qtext.At(s, 0) == '\\' || qtext.At(s, 0) == '/' {
+		s = s[1:]
+		start++
+	}
+	if start > end {
+		return
+	}
+
+	compl_len = len(s)
+	compl_clen = 0
+
+	c := cmd.CompleteCount(s)
+	a := cmd.AliasCompleteCount(s)
+	v := cvar.CompleteCount(s)
+
+	if c+a+v > 1 {
+		console.Printf("\n")
+
+		if c != 0 {
+			console.Printf("\x02" + "Commands:\n")
+			tp := console.NewTable(true)
+			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
+				if qtext.CompareFoldN(s, cmd.Name, uint(compl_len)) == 0 {
+					tp.Add(cmd.Name)
+					FindCommonSubString(cmd.Name)
+				}
+			}
+
+			tp.Print()
+		}
+
+		if v != 0 {
+			console.Printf("\x02" + "Variables:\n")
+			tp := console.NewTable(true)
+			for v := cvar.Vars; v != nil; v = v.Next {
+				if qtext.CompareFoldN(s, v.Name, uint(compl_len)) == 0 {
+					tp.Add(v.Name)
+					FindCommonSubString(v.Name)
+				}
+			}
+
+			tp.Print()
+		}
+
+		if a != 0 {
+			console.Printf("\x02" + "Aliases:\n")
+			tp := console.NewTable(true)
+			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
+				if qtext.CompareFoldN(s, alias.Name, uint(compl_len)) == 0 {
+					tp.Add(alias.Name)
+					FindCommonSubString(alias.Name)
+				}
+			}
+
+			tp.Print()
+		}
+	}
+
+	if c+a+v == 1 {
+		text = cmd.Complete(s)
+		if text == "" {
+			text = cvar.Complete(s)
+		}
+		if text == "" {
+			return // this should never happen
+		}
+	} else if compl_clen != 0 {
+		text = compl_common[:compl_clen]
+	} else {
+		CompleteName()
+		return
+	}
+	diff_len := len(text) - (end - start + 1)
+	temp := qtext.Truncate(qtext.CString(line[end+1:]), MAXCMDLINE)
+	editLinePut(end+1+diff_len, temp, MAXCMDLINE-(end+1+diff_len))
+	for i := 0; start+i < MAXCMDLINE && i < len(text); i++ {
+		line[start+i] = text[i]
+	}
+	key_linepos += diff_len
+	line[min(key_linepos+len(temp), MAXCMDLINE-1)] = 0
+	if start == 1 && key_linepos+len(temp) < MAXCMDLINE-1 {
+		for i := key_linepos + len(temp); i > 0; i-- {
+			line[i+1] = line[i]
+		}
+		line[1] = '/'
+		key_linepos++
+	}
+	if c+a+v == 1 && line[key_linepos] == 0 && key_linepos < MAXCMDLINE-1 {
+		line[key_linepos] = ' '
+		key_linepos++
+		line[key_linepos] = 0
+	}
+}
+
+const disallowed = "\n\f\\/\" ;"
+
+func RemoveColors(name string) string {
+	if name == "" {
+		return name
+	}
+
+	b := []byte(name)
+	for i := range b {
+		b[i] = qtext.Readable[b[i]] & 127
+		if strings.IndexByte(disallowed, b[i]) >= 0 {
+			b[i] = '_'
+		}
+	}
+	// get rid of whitespace
+	s := strings.TrimLeft(string(b), "_")
+	s = strings.TrimRight(s, "_")
+
+	if s == "" {
+		s = "_"
+	}
+	return s
+}
+
+func FindBestNick(s string) int {
+	bestplayer, best := -1, -1
+
+	for i := 0; i < protocol.MaxClients; i++ {
+		if cl.players[i].name != "" {
+			name := qtext.Truncate(cl.players[i].name, MAX_SCOREBOARDNAME)
+			name = RemoveColors(name)
+			b := []byte(name)
+			for j := range b {
+				b[j] = qtext.ToLower(b[j])
+			}
+			name = string(b)
+			if match := strings.Index(name, s); match >= 0 && (best == -1 || match < best) {
+				best = match
+				bestplayer = i
+			}
+		}
+	}
+	return bestplayer
+}
+
+func CompleteName() {
+	line := &key_lines[edit_line]
+
+	q := key_linepos
+	p := q
+	for {
+		p--
+		if p < 1 {
+			break
+		}
+		c := line[p]
+		if !((c >= 32 && c <= 127) && strings.IndexByte(disallowed, c) < 0) {
+			break
+		}
+	}
+	p++
+	if q-p <= 0 {
+		return
+	}
+
+	s := string(line[p:q])
+
+	best := FindBestNick(s)
+	if best >= 0 {
+		t := qtext.Truncate(cl.players[best].name, MAXCMDLINE)
+
+		for i := 0; i < len(t); i++ {
+			if (127 & t[i]) == ' ' {
+				if k := len(t); k < MAXCMDLINE-2 {
+					t = "\"" + t + "\""
+				}
+				break
+			}
+		}
+		diff := len(t) - len(s)
+
+		tail := qtext.CString(line[q:])
+		editLinePut(q+diff, tail, MAXCMDLINE-(q+diff))
+		copy(line[p:], t)
+		key_linepos += diff
+		if line[key_linepos] == 0 && key_linepos < MAXCMDLINE-1 {
+			line[key_linepos] = ' '
+			key_linepos++
+			line[key_linepos] = 0
+		}
+	}
+}
+
+//===================================================================
+
+func AdjustConsoleHeight(delta int) {
+	if cls.state != ca_active && cl.intermission == 0 {
+		return
+	}
+	height := int((scr_consize.Float()*float32(vid.conheight) + float32(delta) + 5) / 10)
+	height *= 10
+	if delta < 0 && height < 30 {
+		height = 30
+	}
+	if delta > 0 && height > int(vid.conheight)-10 {
+		height = int(vid.conheight) - 10
+	}
+	scr_consize.SetFloat(float32(height) / float32(vid.conheight))
+}
+
+// Interactive line editing and console scrollback
+func Key_Console(key int) {
+	line := &key_lines[edit_line]
+	lineLen := func() int { return len(qtext.CString(line[:])) }
+
+	switch keynum_t(key) {
+	case K_ENTER:
+		lf := true
+		// backslash text are commands
+		if line[1] == '/' && line[2] == '/' {
+			lf = false
+		} else if (keydown[K_CTRL] || keydown[K_SHIFT]) && cls.state >= ca_connected {
+			if keydown[K_CTRL] {
+				cmd.AddText("say_team ")
+			} else {
+				cmd.AddText("say ")
+			}
+			cmd.AddText(qtext.CString(line[1:]))
+		} else if line[1] == '\\' || line[1] == '/' {
+			cmd.AddText(qtext.CString(line[2:])) // skip the ]/
+		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
+			cmd.AddText(qtext.CString(line[1:])) // valid command
+		} else if (cls.state >= ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
+			if cls.state < ca_connected { // can happen if cl_chatmode is 1
+				lf = false // drop the whole line
+			} else {
+				cmd.AddText("say ")
+				cmd.AddText(qtext.CString(line[1:]))
+			}
+		} else {
+			cmd.AddText(qtext.CString(line[1:])) // skip the ]
+		}
+
+		if lf {
+			cmd.AddText("\n")
+		}
+		console.Printf("%s\n", qtext.CString(line[:]))
+		edit_line = (edit_line + 1) & 31
+		history_line = edit_line
+		key_lines[edit_line][0] = ']'
+		key_lines[edit_line][1] = 0
+		key_linepos = 1
+		if cls.state == ca_disconnected {
+			SCR_UpdateScreen() // force an update, because the command
+			// may take some time
+		}
+		return
+
+	case K_TAB:
+		// command completion
+		if keydown[K_CTRL] {
+			CompleteName()
+		} else {
+			CompleteCommand()
+		}
+		return
+
+	case K_BACKSPACE:
+		if key_linepos > 1 {
+			copy(line[key_linepos-1:], line[key_linepos:])
+			line[MAXCMDLINE-1] = 0
+			key_linepos--
+		}
+		return
+
+	case K_DEL:
+		if key_linepos < lineLen() {
+			copy(line[key_linepos:], line[key_linepos+1:])
+			line[MAXCMDLINE-1] = 0
+		}
+		return
+
+	case K_RIGHTARROW:
+		if keydown[K_CTRL] {
+			// word right
+			i := lineLen()
+			for key_linepos < i && line[key_linepos] != ' ' {
+				key_linepos++
+			}
+			for key_linepos < i && line[key_linepos] == ' ' {
+				key_linepos++
+			}
+			return
+		}
+		if key_linepos < lineLen() {
+			key_linepos++
+		}
+		return
+
+	case K_LEFTARROW:
+		if keydown[K_CTRL] {
+			// word left
+			for key_linepos > 1 && line[key_linepos-1] == ' ' {
+				key_linepos--
+			}
+			for key_linepos > 1 && line[key_linepos-1] != ' ' {
+				key_linepos--
+			}
+			return
+		}
+		if key_linepos > 1 {
+			key_linepos--
+		}
+		return
+
+	case K_UPARROW:
+		if keydown[K_CTRL] {
+			AdjustConsoleHeight(-10)
+			return
+		}
+		for {
+			history_line = (history_line - 1) & 31
+			if !(history_line != edit_line && key_lines[history_line][1] == 0) {
+				break
+			}
+		}
+		if history_line == edit_line {
+			history_line = (edit_line + 1) & 31
+		}
+		key_lines[edit_line] = key_lines[history_line]
+		key_linepos = lineLen()
+		return
+
+	case K_DOWNARROW:
+		if keydown[K_CTRL] {
+			AdjustConsoleHeight(10)
+			return
+		}
+		if history_line == edit_line {
+			return
+		}
+		for {
+			history_line = (history_line + 1) & 31
+			if !(history_line != edit_line && key_lines[history_line][1] == 0) {
+				break
+			}
+		}
+
+		if history_line == edit_line {
+			line[0] = ']'
+			line[1] = 0
+			key_linepos = 1
+		} else {
+			key_lines[edit_line] = key_lines[history_line]
+			key_linepos = lineLen()
+		}
+		return
+
+	case K_PGUP, K_MWHEELUP:
+		if keydown[K_CTRL] && keynum_t(key) == K_PGUP {
+			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
+		} else {
+			console.ScrollUp(2)
+		}
+		return
+
+	case K_MWHEELDOWN, K_PGDN:
+		if keydown[K_CTRL] && keynum_t(key) == K_PGDN {
+			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
+		} else {
+			console.ScrollDown(2)
+		}
+		return
+
+	case K_HOME:
+		if keydown[K_CTRL] {
+			console.Home()
+		} else {
+			key_linepos = 1
+		}
+		return
+
+	case K_END:
+		if keydown[K_CTRL] {
+			console.End()
+		} else {
+			key_linepos = lineLen()
+		}
+		return
+	}
+	if ((key == 'V' || key == 'v') && keydown[K_CTRL]) || keynum_t(key) == K_PASTE {
+		if clipText := VID_GetClipboardText(); clipText != "" {
+			length := len(clipText)
+			if length+lineLen() > MAXCMDLINE-1 {
+				length = MAXCMDLINE - 1 - lineLen()
+			}
+			if length > 0 { // insert the string
+				tail := qtext.CString(line[key_linepos:])
+				copy(line[key_linepos:], clipText[:length])
+				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
+				key_linepos += length
+			}
+
+			VID_FreeClipboardText(clipText)
+		}
+		return
+	}
+
+	if key == 'u' && keydown[K_CTRL] {
+		if key_linepos > 1 {
+			tail := qtext.CString(line[key_linepos:])
+			editLinePut(1, tail, MAXCMDLINE-1)
+			key_linepos = 1
+		}
+		return
+	}
+
+	if key < 32 || key > 127 {
+		return // non printable
+	}
+
+	if keydown[K_CTRL] {
+		if key >= '0' && key <= '9' {
+			key = key - '0' + 0x12 // yellow number
+		} else {
+			switch key {
+			case '[':
+				key = 0x10
+			case ']':
+				key = 0x11
+			case 'g':
+				key = 0x86
+			case 'r':
+				key = 0x87
+			case 'y':
+				key = 0x88
+			case 'b':
+				key = 0x89
+			case '(':
+				key = 0x80
+			case '=':
+				key = 0x81
+			case ')':
+				key = 0x82
+			case 'a':
+				key = 0x83
+			case '<':
+				key = 0x1d
+			case '-':
+				key = 0x1e
+			case '>':
+				key = 0x1f
+			case ',':
+				key = 0x1c
+			case '.':
+				key = 0x9c
+			case 'B':
+				key = 0x8b
+			case 'C':
+				key = 0x8d
+			}
+		}
+	}
+
+	if keydown[K_ALT] {
+		key |= 128 // red char
+	}
+
+	i := lineLen()
+	if i >= MAXCMDLINE-1 {
+		return
+	}
+
+	// This also moves the ending \0
+	copy(line[key_linepos+1:], line[key_linepos:i+1])
+	line[key_linepos] = byte(key)
+	key_linepos++
+}
+
+//============================================================================
+
+var chat_team bool
+var chat_buffer [MAXCMDLINE]byte
+var chat_linepos int
+
+func Key_Message(key int) {
+	chatLen := func() int { return len(qtext.CString(chat_buffer[:])) }
+
+	switch keynum_t(key) {
+	case K_ENTER:
+		if chat_buffer[0] != 0 {
+			if chat_team {
+				cmd.AddText("say_team \"")
+			} else {
+				cmd.AddText("say \"")
+			}
+			cmd.AddText(qtext.CString(chat_buffer[:]))
+			cmd.AddText("\"\n")
+		}
+		key_dest = key_game
+		chat_linepos = 0
+		chat_buffer[0] = 0
+		return
+
+	case K_ESCAPE:
+		key_dest = key_game
+		chat_buffer[0] = 0
+		chat_linepos = 0
+		return
+
+	case K_HOME:
+		chat_linepos = 0
+		return
+
+	case K_END:
+		chat_linepos = chatLen()
+		return
+
+	case K_LEFTARROW:
+		if chat_linepos > 0 {
+			chat_linepos--
+		}
+		return
+
+	case K_RIGHTARROW:
+		if chat_linepos < chatLen() {
+			chat_linepos++
+		}
+		return
+
+	case K_BACKSPACE:
+		if chat_linepos > 0 {
+			copy(chat_buffer[chat_linepos-1:], chat_buffer[chat_linepos:])
+			chat_buffer[MAXCMDLINE-1] = 0
+			chat_linepos--
+		}
+		return
+
+	case K_DEL:
+		if chat_buffer[chat_linepos] != 0 {
+			copy(chat_buffer[chat_linepos:], chat_buffer[chat_linepos+1:])
+			chat_buffer[MAXCMDLINE-1] = 0
+		}
+		return
+	}
+
+	// pastes into the console line, as the C code does
+	if (key == 'V' || key == 'v') && keydown[K_CTRL] {
+		if clipText := VID_GetClipboardText(); clipText != "" {
+			line := &key_lines[edit_line]
+			lineLen := len(qtext.CString(line[:]))
+			length := len(clipText)
+			if length+lineLen > MAXCMDLINE-1 {
+				length = MAXCMDLINE - 1 - lineLen
+			}
+			if length > 0 { // insert the string
+				tail := qtext.CString(line[key_linepos:])
+				copy(line[key_linepos:], clipText[:length])
+				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
+				key_linepos += length
+			}
+
+			VID_FreeClipboardText(clipText)
+		}
+		return
+	}
+
+	if key < 32 || key > 127 {
+		return // non printable
+	}
+
+	length := chatLen()
+
+	if length >= MAXCMDLINE-1 {
+		return // all full
+	}
+
+	// This also moves the ending \0
+	copy(chat_buffer[chat_linepos+1:], chat_buffer[chat_linepos:length+1])
+	chat_buffer[chat_linepos] = byte(key)
+	chat_linepos++
+}
+
+func Key_ClearTyping() {
+	key_lines[edit_line][1] = 0 // clear any typing
+	key_linepos = 1
+}
