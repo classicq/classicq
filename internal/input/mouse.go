@@ -26,12 +26,19 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// Sensitivity scales all mouse movement.
 var Sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
+
+// MousePitch is the pitch per unit of mouse movement; a negative value
+// inverts the mouse.
 var MousePitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
+
 var mouseYaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
 var mouseAccel = cvar.Var{Name: "m_accel", Default: "0"}
 var mouseFilter = cvar.Var{Name: "m_filter", Default: "0"}
 
+// Mouse turns mouse movement into view angles. The network goroutine asks
+// for the angles as well as the main thread, hence the lock.
 type Mouse struct {
 	// Motion returns the mouse movement since its last call.
 	Motion func() (dx, dy int)
@@ -42,7 +49,7 @@ type Mouse struct {
 	oldX   int
 	oldY   int
 
-	// cvar shadowing
+	// copies of the cvars, changed under the lock
 	sensitivity float32
 	pitch       float32
 	yaw         float32
@@ -115,6 +122,8 @@ func (m *Mouse) update() {
 	m.angles[qmath.Pitch] = qtext.Bound(float32(-70), m.angles[qmath.Pitch], float32(80))
 }
 
+// Angles applies the movement since the last call and returns the view
+// angles.
 func (m *Mouse) Angles() qmath.Vec3 {
 	m.mu.Lock()
 
@@ -127,6 +136,7 @@ func (m *Mouse) Angles() qmath.Vec3 {
 	return angles
 }
 
+// SetAngles replaces the view angles.
 func (m *Mouse) SetAngles(angles qmath.Vec3) {
 	m.mu.Lock()
 
@@ -135,6 +145,7 @@ func (m *Mouse) SetAngles(angles qmath.Vec3) {
 	m.mu.Unlock()
 }
 
+// AddAngles turns the view by the given angles.
 func (m *Mouse) AddAngles(angles qmath.Vec3) {
 	m.mu.Lock()
 
@@ -143,6 +154,7 @@ func (m *Mouse) AddAngles(angles qmath.Vec3) {
 	m.mu.Unlock()
 }
 
+// Init clears the angles and reads the cvars.
 func (m *Mouse) Init() {
 	m.mu.Lock()
 
@@ -161,10 +173,12 @@ func (m *Mouse) Init() {
 	m.active = true
 }
 
+// Shutdown stops cvar changes from reaching the mouse.
 func (m *Mouse) Shutdown() {
 	m.active = false
 }
 
+// Register registers the mouse cvars and takes over their changes.
 func (m *Mouse) Register() {
 	for _, v := range []*cvar.Var{&Sensitivity, &MousePitch, &mouseYaw, &mouseAccel, &mouseFilter} {
 		v.OnChange = m.cvarChanged

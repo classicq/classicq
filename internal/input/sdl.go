@@ -28,6 +28,8 @@ type keyEvent struct {
 	down bool
 }
 
+// Queue collects the key events and the mouse movement of a window until
+// the client asks for them.
 type Queue struct {
 	keys [queueSize]keyEvent
 	head uint
@@ -37,6 +39,7 @@ type Queue struct {
 	dy float32
 }
 
+// keyFromSDL returns zero for a key the game has no number for.
 func keyFromSDL(sym sdl.Keycode) Key {
 	switch sym {
 	case sdl.SDLK_TAB:
@@ -179,7 +182,8 @@ func (q *Queue) push(k Key, down bool) {
 	q.head = next
 }
 
-// Handle takes a key, mouse button, wheel or mouse motion event.
+// Handle takes a key, mouse button, wheel or mouse motion event. Key events
+// are dropped while the queue is full.
 func (q *Queue) Handle(ev *sdl.Event) {
 	switch ev.Type() {
 	case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP:
@@ -212,7 +216,7 @@ func (q *Queue) Handle(ev *sdl.Event) {
 		}
 
 	case sdl.EVENT_MOUSE_WHEEL:
-		// integer_y folds fractional touchpad deltas into whole ticks
+		// IntegerY folds fractional touchpad deltas into whole ticks
 		ticks := int(ev.Wheel().IntegerY)
 		k := KeyWheelDown
 		if ticks > 0 {

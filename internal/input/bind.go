@@ -29,8 +29,11 @@ import (
 
 var bindings [256]*string // nil is unbound, an empty binding is legal
 
+// keys whose button command waits for its release
 var held [256]bool
 
+// Bind attaches a command to a key. KeyCtrl, KeyAlt, KeyShift and KeyWin
+// stand for both of their keys, left and right.
 func Bind(k Key, command string) {
 	if k == noKey {
 		return
@@ -45,6 +48,7 @@ func Bind(k Key, command string) {
 	bindings[k] = &command
 }
 
+// Unbind removes the command from a key.
 func Unbind(k Key) {
 	if k == noKey {
 		return
@@ -59,6 +63,7 @@ func Unbind(k Key) {
 	bindings[k] = nil
 }
 
+// Binding returns the command bound to a key.
 func Binding(key Key) (command string, ok bool) {
 	if b := bindings[key]; b != nil {
 		return *b, true
@@ -66,7 +71,8 @@ func Binding(key Key) (command string, ok bool) {
 	return "", false
 }
 
-// checks if LCTRL and RCTRL are both bound and bound to the same thing
+// SidesMatch reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin and
+// its left and right keys are bound to the same command.
 func SidesMatch(k Key) bool {
 	if k < 0 || k >= 256 {
 		return false
@@ -76,9 +82,9 @@ func SidesMatch(k Key) bool {
 		(bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2])
 }
 
-// Runs the binding of a key that went down. A button command gets the key
-// number as a parameter, so that the release can be matched with it; token
-// goes with the movement commands.
+// Press runs the binding of a key that went down. A button command, one
+// starting with a plus, gets the key number appended so that the release
+// can be matched with it, and a movement command gets token as well.
 func Press(key Key, token int) {
 	b := bindings[key]
 	if b == nil {
@@ -101,13 +107,13 @@ func Press(key Key, token int) {
 	}
 }
 
-// Marks the key as having started a button command.
+// Hold marks a key as having started a button command.
 func Hold(key Key) {
 	held[key] = true
 }
 
-// Ends the button command the key started, and the one bound to its
-// shifted character.
+// Release ends the button command a key started, and the one bound to
+// its shifted character.
 func Release(key Key, token int) {
 	releaseButton(key, key, token)
 	if shifted := shiftMap[key]; shifted != key {
@@ -142,7 +148,7 @@ func isMovement(command string) bool {
 	return command[1:] == "forward" || command[1:] == "back" || command[1:] == "moveleft" || command[1:] == "moveright"
 }
 
-// Writes lines containing "bind key value"
+// WriteBindings writes a bind command for every bound key.
 func WriteBindings(w io.Writer) {
 	for k := Key(0); k < 256; k++ {
 		sides := SidesMatch(k)
@@ -164,6 +170,7 @@ func WriteBindings(w io.Writer) {
 	}
 }
 
+// Register adds the bind commands and the wheel cvar.
 func Register() {
 	cmd.AddCommand("bindlist", bindListCommand)
 	cmd.AddCommand("bind", bindCommand)
@@ -197,7 +204,7 @@ func bindCommand() {
 				printBinding(k+2, "")
 			}
 		} else {
-			//		and the following should print "ctrl (etc) is not bound" since K_CTRL cannot be bound
+			// prints "not bound" for KeyCtrl and the like, which hold no binding themselves
 			printBinding(k, qtext.Argv(1))
 		}
 		return

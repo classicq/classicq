@@ -21,11 +21,11 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// keys.h
-
+// Key is a key number: a keyboard key, a mouse button or a wheel step. A
+// key that types a character is its lowercase ASCII code.
 type Key int
 
-// these are the key numbers that should be passed to Key_Event
+// Keys numbered by their ASCII code.
 const (
 	KeyTab    Key = 9
 	KeyEnter  Key = 13
@@ -33,7 +33,7 @@ const (
 	KeySpace  Key = 32
 )
 
-// normal keys should be passed as lowercased ascii
+// Keys that type no character.
 const (
 	KeyBackspace Key = 127 + iota
 	KeyCapsLock
@@ -77,7 +77,7 @@ const (
 	KeyRWin
 	KeyMenu
 
-	// Keypad stuff..
+	// keypad
 	KeyKPNumLock
 	KeyKPSlash
 	KeyKPStar
@@ -97,7 +97,7 @@ const (
 	KeyKPEnter
 )
 
-// mouse buttons generate virtual keys
+// Mouse buttons and wheel steps come in as keys.
 const (
 	KeyMouse1 Key = 200 + iota
 	KeyMouse2
@@ -151,7 +151,7 @@ const (
 	KeyAux31
 	KeyAux32
 
-	// JACK: Intellimouse(c) Mouse Wheel Support
+	// a wheel step is a press and a release
 	KeyWheelUp
 	KeyWheelDown
 
@@ -178,7 +178,7 @@ var keyNames = []keyName{
 	{"CAPSLOCK", KeyCapsLock},
 	{"PRINTSCR", KeyPrintScreen},
 	{"SCRLCK", KeyScrollLock},
-	{"SCROLLOCK", KeyScrollLock}, // FIXME
+	{"SCROLLOCK", KeyScrollLock},
 	{"PAUSE", KeyPause},
 
 	{"UPARROW", KeyUpArrow},
@@ -201,7 +201,7 @@ var keyNames = []keyName{
 	{"RWINKEY", KeyRWin},
 	{"POPUPMENU", KeyMenu},
 
-	// Keypad stuff..
+	// keypad
 
 	{"NUMLOCK", KeyKPNumLock},
 	{"KP_NUMLCK", KeyKPNumLock},
@@ -314,8 +314,8 @@ var keyNames = []keyName{
 	{"SEMICOLON", ';'}, // because a raw semicolon separates commands
 }
 
-// Returns a key number to be used to index keybindings[] by looking at the given string.
-// Single ascii characters return themselves, while the K_* names are matched up.
+// parseKey returns the key a name stands for: a single character is its
+// own key, anything else is looked up in keyNames.
 func parseKey(name string) Key {
 	if name == "" {
 		return noKey
@@ -332,8 +332,8 @@ func parseKey(name string) Key {
 	return noKey
 }
 
-// Returns a string (either a single ascii char, or a K_* name) for the given keynum.
-// FIXME: handle quote special (general escape sequence?)
+// String returns the name bind takes for the key: the character itself
+// for printable ASCII, a name from keyNames otherwise.
 func (k Key) String() string {
 	if k == noKey {
 		return "<KEY NOT FOUND>"
@@ -351,7 +351,8 @@ func (k Key) String() string {
 	return "<UNKNOWN KEYNUM>"
 }
 
-var shiftMap [256]Key // key to map to if shift held down in console
+// the key each key turns into with shift held, on a US keyboard
+var shiftMap [256]Key
 
 func init() {
 	for i := range shiftMap {
@@ -383,6 +384,7 @@ func init() {
 	shiftMap['\\'] = '|'
 }
 
+// Shifted returns the key that k types with shift held.
 func (k Key) Shifted() Key {
 	return shiftMap[k]
 }
