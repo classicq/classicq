@@ -64,8 +64,8 @@ func Unbind(k Key) {
 }
 
 // Binding returns the command bound to a key.
-func Binding(key Key) (command string, ok bool) {
-	if b := bindings[key]; b != nil {
+func Binding(k Key) (command string, ok bool) {
+	if b := bindings[k]; b != nil {
 		return *b, true
 	}
 	return "", false
@@ -85,8 +85,8 @@ func SidesMatch(k Key) bool {
 // Press runs the binding of a key that went down. A button command, one
 // starting with a plus, gets the key number appended so that the release
 // can be matched with it, and a movement command gets token as well.
-func Press(key Key, token int) {
-	b := bindings[key]
+func Press(k Key, token int) {
+	b := bindings[k]
 	if b == nil {
 		return
 	}
@@ -94,13 +94,13 @@ func Press(key Key, token int) {
 	if qtext.At(*b, 0) == '+' {
 		var text string
 		if isMovement(*b) {
-			text = fmt.Sprintf("%s %d %d\n", *b, key, token)
+			text = fmt.Sprintf("%s %d %d\n", *b, k, token)
 		} else {
-			text = fmt.Sprintf("%s %d\n", *b, key)
+			text = fmt.Sprintf("%s %d\n", *b, k)
 		}
 
 		cmd.AddText(qtext.Truncate(text, 1024))
-		held[key] = true
+		held[k] = true
 	} else {
 		cmd.AddText(*b)
 		cmd.AddText("\n")
@@ -108,20 +108,20 @@ func Press(key Key, token int) {
 }
 
 // Hold marks a key as having started a button command.
-func Hold(key Key) {
-	held[key] = true
+func Hold(k Key) {
+	held[k] = true
 }
 
 // Release ends the button command a key started, and the one bound to
 // its shifted character.
-func Release(key Key, token int) {
-	releaseButton(key, key, token)
-	if shifted := shiftMap[key]; shifted != key {
-		releaseButton(shifted, key, token)
+func Release(k Key, token int) {
+	releaseButton(k, k, token)
+	if shifted := shiftMap[k]; shifted != k {
+		releaseButton(shifted, k, token)
 	}
 }
 
-func releaseButton(bound, key Key, token int) {
+func releaseButton(bound, k Key, token int) {
 	b := bindings[bound]
 	if b == nil || qtext.At(*b, 0) != '+' || !held[bound] {
 		return
@@ -129,9 +129,9 @@ func releaseButton(bound, key Key, token int) {
 
 	var text string
 	if isMovement(*b) {
-		text = fmt.Sprintf("-%s %d %d\n", (*b)[1:], key, token)
+		text = fmt.Sprintf("-%s %d %d\n", (*b)[1:], k, token)
 	} else {
-		text = fmt.Sprintf("-%s %d\n", (*b)[1:], key)
+		text = fmt.Sprintf("-%s %d\n", (*b)[1:], k)
 	}
 
 	cmd.AddText(qtext.Truncate(text, 1024))

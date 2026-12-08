@@ -237,7 +237,7 @@ func (q *Queue) Handle(ev *sdl.Event) {
 }
 
 // Next takes the oldest key event off the queue.
-func (q *Queue) Next() (key Key, down, ok bool) {
+func (q *Queue) Next() (k Key, down, ok bool) {
 	if q.head == q.tail {
 		return 0, false, false
 	}

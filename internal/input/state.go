@@ -25,20 +25,20 @@ var repeats [256]int // if > 1, it is autorepeating
 var pressed [256]bool
 
 // Down reports whether a key is held down.
-func Down(key Key) bool {
-	return pressed[key]
+func Down(k Key) bool {
+	return pressed[k]
 }
 
 // SetDown records a key going down or up. It returns the repeat count of
 // the key, which is above one while it autorepeats and zero once it is up.
-func SetDown(key Key, down bool) int {
-	pressed[key] = down
+func SetDown(k Key, down bool) int {
+	pressed[k] = down
 	if !down {
-		repeats[key] = 0
+		repeats[k] = 0
 		return 0
 	}
-	repeats[key]++
-	return repeats[key]
+	repeats[k]++
+	return repeats[k]
 }
 
 // ClearRepeats forgets the repeat counts of all keys.
@@ -52,14 +52,14 @@ var wheelState int
 
 // WheelStep counts a wheel event against m_wheel_factor and reports whether
 // it goes through. Other keys always do.
-func WheelStep(key Key, down bool) bool {
-	if key != KeyWheelDown && key != KeyWheelUp {
+func WheelStep(k Key, down bool) bool {
+	if k != KeyWheelDown && k != KeyWheelUp {
 		return true
 	}
 
 	factor := int(wheelFactor.Float())
 	if factor > 0 {
-		if key == KeyWheelDown {
+		if k == KeyWheelDown {
 			if down {
 				wheelState--
 			}
@@ -69,7 +69,7 @@ func WheelStep(key Key, down bool) bool {
 			}
 		}
 
-		if key == KeyWheelUp {
+		if k == KeyWheelUp {
 			if down {
 				wheelState++
 			}
