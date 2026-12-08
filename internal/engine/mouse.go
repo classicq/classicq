@@ -32,16 +32,12 @@ var m_yaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
 var m_accel = cvar.Var{Name: "m_accel", Default: "0"}
 var m_filter = cvar.Var{Name: "m_filter", Default: "0"}
 
-// The callback compares against these cvars, which Go rejects as an
-// initialization cycle in the literals above.
-func init() {
-	for _, v := range []*cvar.Var{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
-		v.OnChange = mouse_cvar_callback
-	}
-}
-
 type Mouse struct {
+	// Motion returns the mouse movement since its last call.
+	Motion func() (mousex, mousey int)
+
 	mutex      sync.Mutex
+	active     bool
 	viewangles qmath.Vec3
 	oldmousex  int
 	oldmousey  int
@@ -54,121 +50,126 @@ type Mouse struct {
 	m_filter    float32
 }
 
-var mouse_global *Mouse
-
-func mouse_cvar_callback(v *cvar.Var, value string) bool {
+func (m *Mouse) cvarChanged(v *cvar.Var, value string) bool {
 	v.Set(value)
 
-	if mouse_global != nil {
-		mouse_global.mutex.Lock()
+	if m.active {
+		m.mutex.Lock()
 
 		switch v {
 		case &sensitivity:
-			mouse_global.sensitivity = sensitivity.Float()
+			m.sensitivity = sensitivity.Float()
 		case &m_pitch:
-			mouse_global.m_pitch = m_pitch.Float()
+			m.m_pitch = m_pitch.Float()
 		case &m_yaw:
-			mouse_global.m_yaw = m_yaw.Float()
+			m.m_yaw = m_yaw.Float()
 		case &m_accel:
-			mouse_global.m_accel = m_accel.Float()
+			m.m_accel = m_accel.Float()
 		case &m_filter:
-			mouse_global.m_filter = m_filter.Float()
+			m.m_filter = m_filter.Float()
 		}
 
-		mouse_global.mutex.Unlock()
+		m.mutex.Unlock()
 	}
 
 	return true
 }
 
-func Mouse_UpdateValues(mouse *Mouse) {
+func (m *Mouse) update() {
 	var mx, my float64
-	var mousex, mousey int
 	var filterfrac float32
 	var mousespeed float32
 
-	VID_GetMouseMovement(&mousex, &mousey)
+	mousex, mousey := m.Motion()
 
-	if mouse.m_filter != 0 {
-		filterfrac = float32(float64(qtext.Bound(float32(0), mouse.m_filter, float32(1))) / 2.0)
-		mx = float64(float32(mousex)*(1-filterfrac) + float32(mouse.oldmousex)*filterfrac)
-		my = float64(float32(mousey)*(1-filterfrac) + float32(mouse.oldmousey)*filterfrac)
+	if m.m_filter != 0 {
+		filterfrac = float32(float64(qtext.Bound(float32(0), m.m_filter, float32(1))) / 2.0)
+		mx = float64(float32(mousex)*(1-filterfrac) + float32(m.oldmousex)*filterfrac)
+		my = float64(float32(mousey)*(1-filterfrac) + float32(m.oldmousey)*filterfrac)
 	} else {
 		mx = float64(mousex)
 		my = float64(mousey)
 	}
 
-	mouse.oldmousex = mousex
-	mouse.oldmousey = mousey
+	m.oldmousex = mousex
+	m.oldmousey = mousey
 
-	if mouse.m_accel != 0 {
+	if m.m_accel != 0 {
 		mousespeed = float32(math.Sqrt(float64(mousex*mousex + mousey*mousey)))
-		mx *= float64(mousespeed*mouse.m_accel + mouse.sensitivity)
-		my *= float64(mousespeed*mouse.m_accel + mouse.sensitivity)
+		mx *= float64(mousespeed*m.m_accel + m.sensitivity)
+		my *= float64(mousespeed*m.m_accel + m.sensitivity)
 	} else {
-		mx *= float64(mouse.sensitivity)
-		my *= float64(mouse.sensitivity)
+		mx *= float64(m.sensitivity)
+		my *= float64(m.sensitivity)
 	}
 
-	mouse.viewangles[qmath.Yaw] = float32(float64(mouse.viewangles[qmath.Yaw]) - float64(mouse.m_yaw)*mx)
+	m.viewangles[qmath.Yaw] = float32(float64(m.viewangles[qmath.Yaw]) - float64(m.m_yaw)*mx)
 
-	if mouse.viewangles[qmath.Yaw] < 0 {
-		mouse.viewangles[qmath.Yaw] = float32(360 - math.Mod(float64(-mouse.viewangles[qmath.Yaw]), 360))
-	} else if mouse.viewangles[qmath.Yaw] >= 360 {
-		mouse.viewangles[qmath.Yaw] = float32(math.Mod(float64(mouse.viewangles[qmath.Yaw]), 360))
+	if m.viewangles[qmath.Yaw] < 0 {
+		m.viewangles[qmath.Yaw] = float32(360 - math.Mod(float64(-m.viewangles[qmath.Yaw]), 360))
+	} else if m.viewangles[qmath.Yaw] >= 360 {
+		m.viewangles[qmath.Yaw] = float32(math.Mod(float64(m.viewangles[qmath.Yaw]), 360))
 	}
 
-	mouse.viewangles[qmath.Pitch] = float32(float64(mouse.viewangles[qmath.Pitch]) + float64(mouse.m_pitch)*my)
-	mouse.viewangles[qmath.Pitch] = qtext.Bound(float32(-70), mouse.viewangles[qmath.Pitch], float32(80))
+	m.viewangles[qmath.Pitch] = float32(float64(m.viewangles[qmath.Pitch]) + float64(m.m_pitch)*my)
+	m.viewangles[qmath.Pitch] = qtext.Bound(float32(-70), m.viewangles[qmath.Pitch], float32(80))
 }
 
-func Mouse_GetViewAngles(viewangles *qmath.Vec3) {
-	mouse_global.mutex.Lock()
+func (m *Mouse) Angles() qmath.Vec3 {
+	m.mutex.Lock()
 
-	Mouse_UpdateValues(mouse_global)
+	m.update()
 
-	*viewangles = mouse_global.viewangles
+	viewangles := m.viewangles
 
-	mouse_global.mutex.Unlock()
+	m.mutex.Unlock()
+
+	return viewangles
 }
 
-func Mouse_SetViewAngles(viewangles qmath.Vec3) {
-	mouse_global.mutex.Lock()
+func (m *Mouse) SetAngles(viewangles qmath.Vec3) {
+	m.mutex.Lock()
 
-	mouse_global.viewangles = viewangles
+	m.viewangles = viewangles
 
-	mouse_global.mutex.Unlock()
+	m.mutex.Unlock()
 }
 
-func Mouse_AddViewAngles(viewangles qmath.Vec3) {
-	mouse_global.mutex.Lock()
+func (m *Mouse) AddAngles(viewangles qmath.Vec3) {
+	m.mutex.Lock()
 
-	mouse_global.viewangles = qmath.Add(viewangles, mouse_global.viewangles)
+	m.viewangles = qmath.Add(viewangles, m.viewangles)
 
-	mouse_global.mutex.Unlock()
+	m.mutex.Unlock()
 }
 
-func Mouse_Init() bool {
-	mouse_global = &Mouse{}
+func (m *Mouse) Init() {
+	m.mutex.Lock()
 
-	mouse_global.mutex.Lock()
+	m.viewangles = qmath.Vec3{}
+	m.oldmousex = 0
+	m.oldmousey = 0
 
-	mouse_global.sensitivity = sensitivity.Float()
-	mouse_global.m_pitch = m_pitch.Float()
-	mouse_global.m_yaw = m_yaw.Float()
-	mouse_global.m_accel = m_accel.Float()
-	mouse_global.m_filter = m_filter.Float()
+	m.sensitivity = sensitivity.Float()
+	m.m_pitch = m_pitch.Float()
+	m.m_yaw = m_yaw.Float()
+	m.m_accel = m_accel.Float()
+	m.m_filter = m_filter.Float()
 
-	mouse_global.mutex.Unlock()
+	m.mutex.Unlock()
 
-	return true
+	m.active = true
 }
 
-func Mouse_Shutdown() {
-	mouse_global = nil
+func (m *Mouse) Shutdown() {
+	m.active = false
 }
 
-func Mouse_CvarInit() {
+func (m *Mouse) Register() {
+	for _, v := range []*cvar.Var{&sensitivity, &m_pitch, &m_yaw, &m_accel, &m_filter} {
+		v.OnChange = m.cvarChanged
+	}
+
 	cvar.SetGroup(cvar.GroupInputMouse)
 	cvar.Register(&sensitivity)
 	cvar.Register(&m_pitch)

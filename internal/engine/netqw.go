@@ -280,7 +280,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 
 		hej.Msec = byte(netqw.movetimecounter / 1000)
 		netqw.movetimecounter %= 1000
-		Mouse_GetViewAngles(&hej.Angles)
+		hej.Angles = mouse.Angles()
 
 		framenum := (netqw.lastsentframe + netqw.framestosend + 1) & protocol.UpdateMask
 

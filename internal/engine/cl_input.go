@@ -487,7 +487,7 @@ func CL_Rotate_f() {
 	angles[qmath.Roll] = 0
 	angles[qmath.Yaw] = float32(qtext.Atof(qtext.Argv(1)))
 
-	Mouse_AddViewAngles(angles)
+	mouse.AddAngles(angles)
 }
 
 // Send the intended movement message to the server

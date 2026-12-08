@@ -457,28 +457,17 @@ func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *keynum_t, down *bool) in
 	return 1
 }
 
-func Sys_Video_GetMouseMovement(display *sdldisplay, mousex, mousey *int) {
+func Sys_Video_GetMouseMovement(display *sdldisplay) (mousex, mousey int) {
 	d := display
 	if d == nil {
-		if mousex != nil {
-			*mousex = 0
-		}
-		if mousey != nil {
-			*mousey = 0
-		}
-		return
+		return 0, 0
 	}
 	// report whole pixels, keep fractional remainder
 	dx := int(d.mouse_dx)
 	dy := int(d.mouse_dy)
-	if mousex != nil {
-		*mousex = dx
-	}
-	if mousey != nil {
-		*mousey = dy
-	}
 	d.mouse_dx -= float32(dx)
 	d.mouse_dy -= float32(dy)
+	return dx, dy
 }
 
 func Sys_Video_GrabMouse(display *sdldisplay, dograb int) {

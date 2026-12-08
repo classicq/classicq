@@ -159,7 +159,7 @@ func Host_Init(argv []string) {
 		CL_CvarInitCam()
 		CL_CvarDemoInit()
 	}
-	Mouse_CvarInit()
+	mouse.Register()
 	ConfigManager_CvarInit()
 	Movie_CvarInit()
 	MT_CvarInit()
@@ -216,9 +216,7 @@ func Host_Init(argv []string) {
 
 	console.Unsuppress()
 
-	if !Mouse_Init() {
-		qerr.Errorf("Unable to initialise mouse input\n")
-	}
+	mouse.Init()
 
 	netchan.Init()
 	QLib_Init()
@@ -273,7 +271,7 @@ func Host_Shutdown() {
 	model.Shutdown()
 	fs.Shutdown()
 	netchan.Shutdown()
-	Mouse_Shutdown()
+	mouse.Shutdown()
 	console.Shutdown()
 	COM_Shutdown()
 	cvar.Shutdown()

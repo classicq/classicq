@@ -1743,7 +1743,7 @@ func CL_ParseServerMessage() {
 				for i = 0; i < 3; i++ {
 					cl.viewangles[i] = MSG_ReadAngle()
 				}
-				Mouse_SetViewAngles(cl.viewangles)
+				mouse.SetAngles(cl.viewangles)
 			}
 
 		case protocol.SvcLightStyle:

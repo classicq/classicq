@@ -382,17 +382,16 @@ func VID_GetKeyEvent(key *keynum_t, down *bool) bool {
 	return Sys_Video_GetKeyEvent(display, key, down) != 0
 }
 
-func VID_GetMouseMovement(mousex, mousey *int) {
+func VID_GetMouseMovement() (mousex, mousey int) {
 	display_mutex.Lock()
 
 	if display != nil {
-		Sys_Video_GetMouseMovement(display, mousex, mousey)
-	} else {
-		*mousex = 0
-		*mousey = 0
+		mousex, mousey = Sys_Video_GetMouseMovement(display)
 	}
 
 	display_mutex.Unlock()
+
+	return mousex, mousey
 }
 
 func VID_SetMouseGrab(on int) {

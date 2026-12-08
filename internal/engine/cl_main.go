@@ -49,6 +49,8 @@ import (
 // The client's one sound mixer.
 var snd sound.Mixer
 
+var mouse = Mouse{Motion: VID_GetMouseMovement}
+
 var movementkey int
 
 var rcon_password = cvar.Var{Name: "rcon_password", Default: ""}
@@ -1202,7 +1204,7 @@ func CL_Frame(dt float64) {
 	cmd.ServerBuffer.Execute()
 
 	if !cls.demoplayback || cls.mvdplayback {
-		Mouse_GetViewAngles(&cl.viewangles)
+		cl.viewangles = mouse.Angles()
 	}
 
 	if cls.netqw != nil {
