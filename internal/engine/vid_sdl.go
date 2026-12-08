@@ -129,6 +129,8 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
 		d.dpi_scale = 1
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
+		// the white texture gets its number here, as it does with a device
+		GPU_Texture_InitTable()
 		return d
 	}
 
