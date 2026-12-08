@@ -68,10 +68,10 @@ func DumpBindings(f io.Writer) {
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = qmath.Btoi(Key_IsLeftRightSameBind(i))
+		leftright = qmath.Btoi(Key_IsLeftRightSameBind(keynum_t(i)))
 		if _, bound := Key_Binding(keynum_t(i)); bound || leftright != 0 {
 			printed = true
-			str = Key_KeynumToString(i)
+			str = Key_KeynumToString(keynum_t(i))
 			stringlen = BIND_ALIGN_COL - len(str) - 6
 			if i == ';' {
 				fmt.Fprintf(f, "bind  \";\"%*s\"%s\"\n", stringlen, "", bindingText(i))
