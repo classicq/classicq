@@ -1981,6 +1981,10 @@ func R_DrawWorld() {
 
 	R_RecursiveWorldNode(cl.worldmodel, 0, 15)
 
+	// a batch keeps the buffer it was recorded with, so the flat colours
+	// swap the buffer before the sky records the first ones
+	R_UpdateFlatColours(cl.worldmodel)
+
 	// draw the world sky
 	if r_skyboxloaded {
 		R_DrawSkyBox()
@@ -1992,7 +1996,6 @@ func R_DrawWorld() {
 
 	// draw the world
 	R_RenderAllDynamicLightmaps(cl.worldmodel)
-	R_UpdateFlatColours(cl.worldmodel)
 	DrawTextureChains(cl.worldmodel)
 	R_DrawFlat(cl.worldmodel)
 
