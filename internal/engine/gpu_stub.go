@@ -258,6 +258,7 @@ func R_CvarInit() {
 }
 
 var r_origin, vpn, vright, vup qmath.Vec3
+var r_worldmodel *model.Model // nil between maps
 var r_worldentity entity_t
 var d_lightstylevalue [256]int
 var r_visframecount, r_framecount int

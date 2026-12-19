@@ -564,6 +564,7 @@ func CL_ClearState() {
 	// make sure no centerprint messages are left from previous level
 	scr_centertime_off = 0
 
+	R_ClearMap()
 	R_ClearEfrags()
 }
 
@@ -1071,6 +1072,7 @@ func CL_BeginLocalConnection() {
 	}
 
 	cl.worldmodel = nil
+	R_ClearMap()
 
 	if cls.state == ca_active {
 		cls.state = ca_connected

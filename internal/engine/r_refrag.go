@@ -163,7 +163,7 @@ func R_AddEfrags(ent *entity_t) {
 		r_emaxs[i] = ent.origin[i] + entmodel.Maxs[i]
 	}
 
-	R_SplitEntityOnNode(cl.worldmodel, 0)
+	R_SplitEntityOnNode(r_worldmodel, 0)
 
 	ent.topnode = r_pefragtopnode
 }

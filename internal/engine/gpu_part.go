@@ -353,7 +353,7 @@ var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func TruePointContents(p qmath.Vec3) int {
-	return pmove.HullPointContents(&cl.worldmodel.Hulls[0], 0, &p)
+	return pmove.HullPointContents(&r_worldmodel.Hulls[0], 0, &p)
 }
 
 func ISUNDERWATER(x int) bool {
@@ -364,7 +364,7 @@ func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
 	var trace pmove.Trace
 
 	trace.Fraction = 1
-	if pmove.HullCheck(&cl.worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
+	if pmove.HullCheck(&r_worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
 		return false
 	}
 	*impact = trace.EndPos
@@ -1388,7 +1388,7 @@ func R_RenderDlights() {
 
 					if l.bubble != 0 && int(gl_flashblend.Float()) != 2 {
 						// C shifts an int by up to 63; x86 masks the count to 5 bits
-						R_MarkLights(cl.worldmodel, l, 1<<((i*32+j)&31), 0)
+						R_MarkLights(r_worldmodel, l, 1<<((i*32+j)&31), 0)
 					} else {
 						R_RenderDlight(l)
 					}

@@ -270,7 +270,7 @@ func Model_NextDownload() {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	R_NewMap()
+	R_NewMap(cl.worldmodel, cl.model_precache[:])
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()

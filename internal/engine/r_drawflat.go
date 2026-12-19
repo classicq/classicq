@@ -226,11 +226,11 @@ func drawflatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.
 }
 
 func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_lower_limit, z_upper_limit, r, g, b float32, unset bool) {
-	if cl.worldmodel == nil {
+	if r_worldmodel == nil {
 		return
 	}
 
-	mod := cl.worldmodel
+	mod := r_worldmodel
 
 	for i := 0; i < mod.NumSurfaces; i++ {
 		vec := mod.Surfaces[i].Plane.Normal
@@ -280,12 +280,12 @@ func R_DrawFlat_Set_f() {
 		return
 	}
 
-	if cl.worldmodel == nil {
+	if r_worldmodel == nil {
 		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
-	mod := cl.worldmodel
+	mod := r_worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
 	r := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
@@ -306,7 +306,7 @@ func R_DrawFlat_Set_f() {
 }
 
 func R_DrawFlat_Unset_f() {
-	if cl.worldmodel == nil {
+	if r_worldmodel == nil {
 		return
 	}
 
@@ -315,7 +315,7 @@ func R_DrawFlat_Unset_f() {
 		return
 	}
 
-	mod := cl.worldmodel
+	mod := r_worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
 
@@ -328,11 +328,11 @@ func R_DrawFlat_Unset_f() {
 }
 
 func R_DrawFlat_Write_Config() {
-	if cl.worldmodel == nil {
+	if r_worldmodel == nil {
 		return
 	}
 
-	mod := cl.worldmodel
+	mod := r_worldmodel
 
 	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, draw_flat_map)
 

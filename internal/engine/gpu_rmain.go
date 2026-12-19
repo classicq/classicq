@@ -192,7 +192,7 @@ func R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
 
 	// mark the polygons
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &cl.worldmodel.Surfaces[node.FirstSurface+i]
+		surf := &r_worldmodel.Surfaces[node.FirstSurface+i]
 		if surf.DlightFrame != dlightframecount {
 			surf.DlightBits = 0
 			surf.DlightFrame = dlightframecount
@@ -218,7 +218,7 @@ func R_PushDlights() {
 					l := &cl_dlights[i*32+j]
 
 					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
-					R_MarkLights(cl.worldmodel, l, 1<<((i*32+j)&31), 0)
+					R_MarkLights(r_worldmodel, l, 1<<((i*32+j)&31), 0)
 				}
 			}
 		}
@@ -269,8 +269,8 @@ func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, st
 
 	// check for impact on this node
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &cl.worldmodel.Surfaces[node.FirstSurface+i]
-		if cl.worldmodel.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
+		surf := &r_worldmodel.Surfaces[node.FirstSurface+i]
+		if r_worldmodel.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
 			continue // no lightmaps
 		}
 		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.TexInfo.Vecs[0][:])) + surf.TexInfo.Vecs[0][3])
@@ -331,7 +331,7 @@ func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, st
 func R_LightPoint(p qmath.Vec3) int {
 	var end qmath.Vec3
 
-	if cl.worldmodel.LightData == nil {
+	if r_worldmodel.LightData == nil {
 		return 255
 	}
 
@@ -340,7 +340,7 @@ func R_LightPoint(p qmath.Vec3) int {
 	end[2] = p[2] - 2048
 
 	lightcolor[0], lightcolor[1], lightcolor[2] = 0, 0, 0
-	RecursiveLightPoint(cl.worldmodel, &lightcolor, 0, p, end)
+	RecursiveLightPoint(r_worldmodel, &lightcolor, 0, p, end)
 	return int(float64(lightcolor[0]+lightcolor[1]+lightcolor[2]) / 3.0)
 }
 
@@ -365,7 +365,7 @@ func R_SetupFrame() {
 	r_oldviewleaf = r_viewleaf
 	r_oldviewleaf2 = r_viewleaf2
 
-	r_viewleaf = cl.worldmodel.PointInLeaf(r_origin)
+	r_viewleaf = r_worldmodel.PointInLeaf(r_origin)
 	r_viewleaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
@@ -373,7 +373,7 @@ func R_SetupFrame() {
 		// look up a bit
 		testorigin = r_origin
 		testorigin[2] += 10
-		leaf := cl.worldmodel.PointInLeaf(testorigin)
+		leaf := r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents == model.ContentsEmpty {
 			r_viewleaf2 = leaf
 		}
@@ -381,7 +381,7 @@ func R_SetupFrame() {
 		// look down a bit
 		testorigin = r_origin
 		testorigin[2] -= 10
-		leaf := cl.worldmodel.PointInLeaf(testorigin)
+		leaf := r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
 			r_viewleaf2 = leaf
 		}
@@ -480,7 +480,7 @@ func R_BrightenScreen() {
 func R_RenderView() {
 	var time1, time2 float64
 
-	if r_worldentity.model == nil || cl.worldmodel == nil {
+	if r_worldentity.model == nil || r_worldmodel == nil {
 		sys.Fatalf("R_RenderView: NULL worldmodel")
 	}
 
@@ -543,6 +543,11 @@ func R_Shutdown() {
 	R_Texture_Shutdown()
 }
 
+// R_ClearMap forgets the world of the map the client has left.
+func R_ClearMap() {
+	r_worldmodel = nil
+}
+
 func R_PreMapLoad() {
 	if gl_lightmode.Float() == 0 {
 		lightmode = 0
@@ -551,28 +556,32 @@ func R_PreMapLoad() {
 	}
 }
 
-func R_NewMap() {
+// R_NewMap takes the world of the map the client has loaded and builds
+// what drawing needs for every brush model in models.
+func R_NewMap(world *model.Model, models []*model.Model) {
+	r_worldmodel = world
+
 	for i := 0; i < 256; i++ {
 		d_lightstylevalue[i] = 264 // normal light value
 	}
 
 	r_worldentity = entity_t{}
-	r_worldentity.model = cl.worldmodel
+	r_worldentity.model = r_worldmodel
 
-	r_leafefrags = make([]*efrag_t, len(cl.worldmodel.Leafs))
+	r_leafefrags = make([]*efrag_t, len(r_worldmodel.Leafs))
 
 	r_viewleaf = nil
 	R_ClearParticles()
 
-	R_BuildLightmaps()
+	R_BuildLightmaps(models)
 
-	for i := 0; i < cl.worldmodel.NumTextures; i++ {
-		if cl.worldmodel.Textures[i] == nil {
+	for i := 0; i < r_worldmodel.NumTextures; i++ {
+		if r_worldmodel.Textures[i] == nil {
 			continue
 		}
 		for waterline := 0; waterline < 2; waterline++ {
-			cl.worldmodel.Textures[i].Chain[waterline] = nil
-			cl.worldmodel.Textures[i].ChainTail[waterline] = &cl.worldmodel.Textures[i].Chain[waterline]
+			r_worldmodel.Textures[i].Chain[waterline] = nil
+			r_worldmodel.Textures[i].ChainTail[waterline] = &r_worldmodel.Textures[i].Chain[waterline]
 		}
 	}
 }

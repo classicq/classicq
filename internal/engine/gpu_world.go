@@ -434,7 +434,7 @@ func R_BuildLightMap(surf *model.Surface, dest []byte, stride int, numdlights in
 	lightmap := surf.Samples
 
 	// set to full bright if no light data
-	if cl.worldmodel.LightData == nil {
+	if r_worldmodel.LightData == nil {
 		for i := 0; i < blocksize; i++ {
 			blocklights[i] = 255 << 8
 		}
@@ -822,7 +822,7 @@ func R_ClearTextureChains(clmodel *model.Model) {
 
 	skychain = nil
 	skychain_tail = &skychain
-	if clmodel == cl.worldmodel {
+	if clmodel == r_worldmodel {
 		waterchain = nil
 		waterchain_tail = &waterchain
 	}
@@ -1065,7 +1065,7 @@ func R_DrawWaterSurfaces() {
 	// always opaque, r_wateralpha is not honoured by the SDL_GPU path
 	current_mvp = r_viewproj[:]
 	for s := waterchain; s != nil; s = s.ChainNext {
-		EmitWaterPolys(cl.worldmodel, s)
+		EmitWaterPolys(r_worldmodel, s)
 	}
 
 	waterchain = nil
@@ -1363,7 +1363,7 @@ func R_DrawSkyChain() {
 		return
 	}
 
-	if r_fastsky.Float() != 0 || cl.worldmodel.BSPVersion == model.BSPVersionHL {
+	if r_fastsky.Float() != 0 || r_worldmodel.BSPVersion == model.BSPVersionHL {
 		col := StringToRGB(r_skycolor.String())
 		for fa := skychain; fa != nil; fa = fa.ChainNext {
 			EmitFastPolyColoured(fa, col[:])
@@ -1830,8 +1830,8 @@ func R_DrawBrushModel(e *entity_t) {
 	R_DrawAlphaChain()
 
 	current_mvp = r_viewproj[:]
-	if cl.worldmodel != nil {
-		current_vb = World_FindVB(cl.worldmodel)
+	if r_worldmodel != nil {
+		current_vb = World_FindVB(r_worldmodel)
 	} else {
 		current_vb = nil
 	}
@@ -1884,7 +1884,7 @@ func R_RecursiveWorldNode(mod *model.Model, nodenum uint32, clipflags int) {
 		if c != 0 {
 			for {
 				surfnum := mod.MarkSurfaces[mark]
-				cl.worldmodel.SurfVisible[surfnum/32] |= 1 << (surfnum % 32)
+				r_worldmodel.SurfVisible[surfnum/32] |= 1 << (surfnum % 32)
 				mark++
 				c--
 				if c == 0 {
@@ -1923,13 +1923,13 @@ func R_RecursiveWorldNode(mod *model.Model, nodenum uint32, clipflags int) {
 			}
 
 			for ; c != 0; c, surfnum = c-1, surfnum+1 {
-				surf := &cl.worldmodel.Surfaces[surfnum]
+				surf := &r_worldmodel.Surfaces[surfnum]
 
-				if cl.worldmodel.SurfVisible[surfnum/32]&(1<<(surfnum%32)) == 0 {
+				if r_worldmodel.SurfVisible[surfnum/32]&(1<<(surfnum%32)) == 0 {
 					continue
 				}
 
-				flags := cl.worldmodel.SurfFlags[surfnum]
+				flags := r_worldmodel.SurfFlags[surfnum]
 
 				if (dot < 0) != (flags&model.SurfPlaneBack != 0) {
 					continue // wrong side
@@ -1963,27 +1963,27 @@ var r_worldent entity_t
 
 func R_DrawWorld() {
 	r_worldent = entity_t{}
-	r_worldent.model = cl.worldmodel
+	r_worldent.model = r_worldmodel
 
-	R_ClearTextureChains(cl.worldmodel)
+	R_ClearTextureChains(r_worldmodel)
 
 	modelorg = r_refdef.vieworg
 
 	currententity = &r_worldent
 	currenttexture = -1
 	current_mvp = r_viewproj[:]
-	current_vb = World_FindVB(cl.worldmodel)
+	current_vb = World_FindVB(r_worldmodel)
 
 	// set up texture chains for the world
-	for i := range cl.worldmodel.SurfVisible {
-		cl.worldmodel.SurfVisible[i] = 0
+	for i := range r_worldmodel.SurfVisible {
+		r_worldmodel.SurfVisible[i] = 0
 	}
 
-	R_RecursiveWorldNode(cl.worldmodel, 0, 15)
+	R_RecursiveWorldNode(r_worldmodel, 0, 15)
 
 	// a batch keeps the buffer it was recorded with, so the flat colours
 	// swap the buffer before the sky records the first ones
-	R_UpdateFlatColours(cl.worldmodel)
+	R_UpdateFlatColours(r_worldmodel)
 
 	// draw the world sky
 	if r_skyboxloaded {
@@ -1995,9 +1995,9 @@ func R_DrawWorld() {
 	R_DrawEntitiesOnList(&cl_firstpassents)
 
 	// draw the world
-	R_RenderAllDynamicLightmaps(cl.worldmodel)
-	DrawTextureChains(cl.worldmodel)
-	R_DrawFlat(cl.worldmodel)
+	R_RenderAllDynamicLightmaps(r_worldmodel)
+	DrawTextureChains(r_worldmodel)
+	R_DrawFlat(r_worldmodel)
 
 	// draw the world alpha textures
 	R_DrawAlphaChain()
@@ -2017,17 +2017,17 @@ func R_MarkLeaves() {
 
 	if r_novis.Float() != 0 {
 		vis = solid[:]
-		for i := 0; i < (cl.worldmodel.NumLeafs+7)>>3; i++ {
+		for i := 0; i < (r_worldmodel.NumLeafs+7)>>3; i++ {
 			solid[i] = 0xff
 		}
 	} else {
-		vis = cl.worldmodel.LeafPVS(r_viewleaf)
+		vis = r_worldmodel.LeafPVS(r_viewleaf)
 
 		if r_viewleaf2 != nil {
 			// merge visibility data for two leafs
-			count := (cl.worldmodel.NumLeafs + 7) >> 3
+			count := (r_worldmodel.NumLeafs + 7) >> 3
 			copy(solid[:count], vis)
-			src := cl.worldmodel.LeafPVS(r_viewleaf2)
+			src := r_worldmodel.LeafPVS(r_viewleaf2)
 			for i := 0; i < count; i++ {
 				solid[i] |= src[i]
 			}
@@ -2035,10 +2035,10 @@ func R_MarkLeaves() {
 		}
 	}
 
-	for i := 0; i < cl.worldmodel.NumLeafs; i++ {
+	for i := 0; i < r_worldmodel.NumLeafs; i++ {
 		if vis[i>>3]&(1<<(i&7)) != 0 {
 			// a leaf first, then its parent nodes up to the root
-			leaf := &cl.worldmodel.Leafs[i+1]
+			leaf := &r_worldmodel.Leafs[i+1]
 			if leaf.VisFrame == r_visframecount {
 				continue
 			}
@@ -2048,7 +2048,7 @@ func R_MarkLeaves() {
 			}
 			nodenum := leaf.ParentNum
 			for {
-				node := &cl.worldmodel.Nodes[nodenum]
+				node := &r_worldmodel.Nodes[nodenum]
 				if node.VisFrame == r_visframecount {
 					break
 				}
@@ -2284,15 +2284,15 @@ func World_BuildModelBuffer(m *model.Model) {
 }
 
 // Builds the lightmap data and vertex buffers for all brush models
-func R_BuildLightmaps() {
+func R_BuildLightmaps(models []*model.Model) {
 	allocated = [MAX_LIGHTMAPS][BLOCK_WIDTH]int{}
 
 	r_framecount = 1 // no dlightcache
 
 	World_Shutdown()
 
-	for j := 1; j < protocol.MaxModels; j++ {
-		m := cl.model_precache[j]
+	for j := 1; j < len(models); j++ {
+		m := models[j]
 		if m == nil {
 			break
 		}
