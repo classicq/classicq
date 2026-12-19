@@ -376,7 +376,7 @@ func SCR_CalcRefdef() {
 
 	scr_vrect = cl_scene.View.vrect
 
-	Draw_SizeChanged(scr_vrect)
+	renderer.Draw_SizeChanged(scr_vrect)
 }
 
 // Keybinding command
@@ -685,7 +685,7 @@ func SCR_DrawPause() {
 	}
 
 	if pausepic == nil {
-		pausepic = Draw_LoadPicture("gfx/pause.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		pausepic = renderer.Draw_LoadPicture("gfx/pause.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	Draw_DrawPicture(pausepic, (int(vid.conwidth)-128)/2, (int(vid.conheight)-48-24)/2, 128, 24)
@@ -697,7 +697,7 @@ func SCR_DrawLoading() {
 	}
 
 	if loadingpic == nil {
-		loadingpic = Draw_LoadPicture("gfx/loading.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		loadingpic = renderer.Draw_LoadPicture("gfx/loading.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	Draw_DrawPicture(loadingpic, (int(vid.conwidth)-144)/2, (int(vid.conheight)-48-24)/2, 144, 24)
@@ -1185,7 +1185,7 @@ func SCR_UpdateScreen() {
 
 	if r_netgraph.Float() != 0 {
 		lost := CL_CalcNet()
-		R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(vid.conheight)-sb_lines)
+		renderer.R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(vid.conheight)-sb_lines)
 	}
 
 	SCR_DrawElements()
@@ -1203,7 +1203,7 @@ func SCR_UpdateScreen() {
 		R_PostProcess_Draw(R_FBO_GetColorTexture(), v_gamma.Float(), v_contrast.Float(), v_blend[:])
 	}
 
-	if VID_Update(nil) {
+	if renderer.VID_Update(nil) {
 		SCR_AutoShot()
 	}
 }
@@ -1406,7 +1406,7 @@ func SCR_Screenshot(name string) int {
 
 	buffer := make([]byte, buffersize)
 
-	GPU_ReadPixels(buffer, uint32(glwidth), uint32(glheight))
+	renderer.GPU_ReadPixels(buffer, uint32(glwidth), uint32(glheight))
 
 	if format == IMAGE_PNG {
 		applyHWGamma(buffer, buffersize)
@@ -1516,7 +1516,7 @@ func SCR_RSShot_f() {
 	base := make([]byte, glwidth*glheight*3)
 	pixels := make([]byte, width*height*3)
 
-	GPU_ReadPixels(base, uint32(glwidth), uint32(glheight))
+	renderer.GPU_ReadPixels(base, uint32(glwidth), uint32(glheight))
 	image.Resample(base, glwidth, glheight, pixels, width, height, 3, false)
 	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, -width, height) {
 		success = SSHOT_SUCCESS
@@ -1651,27 +1651,27 @@ func SCR_CvarInit() {
 }
 
 func SCR_Init() {
-	rampic = Draw_LoadPicture("wad:ram", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	netpic = Draw_LoadPicture("wad:net", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	turtlepic = Draw_LoadPicture("wad:turtle", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	rampic = renderer.Draw_LoadPicture("wad:ram", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	netpic = renderer.Draw_LoadPicture("wad:net", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	turtlepic = renderer.Draw_LoadPicture("wad:turtle", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	scr_initialized = true
 }
 
 func SCR_Shutdown() {
 	if pausepic != nil {
-		Draw_FreePicture(pausepic)
+		renderer.Draw_FreePicture(pausepic)
 		pausepic = nil
 	}
 
 	if loadingpic != nil {
-		Draw_FreePicture(loadingpic)
+		renderer.Draw_FreePicture(loadingpic)
 		loadingpic = nil
 	}
 
-	Draw_FreePicture(turtlepic)
-	Draw_FreePicture(netpic)
-	Draw_FreePicture(rampic)
+	renderer.Draw_FreePicture(turtlepic)
+	renderer.Draw_FreePicture(netpic)
+	renderer.Draw_FreePicture(rampic)
 
 	scr_initialized = false
 }

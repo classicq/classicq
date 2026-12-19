@@ -42,7 +42,7 @@ func Host_VideoOpen() {
 // Host_VideoClose frees what Host_VideoOpen loaded, the models with it, and
 // closes the display.
 func Host_VideoClose() {
-	Skin_Shutdown()
+	renderer.Skin_Shutdown()
 	model.Clear()
 	SCR_Shutdown()
 	Sbar_Shutdown()

@@ -111,7 +111,7 @@ func M_DrawPic(pic *Picture, x, y int, width, height int) {
 }
 
 func M_DrawFill(x, y int, width, height int, color int) {
-	Draw_Fill(x+((menuwidth-320)>>1), y+m_yofs, width, height, color)
+	renderer.Draw_Fill(x+((menuwidth-320)>>1), y+m_yofs, width, height, color)
 }
 
 func M_DrawTextBox(x, y int, width, lines int) {

@@ -58,9 +58,6 @@ type texentry struct {
 	prefs  int
 }
 
-var textable [MAX_GPUTEXTURES]texentry
-var white_texnum int
-
 // identifier cache, semantics from gl_texture.c
 type gltexture_t struct {
 	texnum                      int
@@ -71,9 +68,6 @@ type gltexture_t struct {
 	crc                         uint32
 	bpp                         int
 }
-
-var gltextures [MAX_GLTEXTURES]gltexture_t
-var numgltextures int
 
 var gl_picmip = cvar.Var{Name: "gl_picmip", Default: "0"}
 var gl_lerpimages = cvar.Var{Name: "gl_lerpimages", Default: "1"}
@@ -172,7 +166,7 @@ func GPU_CreateTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.G
 	return tex
 }
 
-func GPU_Texture_Set(texnum int, tex *sdl.GPUTexture, width, height uint32, prefs int) {
+func (r *Renderer) GPU_Texture_Set(texnum int, tex *sdl.GPUTexture, width, height uint32, prefs int) {
 	device := GPU_GetDevice()
 
 	if texnum < 0 || texnum >= MAX_GPUTEXTURES {
@@ -183,24 +177,24 @@ func GPU_Texture_Set(texnum int, tex *sdl.GPUTexture, width, height uint32, pref
 		return
 	}
 
-	if textable[texnum].tex != nil && device != nil {
-		sdl.ReleaseGPUTexture(device, textable[texnum].tex)
+	if r.textable[texnum].tex != nil && device != nil {
+		sdl.ReleaseGPUTexture(device, r.textable[texnum].tex)
 	}
 
-	textable[texnum].tex = tex
-	textable[texnum].width = width
-	textable[texnum].height = height
-	textable[texnum].prefs = prefs
+	r.textable[texnum].tex = tex
+	r.textable[texnum].width = width
+	r.textable[texnum].height = height
+	r.textable[texnum].prefs = prefs
 }
 
-func GPU_Texture_SetPrefs(texnum int, prefs int) {
+func (r *Renderer) GPU_Texture_SetPrefs(texnum int, prefs int) {
 	if texnum >= 0 && texnum < MAX_GPUTEXTURES {
-		textable[texnum].prefs = prefs
+		r.textable[texnum].prefs = prefs
 	}
 }
 
 // per-frame refresh (netgraph); reuses the texture when dimensions match
-func GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs int) {
+func (r *Renderer) GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs int) {
 	device := GPU_GetDevice()
 	var tci sdl.GPUTransferBufferCreateInfo
 	var transfer sdl.GPUTextureTransferInfo
@@ -210,9 +204,9 @@ func GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs 
 		return
 	}
 
-	e := &textable[texnum]
+	e := &r.textable[texnum]
 	if e.tex == nil || e.width != width || e.height != height {
-		GPU_Texture_Set(texnum, GPU_CreateTextureRGBA(rgba, width, height, 0), width, height, prefs)
+		r.GPU_Texture_Set(texnum, GPU_CreateTextureRGBA(rgba, width, height, 0), width, height, prefs)
 		return
 	}
 
@@ -256,48 +250,48 @@ func GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs 
 	GPU_TrackUploadBytes(width * height * 4)
 }
 
-func GPU_Texture_Lookup(texnum int, prefs *int) *sdl.GPUTexture {
-	if texnum < 0 || texnum >= MAX_GPUTEXTURES || textable[texnum].tex == nil {
+func (r *Renderer) GPU_Texture_Lookup(texnum int, prefs *int) *sdl.GPUTexture {
+	if texnum < 0 || texnum >= MAX_GPUTEXTURES || r.textable[texnum].tex == nil {
 		return nil
 	}
 	if prefs != nil {
-		*prefs = textable[texnum].prefs
+		*prefs = r.textable[texnum].prefs
 	}
-	return textable[texnum].tex
+	return r.textable[texnum].tex
 }
 
-func GPU_Texture_White() int {
-	return white_texnum
+func (r *Renderer) GPU_Texture_White() int {
+	return r.white_texnum
 }
 
-func GPU_Texture_InitTable() {
+func (r *Renderer) GPU_Texture_InitTable() {
 	white := []byte{255, 255, 255, 255}
 
-	textable = [MAX_GPUTEXTURES]texentry{}
+	r.textable = [MAX_GPUTEXTURES]texentry{}
 
-	if white_texnum == 0 {
-		white_texnum = texture_extension_number
-		texture_extension_number++
+	if r.white_texnum == 0 {
+		r.white_texnum = r.texture_extension_number
+		r.texture_extension_number++
 	}
 	tex := GPU_CreateTextureRGBA(white, 1, 1, 0)
-	GPU_Texture_Set(white_texnum, tex, 1, 1, 0)
+	r.GPU_Texture_Set(r.white_texnum, tex, 1, 1, 0)
 }
 
-func GPU_Texture_ShutdownTable() {
+func (r *Renderer) GPU_Texture_ShutdownTable() {
 	device := GPU_GetDevice()
 
 	for i := 0; i < MAX_GPUTEXTURES; i++ {
-		if textable[i].tex != nil && device != nil {
-			sdl.ReleaseGPUTexture(device, textable[i].tex)
+		if r.textable[i].tex != nil && device != nil {
+			sdl.ReleaseGPUTexture(device, r.textable[i].tex)
 		}
-		textable[i].tex = nil
+		r.textable[i].tex = nil
 	}
 }
 
 // ---- engine-facing texture API (gl_texture.c semantics) ----
 
-func R_Bind(texnum int) {
-	currenttexture = texnum
+func (r *Renderer) R_Bind(texnum int) {
+	r.currenttexture = texnum
 }
 
 func scale_dimensions(width, height int, scaled_width, scaled_height *int, mode int) {
@@ -349,7 +343,7 @@ func prefs_for_mode(mode int) int {
 }
 
 // data is RGBA, 4 bytes per pixel
-func R_Upload32(data []byte, width, height int, mode int) {
+func (r *Renderer) R_Upload32(data []byte, width, height int, mode int) {
 	var scaled_width, scaled_height int
 
 	scale_dimensions(width, height, &scaled_width, &scaled_height, mode)
@@ -362,18 +356,18 @@ func R_Upload32(data []byte, width, height int, mode int) {
 	}
 
 	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.Btoi(mode&TEX_MIPMAP != 0))
-	GPU_Texture_Set(currenttexture, tex, uint32(scaled_width), uint32(scaled_height), prefs_for_mode(mode))
+	r.GPU_Texture_Set(r.currenttexture, tex, uint32(scaled_width), uint32(scaled_height), prefs_for_mode(mode))
 }
 
-func R_Upload8(data []byte, width, height int, mode int) {
+func (r *Renderer) R_Upload8(data []byte, width, height int, mode int) {
 	has_alpha := 0
 
 	size := width * height
 	buf := make([]byte, size*4)
 
-	table := &d_8to24table
+	table := &r.d_8to24table
 	if mode&TEX_BRIGHTEN != 0 {
-		table = &d_8to24table2
+		table = &r.d_8to24table2
 	}
 
 	put := func(i int, v uint32) {
@@ -404,19 +398,19 @@ func R_Upload8(data []byte, width, height int, mode int) {
 		}
 	}
 
-	R_Upload32(buf, width, height, mode)
+	r.R_Upload32(buf, width, height, mode)
 }
 
-func find_texture(identifier string) *gltexture_t {
-	for i := 0; i < numgltextures; i++ {
-		if qtext.Truncate(identifier, 64) == gltextures[i].identifier {
-			return &gltextures[i]
+func (r *Renderer) find_texture(identifier string) *gltexture_t {
+	for i := 0; i < r.numgltextures; i++ {
+		if qtext.Truncate(identifier, 64) == r.gltextures[i].identifier {
+			return &r.gltextures[i]
 		}
 	}
 	return nil
 }
 
-func R_LoadTexture(identifier string, width, height int, data []byte, mode int, bpp int) int {
+func (r *Renderer) R_LoadTexture(identifier string, width, height int, data []byte, mode int, bpp int) int {
 	var glt *gltexture_t
 	var scaled_width, scaled_height int
 	var crc uint32
@@ -425,13 +419,13 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 
 	if identifier != "" {
 		crc = uint32(checksum.CRC(data[:width*height*bpp]))
-		glt = find_texture(identifier)
+		glt = r.find_texture(identifier)
 		if glt != nil {
 			if glt.width == width && glt.height == height &&
 				glt.scaled_width == scaled_width && glt.scaled_height == scaled_height &&
 				glt.crc == crc && glt.bpp == bpp &&
 				(glt.texmode&^(TEX_COMPLAIN|TEX_NOSCALE)) == (mode&^(TEX_COMPLAIN|TEX_NOSCALE)) {
-				R_Bind(glt.texnum)
+				r.R_Bind(glt.texnum)
 				return glt.texnum
 			}
 			// same name, different content: re-upload into the same slot
@@ -439,17 +433,17 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	}
 
 	if glt == nil {
-		if numgltextures >= MAX_GLTEXTURES {
+		if r.numgltextures >= MAX_GLTEXTURES {
 			// cache only dedups re-uploads, dropping it costs re-upload not correctness
 			console.Printf("R_LoadTexture: identifier cache full, resetting\n")
-			numgltextures = 0
+			r.numgltextures = 0
 		}
-		glt = &gltextures[numgltextures]
-		numgltextures++
+		glt = &r.gltextures[r.numgltextures]
+		r.numgltextures++
 		*glt = gltexture_t{}
 		glt.identifier = qtext.Truncate(identifier, 64)
-		glt.texnum = texture_extension_number
-		texture_extension_number++
+		glt.texnum = r.texture_extension_number
+		r.texture_extension_number++
 	}
 
 	glt.width = width
@@ -460,11 +454,11 @@ func R_LoadTexture(identifier string, width, height int, data []byte, mode int, 
 	glt.crc = crc
 	glt.bpp = bpp
 
-	R_Bind(glt.texnum)
+	r.R_Bind(glt.texnum)
 	if bpp == 1 {
-		R_Upload8(data, width, height, mode)
+		r.R_Upload8(data, width, height, mode)
 	} else if bpp == 4 {
-		R_Upload32(data, width, height, mode)
+		r.R_Upload32(data, width, height, mode)
 	} else {
 		sys.Fatalf("R_LoadTexture: unsupported bpp %d", bpp)
 	}
@@ -501,14 +495,14 @@ func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth,
 	return nil
 }
 
-func R_LoadTexturePixels(data []byte, identifier string, width, height int, mode int) int {
+func (r *Renderer) R_LoadTexturePixels(data []byte, identifier string, width, height int, mode int) int {
 	image_size := width * height
 
-	if mode&TEX_LUMA == 0 && vid_gamma != 1 {
+	if mode&TEX_LUMA == 0 && r.vid_gamma != 1 {
 		for i := 0; i < image_size; i++ {
-			data[4*i+0] = vid_gamma_table[data[4*i+0]]
-			data[4*i+1] = vid_gamma_table[data[4*i+1]]
-			data[4*i+2] = vid_gamma_table[data[4*i+2]]
+			data[4*i+0] = r.vid_gamma_table[data[4*i+0]]
+			data[4*i+1] = r.vid_gamma_table[data[4*i+1]]
+			data[4*i+2] = r.vid_gamma_table[data[4*i+2]]
 		}
 	}
 
@@ -522,10 +516,10 @@ func R_LoadTexturePixels(data []byte, identifier string, width, height int, mode
 		}
 	}
 
-	return R_LoadTexture(identifier, width, height, data, mode, 4)
+	return r.R_LoadTexture(identifier, width, height, data, mode, 4)
 }
 
-func R_LoadTextureImage(filename, identifier string, matchwidth, matchheight, mode int) int {
+func (r *Renderer) R_LoadTextureImage(filename, identifier string, matchwidth, matchheight, mode int) int {
 	var w, h uint
 
 	if identifier == "" {
@@ -537,10 +531,10 @@ func R_LoadTextureImage(filename, identifier string, matchwidth, matchheight, mo
 		return 0
 	}
 
-	return R_LoadTexturePixels(pixels, identifier, int(w), int(h), mode)
+	return r.R_LoadTexturePixels(pixels, identifier, int(w), int(h), mode)
 }
 
-func R_LoadCharsetImage(filename, identifier string) int {
+func (r *Renderer) R_LoadCharsetImage(filename, identifier string) int {
 	var w, h uint
 
 	pixels := R_LoadImagePixels(filename, 0, 0, &w, &h, 0)
@@ -569,7 +563,7 @@ func R_LoadCharsetImage(filename, identifier string) int {
 		dest += image_size >> 1
 	}
 
-	return R_LoadTexture(identifier, int(w), int(h*2), buf, TEX_ALPHA|TEX_NOCOMPRESS, 4)
+	return r.R_LoadTexture(identifier, int(w), int(h*2), buf, TEX_ALPHA|TEX_NOCOMPRESS, 4)
 }
 
 func R_Texture_CvarInit() {
@@ -580,10 +574,10 @@ func R_Texture_CvarInit() {
 	cvar.ResetGroup()
 }
 
-func R_Texture_Init() {
-	numgltextures = 0
+func (r *Renderer) R_Texture_Init() {
+	r.numgltextures = 0
 }
 
-func R_Texture_Shutdown() {
-	numgltextures = 0
+func (r *Renderer) R_Texture_Shutdown() {
+	r.numgltextures = 0
 }

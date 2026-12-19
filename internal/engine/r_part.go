@@ -62,9 +62,9 @@ var ramp3 = [8]int{0x6d, 0x6b, 6, 5, 4, 3}
 func (r *Renderer) Classic_LoadParticleTextures() {
 	var data [32 * 32]uint32
 
-	r.particletexture = texture_extension_number
-	texture_extension_number++
-	R_Bind(r.particletexture)
+	r.particletexture = r.texture_extension_number
+	r.texture_extension_number++
+	r.R_Bind(r.particletexture)
 
 	// clear to transparent white
 	for i := 0; i < 32*32; i++ {
@@ -78,7 +78,7 @@ func (r *Renderer) Classic_LoadParticleTextures() {
 		}
 	}
 
-	R_Upload32(u32Bytes(data[:]), 32, 32, TEX_MIPMAP|TEX_ALPHA|TEX_NOSCALE)
+	r.R_Upload32(u32Bytes(data[:]), 32, 32, TEX_MIPMAP|TEX_ALPHA|TEX_NOSCALE)
 }
 
 func (r *Renderer) Classic_InitParticles() int {

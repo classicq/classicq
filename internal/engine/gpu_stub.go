@@ -30,85 +30,80 @@ import (
 
 // gpu_stub.c
 
-var d_8to24table [256]uint32
-var d_8to24table2 [256]uint32
-var vid_gamma float32 = 1.0
-var vid_gamma_table [256]byte
-
 // Check_Gamma corrects the palette with the gamma of the -gamma parameter.
 // It returns that gamma and whether the parameter was there.
-func Check_Gamma(pal []byte) (float32, bool) {
+func (r *Renderer) Check_Gamma(pal []byte) (float32, bool) {
 	var palette [768]byte
 
 	given := false
 	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
-		vid_gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
+		r.vid_gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
 		given = true
 	} else {
-		vid_gamma = 1
+		r.vid_gamma = 1
 	}
 
-	if vid_gamma != 1 {
+	if r.vid_gamma != 1 {
 		for i := 0; i < 256; i++ {
-			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(vid_gamma)) + 0.5)
+			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(r.vid_gamma)) + 0.5)
 			if inf > 255 {
 				inf = 255
 			}
 
-			vid_gamma_table[i] = byte(inf)
+			r.vid_gamma_table[i] = byte(inf)
 		}
 	} else {
 		for i := 0; i < 256; i++ {
-			vid_gamma_table[i] = byte(i)
+			r.vid_gamma_table[i] = byte(i)
 		}
 	}
 
 	for i := 0; i < 768; i++ {
-		palette[i] = vid_gamma_table[pal[i]]
+		palette[i] = r.vid_gamma_table[pal[i]]
 	}
 
 	copy(pal, palette[:])
 
-	return vid_gamma, given
+	return r.vid_gamma, given
 }
 
-func VID_SetPalette(palette []byte) {
+func (r *Renderer) VID_SetPalette(palette []byte) {
 	// 8 8 8 encoding
 	pal := palette
 	for i := 0; i < 256; i++ {
-		r := uint32(pal[0])
-		g := uint32(pal[1])
-		b := uint32(pal[2])
+		red := uint32(pal[0])
+		green := uint32(pal[1])
+		blue := uint32(pal[2])
 		pal = pal[3:]
 
-		d_8to24table[i] = (255 << 24) + (b << 16) + (g << 8) + (r << 0)
+		r.d_8to24table[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
 	}
-	d_8to24table[255] = 0 // 255 is transparent
+	r.d_8to24table[255] = 0 // 255 is transparent
 
 	// Tonik: create a brighter palette for bmodel textures
 	pal = palette
 	for i := 0; i < 256; i++ {
-		r := uint32(float64(pal[0]) * (2.0 / 1.5))
-		if r > 255 {
-			r = 255
+		red := uint32(float64(pal[0]) * (2.0 / 1.5))
+		if red > 255 {
+			red = 255
 		}
-		g := uint32(float64(pal[1]) * (2.0 / 1.5))
-		if g > 255 {
-			g = 255
+		green := uint32(float64(pal[1]) * (2.0 / 1.5))
+		if green > 255 {
+			green = 255
 		}
-		b := uint32(float64(pal[2]) * (2.0 / 1.5))
-		if b > 255 {
-			b = 255
+		blue := uint32(float64(pal[2]) * (2.0 / 1.5))
+		if blue > 255 {
+			blue = 255
 		}
 		pal = pal[3:]
-		d_8to24table2[i] = (255 << 24) + (b << 16) + (g << 8) + (r << 0)
+		r.d_8to24table2[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
 	}
 
-	d_8to24table2[255] = 0 // 255 is transparent
+	r.d_8to24table2[255] = 0 // 255 is transparent
 }
 
 // A colour as "r g b" or as a palette index, with full alpha.
-func StringToRGB(s string) [4]byte {
+func (r *Renderer) StringToRGB(s string) [4]byte {
 	var rgb [4]byte
 
 	qtext.Tokenize(s)
@@ -117,7 +112,7 @@ func StringToRGB(s string) [4]byte {
 		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
 		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
 	} else {
-		col := d_8to24table[byte(qtext.ParseInt(s))]
+		col := r.d_8to24table[byte(qtext.ParseInt(s))]
 		rgb[0] = byte(col)
 		rgb[1] = byte(col >> 8)
 		rgb[2] = byte(col >> 16)
@@ -126,9 +121,6 @@ func StringToRGB(s string) [4]byte {
 	return rgb
 }
 
-// shared globals
-var texture_extension_number = 1
-var currenttexture = -1
 var gl_max_size_default = 2048
 
 var gl_max_size = cvar.Var{Name: "gl_max_size", Default: "512"}
@@ -250,6 +242,13 @@ func (r *Renderer) R_CvarInit() {
 	r_drawflat_walls.OnChange = r.r_drawflat_walls_callback
 	r_drawflat_floors_ceilings.OnChange = r.r_drawflat_floors_ceilings_callback
 	r_drawflat_slopes.OnChange = r.r_drawflat_slopes_callback
+	gl_crosshairimage.OnChange = r.OnChange_gl_crosshairimage
+	gl_consolefont.OnChange = r.OnChange_gl_consolefont
+	gl_smoothfont.OnChange = r.OnChange_gl_smoothfont
+	gl_crosshairalpha.PostChange = r.PostChange_crosshairstuff
+	for _, v := range []*cvar.Var{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
+		v.PostChange = r.PostChange_crosshairstuff
+	}
 
 	for _, v := range stub_cvars {
 		cvar.Register(v)

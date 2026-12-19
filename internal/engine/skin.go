@@ -28,8 +28,6 @@ import (
 var baseskin = cvar.Var{Name: "baseskin", Default: "base"}
 var noskins = cvar.Var{Name: "noskins", Default: "0"}
 
-var defaultskin []byte
-
 type SkinSourceType int
 
 const (
@@ -65,8 +63,6 @@ type SkinTranslation struct {
 	skinimp *SkinImp
 }
 
-var skinsources *SkinSource
-
 func Skin_SetupTexture(source *SkinSource) {
 	width := source.width
 	height := source.height
@@ -99,12 +95,12 @@ func Skin_SetupTexture(source *SkinSource) {
 	}
 }
 
-func Skin_GetSource(skinname string) *SkinSource {
+func (r *Renderer) Skin_GetSource(skinname string) *SkinSource {
 	if skinname == "" || noskins.Float() == 1 {
 		skinname = baseskin.String()
 	}
 
-	source := skinsources
+	source := r.skinsources
 	for source != nil {
 		if source.skinname == skinname {
 			return source
@@ -138,9 +134,9 @@ func Skin_GetSource(skinname string) *SkinSource {
 		source.data, source.width, source.height = data, uint(w), uint(h)
 		Skin_SetupTexture(source)
 	} else if skinname == "base" {
-		if defaultskin != nil {
+		if r.defaultskin != nil {
 			source.data = make([]byte, 296*194)
-			copy(source.data, defaultskin)
+			copy(source.data, r.defaultskin)
 			source.width = 296
 			source.height = 194
 			Skin_SetupTexture(source)
@@ -155,32 +151,32 @@ func Skin_GetSource(skinname string) *SkinSource {
 	}
 
 	if ok {
-		source.next = skinsources
-		skinsources = source
+		source.next = r.skinsources
+		r.skinsources = source
 
 		return source
 	}
 
 	if skinname != "base" {
-		return Skin_GetSource("base")
+		return r.Skin_GetSource("base")
 	}
 
 	return nil
 }
 
-func Skin_DeleteSource(source *SkinSource) {
+func (r *Renderer) Skin_DeleteSource(source *SkinSource) {
 	next := source.translations
 	for next != nil {
 		translation := next
 		next = translation.next
 
-		SkinImp_Destroy(translation.skinimp)
+		r.SkinImp_Destroy(translation.skinimp)
 	}
 
-	if source == skinsources {
-		skinsources = source.next
+	if source == r.skinsources {
+		r.skinsources = source.next
 	} else {
-		s := skinsources
+		s := r.skinsources
 		for s != nil {
 			if s.next == source {
 				s.next = source.next
@@ -192,10 +188,10 @@ func Skin_DeleteSource(source *SkinSource) {
 	}
 }
 
-func Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp {
+func (r *Renderer) Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp {
 	var skinimp *SkinImp
 
-	source := Skin_GetSource(skinname)
+	source := r.Skin_GetSource(skinname)
 	if source == nil {
 		return nil
 	}
@@ -222,9 +218,9 @@ func Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp
 	translation = &SkinTranslation{}
 
 	if source.type_ == SKINSOURCE_SOLIDCOLOUR {
-		skinimp = SkinImp_CreateSolidColour(source.colours[:])
+		skinimp = r.SkinImp_CreateSolidColour(source.colours[:])
 	} else if source.type_ == SKINSOURCE_TEXTURE_PALETTED {
-		skinimp = SkinImp_CreateTexturePaletted(source.data, 296, 194, source.width)
+		skinimp = r.SkinImp_CreateTexturePaletted(source.data, 296, 194, source.width)
 	} else if source.type_ == SKINSOURCE_TEXTURE_PALETTED_TRANSLATED {
 		var table [256]byte
 
@@ -299,9 +295,9 @@ func Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp
 			}
 		}
 
-		skinimp = SkinImp_CreateTexturePaletted(translated, 296, 194, 296)
+		skinimp = r.SkinImp_CreateTexturePaletted(translated, 296, 194, 296)
 	} else if source.type_ == SKINSOURCE_TEXTURE_TRUECOLOUR {
-		skinimp = SkinImp_CreateTextureTruecolour(source.data, source.width, source.height)
+		skinimp = r.SkinImp_CreateTextureTruecolour(source.data, source.width, source.height)
 	}
 
 	if skinimp != nil {
@@ -318,29 +314,29 @@ func Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp
 	return nil
 }
 
-func Skin_SetDefault(data []byte, width, height uint) {
+func (r *Renderer) Skin_SetDefault(data []byte, width, height uint) {
 	if width < 296 || height < 194 {
 		return
 	}
 
-	if defaultskin == nil {
-		defaultskin = make([]byte, 296*194)
+	if r.defaultskin == nil {
+		r.defaultskin = make([]byte, 296*194)
 	}
 
 	src := 0
 	dst := 0
 
 	for y := 0; y < 194; y++ {
-		copy(defaultskin[dst:dst+296], data[src:src+296])
+		copy(r.defaultskin[dst:dst+296], data[src:src+296])
 
 		src += int(width)
 		dst += 296
 	}
 }
 
-func Skin_FreeAll() {
-	for skinsources != nil {
-		Skin_DeleteSource(skinsources)
+func (r *Renderer) Skin_FreeAll() {
+	for r.skinsources != nil {
+		r.Skin_DeleteSource(r.skinsources)
 	}
 }
 
@@ -354,8 +350,8 @@ func Skin_CvarInit() {
 func Skin_Init() {
 }
 
-func Skin_Shutdown() {
-	Skin_FreeAll()
+func (r *Renderer) Skin_Shutdown() {
+	r.Skin_FreeAll()
 
-	defaultskin = nil
+	r.defaultskin = nil
 }

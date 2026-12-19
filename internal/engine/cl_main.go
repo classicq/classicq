@@ -1033,7 +1033,7 @@ func CL_Init() {
 	Key_Init()
 	V_Init()
 
-	VID_Init(host_basepal)
+	renderer.VID_Init(host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
 	snd.FileLoaded = func(name string, data []byte) {
@@ -1270,7 +1270,7 @@ func CL_Shutdown() {
 	CL_Disconnect()
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
-	Skin_Shutdown()
+	renderer.Skin_Shutdown()
 	snd.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()

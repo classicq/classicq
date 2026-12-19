@@ -37,7 +37,7 @@ func (modelHost) MapGroup(mapname string) (string, bool) {
 }
 
 func (modelHost) PlayerSkin(pixels []byte, width, height int) {
-	Skin_SetDefault(pixels, uint(width), uint(height))
+	renderer.Skin_SetDefault(pixels, uint(width), uint(height))
 }
 
 func (h modelHost) LoadTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int) {
@@ -47,11 +47,11 @@ func (h modelHost) LoadTexture(mod *model.Model, tx *model.Texture, mt []byte, o
 }
 
 func (modelHost) LoadSkin(mod *model.Model, identifier string, width, height int, pixels []byte) (int, int) {
-	return R_LoadModelSkin(mod, identifier, width, height, pixels)
+	return renderer.R_LoadModelSkin(mod, identifier, width, height, pixels)
 }
 
 func (modelHost) LoadSpriteFrame(mod *model.Model, identifier string, width, height int, pixels []byte) int {
-	return R_LoadModelSpriteFrame(mod, identifier, width, height, pixels)
+	return renderer.R_LoadModelSpriteFrame(mod, identifier, width, height, pixels)
 }
 
 func (modelHost) SetSkyName(name string) {

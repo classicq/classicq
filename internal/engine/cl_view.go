@@ -555,9 +555,9 @@ func V_UpdatePalette(force_update bool) {
 
 	a = 1 - a
 
-	if vid_gamma != 1.0 {
-		current_contrast = float32(math.Pow(float64(current_contrast), float64(vid_gamma)))
-		current_gamma = current_gamma / vid_gamma
+	if renderer.vid_gamma != 1.0 {
+		current_contrast = float32(math.Pow(float64(current_contrast), float64(renderer.vid_gamma)))
+		current_gamma = current_gamma / renderer.vid_gamma
 	}
 
 	if VID_HWGammaSupported() {

@@ -1305,7 +1305,7 @@ func SB_Draw_Tabs() {
 }
 
 func SB_Draw_Background() {
-	Draw_Fill(0, 0, int(vid.conwidth), int(vid.conheight), int(sb_bg_color.Float()))
+	renderer.Draw_Fill(0, 0, int(vid.conwidth), int(vid.conheight), int(sb_bg_color.Float()))
 }
 
 func SB_Draw_Filter_Insert() {
@@ -1489,12 +1489,12 @@ func SB_Draw_Server() {
 			}
 
 			if sb_player_filter || sb_text_filter {
-				Draw_Fill(8+i*8, 8, x*8, 8, 55)
+				renderer.Draw_Fill(8+i*8, 8, x*8, 8, 55)
 			}
 			Draw_String(8+i*8, 8, s)
 		} else {
 			if sb_player_filter || sb_text_filter {
-				Draw_Fill(8+i*8, 8, x*8, 8, 55)
+				renderer.Draw_Fill(8+i*8, 8, x*8, 8, 55)
 			}
 		}
 
@@ -1581,19 +1581,19 @@ func SB_Draw_Server() {
 		if sb_color_bg.Float() == 1 {
 			if server.maxclients == server.numplayers {
 				if server.maxspectators == server.numspectators {
-					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_full.Float()))
+					renderer.Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_full.Float()))
 				} else {
-					Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_specable.Float()))
+					renderer.Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_specable.Float()))
 				}
 			} else if server.maxclients > server.numplayers && server.numplayers > 0 {
-				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_free.Float()))
+				renderer.Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_free.Float()))
 			} else if server.numplayers == 0 {
-				Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_empty.Float()))
+				renderer.Draw_Fill(0, 24+i*8, int(vid.conwidth), 8, int(sb_color_bg_empty.Float()))
 			}
 		}
 
 		if server == current_selected_server {
-			Draw_Fill(0, 24+i*8, int(vid.conwidth), 9, 171)
+			renderer.Draw_Fill(0, 24+i*8, int(vid.conwidth), 9, 171)
 		}
 
 		sbRow = sbRow[:0]
@@ -1659,8 +1659,8 @@ func SB_Draw_Server() {
 			y = offset + 1 + 3
 		}
 
-		Draw_Fill(0, y*8, int(vid.conwidth), player_space*8, 113)
-		Draw_Fill(0, y*8, int(vid.conwidth), 8, 20)
+		renderer.Draw_Fill(0, y*8, int(vid.conwidth), player_space*8, 113)
+		renderer.Draw_Fill(0, y*8, int(vid.conwidth), 8, 20)
 		Draw_String(0, y*8, "ping time frags team")
 		y++
 
@@ -1678,8 +1678,8 @@ func SB_Draw_Server() {
 
 		for _, player := range sorted_players {
 			if player.name != nil {
-				Draw_Fill((5+5)*8, y*8, 5*8, 4, Color_For_Map(int(int32(player.topcolor))))
-				Draw_Fill((5+5)*8, y*8+4, 5*8, 4, Color_For_Map(int(int32(player.bottomcolor))))
+				renderer.Draw_Fill((5+5)*8, y*8, 5*8, 4, Color_For_Map(int(int32(player.topcolor))))
+				renderer.Draw_Fill((5+5)*8, y*8+4, 5*8, 4, Color_For_Map(int(int32(player.bottomcolor))))
 				team := " "
 				if player.team != nil {
 					team = *player.team

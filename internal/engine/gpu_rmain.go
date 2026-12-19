@@ -521,13 +521,7 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 // ---- lifecycle ----
 
 func (r *Renderer) R_Init() int {
-	R_Texture_Init()
-
-	r.run_pipe = -1
-	r.skychain_tail = &r.skychain
-	r.waterchain_tail = &r.waterchain
-	r.drawflatchain_tail = &r.drawflatchain
-	r.current_mvp = r_viewproj[:]
+	r.R_Texture_Init()
 
 	if r.R_InitParticles() == 0 {
 		return 0
@@ -544,7 +538,7 @@ func (r *Renderer) R_InitGL() {
 func (r *Renderer) R_Shutdown() {
 	r.World_Shutdown()
 	r.R_ShutdownParticles()
-	R_Texture_Shutdown()
+	r.R_Texture_Shutdown()
 }
 
 // R_ClearMap forgets the world of the map the client has left.

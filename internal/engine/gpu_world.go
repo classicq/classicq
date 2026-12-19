@@ -150,7 +150,7 @@ func (r *Renderer) EmitFastPolyColoured(fa *model.Surface, rgb []byte) {
 	}
 	n := Fan_AllocIndices(firstvert, fa.NumEdges, &firstindex)
 	if n != 0 {
-		Scene_AddBatch(SCENE_PIPE_TEX, GPU_Texture_White(), nil, GPU_GetDynamicSceneVB(), firstindex, n, r.current_mvp)
+		Scene_AddBatch(SCENE_PIPE_TEX, r.GPU_Texture_White(), nil, GPU_GetDynamicSceneVB(), firstindex, n, r.current_mvp)
 	}
 }
 
@@ -761,8 +761,8 @@ func (r *Renderer) EmitDetailPolys() {
 func (r *Renderer) R_InitOtherTextures() {
 	const flags = TEX_MIPMAP | TEX_ALPHA | TEX_COMPLAIN
 
-	r.underwatertexture = R_LoadTextureImage("textures/water_caustic", "", 0, 0, flags)
-	r.detailtexture = R_LoadTextureImage("textures/detail", "", 256, 256, flags)
+	r.underwatertexture = r.R_LoadTextureImage("textures/water_caustic", "", 0, 0, flags)
+	r.detailtexture = r.R_LoadTextureImage("textures/detail", "", 256, 256, flags)
 }
 
 // ---- texture chains ----
@@ -947,7 +947,7 @@ func (r *Renderer) R_DrawFlat(mod *model.Model) {
 		}
 
 		if runcount != 0 && s.LightmapNum != runpage {
-			Scene_AddBatch(SCENE_PIPE_WORLD, GPU_Texture_White(), r.lightmap_pages[runpage],
+			Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
 				r.current_vb.buf, runfirst, runcount, r.current_mvp)
 			runcount = 0
 		}
@@ -963,7 +963,7 @@ func (r *Renderer) R_DrawFlat(mod *model.Model) {
 	}
 
 	if runcount != 0 {
-		Scene_AddBatch(SCENE_PIPE_WORLD, GPU_Texture_White(), r.lightmap_pages[runpage],
+		Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
 			r.current_vb.buf, runfirst, runcount, r.current_mvp)
 	}
 }
@@ -1200,14 +1200,14 @@ func (r *Renderer) R_SetSky(skyname string) int {
 
 	// the GL renderer reserved these at startup, here they are claimed on first use
 	if r.skyboxtextures == 0 {
-		r.skyboxtextures = texture_extension_number
-		texture_extension_number += 6
+		r.skyboxtextures = r.texture_extension_number
+		r.texture_extension_number += 6
 	}
 
 	for i := 0; i < 6; i++ {
-		R_Bind(r.skyboxtextures + i)
-		R_Upload32(data[i], int(imagewidth), int(imageheight), TEX_NOCOMPRESS)
-		GPU_Texture_SetPrefs(r.skyboxtextures+i, GPU_TEXPREF_LINEAR|GPU_TEXPREF_CLAMP)
+		r.R_Bind(r.skyboxtextures + i)
+		r.R_Upload32(data[i], int(imagewidth), int(imageheight), TEX_NOCOMPRESS)
+		r.GPU_Texture_SetPrefs(r.skyboxtextures+i, GPU_TEXPREF_LINEAR|GPU_TEXPREF_CLAMP)
 	}
 
 	r.r_skyboxloaded = true
@@ -1269,12 +1269,12 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 	src := texturedata
 
 	if r.solidskytexture == 0 {
-		r.solidskytexture = texture_extension_number
-		texture_extension_number++
+		r.solidskytexture = r.texture_extension_number
+		r.texture_extension_number++
 	}
 	if r.alphaskytexture == 0 {
-		r.alphaskytexture = texture_extension_number
-		texture_extension_number++
+		r.alphaskytexture = r.texture_extension_number
+		r.texture_extension_number++
 	}
 
 	// make an average value for the back to avoid a fringe on the top level
@@ -1282,7 +1282,7 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 	for i := 0; i < 128; i++ {
 		for j := 0; j < 128; j++ {
 			p := int(src[i*256+j+128])
-			rgba := d_8to24table[p]
+			rgba := r.d_8to24table[p]
 			trans[(i*128)+j] = rgba
 			red += int(rgba & 0xff)
 			green += int((rgba >> 8) & 0xff)
@@ -1294,13 +1294,13 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 
 	transBytes := unsafe.Slice((*byte)(unsafe.Pointer(&trans[0])), 128*128*4)
 	tex := GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
-	GPU_Texture_Set(r.solidskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
+	r.GPU_Texture_Set(r.solidskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
 
 	for i := 0; i < 128; i++ {
 		for j := 0; j < 128; j++ {
 			p := int(src[i*256+j])
 			if p != 0 {
-				trans[(i*128)+j] = d_8to24table[p]
+				trans[(i*128)+j] = r.d_8to24table[p]
 			} else {
 				trans[(i*128)+j] = transpix
 			}
@@ -1308,7 +1308,7 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 	}
 
 	tex = GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
-	GPU_Texture_Set(r.alphaskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
+	r.GPU_Texture_Set(r.alphaskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
 
 	r.sky_initialised = true
 
@@ -1323,7 +1323,7 @@ func (r *Renderer) R_DrawSkyChain() {
 	}
 
 	if r_fastsky.Float() != 0 || r.r_worldmodel.BSPVersion == model.BSPVersionHL {
-		col := StringToRGB(r_skycolor.String())
+		col := r.StringToRGB(r_skycolor.String())
 		for fa := r.skychain; fa != nil; fa = fa.ChainNext {
 			r.EmitFastPolyColoured(fa, col[:])
 		}
@@ -1333,7 +1333,7 @@ func (r *Renderer) R_DrawSkyChain() {
 		speedscale2 := float32(r_scene.Time * 16)
 		speedscale2 -= float32(int(speedscale2) &^ 127)
 
-		alphatex := GPU_Texture_Lookup(r.alphaskytexture, nil)
+		alphatex := r.GPU_Texture_Lookup(r.alphaskytexture, nil)
 
 		for fa := r.skychain; fa != nil; fa = fa.ChainNext {
 			if fa.FastPolys == nil {
@@ -1671,7 +1671,7 @@ func (r *Renderer) R_DrawSkyBox() {
 			}
 			n := Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
 			if n != 0 {
-				Scene_AddBatch(SCENE_PIPE_DEPTHFILL, GPU_Texture_White(), nil, r.current_vb.buf, firstindex, n, r.current_mvp)
+				Scene_AddBatch(SCENE_PIPE_DEPTHFILL, r.GPU_Texture_White(), nil, r.current_vb.buf, firstindex, n, r.current_mvp)
 			}
 		}
 	}
@@ -1688,7 +1688,7 @@ func (r *Renderer) R_DrawBrushModel(e *entity_t) {
 	var entmatrix [16]float32
 
 	currententity = e
-	currenttexture = -1
+	r.currenttexture = -1
 
 	clmodel := e.model
 
@@ -1923,7 +1923,7 @@ func (r *Renderer) R_DrawWorld() {
 	r.modelorg = r_scene.View.vieworg
 
 	currententity = &r.r_worldent
-	currenttexture = -1
+	r.currenttexture = -1
 	r.current_mvp = r_viewproj[:]
 	r.current_vb = r.World_FindVB(r.r_worldmodel)
 

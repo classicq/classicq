@@ -108,8 +108,8 @@ func Sys_Video_Init() int {
 	return 1
 }
 
-func Sys_Video_Shutdown() {
-	GPU_ShutdownAll()
+func (r *Renderer) Sys_Video_Shutdown() {
+	r.GPU_ShutdownAll()
 
 	if vid_nodisplay {
 		return
@@ -120,7 +120,7 @@ func Sys_Video_Shutdown() {
 	}
 }
 
-func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []byte) *sdldisplay {
+func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []byte) *sdldisplay {
 	d := &sdldisplay{}
 
 	if vid_nodisplay {
@@ -130,7 +130,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 		d.dpi_scale = 1
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 		// the white texture gets its number here, as it does with a device
-		GPU_Texture_InitTable()
+		r.GPU_Texture_InitTable()
 		return d
 	}
 
@@ -182,7 +182,7 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 		}
 	}
 
-	if GPU_Init(d.window, int(vid_vsync.Float())) == 0 {
+	if r.GPU_Init(d.window, int(vid_vsync.Float())) == 0 {
 		sdl.DestroyWindow(d.window)
 		return nil
 	}
@@ -223,13 +223,13 @@ func Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []b
 	return d
 }
 
-func Sys_Video_Close(display *sdldisplay) {
+func (r *Renderer) Sys_Video_Close(display *sdldisplay) {
 	d := display
 	if d == nil {
 		return
 	}
 
-	GPU_Shutdown()
+	r.GPU_Shutdown()
 	if d.window != nil {
 		sdl.DestroyWindow(d.window)
 	}
@@ -239,8 +239,8 @@ func Sys_Video_GetNumBuffers(display *sdldisplay) uint {
 	return 2
 }
 
-func Sys_Video_Update(display *sdldisplay, rects *vrect_t) bool {
-	return GPU_EndFrame()
+func (r *Renderer) Sys_Video_Update(display *sdldisplay, rects *vrect_t) bool {
+	return r.GPU_EndFrame()
 }
 
 func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) int {

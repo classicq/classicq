@@ -57,49 +57,49 @@ func Draw_CvarInit() {
 	DrawImp_CvarInit()
 }
 
-func Draw_Init() int {
-	DrawImp_Init()
+func (r *Renderer) Draw_Init() int {
+	r.DrawImp_Init()
 
-	conbackpic = Draw_LoadPicture("gfx/conback.lmp", DRAW_LOADPICTURE_NOFALLBACK)
+	conbackpic = r.Draw_LoadPicture("gfx/conback.lmp", DRAW_LOADPICTURE_NOFALLBACK)
 	if conbackpic != nil {
-		backtilepic = Draw_LoadPicture("wad:backtile", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		backtilepic = r.Draw_LoadPicture("wad:backtile", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-		box_tlpic = Draw_LoadPicture("gfx/box_tl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_mlpic = Draw_LoadPicture("gfx/box_ml.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_blpic = Draw_LoadPicture("gfx/box_bl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_tmpic = Draw_LoadPicture("gfx/box_tm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_mmpic = Draw_LoadPicture("gfx/box_mm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_mm2pic = Draw_LoadPicture("gfx/box_mm2.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_bmpic = Draw_LoadPicture("gfx/box_bm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_trpic = Draw_LoadPicture("gfx/box_tr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_mrpic = Draw_LoadPicture("gfx/box_mr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		box_brpic = Draw_LoadPicture("gfx/box_br.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_tlpic = r.Draw_LoadPicture("gfx/box_tl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_mlpic = r.Draw_LoadPicture("gfx/box_ml.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_blpic = r.Draw_LoadPicture("gfx/box_bl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_tmpic = r.Draw_LoadPicture("gfx/box_tm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_mmpic = r.Draw_LoadPicture("gfx/box_mm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_mm2pic = r.Draw_LoadPicture("gfx/box_mm2.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_bmpic = r.Draw_LoadPicture("gfx/box_bm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_trpic = r.Draw_LoadPicture("gfx/box_tr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_mrpic = r.Draw_LoadPicture("gfx/box_mr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		box_brpic = r.Draw_LoadPicture("gfx/box_br.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 		return 1
 	}
 
-	DrawImp_Shutdown()
+	r.DrawImp_Shutdown()
 
 	return 0
 }
 
-func Draw_Shutdown() {
-	Draw_FreePicture(box_tlpic)
-	Draw_FreePicture(box_mlpic)
-	Draw_FreePicture(box_blpic)
-	Draw_FreePicture(box_tmpic)
-	Draw_FreePicture(box_mmpic)
-	Draw_FreePicture(box_mm2pic)
-	Draw_FreePicture(box_bmpic)
-	Draw_FreePicture(box_trpic)
-	Draw_FreePicture(box_mrpic)
-	Draw_FreePicture(box_brpic)
+func (r *Renderer) Draw_Shutdown() {
+	r.Draw_FreePicture(box_tlpic)
+	r.Draw_FreePicture(box_mlpic)
+	r.Draw_FreePicture(box_blpic)
+	r.Draw_FreePicture(box_tmpic)
+	r.Draw_FreePicture(box_mmpic)
+	r.Draw_FreePicture(box_mm2pic)
+	r.Draw_FreePicture(box_bmpic)
+	r.Draw_FreePicture(box_trpic)
+	r.Draw_FreePicture(box_mrpic)
+	r.Draw_FreePicture(box_brpic)
 
-	Draw_FreePicture(backtilepic)
+	r.Draw_FreePicture(backtilepic)
 
-	Draw_FreePicture(conbackpic)
+	r.Draw_FreePicture(conbackpic)
 
-	DrawImp_Shutdown()
+	r.DrawImp_Shutdown()
 }
 
 func Draw_Character(x, y int, num byte) {

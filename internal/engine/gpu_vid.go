@@ -621,7 +621,7 @@ func rebuild_post_pipeline() int {
 
 // device, pipelines and shared buffers live for the whole process;
 // vid_restart only cycles the window, the swapchain and the texture table
-func GPU_Init(window *sdl.Window, vsync int) int {
+func (r *Renderer) GPU_Init(window *sdl.Window, vsync int) int {
 	var bci sdl.GPUBufferCreateInfo
 	var tci sdl.GPUTransferBufferCreateInfo
 	created := false
@@ -641,7 +641,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 	if !sdl.ClaimWindowForGPUDevice(gpu_device, window) {
 		console.Printf("SDL_ClaimWindowForGPUDevice failed: %s\n", sdl.GetError())
 		if created {
-			GPU_ShutdownAll()
+			r.GPU_ShutdownAll()
 		}
 		return 0
 	}
@@ -677,7 +677,7 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 			}
 			if !ok {
 				console.Printf("GPU: sampler creation failed: %s\n", sdl.GetError())
-				GPU_ShutdownAll()
+				r.GPU_ShutdownAll()
 				return 0
 			}
 		}
@@ -716,12 +716,12 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 			samp_nearest == nil || samp_linear == nil || samp_nearest_clamp == nil || samp_linear_clamp == nil ||
 			ui_vbuf == nil || ui_tbuf == nil {
 			console.Printf("GPU: resource creation failed: %s\n", sdl.GetError())
-			GPU_ShutdownAll()
+			r.GPU_ShutdownAll()
 			return 0
 		}
 
 		if create_pipelines() == 0 {
-			GPU_ShutdownAll()
+			r.GPU_ShutdownAll()
 			return 0
 		}
 
@@ -745,14 +745,14 @@ func GPU_Init(window *sdl.Window, vsync int) int {
 		sdl.SetGPUAllowedFramesInFlight(gpu_device, uint32(frames))
 	}
 
-	GPU_Texture_InitTable()
+	r.GPU_Texture_InitTable()
 	GPU_SetVsync(vsync)
 
 	return 1
 }
 
 // releases everything tied to the current window, keeps the device alive
-func GPU_Shutdown() {
+func (r *Renderer) GPU_Shutdown() {
 	if gpu_device == nil {
 		return
 	}
@@ -764,7 +764,7 @@ func GPU_Shutdown() {
 
 	sdl.WaitForGPUIdle(gpu_device)
 
-	GPU_Texture_ShutdownTable()
+	r.GPU_Texture_ShutdownTable()
 
 	if readback_buffer != nil {
 		sdl.ReleaseGPUTransferBuffer(gpu_device, readback_buffer)
@@ -779,12 +779,12 @@ func GPU_Shutdown() {
 	}
 }
 
-func GPU_ShutdownAll() {
+func (r *Renderer) GPU_ShutdownAll() {
 	if gpu_device == nil {
 		return
 	}
 
-	GPU_Shutdown()
+	r.GPU_Shutdown()
 
 	for _, p := range []*sdl.GPUGraphicsPipeline{pipe_ui, pipe_ui_alphatest, pipe_post, pipe_crt_bloom, pipe_crt_phosphor} {
 		if p != nil {
@@ -1062,7 +1062,7 @@ func GPU_SetSceneMatrices(modelview, projection []float32, viewport []int) {
 }
 
 // scene render pass: clear + all recorded 2D batches
-func record_scene_pass() {
+func (r *Renderer) record_scene_pass() {
 	var ct sdl.GPUColorTargetInfo
 	var ds sdl.GPUDepthStencilTargetInfo
 
@@ -1163,7 +1163,7 @@ func record_scene_pass() {
 			var tsb [2]sdl.GPUTextureSamplerBinding
 			prefs := 0
 
-			tex := GPU_Texture_Lookup(b.texnum, &prefs)
+			tex := r.GPU_Texture_Lookup(b.texnum, &prefs)
 			if tex == nil || b.vbuf == nil {
 				continue
 			}
@@ -1240,7 +1240,7 @@ func record_scene_pass() {
 			var ortho [16]float32
 			prefs := 0
 
-			tex := GPU_Texture_Lookup(b.texnum, &prefs)
+			tex := r.GPU_Texture_Lookup(b.texnum, &prefs)
 			if tex == nil {
 				continue
 			}
@@ -1407,7 +1407,7 @@ func GPU_CrtCompGamma() float32 {
 }
 
 // GPU_EndFrame reports whether a frame went to the device.
-func GPU_EndFrame() bool {
+func (r *Renderer) GPU_EndFrame() bool {
 	var swap_tex *sdl.GPUTexture
 	var swap_w, swap_h uint32
 
@@ -1415,7 +1415,7 @@ func GPU_EndFrame() bool {
 		return false
 	}
 
-	record_scene_pass()
+	r.record_scene_pass()
 
 	post_src := record_crt_chain(frame_cmdbuf)
 
@@ -1453,7 +1453,7 @@ func GPU_GetSceneMatrices(modelview, projection []float32, viewport []int) int {
 }
 
 // rgb, 3 bytes/px, rows bottom-up (glReadPixels convention)
-func GPU_ReadPixels(rgb []byte, width, height uint32) int {
+func (r *Renderer) GPU_ReadPixels(rgb []byte, width, height uint32) int {
 	var cmdbuf *sdl.GPUCommandBuffer
 	var region sdl.GPUTextureRegion
 	var transfer sdl.GPUTextureTransferInfo
@@ -1480,7 +1480,7 @@ func GPU_ReadPixels(rgb []byte, width, height uint32) int {
 
 	// mid-frame: flush the open cmdbuf so the shot has this frame, skipping its presentation
 	if frame_cmdbuf != nil {
-		record_scene_pass()
+		r.record_scene_pass()
 		cmdbuf = frame_cmdbuf
 		frame_cmdbuf = nil
 	} else {

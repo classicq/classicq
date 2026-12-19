@@ -344,7 +344,7 @@ func (r *Renderer) R_DrawAliasModel(ent *entity_t) {
 	}
 
 	if ps := ent.playerskin; ps != nil {
-		skinimp := Skin_GetTranslation(ps.skin, uint(ps.topcolor), uint(ps.bottomcolor))
+		skinimp := r.Skin_GetTranslation(ps.skin, uint(ps.topcolor), uint(ps.bottomcolor))
 		if skinimp != nil {
 			texture = skinimp.texid
 			fb_texture = skinimp.fbtexid
@@ -422,7 +422,7 @@ func (r *Renderer) R_DrawAliasModel(ent *entity_t) {
 
 	var fbtex *sdl.GPUTexture
 	if fb_texture != 0 {
-		fbtex = GPU_Texture_Lookup(fb_texture, nil)
+		fbtex = r.GPU_Texture_Lookup(fb_texture, nil)
 	}
 	var b *scene_batch_t
 	if fbtex != nil {
@@ -470,7 +470,7 @@ func u32Bytes(s []uint32) []byte {
 	return unsafe.Slice((*byte)(unsafe.Pointer(&s[0])), len(s)*4)
 }
 
-func SkinImp_CreateSolidColour(colours []float32) *SkinImp {
+func (r *Renderer) SkinImp_CreateSolidColour(colours []float32) *SkinImp {
 	var tex [4]byte
 
 	tex[0] = byte(colours[0] * 255)
@@ -479,15 +479,15 @@ func SkinImp_CreateSolidColour(colours []float32) *SkinImp {
 	tex[3] = 255
 
 	skinimp := &SkinImp{}
-	skinimp.texid = texture_extension_number
-	texture_extension_number++
+	skinimp.texid = r.texture_extension_number
+	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(tex[:], 1, 1, 0), 1, 1, GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(tex[:], 1, 1, 0), 1, 1, GPU_PrefsForTexturemode())
 
 	return skinimp
 }
 
-func SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *SkinImp {
+func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *SkinImp {
 	skinmem := make([]uint32, width*height)
 
 	dofullbright := false
@@ -497,7 +497,7 @@ func SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *Ski
 			if data[src+int(x)] >= 224 {
 				dofullbright = true
 			}
-			skinmem[dst+int(x)] = d_8to24table[data[src+int(x)]]
+			skinmem[dst+int(x)] = r.d_8to24table[data[src+int(x)]]
 		}
 
 		src += int(modulo)
@@ -505,10 +505,10 @@ func SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *Ski
 	}
 
 	skinimp := &SkinImp{}
-	skinimp.texid = texture_extension_number
-	texture_extension_number++
+	skinimp.texid = r.texture_extension_number
+	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 
 	if dofullbright {
 		src, dst = 0, 0
@@ -523,27 +523,27 @@ func SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *Ski
 			dst += int(width)
 		}
 
-		skinimp.fbtexid = texture_extension_number
-		texture_extension_number++
-		GPU_Texture_Set(skinimp.fbtexid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+		skinimp.fbtexid = r.texture_extension_number
+		r.texture_extension_number++
+		r.GPU_Texture_Set(skinimp.fbtexid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 	}
 
 	return skinimp
 }
 
-func SkinImp_CreateTextureTruecolour(data []byte, width, height uint) *SkinImp {
+func (r *Renderer) SkinImp_CreateTextureTruecolour(data []byte, width, height uint) *SkinImp {
 	skinimp := &SkinImp{}
-	skinimp.texid = texture_extension_number
-	texture_extension_number++
+	skinimp.texid = r.texture_extension_number
+	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 
 	return skinimp
 }
 
-func SkinImp_Destroy(skinimp *SkinImp) {
-	GPU_Texture_Set(skinimp.texid, nil, 0, 0, 0)
+func (r *Renderer) SkinImp_Destroy(skinimp *SkinImp) {
+	r.GPU_Texture_Set(skinimp.texid, nil, 0, 0, 0)
 	if skinimp.fbtexid != 0 {
-		GPU_Texture_Set(skinimp.fbtexid, nil, 0, 0, 0)
+		r.GPU_Texture_Set(skinimp.fbtexid, nil, 0, 0, 0)
 	}
 }

@@ -272,7 +272,7 @@ func Host_Shutdown() {
 	CL_Shutdown()
 	if cl_vidinitialised {
 		Host_VideoClose()
-		VID_Shutdown()
+		renderer.VID_Shutdown()
 	}
 	model.Shutdown()
 	fs.Shutdown()

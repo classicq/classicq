@@ -623,7 +623,7 @@ func M_Setup_Draw() {
 	M_DrawPic(bigboxpic, 160, 96, 72, 72)
 
 	{
-		plyr := Draw_BuildTranslatedMenuplyr(setup_top*16, setup_bottom*16)
+		plyr := renderer.Draw_BuildTranslatedMenuplyr(setup_top*16, setup_bottom*16)
 
 		if plyr != nil {
 			M_DrawPic(plyr, 174, 106, 44, 52)
@@ -841,7 +841,7 @@ func M_Draw() {
 	if !m_recursiveDraw {
 		if SCR_NEED_CONSOLE_BACKGROUND() {
 			Draw_ConsoleBackground(int(scr_con_current), true)
-		} else if Draw_FadeScreen() {
+		} else if renderer.Draw_FadeScreen() {
 			Sbar_Changed()
 		}
 	} else {
@@ -1081,73 +1081,73 @@ func M_VidInit() {
 	var i uint
 	var buf string
 
-	qplaquepic = Draw_LoadPicture("gfx/qplaque.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	ttl_mainpic = Draw_LoadPicture("gfx/ttl_main.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	mainmenupic = Draw_LoadPicture("gfx/mainmenu.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	qplaquepic = renderer.Draw_LoadPicture("gfx/qplaque.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	ttl_mainpic = renderer.Draw_LoadPicture("gfx/ttl_main.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	mainmenupic = renderer.Draw_LoadPicture("gfx/mainmenu.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	for i = 0; i < 6; i++ {
 		buf = fmt.Sprintf("gfx/menudot%d.lmp", i+1)
-		menudotpic[i] = Draw_LoadPicture(buf, DRAW_LOADPICTURE_DUMMYFALLBACK)
+		menudotpic[i] = renderer.Draw_LoadPicture(buf, DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	p_optionpic = Draw_LoadPicture("gfx/p_option.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_optionpic = renderer.Draw_LoadPicture("gfx/p_option.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	ttl_cstmpic = Draw_LoadPicture("gfx/ttl_cstm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	ttl_cstmpic = renderer.Draw_LoadPicture("gfx/ttl_cstm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	vidmodespic = Draw_LoadPicture("gfx/vidmodes.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	vidmodespic = renderer.Draw_LoadPicture("gfx/vidmodes.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
 		buf = fmt.Sprintf("gfx/help%d.lmp", i)
-		helppic[i] = Draw_LoadPicture(buf, DRAW_LOADPICTURE_DUMMYFALLBACK)
+		helppic[i] = renderer.Draw_LoadPicture(buf, DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	ttl_sglpic = Draw_LoadPicture("gfx/ttl_sgl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	ttl_sglpic = renderer.Draw_LoadPicture("gfx/ttl_sgl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sp_menupic = Draw_LoadPicture("gfx/sp_menu.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sp_menupic = renderer.Draw_LoadPicture("gfx/sp_menu.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	p_loadpic = Draw_LoadPicture("gfx/p_load.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_loadpic = renderer.Draw_LoadPicture("gfx/p_load.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	p_savepic = Draw_LoadPicture("gfx/p_save.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_savepic = renderer.Draw_LoadPicture("gfx/p_save.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	p_multipic = Draw_LoadPicture("gfx/p_multi.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_multipic = renderer.Draw_LoadPicture("gfx/p_multi.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	bigboxpic = Draw_LoadPicture("gfx/bigbox.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	bigboxpic = renderer.Draw_LoadPicture("gfx/bigbox.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	menuplyrpic = Draw_LoadPicture("gfx/menuplyr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	menuplyrpic = renderer.Draw_LoadPicture("gfx/menuplyr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 }
 
 func M_VidShutdown() {
 	var i uint
 
-	Draw_FreePicture(menuplyrpic)
+	renderer.Draw_FreePicture(menuplyrpic)
 
-	Draw_FreePicture(bigboxpic)
+	renderer.Draw_FreePicture(bigboxpic)
 
-	Draw_FreePicture(p_multipic)
+	renderer.Draw_FreePicture(p_multipic)
 
-	Draw_FreePicture(p_savepic)
+	renderer.Draw_FreePicture(p_savepic)
 
-	Draw_FreePicture(p_loadpic)
+	renderer.Draw_FreePicture(p_loadpic)
 
-	Draw_FreePicture(sp_menupic)
+	renderer.Draw_FreePicture(sp_menupic)
 
-	Draw_FreePicture(ttl_sglpic)
+	renderer.Draw_FreePicture(ttl_sglpic)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
-		Draw_FreePicture(helppic[i])
+		renderer.Draw_FreePicture(helppic[i])
 	}
 
-	Draw_FreePicture(vidmodespic)
+	renderer.Draw_FreePicture(vidmodespic)
 
-	Draw_FreePicture(ttl_cstmpic)
+	renderer.Draw_FreePicture(ttl_cstmpic)
 
-	Draw_FreePicture(p_optionpic)
+	renderer.Draw_FreePicture(p_optionpic)
 
 	for i = 0; i < 6; i++ {
-		Draw_FreePicture(menudotpic[i])
+		renderer.Draw_FreePicture(menudotpic[i])
 	}
 
-	Draw_FreePicture(mainmenupic)
-	Draw_FreePicture(ttl_mainpic)
-	Draw_FreePicture(qplaquepic)
+	renderer.Draw_FreePicture(mainmenupic)
+	renderer.Draw_FreePicture(ttl_mainpic)
+	renderer.Draw_FreePicture(qplaquepic)
 }

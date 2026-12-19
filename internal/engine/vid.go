@@ -115,10 +115,6 @@ func init() {
 	in_grab_windowed_mouse.OnChange = in_grab_windowed_mouse_callback
 }
 
-// The game palette. It is the slice the client loaded: Check_Gamma corrects
-// it in place and the client matches colours against the corrected one.
-var vid_pal []byte
-
 func set_up_conwidth_conheight() {
 	var N int
 	var auto_w, auto_h int
@@ -234,16 +230,26 @@ func refresh_mouse_grab_state() {
 	}
 }
 
-func VID_Init(palette []byte) {
-	vid_pal = palette
+func (r *Renderer) VID_Init(palette []byte) {
+	r.vid_pal = palette
+	r.vid_gamma = 1
+
+	r.texture_extension_number = 1
+	r.currenttexture = -1
+
+	r.run_pipe = -1
+	r.skychain_tail = &r.skychain
+	r.waterchain_tail = &r.waterchain
+	r.drawflatchain_tail = &r.drawflatchain
+	r.current_mvp = r_viewproj[:]
 
 	if Sys_Video_Init() == 0 {
 		sys.Fatalf("Sys_Video_Init() failed")
 	}
 }
 
-func VID_Shutdown() {
-	Sys_Video_Shutdown()
+func (r *Renderer) VID_Shutdown() {
+	r.Sys_Video_Shutdown()
 
 	windowtitle = ""
 }
@@ -276,7 +282,7 @@ func (r *Renderer) VID_Open() (float32, bool) {
 	vid.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
 
 	display_mutex.Lock()
-	display = Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, vid_pal)
+	display = r.Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, r.vid_pal)
 	display_mutex.Unlock()
 	if display != nil {
 		vid.numpages = int(Sys_Video_GetNumBuffers(display))
@@ -292,15 +298,15 @@ func (r *Renderer) VID_Open() (float32, bool) {
 
 		r.R_Init()
 
-		gamma, given := Check_Gamma(vid_pal)
-		VID_SetPalette(vid_pal)
+		gamma, given := r.Check_Gamma(r.vid_pal)
+		r.VID_SetPalette(r.vid_pal)
 
 		vid.recalc_refdef = 1 // force a surface cache flush
 
 		r.R_InitGL()
 		r.R_Particles_TextureInit()
 
-		Draw_Init()
+		r.Draw_Init()
 
 		return gamma, given
 	}
@@ -317,11 +323,11 @@ func VID_IsOpen() bool {
 func (r *Renderer) VID_Close() {
 	display_mutex.Lock()
 
-	Draw_Shutdown()
+	r.Draw_Shutdown()
 
 	if display != nil {
 		r.R_Shutdown()
-		Sys_Video_Close(display)
+		r.Sys_Video_Close(display)
 
 		display = nil
 	}
@@ -339,8 +345,8 @@ func VID_BeginFrame() {
 	glheight = int(Sys_Video_GetHeight(display))
 }
 
-func VID_Update(rects *vrect_t) bool {
-	return Sys_Video_Update(display, rects)
+func (r *Renderer) VID_Update(rects *vrect_t) bool {
+	return r.Sys_Video_Update(display, rects)
 }
 
 func VID_GetKeyEvent(key *input.Key, down *bool) bool {

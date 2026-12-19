@@ -170,7 +170,7 @@ func (r *Renderer) R_DrawParticle(p *particle_t) {
 	dist := (p.org[0]-r_origin[0])*vpn[0] + (p.org[1]-r_origin[1])*vpn[1] + (p.org[2]-r_origin[2])*vpn[2]
 	scale := 1 + dist*r.r_partscale
 
-	c := d_8to24table[int(p.color)]
+	c := r.d_8to24table[int(p.color)]
 	at := [3]byte{byte(c), byte(c >> 8), byte(c >> 16)}
 	var theAlpha byte
 	if p.type_ == pt_fire {
@@ -428,7 +428,7 @@ var negzero = float32(math.Copysign(0, -1))
 func (r *Renderer) R_Particles_TextureInit() {
 	count := 0
 
-	particlefont := R_LoadTextureImage("textures/particles/particlefont", "qmb:particlefont", 256, 256, TEX_ALPHA|TEX_COMPLAIN)
+	particlefont := r.R_LoadTextureImage("textures/particles/particlefont", "qmb:particlefont", 256, 256, TEX_ALPHA|TEX_COMPLAIN)
 	if particlefont == 0 {
 		r.qmb_initialized = false
 		return
@@ -688,7 +688,7 @@ func (r *Renderer) QMB_DrawParticles() {
 
 		switch pt.drawtype {
 		case pd_spark:
-			r.Run_Select(pipe, GPU_Texture_White())
+			r.Run_Select(pipe, r.GPU_Texture_White())
 			for p := pt.start; p != nil; p = p.next {
 				if r.particle_time < p.start || r.particle_time >= p.die {
 					continue
@@ -707,7 +707,7 @@ func (r *Renderer) QMB_DrawParticles() {
 				r.Run_EmitFan(p.org, p.color, edgecolor, edges[:], 8)
 			}
 		case pd_sparkray:
-			r.Run_Select(pipe, GPU_Texture_White())
+			r.Run_Select(pipe, r.GPU_Texture_White())
 			for p := pt.start; p != nil; p = p.next {
 				if r.particle_time < p.start || r.particle_time >= p.die {
 					continue
@@ -1353,7 +1353,7 @@ func (r *Renderer) R_RenderDlight(light *dlight_t) {
 		}
 	}
 
-	r.Run_Select(SCENE_PIPE_ADD_NODEPTHWRITE, GPU_Texture_White())
+	r.Run_Select(SCENE_PIPE_ADD_NODEPTHWRITE, r.GPU_Texture_White())
 	r.Run_EmitFan(center, ccol, ecol, edges[:], 17)
 }
 

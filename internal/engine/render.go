@@ -210,6 +210,23 @@ type Renderer struct {
 	r_pefragtopnode uint32
 	lastlink        **efrag_t
 
+	// texture numbers: the next free one, the one bound and the white one
+	texture_extension_number int
+	currenttexture           int
+	white_texnum             int
+
+	// The game palette. It is the slice the client loaded: Check_Gamma corrects
+	// it in place and the client matches colours against the corrected one.
+	vid_pal         []byte
+	vid_gamma       float32
+	vid_gamma_table [256]byte
+	d_8to24table    [256]uint32
+	d_8to24table2   [256]uint32 // brighter, for the textures of brush models
+
+	// player skins
+	defaultskin []byte
+	skinsources *SkinSource
+
 	// The big tables come last so that everything above keeps a small
 	// offset.
 
@@ -224,6 +241,13 @@ type Renderer struct {
 	// vertex buffers of the brush models
 	num_worldvbs int
 	worldvbs     [protocol.MaxModels]worldvb_t
+
+	// textures loaded by name
+	numgltextures int
+	gltextures    [MAX_GLTEXTURES]gltexture_t
+
+	// what the device has for each texture number
+	textable [MAX_GPUTEXTURES]texentry
 
 	// lightmap pages on the device and their copy, RGBA like the pages
 	lightmap_transfer   *sdl.GPUTransferBuffer
