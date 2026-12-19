@@ -1272,9 +1272,6 @@ func CL_Shutdown() {
 	snd.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
-	if cl_vidinitialised {
-		VID_Shutdown()
-	}
 	host_basepal = nil
 	host_colormap = nil
 	draw_wad = nil

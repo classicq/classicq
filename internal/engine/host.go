@@ -146,6 +146,7 @@ func Host_Init(argv []string) {
 	cmd.AddCommand("path", fs.PathCommand)
 
 	VID_CvarInit()
+	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
 	R_CommonCvarInit()
 	Image_CvarInit()
@@ -246,7 +247,7 @@ func Host_Init(argv []string) {
 			qerr.Errorf("Couldn't spawn a server")
 		}
 	} else {
-		VID_Open()
+		Host_VideoOpen()
 	}
 }
 
@@ -269,6 +270,10 @@ func Host_Shutdown() {
 	SB_Quit()
 	QLib_Shutdown()
 	CL_Shutdown()
+	if cl_vidinitialised {
+		Host_VideoClose()
+		VID_Shutdown()
+	}
 	model.Shutdown()
 	fs.Shutdown()
 	netchan.Shutdown()

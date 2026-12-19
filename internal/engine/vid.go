@@ -22,11 +22,8 @@ import (
 	"sync"
 
 	"github.com/classicq/classicq/internal/cmd"
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/model"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -246,44 +243,9 @@ func VID_Init(palette []byte) {
 }
 
 func VID_Shutdown() {
-	VID_Close()
-
 	Sys_Video_Shutdown()
 
 	windowtitle = ""
-}
-
-func VID_Restart() {
-	if display == nil {
-		return
-	}
-
-	VID_Close()
-	VID_Open()
-
-	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.model_name[i] == "" {
-			break
-		}
-
-		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
-		if cl.model_precache[i] == nil {
-			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
-			Host_EndGame()
-			return
-		}
-	}
-
-	if cl.model_precache[1] != nil {
-		cl.worldmodel = cl.model_precache[1]
-		R_NewMap()
-		R_DrawFlat_NewMap(mapname.String())
-		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
-	}
-
-	CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
-
-	vid_restarted = 1
 }
 
 func VID_CvarInit() {
@@ -301,12 +263,12 @@ func VID_CvarInit() {
 	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")
 	cvar.ResetGroup()
 
-	cmd.AddCommand("vid_restart", VID_Restart)
-
 	Sys_Video_CvarInit()
 }
 
-func VID_Open() {
+// VID_Open opens the display and loads what the renderer draws with. It
+// returns the gamma of the command line and whether one was given.
+func VID_Open() (float32, bool) {
 	fullscreen := int(vid_fullscreen.Float())
 	width := int(vid_width.Float())
 	height := int(vid_height.Float())
@@ -330,10 +292,7 @@ func VID_Open() {
 
 		R_Init()
 
-		V_UpdatePalette(true)
-		if gamma, ok := Check_Gamma(vid_pal); ok {
-			v_gamma.SetDefault(gamma)
-		}
+		gamma, given := Check_Gamma(vid_pal)
 		VID_SetPalette(vid_pal)
 
 		vid.recalc_refdef = 1 // force a surface cache flush
@@ -342,25 +301,22 @@ func VID_Open() {
 		R_Particles_TextureInit()
 
 		Draw_Init()
-		M_VidInit()
-		Sbar_Init()
-		SCR_Init()
-		Skin_Init()
 
-		return
+		return gamma, given
 	}
 
 	sys.Fatalf("VID: Unable to open a display\n")
+	return 0, false
+}
+
+// VID_IsOpen reports whether there is a display.
+func VID_IsOpen() bool {
+	return display != nil
 }
 
 func VID_Close() {
 	display_mutex.Lock()
 
-	Skin_Shutdown()
-	model.Clear()
-	SCR_Shutdown()
-	Sbar_Shutdown()
-	M_VidShutdown()
 	Draw_Shutdown()
 
 	if display != nil {
@@ -457,6 +413,11 @@ func VID_GetMode() string {
 	}
 
 	return ""
+}
+
+// VID_Restarted makes the next VID_FocusChanged report a change.
+func VID_Restarted() {
+	vid_restarted = 1
 }
 
 func VID_FocusChanged() bool {

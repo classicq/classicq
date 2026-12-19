@@ -1307,7 +1307,7 @@ func M_Menu_Video_Verify_Revert() {
 	vid_height.SetFloat(float32(video_verify_oldactive_height))
 	vid_fullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
 	vid_mode.Set(video_verify_oldactive_mode)
-	VID_Restart()
+	Host_VideoRestart()
 	vid_width.Set(video_verify_oldcvar_width)
 	vid_height.Set(video_verify_oldcvar_height)
 	vid_fullscreen.Set(video_verify_oldcvar_fullscreen)
@@ -1335,7 +1335,7 @@ func M_Menu_Video_Verify_f() {
 
 	vid_mode.Set(video_selectedmodeline)
 	vid_fullscreen.SetFloat(1)
-	VID_Restart()
+	Host_VideoRestart()
 
 	video_verify_fail_time = sys.CurTime + 15
 
