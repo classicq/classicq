@@ -355,6 +355,9 @@ type clientState_t struct {
 
 var cl clientState_t
 
+// renderer draws the game and everything on top of it.
+var renderer Renderer
+
 // cl_scene is what the client has the renderer draw, filled in place from
 // frame to frame.
 var cl_scene Scene

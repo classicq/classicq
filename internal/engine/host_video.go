@@ -23,8 +23,6 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 )
 
-var renderer Renderer
-
 // Host_VideoOpen opens the display and has everything that draws load its
 // pictures.
 func Host_VideoOpen() {
