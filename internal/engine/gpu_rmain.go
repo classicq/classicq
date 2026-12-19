@@ -30,8 +30,6 @@ import (
 
 // gpu_rmain.c: 3D frame setup for the SDL_GPU renderer; records scene work, no GPU calls here
 
-var r_viewproj [16]float32
-
 // ---- matrix helpers, column-major GL layout ----
 
 func Mat4_Identity(m []float32) {
@@ -101,9 +99,9 @@ func Mat4_RotateZ(m []float32, deg float32) {
 // ---- culling ----
 
 // Returns true if the box is completely outside the frustum
-func R_CullBox(mins, maxs qmath.Vec3) bool {
+func (r *Renderer) R_CullBox(mins, maxs qmath.Vec3) bool {
 	for i := 0; i < 4; i++ {
-		if frustum[i].BoxSide(mins, maxs) == 2 {
+		if r.frustum[i].BoxSide(mins, maxs) == 2 {
 			return true
 		}
 	}
@@ -111,9 +109,9 @@ func R_CullBox(mins, maxs qmath.Vec3) bool {
 }
 
 // Returns true if the sphere is completely outside the frustum
-func R_CullSphere(centre qmath.Vec3, radius float32) bool {
+func (r *Renderer) R_CullSphere(centre qmath.Vec3, radius float32) bool {
 	for i := 0; i < 4; i++ {
-		if frustum[i].Diff(&centre) <= -radius {
+		if r.frustum[i].Diff(&centre) <= -radius {
 			return true
 		}
 	}
@@ -132,20 +130,20 @@ func SignbitsForPlane(out *qmath.Plane) int {
 	return bits
 }
 
-func R_SetFrustum() {
+func (r *Renderer) R_SetFrustum() {
 	// rotate VPN right by FOV_X/2 degrees
-	frustum[0].Normal = qmath.RotateAround(vup, vpn, -(90 - r_scene.View.fov_x/2))
+	r.frustum[0].Normal = qmath.RotateAround(r.vup, r.vpn, -(90 - r.r_scene.View.fov_x/2))
 	// rotate VPN left by FOV_X/2 degrees
-	frustum[1].Normal = qmath.RotateAround(vup, vpn, 90-r_scene.View.fov_x/2)
+	r.frustum[1].Normal = qmath.RotateAround(r.vup, r.vpn, 90-r.r_scene.View.fov_x/2)
 	// rotate VPN up by FOV_Y/2 degrees
-	frustum[2].Normal = qmath.RotateAround(vright, vpn, 90-r_scene.View.fov_y/2)
+	r.frustum[2].Normal = qmath.RotateAround(r.vright, r.vpn, 90-r.r_scene.View.fov_y/2)
 	// rotate VPN down by FOV_Y/2 degrees
-	frustum[3].Normal = qmath.RotateAround(vright, vpn, -(90 - r_scene.View.fov_y/2))
+	r.frustum[3].Normal = qmath.RotateAround(r.vright, r.vpn, -(90 - r.r_scene.View.fov_y/2))
 
 	for i := 0; i < 4; i++ {
-		frustum[i].Type = model.PlaneAnyZ
-		frustum[i].Dist = qmath.Dot(&r_origin, &frustum[i].Normal)
-		frustum[i].SignBits = byte(SignbitsForPlane(&frustum[i]))
+		r.frustum[i].Type = model.PlaneAnyZ
+		r.frustum[i].Dist = qmath.Dot(&r.r_origin, &r.frustum[i].Normal)
+		r.frustum[i].SignBits = byte(SignbitsForPlane(&r.frustum[i]))
 	}
 }
 
@@ -153,15 +151,15 @@ func R_SetFrustum() {
 
 func (r *Renderer) R_AnimateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
-	i := int(r_scene.Time * 10)
+	i := int(r.r_scene.Time * 10)
 	for j := 0; j < protocol.MaxLightStyles; j++ {
-		if r_scene.LightStyles[j].length == 0 {
+		if r.r_scene.LightStyles[j].length == 0 {
 			r.d_lightstylevalue[j] = 256
 			continue
 		}
 
-		k := i % r_scene.LightStyles[j].length
-		k = int(r_scene.LightStyles[j].map_[k]) - 'a'
+		k := i % r.r_scene.LightStyles[j].length
+		k = int(r.r_scene.LightStyles[j].map_[k]) - 'a'
 		k = k * 22
 		r.d_lightstylevalue[j] = k
 	}
@@ -207,13 +205,13 @@ func (r *Renderer) R_PushDlights() {
 		return
 	}
 
-	r.r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
+	r.r_dlightframecount = r.r_framecount + 1 // because the count hasn't advanced yet for this frame
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if r_scene.ActiveLights[i] != 0 {
+		if r.r_scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if (r_scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MAX_DLIGHTS {
-					l := &r_scene.Lights[i*32+j]
+				if (r.r_scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MAX_DLIGHTS {
+					l := &r.r_scene.Lights[i*32+j]
 
 					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
 					r.R_MarkLights(r.r_worldmodel, l, 1<<((i*32+j)&31), 0)
@@ -351,42 +349,42 @@ func (r *Renderer) R_SetupFrame() {
 
 	r.R_AnimateLight()
 
-	r_framecount++
+	r.r_framecount++
 
 	// build the transformation matrix for the given view angles
-	r_origin = r_scene.View.vieworg
-	qmath.AngleVectors(r_scene.View.viewangles, &vpn, &vright, &vup)
+	r.r_origin = r.r_scene.View.vieworg
+	qmath.AngleVectors(r.r_scene.View.viewangles, &r.vpn, &r.vright, &r.vup)
 
 	// current viewleaf
-	r_oldviewleaf = r_viewleaf
-	r_oldviewleaf2 = r_viewleaf2
+	r.r_oldviewleaf = r.r_viewleaf
+	r.r_oldviewleaf2 = r.r_viewleaf2
 
-	r_viewleaf = r.r_worldmodel.PointInLeaf(r_origin)
-	r_viewleaf2 = nil
+	r.r_viewleaf = r.r_worldmodel.PointInLeaf(r.r_origin)
+	r.r_viewleaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
-	if r_viewleaf.Contents <= model.ContentsWater && r_viewleaf.Contents >= model.ContentsLava {
+	if r.r_viewleaf.Contents <= model.ContentsWater && r.r_viewleaf.Contents >= model.ContentsLava {
 		// look up a bit
-		testorigin = r_origin
+		testorigin = r.r_origin
 		testorigin[2] += 10
 		leaf := r.r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents == model.ContentsEmpty {
-			r_viewleaf2 = leaf
+			r.r_viewleaf2 = leaf
 		}
-	} else if r_viewleaf.Contents == model.ContentsEmpty {
+	} else if r.r_viewleaf.Contents == model.ContentsEmpty {
 		// look down a bit
-		testorigin = r_origin
+		testorigin = r.r_origin
 		testorigin[2] -= 10
 		leaf := r.r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
-			r_viewleaf2 = leaf
+			r.r_viewleaf2 = leaf
 		}
 	}
 
-	r_cache_thrash = false
+	r.r_cache_thrash = false
 
 	r.c_brush_polys = 0
-	c_alias_polys = 0
+	r.c_alias_polys = 0
 }
 
 // projection and view matrices, replaces R_SetupGL
@@ -395,20 +393,20 @@ func (r *Renderer) R_SetupScene() {
 	var vp [4]int
 
 	// viewport, top-left origin for SDL_GPU
-	x := r_scene.View.vrect.x * r.glwidth / int(r.vid.conwidth)
-	x2 := (r_scene.View.vrect.x + r_scene.View.vrect.width) * r.glwidth / int(r.vid.conwidth)
-	y := r_scene.View.vrect.y * r.glheight / int(r.vid.conheight)
-	y2 := (r_scene.View.vrect.y + r_scene.View.vrect.height) * r.glheight / int(r.vid.conheight)
+	x := r.r_scene.View.vrect.x * r.glwidth / int(r.vid.conwidth)
+	x2 := (r.r_scene.View.vrect.x + r.r_scene.View.vrect.width) * r.glwidth / int(r.vid.conwidth)
+	y := r.r_scene.View.vrect.y * r.glheight / int(r.vid.conheight)
+	y2 := (r.r_scene.View.vrect.y + r.r_scene.View.vrect.height) * r.glheight / int(r.vid.conheight)
 	w := x2 - x
 	h := y2 - y
 
 	r.Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
 
-	aspect := float32(r_scene.View.vrect.width) / float32(r_scene.View.vrect.height)
+	aspect := float32(r.r_scene.View.vrect.width) / float32(r.r_scene.View.vrect.height)
 	farclip := max(int(r_farclip.Float()), 4096)
 	znear := float32(4)
 	zfar := float32(farclip)
-	f := float32(1 / math.Tan(float64(r_scene.View.fov_y)*math.Pi/360.0))
+	f := float32(1 / math.Tan(float64(r.r_scene.View.fov_y)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1
 	proj[0] = f / aspect
@@ -419,14 +417,14 @@ func (r *Renderer) R_SetupScene() {
 
 	// view, rotation rows vright / vup / -vpn
 	Mat4_Identity(view[:])
-	view[0], view[4], view[8] = vright[0], vright[1], vright[2]
-	view[1], view[5], view[9] = vup[0], vup[1], vup[2]
-	view[2], view[6], view[10] = -vpn[0], -vpn[1], -vpn[2]
-	view[12] = -qmath.Dot(&vright, &r_scene.View.vieworg)
-	view[13] = -qmath.Dot(&vup, &r_scene.View.vieworg)
-	view[14] = qmath.Dot(&vpn, &r_scene.View.vieworg)
+	view[0], view[4], view[8] = r.vright[0], r.vright[1], r.vright[2]
+	view[1], view[5], view[9] = r.vup[0], r.vup[1], r.vup[2]
+	view[2], view[6], view[10] = -r.vpn[0], -r.vpn[1], -r.vpn[2]
+	view[12] = -qmath.Dot(&r.vright, &r.r_scene.View.vieworg)
+	view[13] = -qmath.Dot(&r.vup, &r.r_scene.View.vieworg)
+	view[14] = qmath.Dot(&r.vpn, &r.r_scene.View.vieworg)
 
-	Mat4_Multiply(proj[:], view[:], r_viewproj[:])
+	Mat4_Multiply(proj[:], view[:], r.r_viewproj[:])
 
 	// GL-convention projection and bottom-left viewport for qglProject
 	glproj = proj
@@ -448,14 +446,14 @@ func (r *Renderer) R_DrawEntitiesOnList(list []entity_t) {
 	}
 
 	for i := range list {
-		currententity = &list[i]
-		switch currententity.model.Type {
+		r.currententity = &list[i]
+		switch r.currententity.model.Type {
 		case model.TypeBrush:
-			r.R_DrawBrushModel(currententity)
+			r.R_DrawBrushModel(r.currententity)
 		case model.TypeAlias:
-			r.R_DrawAliasModel(currententity)
+			r.R_DrawAliasModel(r.currententity)
 		case model.TypeSprite:
-			r.R_DrawSpriteModel(currententity)
+			r.R_DrawSpriteModel(r.currententity)
 		}
 	}
 }
@@ -470,13 +468,10 @@ func R_BrightenScreen() {
 
 // ---- frame entry ----
 
-// r_scene is the scene R_RenderView is drawing.
-var r_scene *Scene
-
 func (r *Renderer) R_RenderView(scene *Scene) {
 	var time1, time2 float64
 
-	r_scene = scene
+	r.r_scene = scene
 
 	r.R_PushDlights()
 
@@ -487,14 +482,14 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 	if r_speeds.Float() != 0 {
 		time1 = sys.Seconds()
 		r.c_brush_polys = 0
-		c_alias_polys = 0
+		r.c_alias_polys = 0
 	}
 
 	// no R_Clear, the scene pass clears its targets
 
 	r.R_SetupFrame()
 
-	R_SetFrustum()
+	r.R_SetFrustum()
 
 	r.R_SetupScene()
 
@@ -502,8 +497,8 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 
 	r.R_DrawWorld() // adds static entities to the list
 
-	r.R_DrawEntitiesOnList(r_scene.Entities)
-	r.R_DrawEntitiesOnList(r_scene.Alpha)
+	r.R_DrawEntitiesOnList(r.r_scene.Entities)
+	r.R_DrawEntitiesOnList(r.r_scene.Alpha)
 
 	r.R_DrawWaterSurfaces()
 
@@ -514,7 +509,7 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 
 	if r_speeds.Float() != 0 {
 		time2 = sys.Seconds()
-		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.c_brush_polys, c_alias_polys)
+		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.c_brush_polys, r.c_alias_polys)
 	}
 }
 
@@ -568,7 +563,7 @@ func (r *Renderer) R_NewMap(world *model.Model, models []*model.Model) {
 
 	r.r_leafefrags = make([]*efrag_t, len(r.r_worldmodel.Leafs))
 
-	r_viewleaf = nil
+	r.r_viewleaf = nil
 	r.R_ClearParticles()
 
 	r.R_BuildLightmaps(models)

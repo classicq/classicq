@@ -1247,8 +1247,8 @@ func CL_Frame(dt float64) {
 	// update audio
 	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
-		listener.Origin = r_origin
-		listener.Right = vright
+		listener.Origin = renderer.r_origin
+		listener.Right = renderer.vright
 	}
 	snd.Update(&listener)
 

@@ -371,8 +371,8 @@ func (r *Renderer) Classic_DrawParticles() {
 
 	r.R_DrawParticleBegin()
 
-	frametime := float32(r_scene.FrameTime)
-	if r_scene.Paused {
+	frametime := float32(r.r_scene.FrameTime)
+	if r.r_scene.Paused {
 		frametime = 0
 	}
 	time3 := frametime * 15
@@ -380,7 +380,7 @@ func (r *Renderer) Classic_DrawParticles() {
 	time1 := frametime * 5
 	grav := float32(float64(frametime*800) * 0.05)
 	dvel := 4 * frametime
-	now := r_scene.Time
+	now := r.r_scene.Time
 
 	for {
 		kill := r.active_particles

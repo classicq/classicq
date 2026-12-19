@@ -205,6 +205,8 @@ func (r *Renderer) refresh_mouse_grab_state() {
 	}
 }
 
+// VID_Init gives the renderer the game palette and sets what does not start
+// at zero. It runs once, before the display opens.
 func (r *Renderer) VID_Init(palette []byte) {
 	r.vid_pal = palette
 	r.vid_gamma = 1
@@ -223,7 +225,8 @@ func (r *Renderer) VID_Init(palette []byte) {
 	r.skychain_tail = &r.skychain
 	r.waterchain_tail = &r.waterchain
 	r.drawflatchain_tail = &r.drawflatchain
-	r.current_mvp = r_viewproj[:]
+	r.current_mvp = r.r_viewproj[:]
+	r.shadedots = &r_avertexnormal_dots[0]
 
 	if r.Sys_Video_Init() == 0 {
 		sys.Fatalf("Sys_Video_Init() failed")

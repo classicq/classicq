@@ -23,7 +23,6 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/model"
-	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -127,8 +126,6 @@ var gl_max_size = cvar.Var{Name: "gl_max_size", Default: "512"}
 
 var r_netgraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
-var r_cache_thrash bool
-var frustum [4]qmath.Plane
 var gl_fbo = true
 
 var gl_clear = cvar.Var{Name: "gl_clear", Default: "1"}
@@ -256,12 +253,5 @@ func (r *Renderer) R_CvarInit() {
 
 	cmd.AddCommand("loadsky", r.R_LoadSky_f)
 }
-
-var r_origin, vpn, vright, vup qmath.Vec3
-var r_framecount int
-var c_alias_polys int
-var currententity *entity_t
-var r_viewleaf, r_oldviewleaf *model.Leaf
-var r_viewleaf2, r_oldviewleaf2 *model.Leaf // for watervis hack
 
 func R_CommonCvarInit() {}

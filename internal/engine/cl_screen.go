@@ -398,7 +398,7 @@ func SCR_DrawRam() {
 		return
 	}
 
-	if !r_cache_thrash {
+	if !renderer.r_cache_thrash {
 		return
 	}
 
@@ -991,10 +991,10 @@ func SCR_SetupAutoID() {
 		tracknum = Cam_TrackNum()
 	}
 
-	visitem.forward = vpn
-	visitem.right = vright
-	visitem.up = vup
-	visitem.vieworg = r_origin
+	visitem.forward = renderer.vpn
+	visitem.right = renderer.vright
+	visitem.up = renderer.vup
+	visitem.vieworg = renderer.r_origin
 
 	for j := 0; j < protocol.MaxClients; j++ {
 		state := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[j]
@@ -1009,7 +1009,7 @@ func SCR_SetupAutoID() {
 			continue
 		}
 
-		if R_CullSphere(state.origin, 0) {
+		if renderer.R_CullSphere(state.origin, 0) {
 			continue
 		}
 

@@ -110,55 +110,117 @@ type refdef_t struct {
 	fov_x, fov_y float32
 }
 
-// Renderer draws what the client and the screen code hand it.
+// Renderer is the window, the graphics device and everything drawn with
+// them. Its tables are large: there is one Renderer and it is never copied.
 type Renderer struct {
-	// classic particles: a pool threaded into a free and an active list
-	particles           []particle_t
-	active_particles    *particle_t
-	free_particles      *particle_t
-	r_numparticles      int
-	classic_tracercount int
-	particletexture     int
+	// the window
+	vid_nodisplay      bool // -nodisplay: neither a window nor a device
+	display_mutex      sync.Mutex
+	display            *sdldisplay
+	windowtitle        string
+	vid                viddef_t
+	glwidth            int // the frame in pixels
+	glheight           int
+	vid_restarted      int
+	mouse_grab_wanted  int
+	mouse_grabbed      int
+	conwidth_user_set  bool
+	conheight_user_set bool
 
-	// the classic particles of the frame being drawn
-	r_partscale    float32
-	part_up        qmath.Vec3
-	part_right     qmath.Vec3
-	part_firstvert uint32
-	part_numverts  uint32
-	part_full      bool
+	// the device with its targets, pipelines and samplers
+	gpu_device         *sdl.GPUDevice
+	gpu_window         *sdl.Window
+	frame_cmdbuf       *sdl.GPUCommandBuffer
+	scene_color        *sdl.GPUTexture
+	scene_depth        *sdl.GPUTexture
+	crt_tex            [2]*sdl.GPUTexture
+	scene_depth_format sdl.GPUTextureFormat
+	swapchain_format   sdl.GPUTextureFormat
+	scene_width        uint32
+	scene_height       uint32
+	pipe_ui            *sdl.GPUGraphicsPipeline
+	pipe_ui_alphatest  *sdl.GPUGraphicsPipeline
+	pipe_post          *sdl.GPUGraphicsPipeline
+	pipe_crt_bloom     *sdl.GPUGraphicsPipeline
+	pipe_crt_phosphor  *sdl.GPUGraphicsPipeline
+	pipe_scene         [SCENE_PIPE_COUNT]*sdl.GPUGraphicsPipeline
+	samp_nearest       *sdl.GPUSampler
+	samp_linear        *sdl.GPUSampler
+	samp_nearest_clamp *sdl.GPUSampler
+	samp_linear_clamp  *sdl.GPUSampler
+	samp_tex           [12]*sdl.GPUSampler
 
-	// QMB particles, a list for each type
-	qmb_initialized     bool // the particle font is loaded
-	qmb_particles       []qmb_particle_t
-	qmb_free_particles  *qmb_particle_t
-	qmb_numparticles    int
-	particle_types      [num_particletypes]particle_type_t
-	particle_type_index [num_particletypes]int
-	particle_textures   [num_particletextures]particle_texture_t
-	particle_time       float32
-	trail_stop          qmath.Vec3
+	// buffers on the device and what feeds them
+	scene_ibuf            *sdl.GPUBuffer
+	scene_itbuf           *sdl.GPUTransferBuffer
+	scene_dynvbuf         *sdl.GPUBuffer
+	scene_dyntbuf         *sdl.GPUTransferBuffer
+	ui_vbuf               *sdl.GPUBuffer
+	ui_tbuf               *sdl.GPUTransferBuffer
+	readback_buffer       *sdl.GPUTransferBuffer
+	readback_size         uint32
+	upload_inflight_bytes uint32
+	scene_uploader        func(copy *sdl.GPUCopyPass)
 
-	// the run of quads and fans that share a pipeline and a texture
-	run_pipe       int
-	run_tex        int
-	run_firstindex uint32
-	run_numindices uint32
+	// the pass that puts the scene on the screen
+	post_gamma     float32
+	post_contrast  float32
+	post_blend     [4]float32
+	crt_comp_gamma float32
 
-	// radius of each light whose glow the view is inside of
-	r_glows    [MAX_DLIGHTS]float32
-	r_numglows int
+	// texture numbers: the next free one, the one bound and the white one
+	texture_extension_number int
+	currenttexture           int
+	white_texnum             int
+
+	// The game palette. It is the slice the client loaded: Check_Gamma corrects
+	// it in place and the client matches colours against the corrected one.
+	vid_pal         []byte
+	vid_gamma       float32
+	vid_gamma_table [256]byte
+	d_8to24table    [256]uint32
+	d_8to24table2   [256]uint32 // brighter, for the textures of brush models
+
+	// player skins
+	defaultskin []byte
+	skinsources *SkinSource
+
+	// the scene being drawn and where it is seen from
+	r_scene        *Scene
+	r_origin       qmath.Vec3
+	vpn            qmath.Vec3
+	vright         qmath.Vec3
+	vup            qmath.Vec3
+	r_viewproj     [16]float32
+	frustum        [4]qmath.Plane
+	r_framecount   int
+	r_viewleaf     *model.Leaf
+	r_oldviewleaf  *model.Leaf
+	r_viewleaf2    *model.Leaf // for watervis hack
+	r_oldviewleaf2 *model.Leaf
+	currententity  *entity_t
+	c_alias_polys  int
+	c_brush_polys  int
+	r_cache_thrash bool
+
+	// what the frame has recorded so far
+	scene_numindices   uint32
+	scene_numdynverts  uint32
+	scene_numbatches   uint32
+	scene_viewport     [4]float32
+	scene_has_viewport int
+	autoid_modelview   [16]float32
+	autoid_projection  [16]float32
+	autoid_viewport    [4]int
+	autoid_valid       int
 
 	// the world of the current map
-	r_worldmodel  *model.Model // nil between maps
-	r_worldentity entity_t
-	r_worldent    entity_t
-	lightmode     int // gl_lightmode as it was when the map loaded
-
-	// the world as the frame sees it
+	r_worldmodel    *model.Model // nil between maps
+	r_worldentity   entity_t
+	r_worldent      entity_t
+	lightmode       int // gl_lightmode as it was when the map loaded
 	r_visframecount int
 	modelorg        qmath.Vec3
-	c_brush_polys   int
 
 	// surfaces of the frame by what draws them
 	skychain           *model.Surface
@@ -197,6 +259,10 @@ type Renderer struct {
 	dlightlist         [MAX_DLIGHTS]dlightinfo_t
 	blocklights        [MAX_LIGHTMAP_SIZE * 3]uint32
 
+	// radius of each light whose glow the view is inside of
+	r_glows    [MAX_DLIGHTS]float32
+	r_numglows int
+
 	// flat colours of walls, of floors and ceilings and of slopes, and the
 	// map they are for
 	draw_flat     [3][3]float32
@@ -213,22 +279,48 @@ type Renderer struct {
 	r_pefragtopnode uint32
 	lastlink        **efrag_t
 
-	// texture numbers: the next free one, the one bound and the white one
-	texture_extension_number int
-	currenttexture           int
-	white_texnum             int
+	// the alias model being drawn
+	shadedots      *[162]byte
+	shadelight     float32
+	ambientlight   float32
+	full_light     bool
+	r_framelerp    float32
+	r_lerpdistance float32
+	// viewmodel batches squash depth to 0..0.3 so the gun doesn't poke into walls
+	r_viewmodelpass bool
 
-	// The game palette. It is the slice the client loaded: Check_Gamma corrects
-	// it in place and the client matches colours against the corrected one.
-	vid_pal         []byte
-	vid_gamma       float32
-	vid_gamma_table [256]byte
-	d_8to24table    [256]uint32
-	d_8to24table2   [256]uint32 // brighter, for the textures of brush models
+	// classic particles: a pool threaded into a free and an active list
+	particles           []particle_t
+	active_particles    *particle_t
+	free_particles      *particle_t
+	r_numparticles      int
+	classic_tracercount int
+	particletexture     int
 
-	// player skins
-	defaultskin []byte
-	skinsources *SkinSource
+	// the classic particles of the frame being drawn
+	r_partscale    float32
+	part_up        qmath.Vec3
+	part_right     qmath.Vec3
+	part_firstvert uint32
+	part_numverts  uint32
+	part_full      bool
+
+	// QMB particles, a list for each type
+	qmb_initialized     bool // the particle font is loaded
+	qmb_particles       []qmb_particle_t
+	qmb_free_particles  *qmb_particle_t
+	qmb_numparticles    int
+	particle_types      [num_particletypes]particle_type_t
+	particle_type_index [num_particletypes]int
+	particle_textures   [num_particletextures]particle_texture_t
+	particle_time       float32
+	trail_stop          qmath.Vec3
+
+	// the run of quads and fans that share a pipeline and a texture
+	run_pipe       int
+	run_tex        int
+	run_firstindex uint32
+	run_numindices uint32
 
 	// 2D quads of the frame
 	draw2d_numverts   uint32
@@ -280,74 +372,11 @@ type Renderer struct {
 	menuplyr_src_state    int // 0 = untried, 1 = loaded, -1 = missing
 	menuplyr_top_cache    int
 	menuplyr_bottom_cache int
+	menuplyr_src          [8192]byte
 
 	netgraphtexture int
-
-	// the window
-	vid_nodisplay      bool // -nodisplay: neither a window nor a device
-	display_mutex      sync.Mutex
-	display            *sdldisplay
-	windowtitle        string
-	vid                viddef_t
-	glwidth            int // the frame in pixels
-	glheight           int
-	vid_restarted      int
-	mouse_grab_wanted  int
-	mouse_grabbed      int
-	conwidth_user_set  bool
-	conheight_user_set bool
-
-	// the device with its targets, pipelines and samplers
-	gpu_device         *sdl.GPUDevice
-	gpu_window         *sdl.Window
-	frame_cmdbuf       *sdl.GPUCommandBuffer
-	scene_color        *sdl.GPUTexture
-	scene_depth        *sdl.GPUTexture
-	crt_tex            [2]*sdl.GPUTexture
-	scene_depth_format sdl.GPUTextureFormat
-	swapchain_format   sdl.GPUTextureFormat
-	scene_width        uint32
-	scene_height       uint32
-	pipe_ui            *sdl.GPUGraphicsPipeline
-	pipe_ui_alphatest  *sdl.GPUGraphicsPipeline
-	pipe_post          *sdl.GPUGraphicsPipeline
-	pipe_crt_bloom     *sdl.GPUGraphicsPipeline
-	pipe_crt_phosphor  *sdl.GPUGraphicsPipeline
-	pipe_scene         [SCENE_PIPE_COUNT]*sdl.GPUGraphicsPipeline
-	samp_nearest       *sdl.GPUSampler
-	samp_linear        *sdl.GPUSampler
-	samp_nearest_clamp *sdl.GPUSampler
-	samp_linear_clamp  *sdl.GPUSampler
-	samp_tex           [12]*sdl.GPUSampler
-
-	// buffers on the device and what feeds them
-	scene_ibuf            *sdl.GPUBuffer
-	scene_itbuf           *sdl.GPUTransferBuffer
-	scene_dynvbuf         *sdl.GPUBuffer
-	scene_dyntbuf         *sdl.GPUTransferBuffer
-	ui_vbuf               *sdl.GPUBuffer
-	ui_tbuf               *sdl.GPUTransferBuffer
-	readback_buffer       *sdl.GPUTransferBuffer
-	readback_size         uint32
-	upload_inflight_bytes uint32
-	scene_uploader        func(copy *sdl.GPUCopyPass)
-
-	// the scene recorded for the frame
-	scene_numindices   uint32
-	scene_numdynverts  uint32
-	scene_numbatches   uint32
-	scene_viewport     [4]float32
-	scene_has_viewport int
-	autoid_modelview   [16]float32
-	autoid_projection  [16]float32
-	autoid_viewport    [4]int
-	autoid_valid       int
-
-	// the pass that puts the scene on the screen
-	post_gamma     float32
-	post_contrast  float32
-	post_blend     [4]float32
-	crt_comp_gamma float32
+	ngraph_texels   [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
+	ngraph_pixels   [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
 
 	// The big tables come last so that everything above keeps a small
 	// offset.
@@ -364,14 +393,10 @@ type Renderer struct {
 	num_worldvbs int
 	worldvbs     [protocol.MaxModels]worldvb_t
 
-	menuplyr_src [8192]byte
-
-	ngraph_texels [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
-	ngraph_pixels [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
-
+	// the frame as recorded: 2D quads, then the batches of the scene with
+	// their vertices and indices
 	draw2d_batches [MAX_BATCHES]ui_batch_t
 	draw2d_verts   [GPU_UI_MAX_VERTS]ui_vert_t
-
 	scene_batches  [GPU_SCENE_MAX_BATCHES]scene_batch_t
 	scene_dynverts [GPU_SCENE_MAX_DYNVERTS]scene_vert_t
 	scene_indices  [GPU_SCENE_MAX_INDICES]uint32

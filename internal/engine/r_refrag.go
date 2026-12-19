@@ -154,7 +154,7 @@ func (r *Renderer) R_AddEfrags(ent *entity_t) {
 	ent.topnode = r.r_pefragtopnode
 }
 
-func R_StoreEfrags(pefrag *efrag_t) {
+func (r *Renderer) R_StoreEfrags(pefrag *efrag_t) {
 	for ; pefrag != nil; pefrag = pefrag.leafnext {
 		pent := pefrag.entity
 		mod := pent.model
@@ -165,9 +165,9 @@ func R_StoreEfrags(pefrag *efrag_t) {
 
 		switch mod.Type {
 		case model.TypeAlias, model.TypeBrush, model.TypeSprite:
-			if pent.visframe != r_framecount {
-				r_scene.Add(pent)
-				pent.visframe = r_framecount // mark that we've recorded this entity for this frame
+			if pent.visframe != r.r_framecount {
+				r.r_scene.Add(pent)
+				pent.visframe = r.r_framecount // mark that we've recorded this entity for this frame
 			}
 
 		default:
