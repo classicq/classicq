@@ -102,7 +102,7 @@ func mod_checkerboard(width, height, step int) []byte {
 // Loads a texture of a map or brush model. mt is its miptex record, offsets
 // the mip offsets read from it, nodata is set when the map has no pixels.
 // Replacement images are looked up under the map name and the map group.
-func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int, mapname, groupname string) {
+func (r *Renderer) R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int, mapname, groupname string) {
 	if nodata == 0 && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.Height*tx.Width)>>1)]
 		tx.Color = 255<<24 + d_8to24table[pixel]&0xffffff
@@ -110,9 +110,9 @@ func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets 
 
 	if mod.IsWorld && mod.BSPVersion != model.BSPVersionHL && model.IsSkyTexture(tx.Name) {
 		if nodata != 0 {
-			R_InitSky(mod_checkerboard(int(tx.Width), int(tx.Height), 16))
+			r.R_InitSky(mod_checkerboard(int(tx.Width), int(tx.Height), 16))
 		} else {
-			R_InitSky(mt[offsets[0]:])
+			r.R_InitSky(mt[offsets[0]:])
 		}
 
 		return
@@ -162,7 +162,7 @@ func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets 
 		data = mod_checkerboard(width, height, 16/(1<<mipTexLevel))
 	}
 	brighten_flag := 0
-	if lightmode == 2 {
+	if r.lightmode == 2 {
 		brighten_flag = TEX_BRIGHTEN
 	}
 	alpha_flag := 0

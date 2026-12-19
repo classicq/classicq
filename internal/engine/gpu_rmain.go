@@ -32,8 +32,6 @@ import (
 
 var r_viewproj [16]float32
 
-var r_dlightframecount int
-
 // ---- matrix helpers, column-major GL layout ----
 
 func Mat4_Identity(m []float32) {
@@ -153,23 +151,23 @@ func R_SetFrustum() {
 
 // ---- lights ----
 
-func R_AnimateLight() {
+func (r *Renderer) R_AnimateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
 	i := int(r_scene.Time * 10)
 	for j := 0; j < protocol.MaxLightStyles; j++ {
 		if r_scene.LightStyles[j].length == 0 {
-			d_lightstylevalue[j] = 256
+			r.d_lightstylevalue[j] = 256
 			continue
 		}
 
 		k := i % r_scene.LightStyles[j].length
 		k = int(r_scene.LightStyles[j].map_[k]) - 'a'
 		k = k * 22
-		d_lightstylevalue[j] = k
+		r.d_lightstylevalue[j] = k
 	}
 }
 
-func R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
+func (r *Renderer) R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
 	if nodenum >= uint32(mod.NumNodes) {
 		return
 	}
@@ -180,19 +178,19 @@ func R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
 	dist := splitplane.Diff(&light.origin)
 
 	if dist > light.radius {
-		R_MarkLights(mod, light, bit, node.Children[0])
+		r.R_MarkLights(mod, light, bit, node.Children[0])
 		return
 	}
 	if dist < -light.radius {
-		R_MarkLights(mod, light, bit, node.Children[1])
+		r.R_MarkLights(mod, light, bit, node.Children[1])
 		return
 	}
 
-	dlightframecount := r_dlightframecount
+	dlightframecount := r.r_dlightframecount
 
 	// mark the polygons
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &r_worldmodel.Surfaces[node.FirstSurface+i]
+		surf := &r.r_worldmodel.Surfaces[node.FirstSurface+i]
 		if surf.DlightFrame != dlightframecount {
 			surf.DlightBits = 0
 			surf.DlightFrame = dlightframecount
@@ -200,16 +198,16 @@ func R_MarkLights(mod *model.Model, light *dlight_t, bit int, nodenum uint32) {
 		surf.DlightBits |= bit
 	}
 
-	R_MarkLights(mod, light, bit, node.Children[0])
-	R_MarkLights(mod, light, bit, node.Children[1])
+	r.R_MarkLights(mod, light, bit, node.Children[0])
+	r.R_MarkLights(mod, light, bit, node.Children[1])
 }
 
-func R_PushDlights() {
+func (r *Renderer) R_PushDlights() {
 	if gl_flashblend.Float() != 0 {
 		return
 	}
 
-	r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
+	r.r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
 		if r_scene.ActiveLights[i] != 0 {
@@ -218,16 +216,14 @@ func R_PushDlights() {
 					l := &r_scene.Lights[i*32+j]
 
 					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
-					R_MarkLights(r_worldmodel, l, 1<<((i*32+j)&31), 0)
+					r.R_MarkLights(r.r_worldmodel, l, 1<<((i*32+j)&31), 0)
 				}
 			}
 		}
 	}
 }
 
-var lightcolor qmath.Vec3
-
-func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+func (r *Renderer) RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
 	var node *model.Node
 	var plane *qmath.Plane
 	var front, back float32
@@ -263,14 +259,14 @@ func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, st
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, mid) {
+	if r.RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, mid) {
 		return true // hit something
 	}
 
 	// check for impact on this node
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &r_worldmodel.Surfaces[node.FirstSurface+i]
-		if r_worldmodel.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
+		surf := &r.r_worldmodel.Surfaces[node.FirstSurface+i]
+		if r.r_worldmodel.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
 			continue // no lightmaps
 		}
 		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.TexInfo.Vecs[0][:])) + surf.TexInfo.Vecs[0][3])
@@ -296,7 +292,7 @@ func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, st
 
 			for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
 				lm := surf.Samples[lightmap:]
-				scale := float32(float64(d_lightstylevalue[surf.Styles[maps]]) * 1.0 / 256.0)
+				scale := float32(float64(r.d_lightstylevalue[surf.Styles[maps]]) * 1.0 / 256.0)
 				r00 = int(float32(r00) + float32(lm[0])*scale)
 				g00 = int(float32(g00) + float32(lm[1])*scale)
 				b00 = int(float32(b00) + float32(lm[2])*scale)
@@ -325,13 +321,13 @@ func RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, st
 		return true // success
 	}
 	// go down back side
-	return RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], mid, end)
+	return r.RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], mid, end)
 }
 
-func R_LightPoint(p qmath.Vec3) int {
+func (r *Renderer) R_LightPoint(p qmath.Vec3) int {
 	var end qmath.Vec3
 
-	if r_worldmodel.LightData == nil {
+	if r.r_worldmodel.LightData == nil {
 		return 255
 	}
 
@@ -339,21 +335,21 @@ func R_LightPoint(p qmath.Vec3) int {
 	end[1] = p[1]
 	end[2] = p[2] - 2048
 
-	lightcolor[0], lightcolor[1], lightcolor[2] = 0, 0, 0
-	RecursiveLightPoint(r_worldmodel, &lightcolor, 0, p, end)
-	return int(float64(lightcolor[0]+lightcolor[1]+lightcolor[2]) / 3.0)
+	r.lightcolor[0], r.lightcolor[1], r.lightcolor[2] = 0, 0, 0
+	r.RecursiveLightPoint(r.r_worldmodel, &r.lightcolor, 0, p, end)
+	return int(float64(r.lightcolor[0]+r.lightcolor[1]+r.lightcolor[2]) / 3.0)
 }
 
 // ---- frame setup ----
 
-func R_SetupFrame() {
+func (r *Renderer) R_SetupFrame() {
 	var testorigin qmath.Vec3
 
 	// don't allow cheats in multiplayer
 	r_fullbright.SetFloatRaw(0)
 	r_lightmap.SetFloatRaw(0)
 
-	R_AnimateLight()
+	r.R_AnimateLight()
 
 	r_framecount++
 
@@ -365,7 +361,7 @@ func R_SetupFrame() {
 	r_oldviewleaf = r_viewleaf
 	r_oldviewleaf2 = r_viewleaf2
 
-	r_viewleaf = r_worldmodel.PointInLeaf(r_origin)
+	r_viewleaf = r.r_worldmodel.PointInLeaf(r_origin)
 	r_viewleaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
@@ -373,7 +369,7 @@ func R_SetupFrame() {
 		// look up a bit
 		testorigin = r_origin
 		testorigin[2] += 10
-		leaf := r_worldmodel.PointInLeaf(testorigin)
+		leaf := r.r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents == model.ContentsEmpty {
 			r_viewleaf2 = leaf
 		}
@@ -381,7 +377,7 @@ func R_SetupFrame() {
 		// look down a bit
 		testorigin = r_origin
 		testorigin[2] -= 10
-		leaf := r_worldmodel.PointInLeaf(testorigin)
+		leaf := r.r_worldmodel.PointInLeaf(testorigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
 			r_viewleaf2 = leaf
 		}
@@ -389,7 +385,7 @@ func R_SetupFrame() {
 
 	r_cache_thrash = false
 
-	c_brush_polys = 0
+	r.c_brush_polys = 0
 	c_alias_polys = 0
 }
 
@@ -446,7 +442,7 @@ func R_SetupScene() {
 
 // ---- entities ----
 
-func R_DrawEntitiesOnList(list []entity_t) {
+func (r *Renderer) R_DrawEntitiesOnList(list []entity_t) {
 	if r_drawentities.Float() == 0 || len(list) == 0 {
 		return
 	}
@@ -455,9 +451,9 @@ func R_DrawEntitiesOnList(list []entity_t) {
 		currententity = &list[i]
 		switch currententity.model.Type {
 		case model.TypeBrush:
-			R_DrawBrushModel(currententity)
+			r.R_DrawBrushModel(currententity)
 		case model.TypeAlias:
-			R_DrawAliasModel(currententity)
+			r.R_DrawAliasModel(currententity)
 		case model.TypeSprite:
 			R_DrawSpriteModel(currententity)
 		}
@@ -482,54 +478,56 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 
 	r_scene = scene
 
-	R_PushDlights()
+	r.R_PushDlights()
 
-	if r_worldentity.model == nil || r_worldmodel == nil {
+	if r.r_worldentity.model == nil || r.r_worldmodel == nil {
 		sys.Fatalf("R_RenderView: NULL worldmodel")
 	}
 
 	if r_speeds.Float() != 0 {
 		time1 = sys.Seconds()
-		c_brush_polys = 0
+		r.c_brush_polys = 0
 		c_alias_polys = 0
 	}
 
 	// no R_Clear, the scene pass clears its targets
 
-	R_SetupFrame()
+	r.R_SetupFrame()
 
 	R_SetFrustum()
 
 	R_SetupScene()
 
-	R_MarkLeaves() // done here so we know if we're in water
+	r.R_MarkLeaves() // done here so we know if we're in water
 
-	R_DrawWorld() // adds static entities to the list
+	r.R_DrawWorld() // adds static entities to the list
 
-	R_DrawEntitiesOnList(r_scene.Entities)
-	R_DrawEntitiesOnList(r_scene.Alpha)
+	r.R_DrawEntitiesOnList(r_scene.Entities)
+	r.R_DrawEntitiesOnList(r_scene.Alpha)
 
-	R_DrawWaterSurfaces()
+	r.R_DrawWaterSurfaces()
 
 	r.R_RenderDlights()
 	r.R_DrawParticles()
 
-	R_DrawViewModel()
+	r.R_DrawViewModel()
 
 	if r_speeds.Float() != 0 {
 		time2 = sys.Seconds()
-		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), c_brush_polys, c_alias_polys)
+		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.c_brush_polys, c_alias_polys)
 	}
 }
 
 // ---- lifecycle ----
 
-var lightmode int // set to gl_lightmode on mapchange
-
 func (r *Renderer) R_Init() int {
 	R_Texture_Init()
 
 	r.run_pipe = -1
+	r.skychain_tail = &r.skychain
+	r.waterchain_tail = &r.waterchain
+	r.drawflatchain_tail = &r.drawflatchain
+	r.current_mvp = r_viewproj[:]
 
 	if r.R_InitParticles() == 0 {
 		return 0
@@ -540,54 +538,54 @@ func (r *Renderer) R_Init() int {
 
 func (r *Renderer) R_InitGL() {
 	r.Classic_LoadParticleTextures()
-	R_InitOtherTextures()
+	r.R_InitOtherTextures()
 }
 
 func (r *Renderer) R_Shutdown() {
-	World_Shutdown()
+	r.World_Shutdown()
 	r.R_ShutdownParticles()
 	R_Texture_Shutdown()
 }
 
 // R_ClearMap forgets the world of the map the client has left.
-func R_ClearMap() {
-	r_worldmodel = nil
+func (r *Renderer) R_ClearMap() {
+	r.r_worldmodel = nil
 }
 
-func R_PreMapLoad() {
+func (r *Renderer) R_PreMapLoad() {
 	if gl_lightmode.Float() == 0 {
-		lightmode = 0
+		r.lightmode = 0
 	} else {
-		lightmode = 2
+		r.lightmode = 2
 	}
 }
 
 // R_NewMap takes the world of the map the client has loaded and builds
 // what drawing needs for every brush model in models.
 func (r *Renderer) R_NewMap(world *model.Model, models []*model.Model) {
-	r_worldmodel = world
+	r.r_worldmodel = world
 
 	for i := 0; i < 256; i++ {
-		d_lightstylevalue[i] = 264 // normal light value
+		r.d_lightstylevalue[i] = 264 // normal light value
 	}
 
-	r_worldentity = entity_t{}
-	r_worldentity.model = r_worldmodel
+	r.r_worldentity = entity_t{}
+	r.r_worldentity.model = r.r_worldmodel
 
-	r_leafefrags = make([]*efrag_t, len(r_worldmodel.Leafs))
+	r.r_leafefrags = make([]*efrag_t, len(r.r_worldmodel.Leafs))
 
 	r_viewleaf = nil
 	r.R_ClearParticles()
 
-	R_BuildLightmaps(models)
+	r.R_BuildLightmaps(models)
 
-	for i := 0; i < r_worldmodel.NumTextures; i++ {
-		if r_worldmodel.Textures[i] == nil {
+	for i := 0; i < r.r_worldmodel.NumTextures; i++ {
+		if r.r_worldmodel.Textures[i] == nil {
 			continue
 		}
 		for waterline := 0; waterline < 2; waterline++ {
-			r_worldmodel.Textures[i].Chain[waterline] = nil
-			r_worldmodel.Textures[i].ChainTail[waterline] = &r_worldmodel.Textures[i].Chain[waterline]
+			r.r_worldmodel.Textures[i].Chain[waterline] = nil
+			r.r_worldmodel.Textures[i].ChainTail[waterline] = &r.r_worldmodel.Textures[i].Chain[waterline]
 		}
 	}
 }

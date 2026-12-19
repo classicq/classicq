@@ -167,7 +167,7 @@ func R_AliasSetupFullLight(mod *model.Model) {
 	}
 }
 
-func R_AliasSetupLighting(ent *entity_t) {
+func (r *Renderer) R_AliasSetupLighting(ent *entity_t) {
 	var dist qmath.Vec3
 
 	clmodel := ent.model
@@ -183,7 +183,7 @@ func R_AliasSetupLighting(ent *entity_t) {
 		return
 	}
 
-	ambientlight = float32(R_LightPoint(ent.origin))
+	ambientlight = float32(r.R_LightPoint(ent.origin))
 	shadelight = ambientlight
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
@@ -249,7 +249,7 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 	return float32(f1) + frac*float32(int(f2)-int(f1))
 }
 
-func R_DrawAliasModel(ent *entity_t) {
+func (r *Renderer) R_DrawAliasModel(ent *entity_t) {
 	var mins, maxs qmath.Vec3
 	var firstvert, firstindex uint32
 	var entmatrix, mvp [16]float32
@@ -300,7 +300,7 @@ func R_DrawAliasModel(ent *entity_t) {
 	}
 
 	R_AliasSetupFullLight(clmodel)
-	R_AliasSetupLighting(ent)
+	r.R_AliasSetupLighting(ent)
 
 	shadedots = &r_avertexnormal_dots[int(float64(ent.angles[1])*(SHADEDOT_QUANT/360.0))&(SHADEDOT_QUANT-1)]
 
@@ -439,7 +439,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 // ---- viewmodel ----
 
-func R_DrawViewModel() {
+func (r *Renderer) R_DrawViewModel() {
 	gun := &r_scene.ViewModel
 	if r_drawentities.Float() == 0 || gun.model == nil {
 		return
@@ -451,7 +451,7 @@ func R_DrawViewModel() {
 	}
 
 	r_viewmodelpass = true
-	R_DrawAliasModel(gun)
+	r.R_DrawAliasModel(gun)
 	r_viewmodelpass = false
 }
 

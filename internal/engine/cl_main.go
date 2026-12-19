@@ -564,8 +564,8 @@ func CL_ClearState() {
 	// make sure no centerprint messages are left from previous level
 	scr_centertime_off = 0
 
-	R_ClearMap()
-	R_ClearEfrags()
+	renderer.R_ClearMap()
+	renderer.R_ClearEfrags()
 }
 
 // Sends a disconnect message to the server
@@ -963,12 +963,12 @@ func CL_CvarInit() {
 
 	CL_InitCommands()
 
-	cmd.AddCommand("r_drawflat", R_DrawFlat_f)
+	cmd.AddCommand("r_drawflat", renderer.R_DrawFlat_f)
 	cmd.AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
 	cmd.AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
-	cmd.AddCommand("r_drawflat_set", R_DrawFlat_Set_f)
-	cmd.AddCommand("r_drawflat_unset", R_DrawFlat_Unset_f)
-	cmd.AddCommand("r_drawflat_writeconfig", R_DrawFlat_Write_Config)
+	cmd.AddCommand("r_drawflat_set", renderer.R_DrawFlat_Set_f)
+	cmd.AddCommand("r_drawflat_unset", renderer.R_DrawFlat_Unset_f)
+	cmd.AddCommand("r_drawflat_writeconfig", renderer.R_DrawFlat_Write_Config)
 	cmd.AddCommand("disconnect", CL_Disconnect_f)
 	cmd.AddCommand("connect", CL_Connect_f)
 	cmd.AddCommand("join", CL_Join_f)
@@ -1072,7 +1072,7 @@ func CL_BeginLocalConnection() {
 	}
 
 	cl.worldmodel = nil
-	R_ClearMap()
+	renderer.R_ClearMap()
 
 	if cls.state == ca_active {
 		cls.state = ca_connected

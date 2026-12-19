@@ -226,7 +226,7 @@ func Model_NextDownload() {
 	if !com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
-		R_PreMapLoad()
+		renderer.R_PreMapLoad()
 	}
 
 	for i := 1; i < protocol.MaxModels; i++ {
@@ -274,7 +274,7 @@ func Model_NextDownload() {
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()
-	R_DrawFlat_NewMap(mapname.String())
+	renderer.R_DrawFlat_NewMap(mapname.String())
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
@@ -1000,7 +1000,7 @@ func CL_ParseStatic() bool {
 	ent.origin = es.Origin
 	ent.angles = es.Angles
 
-	R_AddEfrags(ent)
+	renderer.R_AddEfrags(ent)
 
 	cl_linkStatic(sent)
 
@@ -1628,7 +1628,7 @@ func CL_ParseFTESpawnStatic2() {
 	ent.skinnum = es.SkinNum
 	ent.origin = es.Origin
 	ent.angles = es.Angles
-	R_AddEfrags(ent)
+	renderer.R_AddEfrags(ent)
 
 	cl_linkStatic(sent)
 }

@@ -330,19 +330,19 @@ var zerodir = qmath.Vec3{22, 22, 22}
 var gl_clipparticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var gl_bounceparticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
-func TruePointContents(p qmath.Vec3) int {
-	return pmove.HullPointContents(&r_worldmodel.Hulls[0], 0, &p)
+func (r *Renderer) TruePointContents(p qmath.Vec3) int {
+	return pmove.HullPointContents(&r.r_worldmodel.Hulls[0], 0, &p)
 }
 
 func ISUNDERWATER(x int) bool {
 	return x == model.ContentsWater || x == model.ContentsSlime || x == model.ContentsLava
 }
 
-func TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
+func (r *Renderer) TraceLineN(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
 	var trace pmove.Trace
 
 	trace.Fraction = 1
-	if pmove.HullCheck(&r_worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
+	if pmove.HullCheck(&r.r_worldmodel.Hulls[0], 0, 0, 1, &start, &end, &trace) {
 		return false
 	}
 	*impact = trace.EndPos
@@ -577,7 +577,7 @@ func (r *Renderer) QMB_UpdateParticles() {
 			case pm_normal:
 				oldorg = p.org
 				p.org = qmath.MA(p.org, float32(frametime), p.vel)
-				if model.ContentsSolid == TruePointContents(p.org) {
+				if model.ContentsSolid == r.TruePointContents(p.org) {
 					p.hit = 1
 					p.org = oldorg
 					p.vel = qmath.Vec3{}
@@ -585,7 +585,7 @@ func (r *Renderer) QMB_UpdateParticles() {
 			case pm_float:
 				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 				p.org[2] += p.size + 1
-				contents := TruePointContents(p.org)
+				contents := r.TruePointContents(p.org)
 				if !ISUNDERWATER(contents) {
 					p.die = 0
 				}
@@ -594,20 +594,20 @@ func (r *Renderer) QMB_UpdateParticles() {
 				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 			case pm_die:
 				p.org = qmath.MA(p.org, float32(frametime), p.vel)
-				if model.ContentsSolid == TruePointContents(p.org) {
+				if model.ContentsSolid == r.TruePointContents(p.org) {
 					p.die = 0
 				}
 			case pm_bounce:
 				if gl_bounceparticles.Float() == 0 || p.bounces != 0 {
 					p.org = qmath.MA(p.org, float32(frametime), p.vel)
-					if model.ContentsSolid == TruePointContents(p.org) {
+					if model.ContentsSolid == r.TruePointContents(p.org) {
 						p.die = 0
 					}
 				} else {
 					oldorg = p.org
 					p.org = qmath.MA(p.org, float32(frametime), p.vel)
-					if model.ContentsSolid == TruePointContents(p.org) {
-						if TraceLineN(oldorg, p.org, &stop, &normal) {
+					if model.ContentsSolid == r.TruePointContents(p.org) {
+						if r.TraceLineN(oldorg, p.org, &stop, &normal) {
 							p.org = stop
 							bounce := -pt.custom * qmath.Dot(&p.vel, &normal)
 							p.vel = qmath.MA(p.vel, bounce, normal)
@@ -713,7 +713,7 @@ func (r *Renderer) QMB_DrawParticles() {
 					continue
 				}
 
-				if !TraceLineN(p.endorg, p.org, &neworg, nil) {
+				if !r.TraceLineN(p.endorg, p.org, &neworg, nil) {
 					neworg = p.org
 				}
 
@@ -1004,7 +1004,7 @@ func (r *Renderer) AddParticleTrail(now float64, type_ part_type_t, start, end q
 const ONE_FRAME_ONLY = 0.0001
 
 func (r *Renderer) QMB_ParticleExplosion(now float64, org qmath.Vec3) {
-	contents := TruePointContents(org)
+	contents := r.TruePointContents(org)
 	if ISUNDERWATER(contents) {
 		r.AddParticle(now, p_fire, org, 12, 14, 0.8, nil, zerodir)
 		r.AddParticle(now, p_bubble, org, 6, 3.0, 2.5, nil, zerodir)
@@ -1231,7 +1231,7 @@ func (r *Renderer) QMB_DetpackExplosion(now float64, org qmath.Vec3) {
 
 	flame := ColorForParticle(p_inferno_flame)
 
-	contents := TruePointContents(org)
+	contents := r.TruePointContents(org)
 	if ISUNDERWATER(contents) {
 		r.AddParticle(now, p_bubble, org, 8, 2.8, 2.5, nil, zerodir)
 		r.AddParticle(now, p_bubble, org, 6, 2.2, 2.5, nil, zerodir)
@@ -1364,7 +1364,7 @@ func (r *Renderer) R_RenderDlights() {
 		return
 	}
 
-	r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
+	r.r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
 
 	if !bubble_initialized {
 		R_InitBubble()
@@ -1378,7 +1378,7 @@ func (r *Renderer) R_RenderDlights() {
 
 					if l.bubble != 0 && int(gl_flashblend.Float()) != 2 {
 						// C shifts an int by up to 63; x86 masks the count to 5 bits
-						R_MarkLights(r_worldmodel, l, 1<<((i*32+j)&31), 0)
+						r.R_MarkLights(r.r_worldmodel, l, 1<<((i*32+j)&31), 0)
 					} else {
 						r.R_RenderDlight(l)
 					}

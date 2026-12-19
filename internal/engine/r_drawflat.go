@@ -32,13 +32,9 @@ import (
 )
 
 var r_drawflat_enable = cvar.Var{Name: "r_drawflat_enable", Default: "0", OnChange: r_drawflat_enable_callback}
-var r_drawflat_walls = cvar.Var{Name: "r_drawflat_walls", Default: "off", OnChange: r_drawflat_walls_callback}
-var r_drawflat_floors_ceilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off", OnChange: r_drawflat_floors_ceilings_callback}
-var r_drawflat_slopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off", OnChange: r_drawflat_slopes_callback}
-
-// draw flat globals
-var draw_flat [3][3]float32
-var draw_flat_map string
+var r_drawflat_walls = cvar.Var{Name: "r_drawflat_walls", Default: "off"}
+var r_drawflat_floors_ceilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off"}
+var r_drawflat_slopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off"}
 
 func Point_On_Surface(points []qmath.Vec3, count int, point qmath.Vec3) int {
 	var temp3, temp4, p, q qmath.Vec3
@@ -64,7 +60,7 @@ func r_drawflat_enable_callback(v *cvar.Var, str string) bool {
 	return false
 }
 
-func r_drawflat_walls_callback(v *cvar.Var, str string) bool {
+func (r *Renderer) r_drawflat_walls_callback(v *cvar.Var, str string) bool {
 	ts := qtext.Split(str)
 	if ts == nil {
 		return true
@@ -80,27 +76,27 @@ func r_drawflat_walls_callback(v *cvar.Var, str string) bool {
 			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
-		R_Draw_Flat(-1, 1, -1, 1, 0, 0, 0, 0, 0, true)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0, 0, 0, 0, 0, true)
 		return false
 	}
 
 	if len(ts) == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
+		red := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		draw_flat[0][0] = r
-		draw_flat[0][1] = g
-		draw_flat[0][2] = b
+		r.draw_flat[0][0] = red
+		r.draw_flat[0][1] = green
+		r.draw_flat[0][2] = blue
 
-		R_Draw_Flat(-1, 1, -1, 1, 0, 0, r, g, b, false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0, 0, red, green, blue, false)
 		return false
 	}
 
 	return true
 }
 
-func r_drawflat_floors_ceilings_callback(v *cvar.Var, str string) bool {
+func (r *Renderer) r_drawflat_floors_ceilings_callback(v *cvar.Var, str string) bool {
 	ts := qtext.Split(str)
 	if ts == nil {
 		return true
@@ -116,29 +112,29 @@ func r_drawflat_floors_ceilings_callback(v *cvar.Var, str string) bool {
 			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
-		R_Draw_Flat(-1, 1, -1, 1, -1, -1, 0, 0, 0, true)
-		R_Draw_Flat(-1, 1, -1, 1, 1, 1, 0, 0, 0, true)
+		r.R_Draw_Flat(-1, 1, -1, 1, -1, -1, 0, 0, 0, true)
+		r.R_Draw_Flat(-1, 1, -1, 1, 1, 1, 0, 0, 0, true)
 		return false
 	}
 
 	if len(ts) == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
+		red := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		draw_flat[1][0] = r
-		draw_flat[1][1] = g
-		draw_flat[1][2] = b
+		r.draw_flat[1][0] = red
+		r.draw_flat[1][1] = green
+		r.draw_flat[1][2] = blue
 
-		R_Draw_Flat(-1, 1, -1, 1, -1, -1, r, g, b, false)
-		R_Draw_Flat(-1, 1, -1, 1, 1, 1, r, g, b, false)
+		r.R_Draw_Flat(-1, 1, -1, 1, -1, -1, red, green, blue, false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 1, 1, red, green, blue, false)
 		return false
 	}
 
 	return true
 }
 
-func r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
+func (r *Renderer) r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
 	ts := qtext.Split(str)
 	if ts == nil {
 		return true
@@ -154,22 +150,22 @@ func r_drawflat_slopes_callback(v *cvar.Var, str string) bool {
 			console.Printf("usage: %s [r] [g] [b] or off, colors should be in the range of 0 to 1.\n", v.Name)
 			return true
 		}
-		R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, 0, 0, 0, true)
-		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, 0, 0, 0, true)
+		r.R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, 0, 0, 0, true)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, 0, 0, 0, true)
 		return false
 	}
 
 	if len(ts) == 3 {
-		r := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
-		g := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
-		b := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
+		red := float32(qtext.Bound(0, qtext.Atof(ts[0]), 1))
+		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
+		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		draw_flat[2][0] = r
-		draw_flat[2][1] = g
-		draw_flat[2][2] = b
+		r.draw_flat[2][0] = red
+		r.draw_flat[2][1] = green
+		r.draw_flat[2][2] = blue
 
-		R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, r, g, b, false)
-		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, r, g, b, false)
+		r.R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, red, green, blue, false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, red, green, blue, false)
 		return false
 	}
 
@@ -225,12 +221,12 @@ func drawflatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.
 	}
 }
 
-func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_lower_limit, z_upper_limit, r, g, b float32, unset bool) {
-	if r_worldmodel == nil {
+func (r *Renderer) R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_lower_limit, z_upper_limit, red, green, blue float32, unset bool) {
+	if r.r_worldmodel == nil {
 		return
 	}
 
-	mod := r_worldmodel
+	mod := r.r_worldmodel
 
 	for i := 0; i < mod.NumSurfaces; i++ {
 		vec := mod.Surfaces[i].Plane.Normal
@@ -242,9 +238,9 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 				mod.Surfaces[i].IsDrawFlat = 0
 			} else {
 				mod.Surfaces[i].IsDrawFlat = 1
-				mod.Surfaces[i].Color[0] = r
-				mod.Surfaces[i].Color[1] = g
-				mod.Surfaces[i].Color[2] = b
+				mod.Surfaces[i].Color[0] = red
+				mod.Surfaces[i].Color[1] = green
+				mod.Surfaces[i].Color[2] = blue
 			}
 
 			R_DrawFlat_UpdateSurface(mod, &mod.Surfaces[i])
@@ -252,7 +248,7 @@ func R_Draw_Flat(x_lower_limit, x_upper_limit, y_lower_limit, y_upper_limit, z_l
 	}
 }
 
-func R_DrawFlat_f() {
+func (r *Renderer) R_DrawFlat_f() {
 	var limit [6]float32
 	var color [3]float32
 
@@ -271,26 +267,26 @@ func R_DrawFlat_f() {
 	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(8)), 1))
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(9)), 1))
 
-	R_Draw_Flat(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
+	r.R_Draw_Flat(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
 }
 
-func R_DrawFlat_Set_f() {
+func (r *Renderer) R_DrawFlat_Set_f() {
 	if qtext.Argc() != 5 {
 		console.Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
 	}
 
-	if r_worldmodel == nil {
+	if r.r_worldmodel == nil {
 		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
-	mod := r_worldmodel
+	mod := r.r_worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
-	r := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
-	g := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
-	b := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
+	red := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
+	green := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
+	blue := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
 	if surface < 0 || surface >= mod.NumSurfaces {
 		console.Printf("Surface out of range.\n")
@@ -298,15 +294,15 @@ func R_DrawFlat_Set_f() {
 	}
 
 	mod.Surfaces[surface].IsDrawFlat = 1
-	mod.Surfaces[surface].Color[0] = r
-	mod.Surfaces[surface].Color[1] = g
-	mod.Surfaces[surface].Color[2] = b
+	mod.Surfaces[surface].Color[0] = red
+	mod.Surfaces[surface].Color[1] = green
+	mod.Surfaces[surface].Color[2] = blue
 
 	R_DrawFlat_UpdateSurface(mod, &mod.Surfaces[surface])
 }
 
-func R_DrawFlat_Unset_f() {
-	if r_worldmodel == nil {
+func (r *Renderer) R_DrawFlat_Unset_f() {
+	if r.r_worldmodel == nil {
 		return
 	}
 
@@ -315,7 +311,7 @@ func R_DrawFlat_Unset_f() {
 		return
 	}
 
-	mod := r_worldmodel
+	mod := r.r_worldmodel
 
 	surface := qtext.Atoi(qtext.Argv(1))
 
@@ -327,19 +323,19 @@ func R_DrawFlat_Unset_f() {
 	mod.Surfaces[surface].IsDrawFlat = 0
 }
 
-func R_DrawFlat_Write_Config() {
-	if r_worldmodel == nil {
+func (r *Renderer) R_DrawFlat_Write_Config() {
+	if r.r_worldmodel == nil {
 		return
 	}
 
-	mod := r_worldmodel
+	mod := r.r_worldmodel
 
-	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, draw_flat_map)
+	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, r.draw_flat_map)
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()
 		if qtext.Argc() != 2 {
-			console.Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", draw_flat_map)
+			console.Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", r.draw_flat_map)
 			return
 		} else {
 			if qtext.Argv(1) != "overwrite" {
@@ -364,25 +360,25 @@ func R_DrawFlat_Write_Config() {
 
 // R_DrawFlat_NewMap colours the surfaces of the new map; mapname names
 // the config with the colours of single surfaces.
-func R_DrawFlat_NewMap(mapname string) {
-	draw_flat_map = mapname
+func (r *Renderer) R_DrawFlat_NewMap(mapname string) {
+	r.draw_flat_map = mapname
 
 	if r_drawflat_enable.Float() != 1 {
 		return
 	}
 
 	if r_drawflat_walls.String() != "off" {
-		R_Draw_Flat(-1, 1, -1, 1, 0, 0, draw_flat[0][0], draw_flat[0][1], draw_flat[0][2], false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0, 0, r.draw_flat[0][0], r.draw_flat[0][1], r.draw_flat[0][2], false)
 	}
 
 	if r_drawflat_floors_ceilings.String() != "off" {
-		R_Draw_Flat(-1, 1, -1, 1, -1, -1, draw_flat[1][0], draw_flat[1][1], draw_flat[1][2], false)
-		R_Draw_Flat(-1, 1, -1, 1, 1, 1, draw_flat[1][0], draw_flat[1][1], draw_flat[1][2], false)
+		r.R_Draw_Flat(-1, 1, -1, 1, -1, -1, r.draw_flat[1][0], r.draw_flat[1][1], r.draw_flat[1][2], false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 1, 1, r.draw_flat[1][0], r.draw_flat[1][1], r.draw_flat[1][2], false)
 	}
 
 	if r_drawflat_slopes.String() != "off" {
-		R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
-		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
+		r.R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, r.draw_flat[2][0], r.draw_flat[2][1], r.draw_flat[2][2], false)
+		r.R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, r.draw_flat[2][0], r.draw_flat[2][1], r.draw_flat[2][2], false)
 	}
 
 	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname))

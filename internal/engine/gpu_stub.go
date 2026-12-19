@@ -245,29 +245,26 @@ var stub_cvars = []*cvar.Var{
 	&r_crt_phosphor, &r_crt_dotbloom, &vid_framesinflight,
 }
 
-func R_CvarInit() {
+func (r *Renderer) R_CvarInit() {
+	r_skyname.OnChange = r.OnChange_r_skyname
+	r_drawflat_walls.OnChange = r.r_drawflat_walls_callback
+	r_drawflat_floors_ceilings.OnChange = r.r_drawflat_floors_ceilings_callback
+	r_drawflat_slopes.OnChange = r.r_drawflat_slopes_callback
+
 	for _, v := range stub_cvars {
 		cvar.Register(v)
 	}
 
 	R_Particles_CvarInit()
 
-	cmd.AddCommand("loadsky", R_LoadSky_f)
+	cmd.AddCommand("loadsky", r.R_LoadSky_f)
 }
 
 var r_origin, vpn, vright, vup qmath.Vec3
-var r_worldmodel *model.Model // nil between maps
-var r_worldentity entity_t
-var d_lightstylevalue [256]int
-var r_visframecount, r_framecount int
-var c_brush_polys, c_alias_polys int
-var modelorg qmath.Vec3
+var r_framecount int
+var c_alias_polys int
 var currententity *entity_t
 var r_viewleaf, r_oldviewleaf *model.Leaf
 var r_viewleaf2, r_oldviewleaf2 *model.Leaf // for watervis hack
-var r_skyboxloaded bool
-
-var skyboxtextures int
-var underwatertexture, detailtexture int
 
 func R_CommonCvarInit() {}

@@ -43,7 +43,7 @@ func (modelHost) PlayerSkin(pixels []byte, width, height int) {
 func (h modelHost) LoadTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int) {
 	mapname := h.MapName()
 	group, _ := h.MapGroup(mapname)
-	R_LoadModelTexture(mod, tx, mt, offsets, nodata, mapname, group)
+	renderer.R_LoadModelTexture(mod, tx, mt, offsets, nodata, mapname, group)
 }
 
 func (modelHost) LoadSkin(mod *model.Model, identifier string, width, height int, pixels []byte) (int, int) {

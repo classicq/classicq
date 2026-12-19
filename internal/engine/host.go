@@ -150,7 +150,7 @@ func Host_Init(argv []string) {
 	snd.Register()
 	R_CommonCvarInit()
 	Image_CvarInit()
-	R_CvarInit()
+	renderer.R_CvarInit()
 	cmd.AddCommand("timerefresh", SCR_TimeRefresh_f)
 	Con_CvarInit()
 	SCR_CvarInit()

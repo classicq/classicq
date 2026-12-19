@@ -21,6 +21,7 @@ import (
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/sdl"
 )
 
 // render.h -- public interface to refresh functions
@@ -144,6 +145,93 @@ type Renderer struct {
 	// radius of each light whose glow the view is inside of
 	r_glows    [MAX_DLIGHTS]float32
 	r_numglows int
+
+	// the world of the current map
+	r_worldmodel  *model.Model // nil between maps
+	r_worldentity entity_t
+	r_worldent    entity_t
+	lightmode     int // gl_lightmode as it was when the map loaded
+
+	// the world as the frame sees it
+	r_visframecount int
+	modelorg        qmath.Vec3
+	c_brush_polys   int
+
+	// surfaces of the frame by what draws them
+	skychain           *model.Surface
+	skychain_tail      **model.Surface
+	waterchain         *model.Surface
+	waterchain_tail    **model.Surface
+	alphachain         *model.Surface
+	drawflatchain      *model.Surface
+	drawflatchain_tail **model.Surface
+	drawfullbrights    bool
+	drawlumas          bool
+	caustics_polys     *model.Poly
+	detail_polys       *model.Poly
+
+	// mvp and vertex buffer of the entity whose chains are being drawn
+	brush_mvp   [16]float32
+	current_mvp []float32
+	current_vb  *worldvb_t
+
+	// sky and the textures drawn over the world
+	sky_initialised   bool
+	solidskytexture   int
+	alphaskytexture   int
+	r_skyboxloaded    bool
+	skyboxtextures    int
+	skymins           [2][6]float32
+	skymaxs           [2][6]float32
+	sky_clip_scratch  [6]skyClipScratch
+	underwatertexture int
+	detailtexture     int
+
+	// dynamic lights and the light of surfaces and models
+	r_dlightframecount int
+	lightcolor         qmath.Vec3
+	d_lightstylevalue  [256]int
+	dlightlist         [MAX_DLIGHTS]dlightinfo_t
+	blocklights        [MAX_LIGHTMAP_SIZE * 3]uint32
+
+	// flat colours of walls, of floors and ceilings and of slopes, and the
+	// map they are for
+	draw_flat     [3][3]float32
+	draw_flat_map string
+
+	// static entities by the leafs they touch
+	r_free_efrags *efrag_t
+	r_leafefrags  []*efrag_t // by leaf number
+	// the entity being split over the leafs; the top node is an index like
+	// entity_t.topnode: leafs past numnodes, 0xffffffff for none
+	r_addent        *entity_t
+	r_emins         qmath.Vec3
+	r_emaxs         qmath.Vec3
+	r_pefragtopnode uint32
+	lastlink        **efrag_t
+
+	// The big tables come last so that everything above keeps a small
+	// offset.
+
+	r_efrags [MAX_EFRAGS]efrag_t
+
+	// fullbright and luma polygons of the frame by texture
+	fullbright_polys_used [(MAX_GLTEXTURES + 31) / 32]uint32
+	luma_polys_used       [(MAX_GLTEXTURES + 31) / 32]uint32
+	fullbright_polys      [MAX_GLTEXTURES]*model.Poly
+	luma_polys            [MAX_GLTEXTURES]*model.Poly
+
+	// vertex buffers of the brush models
+	num_worldvbs int
+	worldvbs     [protocol.MaxModels]worldvb_t
+
+	// lightmap pages on the device and their copy, RGBA like the pages
+	lightmap_transfer   *sdl.GPUTransferBuffer
+	lightmap_pages      [MAX_LIGHTMAPS]*sdl.GPUTexture
+	lightmap_modified   [MAX_LIGHTMAPS]bool
+	lightmap_rectchange [MAX_LIGHTMAPS]glRect_t
+	allocated           [MAX_LIGHTMAPS][BLOCK_WIDTH]int
+	lightmaps           [4 * MAX_LIGHTMAPS * BLOCK_WIDTH * BLOCK_HEIGHT]byte
 }
 
 // Scene is what the client has the renderer draw in a frame.

@@ -20,7 +20,6 @@ package engine
 import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
-	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -28,37 +27,24 @@ import (
 
 const MAX_EFRAGS = 8192
 
-var r_efrags [MAX_EFRAGS]efrag_t
-var r_free_efrags *efrag_t
-
-// node index like entity_t.topnode: leafs past numnodes, 0xffffffff for none
-var r_pefragtopnode uint32
-
-// the efrags of each leaf of the world, by leaf number
-var r_leafefrags []*efrag_t
-
-var lastlink **efrag_t
-var r_emins, r_emaxs qmath.Vec3
-var r_addent *entity_t
-
 // R_ClearEfrags puts every efrag back on the free list.
-func R_ClearEfrags() {
-	r_efrags = [MAX_EFRAGS]efrag_t{}
+func (r *Renderer) R_ClearEfrags() {
+	r.r_efrags = [MAX_EFRAGS]efrag_t{}
 
 	// chain them together into a free list
-	r_free_efrags = &r_efrags[0]
+	r.r_free_efrags = &r.r_efrags[0]
 	for i := 0; i < MAX_EFRAGS-1; i++ {
-		r_efrags[i].entnext = &r_efrags[i+1]
+		r.r_efrags[i].entnext = &r.r_efrags[i+1]
 	}
-	r_efrags[MAX_EFRAGS-1].entnext = nil
+	r.r_efrags[MAX_EFRAGS-1].entnext = nil
 }
 
 // Call when removing an object from the world or moving it to another position
-func R_RemoveEfrags(ent *entity_t) {
+func (r *Renderer) R_RemoveEfrags(ent *entity_t) {
 	ef := ent.efrag
 
 	for ef != nil {
-		prev := &r_leafefrags[ef.leafnum]
+		prev := &r.r_leafefrags[ef.leafnum]
 		for {
 			walk := *prev
 			if walk == nil {
@@ -77,14 +63,14 @@ func R_RemoveEfrags(ent *entity_t) {
 		ef = ef.entnext
 
 		// put it on the free list
-		old.entnext = r_free_efrags
-		r_free_efrags = old
+		old.entnext = r.r_free_efrags
+		r.r_free_efrags = old
 	}
 
 	ent.efrag = nil
 }
 
-func R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
+func (r *Renderer) R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
 	if nodenum >= uint32(mod.NumNodes) {
@@ -94,29 +80,29 @@ func R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 			return
 		}
 
-		if r_pefragtopnode == 0xffffffff {
-			r_pefragtopnode = nodenum
+		if r.r_pefragtopnode == 0xffffffff {
+			r.r_pefragtopnode = nodenum
 		}
 
 		// grab an efrag off the free list
-		ef := r_free_efrags
+		ef := r.r_free_efrags
 		if ef == nil {
 			console.Printf("Too many efrags!\n")
 			return // no free fragments...
 		}
-		r_free_efrags = r_free_efrags.entnext
+		r.r_free_efrags = r.r_free_efrags.entnext
 
-		ef.entity = r_addent
+		ef.entity = r.r_addent
 
 		// add the entity link
-		*lastlink = ef
-		lastlink = &ef.entnext
+		*r.lastlink = ef
+		r.lastlink = &ef.entnext
 		ef.entnext = nil
 
 		// set the leaf links
 		ef.leafnum = leafnum
-		ef.leafnext = r_leafefrags[leafnum]
-		r_leafefrags[leafnum] = ef
+		ef.leafnext = r.r_leafefrags[leafnum]
+		r.r_leafefrags[leafnum] = ef
 
 		return
 	}
@@ -126,46 +112,46 @@ func R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 	node := &mod.Nodes[nodenum]
 
 	splitplane := &mod.Planes[node.PlaneNum]
-	sides := splitplane.BoxSide(r_emins, r_emaxs)
+	sides := splitplane.BoxSide(r.r_emins, r.r_emaxs)
 
 	if sides == 3 {
 		// split on this plane
 		// if this is the first splitter of this bmodel, remember it
-		if r_pefragtopnode == 0xffffffff {
-			r_pefragtopnode = nodenum
+		if r.r_pefragtopnode == 0xffffffff {
+			r.r_pefragtopnode = nodenum
 		}
 	}
 
 	// recurse down the contacted sides
 	if sides&1 != 0 {
-		R_SplitEntityOnNode(mod, node.Children[0])
+		r.R_SplitEntityOnNode(mod, node.Children[0])
 	}
 
 	if sides&2 != 0 {
-		R_SplitEntityOnNode(mod, node.Children[1])
+		r.R_SplitEntityOnNode(mod, node.Children[1])
 	}
 }
 
-func R_AddEfrags(ent *entity_t) {
+func (r *Renderer) R_AddEfrags(ent *entity_t) {
 	if ent.model == nil {
 		return
 	}
 
-	r_addent = ent
+	r.r_addent = ent
 
-	lastlink = &ent.efrag
-	r_pefragtopnode = 0xffffffff
+	r.lastlink = &ent.efrag
+	r.r_pefragtopnode = 0xffffffff
 
 	entmodel := ent.model
 
 	for i := 0; i < 3; i++ {
-		r_emins[i] = ent.origin[i] + entmodel.Mins[i]
-		r_emaxs[i] = ent.origin[i] + entmodel.Maxs[i]
+		r.r_emins[i] = ent.origin[i] + entmodel.Mins[i]
+		r.r_emaxs[i] = ent.origin[i] + entmodel.Maxs[i]
 	}
 
-	R_SplitEntityOnNode(r_worldmodel, 0)
+	r.R_SplitEntityOnNode(r.r_worldmodel, 0)
 
-	ent.topnode = r_pefragtopnode
+	ent.topnode = r.r_pefragtopnode
 }
 
 func R_StoreEfrags(pefrag *efrag_t) {

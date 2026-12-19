@@ -76,7 +76,7 @@ func Host_VideoRestart() {
 	if cl.model_precache[1] != nil {
 		cl.worldmodel = cl.model_precache[1]
 		renderer.R_NewMap(cl.worldmodel, cl.model_precache[:])
-		R_DrawFlat_NewMap(mapname.String())
+		renderer.R_DrawFlat_NewMap(mapname.String())
 		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 
