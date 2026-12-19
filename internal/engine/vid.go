@@ -43,7 +43,6 @@ type vrect_t struct {
 }
 
 type viddef_t struct {
-	colormap      []byte // 256 * VID_GRADES size
 	displaywidth  uint32
 	displayheight uint32
 	aspect        float32 // width / height -- < 0 is taller than wide
@@ -119,7 +118,9 @@ func init() {
 	in_grab_windowed_mouse.OnChange = in_grab_windowed_mouse_callback
 }
 
-var vid_pal [768]byte
+// The game palette. It is the slice the client loaded: Check_Gamma corrects
+// it in place and the client matches colours against the corrected one.
+var vid_pal []byte
 
 func set_up_conwidth_conheight() {
 	var N int
@@ -237,7 +238,7 @@ func refresh_mouse_grab_state() {
 }
 
 func VID_Init(palette []byte) {
-	copy(vid_pal[:], palette)
+	vid_pal = palette
 
 	if Sys_Video_Init() == 0 {
 		sys.Fatalf("Sys_Video_Init() failed")
@@ -310,11 +311,10 @@ func VID_Open() {
 	width := int(vid_width.Float())
 	height := int(vid_height.Float())
 
-	vid.colormap = host_colormap
 	vid.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
 
 	display_mutex.Lock()
-	display = Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, host_basepal)
+	display = Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, vid_pal)
 	display_mutex.Unlock()
 	if display != nil {
 		vid.numpages = int(Sys_Video_GetNumBuffers(display))
@@ -331,8 +331,10 @@ func VID_Open() {
 		R_Init()
 
 		V_UpdatePalette(true)
-		Check_Gamma(host_basepal)
-		VID_SetPalette(host_basepal)
+		if gamma, ok := Check_Gamma(vid_pal); ok {
+			v_gamma.SetDefault(gamma)
+		}
+		VID_SetPalette(vid_pal)
 
 		vid.recalc_refdef = 1 // force a surface cache flush
 

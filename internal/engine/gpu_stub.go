@@ -35,12 +35,15 @@ var d_8to24table2 [256]uint32
 var vid_gamma float32 = 1.0
 var vid_gamma_table [256]byte
 
-func Check_Gamma(pal []byte) {
+// Check_Gamma corrects the palette with the gamma of the -gamma parameter.
+// It returns that gamma and whether the parameter was there.
+func Check_Gamma(pal []byte) (float32, bool) {
 	var palette [768]byte
 
+	given := false
 	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
 		vid_gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
-		v_gamma.SetDefault(vid_gamma)
+		given = true
 	} else {
 		vid_gamma = 1
 	}
@@ -65,6 +68,8 @@ func Check_Gamma(pal []byte) {
 	}
 
 	copy(pal, palette[:])
+
+	return vid_gamma, given
 }
 
 func VID_SetPalette(palette []byte) {

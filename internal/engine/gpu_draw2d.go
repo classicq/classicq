@@ -618,9 +618,9 @@ func Draw_AlphaFillRGB(x, y, w, h int, r, g, b, alpha float32) {
 }
 
 func Draw_AlphaFill(x, y, w, h int, c int, alpha float32) {
-	r := float32(float64(host_basepal[c*3+0]) / 255.0)
-	g := float32(float64(host_basepal[c*3+1]) / 255.0)
-	b := float32(float64(host_basepal[c*3+2]) / 255.0)
+	r := float32(float64(vid_pal[c*3+0]) / 255.0)
+	g := float32(float64(vid_pal[c*3+1]) / 255.0)
+	b := float32(float64(vid_pal[c*3+2]) / 255.0)
 
 	Draw_AlphaFillRGB(x, y, w, h, r, g, b, alpha)
 }
@@ -797,9 +797,9 @@ func Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 			rgba[i*4+2] = 0
 			rgba[i*4+3] = 0
 		} else {
-			rgba[i*4+0] = host_basepal[int(t)*3+0]
-			rgba[i*4+1] = host_basepal[int(t)*3+1]
-			rgba[i*4+2] = host_basepal[int(t)*3+2]
+			rgba[i*4+0] = vid_pal[int(t)*3+0]
+			rgba[i*4+1] = vid_pal[int(t)*3+1]
+			rgba[i*4+2] = vid_pal[int(t)*3+2]
 			rgba[i*4+3] = 255
 		}
 	}
