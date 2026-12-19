@@ -837,7 +837,7 @@ func R_ClearTextureChains(clmodel *model.Model) {
 func DrawTextureChains(mod *model.Model) {
 	var firstindex uint32
 
-	drawLumasGlowing := (com_serveractive || cl.allow_lumas) && gl_fb_bmodels.Float() != 0
+	drawLumasGlowing := r_scene.AllowLumas && gl_fb_bmodels.Float() != 0
 	draw_caustics := underwatertexture != 0 && gl_caustics.Float() != 0
 	draw_details := detailtexture != 0 && gl_detail.Float() != 0
 

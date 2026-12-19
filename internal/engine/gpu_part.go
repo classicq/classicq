@@ -1328,8 +1328,8 @@ func R_RenderDlight(light *dlight_t) {
 	var ccol, ecol [4]byte
 
 	// don't draw our own powerup glow and muzzleflashes
-	if light.key == (cl.viewplayernum+1) ||
-		light.key == -(cl.viewplayernum+1) { // muzzleflash keys are negative
+	if light.key == (r_scene.ViewPlayer+1) ||
+		light.key == -(r_scene.ViewPlayer+1) { // muzzleflash keys are negative
 		return
 	}
 

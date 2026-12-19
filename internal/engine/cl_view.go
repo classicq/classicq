@@ -883,12 +883,18 @@ func DropPunchAngle() {
 var view_frame *frame_t
 var view_message *player_state_t
 
-// V_UpdateScene copies the clocks of the client into the scene.
+// V_UpdateScene copies the clocks of the client and the server's rules for
+// drawing into the scene.
 func V_UpdateScene() {
 	cl_scene.Time = cl.time
 	cl_scene.FrameTime = cls.frametime
 	cl_scene.Paused = cl.paused != 0
 	cl_scene.Gravity = cl_pmove.Vars.Gravity
+
+	cl_scene.ViewPlayer = cl.viewplayernum
+	cl_scene.FullbrightSkins = cl.fbskins
+	cl_scene.MinLight = cl.minlight
+	cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
 }
 
 func V_RenderView() {

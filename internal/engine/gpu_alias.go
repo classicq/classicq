@@ -161,7 +161,7 @@ func R_DrawSpriteModel(e *entity_t) {
 func R_AliasSetupFullLight(mod *model.Model) {
 	if mod.Hint == model.HintThunderbolt ||
 		mod.Hint == model.HintFlame ||
-		(mod.Hint == model.HintPlayer && qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins) != 0) {
+		(mod.Hint == model.HintPlayer && qtext.Bound(0, r_fullbrightSkins.Float(), r_scene.FullbrightSkins) != 0) {
 		full_light = true
 	} else {
 		full_light = false
@@ -223,14 +223,14 @@ func R_AliasSetupLighting(ent *entity_t) {
 			ambientlight, shadelight = 8, 8
 		}
 
-		fbskins := qtext.Bound(0, r_fullbrightSkins.Float(), cl.fbskins)
+		fbskins := qtext.Bound(0, r_fullbrightSkins.Float(), r_scene.FullbrightSkins)
 		if fbskins != 0 {
 			ambientlight = max(ambientlight, 8+fbskins*120)
 			shadelight = max(shadelight, 8+fbskins*120)
 		}
 	}
 
-	minlight := float32(cl.minlight)
+	minlight := float32(r_scene.MinLight)
 
 	if ambientlight < minlight {
 		ambientlight, shadelight = minlight, minlight

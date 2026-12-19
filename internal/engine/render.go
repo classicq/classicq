@@ -74,6 +74,11 @@ type Scene struct {
 	Paused    bool
 	Gravity   float32 // of the server, for the particles
 
+	ViewPlayer      int     // whose eyes the view is in
+	FullbrightSkins float32 // the most the server lets player skins glow
+	MinLight        int     // the least light the server lets a model get
+	AllowLumas      bool
+
 	Lights       [MAX_DLIGHTS]dlight_t
 	ActiveLights [MAX_DLIGHTS / 32]uint32 // a bit for each of Lights that is on
 	LightStyles  [protocol.MaxLightStyles]lightstyle_t
