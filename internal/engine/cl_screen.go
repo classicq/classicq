@@ -91,7 +91,6 @@ var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", 
 var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
 var scr_autoid = cvar.Var{Name: "scr_autoid", Default: "0"}
-var scr_coloredText = cvar.Var{Name: "scr_coloredText", Default: "0"}
 
 var scr_initialized bool // ready to draw
 

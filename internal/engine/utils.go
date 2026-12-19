@@ -35,25 +35,6 @@ const (
 	PLAYER_NUM_NOMATCH  = -3
 )
 
-// A colour as "r g b" or as a palette index, with full alpha.
-func StringToRGB(s string) [4]byte {
-	var rgb [4]byte
-
-	qtext.Tokenize(s)
-	if qtext.Argc() == 3 {
-		rgb[0] = byte(qtext.ParseInt(qtext.Argv(0)))
-		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
-		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
-	} else {
-		col := d_8to24table[byte(qtext.ParseInt(s))]
-		rgb[0] = byte(col)
-		rgb[1] = byte(col >> 8)
-		rgb[2] = byte(col >> 16)
-	}
-	rgb[3] = 255
-	return rgb
-}
-
 func Utils_TF_ColorToTeam_Failsafe(color int) string {
 	var i, j int
 	var teamcounts [protocol.MaxClients]int // 8 in C, which overflows past eight teams

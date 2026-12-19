@@ -156,19 +156,6 @@ func V_ParseDamage() {
 	v_dmg_time = v_kicktime.Float()
 }
 
-var crosshair = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
-var crosshaircolor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
-var crosshairsize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
-var cl_crossx = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
-var cl_crossy = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
-
-// the hook recomputes the crosshair from these cvars
-func init() {
-	for _, v := range []*cvar.Var{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
-		v.PostChange = PostChange_crosshairstuff
-	}
-}
-
 var gl_cshiftpercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
 var v_blend [4]float32 // rgba 0.0 - 1.0
 var vid_hwgammacontrol = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
@@ -183,8 +170,6 @@ var cl_bob = cvar.Var{Name: "cl_bob", Default: "0"}
 var cl_bobcycle = cvar.Var{Name: "cl_bobcycle", Default: "0"}
 var cl_bobup = cvar.Var{Name: "cl_bobup", Default: "0"}
 var v_gunkick = cvar.Var{Name: "v_gunkick", Default: "0"}
-var cl_drawgun = cvar.Var{Name: "r_drawviewmodel", Default: "1"}
-var r_viewmodelsize = cvar.Var{Name: "r_viewmodelSize", Default: "0.65"}
 var v_dlightcshift = cvar.Var{Name: "v_dlightcshift", Default: "1"}
 
 var old_gamma float32

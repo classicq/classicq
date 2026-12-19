@@ -131,12 +131,21 @@ var gl_consolefont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
 var gl_crosshairalpha = cvar.Var{Name: "crosshairalpha", Default: "1"}
 var gl_smoothfont = cvar.Var{Name: "gl_smoothfont", Default: "0"}
 
+var crosshair = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
+var crosshaircolor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
+var crosshairsize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
+var cl_crossx = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
+var cl_crossy = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
+
 // the callbacks reach back to these cvars, so the hooks go in here rather
 // than in the literals
 func init() {
 	gl_crosshairimage.OnChange = OnChange_gl_crosshairimage
 	gl_consolefont.OnChange = OnChange_gl_consolefont
 	gl_crosshairalpha.PostChange = PostChange_crosshairstuff
+	for _, v := range []*cvar.Var{&crosshair, &crosshaircolor, &crosshairsize, &cl_crossx, &cl_crossy} {
+		v.PostChange = PostChange_crosshairstuff
+	}
 	gl_smoothfont.OnChange = OnChange_gl_smoothfont
 }
 

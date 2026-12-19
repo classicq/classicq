@@ -102,6 +102,25 @@ func VID_SetPalette(palette []byte) {
 	d_8to24table2[255] = 0 // 255 is transparent
 }
 
+// A colour as "r g b" or as a palette index, with full alpha.
+func StringToRGB(s string) [4]byte {
+	var rgb [4]byte
+
+	qtext.Tokenize(s)
+	if qtext.Argc() == 3 {
+		rgb[0] = byte(qtext.ParseInt(qtext.Argv(0)))
+		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
+		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
+	} else {
+		col := d_8to24table[byte(qtext.ParseInt(s))]
+		rgb[0] = byte(col)
+		rgb[1] = byte(col >> 8)
+		rgb[2] = byte(col >> 16)
+	}
+	rgb[3] = 255
+	return rgb
+}
+
 // shared globals
 var texture_extension_number = 1
 var currenttexture = -1
@@ -118,6 +137,14 @@ var frustum [4]qmath.Plane
 var gl_fbo = true
 
 var gl_clear = cvar.Var{Name: "gl_clear", Default: "1"}
+
+// the client and the screen code register these among their own
+var (
+	r_explosiontype = cvar.Var{Name: "r_explosionType", Default: "8"}
+	cl_drawgun      = cvar.Var{Name: "r_drawviewmodel", Default: "1"}
+	r_viewmodelsize = cvar.Var{Name: "r_viewmodelSize", Default: "0.65"}
+	scr_coloredText = cvar.Var{Name: "scr_coloredText", Default: "0"}
+)
 
 func R_Set2D() {}
 
