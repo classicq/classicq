@@ -207,40 +207,42 @@ func CL_ParseTEnt() {
 	switch type_ {
 	case protocol.TEWizSpike: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 20, 30)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 20, 30)
 		snd.Start(-1, 0, cl_sfx_wizhit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 226, 20)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 226, 20)
 		snd.Start(-1, 0, cl_sfx_knighthit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 10)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 10)
 		cl_spikeSound(pos)
 
 	case protocol.TESuperSpike: // super spike hitting wall
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20)
 		cl_spikeSound(pos)
 
 	case protocol.TEExplosion: // rocket explosion
 		pos := cl_readTEntPos()
 		if r_explosiontype.Float() == 2 {
-			R_TeleportSplash(pos) // teleport splash
+			R_TeleportSplash(cl.time, pos) // teleport splash
 		} else if r_explosiontype.Float() == 3 {
-			R_RunParticleEffect(pos, qmath.Vec3{}, 225, 50) // lightning blood
+			R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 225, 50) // lightning blood
 		} else if r_explosiontype.Float() == 4 {
-			R_RunParticleEffect(pos, qmath.Vec3{}, 73, 20*32) // big blood
+			R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 73, 20*32) // big blood
 		} else if r_explosiontype.Float() == 5 {
-			R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20*14) // dbl gunshot
+			R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20*14) // dbl gunshot
 		} else if r_explosiontype.Float() == 6 {
-			R_BlobExplosion(pos) // blob explosion
+			R_BlobExplosion(cl.time, pos) // blob explosion
 		} else if r_explosiontype.Float() == 7 && qmb_initialized && gl_part_explosions.Float() != 0 {
-			QMB_DetpackExplosion(pos) // detpack explosion
+			QMB_DetpackExplosion(cl.time, pos) // detpack explosion
 		} else { // sprite and particles
-			R_ParticleExplosion(pos) // normal explosion
+			if R_ParticleExplosion(cl.time, pos) { // normal explosion
+				CL_ExplosionSprite(pos)
+			}
 		}
 
 		if r_explosionlight.Float() != 0 {
@@ -255,7 +257,7 @@ func CL_ParseTEnt() {
 
 	case protocol.TETarExplosion: // tarbaby explosion
 		pos := cl_readTEntPos()
-		R_BlobExplosion(pos)
+		R_BlobExplosion(cl.time, pos)
 		snd.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TELightning1: // lightning bolts
@@ -278,25 +280,25 @@ func CL_ParseTEnt() {
 
 	case protocol.TELavaSplash:
 		pos := cl_readTEntPos()
-		R_LavaSplash(pos)
+		R_LavaSplash(cl.time, pos)
 
 	case protocol.TETeleport:
 		pos := cl_readTEntPos()
-		R_TeleportSplash(pos)
+		R_TeleportSplash(cl.time, pos)
 
 	case protocol.TEGunshot: // bullet hitting wall
 		cnt := cl_net_message.ReadUint8()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 0, 20*cnt)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20*cnt)
 
 	case protocol.TEBlood: // bullets hitting body
 		cnt := cl_net_message.ReadUint8()
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 73, 20*cnt)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 73, 20*cnt)
 
 	case protocol.TELightningBlood: // lightning hitting body
 		pos := cl_readTEntPos()
-		R_RunParticleEffect(pos, qmath.Vec3{}, 225, 50)
+		R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 225, 50)
 
 	default:
 		qerr.Errorf("CL_ParseTEnt: bad type")
