@@ -325,7 +325,10 @@ func customCrosshair_Init() {
 	customcrosshair_loaded |= CROSSHAIR_TXT
 }
 
-func Draw_SizeChanged() {
+// Draw_SizeChanged takes the rectangle of the 3D view, which the
+// crosshair is centred in.
+func Draw_SizeChanged(view vrect_t) {
+	crosshair_view = view
 	Draw_RecalcCrosshair()
 }
 
@@ -521,6 +524,7 @@ func Draw_EndColoredTextRendering() {
 	fontcolour = [4]byte{255, 255, 255, 255}
 }
 
+var crosshair_view vrect_t
 var crosshairtexnum int
 var crosshair_x0, crosshair_y0, crosshair_x1, crosshair_y1 float32
 var crosshaircolour [4]byte
@@ -528,8 +532,8 @@ var crosshaircolour [4]byte
 func Draw_RecalcCrosshair() {
 	var ofs1, ofs2 float32
 
-	x := float32(scr_vrect.x+scr_vrect.width/2) + cl_crossx.Float()
-	y := float32(scr_vrect.y+scr_vrect.height/2) + cl_crossy.Float()
+	x := float32(crosshair_view.x+crosshair_view.width/2) + cl_crossx.Float()
+	y := float32(crosshair_view.y+crosshair_view.height/2) + cl_crossy.Float()
 
 	c := StringToRGB(crosshaircolor.String())
 
@@ -582,8 +586,8 @@ func Draw_Crosshair() {
 			0, 0, 1, 1,
 			crosshaircolour)
 	} else if crosshair.Float() != 0 {
-		Draw_Character(int(float32(scr_vrect.x+scr_vrect.width/2-4)+cl_crossx.Float()),
-			int(float32(scr_vrect.y+scr_vrect.height/2-4)+cl_crossy.Float()), '+')
+		Draw_Character(int(float32(crosshair_view.x+crosshair_view.width/2-4)+cl_crossx.Float()),
+			int(float32(crosshair_view.y+crosshair_view.height/2-4)+cl_crossy.Float()), '+')
 	}
 }
 
@@ -618,19 +622,21 @@ func Draw_Fill(x, y, w, h int, c int) {
 
 //=============================================================================
 
-func Draw_FadeScreen() {
+// Draw_FadeScreen darkens the screen behind the menu and reports whether
+// it drew anything.
+func Draw_FadeScreen() bool {
 	var col [4]byte
 
 	alpha := qtext.Bound(float32(0), scr_menualpha.Float(), float32(1))
 	if alpha == 0 {
-		return
+		return false
 	}
 
 	col[3] = byte(alpha * 255)
 
 	Draw2D_Quad(GPU_Texture_White(), 0, 0, 0, float32(vid.conwidth), float32(vid.conheight), 0, 0, 1, 1, col)
 
-	Sbar_Changed()
+	return true
 }
 
 //=============================================================================
@@ -928,9 +934,12 @@ func Draw_DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y
 
 // ---- netgraph, ported from gl_ngraph.c ----
 
-const NET_GRAPHHEIGHT = 32
+const (
+	NET_GRAPHHEIGHT = 32
+	NET_GRAPHWIDTH  = 256
+)
 
-var ngraph_texels [NET_GRAPHHEIGHT][NET_TIMINGS]byte
+var ngraph_texels [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
 
 func R_LineGraph(x, h int) {
 	var color int
@@ -963,19 +972,20 @@ func R_LineGraph(x, h int) {
 	}
 }
 
-var ngraph_pixels [NET_GRAPHHEIGHT * NET_TIMINGS * 4]byte
+var ngraph_pixels [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
 
-func R_NetGraph() {
-	lost := CL_CalcNet()
-	for a := 0; a < NET_TIMINGS; a++ {
-		i := (cls.netchan.OutgoingSequence - a) & NET_TIMINGSMASK
-		R_LineGraph(NET_TIMINGS-1-a, packet_latency[i])
+// R_NetGraph draws the latency of the last packets above the line bottom,
+// the packet numbered sequence at the right edge.
+func R_NetGraph(latency *[NET_GRAPHWIDTH]int, sequence, lost, bottom int) {
+	for a := 0; a < NET_GRAPHWIDTH; a++ {
+		i := (sequence - a) & (NET_GRAPHWIDTH - 1)
+		R_LineGraph(NET_GRAPHWIDTH-1-a, latency[i])
 	}
 
 	for y := 0; y < NET_GRAPHHEIGHT; y++ {
-		for x := 0; x < NET_TIMINGS; x++ {
+		for x := 0; x < NET_GRAPHWIDTH; x++ {
 			v := d_8to24table[ngraph_texels[y][x]]
-			p := (y*NET_TIMINGS + x) * 4
+			p := (y*NET_GRAPHWIDTH + x) * 4
 			ngraph_pixels[p+0] = byte(v)
 			ngraph_pixels[p+1] = byte(v >> 8)
 			ngraph_pixels[p+2] = byte(v >> 16)
@@ -984,10 +994,10 @@ func R_NetGraph() {
 	}
 
 	x := 0
-	y := int(vid.conheight) - sb_lines - 24 - NET_GRAPHHEIGHT - 1
+	y := bottom - 24 - NET_GRAPHHEIGHT - 1
 
 	if r_netgraph.Float() != 2 && r_netgraph.Float() != 3 {
-		Draw_TextBox(x, y, NET_TIMINGS/8, NET_GRAPHHEIGHT/8+1)
+		Draw_TextBox(x, y, NET_GRAPHWIDTH/8, NET_GRAPHHEIGHT/8+1)
 	}
 
 	if r_netgraph.Float() != 3 {
@@ -1004,9 +1014,9 @@ func R_NetGraph() {
 	}
 
 	GPU_UpdateTextureRGBA(netgraphtexture, ngraph_pixels[:],
-		NET_TIMINGS, NET_GRAPHHEIGHT, GPU_TEXPREF_LINEAR)
+		NET_GRAPHWIDTH, NET_GRAPHHEIGHT, GPU_TEXPREF_LINEAR)
 
 	Draw2D_Quad(netgraphtexture, 0,
-		float32(x), float32(y), float32(x+NET_TIMINGS), float32(y+NET_GRAPHHEIGHT),
+		float32(x), float32(y), float32(x+NET_GRAPHWIDTH), float32(y+NET_GRAPHHEIGHT),
 		0, 0, 1, 1, colour_white)
 }

@@ -379,7 +379,7 @@ func SCR_CalcRefdef() {
 
 	scr_vrect = r_refdef.vrect
 
-	Draw_SizeChanged()
+	Draw_SizeChanged(scr_vrect)
 }
 
 // Keybinding command
@@ -1190,7 +1190,8 @@ func SCR_UpdateScreen() {
 	SCR_TileClear()
 
 	if r_netgraph.Float() != 0 {
-		R_NetGraph()
+		lost := CL_CalcNet()
+		R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(vid.conheight)-sb_lines)
 	}
 
 	SCR_DrawElements()

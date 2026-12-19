@@ -292,8 +292,8 @@ func Draw_TextBox(x, y int, width, lines int) {
 	Draw_DrawPicture(box_brpic, cx, cy+8, 8, 8)
 }
 
-func Draw_ConsoleBackground(lines int) {
-	if SCR_NEED_CONSOLE_BACKGROUND() {
+func Draw_ConsoleBackground(lines int, opaque bool) {
+	if opaque {
 		Draw_DrawPicture(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight))
 	} else {
 		Draw_DrawPictureModulated(conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.Float())

@@ -840,9 +840,9 @@ func M_Draw() {
 
 	if !m_recursiveDraw {
 		if SCR_NEED_CONSOLE_BACKGROUND() {
-			Draw_ConsoleBackground(int(scr_con_current))
-		} else {
-			Draw_FadeScreen()
+			Draw_ConsoleBackground(int(scr_con_current), true)
+		} else if Draw_FadeScreen() {
+			Sbar_Changed()
 		}
 	} else {
 		m_recursiveDraw = false

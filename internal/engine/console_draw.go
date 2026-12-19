@@ -144,7 +144,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 }
 
 func Con_DrawConsole(pixellines int) {
-	Draw_ConsoleBackground(pixellines)
+	Draw_ConsoleBackground(pixellines, SCR_NEED_CONSOLE_BACKGROUND())
 
 	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
 
