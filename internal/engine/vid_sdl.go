@@ -328,15 +328,15 @@ func Sys_Video_FocusChanged(display *sdldisplay) int {
 	return v
 }
 
-func Sys_Video_BeginFrame(display *sdldisplay) {
+func (r *Renderer) Sys_Video_BeginFrame(display *sdldisplay) {
 	d := display
 	if d != nil && d.window != nil {
-		GPU_BeginFrame(uint32(d.width), uint32(d.height))
+		r.GPU_BeginFrame(uint32(d.width), uint32(d.height))
 		return
 	}
 	if vid_nodisplay {
 		// nothing presents the frame, so nothing else empties the buffers
-		Draw2D_FrameReset()
+		r.Draw2D_FrameReset()
 		Scene_FrameReset()
 	}
 }

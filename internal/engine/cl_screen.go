@@ -179,7 +179,7 @@ func SCR_DrawCenterString() {
 		x := (int(vid.conwidth) - l*8) / 2
 
 		for j := 0; j < l; j, x = j+1, x+8 {
-			Draw_Character(x, y, start[j])
+			renderer.Draw_Character(x, y, start[j])
 			if remaining == 0 {
 				return
 			}
@@ -233,7 +233,7 @@ func SCR_EraseCenterString() {
 		y = 48
 	}
 
-	Draw_TileClear(0, y, int(vid.conwidth), min(8*scr_erase_lines, int(vid.conheight)-y-1))
+	renderer.Draw_TileClear(0, y, int(vid.conwidth), min(8*scr_erase_lines, int(vid.conheight)-y-1))
 }
 
 /************************************ FOV ************************************/
@@ -402,7 +402,7 @@ func SCR_DrawRam() {
 		return
 	}
 
-	Draw_DrawPicture(rampic, scr_vrect.x+32, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(rampic, scr_vrect.x+32, scr_vrect.y, 32, 32)
 }
 
 var turtle_count int
@@ -422,7 +422,7 @@ func SCR_DrawTurtle() {
 		return
 	}
 
-	Draw_DrawPicture(turtlepic, scr_vrect.x, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(turtlepic, scr_vrect.x, scr_vrect.y, 32, 32)
 }
 
 func SCR_DrawNet() {
@@ -438,7 +438,7 @@ func SCR_DrawNet() {
 		return
 	}
 
-	Draw_DrawPicture(netpic, scr_vrect.x+64, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(netpic, scr_vrect.x+64, scr_vrect.y, 32, 32)
 }
 
 // ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
@@ -496,7 +496,7 @@ func SCR_DrawFPS() {
 	str := fps_text
 	x := elementX(&show_fps_x, str)
 	y := elementY(&show_fps_y)
-	Draw_String(x, y, str)
+	renderer.Draw_String(x, y, str)
 }
 
 var (
@@ -528,7 +528,7 @@ func SCR_DrawFrameStdDev() {
 	str := fmt.Sprintf("%3.1f%s", stddev_lastframestddev, suffix)
 	x := elementX(&show_framestddev_x, str)
 	y := elementY(&show_framestddev_y)
-	Draw_String(x, y, str)
+	renderer.Draw_String(x, y, str)
 }
 
 var (
@@ -582,7 +582,7 @@ func SCR_DrawSpeed() {
 		str := unsafe.String(&b[0], len(b))
 		x := elementX(&show_speed_x, str)
 		y := elementY(&show_speed_y)
-		Draw_String(x, y, str)
+		renderer.Draw_String(x, y, str)
 	}
 
 	if t-speed_lastframetime >= 0.1 {
@@ -618,7 +618,7 @@ func SCR_DrawClock() {
 
 	x := elementX(&scr_clock_x, str)
 	y := elementY(&scr_clock_y)
-	Draw_String(x, y, str)
+	renderer.Draw_String(x, y, str)
 }
 
 func SCR_DrawGameClock() {
@@ -654,7 +654,7 @@ func SCR_DrawGameClock() {
 
 	x := elementX(&scr_gameclock_x, s)
 	y := elementY(&scr_gameclock_y)
-	Draw_String(x, y, s)
+	renderer.Draw_String(x, y, s)
 }
 
 func SCR_DrawDemoClock() {
@@ -672,7 +672,7 @@ func SCR_DrawDemoClock() {
 
 	x := elementX(&scr_democlock_x, str)
 	y := elementY(&scr_democlock_y)
-	Draw_String(x, y, str)
+	renderer.Draw_String(x, y, str)
 }
 
 func SCR_DrawPause() {
@@ -688,7 +688,7 @@ func SCR_DrawPause() {
 		pausepic = renderer.Draw_LoadPicture("gfx/pause.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	Draw_DrawPicture(pausepic, (int(vid.conwidth)-128)/2, (int(vid.conheight)-48-24)/2, 128, 24)
+	renderer.Draw_DrawPicture(pausepic, (int(vid.conwidth)-128)/2, (int(vid.conheight)-48-24)/2, 128, 24)
 }
 
 func SCR_DrawLoading() {
@@ -700,7 +700,7 @@ func SCR_DrawLoading() {
 		loadingpic = renderer.Draw_LoadPicture("gfx/loading.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	Draw_DrawPicture(loadingpic, (int(vid.conwidth)-144)/2, (int(vid.conheight)-48-24)/2, 144, 24)
+	renderer.Draw_DrawPicture(loadingpic, (int(vid.conwidth)-144)/2, (int(vid.conheight)-48-24)/2, 144, 24)
 }
 
 func SCR_BeginLoadingPlaque() {
@@ -829,7 +829,7 @@ func SCR_DrawDownload(vislines uint) {
 	}
 
 	// draw it
-	Draw_String(8, int(vislines)-22+8, string(dlbar))
+	renderer.Draw_String(8, int(vislines)-22+8, string(dlbar))
 }
 
 func SCR_DrawMessageMode(y uint) {
@@ -838,10 +838,10 @@ func SCR_DrawMessageMode(y uint) {
 	clearnotify = 0
 
 	if chat_team {
-		Draw_String(8, int(y), "say_team:")
+		renderer.Draw_String(8, int(y), "say_team:")
 		skip = 11
 	} else {
-		Draw_String(8, int(y), "say:")
+		renderer.Draw_String(8, int(y), "say:")
 		skip = 5
 	}
 
@@ -868,7 +868,7 @@ func SCR_DrawMessageMode(y uint) {
 	}
 
 	if length > 0 {
-		Draw_String_Length(skip<<3, int(y), s, length)
+		renderer.Draw_String_Length(skip<<3, int(y), s, length)
 	}
 }
 
@@ -1040,7 +1040,7 @@ func SCR_DrawAutoID() {
 	for i := 0; i < autoid_count; i++ {
 		x := int(autoids[i].x * float32(vid.conwidth) / float32(glwidth))
 		y := int((float32(glheight) - autoids[i].y) * float32(vid.conheight) / float32(glheight))
-		Draw_String(x-len(autoids[i].player.name)*4, y-8, autoids[i].player.name)
+		renderer.Draw_String(x-len(autoids[i].player.name)*4, y-8, autoids[i].player.name)
 	}
 }
 
@@ -1048,24 +1048,24 @@ func SCR_DrawAutoID() {
 
 func SCR_TileClear() {
 	if cls.state != ca_active && cl.intermission != 0 {
-		Draw_TileClear(0, 0, int(vid.conwidth), int(vid.conheight))
+		renderer.Draw_TileClear(0, 0, int(vid.conwidth), int(vid.conheight))
 		return
 	}
 
 	if cl_scene.View.vrect.x > 0 {
 		// left
-		Draw_TileClear(0, 0, cl_scene.View.vrect.x, int(vid.conheight)-sb_lines)
+		renderer.Draw_TileClear(0, 0, cl_scene.View.vrect.x, int(vid.conheight)-sb_lines)
 		// right
-		Draw_TileClear(cl_scene.View.vrect.x+cl_scene.View.vrect.width, 0,
+		renderer.Draw_TileClear(cl_scene.View.vrect.x+cl_scene.View.vrect.width, 0,
 			int(vid.conwidth)-(cl_scene.View.vrect.x+cl_scene.View.vrect.width), int(vid.conheight)-sb_lines)
 	}
 	if cl_scene.View.vrect.y > 0 {
 		// top
-		Draw_TileClear(cl_scene.View.vrect.x, 0, cl_scene.View.vrect.width, cl_scene.View.vrect.y)
+		renderer.Draw_TileClear(cl_scene.View.vrect.x, 0, cl_scene.View.vrect.width, cl_scene.View.vrect.y)
 	}
 	if cl_scene.View.vrect.y+cl_scene.View.vrect.height < int(vid.conheight)-sb_lines {
 		// bottom
-		Draw_TileClear(cl_scene.View.vrect.x,
+		renderer.Draw_TileClear(cl_scene.View.vrect.x,
 			cl_scene.View.vrect.y+cl_scene.View.vrect.height,
 			cl_scene.View.vrect.width,
 			int(vid.conheight)-sb_lines-(cl_scene.View.vrect.height+cl_scene.View.vrect.y))
@@ -1094,7 +1094,7 @@ func SCR_DrawElements() {
 			SCR_DrawAutoID()
 			if cl.intermission == 0 {
 				if key_dest != key_menu {
-					Draw_Crosshair()
+					renderer.Draw_Crosshair()
 				}
 				SCR_CheckDrawCenterString()
 				SCR_DrawSpeed()
@@ -1163,7 +1163,7 @@ func SCR_UpdateScreen() {
 	}
 
 	// do 3D refresh drawing, and then update the screen
-	VID_BeginFrame()
+	renderer.VID_BeginFrame()
 
 	soft_gamma := V_SoftGammaActive() && R_FBO_Init(glwidth, glheight)
 	if soft_gamma {

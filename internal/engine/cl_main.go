@@ -1012,7 +1012,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	draw_wad = wad.Load("gfx.wad")
+	renderer.draw_wad = wad.Load("gfx.wad")
 
 	FChecks_Init()
 
@@ -1276,7 +1276,7 @@ func CL_Shutdown() {
 	Log_Shutdown()
 	host_basepal = nil
 	host_colormap = nil
-	draw_wad = nil
+	renderer.draw_wad = nil
 }
 
 func R_DrawFlatShoot_f() {

@@ -1283,7 +1283,7 @@ func SB_Draw_Tabs() {
 	l := x
 	x = x/2 + 1
 
-	Draw_ColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, tab_active.name), 1)
+	renderer.Draw_ColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, tab_active.name), 1)
 	l = width/2 - x - 1
 	r := width/2 + x + 1
 
@@ -1291,14 +1291,14 @@ func SB_Draw_Tabs() {
 	for tab := tab_active.prev; tab != nil; tab = tab.prev {
 		x = len(tab.name)
 		i -= x
-		Draw_String(i*8, 0, tab.name)
+		renderer.Draw_String(i*8, 0, tab.name)
 		i--
 	}
 
 	i = r
 	for tab := tab_active.next; tab != nil; tab = tab.next {
 		x = len(tab.name)
-		Draw_String(i*8, 0, tab.name)
+		renderer.Draw_String(i*8, 0, tab.name)
 		i += x
 		i++
 	}
@@ -1310,34 +1310,34 @@ func SB_Draw_Background() {
 
 func SB_Draw_Filter_Insert() {
 	i := 0
-	Draw_String(8, 24, filter_types[sb_filter_insert_selected_key].name)
-	Draw_String(0, 24+sb_filter_insert_selected_box*8, ">")
-	Draw_String(8, 48+8*i, "press arrow up/down to switch trough available options")
+	renderer.Draw_String(8, 24, filter_types[sb_filter_insert_selected_key].name)
+	renderer.Draw_String(0, 24+sb_filter_insert_selected_box*8, ">")
+	renderer.Draw_String(8, 48+8*i, "press arrow up/down to switch trough available options")
 	i++
-	Draw_String(8, 48+8*i, "tab to switch trough the entry fields")
+	renderer.Draw_String(8, 48+8*i, "tab to switch trough the entry fields")
 	i++
-	Draw_String(8, 48+8*i, "esc to leave")
+	renderer.Draw_String(8, 48+8*i, "esc to leave")
 	i++
 
 	if sb_filter_insert_selected_box == 0 {
-		Draw_String(8, 48+8*i, filter_types[sb_filter_insert_selected_key].description)
+		renderer.Draw_String(8, 48+8*i, filter_types[sb_filter_insert_selected_key].description)
 		i++
 	}
 
 	if sb_filter_insert_selected_box == 1 {
 		// both branches show the numeric operators in C
-		Draw_String(8, 48+8*i, filter_num_operators[sb_filter_insert_selected_type])
+		renderer.Draw_String(8, 48+8*i, filter_num_operators[sb_filter_insert_selected_type])
 	}
 
 	if filter_types[sb_filter_insert_selected_key].type_ == 0 {
-		Draw_String(8, 32, filter_num_operators[sb_filter_insert_selected_type])
+		renderer.Draw_String(8, 32, filter_num_operators[sb_filter_insert_selected_type])
 	} else {
-		Draw_String(8, 32, filter_char_operators[sb_filter_insert_selected_type])
+		renderer.Draw_String(8, 32, filter_char_operators[sb_filter_insert_selected_type])
 	}
 
-	Draw_String(8, 40, qtext.BufString(sb_filter_insert_value[:], 0))
+	renderer.Draw_String(8, 40, qtext.BufString(sb_filter_insert_value[:], 0))
 	if sb_filter_insert_selected_box == 2 {
-		Draw_String(8+8*sb_filter_insert_value_position, 40, "_")
+		renderer.Draw_String(8+8*sb_filter_insert_value_position, 40, "_")
 	}
 }
 
@@ -1347,24 +1347,24 @@ func SB_Draw_Filter() {
 		return
 	}
 
-	Draw_String(8, 16, "Filter:")
+	renderer.Draw_String(8, 16, "Filter:")
 	for i, filter := range tab_active.filters {
 		if i == sb_selected_filter {
-			Draw_String(0, 24+i*8, ">")
+			renderer.Draw_String(0, 24+i*8, ">")
 		}
-		Draw_String(8, 24+i*8, fmt.Sprintf("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
+		renderer.Draw_String(8, 24+i*8, fmt.Sprintf("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
 	}
 }
 
 func SB_Draw_Server_Insert() {
-	Draw_String(8, 24, fmt.Sprintf("ip: %s", qtext.BufString(sb_server_insert_ip[:], 0)))
+	renderer.Draw_String(8, 24, fmt.Sprintf("ip: %s", qtext.BufString(sb_server_insert_ip[:], 0)))
 	if sb_server_insert_selected_box == 0 {
-		Draw_String(8+8*(sb_server_insert_ip_position+3), 24, "_")
+		renderer.Draw_String(8+8*(sb_server_insert_ip_position+3), 24, "_")
 	}
 
-	Draw_String(8, 32, fmt.Sprintf("port: %s", qtext.BufString(sb_server_insert_port[:], 0)))
+	renderer.Draw_String(8, 32, fmt.Sprintf("port: %s", qtext.BufString(sb_server_insert_port[:], 0)))
 	if sb_server_insert_selected_box == 1 {
-		Draw_String(8+8*(sb_server_insert_port_position+6), 32, "_")
+		renderer.Draw_String(8+8*(sb_server_insert_port_position+6), 32, "_")
 	}
 }
 
@@ -1465,7 +1465,7 @@ func SB_Draw_Server() {
 			break
 		}
 	}
-	Draw_ColoredString(8, 16, sbRowString(), 0)
+	renderer.Draw_ColoredString(8, 16, sbRowString(), 0)
 
 	if sb_player_filter || sb_text_filter {
 		kind := "player search"
@@ -1474,7 +1474,7 @@ func SB_Draw_Server() {
 		}
 		str = qtext.Snprintf(512, "Server: %*d/%*d - %s: ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count, kind)
 		i = len(str)
-		Draw_String(8, 8, str)
+		renderer.Draw_String(8, 8, str)
 		x = 1
 		if tab.player_filter != "" || tab.text_filter != "" {
 			s := tab.player_filter
@@ -1491,7 +1491,7 @@ func SB_Draw_Server() {
 			if sb_player_filter || sb_text_filter {
 				renderer.Draw_Fill(8+i*8, 8, x*8, 8, 55)
 			}
-			Draw_String(8+i*8, 8, s)
+			renderer.Draw_String(8+i*8, 8, s)
 		} else {
 			if sb_player_filter || sb_text_filter {
 				renderer.Draw_Fill(8+i*8, 8, x*8, 8, 55)
@@ -1500,7 +1500,7 @@ func SB_Draw_Server() {
 
 		if sb_player_filter && !sb_text_filter {
 			if sb_player_filter_blink_time < cls.realtime {
-				Draw_Character(8+i*8+sb_player_filter_entry_position*8, 8, 11)
+				renderer.Draw_Character(8+i*8+sb_player_filter_entry_position*8, 8, 11)
 			}
 
 			if sb_player_filter_blink_time+float64(float32(0.2)) < cls.realtime {
@@ -1510,7 +1510,7 @@ func SB_Draw_Server() {
 
 		if sb_text_filter {
 			if sb_text_filter_blink_time < cls.realtime {
-				Draw_Character(8+i*8+sb_text_filter_entry_position*8, 8, 11)
+				renderer.Draw_Character(8+i*8+sb_text_filter_entry_position*8, 8, 11)
 			}
 
 			if sb_text_filter_blink_time+float64(float32(0.2)) < cls.realtime {
@@ -1518,7 +1518,7 @@ func SB_Draw_Server() {
 			}
 		}
 	} else {
-		Draw_String(8, 8, qtext.Scratchf(1024, "Server: %*d/%*d ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count))
+		renderer.Draw_String(8, 8, qtext.Scratchf(1024, "Server: %*d/%*d ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count))
 	}
 
 	if tab.server_count == 0 {
@@ -1618,11 +1618,11 @@ func SB_Draw_Server() {
 			}
 		}
 
-		Draw_String(8, 24+i*8, sbRowString())
+		renderer.Draw_String(8, 24+i*8, sbRowString())
 
 		y++
 	}
-	Draw_String(0, 24+offset*8, ">")
+	renderer.Draw_String(0, 24+offset*8, ">")
 
 	if sb_qw_server_count == 0 {
 		return
@@ -1661,7 +1661,7 @@ func SB_Draw_Server() {
 
 		renderer.Draw_Fill(0, y*8, int(vid.conwidth), player_space*8, 113)
 		renderer.Draw_Fill(0, y*8, int(vid.conwidth), 8, 20)
-		Draw_String(0, y*8, "ping time frags team")
+		renderer.Draw_String(0, y*8, "ping time frags team")
 		y++
 
 		sorted_players := sb_sorted_players[:0]
@@ -1684,7 +1684,7 @@ func SB_Draw_Server() {
 				if player.team != nil {
 					team = *player.team
 				}
-				Draw_ColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
+				renderer.Draw_ColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
 				y++
 			}
 		}
@@ -1692,7 +1692,7 @@ func SB_Draw_Server() {
 		for i := range server.spectators {
 			spectator := &server.spectators[i]
 			if spectator.name != nil {
-				Draw_ColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
+				renderer.Draw_ColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
 				y++
 			}
 		}
@@ -1709,7 +1709,7 @@ func SB_Draw_Status_Bar() {
 	}
 
 	line := qtext.Scratchf(512, "%-24s%s", sb_status_bar, hint)
-	Draw_String(0, int(vid.conheight)-8, line)
+	renderer.Draw_String(0, int(vid.conheight)-8, line)
 }
 
 func SB_Draw_Help() {
@@ -1717,7 +1717,7 @@ func SB_Draw_Help() {
 
 	lines := func(y0 int, texts ...string) {
 		for _, text := range texts {
-			Draw_String(8, y0+8*i, text)
+			renderer.Draw_String(8, y0+8*i, text)
 			i++
 		}
 	}

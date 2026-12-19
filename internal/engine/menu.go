@@ -95,19 +95,19 @@ var scr_centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
 var m_yofs = 0
 
 func M_DrawCharacter(cx, line int, num int) {
-	Draw_Character(cx+((menuwidth-320)>>1), line+m_yofs, byte(num))
+	renderer.Draw_Character(cx+((menuwidth-320)>>1), line+m_yofs, byte(num))
 }
 
 func M_Print(cx, cy int, str string) {
-	Draw_Alt_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
+	renderer.Draw_Alt_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
 }
 
 func M_PrintWhite(cx, cy int, str string) {
-	Draw_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
+	renderer.Draw_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
 }
 
 func M_DrawPic(pic *Picture, x, y int, width, height int) {
-	Draw_DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, uint(width), uint(height))
+	renderer.Draw_DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, uint(width), uint(height))
 }
 
 func M_DrawFill(x, y int, width, height int, color int) {
@@ -115,7 +115,7 @@ func M_DrawFill(x, y int, width, height int, color int) {
 }
 
 func M_DrawTextBox(x, y int, width, lines int) {
-	Draw_TextBox(x+((menuwidth-320)>>1), y+m_yofs, width, lines)
+	renderer.Draw_TextBox(x+((menuwidth-320)>>1), y+m_yofs, width, lines)
 }
 
 //=============================================================================

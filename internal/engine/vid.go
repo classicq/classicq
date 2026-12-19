@@ -237,6 +237,10 @@ func (r *Renderer) VID_Init(palette []byte) {
 	r.texture_extension_number = 1
 	r.currenttexture = -1
 
+	r.fontcolour = [4]byte{255, 255, 255, 255}
+	r.menuplyr_top_cache = -1
+	r.menuplyr_bottom_cache = -1
+
 	r.run_pipe = -1
 	r.skychain_tail = &r.skychain
 	r.waterchain_tail = &r.waterchain
@@ -338,8 +342,8 @@ func (r *Renderer) VID_Close() {
 // the size of the frame in pixels
 var glwidth, glheight int
 
-func VID_BeginFrame() {
-	Sys_Video_BeginFrame(display)
+func (r *Renderer) VID_BeginFrame() {
+	r.Sys_Video_BeginFrame(display)
 
 	glwidth = int(Sys_Video_GetWidth(display))
 	glheight = int(Sys_Video_GetHeight(display))

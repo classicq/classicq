@@ -127,8 +127,6 @@ var gl_max_size = cvar.Var{Name: "gl_max_size", Default: "512"}
 
 var r_netgraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
-var netgraphtexture int
-
 var r_cache_thrash bool
 var frustum [4]qmath.Plane
 var gl_fbo = true

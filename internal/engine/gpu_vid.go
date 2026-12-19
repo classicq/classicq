@@ -845,7 +845,7 @@ func (r *Renderer) GPU_ShutdownAll() {
 	gpu_device = nil
 }
 
-func GPU_BeginFrame(width, height uint32) {
+func (r *Renderer) GPU_BeginFrame(width, height uint32) {
 	if gpu_device == nil || frame_cmdbuf != nil {
 		return
 	}
@@ -867,7 +867,7 @@ func GPU_BeginFrame(width, height uint32) {
 		return
 	}
 
-	Draw2D_FrameReset()
+	r.Draw2D_FrameReset()
 	Scene_FrameReset()
 }
 
@@ -1066,8 +1066,8 @@ func (r *Renderer) record_scene_pass() {
 	var ct sdl.GPUColorTargetInfo
 	var ds sdl.GPUDepthStencilTargetInfo
 
-	verts := Draw2D_GetVerts()
-	batches := Draw2D_GetBatches()
+	verts := r.Draw2D_GetVerts()
+	batches := r.Draw2D_GetBatches()
 	numverts := uint32(len(verts))
 	numbatches := uint32(len(batches))
 

@@ -31,28 +31,19 @@ import (
 	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
-	"github.com/classicq/classicq/internal/wad"
 )
 
 // gpu_draw2d.c: the 2D batcher and the picture layer ported from gl_draw.c
 
 const MAX_BATCHES = 4096
 
-var draw2d_verts [GPU_UI_MAX_VERTS]ui_vert_t
-var draw2d_numverts uint32
-
-var draw2d_batches [MAX_BATCHES]ui_batch_t
-var draw2d_numbatches uint32
-
-var warned_overflow int
-
-func Draw2D_FrameReset() {
-	draw2d_numverts = 0
-	draw2d_numbatches = 0
-	warned_overflow = 0
+func (r *Renderer) Draw2D_FrameReset() {
+	r.draw2d_numverts = 0
+	r.draw2d_numbatches = 0
+	r.warned_overflow = 0
 }
 
-func Draw2D_Quad(texnum, alphatest int,
+func (r *Renderer) Draw2D_Quad(texnum, alphatest int,
 	x0, y0, x1, y1 float32,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
@@ -60,30 +51,30 @@ func Draw2D_Quad(texnum, alphatest int,
 	ow := float32(vid.conwidth)
 	oh := float32(vid.conheight)
 
-	if draw2d_numverts+6 > GPU_UI_MAX_VERTS || draw2d_numbatches >= MAX_BATCHES {
-		if warned_overflow == 0 {
+	if r.draw2d_numverts+6 > GPU_UI_MAX_VERTS || r.draw2d_numbatches >= MAX_BATCHES {
+		if r.warned_overflow == 0 {
 			console.Printf("Draw2D: batch overflow\n")
-			warned_overflow = 1
+			r.warned_overflow = 1
 		}
 		return
 	}
 
-	if draw2d_numbatches != 0 {
-		b = &draw2d_batches[draw2d_numbatches-1]
+	if r.draw2d_numbatches != 0 {
+		b = &r.draw2d_batches[r.draw2d_numbatches-1]
 	}
 	if b == nil || b.texnum != texnum || b.alphatest != alphatest ||
 		b.ortho_w != ow || b.ortho_h != oh {
-		b = &draw2d_batches[draw2d_numbatches]
-		draw2d_numbatches++
+		b = &r.draw2d_batches[r.draw2d_numbatches]
+		r.draw2d_numbatches++
 		b.texnum = texnum
 		b.alphatest = alphatest
-		b.firstvert = draw2d_numverts
+		b.firstvert = r.draw2d_numverts
 		b.numverts = 0
 		b.ortho_w = ow
 		b.ortho_h = oh
 	}
 
-	v := draw2d_verts[draw2d_numverts : draw2d_numverts+6]
+	v := r.draw2d_verts[r.draw2d_numverts : r.draw2d_numverts+6]
 
 	v[0] = ui_vert_t{x: x0, y: y0, u: s0, v: t0, rgba: rgba}
 	v[1] = ui_vert_t{x: x1, y: y0, u: s1, v: t0, rgba: rgba}
@@ -92,16 +83,16 @@ func Draw2D_Quad(texnum, alphatest int,
 	v[4] = ui_vert_t{x: x1, y: y1, u: s1, v: t1, rgba: rgba}
 	v[5] = ui_vert_t{x: x0, y: y1, u: s0, v: t1, rgba: rgba}
 
-	draw2d_numverts += 6
+	r.draw2d_numverts += 6
 	b.numverts += 6
 }
 
-func Draw2D_GetVerts() []ui_vert_t {
-	return draw2d_verts[:draw2d_numverts]
+func (r *Renderer) Draw2D_GetVerts() []ui_vert_t {
+	return r.draw2d_verts[:r.draw2d_numverts]
 }
 
-func Draw2D_GetBatches() []ui_batch_t {
-	return draw2d_batches[:draw2d_numbatches]
+func (r *Renderer) Draw2D_GetBatches() []ui_batch_t {
+	return r.draw2d_batches[:r.draw2d_numbatches]
 }
 
 // ---- 2D drawing layer, ported from gl_draw.c ----
@@ -122,8 +113,6 @@ type Picture struct {
 	texcoords [4 * 2]float32
 }
 
-var drawgl_inited byte
-
 var colour_white = [4]byte{255, 255, 255, 255}
 
 var gl_crosshairimage = cvar.Var{Name: "crosshairimage", Default: ""}
@@ -137,27 +126,13 @@ var crosshairsize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
 var cl_crossx = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
 var cl_crossy = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
 
-var draw_wad *wad.File // gfx.wad
-
-var draw_chars []byte // 8*8 graphic characters
-
-var char_texture int
-
 const NUMCROSSHAIRS = 6
-
-var crosshairtextures [NUMCROSSHAIRS]int
-var crosshairtexture_txt int
-var crosshairpic *Picture
-
-var customcrosshairdata [64]byte
 
 const (
 	CROSSHAIR_NONE  = 0
 	CROSSHAIR_TXT   = 1
 	CROSSHAIR_IMAGE = 2
 )
-
-var customcrosshair_loaded = CROSSHAIR_NONE
 
 var crosshairdata = [NUMCROSSHAIRS][64]byte{
 	{
@@ -228,7 +203,7 @@ var crosshairdata = [NUMCROSSHAIRS][64]byte{
 }
 
 func (r *Renderer) SetupFontSmoothing() {
-	if char_texture == 0 {
+	if r.char_texture == 0 {
 		return
 	}
 
@@ -236,11 +211,11 @@ func (r *Renderer) SetupFontSmoothing() {
 	if gl_smoothfont.Float() != 0 {
 		prefs = GPU_TEXPREF_LINEAR
 	}
-	r.GPU_Texture_SetPrefs(char_texture, prefs)
+	r.GPU_Texture_SetPrefs(r.char_texture, prefs)
 }
 
 func (r *Renderer) OnChange_gl_smoothfont(v *cvar.Var, value string) bool {
-	if drawgl_inited != 0 {
+	if r.drawgl_inited != 0 {
 		v.SetFloatRaw(qtext.ParseFloat(value))
 
 		r.SetupFontSmoothing()
@@ -250,20 +225,20 @@ func (r *Renderer) OnChange_gl_smoothfont(v *cvar.Var, value string) bool {
 }
 
 func (r *Renderer) Crosshair_LoadImage(s string) {
-	if crosshairpic != nil {
-		r.Draw_FreePicture(crosshairpic)
-		crosshairpic = nil
+	if r.crosshairpic != nil {
+		r.Draw_FreePicture(r.crosshairpic)
+		r.crosshairpic = nil
 	}
 
-	customcrosshair_loaded &^= CROSSHAIR_IMAGE
+	r.customcrosshair_loaded &^= CROSSHAIR_IMAGE
 
 	if s != "" {
 		pic := r.Draw_LoadPicture(fmt.Sprintf("crosshairs/%s", s), DRAW_LOADPICTURE_NOFALLBACK)
 		if pic != nil {
 			// force NEAREST, keep clamp
 			r.GPU_Texture_SetPrefs(pic.texnum, GPU_TEXPREF_CLAMP)
-			crosshairpic = pic
-			customcrosshair_loaded |= CROSSHAIR_IMAGE
+			r.crosshairpic = pic
+			r.customcrosshair_loaded |= CROSSHAIR_IMAGE
 		} else {
 			console.Printf("Couldn't load image %s\n", s)
 		}
@@ -273,7 +248,7 @@ func (r *Renderer) Crosshair_LoadImage(s string) {
 }
 
 func (r *Renderer) OnChange_gl_crosshairimage(v *cvar.Var, s string) bool {
-	if drawgl_inited != 0 {
+	if r.drawgl_inited != 0 {
 		r.Crosshair_LoadImage(s)
 	}
 
@@ -283,7 +258,7 @@ func (r *Renderer) OnChange_gl_crosshairimage(v *cvar.Var, s string) bool {
 func (r *Renderer) customCrosshair_Init() {
 	i := 0
 
-	customcrosshair_loaded = CROSSHAIR_NONE
+	r.customcrosshair_loaded = CROSSHAIR_NONE
 
 	r.Crosshair_LoadImage(gl_crosshairimage.String())
 
@@ -311,21 +286,21 @@ func (r *Renderer) customCrosshair_Init() {
 			return
 		}
 		if c == 'x' || c == 'X' {
-			customcrosshairdata[i] = 0xfe
+			r.customcrosshairdata[i] = 0xfe
 		} else {
-			customcrosshairdata[i] = 0xff
+			r.customcrosshairdata[i] = 0xff
 		}
 		i++
 	}
-	crosshairtexture_txt = r.R_LoadTexture("", 8, 8, customcrosshairdata[:], TEX_ALPHA, 1)
-	r.GPU_Texture_SetPrefs(crosshairtexture_txt, 0)
-	customcrosshair_loaded |= CROSSHAIR_TXT
+	r.crosshairtexture_txt = r.R_LoadTexture("", 8, 8, r.customcrosshairdata[:], TEX_ALPHA, 1)
+	r.GPU_Texture_SetPrefs(r.crosshairtexture_txt, 0)
+	r.customcrosshair_loaded |= CROSSHAIR_TXT
 }
 
 // Draw_SizeChanged takes the rectangle of the 3D view, which the
 // crosshair is centred in.
 func (r *Renderer) Draw_SizeChanged(view vrect_t) {
-	crosshair_view = view
+	r.crosshair_view = view
 	r.Draw_RecalcCrosshair()
 }
 
@@ -340,13 +315,13 @@ func (r *Renderer) Draw_LoadCharset(name string) int {
 		src := 0
 		dest := 0
 		for i := 0; i < 16; i++ {
-			copy(buf[dest:dest+128*8], draw_chars[src:src+128*8])
+			copy(buf[dest:dest+128*8], r.draw_chars[src:src+128*8])
 			src += 128 * 8
 			dest += 128 * 8 * 2
 		}
-		char_texture = r.R_LoadTexture("pic:charset", 128, 256, buf[:], TEX_ALPHA, 1)
+		r.char_texture = r.R_LoadTexture("pic:charset", 128, 256, buf[:], TEX_ALPHA, 1)
 	} else if texnum := r.R_LoadCharsetImage(fmt.Sprintf("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
-		char_texture = texnum
+		r.char_texture = texnum
 	} else {
 		console.Printf("Couldn't load charset \"%s\"\n", name)
 		return 1
@@ -358,7 +333,7 @@ func (r *Renderer) Draw_LoadCharset(name string) int {
 }
 
 func (r *Renderer) OnChange_gl_consolefont(v *cvar.Var, value string) bool {
-	if drawgl_inited != 0 {
+	if r.drawgl_inited != 0 {
 		return r.Draw_LoadCharset(value) != 0
 	}
 
@@ -377,21 +352,21 @@ func Draw_LoadCharset_f() {
 }
 
 func (r *Renderer) Draw_InitCharset() {
-	draw_chars = draw_wad.Lump("conchars")
+	r.draw_chars = r.draw_wad.Lump("conchars")
 	for i := 0; i < 256*64; i++ {
-		if draw_chars[i] == 0 {
-			draw_chars[i] = 255
+		if r.draw_chars[i] == 0 {
+			r.draw_chars[i] = 255
 		}
 	}
 
 	r.Draw_LoadCharset(gl_consolefont.String())
 
-	if char_texture == 0 {
+	if r.char_texture == 0 {
 		gl_consolefont.Set("original")
 		r.Draw_LoadCharset(gl_consolefont.String())
 	}
 
-	if char_texture == 0 {
+	if r.char_texture == 0 {
 		sys.Fatalf("Draw_InitCharset: Couldn't load charset")
 	}
 }
@@ -412,8 +387,6 @@ func DrawImp_CvarInit() {
 	R_Texture_CvarInit()
 }
 
-var dummypicture *Picture
-
 var dummyfallbackdata = []byte{
 	0xff, 0xff, 0xff, 0xff,
 	0x00, 0x00, 0x00, 0xff,
@@ -422,32 +395,32 @@ var dummyfallbackdata = []byte{
 }
 
 func (r *Renderer) Draw_CreateDummyPicture() {
-	dummypicture = &Picture{}
-	dummypicture.texnum = r.texture_extension_number
+	r.dummypicture = &Picture{}
+	r.dummypicture.texnum = r.texture_extension_number
 	r.texture_extension_number++
 
-	dummypicture.width = 2
-	dummypicture.height = 2
+	r.dummypicture.width = 2
+	r.dummypicture.height = 2
 
-	dummypicture.glwidthscale = 1
-	dummypicture.glheightscale = 1
+	r.dummypicture.glwidthscale = 1
+	r.dummypicture.glheightscale = 1
 
-	dummypicture.texcoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
+	r.dummypicture.texcoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
 
 	tex := GPU_CreateTextureRGBA(dummyfallbackdata, 2, 2, 0)
-	r.GPU_Texture_Set(dummypicture.texnum, tex, 2, 2, GPU_TEXPREF_CLAMP)
+	r.GPU_Texture_Set(r.dummypicture.texnum, tex, 2, 2, GPU_TEXPREF_CLAMP)
 }
 
-func Draw_DeleteDummyPicture() {
-	dummypicture = nil
+func (r *Renderer) Draw_DeleteDummyPicture() {
+	r.dummypicture = nil
 }
 
 func (r *Renderer) DrawImp_Init() {
 	r.Draw_InitCharset()
 
 	for i := 0; i < NUMCROSSHAIRS; i++ {
-		crosshairtextures[i] = r.R_LoadTexture("", 8, 8, crosshairdata[i][:], TEX_ALPHA, 1)
-		r.GPU_Texture_SetPrefs(crosshairtextures[i], 0)
+		r.crosshairtextures[i] = r.R_LoadTexture("", 8, 8, crosshairdata[i][:], TEX_ALPHA, 1)
+		r.GPU_Texture_SetPrefs(r.crosshairtextures[i], 0)
 	}
 	r.customCrosshair_Init()
 
@@ -455,104 +428,94 @@ func (r *Renderer) DrawImp_Init() {
 
 	r.Draw_CreateDummyPicture()
 
-	drawgl_inited = 1
+	r.drawgl_inited = 1
 }
 
 func (r *Renderer) DrawImp_Shutdown() {
-	if crosshairpic != nil {
-		r.Draw_FreePicture(crosshairpic)
-		crosshairpic = nil
+	if r.crosshairpic != nil {
+		r.Draw_FreePicture(r.crosshairpic)
+		r.crosshairpic = nil
 	}
 
-	Draw_DeleteDummyPicture()
+	r.Draw_DeleteDummyPicture()
 
-	drawgl_inited = 0
+	r.drawgl_inited = 0
 }
 
-var textrenderingenabled int
-var colouredtextrendering int
-
-var fontcolour = [4]byte{255, 255, 255, 255}
-
-func DrawImp_SetTextColor(r, g, b int) {
-	fontcolour[0] = byte(r | (r << 4))
-	fontcolour[1] = byte(g | (g << 4))
-	fontcolour[2] = byte(b | (b << 4))
+func (r *Renderer) DrawImp_SetTextColor(red, green, blue int) {
+	r.fontcolour[0] = byte(red | (red << 4))
+	r.fontcolour[1] = byte(green | (green << 4))
+	r.fontcolour[2] = byte(blue | (blue << 4))
 }
 
 // Draws one 8*8 graphics character with 0 being transparent.
 // It can be clipped to the top of the screen to allow the console to be smoothly scrolled off.
-func DrawImp_Character(x, y int, num byte) {
+func (r *Renderer) DrawImp_Character(x, y int, num byte) {
 	frow := float32(float64(num>>4) * 0.0625)
 	fcol := float32(float64(num&15) * 0.0625)
 
 	colour := colour_white
-	if colouredtextrendering != 0 {
-		colour = fontcolour
+	if r.colouredtextrendering != 0 {
+		colour = r.fontcolour
 	}
-	Draw2D_Quad(char_texture, 1,
+	r.Draw2D_Quad(r.char_texture, 1,
 		float32(x), float32(y), float32(x+8), float32(y+8),
 		fcol, frow, fcol+0.0625, frow+0.03125,
 		colour)
 }
 
-func Draw_BeginTextRendering() {
-	textrenderingenabled++
+func (r *Renderer) Draw_BeginTextRendering() {
+	r.textrenderingenabled++
 }
 
-func Draw_EndTextRendering() {
-	textrenderingenabled--
+func (r *Renderer) Draw_EndTextRendering() {
+	r.textrenderingenabled--
 
-	if textrenderingenabled == 0 {
-		colouredtextrendering = 0
+	if r.textrenderingenabled == 0 {
+		r.colouredtextrendering = 0
 	}
 }
 
-func Draw_BeginColoredTextRendering() {
-	if textrenderingenabled == 0 {
-		colouredtextrendering = 1
+func (r *Renderer) Draw_BeginColoredTextRendering() {
+	if r.textrenderingenabled == 0 {
+		r.colouredtextrendering = 1
 	}
 
-	textrenderingenabled++
+	r.textrenderingenabled++
 }
 
-func Draw_EndColoredTextRendering() {
-	Draw_EndTextRendering()
-	fontcolour = [4]byte{255, 255, 255, 255}
+func (r *Renderer) Draw_EndColoredTextRendering() {
+	r.Draw_EndTextRendering()
+	r.fontcolour = [4]byte{255, 255, 255, 255}
 }
-
-var crosshair_view vrect_t
-var crosshairtexnum int
-var crosshair_x0, crosshair_y0, crosshair_x1, crosshair_y1 float32
-var crosshaircolour [4]byte
 
 func (r *Renderer) Draw_RecalcCrosshair() {
 	var ofs1, ofs2 float32
 
-	x := float32(crosshair_view.x+crosshair_view.width/2) + cl_crossx.Float()
-	y := float32(crosshair_view.y+crosshair_view.height/2) + cl_crossy.Float()
+	x := float32(r.crosshair_view.x+r.crosshair_view.width/2) + cl_crossx.Float()
+	y := float32(r.crosshair_view.y+r.crosshair_view.height/2) + cl_crossy.Float()
 
 	c := r.StringToRGB(crosshaircolor.String())
 
-	crosshaircolour[0] = c[0]
-	crosshaircolour[1] = c[1]
-	crosshaircolour[2] = c[2]
-	crosshaircolour[3] = byte(qtext.Bound(float32(0), gl_crosshairalpha.Float(), float32(1)) * 255)
+	r.crosshaircolour[0] = c[0]
+	r.crosshaircolour[1] = c[1]
+	r.crosshaircolour[2] = c[2]
+	r.crosshaircolour[3] = byte(qtext.Bound(float32(0), gl_crosshairalpha.Float(), float32(1)) * 255)
 
-	if customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
-		crosshairtexnum = crosshairpic.texnum
+	if r.customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
+		r.crosshairtexnum = r.crosshairpic.texnum
 		ofs1 = 4 - 4.0/16
 		ofs2 = 4 + 4.0/16
 	} else {
 		if crosshair.Float() >= 2 {
 			// C indexes the table unchecked; Draw_Crosshair only uses it in range
 			if idx := int(crosshair.Float()) - 2; idx < NUMCROSSHAIRS {
-				crosshairtexnum = crosshairtextures[idx]
+				r.crosshairtexnum = r.crosshairtextures[idx]
 			} else {
-				crosshairtexnum = 0
+				r.crosshairtexnum = 0
 			}
 		} else {
-			crosshairtexnum = crosshairtexture_txt
+			r.crosshairtexnum = r.crosshairtexture_txt
 		}
 		ofs1 = 3.5
 		ofs2 = 4.5
@@ -560,31 +523,31 @@ func (r *Renderer) Draw_RecalcCrosshair() {
 	ofs1 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
 	ofs2 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
 
-	crosshair_x0 = x - ofs1
-	crosshair_y0 = y - ofs1
-	crosshair_x1 = x + ofs2
-	crosshair_y1 = y + ofs2
+	r.crosshair_x0 = x - ofs1
+	r.crosshair_y0 = y - ofs1
+	r.crosshair_x1 = x + ofs2
+	r.crosshair_y1 = y + ofs2
 }
 
 func (r *Renderer) PostChange_crosshairstuff(v *cvar.Var) {
 	r.Draw_RecalcCrosshair()
 }
 
-func Draw_Crosshair() {
+func (r *Renderer) Draw_Crosshair() {
 	if (crosshair.Float() >= 2 && crosshair.Float() <= NUMCROSSHAIRS+1) ||
-		(customcrosshair_loaded&CROSSHAIR_TXT != 0 && crosshair.Float() == 1) ||
-		customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
+		(r.customcrosshair_loaded&CROSSHAIR_TXT != 0 && crosshair.Float() == 1) ||
+		r.customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
 		if gl_crosshairalpha.Float() == 0 {
 			return
 		}
 
-		Draw2D_Quad(crosshairtexnum, 0,
-			crosshair_x0, crosshair_y0, crosshair_x1, crosshair_y1,
+		r.Draw2D_Quad(r.crosshairtexnum, 0,
+			r.crosshair_x0, r.crosshair_y0, r.crosshair_x1, r.crosshair_y1,
 			0, 0, 1, 1,
-			crosshaircolour)
+			r.crosshaircolour)
 	} else if crosshair.Float() != 0 {
-		Draw_Character(int(float32(crosshair_view.x+crosshair_view.width/2-4)+cl_crossx.Float()),
-			int(float32(crosshair_view.y+crosshair_view.height/2-4)+cl_crossy.Float()), '+')
+		r.Draw_Character(int(float32(r.crosshair_view.x+r.crosshair_view.width/2-4)+cl_crossx.Float()),
+			int(float32(r.crosshair_view.y+r.crosshair_view.height/2-4)+cl_crossy.Float()), '+')
 	}
 }
 
@@ -602,7 +565,7 @@ func (r *Renderer) Draw_AlphaFillRGB(x, y, w, h int, red, green, blue, alpha flo
 	col[2] = byte(blue * 255)
 	col[3] = byte(alpha * 255)
 
-	Draw2D_Quad(r.GPU_Texture_White(), 0, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
+	r.Draw2D_Quad(r.GPU_Texture_White(), 0, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
 }
 
 func (r *Renderer) Draw_AlphaFill(x, y, w, h int, c int, alpha float32) {
@@ -631,7 +594,7 @@ func (r *Renderer) Draw_FadeScreen() bool {
 
 	col[3] = byte(alpha * 255)
 
-	Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(vid.conwidth), float32(vid.conheight), 0, 0, 1, 1, col)
+	r.Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(vid.conwidth), float32(vid.conheight), 0, 0, 1, 1, col)
 
 	return true
 }
@@ -639,8 +602,8 @@ func (r *Renderer) Draw_FadeScreen() bool {
 //=============================================================================
 
 // a wad picture: int width, short height, then the pixels
-func Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
-	data := draw_wad.Lump(name)
+func (r *Renderer) Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
+	data := r.draw_wad.Lump(name)
 
 	if data != nil { /* Always true, Quake sucks. */
 		width := uint(int32(binary.LittleEndian.Uint32(data)))
@@ -699,54 +662,44 @@ func (r *Renderer) Draw_8to32(source []byte, width, height uint) []byte {
 	return dst
 }
 
-var (
-	menuplyr_pic          Picture
-	menuplyr_src          [8192]byte
-	menuplyr_src_w        uint
-	menuplyr_src_h        uint
-	menuplyr_src_state    int /* 0 = untried, 1 = loaded, -1 = missing */
-	menuplyr_top_cache    = -1
-	menuplyr_bottom_cache = -1
-)
-
 func (r *Renderer) Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 	var trans [256]byte
 	var rgba [8192 * 4]byte
 
-	if menuplyr_src_state == 0 {
+	if r.menuplyr_src_state == 0 {
 		var w, h uint
 
 		if fh, flen := fs.Open("gfx/menuplyr.lmp"); flen != -1 {
 			data := Draw_LoadLmpPicture(fh, &w, &h)
 			fh.Close()
 
-			if data != nil && w > 0 && h > 0 && w*h <= uint(len(menuplyr_src)) {
-				copy(menuplyr_src[:], data[:w*h])
-				menuplyr_src_w = w
-				menuplyr_src_h = h
-				menuplyr_src_state = 1
+			if data != nil && w > 0 && h > 0 && w*h <= uint(len(r.menuplyr_src)) {
+				copy(r.menuplyr_src[:], data[:w*h])
+				r.menuplyr_src_w = w
+				r.menuplyr_src_h = h
+				r.menuplyr_src_state = 1
 			} else {
-				menuplyr_src_state = -1
+				r.menuplyr_src_state = -1
 			}
 		} else {
-			menuplyr_src_state = -1
+			r.menuplyr_src_state = -1
 		}
 	}
 
-	if menuplyr_src_state < 0 {
+	if r.menuplyr_src_state < 0 {
 		return nil
 	}
 
-	pic := &menuplyr_pic
+	pic := &r.menuplyr_pic
 
 	// rebuild texture if the GPU device was torn down by vid_restart
 	if pic.texnum != 0 && r.GPU_Texture_Lookup(pic.texnum, nil) == nil {
 		pic.texnum = 0
-		menuplyr_top_cache = -1
-		menuplyr_bottom_cache = -1
+		r.menuplyr_top_cache = -1
+		r.menuplyr_bottom_cache = -1
 	}
 
-	if pic.texnum != 0 && top == menuplyr_top_cache && bottom == menuplyr_bottom_cache {
+	if pic.texnum != 0 && top == r.menuplyr_top_cache && bottom == r.menuplyr_bottom_cache {
 		return pic
 	}
 
@@ -775,9 +728,9 @@ func (r *Renderer) Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 		}
 	}
 
-	n := menuplyr_src_w * menuplyr_src_h
+	n := r.menuplyr_src_w * r.menuplyr_src_h
 	for i := uint(0); i < n; i++ {
-		t := trans[menuplyr_src[i]]
+		t := trans[r.menuplyr_src[i]]
 
 		if t == 255 {
 			rgba[i*4+0] = 0
@@ -797,17 +750,17 @@ func (r *Renderer) Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 		r.texture_extension_number++
 	}
 
-	tex := GPU_CreateTextureRGBA(rgba[:n*4], uint32(menuplyr_src_w), uint32(menuplyr_src_h), 0)
-	r.GPU_Texture_Set(pic.texnum, tex, uint32(menuplyr_src_w), uint32(menuplyr_src_h), GPU_TEXPREF_CLAMP)
+	tex := GPU_CreateTextureRGBA(rgba[:n*4], uint32(r.menuplyr_src_w), uint32(r.menuplyr_src_h), 0)
+	r.GPU_Texture_Set(pic.texnum, tex, uint32(r.menuplyr_src_w), uint32(r.menuplyr_src_h), GPU_TEXPREF_CLAMP)
 
-	pic.width = menuplyr_src_w
-	pic.height = menuplyr_src_h
+	pic.width = r.menuplyr_src_w
+	pic.height = r.menuplyr_src_h
 	pic.glwidthscale = 1.0
 	pic.glheightscale = 1.0
 	pic.texcoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
 
-	menuplyr_top_cache = top
-	menuplyr_bottom_cache = bottom
+	r.menuplyr_top_cache = top
+	r.menuplyr_bottom_cache = bottom
 
 	return pic
 }
@@ -826,7 +779,7 @@ func (r *Renderer) Draw_LoadPicture(name string, fallback int) *Picture {
 		if picture != nil {
 			return picture
 		}
-		data = Draw_LoadWadPicture(name[4:], &width, &height)
+		data = r.Draw_LoadWadPicture(name[4:], &width, &height)
 	} else {
 		namelen := len(name)
 
@@ -878,14 +831,14 @@ func (r *Renderer) Draw_LoadPicture(name string, fallback int) *Picture {
 	}
 
 	if fallback == DRAW_LOADPICTURE_DUMMYFALLBACK {
-		return dummypicture
+		return r.dummypicture
 	}
 
 	return nil
 }
 
 func (r *Renderer) Draw_FreePicture(picture *Picture) {
-	if picture != nil && picture != dummypicture {
+	if picture != nil && picture != r.dummypicture {
 		r.GPU_Texture_Set(picture.texnum, nil, 0, 0, 0)
 	}
 }
@@ -898,31 +851,31 @@ func Draw_GetPictureHeight(picture *Picture) uint {
 	return picture.height
 }
 
-func Draw_DrawPicture(picture *Picture, x, y int, width, height uint) {
-	Draw2D_Quad(picture.texnum, 1,
+func (r *Renderer) Draw_DrawPicture(picture *Picture, x, y int, width, height uint) {
+	r.Draw2D_Quad(picture.texnum, 1,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
 		picture.texcoords[0], picture.texcoords[1],
 		picture.texcoords[4], picture.texcoords[5],
 		colour_white)
 }
 
-func Draw_DrawPictureModulated(picture *Picture, x, y int, width, height uint, r, g, b, alpha float32) {
+func (r *Renderer) Draw_DrawPictureModulated(picture *Picture, x, y int, width, height uint, red, green, blue, alpha float32) {
 	var col [4]byte
 
-	col[0] = byte(qtext.Bound(float32(0), r, float32(1)) * 255)
-	col[1] = byte(qtext.Bound(float32(0), g, float32(1)) * 255)
-	col[2] = byte(qtext.Bound(float32(0), b, float32(1)) * 255)
+	col[0] = byte(qtext.Bound(float32(0), red, float32(1)) * 255)
+	col[1] = byte(qtext.Bound(float32(0), green, float32(1)) * 255)
+	col[2] = byte(qtext.Bound(float32(0), blue, float32(1)) * 255)
 	col[3] = byte(qtext.Bound(float32(0), alpha, float32(1)) * 255)
 
-	Draw2D_Quad(picture.texnum, 0,
+	r.Draw2D_Quad(picture.texnum, 0,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
 		picture.texcoords[0], picture.texcoords[1],
 		picture.texcoords[4], picture.texcoords[5],
 		col)
 }
 
-func Draw_DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y int, width, height uint) {
-	Draw2D_Quad(picture.texnum, 1,
+func (r *Renderer) Draw_DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y int, width, height uint) {
+	r.Draw2D_Quad(picture.texnum, 1,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
 		sx*picture.glwidthscale, sy*picture.glheightscale,
 		(sx+swidth)*picture.glwidthscale, (sy+sheight)*picture.glheightscale,
@@ -936,9 +889,7 @@ const (
 	NET_GRAPHWIDTH  = 256
 )
 
-var ngraph_texels [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
-
-func R_LineGraph(x, h int) {
+func (r *Renderer) R_LineGraph(x, h int) {
 	var color int
 
 	s := NET_GRAPHHEIGHT
@@ -958,35 +909,33 @@ func R_LineGraph(x, h int) {
 	i := 0
 	for i = 0; i < h; i++ {
 		if i&1 != 0 {
-			ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = 0xff
+			r.ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = 0xff
 		} else {
-			ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = byte(color)
+			r.ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = byte(color)
 		}
 	}
 
 	for ; i < s; i++ {
-		ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = 0xff
+		r.ngraph_texels[NET_GRAPHHEIGHT-i-1][x] = 0xff
 	}
 }
-
-var ngraph_pixels [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
 
 // R_NetGraph draws the latency of the last packets above the line bottom,
 // the packet numbered sequence at the right edge.
 func (r *Renderer) R_NetGraph(latency *[NET_GRAPHWIDTH]int, sequence, lost, bottom int) {
 	for a := 0; a < NET_GRAPHWIDTH; a++ {
 		i := (sequence - a) & (NET_GRAPHWIDTH - 1)
-		R_LineGraph(NET_GRAPHWIDTH-1-a, latency[i])
+		r.R_LineGraph(NET_GRAPHWIDTH-1-a, latency[i])
 	}
 
 	for y := 0; y < NET_GRAPHHEIGHT; y++ {
 		for x := 0; x < NET_GRAPHWIDTH; x++ {
-			v := r.d_8to24table[ngraph_texels[y][x]]
+			v := r.d_8to24table[r.ngraph_texels[y][x]]
 			p := (y*NET_GRAPHWIDTH + x) * 4
-			ngraph_pixels[p+0] = byte(v)
-			ngraph_pixels[p+1] = byte(v >> 8)
-			ngraph_pixels[p+2] = byte(v >> 16)
-			ngraph_pixels[p+3] = byte(v >> 24)
+			r.ngraph_pixels[p+0] = byte(v)
+			r.ngraph_pixels[p+1] = byte(v >> 8)
+			r.ngraph_pixels[p+2] = byte(v >> 16)
+			r.ngraph_pixels[p+3] = byte(v >> 24)
 		}
 	}
 
@@ -994,26 +943,26 @@ func (r *Renderer) R_NetGraph(latency *[NET_GRAPHWIDTH]int, sequence, lost, bott
 	y := bottom - 24 - NET_GRAPHHEIGHT - 1
 
 	if r_netgraph.Float() != 2 && r_netgraph.Float() != 3 {
-		Draw_TextBox(x, y, NET_GRAPHWIDTH/8, NET_GRAPHHEIGHT/8+1)
+		r.Draw_TextBox(x, y, NET_GRAPHWIDTH/8, NET_GRAPHHEIGHT/8+1)
 	}
 
 	if r_netgraph.Float() != 3 {
 		st := fmt.Sprintf("%3d%% packet loss", lost)
-		Draw_String(8, y+8, st)
+		r.Draw_String(8, y+8, st)
 	}
 
 	x = 8
 	y += 16
 
-	if netgraphtexture == 0 {
-		netgraphtexture = r.texture_extension_number
+	if r.netgraphtexture == 0 {
+		r.netgraphtexture = r.texture_extension_number
 		r.texture_extension_number++
 	}
 
-	r.GPU_UpdateTextureRGBA(netgraphtexture, ngraph_pixels[:],
+	r.GPU_UpdateTextureRGBA(r.netgraphtexture, r.ngraph_pixels[:],
 		NET_GRAPHWIDTH, NET_GRAPHHEIGHT, GPU_TEXPREF_LINEAR)
 
-	Draw2D_Quad(netgraphtexture, 0,
+	r.Draw2D_Quad(r.netgraphtexture, 0,
 		float32(x), float32(y), float32(x+NET_GRAPHWIDTH), float32(y+NET_GRAPHHEIGHT),
 		0, 0, 1, 1, colour_white)
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/wad"
 )
 
 // render.h -- public interface to refresh functions
@@ -227,6 +228,59 @@ type Renderer struct {
 	defaultskin []byte
 	skinsources *SkinSource
 
+	// 2D quads of the frame
+	draw2d_numverts   uint32
+	draw2d_numbatches uint32
+	warned_overflow   int
+
+	// pictures of gfx.wad and the character set
+	drawgl_inited byte
+	draw_wad      *wad.File
+	draw_chars    []byte // 8*8 graphic characters
+	char_texture  int
+	dummypicture  *Picture
+	conbackpic    *Picture
+	backtilepic   *Picture
+	box_tlpic     *Picture
+	box_mlpic     *Picture
+	box_blpic     *Picture
+	box_tmpic     *Picture
+	box_mmpic     *Picture
+	box_mm2pic    *Picture
+	box_bmpic     *Picture
+	box_trpic     *Picture
+	box_mrpic     *Picture
+	box_brpic     *Picture
+
+	// text being drawn
+	textrenderingenabled  int
+	colouredtextrendering int
+	fontcolour            [4]byte
+
+	// crosshair
+	crosshairtextures      [NUMCROSSHAIRS]int
+	crosshairtexture_txt   int
+	crosshairpic           *Picture
+	customcrosshairdata    [64]byte
+	customcrosshair_loaded int
+	crosshair_view         vrect_t
+	crosshairtexnum        int
+	crosshair_x0           float32
+	crosshair_y0           float32
+	crosshair_x1           float32
+	crosshair_y1           float32
+	crosshaircolour        [4]byte
+
+	// the player picture of the menu in the colours last asked for
+	menuplyr_pic          Picture
+	menuplyr_src_w        uint
+	menuplyr_src_h        uint
+	menuplyr_src_state    int // 0 = untried, 1 = loaded, -1 = missing
+	menuplyr_top_cache    int
+	menuplyr_bottom_cache int
+
+	netgraphtexture int
+
 	// The big tables come last so that everything above keeps a small
 	// offset.
 
@@ -241,6 +295,14 @@ type Renderer struct {
 	// vertex buffers of the brush models
 	num_worldvbs int
 	worldvbs     [protocol.MaxModels]worldvb_t
+
+	menuplyr_src [8192]byte
+
+	ngraph_texels [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
+	ngraph_pixels [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
+
+	draw2d_batches [MAX_BATCHES]ui_batch_t
+	draw2d_verts   [GPU_UI_MAX_VERTS]ui_vert_t
 
 	// textures loaded by name
 	numgltextures int
