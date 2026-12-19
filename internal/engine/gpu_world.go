@@ -468,7 +468,7 @@ func R_TextureAnimation(base *model.Texture) *model.Texture {
 		return base
 	}
 
-	relative := int(cl.time*10) % base.AnimTotal
+	relative := int(r_scene.Time*10) % base.AnimTotal
 
 	count := 0
 	for base.AnimMin > relative || base.AnimMax <= relative {
@@ -705,14 +705,14 @@ func SINTABLE_APPROX(time float32) float32 {
 	return float32(-8 + float64(16*lerp)/255.0)
 }
 
-func CalcCausticTexCoords(v []float32, s, t *float32) {
+func CalcCausticTexCoords(v []float32, time float64, s, t *float32) {
 	os := v[3]
 	ot := v[4]
 
-	*s = os + SINTABLE_APPROX(float32(0.465*(cl.time+float64(ot))))
+	*s = os + SINTABLE_APPROX(float32(0.465*(time+float64(ot))))
 	*s = float32(float64(*s) * (-3 * (0.5 / 64)))
 
-	*t = ot + SINTABLE_APPROX(float32(0.465*(cl.time+float64(os))))
+	*t = ot + SINTABLE_APPROX(float32(0.465*(time+float64(os))))
 	*t = float32(float64(*t) * (-3 * (0.5 / 64)))
 }
 
@@ -721,6 +721,8 @@ func EmitDecalPolys(chain *model.Poly, is_caustics int, texnum int) {
 	var firstvert, firstindex uint32
 	var batchfirst, total uint32
 	var s, t float32
+
+	time := r_scene.Time
 
 	for p := chain; p != nil; {
 		if p.NumVerts < 3 {
@@ -739,7 +741,7 @@ func EmitDecalPolys(chain *model.Poly, is_caustics int, texnum int) {
 		for i := 0; i < p.NumVerts; i++ {
 			v := p.Verts[i][:]
 			if is_caustics != 0 {
-				CalcCausticTexCoords(v, &s, &t)
+				CalcCausticTexCoords(v, time, &s, &t)
 			} else {
 				s = v[7] * 18
 				t = v[8] * 18
@@ -1053,7 +1055,7 @@ func EmitWaterPolys(mod *model.Model, fa *model.Surface) {
 
 	b := Scene_AddBatch(SCENE_PIPE_WATER, fa.TexInfo.Texture.Tex, nil, vb.buf, firstindex, n, current_mvp)
 	if b != nil {
-		b.params[0] = float32(cl.time * (20.0 / 64.0))
+		b.params[0] = float32(r_scene.Time * (20.0 / 64.0))
 	}
 }
 
@@ -1369,9 +1371,9 @@ func R_DrawSkyChain() {
 			EmitFastPolyColoured(fa, col[:])
 		}
 	} else if current_vb != nil {
-		speedscale := float32(cl.time * 8)
+		speedscale := float32(r_scene.Time * 8)
 		speedscale -= float32(int(speedscale) &^ 127)
-		speedscale2 := float32(cl.time * 16)
+		speedscale2 := float32(r_scene.Time * 16)
 		speedscale2 -= float32(int(speedscale2) &^ 127)
 
 		alphatex := GPU_Texture_Lookup(alphaskytexture, nil)

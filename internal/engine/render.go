@@ -67,6 +67,11 @@ type refdef_t struct {
 // Scene is what the client has the renderer draw in a frame.
 type Scene struct {
 	View refdef_t
+
+	Time      float64 // what models, textures and lights animate by
+	FrameTime float64 // seconds since the frame before
+	Paused    bool
+	Gravity   float32 // of the server, for the particles
 }
 
 type trail_type_t int

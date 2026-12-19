@@ -155,7 +155,7 @@ func R_SetFrustum() {
 
 func R_AnimateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
-	i := int(cl.time * 10)
+	i := int(r_scene.Time * 10)
 	for j := 0; j < protocol.MaxLightStyles; j++ {
 		if cl_lightstyle[j].length == 0 {
 			d_lightstylevalue[j] = 256

@@ -380,8 +380,8 @@ func Classic_DrawParticles() {
 
 	R_DrawParticleBegin()
 
-	frametime := float32(cls.frametime)
-	if cl.paused != 0 {
+	frametime := float32(r_scene.FrameTime)
+	if r_scene.Paused {
 		frametime = 0
 	}
 	time3 := frametime * 15
@@ -389,10 +389,11 @@ func Classic_DrawParticles() {
 	time1 := frametime * 5
 	grav := float32(float64(frametime*800) * 0.05)
 	dvel := 4 * frametime
+	now := r_scene.Time
 
 	for {
 		kill := active_particles
-		if kill != nil && float64(kill.die) < cl.time {
+		if kill != nil && float64(kill.die) < now {
 			active_particles = kill.next
 			kill.next = free_particles
 			free_particles = kill
@@ -404,7 +405,7 @@ func Classic_DrawParticles() {
 	for p := active_particles; p != nil; p = p.next {
 		for {
 			kill := p.next
-			if kill != nil && float64(kill.die) < cl.time {
+			if kill != nil && float64(kill.die) < now {
 				p.next = kill.next
 				kill.next = free_particles
 				free_particles = kill

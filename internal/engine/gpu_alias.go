@@ -74,7 +74,7 @@ func R_GetSpriteFrame(e *entity_t) *model.SpriteFrame {
 	numframes := pspritegroup.NumFrames
 	fullinterval := pintervals[numframes-1]
 
-	time := float32(cl.time)
+	time := float32(r_scene.Time)
 
 	// intervals are all positive, so no division by 0
 	targettime := time - float32(int(time/fullinterval))*fullinterval
@@ -329,7 +329,7 @@ func R_DrawAliasModel(ent *entity_t) {
 
 	Mat4_Multiply(r_viewproj[:], entmatrix[:], mvp[:])
 
-	anim := int(cl.time*10) & 3
+	anim := int(r_scene.Time*10) & 3
 	skinnum := ent.skinnum
 	if skinnum >= paliashdr.NumSkins || skinnum < 0 {
 		console.DPrintf("R_DrawAliasModel: no such skin # %d\n", skinnum)
@@ -366,12 +366,12 @@ func R_DrawAliasModel(ent *entity_t) {
 	// pose selection
 	pose1 := oldframe.FirstPose
 	if oldframe.NumPoses > 1 {
-		pose1 += int(cl.time/float64(oldframe.Interval)) % oldframe.NumPoses
+		pose1 += int(r_scene.Time/float64(oldframe.Interval)) % oldframe.NumPoses
 	}
 
 	pose2 := frame.FirstPose
 	if frame.NumPoses > 1 {
-		pose2 += int(cl.time/float64(frame.Interval)) % frame.NumPoses
+		pose2 += int(r_scene.Time/float64(frame.Interval)) % frame.NumPoses
 	}
 
 	numverts := paliashdr.NumVerts

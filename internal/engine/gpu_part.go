@@ -551,7 +551,8 @@ func QMB_ClearParticles() {
 func QMB_UpdateParticles() {
 	var oldorg, stop, normal qmath.Vec3
 
-	grav := float32(float64(cl_pmove.Vars.Gravity) / 800.0)
+	grav := float32(float64(r_scene.Gravity) / 800.0)
+	frametime := r_scene.FrameTime
 
 	for i := 0; i < int(num_particletypes); i++ {
 		pt := &particle_types[i]
@@ -576,7 +577,7 @@ func QMB_UpdateParticles() {
 				continue
 			}
 
-			p.size = float32(float64(p.size) + float64(p.growth)*cls.frametime)
+			p.size = float32(float64(p.size) + float64(p.growth)*frametime)
 
 			if p.size <= 0 {
 				p.die = 0
@@ -585,28 +586,28 @@ func QMB_UpdateParticles() {
 
 			p.color[3] = byte(pt.startalpha * ((p.die - particle_time) / (p.die - p.start)))
 
-			p.rotangle = float32(float64(p.rotangle) + float64(p.rotspeed)*cls.frametime)
+			p.rotangle = float32(float64(p.rotangle) + float64(p.rotspeed)*frametime)
 
 			if p.hit != 0 {
 				continue
 			}
 
-			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*cls.frametime)
+			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*frametime)
 
-			p.vel = qmath.Scale(p.vel, float32(1+float64(pt.accel)*cls.frametime))
+			p.vel = qmath.Scale(p.vel, float32(1+float64(pt.accel)*frametime))
 
 			switch pt.move {
 			case pm_static:
 			case pm_normal:
 				oldorg = p.org
-				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 				if model.ContentsSolid == TruePointContents(p.org) {
 					p.hit = 1
 					p.org = oldorg
 					p.vel = qmath.Vec3{}
 				}
 			case pm_float:
-				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 				p.org[2] += p.size + 1
 				contents := TruePointContents(p.org)
 				if !ISUNDERWATER(contents) {
@@ -614,21 +615,21 @@ func QMB_UpdateParticles() {
 				}
 				p.org[2] -= p.size + 1
 			case pm_nophysics:
-				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 			case pm_die:
-				p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+				p.org = qmath.MA(p.org, float32(frametime), p.vel)
 				if model.ContentsSolid == TruePointContents(p.org) {
 					p.die = 0
 				}
 			case pm_bounce:
 				if gl_bounceparticles.Float() == 0 || p.bounces != 0 {
-					p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+					p.org = qmath.MA(p.org, float32(frametime), p.vel)
 					if model.ContentsSolid == TruePointContents(p.org) {
 						p.die = 0
 					}
 				} else {
 					oldorg = p.org
-					p.org = qmath.MA(p.org, float32(cls.frametime), p.vel)
+					p.org = qmath.MA(p.org, float32(frametime), p.vel)
 					if model.ContentsSolid == TruePointContents(p.org) {
 						if TraceLineN(oldorg, p.org, &stop, &normal) {
 							p.org = stop
@@ -690,9 +691,9 @@ func QMB_DrawParticles() {
 		return
 	}
 
-	particle_time = float32(cl.time)
+	particle_time = float32(r_scene.Time)
 
-	if cl.paused == 0 {
+	if !r_scene.Paused {
 		QMB_UpdateParticles()
 	}
 

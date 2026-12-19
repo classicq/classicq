@@ -883,6 +883,14 @@ func DropPunchAngle() {
 var view_frame *frame_t
 var view_message *player_state_t
 
+// V_UpdateScene copies the clocks of the client into the scene.
+func V_UpdateScene() {
+	cl_scene.Time = cl.time
+	cl_scene.FrameTime = cls.frametime
+	cl_scene.Paused = cl.paused != 0
+	cl_scene.Gravity = cl_pmove.Vars.Gravity
+}
+
 func V_RenderView() {
 	cl.simangles[qmath.Roll] = 0 // FIXME @@@
 
@@ -900,6 +908,8 @@ func V_RenderView() {
 	} else {
 		V_CalcRefdef()
 	}
+
+	V_UpdateScene()
 
 	R_PushDlights()
 	R_RenderView(&cl_scene)
