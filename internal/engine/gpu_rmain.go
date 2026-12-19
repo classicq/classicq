@@ -387,9 +387,6 @@ func R_SetupFrame() {
 		}
 	}
 
-	V_SetContentsColor(int(r_viewleaf.Contents))
-	V_CalcBlend()
-
 	r_cache_thrash = false
 
 	c_brush_polys = 0

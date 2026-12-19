@@ -1322,6 +1322,15 @@ var bubblecolor = [NUM_DLIGHTTYPES][4]float32{
 	{0.5, 0.5, 0.5},    // white
 }
 
+var r_glows [MAX_DLIGHTS]float32
+var r_numglows int
+
+// R_GlowsAroundView returns the radius of each light whose glow the view
+// was inside of in the frame drawn last.
+func R_GlowsAroundView() []float32 {
+	return r_glows[:r_numglows]
+}
+
 func R_RenderDlight(light *dlight_t) {
 	var v, v_right, v_up, center qmath.Vec3
 	var edges [17]qmath.Vec3
@@ -1339,7 +1348,8 @@ func R_RenderDlight(light *dlight_t) {
 
 	if length < rad {
 		// view is inside the dlight
-		V_AddLightBlend(1, 0.5, 0, float32(float64(light.radius)*0.0003))
+		r_glows[r_numglows] = light.radius
+		r_numglows++
 		return
 	}
 
@@ -1371,6 +1381,8 @@ func R_RenderDlight(light *dlight_t) {
 }
 
 func R_RenderDlights() {
+	r_numglows = 0
+
 	if gl_flashblend.Float() == 0 {
 		return
 	}

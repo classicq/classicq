@@ -897,6 +897,22 @@ func V_UpdateScene() {
 	cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
 }
 
+// V_DrawScene has the renderer draw the scene and works out the screen
+// blend for the place the view is in.
+func V_DrawScene() {
+	V_UpdateScene()
+
+	leaf := cl.worldmodel.PointInLeaf(cl_scene.View.vieworg)
+	V_SetContentsColor(int(leaf.Contents))
+	V_CalcBlend()
+
+	R_RenderView(&cl_scene)
+
+	for _, radius := range R_GlowsAroundView() {
+		V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
+	}
+}
+
 func V_RenderView() {
 	cl.simangles[qmath.Roll] = 0 // FIXME @@@
 
@@ -915,9 +931,7 @@ func V_RenderView() {
 		V_CalcRefdef()
 	}
 
-	V_UpdateScene()
-
-	R_RenderView(&cl_scene)
+	V_DrawScene()
 }
 
 func V_Shutdown() {
