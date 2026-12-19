@@ -136,13 +136,13 @@ func SignbitsForPlane(out *qmath.Plane) int {
 
 func R_SetFrustum() {
 	// rotate VPN right by FOV_X/2 degrees
-	frustum[0].Normal = qmath.RotateAround(vup, vpn, -(90 - r_refdef.fov_x/2))
+	frustum[0].Normal = qmath.RotateAround(vup, vpn, -(90 - r_scene.View.fov_x/2))
 	// rotate VPN left by FOV_X/2 degrees
-	frustum[1].Normal = qmath.RotateAround(vup, vpn, 90-r_refdef.fov_x/2)
+	frustum[1].Normal = qmath.RotateAround(vup, vpn, 90-r_scene.View.fov_x/2)
 	// rotate VPN up by FOV_Y/2 degrees
-	frustum[2].Normal = qmath.RotateAround(vright, vpn, 90-r_refdef.fov_y/2)
+	frustum[2].Normal = qmath.RotateAround(vright, vpn, 90-r_scene.View.fov_y/2)
 	// rotate VPN down by FOV_Y/2 degrees
-	frustum[3].Normal = qmath.RotateAround(vright, vpn, -(90 - r_refdef.fov_y/2))
+	frustum[3].Normal = qmath.RotateAround(vright, vpn, -(90 - r_scene.View.fov_y/2))
 
 	for i := 0; i < 4; i++ {
 		frustum[i].Type = model.PlaneAnyZ
@@ -358,8 +358,8 @@ func R_SetupFrame() {
 	r_framecount++
 
 	// build the transformation matrix for the given view angles
-	r_origin = r_refdef.vieworg
-	qmath.AngleVectors(r_refdef.viewangles, &vpn, &vright, &vup)
+	r_origin = r_scene.View.vieworg
+	qmath.AngleVectors(r_scene.View.viewangles, &vpn, &vright, &vup)
 
 	// current viewleaf
 	r_oldviewleaf = r_viewleaf
@@ -402,20 +402,20 @@ func R_SetupScene() {
 	var vp [4]int
 
 	// viewport, top-left origin for SDL_GPU
-	x := r_refdef.vrect.x * glwidth / int(vid.conwidth)
-	x2 := (r_refdef.vrect.x + r_refdef.vrect.width) * glwidth / int(vid.conwidth)
-	y := r_refdef.vrect.y * glheight / int(vid.conheight)
-	y2 := (r_refdef.vrect.y + r_refdef.vrect.height) * glheight / int(vid.conheight)
+	x := r_scene.View.vrect.x * glwidth / int(vid.conwidth)
+	x2 := (r_scene.View.vrect.x + r_scene.View.vrect.width) * glwidth / int(vid.conwidth)
+	y := r_scene.View.vrect.y * glheight / int(vid.conheight)
+	y2 := (r_scene.View.vrect.y + r_scene.View.vrect.height) * glheight / int(vid.conheight)
 	w := x2 - x
 	h := y2 - y
 
 	Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
 
-	aspect := float32(r_refdef.vrect.width) / float32(r_refdef.vrect.height)
+	aspect := float32(r_scene.View.vrect.width) / float32(r_scene.View.vrect.height)
 	farclip := max(int(r_farclip.Float()), 4096)
 	znear := float32(4)
 	zfar := float32(farclip)
-	f := float32(1 / math.Tan(float64(r_refdef.fov_y)*math.Pi/360.0))
+	f := float32(1 / math.Tan(float64(r_scene.View.fov_y)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1
 	proj[0] = f / aspect
@@ -429,9 +429,9 @@ func R_SetupScene() {
 	view[0], view[4], view[8] = vright[0], vright[1], vright[2]
 	view[1], view[5], view[9] = vup[0], vup[1], vup[2]
 	view[2], view[6], view[10] = -vpn[0], -vpn[1], -vpn[2]
-	view[12] = -qmath.Dot(&vright, &r_refdef.vieworg)
-	view[13] = -qmath.Dot(&vup, &r_refdef.vieworg)
-	view[14] = qmath.Dot(&vpn, &r_refdef.vieworg)
+	view[12] = -qmath.Dot(&vright, &r_scene.View.vieworg)
+	view[13] = -qmath.Dot(&vup, &r_scene.View.vieworg)
+	view[14] = qmath.Dot(&vpn, &r_scene.View.vieworg)
 
 	Mat4_Multiply(proj[:], view[:], r_viewproj[:])
 
@@ -477,8 +477,13 @@ func R_BrightenScreen() {
 
 // ---- frame entry ----
 
-func R_RenderView() {
+// r_scene is the scene R_RenderView is drawing.
+var r_scene *Scene
+
+func R_RenderView(scene *Scene) {
 	var time1, time2 float64
+
+	r_scene = scene
 
 	if r_worldentity.model == nil || r_worldmodel == nil {
 		sys.Fatalf("R_RenderView: NULL worldmodel")

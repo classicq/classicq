@@ -1751,7 +1751,7 @@ func R_DrawBrushModel(e *entity_t) {
 		}
 	}
 
-	modelorg = qmath.Sub(r_refdef.vieworg, e.origin)
+	modelorg = qmath.Sub(r_scene.View.vieworg, e.origin)
 	if rotated {
 		var forward, right, up qmath.Vec3
 
@@ -1967,7 +1967,7 @@ func R_DrawWorld() {
 
 	R_ClearTextureChains(r_worldmodel)
 
-	modelorg = r_refdef.vieworg
+	modelorg = r_scene.View.vieworg
 
 	currententity = &r_worldent
 	currenttexture = -1

@@ -397,6 +397,10 @@ type visentlist_t struct {
 	alpha int
 }
 
+// cl_scene is what the client has the renderer draw, filled in place from
+// frame to frame.
+var cl_scene Scene
+
 var cl_firstpassents, cl_visents, cl_alphaents visentlist_t
 
 const CL_MAX_EDICTS = 2048

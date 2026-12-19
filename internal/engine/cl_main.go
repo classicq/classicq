@@ -1298,11 +1298,11 @@ func R_DrawFlatShoot_f() {
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.viewangles, &vec1, nil, nil)
 
-	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&r_refdef.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
@@ -1323,11 +1323,11 @@ func R_DrawFlatShootUnset_f() {
 	}
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(r_refdef.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.viewangles, &vec1, nil, nil)
 
-	vec = qmath.MA(r_refdef.vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&r_refdef.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.vieworg, &vec)
 
 	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0

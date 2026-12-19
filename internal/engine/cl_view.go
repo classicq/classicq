@@ -683,22 +683,22 @@ func V_BoundOffsets() {
 	// absolutely bound refresh relative to entity clipping hull
 	// so the view can never be inside a solid wall
 
-	if r_refdef.vieworg[0] < cl.simorg[0]-14 {
-		r_refdef.vieworg[0] = cl.simorg[0] - 14
-	} else if r_refdef.vieworg[0] > cl.simorg[0]+14 {
-		r_refdef.vieworg[0] = cl.simorg[0] + 14
+	if cl_scene.View.vieworg[0] < cl.simorg[0]-14 {
+		cl_scene.View.vieworg[0] = cl.simorg[0] - 14
+	} else if cl_scene.View.vieworg[0] > cl.simorg[0]+14 {
+		cl_scene.View.vieworg[0] = cl.simorg[0] + 14
 	}
 
-	if r_refdef.vieworg[1] < cl.simorg[1]-14 {
-		r_refdef.vieworg[1] = cl.simorg[1] - 14
-	} else if r_refdef.vieworg[1] > cl.simorg[1]+14 {
-		r_refdef.vieworg[1] = cl.simorg[1] + 14
+	if cl_scene.View.vieworg[1] < cl.simorg[1]-14 {
+		cl_scene.View.vieworg[1] = cl.simorg[1] - 14
+	} else if cl_scene.View.vieworg[1] > cl.simorg[1]+14 {
+		cl_scene.View.vieworg[1] = cl.simorg[1] + 14
 	}
 
-	if r_refdef.vieworg[2] < cl.simorg[2]-22 {
-		r_refdef.vieworg[2] = cl.simorg[2] - 22
-	} else if r_refdef.vieworg[2] > cl.simorg[2]+30 {
-		r_refdef.vieworg[2] = cl.simorg[2] + 30
+	if cl_scene.View.vieworg[2] < cl.simorg[2]-22 {
+		cl_scene.View.vieworg[2] = cl.simorg[2] - 22
+	} else if cl_scene.View.vieworg[2] > cl.simorg[2]+30 {
+		cl_scene.View.vieworg[2] = cl.simorg[2] + 30
 	}
 }
 
@@ -708,9 +708,9 @@ func V_AddIdle() {
 		return
 	}
 
-	r_refdef.viewangles[qmath.Roll] = float32(float64(r_refdef.viewangles[qmath.Roll]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iroll_cycle.Float()))*float64(v_iroll_level.Float()))
-	r_refdef.viewangles[qmath.Pitch] = float32(float64(r_refdef.viewangles[qmath.Pitch]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_ipitch_cycle.Float()))*float64(v_ipitch_level.Float()))
-	r_refdef.viewangles[qmath.Yaw] = float32(float64(r_refdef.viewangles[qmath.Yaw]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iyaw_cycle.Float()))*float64(v_iyaw_level.Float()))
+	cl_scene.View.viewangles[qmath.Roll] = float32(float64(cl_scene.View.viewangles[qmath.Roll]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iroll_cycle.Float()))*float64(v_iroll_level.Float()))
+	cl_scene.View.viewangles[qmath.Pitch] = float32(float64(cl_scene.View.viewangles[qmath.Pitch]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_ipitch_cycle.Float()))*float64(v_ipitch_level.Float()))
+	cl_scene.View.viewangles[qmath.Yaw] = float32(float64(cl_scene.View.viewangles[qmath.Yaw]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iyaw_cycle.Float()))*float64(v_iyaw_level.Float()))
 }
 
 // Roll is induced by movement and damage
@@ -728,11 +728,11 @@ func V_CalcViewRoll() {
 			cl.rollangle = side
 		}
 	}
-	r_refdef.viewangles[qmath.Roll] += cl.rollangle
+	cl_scene.View.viewangles[qmath.Roll] += cl.rollangle
 
 	if v_dmg_time > 0 {
-		r_refdef.viewangles[qmath.Roll] += v_dmg_time / v_kicktime.Float() * v_dmg_roll
-		r_refdef.viewangles[qmath.Pitch] += v_dmg_time / v_kicktime.Float() * v_dmg_pitch
+		cl_scene.View.viewangles[qmath.Roll] += v_dmg_time / v_kicktime.Float() * v_dmg_roll
+		cl_scene.View.viewangles[qmath.Pitch] += v_dmg_time / v_kicktime.Float() * v_dmg_pitch
 		v_dmg_time = float32(float64(v_dmg_time) - cls.frametime)
 	}
 }
@@ -752,12 +752,12 @@ func V_AddViewWeapon(bob float32) {
 	}
 
 	// angles
-	cent.current.Angles[qmath.Yaw] = r_refdef.viewangles[qmath.Yaw]
-	cent.current.Angles[qmath.Pitch] = -r_refdef.viewangles[qmath.Pitch]
-	cent.current.Angles[qmath.Roll] = r_refdef.viewangles[qmath.Roll]
+	cent.current.Angles[qmath.Yaw] = cl_scene.View.viewangles[qmath.Yaw]
+	cent.current.Angles[qmath.Pitch] = -cl_scene.View.viewangles[qmath.Pitch]
+	cent.current.Angles[qmath.Roll] = cl_scene.View.viewangles[qmath.Roll]
 	// origin
-	qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
-	cent.current.Origin = r_refdef.vieworg
+	qmath.AngleVectors(cl_scene.View.viewangles, &forward, nil, nil)
+	cent.current.Origin = cl_scene.View.vieworg
 	cent.current.Origin = qmath.MA(cent.current.Origin, float32(float64(bob)*0.4), forward)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
 	if scr_viewsize.Float() == 110 {
@@ -790,8 +790,8 @@ func V_AddViewWeapon(bob float32) {
 }
 
 func V_CalcIntermissionRefdef() {
-	r_refdef.vieworg = cl.simorg
-	r_refdef.viewangles = cl.simangles
+	cl_scene.View.vieworg = cl.simorg
+	cl_scene.View.viewangles = cl.simangles
 
 	// we don't draw weapon in intermission
 	cl.viewent.current.ModelIndex = 0
@@ -814,45 +814,45 @@ func V_CalcRefdef() {
 	}
 
 	// set up the refresh position
-	r_refdef.vieworg = cl.simorg
+	cl_scene.View.vieworg = cl.simorg
 
 	// never let it sit exactly on a node line, because a water plane can
 	// dissapear when viewed with the eye exactly on it.
 	// the server protocol only specifies to 1/8 pixel, so add 1/16 in each axis
-	r_refdef.vieworg[0] = float32(float64(r_refdef.vieworg[0]) + 1.0/16)
-	r_refdef.vieworg[1] = float32(float64(r_refdef.vieworg[1]) + 1.0/16)
-	r_refdef.vieworg[2] = float32(float64(r_refdef.vieworg[2]) + 1.0/16)
+	cl_scene.View.vieworg[0] = float32(float64(cl_scene.View.vieworg[0]) + 1.0/16)
+	cl_scene.View.vieworg[1] = float32(float64(cl_scene.View.vieworg[1]) + 1.0/16)
+	cl_scene.View.vieworg[2] = float32(float64(cl_scene.View.vieworg[2]) + 1.0/16)
 
 	// add view height
 	if view_message.flags&protocol.PFGib != 0 {
-		r_refdef.vieworg[2] += 8 // gib view height
+		cl_scene.View.vieworg[2] += 8 // gib view height
 	} else if view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
-		r_refdef.vieworg[2] -= 16 // corpse view height
+		cl_scene.View.vieworg[2] -= 16 // corpse view height
 	} else {
-		r_refdef.vieworg[2] += 22 // normal view height
+		cl_scene.View.vieworg[2] += 22 // normal view height
 
-		r_refdef.vieworg[2] += height_adjustment
+		cl_scene.View.vieworg[2] += height_adjustment
 
 		// smooth out stair step ups
-		r_refdef.vieworg[2] += cl.crouch
+		cl_scene.View.vieworg[2] += cl.crouch
 	}
 
 	// set up refresh view angles
-	r_refdef.viewangles = cl.simangles
+	cl_scene.View.viewangles = cl.simangles
 	V_CalcViewRoll()
 	V_AddIdle()
 
 	if v_gunkick.Float() != 0 {
 		// add weapon kick offset
-		qmath.AngleVectors(r_refdef.viewangles, &forward, nil, nil)
-		r_refdef.vieworg = qmath.MA(r_refdef.vieworg, cl.punchangle, forward)
+		qmath.AngleVectors(cl_scene.View.viewangles, &forward, nil, nil)
+		cl_scene.View.vieworg = qmath.MA(cl_scene.View.vieworg, cl.punchangle, forward)
 
 		// add weapon kick angle
-		r_refdef.viewangles[qmath.Pitch] = float32(float64(r_refdef.viewangles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
+		cl_scene.View.viewangles[qmath.Pitch] = float32(float64(cl_scene.View.viewangles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
 	}
 
 	if view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
-		r_refdef.viewangles[qmath.Roll] = 80 // dead view angle
+		cl_scene.View.viewangles[qmath.Roll] = 80 // dead view angle
 	}
 
 	V_AddViewWeapon(height_adjustment)
@@ -902,7 +902,7 @@ func V_RenderView() {
 	}
 
 	R_PushDlights()
-	R_RenderView()
+	R_RenderView(&cl_scene)
 }
 
 func V_Shutdown() {

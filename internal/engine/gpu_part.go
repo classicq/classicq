@@ -151,7 +151,7 @@ func R_DrawParticleInit() {
 }
 
 func R_DrawParticleBegin() {
-	r_partscale = float32(0.004 * math.Tan(float64(r_refdef.fov_x)*(float64(math.Pi)/180)*0.5))
+	r_partscale = float32(0.004 * math.Tan(float64(r_scene.View.fov_x)*(float64(math.Pi)/180)*0.5))
 
 	part_up = qmath.Scale(vup, 1.5)
 	part_right = qmath.Scale(vright, 1.5)

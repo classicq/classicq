@@ -180,8 +180,6 @@ func R_PostProcess_CrtGamma() float32 {
 	return GPU_CrtCompGamma()
 }
 
-var r_refdef refdef_t
-
 // some cvars are registered only so old configs load without warnings
 var (
 	r_drawentities              = cvar.Var{Name: "r_drawentities", Default: "1"}

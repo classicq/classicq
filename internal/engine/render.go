@@ -64,6 +64,11 @@ type refdef_t struct {
 	fov_x, fov_y float32
 }
 
+// Scene is what the client has the renderer draw in a frame.
+type Scene struct {
+	View refdef_t
+}
+
 type trail_type_t int
 
 const (

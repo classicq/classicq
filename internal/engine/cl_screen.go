@@ -351,30 +351,30 @@ func SCR_CalcRefdef() {
 		h = int(vid.conheight) - sb_lines
 	}
 
-	r_refdef.vrect.width = int(float32(vid.conwidth) * size)
-	if r_refdef.vrect.width < 96 {
-		size = float32(96.0 / float64(r_refdef.vrect.width))
-		r_refdef.vrect.width = 96 // min for icons
+	cl_scene.View.vrect.width = int(float32(vid.conwidth) * size)
+	if cl_scene.View.vrect.width < 96 {
+		size = float32(96.0 / float64(cl_scene.View.vrect.width))
+		cl_scene.View.vrect.width = 96 // min for icons
 	}
 
-	r_refdef.vrect.height = int(float32(vid.conheight) * size)
+	cl_scene.View.vrect.height = int(float32(vid.conheight) * size)
 	if cl_sbar.Float() != 0 || !full {
-		if r_refdef.vrect.height > int(vid.conheight)-sb_lines {
-			r_refdef.vrect.height = int(vid.conheight) - sb_lines
+		if cl_scene.View.vrect.height > int(vid.conheight)-sb_lines {
+			cl_scene.View.vrect.height = int(vid.conheight) - sb_lines
 		}
-	} else if r_refdef.vrect.height > int(vid.conheight) {
-		r_refdef.vrect.height = int(vid.conheight)
+	} else if cl_scene.View.vrect.height > int(vid.conheight) {
+		cl_scene.View.vrect.height = int(vid.conheight)
 	}
-	r_refdef.vrect.x = (int(vid.conwidth) - r_refdef.vrect.width) / 2
+	cl_scene.View.vrect.x = (int(vid.conwidth) - cl_scene.View.vrect.width) / 2
 	if full {
-		r_refdef.vrect.y = 0
+		cl_scene.View.vrect.y = 0
 	} else {
-		r_refdef.vrect.y = (h - r_refdef.vrect.height) / 2
+		cl_scene.View.vrect.y = (h - cl_scene.View.vrect.height) / 2
 	}
 
-	CalcFov(scr_fov.Float(), &r_refdef.fov_x, &r_refdef.fov_y, float32(r_refdef.vrect.width), float32(r_refdef.vrect.height))
+	CalcFov(scr_fov.Float(), &cl_scene.View.fov_x, &cl_scene.View.fov_y, float32(cl_scene.View.vrect.width), float32(cl_scene.View.vrect.height))
 
-	scr_vrect = r_refdef.vrect
+	scr_vrect = cl_scene.View.vrect
 
 	Draw_SizeChanged(scr_vrect)
 }
@@ -1052,23 +1052,23 @@ func SCR_TileClear() {
 		return
 	}
 
-	if r_refdef.vrect.x > 0 {
+	if cl_scene.View.vrect.x > 0 {
 		// left
-		Draw_TileClear(0, 0, r_refdef.vrect.x, int(vid.conheight)-sb_lines)
+		Draw_TileClear(0, 0, cl_scene.View.vrect.x, int(vid.conheight)-sb_lines)
 		// right
-		Draw_TileClear(r_refdef.vrect.x+r_refdef.vrect.width, 0,
-			int(vid.conwidth)-(r_refdef.vrect.x+r_refdef.vrect.width), int(vid.conheight)-sb_lines)
+		Draw_TileClear(cl_scene.View.vrect.x+cl_scene.View.vrect.width, 0,
+			int(vid.conwidth)-(cl_scene.View.vrect.x+cl_scene.View.vrect.width), int(vid.conheight)-sb_lines)
 	}
-	if r_refdef.vrect.y > 0 {
+	if cl_scene.View.vrect.y > 0 {
 		// top
-		Draw_TileClear(r_refdef.vrect.x, 0, r_refdef.vrect.width, r_refdef.vrect.y)
+		Draw_TileClear(cl_scene.View.vrect.x, 0, cl_scene.View.vrect.width, cl_scene.View.vrect.y)
 	}
-	if r_refdef.vrect.y+r_refdef.vrect.height < int(vid.conheight)-sb_lines {
+	if cl_scene.View.vrect.y+cl_scene.View.vrect.height < int(vid.conheight)-sb_lines {
 		// bottom
-		Draw_TileClear(r_refdef.vrect.x,
-			r_refdef.vrect.y+r_refdef.vrect.height,
-			r_refdef.vrect.width,
-			int(vid.conheight)-sb_lines-(r_refdef.vrect.height+r_refdef.vrect.y))
+		Draw_TileClear(cl_scene.View.vrect.x,
+			cl_scene.View.vrect.y+cl_scene.View.vrect.height,
+			cl_scene.View.vrect.width,
+			int(vid.conheight)-sb_lines-(cl_scene.View.vrect.height+cl_scene.View.vrect.y))
 	}
 }
 
@@ -1277,7 +1277,7 @@ func SCR_TimeRefresh_f() {
 
 	start := float32(sys.Seconds())
 	for i := 0; i < 128; i++ {
-		r_refdef.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
+		cl_scene.View.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
 		SCR_UpdateScreen()
 	}
 
