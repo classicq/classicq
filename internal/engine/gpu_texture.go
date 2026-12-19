@@ -87,8 +87,8 @@ func mip_levels(w, h uint32) uint32 {
 	return levels
 }
 
-func GPU_CreateTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.GPUTexture {
-	device := GPU_GetDevice()
+func (r *Renderer) GPU_CreateTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.GPUTexture {
+	device := r.GPU_GetDevice()
 	var ci sdl.GPUTextureCreateInfo
 	var tci sdl.GPUTransferBufferCreateInfo
 	var transfer sdl.GPUTextureTransferInfo
@@ -161,13 +161,13 @@ func GPU_CreateTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.G
 
 	sdl.SubmitGPUCommandBuffer(cmdbuf)
 	sdl.ReleaseGPUTransferBuffer(device, tbuf)
-	GPU_TrackUploadBytes(width * height * 4)
+	r.GPU_TrackUploadBytes(width * height * 4)
 
 	return tex
 }
 
 func (r *Renderer) GPU_Texture_Set(texnum int, tex *sdl.GPUTexture, width, height uint32, prefs int) {
-	device := GPU_GetDevice()
+	device := r.GPU_GetDevice()
 
 	if texnum < 0 || texnum >= MAX_GPUTEXTURES {
 		console.Printf("GPU: texnum %d out of range\n", texnum)
@@ -195,7 +195,7 @@ func (r *Renderer) GPU_Texture_SetPrefs(texnum int, prefs int) {
 
 // per-frame refresh (netgraph); reuses the texture when dimensions match
 func (r *Renderer) GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs int) {
-	device := GPU_GetDevice()
+	device := r.GPU_GetDevice()
 	var tci sdl.GPUTransferBufferCreateInfo
 	var transfer sdl.GPUTextureTransferInfo
 	var region sdl.GPUTextureRegion
@@ -206,7 +206,7 @@ func (r *Renderer) GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height 
 
 	e := &r.textable[texnum]
 	if e.tex == nil || e.width != width || e.height != height {
-		r.GPU_Texture_Set(texnum, GPU_CreateTextureRGBA(rgba, width, height, 0), width, height, prefs)
+		r.GPU_Texture_Set(texnum, r.GPU_CreateTextureRGBA(rgba, width, height, 0), width, height, prefs)
 		return
 	}
 
@@ -247,7 +247,7 @@ func (r *Renderer) GPU_UpdateTextureRGBA(texnum int, rgba []byte, width, height 
 	sdl.EndGPUCopyPass(copyPass)
 	sdl.SubmitGPUCommandBuffer(cmdbuf)
 	sdl.ReleaseGPUTransferBuffer(device, tbuf)
-	GPU_TrackUploadBytes(width * height * 4)
+	r.GPU_TrackUploadBytes(width * height * 4)
 }
 
 func (r *Renderer) GPU_Texture_Lookup(texnum int, prefs *int) *sdl.GPUTexture {
@@ -273,12 +273,12 @@ func (r *Renderer) GPU_Texture_InitTable() {
 		r.white_texnum = r.texture_extension_number
 		r.texture_extension_number++
 	}
-	tex := GPU_CreateTextureRGBA(white, 1, 1, 0)
+	tex := r.GPU_CreateTextureRGBA(white, 1, 1, 0)
 	r.GPU_Texture_Set(r.white_texnum, tex, 1, 1, 0)
 }
 
 func (r *Renderer) GPU_Texture_ShutdownTable() {
-	device := GPU_GetDevice()
+	device := r.GPU_GetDevice()
 
 	for i := 0; i < MAX_GPUTEXTURES; i++ {
 		if r.textable[i].tex != nil && device != nil {
@@ -355,7 +355,7 @@ func (r *Renderer) R_Upload32(data []byte, width, height int, mode int) {
 		pixels = scaled
 	}
 
-	tex := GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.Btoi(mode&TEX_MIPMAP != 0))
+	tex := r.GPU_CreateTextureRGBA(pixels, uint32(scaled_width), uint32(scaled_height), qmath.Btoi(mode&TEX_MIPMAP != 0))
 	r.GPU_Texture_Set(r.currenttexture, tex, uint32(scaled_width), uint32(scaled_height), prefs_for_mode(mode))
 }
 

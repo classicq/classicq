@@ -390,19 +390,19 @@ func (r *Renderer) R_SetupFrame() {
 }
 
 // projection and view matrices, replaces R_SetupGL
-func R_SetupScene() {
+func (r *Renderer) R_SetupScene() {
 	var proj, glproj, view [16]float32
 	var vp [4]int
 
 	// viewport, top-left origin for SDL_GPU
-	x := r_scene.View.vrect.x * glwidth / int(vid.conwidth)
-	x2 := (r_scene.View.vrect.x + r_scene.View.vrect.width) * glwidth / int(vid.conwidth)
-	y := r_scene.View.vrect.y * glheight / int(vid.conheight)
-	y2 := (r_scene.View.vrect.y + r_scene.View.vrect.height) * glheight / int(vid.conheight)
+	x := r_scene.View.vrect.x * r.glwidth / int(r.vid.conwidth)
+	x2 := (r_scene.View.vrect.x + r_scene.View.vrect.width) * r.glwidth / int(r.vid.conwidth)
+	y := r_scene.View.vrect.y * r.glheight / int(r.vid.conheight)
+	y2 := (r_scene.View.vrect.y + r_scene.View.vrect.height) * r.glheight / int(r.vid.conheight)
 	w := x2 - x
 	h := y2 - y
 
-	Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
+	r.Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
 
 	aspect := float32(r_scene.View.vrect.width) / float32(r_scene.View.vrect.height)
 	farclip := max(int(r_farclip.Float()), 4096)
@@ -434,10 +434,10 @@ func R_SetupScene() {
 	glproj[14] = -2 * zfar * znear / (zfar - znear)
 
 	vp[0] = x
-	vp[1] = glheight - (y + h)
+	vp[1] = r.glheight - (y + h)
 	vp[2] = w
 	vp[3] = h
-	GPU_SetSceneMatrices(view[:], glproj[:], vp[:])
+	r.GPU_SetSceneMatrices(view[:], glproj[:], vp[:])
 }
 
 // ---- entities ----
@@ -455,7 +455,7 @@ func (r *Renderer) R_DrawEntitiesOnList(list []entity_t) {
 		case model.TypeAlias:
 			r.R_DrawAliasModel(currententity)
 		case model.TypeSprite:
-			R_DrawSpriteModel(currententity)
+			r.R_DrawSpriteModel(currententity)
 		}
 	}
 }
@@ -496,7 +496,7 @@ func (r *Renderer) R_RenderView(scene *Scene) {
 
 	R_SetFrustum()
 
-	R_SetupScene()
+	r.R_SetupScene()
 
 	r.R_MarkLeaves() // done here so we know if we're in water
 

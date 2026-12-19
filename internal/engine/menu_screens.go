@@ -77,7 +77,7 @@ func M_Menu_MultiPlayer_f() {
 func M_MultiPlayer_ServerBrowser() {
 	key_dest = key_game
 	m_state = m_none
-	VID_SetMouseGrab(1)
+	renderer.VID_SetMouseGrab(1)
 	SB_Activate_f()
 }
 
@@ -529,7 +529,7 @@ func M_Demos_Key(key int) {
 		} else {
 			key_dest = key_game
 			m_state = m_none
-			VID_SetMouseGrab(1)
+			renderer.VID_SetMouseGrab(1)
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
@@ -849,24 +849,24 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		oldconwidth = int(vid.conwidth)
-		oldconheight = int(vid.conheight)
+		oldconwidth = int(renderer.vid.conwidth)
+		oldconheight = int(renderer.vid.conheight)
 
-		if float64(vid.conwidth)/320 > float64(vid.conheight)/200 {
-			menuwidth = int(float64(vid.conwidth) * (200.0 / float64(vid.conheight)))
+		if float64(renderer.vid.conwidth)/320 > float64(renderer.vid.conheight)/200 {
+			menuwidth = int(float64(renderer.vid.conwidth) * (200.0 / float64(renderer.vid.conheight)))
 			menuheight = 200
 		} else {
 			menuwidth = 320
-			menuheight = int(float64(vid.conheight) * (320.0 / float64(vid.conwidth)))
+			menuheight = int(float64(renderer.vid.conheight) * (320.0 / float64(renderer.vid.conwidth)))
 		}
 
-		vid.conwidth = uint32(menuwidth)
-		vid.conheight = uint32(menuheight)
+		renderer.vid.conwidth = uint32(menuwidth)
+		renderer.vid.conheight = uint32(menuheight)
 
 		Draw_SetSize(uint(menuwidth), uint(menuheight))
 	} else {
-		menuwidth = int(vid.conwidth)
-		menuheight = int(vid.conheight)
+		menuwidth = int(renderer.vid.conwidth)
+		menuheight = int(renderer.vid.conheight)
 	}
 
 	if scr_centerMenu.Float() != 0 {
@@ -919,10 +919,10 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		vid.conwidth = uint32(oldconwidth)
-		vid.conheight = uint32(oldconheight)
+		renderer.vid.conwidth = uint32(oldconwidth)
+		renderer.vid.conheight = uint32(oldconheight)
 
-		Draw_SetSize(uint(vid.conwidth), uint(vid.conheight))
+		Draw_SetSize(uint(renderer.vid.conwidth), uint(renderer.vid.conheight))
 	}
 
 	if m_entersound {

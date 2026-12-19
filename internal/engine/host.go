@@ -145,7 +145,7 @@ func Host_Init(argv []string) {
 	COM_Init()
 	cmd.AddCommand("path", fs.PathCommand)
 
-	VID_CvarInit()
+	renderer.VID_CvarInit()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
 	R_CommonCvarInit()

@@ -45,7 +45,7 @@ const (
 
 func (r *Renderer) Run_Flush() {
 	if r.run_numindices != 0 {
-		Scene_AddBatch(r.run_pipe, r.run_tex, nil, GPU_GetDynamicSceneVB(), r.run_firstindex, r.run_numindices, r_viewproj[:])
+		r.Scene_AddBatch(r.run_pipe, r.run_tex, nil, r.GPU_GetDynamicSceneVB(), r.run_firstindex, r.run_numindices, r_viewproj[:])
 	}
 	r.run_numindices = 0
 	r.run_pipe = -1
@@ -62,7 +62,7 @@ func (r *Renderer) Run_Select(pipe, tex int) {
 func (r *Renderer) Run_Indices(count uint32) []uint32 {
 	var firstindex uint32
 
-	idx := Scene_AllocIndices(count, &firstindex)
+	idx := r.Scene_AllocIndices(count, &firstindex)
 	if idx == nil {
 		return nil
 	}
@@ -77,7 +77,7 @@ func (r *Renderer) Run_Indices(count uint32) []uint32 {
 func (r *Renderer) Run_EmitFan(center qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numedges int) {
 	var firstvert uint32
 
-	v := Scene_AllocVerts(uint32(1+numedges), &firstvert)
+	v := r.Scene_AllocVerts(uint32(1+numedges), &firstvert)
 	if v == nil {
 		return
 	}
@@ -107,7 +107,7 @@ func (r *Renderer) Run_EmitFan(center qmath.Vec3, ccol, ecol [4]byte, edges []qm
 func (r *Renderer) Run_EmitQuad(corners []qmath.Vec3, texrect []float32, col [4]byte) {
 	var firstvert uint32
 
-	v := Scene_AllocVerts(4, &firstvert)
+	v := r.Scene_AllocVerts(4, &firstvert)
 	if v == nil {
 		return
 	}
@@ -156,7 +156,7 @@ func (r *Renderer) R_DrawParticle(p *particle_t) {
 		return
 	}
 
-	v := Scene_AllocVerts(3, &firstvert)
+	v := r.Scene_AllocVerts(3, &firstvert)
 	if v == nil {
 		r.part_full = true
 		return
@@ -201,7 +201,7 @@ func (r *Renderer) R_DrawParticleEnd() {
 		return
 	}
 
-	idx := Scene_AllocIndices(r.part_numverts, &firstindex)
+	idx := r.Scene_AllocIndices(r.part_numverts, &firstindex)
 	if idx == nil {
 		return
 	}
@@ -209,7 +209,7 @@ func (r *Renderer) R_DrawParticleEnd() {
 		idx[i] = r.part_firstvert + i
 	}
 
-	Scene_AddBatch(SCENE_PIPE_TEX_BLEND, r.particletexture, nil, GPU_GetDynamicSceneVB(), firstindex, r.part_numverts, r_viewproj[:])
+	r.Scene_AddBatch(SCENE_PIPE_TEX_BLEND, r.particletexture, nil, r.GPU_GetDynamicSceneVB(), firstindex, r.part_numverts, r_viewproj[:])
 }
 
 // ---- QMB particles (gl_rpart.c) ----

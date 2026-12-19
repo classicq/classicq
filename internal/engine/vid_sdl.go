@@ -36,15 +36,13 @@ import (
 // is opened and SDL is never called (cqconsole runs headless); the GPU
 // layer then has no device and skips its work.
 
-func OnChange_vid_vsync(v *cvar.Var, value string) bool {
+func (r *Renderer) OnChange_vid_vsync(v *cvar.Var, value string) bool {
 	v.SetFloatRaw(qtext.ParseFloat(value))
-	GPU_SetVsync(int(v.Float()))
+	r.GPU_SetVsync(int(v.Float()))
 	return false
 }
 
-var vid_vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive, OnChange: OnChange_vid_vsync}
-
-var vid_nodisplay bool
+var vid_vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive}
 
 type sdldisplay struct {
 	window *sdl.Window
@@ -89,13 +87,14 @@ func pump_events(d *sdldisplay) {
 	}
 }
 
-func Sys_Video_CvarInit() {
+func (r *Renderer) Sys_Video_CvarInit() {
+	vid_vsync.OnChange = r.OnChange_vid_vsync
 	cvar.Register(&vid_vsync)
 }
 
-func Sys_Video_Init() int {
-	vid_nodisplay = sys.Param("-nodisplay") != 0
-	if vid_nodisplay {
+func (r *Renderer) Sys_Video_Init() int {
+	r.vid_nodisplay = sys.Param("-nodisplay") != 0
+	if r.vid_nodisplay {
 		return 1
 	}
 
@@ -111,7 +110,7 @@ func Sys_Video_Init() int {
 func (r *Renderer) Sys_Video_Shutdown() {
 	r.GPU_ShutdownAll()
 
-	if vid_nodisplay {
+	if r.vid_nodisplay {
 		return
 	}
 
@@ -123,7 +122,7 @@ func (r *Renderer) Sys_Video_Shutdown() {
 func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []byte) *sdldisplay {
 	d := &sdldisplay{}
 
-	if vid_nodisplay {
+	if r.vid_nodisplay {
 		d.width = width
 		d.height = height
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
@@ -334,10 +333,10 @@ func (r *Renderer) Sys_Video_BeginFrame(display *sdldisplay) {
 		r.GPU_BeginFrame(uint32(d.width), uint32(d.height))
 		return
 	}
-	if vid_nodisplay {
+	if r.vid_nodisplay {
 		// nothing presents the frame, so nothing else empties the buffers
 		r.Draw2D_FrameReset()
-		Scene_FrameReset()
+		r.Scene_FrameReset()
 	}
 }
 
@@ -361,8 +360,8 @@ func cStringFromSDL(p *byte) string {
 	return string(unsafe.Slice(p, n))
 }
 
-func Sys_Video_GetClipboardText(display *sdldisplay) string {
-	if vid_nodisplay {
+func (r *Renderer) Sys_Video_GetClipboardText(display *sdldisplay) string {
+	if r.vid_nodisplay {
 		return ""
 	}
 	p := sdl.GetClipboardText()
@@ -374,8 +373,8 @@ func Sys_Video_GetClipboardText(display *sdldisplay) string {
 func Sys_Video_FreeClipboardText(display *sdldisplay, text string) {
 }
 
-func Sys_Video_SetClipboardText(display *sdldisplay, text string) {
-	if vid_nodisplay {
+func (r *Renderer) Sys_Video_SetClipboardText(display *sdldisplay, text string) {
+	if r.vid_nodisplay {
 		return
 	}
 	sdl.SetClipboardText(text)

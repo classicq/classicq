@@ -88,7 +88,7 @@ func R_GetSpriteFrame(e *entity_t) *model.SpriteFrame {
 	return pspritegroup.Frames[i]
 }
 
-func R_DrawSpriteModel(e *entity_t) {
+func (r *Renderer) R_DrawSpriteModel(e *entity_t) {
 	var right, up qmath.Vec3
 	var pointup, pointdown qmath.Vec3
 	var firstvert, firstindex uint32
@@ -116,11 +116,11 @@ func R_DrawSpriteModel(e *entity_t) {
 		right = vright
 	}
 
-	v := Scene_AllocVerts(4, &firstvert)
+	v := r.Scene_AllocVerts(4, &firstvert)
 	if v == nil {
 		return
 	}
-	idx := Scene_AllocIndices(6, &firstindex)
+	idx := r.Scene_AllocIndices(6, &firstindex)
 	if idx == nil {
 		return
 	}
@@ -152,7 +152,7 @@ func R_DrawSpriteModel(e *entity_t) {
 	idx[4] = firstvert + 2
 	idx[5] = firstvert + 3
 
-	Scene_AddBatch(SCENE_PIPE_TEX_ALPHATEST, frame.Tex, nil, GPU_GetDynamicSceneVB(), firstindex, 6, r_viewproj[:])
+	r.Scene_AddBatch(SCENE_PIPE_TEX_ALPHATEST, frame.Tex, nil, r.GPU_GetDynamicSceneVB(), firstindex, 6, r_viewproj[:])
 }
 
 // ---- alias models ----
@@ -369,11 +369,11 @@ func (r *Renderer) R_DrawAliasModel(ent *entity_t) {
 	numverts := paliashdr.NumVerts
 	numindices := uint32(paliashdr.NumTris * 3)
 
-	v := Scene_AllocVerts(uint32(paliashdr.TotalVerts), &firstvert)
+	v := r.Scene_AllocVerts(uint32(paliashdr.TotalVerts), &firstvert)
 	if v == nil {
 		return
 	}
-	idx := Scene_AllocIndices(numindices, &firstindex)
+	idx := r.Scene_AllocIndices(numindices, &firstindex)
 	if idx == nil {
 		return
 	}
@@ -426,9 +426,9 @@ func (r *Renderer) R_DrawAliasModel(ent *entity_t) {
 	}
 	var b *scene_batch_t
 	if fbtex != nil {
-		b = Scene_AddBatch(SCENE_PIPE_ALIAS_FB, texture, fbtex, GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
+		b = r.Scene_AddBatch(SCENE_PIPE_ALIAS_FB, texture, fbtex, r.GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
 	} else {
-		b = Scene_AddBatch(SCENE_PIPE_TEX_BLEND, texture, nil, GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
+		b = r.Scene_AddBatch(SCENE_PIPE_TEX_BLEND, texture, nil, r.GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
 	}
 
 	if b != nil && r_viewmodelpass {
@@ -482,7 +482,7 @@ func (r *Renderer) SkinImp_CreateSolidColour(colours []float32) *SkinImp {
 	skinimp.texid = r.texture_extension_number
 	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(tex[:], 1, 1, 0), 1, 1, GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(tex[:], 1, 1, 0), 1, 1, GPU_PrefsForTexturemode())
 
 	return skinimp
 }
@@ -508,7 +508,7 @@ func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, mod
 	skinimp.texid = r.texture_extension_number
 	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 
 	if dofullbright {
 		src, dst = 0, 0
@@ -525,7 +525,7 @@ func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, mod
 
 		skinimp.fbtexid = r.texture_extension_number
 		r.texture_extension_number++
-		r.GPU_Texture_Set(skinimp.fbtexid, GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+		r.GPU_Texture_Set(skinimp.fbtexid, r.GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 	}
 
 	return skinimp
@@ -536,7 +536,7 @@ func (r *Renderer) SkinImp_CreateTextureTruecolour(data []byte, width, height ui
 	skinimp.texid = r.texture_extension_number
 	r.texture_extension_number++
 	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, GPU_CreateTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
 
 	return skinimp
 }

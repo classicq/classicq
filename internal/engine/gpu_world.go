@@ -93,7 +93,7 @@ func (r *Renderer) World_FindVB(mod *model.Model) *worldvb_t {
 // drops all world GPU objects; also runs on vid_restart while the old device is alive
 func (r *Renderer) World_Shutdown() {
 	for i := 0; i < r.num_worldvbs; i++ {
-		GPU_ReleaseBuffer(r.worldvbs[i].buf)
+		r.GPU_ReleaseBuffer(r.worldvbs[i].buf)
 	}
 	r.worldvbs = [protocol.MaxModels]worldvb_t{}
 	r.num_worldvbs = 0
@@ -101,7 +101,7 @@ func (r *Renderer) World_Shutdown() {
 
 	for i := 0; i < MAX_LIGHTMAPS; i++ {
 		if r.lightmap_pages[i] != nil {
-			GPU_ReleaseTexture(r.lightmap_pages[i])
+			r.GPU_ReleaseTexture(r.lightmap_pages[i])
 			r.lightmap_pages[i] = nil
 		}
 		r.lightmap_modified[i] = false
@@ -109,12 +109,12 @@ func (r *Renderer) World_Shutdown() {
 }
 
 // triangle fan over a contiguous vertex range, returns index count
-func Fan_AllocIndices(firstvert uint32, numverts int, firstindex *uint32) uint32 {
+func (r *Renderer) Fan_AllocIndices(firstvert uint32, numverts int, firstindex *uint32) uint32 {
 	if numverts < 3 {
 		return 0
 	}
 	n := uint32(numverts-2) * 3
-	idx := Scene_AllocIndices(n, firstindex)
+	idx := r.Scene_AllocIndices(n, firstindex)
 	if idx == nil {
 		return 0
 	}
@@ -133,7 +133,7 @@ func (r *Renderer) EmitFastPolyColoured(fa *model.Surface, rgb []byte) {
 	if fa.FastPolys == nil || fa.NumEdges < 3 {
 		return
 	}
-	v := Scene_AllocVerts(uint32(fa.NumEdges), &firstvert)
+	v := r.Scene_AllocVerts(uint32(fa.NumEdges), &firstvert)
 	if v == nil {
 		return
 	}
@@ -148,9 +148,9 @@ func (r *Renderer) EmitFastPolyColoured(fa *model.Surface, rgb []byte) {
 		v[i].rgba[2] = rgb[2]
 		v[i].rgba[3] = 255
 	}
-	n := Fan_AllocIndices(firstvert, fa.NumEdges, &firstindex)
+	n := r.Fan_AllocIndices(firstvert, fa.NumEdges, &firstindex)
 	if n != 0 {
-		Scene_AddBatch(SCENE_PIPE_TEX, r.GPU_Texture_White(), nil, GPU_GetDynamicSceneVB(), firstindex, n, r.current_mvp)
+		r.Scene_AddBatch(SCENE_PIPE_TEX, r.GPU_Texture_White(), nil, r.GPU_GetDynamicSceneVB(), firstindex, n, r.current_mvp)
 	}
 }
 
@@ -534,7 +534,7 @@ func (r *Renderer) World_UploadLightmaps(copyPass *sdl.GPUCopyPass) {
 	var transfer sdl.GPUTextureTransferInfo
 	var region sdl.GPUTextureRegion
 
-	device := GPU_GetDevice()
+	device := r.GPU_GetDevice()
 	if device == nil || copyPass == nil {
 		return
 	}
@@ -605,7 +605,7 @@ func (r *Renderer) R_RenderPolyBuckets(polys []*model.Poly, used []uint32, pipe 
 			runcount := uint32(0)
 			runfirst := uint32(0)
 			for p := polys[j*32+i]; p != nil; p = next(p) {
-				n := Fan_AllocIndices(uint32(p.FirstIndex), p.NumVerts, &firstindex)
+				n := r.Fan_AllocIndices(uint32(p.FirstIndex), p.NumVerts, &firstindex)
 				if n == 0 {
 					continue
 				}
@@ -615,7 +615,7 @@ func (r *Renderer) R_RenderPolyBuckets(polys []*model.Poly, used []uint32, pipe 
 				runcount += n
 			}
 			if runcount != 0 {
-				Scene_AddBatch(pipe, j*32+i, nil, r.current_vb.buf, runfirst, runcount, r.current_mvp)
+				r.Scene_AddBatch(pipe, j*32+i, nil, r.current_vb.buf, runfirst, runcount, r.current_mvp)
 			}
 		}
 		used[j] = 0
@@ -696,8 +696,8 @@ func (r *Renderer) EmitDecalPolys(chain *model.Poly, is_caustics int, texnum int
 			}
 			continue
 		}
-		out := Scene_AllocVerts(uint32(p.NumVerts), &firstvert)
-		idx := Scene_AllocIndices(uint32(p.NumVerts-2)*3, &firstindex)
+		out := r.Scene_AllocVerts(uint32(p.NumVerts), &firstvert)
+		idx := r.Scene_AllocIndices(uint32(p.NumVerts-2)*3, &firstindex)
 		if out == nil || idx == nil {
 			break
 		}
@@ -739,8 +739,8 @@ func (r *Renderer) EmitDecalPolys(chain *model.Poly, is_caustics int, texnum int
 	}
 
 	if total != 0 {
-		Scene_AddBatch(SCENE_PIPE_MOD_NODEPTHWRITE, texnum, nil,
-			GPU_GetDynamicSceneVB(), batchfirst, total, r.current_mvp)
+		r.Scene_AddBatch(SCENE_PIPE_MOD_NODEPTHWRITE, texnum, nil,
+			r.GPU_GetDynamicSceneVB(), batchfirst, total, r.current_mvp)
 	}
 }
 
@@ -828,12 +828,12 @@ func (r *Renderer) DrawTextureChains(mod *model.Model) {
 
 				// batch breaks on lightmap page change
 				if runcount != 0 && s.LightmapNum != runpage {
-					Scene_AddBatch(SCENE_PIPE_WORLD, t.Tex, r.lightmap_pages[runpage],
+					r.Scene_AddBatch(SCENE_PIPE_WORLD, t.Tex, r.lightmap_pages[runpage],
 						r.current_vb.buf, runfirst, runcount, r.current_mvp)
 					runcount = 0
 				}
 
-				n := Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+				n := r.Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
 				if n != 0 {
 					if runcount == 0 {
 						runfirst = firstindex
@@ -882,7 +882,7 @@ func (r *Renderer) DrawTextureChains(mod *model.Model) {
 		}
 
 		if runcount != 0 {
-			Scene_AddBatch(SCENE_PIPE_WORLD, t.Tex, r.lightmap_pages[runpage],
+			r.Scene_AddBatch(SCENE_PIPE_WORLD, t.Tex, r.lightmap_pages[runpage],
 				r.current_vb.buf, runfirst, runcount, r.current_mvp)
 		}
 	}
@@ -917,9 +917,9 @@ func (r *Renderer) R_UpdateFlatColours(mod *model.Model) {
 	}
 
 	// rare, a full rebuild keeps the buffer static
-	newbuf := GPU_CreateStaticVertexBuffer(vb.verts)
+	newbuf := r.GPU_CreateStaticVertexBuffer(vb.verts)
 	if newbuf != nil {
-		GPU_ReleaseBuffer(vb.buf)
+		r.GPU_ReleaseBuffer(vb.buf)
 		vb.buf = newbuf
 	}
 
@@ -947,12 +947,12 @@ func (r *Renderer) R_DrawFlat(mod *model.Model) {
 		}
 
 		if runcount != 0 && s.LightmapNum != runpage {
-			Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
+			r.Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
 				r.current_vb.buf, runfirst, runcount, r.current_mvp)
 			runcount = 0
 		}
 
-		n := Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+		n := r.Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
 		if n != 0 {
 			if runcount == 0 {
 				runfirst = firstindex
@@ -963,7 +963,7 @@ func (r *Renderer) R_DrawFlat(mod *model.Model) {
 	}
 
 	if runcount != 0 {
-		Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
+		r.Scene_AddBatch(SCENE_PIPE_WORLD, r.GPU_Texture_White(), r.lightmap_pages[runpage],
 			r.current_vb.buf, runfirst, runcount, r.current_mvp)
 	}
 }
@@ -984,9 +984,9 @@ func (r *Renderer) R_DrawAlphaChain() {
 		if s.Polys == nil || r.current_vb == nil {
 			continue
 		}
-		n := Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+		n := r.Fan_AllocIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
 		if n != 0 {
-			Scene_AddBatch(SCENE_PIPE_WORLD_ALPHATEST, t.Tex, r.lightmap_pages[s.LightmapNum],
+			r.Scene_AddBatch(SCENE_PIPE_WORLD_ALPHATEST, t.Tex, r.lightmap_pages[s.LightmapNum],
 				r.current_vb.buf, firstindex, n, r.current_mvp)
 		}
 	}
@@ -1011,12 +1011,12 @@ func (r *Renderer) EmitWaterPolys(mod *model.Model, fa *model.Surface) {
 		return
 	}
 
-	n := Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+	n := r.Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
 	if n == 0 {
 		return
 	}
 
-	b := Scene_AddBatch(SCENE_PIPE_WATER, fa.TexInfo.Texture.Tex, nil, vb.buf, firstindex, n, r.current_mvp)
+	b := r.Scene_AddBatch(SCENE_PIPE_WATER, fa.TexInfo.Texture.Tex, nil, vb.buf, firstindex, n, r.current_mvp)
 	if b != nil {
 		b.params[0] = float32(r_scene.Time * (20.0 / 64.0))
 	}
@@ -1293,7 +1293,7 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 	transpix := uint32(red/(128*128)) | uint32(green/(128*128))<<8 | uint32(blue/(128*128))<<16
 
 	transBytes := unsafe.Slice((*byte)(unsafe.Pointer(&trans[0])), 128*128*4)
-	tex := GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
+	tex := r.GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
 	r.GPU_Texture_Set(r.solidskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
 
 	for i := 0; i < 128; i++ {
@@ -1307,7 +1307,7 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 		}
 	}
 
-	tex = GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
+	tex = r.GPU_CreateTextureRGBA(transBytes, 128, 128, 0)
 	r.GPU_Texture_Set(r.alphaskytexture, tex, 128, 128, GPU_TEXPREF_LINEAR)
 
 	r.sky_initialised = true
@@ -1339,11 +1339,11 @@ func (r *Renderer) R_DrawSkyChain() {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+			n := r.Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
 			if n == 0 {
 				continue
 			}
-			b := Scene_AddBatch(SCENE_PIPE_SKY, r.solidskytexture, alphatex, r.current_vb.buf, firstindex, n, r.current_mvp)
+			b := r.Scene_AddBatch(SCENE_PIPE_SKY, r.solidskytexture, alphatex, r.current_vb.buf, firstindex, n, r.current_mvp)
 			if b != nil {
 				b.params[0] = r_origin[0]
 				b.params[1] = r_origin[1]
@@ -1639,11 +1639,11 @@ func (r *Renderer) R_DrawSkyBox() {
 			continue
 		}
 
-		v := Scene_AllocVerts(4, &firstvert)
+		v := r.Scene_AllocVerts(4, &firstvert)
 		if v == nil {
 			break
 		}
-		idx := Scene_AllocIndices(6, &firstindex)
+		idx := r.Scene_AllocIndices(6, &firstindex)
 		if idx == nil {
 			break
 		}
@@ -1660,7 +1660,7 @@ func (r *Renderer) R_DrawSkyBox() {
 		idx[4] = firstvert + 2
 		idx[5] = firstvert + 3
 
-		Scene_AddBatch(SCENE_PIPE_TEX, r.skyboxtextures+skytexorder[i], nil, GPU_GetDynamicSceneVB(), firstindex, 6, r.current_mvp)
+		r.Scene_AddBatch(SCENE_PIPE_TEX, r.skyboxtextures+skytexorder[i], nil, r.GPU_GetDynamicSceneVB(), firstindex, 6, r.current_mvp)
 	}
 
 	// z fill so world geometry occludes the sky quads
@@ -1669,9 +1669,9 @@ func (r *Renderer) R_DrawSkyBox() {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+			n := r.Fan_AllocIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
 			if n != 0 {
-				Scene_AddBatch(SCENE_PIPE_DEPTHFILL, r.GPU_Texture_White(), nil, r.current_vb.buf, firstindex, n, r.current_mvp)
+				r.Scene_AddBatch(SCENE_PIPE_DEPTHFILL, r.GPU_Texture_White(), nil, r.current_vb.buf, firstindex, n, r.current_mvp)
 			}
 		}
 	}
@@ -2222,8 +2222,8 @@ func (r *Renderer) World_BuildModelBuffer(m *model.Model) {
 	}
 
 	// without a display the batches are still recorded against the CPU copy
-	buf := GPU_CreateStaticVertexBuffer(verts)
-	if buf == nil && !vid_nodisplay {
+	buf := r.GPU_CreateStaticVertexBuffer(verts)
+	if buf == nil && !r.vid_nodisplay {
 		return
 	}
 
@@ -2273,7 +2273,7 @@ func (r *Renderer) R_BuildLightmaps(models []*model.Model) {
 		if r.allocated[i][0] == 0 {
 			break // no more used
 		}
-		r.lightmap_pages[i] = GPU_CreateDynamicTexture(BLOCK_WIDTH, BLOCK_HEIGHT)
+		r.lightmap_pages[i] = r.GPU_CreateDynamicTexture(BLOCK_WIDTH, BLOCK_HEIGHT)
 		r.lightmap_modified[i] = true
 		r.lightmap_rectchange[i].l = 0
 		r.lightmap_rectchange[i].t = 0
@@ -2281,5 +2281,5 @@ func (r *Renderer) R_BuildLightmaps(models []*model.Model) {
 		r.lightmap_rectchange[i].h = BLOCK_HEIGHT
 	}
 
-	GPU_SetSceneUploader(r.World_UploadLightmaps)
+	r.GPU_SetSceneUploader(r.World_UploadLightmaps)
 }

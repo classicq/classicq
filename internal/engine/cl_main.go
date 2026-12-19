@@ -48,7 +48,7 @@ import (
 // The client's one sound mixer.
 var snd sound.Mixer
 
-var mouse = input.Mouse{Motion: VID_GetMouseMovement}
+var mouse = input.Mouse{Motion: renderer.VID_GetMouseMovement}
 
 var movementkey int
 
@@ -352,7 +352,7 @@ func CL_MakeActive() {
 	}
 
 	if !cls.demoplayback {
-		VID_SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
+		renderer.VID_SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
 	}
 
 	console.ClearNotify()
@@ -360,7 +360,7 @@ func CL_MakeActive() {
 	Ignore_PostNewMap()
 
 	if key_dest == key_game {
-		VID_SetMouseGrab(1)
+		renderer.VID_SetMouseGrab(1)
 	}
 }
 
@@ -576,7 +576,7 @@ func CL_Disconnect() {
 	cls.fte2supported = 0
 	cls.mvdprotocolextensions1 = 0
 
-	VID_SetCaption("classicQ")
+	renderer.VID_SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
 	snd.StopAll()
@@ -600,7 +600,7 @@ func CL_Disconnect() {
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
-	VID_SetMouseGrab(0)
+	renderer.VID_SetMouseGrab(0)
 
 	if cls.netqw != nil {
 		NetQW_Delete(cls.netqw)
@@ -821,11 +821,11 @@ func ToggleConsole_f() {
 	if key_dest == key_console {
 		if !SCR_NEED_CONSOLE_BACKGROUND() {
 			key_dest = key_game
-			VID_SetMouseGrab(1)
+			renderer.VID_SetMouseGrab(1)
 		}
 	} else {
 		key_dest = key_console
-		VID_SetMouseGrab(0)
+		renderer.VID_SetMouseGrab(0)
 	}
 
 	if con_clearnotify.Float() != 0 {
@@ -1040,7 +1040,7 @@ func CL_Init() {
 		FMod_CheckModel(name, data, len(data))
 	}
 	snd.ViewEntity = cl.playernum + 1
-	snd.NoDevice = vid_nodisplay // no SDL to open one with
+	snd.NoDevice = renderer.vid_nodisplay // no SDL to open one with
 	snd.Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
@@ -1164,11 +1164,11 @@ func CL_Frame(dt float64) {
 		cl.gametime = cls.realactualdemotime - cls.demotimeoffset
 	}
 
-	focuschanged := VID_FocusChanged()
+	focuschanged := renderer.VID_FocusChanged()
 
 	M_PerFramePreRender()
 
-	for VID_GetKeyEvent(&key, &down) {
+	for renderer.VID_GetKeyEvent(&key, &down) {
 		Key_Event(key, down)
 	}
 

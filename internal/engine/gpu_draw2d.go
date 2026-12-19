@@ -48,8 +48,8 @@ func (r *Renderer) Draw2D_Quad(texnum, alphatest int,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
 	var b *ui_batch_t
-	ow := float32(vid.conwidth)
-	oh := float32(vid.conheight)
+	ow := float32(r.vid.conwidth)
+	oh := float32(r.vid.conheight)
 
 	if r.draw2d_numverts+6 > GPU_UI_MAX_VERTS || r.draw2d_numbatches >= MAX_BATCHES {
 		if r.warned_overflow == 0 {
@@ -407,7 +407,7 @@ func (r *Renderer) Draw_CreateDummyPicture() {
 
 	r.dummypicture.texcoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
 
-	tex := GPU_CreateTextureRGBA(dummyfallbackdata, 2, 2, 0)
+	tex := r.GPU_CreateTextureRGBA(dummyfallbackdata, 2, 2, 0)
 	r.GPU_Texture_Set(r.dummypicture.texnum, tex, 2, 2, GPU_TEXPREF_CLAMP)
 }
 
@@ -520,8 +520,8 @@ func (r *Renderer) Draw_RecalcCrosshair() {
 		ofs1 = 3.5
 		ofs2 = 4.5
 	}
-	ofs1 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
-	ofs2 *= float32(vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
+	ofs1 *= float32(r.vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
+	ofs2 *= float32(r.vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
 
 	r.crosshair_x0 = x - ofs1
 	r.crosshair_y0 = y - ofs1
@@ -594,7 +594,7 @@ func (r *Renderer) Draw_FadeScreen() bool {
 
 	col[3] = byte(alpha * 255)
 
-	r.Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(vid.conwidth), float32(vid.conheight), 0, 0, 1, 1, col)
+	r.Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(r.vid.conwidth), float32(r.vid.conheight), 0, 0, 1, 1, col)
 
 	return true
 }
@@ -750,7 +750,7 @@ func (r *Renderer) Draw_BuildTranslatedMenuplyr(top, bottom int) *Picture {
 		r.texture_extension_number++
 	}
 
-	tex := GPU_CreateTextureRGBA(rgba[:n*4], uint32(r.menuplyr_src_w), uint32(r.menuplyr_src_h), 0)
+	tex := r.GPU_CreateTextureRGBA(rgba[:n*4], uint32(r.menuplyr_src_w), uint32(r.menuplyr_src_h), 0)
 	r.GPU_Texture_Set(pic.texnum, tex, uint32(r.menuplyr_src_w), uint32(r.menuplyr_src_h), GPU_TEXPREF_CLAMP)
 
 	pic.width = r.menuplyr_src_w
@@ -820,7 +820,7 @@ func (r *Renderer) Draw_LoadPicture(name string, fallback int) *Picture {
 		picture.glwidthscale = 1
 		picture.glheightscale = 1
 
-		tex := GPU_CreateTextureRGBA(newdata, uint32(width), uint32(height), 0)
+		tex := r.GPU_CreateTextureRGBA(newdata, uint32(width), uint32(height), 0)
 		r.GPU_Texture_Set(picture.texnum, tex, uint32(width), uint32(height), GPU_TEXPREF_LINEAR|GPU_TEXPREF_CLAMP)
 
 		picture.texcoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}

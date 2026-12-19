@@ -1727,7 +1727,7 @@ func CL_ParseServerMessage() {
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
-			vid.recalc_refdef = 1 // leave full screen intermission
+			renderer.vid.recalc_refdef = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
@@ -1840,7 +1840,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			vid.recalc_refdef = 1 // go to full screen
+			renderer.vid.recalc_refdef = 1 // go to full screen
 			for i = 0; i < 3; i++ {
 				cl.simorg[i] = MSG_ReadCoord()
 			}
@@ -1858,7 +1858,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			vid.recalc_refdef = 1 // go to full screen
+			renderer.vid.recalc_refdef = 1 // go to full screen
 			SCR_CenterPrint(cl_net_message.ReadString())
 
 		case protocol.SvcSellScreen:

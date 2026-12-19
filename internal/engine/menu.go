@@ -130,10 +130,10 @@ func M_ToggleMenu_f() {
 		}
 		key_dest = key_game
 		m_state = m_none
-		VID_SetMouseGrab(1)
+		renderer.VID_SetMouseGrab(1)
 		return
 	} else {
-		VID_SetMouseGrab(0)
+		renderer.VID_SetMouseGrab(0)
 		M_Menu_Main_f()
 	}
 }
@@ -158,7 +158,7 @@ func M_LeaveMenu(parent menustates) {
 	if m_topmenu == m_state {
 		m_state = m_none
 		key_dest = key_game
-		VID_SetMouseGrab(1)
+		renderer.VID_SetMouseGrab(1)
 	} else {
 		m_state = parent
 		m_entersound = true
@@ -821,7 +821,7 @@ func M_Main_Key(key int) {
 	case int(input.KeyEscape):
 		key_dest = key_game
 		m_state = m_none
-		VID_SetMouseGrab(1)
+		renderer.VID_SetMouseGrab(1)
 
 	case int(input.KeyUpArrow):
 		snd.StartLocal("misc/menu1.wav")
@@ -892,7 +892,7 @@ func M_Options_Draw() {
 	M_DrawPic(qplaquepic, 16, 4, 32, 144)
 	M_DrawPic(p_optionpic, (320-144)/2, 4, 144, 24)
 
-	newfs = qmath.Btoi(VID_GetFullscreen())
+	newfs = qmath.Btoi(renderer.VID_GetFullscreen())
 	if newfs != m_options_fs {
 		if newfs != 0 {
 			Menu_HideItem(optionsmenu, optionsmenu_usemouse)
@@ -1328,10 +1328,10 @@ func M_Menu_Video_Verify_f() {
 	video_verify_oldcvar_fullscreen = vid_fullscreen.String()
 	video_verify_oldcvar_mode = vid_mode.String()
 
-	video_verify_oldactive_width = VID_GetWidth()
-	video_verify_oldactive_height = VID_GetHeight()
-	video_verify_oldactive_fullscreen = VID_GetFullscreen()
-	video_verify_oldactive_mode = VID_GetMode()
+	video_verify_oldactive_width = renderer.VID_GetWidth()
+	video_verify_oldactive_height = renderer.VID_GetHeight()
+	video_verify_oldactive_fullscreen = renderer.VID_GetFullscreen()
+	video_verify_oldactive_mode = renderer.VID_GetMode()
 
 	vid_mode.Set(video_selectedmodeline)
 	vid_fullscreen.SetFloat(1)
@@ -1471,11 +1471,11 @@ func M_Video_Draw() {
 
 	M_DrawPic(vidmodespic, (320-216)/2, 4, 216, 24)
 
-	curmode = VID_GetMode()
+	curmode = renderer.VID_GetMode()
 
 	M_Print(160-(6*8)-4, 36, "Current mode:")
-	if VID_GetFullscreen() {
-		modestring = fmt.Sprintf("Fullscreen, %dx%d", VID_GetWidth(), VID_GetHeight())
+	if renderer.VID_GetFullscreen() {
+		modestring = fmt.Sprintf("Fullscreen, %dx%d", renderer.VID_GetWidth(), renderer.VID_GetHeight())
 
 		if curmode != "" {
 			t = Sys_Video_GetModeDescription(curmode)
@@ -1484,7 +1484,7 @@ func M_Video_Draw() {
 			}
 		}
 	} else {
-		modestring = fmt.Sprintf("Windowed, %dx%d", VID_GetWidth(), VID_GetHeight())
+		modestring = fmt.Sprintf("Windowed, %dx%d", renderer.VID_GetWidth(), renderer.VID_GetHeight())
 	}
 
 	M_Print(160-(len(modestring)*4), 44, modestring)
@@ -1514,7 +1514,7 @@ func M_Video_Draw() {
 
 		M_Print(160-((16*8)/2), 84, "Available modes:")
 		for i, j = video_windowmodelistbegin, 0; i < NUMWINDOWEDRESOLUTIONS && j < modelines; i, j = i+1, j+1 {
-			if !VID_GetFullscreen() && VID_GetWidth() == windowedresolutions[i].width && VID_GetHeight() == windowedresolutions[i].height {
+			if !renderer.VID_GetFullscreen() && renderer.VID_GetWidth() == windowedresolutions[i].width && renderer.VID_GetHeight() == windowedresolutions[i].height {
 				M_PrintWhite(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
 			} else {
 				M_Print(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
@@ -1637,7 +1637,7 @@ func M_Video_Key(key int) {
 		m_entersound = true
 
 		if video_typenum == 0 {
-			if !(!VID_GetFullscreen() && VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
+			if !(!renderer.VID_GetFullscreen() && renderer.VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && renderer.VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
 				vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
 				vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
 				vid_fullscreen.SetFloat(0)
@@ -1721,7 +1721,7 @@ func M_Quit_Key(key int) {
 		} else {
 			key_dest = key_game
 			m_state = m_none
-			VID_SetMouseGrab(1)
+			renderer.VID_SetMouseGrab(1)
 		}
 
 	case int(input.KeyEnter), 'Y', 'y':

@@ -53,7 +53,7 @@ func Host_VideoClose() {
 // Host_VideoRestart reopens the display with the current video settings and
 // loads the models of the map again.
 func Host_VideoRestart() {
-	if !VID_IsOpen() {
+	if !renderer.VID_IsOpen() {
 		return
 	}
 
@@ -82,5 +82,5 @@ func Host_VideoRestart() {
 
 	CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
 
-	VID_Restarted()
+	renderer.VID_Restarted()
 }

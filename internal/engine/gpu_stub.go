@@ -162,12 +162,12 @@ func R_PostProcess_IsReady() bool {
 	return true
 }
 
-func R_PostProcess_Draw(color_tex uint, gamma, contrast float32, blend []float32) {
-	GPU_SetPostParams(gamma, contrast, blend)
+func (r *Renderer) R_PostProcess_Draw(color_tex uint, gamma, contrast float32, blend []float32) {
+	r.GPU_SetPostParams(gamma, contrast, blend)
 }
 
-func R_PostProcess_CrtGamma() float32 {
-	return GPU_CrtCompGamma()
+func (r *Renderer) R_PostProcess_CrtGamma() float32 {
+	return r.GPU_CrtCompGamma()
 }
 
 // some cvars are registered only so old configs load without warnings

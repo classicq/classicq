@@ -18,6 +18,8 @@
 package engine
 
 import (
+	"sync"
+
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -281,6 +283,72 @@ type Renderer struct {
 
 	netgraphtexture int
 
+	// the window
+	vid_nodisplay      bool // -nodisplay: neither a window nor a device
+	display_mutex      sync.Mutex
+	display            *sdldisplay
+	windowtitle        string
+	vid                viddef_t
+	glwidth            int // the frame in pixels
+	glheight           int
+	vid_restarted      int
+	mouse_grab_wanted  int
+	mouse_grabbed      int
+	conwidth_user_set  bool
+	conheight_user_set bool
+
+	// the device with its targets, pipelines and samplers
+	gpu_device         *sdl.GPUDevice
+	gpu_window         *sdl.Window
+	frame_cmdbuf       *sdl.GPUCommandBuffer
+	scene_color        *sdl.GPUTexture
+	scene_depth        *sdl.GPUTexture
+	crt_tex            [2]*sdl.GPUTexture
+	scene_depth_format sdl.GPUTextureFormat
+	swapchain_format   sdl.GPUTextureFormat
+	scene_width        uint32
+	scene_height       uint32
+	pipe_ui            *sdl.GPUGraphicsPipeline
+	pipe_ui_alphatest  *sdl.GPUGraphicsPipeline
+	pipe_post          *sdl.GPUGraphicsPipeline
+	pipe_crt_bloom     *sdl.GPUGraphicsPipeline
+	pipe_crt_phosphor  *sdl.GPUGraphicsPipeline
+	pipe_scene         [SCENE_PIPE_COUNT]*sdl.GPUGraphicsPipeline
+	samp_nearest       *sdl.GPUSampler
+	samp_linear        *sdl.GPUSampler
+	samp_nearest_clamp *sdl.GPUSampler
+	samp_linear_clamp  *sdl.GPUSampler
+	samp_tex           [12]*sdl.GPUSampler
+
+	// buffers on the device and what feeds them
+	scene_ibuf            *sdl.GPUBuffer
+	scene_itbuf           *sdl.GPUTransferBuffer
+	scene_dynvbuf         *sdl.GPUBuffer
+	scene_dyntbuf         *sdl.GPUTransferBuffer
+	ui_vbuf               *sdl.GPUBuffer
+	ui_tbuf               *sdl.GPUTransferBuffer
+	readback_buffer       *sdl.GPUTransferBuffer
+	readback_size         uint32
+	upload_inflight_bytes uint32
+	scene_uploader        func(copy *sdl.GPUCopyPass)
+
+	// the scene recorded for the frame
+	scene_numindices   uint32
+	scene_numdynverts  uint32
+	scene_numbatches   uint32
+	scene_viewport     [4]float32
+	scene_has_viewport int
+	autoid_modelview   [16]float32
+	autoid_projection  [16]float32
+	autoid_viewport    [4]int
+	autoid_valid       int
+
+	// the pass that puts the scene on the screen
+	post_gamma     float32
+	post_contrast  float32
+	post_blend     [4]float32
+	crt_comp_gamma float32
+
 	// The big tables come last so that everything above keeps a small
 	// offset.
 
@@ -303,6 +371,10 @@ type Renderer struct {
 
 	draw2d_batches [MAX_BATCHES]ui_batch_t
 	draw2d_verts   [GPU_UI_MAX_VERTS]ui_vert_t
+
+	scene_batches  [GPU_SCENE_MAX_BATCHES]scene_batch_t
+	scene_dynverts [GPU_SCENE_MAX_DYNVERTS]scene_vert_t
+	scene_indices  [GPU_SCENE_MAX_INDICES]uint32
 
 	// textures loaded by name
 	numgltextures int

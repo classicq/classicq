@@ -537,15 +537,15 @@ func V_UpdatePalette(force_update bool) {
 	}
 
 	if !new_ && !force_update {
-		if v_have_last_ramps && VID_HWGammaSupported() {
-			VID_SetDeviceGammaRamp(rampsSlice(&v_last_ramps))
+		if v_have_last_ramps && renderer.VID_HWGammaSupported() {
+			renderer.VID_SetDeviceGammaRamp(rampsSlice(&v_last_ramps))
 		}
 		return
 	}
 
 	a := v_blend[3]
 
-	if !VID_HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
+	if !renderer.VID_HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
 		a = 0
 	}
 
@@ -560,7 +560,7 @@ func V_UpdatePalette(force_update bool) {
 		current_gamma = current_gamma / renderer.vid_gamma
 	}
 
-	if VID_HWGammaSupported() {
+	if renderer.VID_HWGammaSupported() {
 		for i := 0; i < 256; i++ {
 			for j := 0; j < 3; j++ {
 				// apply blend and contrast
@@ -576,7 +576,7 @@ func V_UpdatePalette(force_update bool) {
 		}
 		v_last_ramps = ramps
 		v_have_last_ramps = true
-		VID_SetDeviceGammaRamp(rampsSlice(&ramps))
+		renderer.VID_SetDeviceGammaRamp(rampsSlice(&ramps))
 	}
 }
 

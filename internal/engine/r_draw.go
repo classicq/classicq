@@ -279,13 +279,13 @@ func (r *Renderer) Draw_TextBox(x, y int, width, lines int) {
 
 func (r *Renderer) Draw_ConsoleBackground(lines int, opaque bool) {
 	if opaque {
-		r.Draw_DrawPicture(r.conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight))
+		r.Draw_DrawPicture(r.conbackpic, 0, lines-int(r.vid.conheight), uint(r.vid.conwidth), uint(r.vid.conheight))
 	} else {
-		r.Draw_DrawPictureModulated(r.conbackpic, 0, lines-int(vid.conheight), uint(vid.conwidth), uint(vid.conheight), 1, 1, 1, scr_conalpha.Float())
+		r.Draw_DrawPictureModulated(r.conbackpic, 0, lines-int(r.vid.conheight), uint(r.vid.conwidth), uint(r.vid.conheight), 1, 1, 1, scr_conalpha.Float())
 	}
 
 	ver := "classicQ v" + version.Number
-	r.Draw_Alt_String(int(vid.conwidth)-len(ver)*8-8, lines-10, ver)
+	r.Draw_Alt_String(int(r.vid.conwidth)-len(ver)*8-8, lines-10, ver)
 }
 
 // This repeats a 64*64 tile graphic to fill the screen around a sized down refresh window.
