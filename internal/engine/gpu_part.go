@@ -1277,17 +1277,15 @@ func (r *Renderer) QMB_StaticBubble(now float64, ent *entity_t) {
 
 // ---- flashblend dlight bubbles (gl_rlight.c) ----
 
-var bubble_sintable, bubble_costable [17]float32
-var bubble_initialized bool
+var bubble_sintable, bubble_costable = bubbleCircle()
 
-func R_InitBubble() {
+func bubbleCircle() (sin, cos [17]float32) {
 	for i := 16; i >= 0; i-- {
 		a := float32(float64(i) / 16.0 * float64(math.Pi) * 2)
-		bubble_sintable[16-i] = float32(math.Sin(float64(a)))
-		bubble_costable[16-i] = float32(math.Cos(float64(a)))
+		sin[16-i] = float32(math.Sin(float64(a)))
+		cos[16-i] = float32(math.Cos(float64(a)))
 	}
-
-	bubble_initialized = true
+	return sin, cos
 }
 
 var bubblecolor = [NUM_DLIGHTTYPES][4]float32{
@@ -1365,10 +1363,6 @@ func (r *Renderer) R_RenderDlights() {
 	}
 
 	r.r_dlightframecount = r.r_framecount + 1 // because the count hasn't advanced yet for this frame
-
-	if !bubble_initialized {
-		R_InitBubble()
-	}
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
 		if r.r_scene.ActiveLights[i] != 0 {
