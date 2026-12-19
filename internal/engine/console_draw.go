@@ -186,7 +186,8 @@ func Con_DrawNotify() uint32 {
 	}
 
 	i := (console.NotifyStart + (console.MaxNotifyLines - maxnotifylines)) % console.MaxNotifyLines
-	for maxnotifylines != 0 && console.NotifyTimes[i]+notifytime < now {
+	// time zero is a cleared line, not one printed when the clock started
+	for maxnotifylines != 0 && (console.NotifyTimes[i] == 0 || console.NotifyTimes[i]+notifytime < now) {
 		i++
 		i %= console.MaxNotifyLines
 		maxnotifylines--
