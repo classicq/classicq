@@ -557,8 +557,8 @@ func CL_ClearState() {
 	cls.netchan.Message.Clear()
 
 	// clear other arrays
-	cl_dlight_active = [MAX_DLIGHTS / 32]uint32{}
-	cl_lightstyle = [protocol.MaxLightStyles]lightstyle_t{}
+	cl_scene.ActiveLights = [MAX_DLIGHTS / 32]uint32{}
+	cl_scene.LightStyles = [protocol.MaxLightStyles]lightstyle_t{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level

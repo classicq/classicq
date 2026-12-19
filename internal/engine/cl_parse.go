@@ -1751,8 +1751,8 @@ func CL_ParseServerMessage() {
 			if i >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_lightstyle[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
+			cl_scene.LightStyles[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].length = len(cl_scene.LightStyles[i].map_)
 
 		case protocol.SvcSound:
 			CL_ParseStartSoundPacket()
@@ -1946,8 +1946,8 @@ func CL_ParseServerMessage() {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			cl_net_message.ReadUint8() // Discard the colour
-			cl_lightstyle[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_lightstyle[i].length = len(cl_lightstyle[i].map_)
+			cl_scene.LightStyles[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].length = len(cl_scene.LightStyles[i].map_)
 
 		case protocol.SvcFTESpawnStatic2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {

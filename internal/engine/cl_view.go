@@ -911,7 +911,6 @@ func V_RenderView() {
 
 	V_UpdateScene()
 
-	R_PushDlights()
 	R_RenderView(&cl_scene)
 }
 

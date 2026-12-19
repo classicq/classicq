@@ -19,6 +19,7 @@ package engine
 
 import (
 	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -72,6 +73,10 @@ type Scene struct {
 	FrameTime float64 // seconds since the frame before
 	Paused    bool
 	Gravity   float32 // of the server, for the particles
+
+	Lights       [MAX_DLIGHTS]dlight_t
+	ActiveLights [MAX_DLIGHTS / 32]uint32 // a bit for each of Lights that is on
+	LightStyles  [protocol.MaxLightStyles]lightstyle_t
 }
 
 type trail_type_t int

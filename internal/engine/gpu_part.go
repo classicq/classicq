@@ -1382,10 +1382,10 @@ func R_RenderDlights() {
 	}
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if cl_dlight_active[i] != 0 {
+		if r_scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
-					l := &cl_dlights[i*32+j]
+				if r_scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
+					l := &r_scene.Lights[i*32+j]
 
 					if l.bubble != 0 && int(gl_flashblend.Float()) != 2 {
 						// C shifts an int by up to 63; x86 masks the count to 5 bits

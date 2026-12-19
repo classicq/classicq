@@ -157,13 +157,13 @@ func R_AnimateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
 	i := int(r_scene.Time * 10)
 	for j := 0; j < protocol.MaxLightStyles; j++ {
-		if cl_lightstyle[j].length == 0 {
+		if r_scene.LightStyles[j].length == 0 {
 			d_lightstylevalue[j] = 256
 			continue
 		}
 
-		k := i % cl_lightstyle[j].length
-		k = int(cl_lightstyle[j].map_[k]) - 'a'
+		k := i % r_scene.LightStyles[j].length
+		k = int(r_scene.LightStyles[j].map_[k]) - 'a'
 		k = k * 22
 		d_lightstylevalue[j] = k
 	}
@@ -212,10 +212,10 @@ func R_PushDlights() {
 	r_dlightframecount = r_framecount + 1 // because the count hasn't advanced yet for this frame
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if cl_dlight_active[i] != 0 {
+		if r_scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if (cl_dlight_active[i]&(1<<j)) != 0 && i*32+j < MAX_DLIGHTS {
-					l := &cl_dlights[i*32+j]
+				if (r_scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MAX_DLIGHTS {
+					l := &r_scene.Lights[i*32+j]
 
 					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
 					R_MarkLights(r_worldmodel, l, 1<<((i*32+j)&31), 0)
@@ -484,6 +484,8 @@ func R_RenderView(scene *Scene) {
 	var time1, time2 float64
 
 	r_scene = scene
+
+	R_PushDlights()
 
 	if r_worldentity.model == nil || r_worldmodel == nil {
 		sys.Fatalf("R_RenderView: NULL worldmodel")

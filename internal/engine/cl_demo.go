@@ -455,12 +455,12 @@ func CL_WriteStartupData() {
 
 	// send all current light styles
 	for i := 0; i < protocol.MaxLightStyles; i++ {
-		if cl_lightstyle[i].length == 0 {
+		if cl_scene.LightStyles[i].length == 0 {
 			continue // don't send empty lightstyle strings
 		}
 		buf.WriteUint8(protocol.SvcLightStyle)
 		buf.WriteUint8(i)
-		buf.WriteString(cl_lightstyle[i].map_)
+		buf.WriteString(cl_scene.LightStyles[i].map_)
 	}
 
 	for i := 0; i < protocol.MaxStats; i++ {

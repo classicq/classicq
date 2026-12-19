@@ -188,13 +188,13 @@ func R_AliasSetupLighting(ent *entity_t) {
 	shadelight = ambientlight
 
 	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if cl_dlight_active[i] != 0 {
+		if r_scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if cl_dlight_active[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
+				if r_scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
 					lnum := int(i*32 + j)
 
-					dist = qmath.Sub(ent.origin, cl_dlights[lnum].origin)
-					add := cl_dlights[lnum].radius - dist.Length()
+					dist = qmath.Sub(ent.origin, r_scene.Lights[lnum].origin)
+					add := r_scene.Lights[lnum].radius - dist.Length()
 
 					if add > 0 {
 						ambientlight += add

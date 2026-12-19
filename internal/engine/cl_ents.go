@@ -167,11 +167,11 @@ func CL_AllocDlight(key int) *dlight_t {
 	// first look for an exact key match
 	if key != 0 {
 		for i := 0; i < MAX_DLIGHTS; i++ {
-			dl := &cl_dlights[i]
+			dl := &cl_scene.Lights[i]
 			if dl.key == key {
 				*dl = dlight_t{}
 				dl.key = key
-				cl_dlight_active[i/32] |= 1 << uint(i%32)
+				cl_scene.ActiveLights[i/32] |= 1 << uint(i%32)
 				return dl
 			}
 		}
@@ -179,23 +179,23 @@ func CL_AllocDlight(key int) *dlight_t {
 
 	// then look for anything else
 	for i := 0; i < MAX_DLIGHTS/32; i++ {
-		if cl_dlight_active[i] != 0xffffffff {
+		if cl_scene.ActiveLights[i] != 0xffffffff {
 			for j := 0; j < 32; j++ {
-				if cl_dlight_active[i]&(1<<uint(j)) == 0 && i*32+j < MAX_DLIGHTS {
-					dl := &cl_dlights[i*32+j]
+				if cl_scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < MAX_DLIGHTS {
+					dl := &cl_scene.Lights[i*32+j]
 					*dl = dlight_t{}
 					dl.key = key
-					cl_dlight_active[i] |= 1 << uint(j)
+					cl_scene.ActiveLights[i] |= 1 << uint(j)
 					return dl
 				}
 			}
 		}
 	}
 
-	dl := &cl_dlights[0]
+	dl := &cl_scene.Lights[0]
 	*dl = dlight_t{}
 	dl.key = key
-	cl_dlight_active[0] |= 1
+	cl_scene.ActiveLights[0] |= 1
 	return dl
 }
 
@@ -214,16 +214,16 @@ func CL_DecayLights() {
 	}
 
 	for i := 0; i < MAX_DLIGHTS/32; i++ {
-		if cl_dlight_active[i] != 0 {
+		if cl_scene.ActiveLights[i] != 0 {
 			for j := 0; j < 32; j++ {
-				if cl_dlight_active[i]&(1<<uint(j)) != 0 && i*32+j < MAX_DLIGHTS {
-					dl := &cl_dlights[i*32+j]
+				if cl_scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < MAX_DLIGHTS {
+					dl := &cl_scene.Lights[i*32+j]
 					dl.radius = float32(float64(dl.radius) - cls.frametime*float64(dl.decay))
 					if dl.radius < 0 {
 						dl.radius = 0
 					}
 					if float64(dl.die) < cl.time || dl.radius == 0 {
-						cl_dlight_active[i] &^= 1 << uint(j)
+						cl_scene.ActiveLights[i] &^= 1 << uint(j)
 						continue
 					}
 				}

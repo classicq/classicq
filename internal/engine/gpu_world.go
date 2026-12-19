@@ -210,6 +210,7 @@ func R_BuildDlightList(surf *model.Surface) int {
 	tex := surf.TexInfo
 
 	dlightbits := uint32(surf.DlightBits)
+	lights := &r_scene.Lights
 
 	for lnum := 0; lnum < MAX_DLIGHTS && dlightbits != 0; lnum++ {
 		if dlightbits&(uint32(1)<<uint(lnum)) == 0 {
@@ -218,9 +219,9 @@ func R_BuildDlightList(surf *model.Surface) int {
 
 		dlightbits &^= uint32(1) << uint(lnum)
 
-		dist := surf.Plane.Diff(&cl_dlights[lnum].origin)
-		irad := int((float64(cl_dlights[lnum].radius) - math.Abs(float64(dist))) * 256)
-		iminlight := int(cl_dlights[lnum].minlight * 256)
+		dist := surf.Plane.Diff(&lights[lnum].origin)
+		irad := int((float64(lights[lnum].radius) - math.Abs(float64(dist))) * 256)
+		iminlight := int(lights[lnum].minlight * 256)
 		if irad < iminlight {
 			continue
 		}
@@ -228,7 +229,7 @@ func R_BuildDlightList(surf *model.Surface) int {
 		iminlight = irad - iminlight
 
 		for i := 0; i < 3; i++ {
-			impact[i] = cl_dlights[lnum].origin[i] - surf.Plane.Normal[i]*dist
+			impact[i] = lights[lnum].origin[i] - surf.Plane.Normal[i]*dist
 		}
 
 		local[0] = int(qmath.Dot(&impact, (*qmath.Vec3)(tex.Vecs[0][:])) + tex.Vecs[0][3] - float32(surf.TextureMins[0]))
@@ -266,7 +267,7 @@ func R_BuildDlightList(surf *model.Surface) int {
 			light.rad = irad
 			light.local[0] = local[0]
 			light.local[1] = local[1]
-			light.type_ = cl_dlights[lnum].type_
+			light.type_ = lights[lnum].type_
 			numdlights++
 		}
 	}
@@ -1767,13 +1768,13 @@ func R_DrawBrushModel(e *entity_t) {
 	// calculate dynamic lighting for bmodel if it's not an instanced model
 	if clmodel.FirstModelSurface != 0 {
 		for li := uint(0); li < MAX_DLIGHTS/32; li++ {
-			if cl_dlight_active[li] != 0 {
+			if r_scene.ActiveLights[li] != 0 {
 				for lj := uint(0); lj < 32; lj++ {
-					if (cl_dlight_active[li]&(1<<lj)) != 0 && li*32+lj < MAX_DLIGHTS {
+					if (r_scene.ActiveLights[li]&(1<<lj)) != 0 && li*32+lj < MAX_DLIGHTS {
 						k := int(li*32 + lj)
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
-						if gl_flashblend.Float() == 0 || (cl_dlights[k].bubble != 0 && gl_flashblend.Float() != 2) {
-							R_MarkLights(clmodel, &cl_dlights[k], 1<<(k&31), uint32(clmodel.Hulls[0].FirstClipNode))
+						if gl_flashblend.Float() == 0 || (r_scene.Lights[k].bubble != 0 && gl_flashblend.Float() != 2) {
+							R_MarkLights(clmodel, &r_scene.Lights[k], 1<<(k&31), uint32(clmodel.Hulls[0].FirstClipNode))
 						}
 					}
 				}
