@@ -58,6 +58,39 @@ type entity_t struct {
 	topnode    uint32   // for bmodels, first world node that splits bmodel (index, leafs past numnodes), 0xffffffff if not split
 }
 
+const MAX_DLIGHTS = 64
+
+type dlighttype_t int
+
+const (
+	lt_default dlighttype_t = iota
+	lt_muzzleflash
+	lt_explosion
+	lt_rocket
+	lt_red
+	lt_blue
+	lt_redblue
+	lt_green
+	lt_white
+	NUM_DLIGHTTYPES
+)
+
+type dlight_t struct {
+	key      int // so entities can reuse same entry
+	origin   qmath.Vec3
+	radius   float32
+	die      float32 // stop lighting after this time
+	decay    float32 // drop this each second
+	minlight float32 // don't add when contributing less
+	type_    int
+	bubble   int // non zero means no flashblend bubble
+}
+
+type lightstyle_t struct {
+	length int
+	map_   string
+}
+
 type refdef_t struct {
 	vrect        vrect_t // subwindow in video for refresh
 	vieworg      qmath.Vec3
