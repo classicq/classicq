@@ -344,18 +344,11 @@ func R_DrawAliasModel(ent *entity_t) {
 		modelalpha = qtext.Bound(0, cl_drawgun.Float(), 1)
 	}
 
-	if ent.scoreboard != nil {
-		// C takes the player index from the pointer difference
-		for i := 0; i < protocol.MaxClients; i++ {
-			if ent.scoreboard != &cl.players[i] {
-				continue
-			}
-			skinimp := Skin_GetTranslation(cl.players[i].skin, uint(cl.players[i].topcolor), uint(cl.players[i].bottomcolor))
-			if skinimp != nil {
-				texture = skinimp.texid
-				fb_texture = skinimp.fbtexid
-			}
-			break
+	if ps := ent.playerskin; ps != nil {
+		skinimp := Skin_GetTranslation(ps.skin, uint(ps.topcolor), uint(ps.bottomcolor))
+		if skinimp != nil {
+			texture = skinimp.texid
+			fb_texture = skinimp.fbtexid
 		}
 	}
 

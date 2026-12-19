@@ -664,9 +664,9 @@ func CL_LinkPacketEntities() {
 		// The skin system works differently these days, so entity colour
 		// maps aren't supported anymore.
 		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.model.Hint == model.HintPlayer {
-			ent.scoreboard = &cl.players[state.Colormap-1]
+			ent.playerskin = &cl.players[state.Colormap-1].PlayerSkin
 		} else {
-			ent.scoreboard = nil
+			ent.playerskin = nil
 		}
 
 		var lerp float32
@@ -1228,9 +1228,9 @@ func CL_LinkPlayers() {
 		}
 		ent.skinnum = state.skinnum
 		if state.modelindex == cl_modelindices[mi_player] {
-			ent.scoreboard = info
+			ent.playerskin = &info.PlayerSkin
 		} else {
-			ent.scoreboard = nil
+			ent.playerskin = nil
 		}
 
 		ent.frame = state.frame

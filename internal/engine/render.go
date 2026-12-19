@@ -43,12 +43,20 @@ const (
 	RF_LIMITLERP   = 4
 )
 
+// PlayerSkin is the look a player chose: a skin by name and the colours of
+// the shirt and the trousers.
+type PlayerSkin struct {
+	skin        string
+	topcolor    byte
+	bottomcolor byte
+}
+
 type entity_t struct {
 	origin     qmath.Vec3
 	angles     qmath.Vec3
-	model      *model.Model   // nil = no model
-	skinnum    int            // for Alias models
-	scoreboard *player_info_t // identify player
+	model      *model.Model // nil = no model
+	skinnum    int          // for Alias models
+	playerskin *PlayerSkin  // nil unless it wears the skin and colours of a player
 	flags      int
 	oldframe   int
 	frame      int

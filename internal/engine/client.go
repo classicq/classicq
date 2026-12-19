@@ -77,8 +77,7 @@ type player_info_t struct {
 	spectator byte
 
 	// skin information
-	topcolor         byte
-	bottomcolor      byte
+	PlayerSkin
 	real_topcolor    byte
 	real_bottomcolor byte
 
@@ -88,7 +87,6 @@ type player_info_t struct {
 
 	userinfo string
 	team     string
-	skin     string
 }
 
 type interpolate_t struct {
