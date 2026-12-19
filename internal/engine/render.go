@@ -129,6 +129,10 @@ type Scene struct {
 	FirstPass []entity_t
 	Entities  []entity_t
 	Alpha     []entity_t
+
+	// ViewModel is the weapon in the player's hand; without a model there is
+	// none to draw.
+	ViewModel entity_t
 }
 
 // Add puts a copy of ent on the list of its pass, unless the list is full.

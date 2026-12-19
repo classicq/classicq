@@ -884,7 +884,7 @@ var view_frame *frame_t
 var view_message *player_state_t
 
 // V_UpdateScene copies the clocks of the client and the server's rules for
-// drawing into the scene.
+// drawing into the scene and puts the weapon in the player's hand there.
 func V_UpdateScene() {
 	cl_scene.Time = cl.time
 	cl_scene.FrameTime = cls.frametime
@@ -895,6 +895,49 @@ func V_UpdateScene() {
 	cl_scene.FullbrightSkins = cl.fbskins
 	cl_scene.MinLight = cl.minlight
 	cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
+
+	V_UpdateViewModel()
+}
+
+// V_UpdateViewModel builds the entity of the weapon in hand from the view
+// entity.
+func V_UpdateViewModel() {
+	gun := &cl_scene.ViewModel
+	*gun = entity_t{}
+
+	// the weapon index can be stale during a map change
+	cent := &cl.viewent
+	if cent.current.ModelIndex == 0 || cent.current.ModelIndex >= protocol.MaxModels {
+		return
+	}
+	gun.model = cl.model_precache[cent.current.ModelIndex]
+	if gun.model == nil {
+		return
+	}
+
+	gun.origin = cent.current.Origin
+	gun.angles = cent.current.Angles
+	gun.flags = RF_WEAPONMODEL | RF_NOSHADOW
+	if r_lerpmuzzlehack.Float() != 0 {
+		if cent.current.ModelIndex != cl_modelindices[mi_vaxe] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vbio] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vgrap] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vknife] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vknife2] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vmedi] &&
+			cent.current.ModelIndex != cl_modelindices[mi_vspan] {
+			gun.flags |= RF_LIMITLERP
+		}
+	}
+
+	gun.frame = cent.current.Frame
+	if cent.frametime >= 0 && cent.frametime <= cl.time {
+		gun.oldframe = cent.oldframe
+		gun.framelerp = float32((cl.time - cent.frametime) * 10)
+	} else {
+		gun.oldframe = gun.frame
+		gun.framelerp = -1
+	}
 }
 
 // V_DrawScene has the renderer draw the scene and works out the screen

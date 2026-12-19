@@ -25,7 +25,6 @@ import (
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
@@ -440,50 +439,15 @@ func R_DrawAliasModel(ent *entity_t) {
 
 // ---- viewmodel ----
 
-var r_viewmodel_gun entity_t
-
 func R_DrawViewModel() {
-	if r_drawentities.Float() == 0 || cl.viewent.current.ModelIndex == 0 {
+	gun := &r_scene.ViewModel
+	if r_drawentities.Float() == 0 || gun.model == nil {
 		return
 	}
 
-	gun := &r_viewmodel_gun
-	*gun = entity_t{}
-	cent := &cl.viewent
 	currententity = gun
-
-	// skip on stale weapon modelindex during map-change
-	if cent.current.ModelIndex >= protocol.MaxModels {
-		return
-	}
-	gun.model = cl.model_precache[cent.current.ModelIndex]
-	if gun.model == nil {
-		return
-	}
-
-	gun.origin = cent.current.Origin
-	gun.angles = cent.current.Angles
-	gun.flags = RF_WEAPONMODEL | RF_NOSHADOW
-	if r_lerpmuzzlehack.Float() != 0 {
-		if cent.current.ModelIndex != cl_modelindices[mi_vaxe] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vbio] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vgrap] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vknife] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vknife2] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vmedi] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vspan] {
-			gun.flags |= RF_LIMITLERP
-			r_lerpdistance = 135
-		}
-	}
-
-	gun.frame = cent.current.Frame
-	if cent.frametime >= 0 && cent.frametime <= cl.time {
-		gun.oldframe = cent.oldframe
-		gun.framelerp = float32((cl.time - cent.frametime) * 10)
-	} else {
-		gun.oldframe = gun.frame
-		gun.framelerp = -1
+	if gun.flags&RF_LIMITLERP != 0 {
+		r_lerpdistance = 135
 	}
 
 	r_viewmodelpass = true
