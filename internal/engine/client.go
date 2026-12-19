@@ -357,18 +357,9 @@ type clientState_t struct {
 
 var cl clientState_t
 
-type visentlist_t struct {
-	list  []entity_t
-	count int
-	max   int
-	alpha int
-}
-
 // cl_scene is what the client has the renderer draw, filled in place from
 // frame to frame.
 var cl_scene Scene
-
-var cl_firstpassents, cl_visents, cl_alphaents visentlist_t
 
 const CL_MAX_EDICTS = 2048
 

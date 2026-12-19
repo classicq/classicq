@@ -95,18 +95,9 @@ func CL_InitEnts() bool {
 		}
 	}
 
-	cl_firstpassents.max = 64
-	cl_firstpassents.alpha = 0
-
-	cl_visents.max = 256
-	cl_visents.alpha = 0
-
-	cl_alphaents.max = 64
-	cl_alphaents.alpha = 1
-
-	cl_firstpassents.list = make([]entity_t, cl_firstpassents.max)
-	cl_visents.list = make([]entity_t, cl_visents.max)
-	cl_alphaents.list = make([]entity_t, cl_alphaents.max)
+	cl_scene.FirstPass = make([]entity_t, 0, 64)
+	cl_scene.Entities = make([]entity_t, 0, 256)
+	cl_scene.Alpha = make([]entity_t, 0, 64)
 
 	CL_ClearScene()
 
@@ -114,33 +105,15 @@ func CL_InitEnts() bool {
 }
 
 func CL_ShutdownEnts() {
-	cl_firstpassents.list = nil
-	cl_visents.list = nil
-	cl_alphaents.list = nil
+	cl_scene.FirstPass = nil
+	cl_scene.Entities = nil
+	cl_scene.Alpha = nil
 }
 
 func CL_ClearScene() {
-	cl_firstpassents.count = 0
-	cl_visents.count = 0
-	cl_alphaents.count = 0
-}
-
-func CL_AddEntity(ent *entity_t) {
-	var vislist *visentlist_t
-
-	if ent.model.Type == model.TypeSprite {
-		vislist = &cl_alphaents
-	} else if ent.model.Hint == model.HintPlayer || ent.model.Hint == model.HintEyes {
-		vislist = &cl_firstpassents
-		ent.flags |= RF_NOSHADOW
-	} else {
-		vislist = &cl_visents
-	}
-
-	if vislist.count < vislist.max {
-		vislist.list[vislist.count] = *ent
-		vislist.count++
-	}
+	cl_scene.FirstPass = cl_scene.FirstPass[:0]
+	cl_scene.Entities = cl_scene.Entities[:0]
+	cl_scene.Alpha = cl_scene.Alpha[:0]
 }
 
 func dlightColor(f float32, def dlighttype_t, random bool) dlighttype_t {
@@ -798,7 +771,7 @@ func CL_LinkPacketEntities() {
 		}
 
 		cent.lerp_origin = ent.origin
-		CL_AddEntity(&ent)
+		cl_scene.Add(&ent)
 	}
 }
 
@@ -890,7 +863,7 @@ func CL_LinkProjectiles() {
 		ent.model = cl.model_precache[pr.modelindex]
 		ent.origin = pr.origin
 		ent.angles = pr.angles
-		CL_AddEntity(&ent)
+		cl_scene.Add(&ent)
 	}
 }
 
@@ -1171,7 +1144,7 @@ func CL_AddFlagModels(ent *entity_t, team int) {
 	newent.angles = ent.angles
 	newent.angles[2] -= 45
 
-	CL_AddEntity(&newent)
+	cl_scene.Add(&newent)
 }
 
 // Create visible entities in the correct position for all current players
@@ -1298,7 +1271,7 @@ func CL_LinkPlayers() {
 		}
 
 		cent.lerp_origin = ent.origin
-		CL_AddEntity(&ent)
+		cl_scene.Add(&ent)
 	}
 }
 

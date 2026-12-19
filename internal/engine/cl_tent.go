@@ -408,7 +408,7 @@ func CL_UpdateBeams() {
 			ent.angles[1] = yaw
 			ent.angles[2] = float32(sys.Rand() % 360)
 
-			CL_AddEntity(&ent)
+			cl_scene.Add(&ent)
 
 			org = qmath.Add(org, dist)
 		}
@@ -432,7 +432,7 @@ func CL_UpdateExplosions() {
 		ent.model = ex.model
 		ent.frame = f
 
-		CL_AddEntity(&ent)
+		cl_scene.Add(&ent)
 		ex = next
 	}
 }

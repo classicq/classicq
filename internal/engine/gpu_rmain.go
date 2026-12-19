@@ -446,13 +446,13 @@ func R_SetupScene() {
 
 // ---- entities ----
 
-func R_DrawEntitiesOnList(vislist *visentlist_t) {
-	if r_drawentities.Float() == 0 || vislist.count == 0 {
+func R_DrawEntitiesOnList(list []entity_t) {
+	if r_drawentities.Float() == 0 || len(list) == 0 {
 		return
 	}
 
-	for i := 0; i < vislist.count; i++ {
-		currententity = &vislist.list[i]
+	for i := range list {
+		currententity = &list[i]
 		switch currententity.model.Type {
 		case model.TypeBrush:
 			R_DrawBrushModel(currententity)
@@ -506,8 +506,8 @@ func R_RenderView(scene *Scene) {
 
 	R_DrawWorld() // adds static entities to the list
 
-	R_DrawEntitiesOnList(&cl_visents)
-	R_DrawEntitiesOnList(&cl_alphaents)
+	R_DrawEntitiesOnList(r_scene.Entities)
+	R_DrawEntitiesOnList(r_scene.Alpha)
 
 	R_DrawWaterSurfaces()
 

@@ -45,10 +45,10 @@ func dump_modelIndex(m *model.Model) int {
 	return -2
 }
 
-func dump_visents(name string, list *visentlist_t) {
-	fmt.Fprintf(dump.Writer, "R %s %d\n", name, list.count)
-	for i := 0; i < list.count; i++ {
-		e := &list.list[i]
+func dump_visents(name string, list []entity_t) {
+	fmt.Fprintf(dump.Writer, "R %s %d\n", name, len(list))
+	for i := range list {
+		e := &list[i]
 		fmt.Fprintf(dump.Writer, "r %d %d %d %s %d %s %s\n",
 			dump_modelIndex(e.model), e.frame, e.oldframe, dump.Float32Hex(e.framelerp), e.skinnum, hv(e.origin), hv(e.angles))
 	}
@@ -90,9 +90,9 @@ func Dump_Frame() {
 			hv(s.origin), hv(s.velocity), hv(s.viewangles))
 	}
 
-	dump_visents("first", &cl_firstpassents)
-	dump_visents("vis", &cl_visents)
-	dump_visents("alpha", &cl_alphaents)
+	dump_visents("first", cl_scene.FirstPass)
+	dump_visents("vis", cl_scene.Entities)
+	dump_visents("alpha", cl_scene.Alpha)
 }
 
 // replaces the wall clock main loop: one frame to start the demo from the

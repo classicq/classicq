@@ -1995,7 +1995,7 @@ func R_DrawWorld() {
 		R_DrawSkyChain()
 	}
 
-	R_DrawEntitiesOnList(&cl_firstpassents)
+	R_DrawEntitiesOnList(r_scene.FirstPass)
 
 	// draw the world
 	R_RenderAllDynamicLightmaps(r_worldmodel)

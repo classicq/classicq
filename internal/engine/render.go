@@ -115,6 +115,27 @@ type Scene struct {
 	Lights       [MAX_DLIGHTS]dlight_t
 	ActiveLights [MAX_DLIGHTS / 32]uint32 // a bit for each of Lights that is on
 	LightStyles  [protocol.MaxLightStyles]lightstyle_t
+
+	// The entities of the frame by the pass that draws them. The renderer
+	// adds the static entities it finds in view.
+	FirstPass []entity_t
+	Entities  []entity_t
+	Alpha     []entity_t
+}
+
+// Add puts a copy of ent on the list of its pass, unless the list is full.
+func (s *Scene) Add(ent *entity_t) {
+	list := &s.Entities
+	if ent.model.Type == model.TypeSprite {
+		list = &s.Alpha
+	} else if ent.model.Hint == model.HintPlayer || ent.model.Hint == model.HintEyes {
+		list = &s.FirstPass
+		ent.flags |= RF_NOSHADOW
+	}
+
+	if len(*list) < cap(*list) {
+		*list = append(*list, *ent)
+	}
 }
 
 type trail_type_t int

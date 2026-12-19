@@ -180,7 +180,7 @@ func R_StoreEfrags(pefrag *efrag_t) {
 		switch mod.Type {
 		case model.TypeAlias, model.TypeBrush, model.TypeSprite:
 			if pent.visframe != r_framecount {
-				CL_AddEntity(pent)
+				r_scene.Add(pent)
 				pent.visframe = r_framecount // mark that we've recorded this entity for this frame
 			}
 
