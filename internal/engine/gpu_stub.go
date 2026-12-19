@@ -223,7 +223,6 @@ func R_CvarInit() {
 	R_Particles_CvarInit()
 
 	cmd.AddCommand("loadsky", R_LoadSky_f)
-	cmd.AddCommand("timerefresh", R_TimeRefresh_f)
 }
 
 var r_origin, vpn, vright, vup qmath.Vec3

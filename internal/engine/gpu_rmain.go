@@ -537,27 +537,6 @@ func R_InitGL() {
 	R_InitOtherTextures()
 }
 
-func R_TimeRefresh_f() {
-	if cls.state != ca_active {
-		return
-	}
-
-	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !Ruleset_AllowTimeRefresh() {
-		console.Printf("Timerefresh's disabled during match\n")
-		return
-	}
-
-	start := float32(sys.Seconds())
-	for i := 0; i < 128; i++ {
-		r_refdef.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
-		SCR_UpdateScreen()
-	}
-
-	stop := float32(sys.Seconds())
-	time := stop - start
-	console.Printf("%f seconds (%f fps)\n", time, 128/time)
-}
-
 func R_Shutdown() {
 	World_Shutdown()
 	R_ShutdownParticles()
