@@ -375,8 +375,8 @@ func VID_BeginFrame() {
 	Sys_Video_BeginFrame(display)
 }
 
-func VID_Update(rects *vrect_t) {
-	Sys_Video_Update(display, rects)
+func VID_Update(rects *vrect_t) bool {
+	return Sys_Video_Update(display, rects)
 }
 
 func VID_GetKeyEvent(key *input.Key, down *bool) bool {

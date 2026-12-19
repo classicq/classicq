@@ -18,17 +18,14 @@
 package engine
 
 import (
-	"fmt"
 	"runtime"
 	"unsafe"
 
 	"github.com/classicq/classicq"
 
-	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
-	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -1409,15 +1406,13 @@ func GPU_CrtCompGamma() float32 {
 	return crt_comp_gamma
 }
 
-var autoshot_frames int
-var autoshot_shotframe = -1
-
-func GPU_EndFrame() {
+// GPU_EndFrame reports whether a frame went to the device.
+func GPU_EndFrame() bool {
 	var swap_tex *sdl.GPUTexture
 	var swap_w, swap_h uint32
 
 	if gpu_device == nil || frame_cmdbuf == nil {
-		return
+		return false
 	}
 
 	record_scene_pass()
@@ -1440,57 +1435,7 @@ func GPU_EndFrame() {
 		upload_inflight_bytes = 0
 	}
 
-	// test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
-	if autoshot_shotframe == -1 {
-		parm := sys.Param("-autoshot")
-		autoshot_shotframe = 0
-		if parm != 0 {
-			autoshot_shotframe = 60
-			if parm+1 < len(sys.Args()) && qtext.At(sys.Args()[parm+1], 0) != '-' && qtext.At(sys.Args()[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, qtext.ParseInt(sys.Args()[parm+1]))
-			}
-		}
-	}
-	if autoshot_shotframe != 0 {
-		autoshot_frames++
-		// -testrestart exercises vid_restart mid-run
-		if sys.Param("-testrestart") != 0 {
-			if autoshot_frames == 150 {
-				cmd.AddText("menu_video\n")
-			}
-			if autoshot_frames == 200 {
-				cmd.AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
-			}
-			if autoshot_frames == 300 {
-				cmd.AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
-			}
-			if autoshot_frames == 380 {
-				cmd.AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
-			}
-		}
-		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
-		if autoshot_frames >= autoshot_shotframe {
-			step := 0
-			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {
-				step = max(1, qtext.ParseInt(sys.Args()[parm+1]))
-			}
-			if step != 0 {
-				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					cmd.AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoshot_frames))
-				}
-				if autoshot_frames == autoshot_shotframe+10*step {
-					Host_Quit()
-				}
-			} else {
-				if autoshot_frames == autoshot_shotframe {
-					cmd.AddText("screenshot autoshot\n")
-				}
-				if autoshot_frames == autoshot_shotframe+10 {
-					Host_Quit()
-				}
-			}
-		}
-	}
+	return true
 }
 
 func GPU_GetDevice() *sdl.GPUDevice {

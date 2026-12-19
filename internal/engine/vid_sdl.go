@@ -239,8 +239,8 @@ func Sys_Video_GetNumBuffers(display *sdldisplay) uint {
 	return 2
 }
 
-func Sys_Video_Update(display *sdldisplay, rects *vrect_t) {
-	GPU_EndFrame()
+func Sys_Video_Update(display *sdldisplay, rects *vrect_t) bool {
+	return GPU_EndFrame()
 }
 
 func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) int {
