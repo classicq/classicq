@@ -23,11 +23,13 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 )
 
+var renderer Renderer
+
 // Host_VideoOpen opens the display and has everything that draws load its
 // pictures.
 func Host_VideoOpen() {
 	V_UpdatePalette(true)
-	if gamma, ok := VID_Open(); ok {
+	if gamma, ok := renderer.VID_Open(); ok {
 		v_gamma.SetDefault(gamma)
 	}
 
@@ -45,7 +47,7 @@ func Host_VideoClose() {
 	SCR_Shutdown()
 	Sbar_Shutdown()
 	M_VidShutdown()
-	VID_Close()
+	renderer.VID_Close()
 }
 
 // Host_VideoRestart reopens the display with the current video settings and
@@ -73,7 +75,7 @@ func Host_VideoRestart() {
 
 	if cl.model_precache[1] != nil {
 		cl.worldmodel = cl.model_precache[1]
-		R_NewMap(cl.worldmodel, cl.model_precache[:])
+		renderer.R_NewMap(cl.worldmodel, cl.model_precache[:])
 		R_DrawFlat_NewMap(mapname.String())
 		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}

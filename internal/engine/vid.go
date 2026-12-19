@@ -268,7 +268,7 @@ func VID_CvarInit() {
 
 // VID_Open opens the display and loads what the renderer draws with. It
 // returns the gamma of the command line and whether one was given.
-func VID_Open() (float32, bool) {
+func (r *Renderer) VID_Open() (float32, bool) {
 	fullscreen := int(vid_fullscreen.Float())
 	width := int(vid_width.Float())
 	height := int(vid_height.Float())
@@ -290,15 +290,15 @@ func VID_Open() (float32, bool) {
 		mouse_grabbed = 2
 		refresh_mouse_grab_state()
 
-		R_Init()
+		r.R_Init()
 
 		gamma, given := Check_Gamma(vid_pal)
 		VID_SetPalette(vid_pal)
 
 		vid.recalc_refdef = 1 // force a surface cache flush
 
-		R_InitGL()
-		R_Particles_TextureInit()
+		r.R_InitGL()
+		r.R_Particles_TextureInit()
 
 		Draw_Init()
 
@@ -314,13 +314,13 @@ func VID_IsOpen() bool {
 	return display != nil
 }
 
-func VID_Close() {
+func (r *Renderer) VID_Close() {
 	display_mutex.Lock()
 
 	Draw_Shutdown()
 
 	if display != nil {
-		R_Shutdown()
+		r.R_Shutdown()
 		Sys_Video_Close(display)
 
 		display = nil

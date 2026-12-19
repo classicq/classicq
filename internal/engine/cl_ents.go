@@ -698,16 +698,16 @@ func CL_LinkPacketEntities() {
 			}
 		}
 
-		if qmb_initialized {
+		if renderer.qmb_initialized {
 			if state.ModelIndex == cl_modelindices[mi_explod1] || state.ModelIndex == cl_modelindices[mi_explod2] {
 				if gl_part_inferno.Float() != 0 {
-					QMB_InfernoFlame(cl.time, cls.frametime, ent.origin)
+					renderer.QMB_InfernoFlame(cl.time, cls.frametime, ent.origin)
 					continue
 				}
 			}
 
 			if state.ModelIndex == cl_modelindices[mi_bubble] {
-				QMB_StaticBubble(cl.time, &ent)
+				renderer.QMB_StaticBubble(cl.time, &ent)
 				continue
 			}
 		}
@@ -726,21 +726,21 @@ func CL_LinkPacketEntities() {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 					case 4:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
 					case 5:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
 					case 6:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
 					case 7:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
 					case 8:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
 					case 3:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, ALT_ROCKET_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, ALT_ROCKET_TRAIL)
 					default:
-						R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, ROCKET_TRAIL)
+						renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, ROCKET_TRAIL)
 					}
 				} else {
 					cent.trail_origin = ent.origin
@@ -753,20 +753,20 @@ func CL_LinkPacketEntities() {
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if r_grenadetrail.Float() != 0 {
-					R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
+					renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, GRENADE_TRAIL)
 				} else {
 					cent.trail_origin = ent.origin
 				}
 			} else if mod.Flags&model.FlagGib != 0 {
-				R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
+				renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BLOOD_TRAIL)
 			} else if mod.Flags&model.FlagZomGib != 0 {
-				R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
+				renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, BIG_BLOOD_TRAIL)
 			} else if mod.Flags&model.FlagTracer != 0 {
-				R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
+				renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER1_TRAIL)
 			} else if mod.Flags&model.FlagTracer2 != 0 {
-				R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
+				renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, TRACER2_TRAIL)
 			} else if mod.Flags&model.FlagTracer3 != 0 {
-				R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
+				renderer.R_ParticleTrail(cl.time, old_origin, ent.origin, &cent.trail_origin, VOOR_TRAIL)
 			}
 		}
 

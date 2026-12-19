@@ -949,9 +949,9 @@ func V_DrawScene() {
 	V_SetContentsColor(int(leaf.Contents))
 	V_CalcBlend()
 
-	R_RenderView(&cl_scene)
+	renderer.R_RenderView(&cl_scene)
 
-	for _, radius := range R_GlowsAroundView() {
+	for _, radius := range renderer.R_GlowsAroundView() {
 		V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
 	}
 }

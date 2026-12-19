@@ -59,17 +59,12 @@ var ramp1 = [8]int{0x6f, 0x6d, 0x6b, 0x69, 0x67, 0x65, 0x63, 0x61}
 var ramp2 = [8]int{0x6f, 0x6e, 0x6d, 0x6c, 0x6b, 0x6a, 0x68, 0x66}
 var ramp3 = [8]int{0x6d, 0x6b, 6, 5, 4, 3}
 
-var particles []particle_t
-var active_particles, free_particles *particle_t
-
-var r_numparticles int
-
-func Classic_LoadParticleTextures() {
+func (r *Renderer) Classic_LoadParticleTextures() {
 	var data [32 * 32]uint32
 
-	particletexture = texture_extension_number
+	r.particletexture = texture_extension_number
 	texture_extension_number++
-	R_Bind(particletexture)
+	R_Bind(r.particletexture)
 
 	// clear to transparent white
 	for i := 0; i < 32*32; i++ {
@@ -86,45 +81,45 @@ func Classic_LoadParticleTextures() {
 	R_Upload32(u32Bytes(data[:]), 32, 32, TEX_MIPMAP|TEX_ALPHA|TEX_NOSCALE)
 }
 
-func Classic_InitParticles() int {
+func (r *Renderer) Classic_InitParticles() int {
 	if i := sys.Param("-particles"); i != 0 && i+1 < len(sys.Args()) {
-		r_numparticles = qtext.ParseInt(sys.Args()[i+1])
-		r_numparticles = qtext.Bound(ABSOLUTE_MIN_PARTICLES, r_numparticles, ABSOLUTE_MAX_PARTICLES)
+		r.r_numparticles = qtext.ParseInt(sys.Args()[i+1])
+		r.r_numparticles = qtext.Bound(ABSOLUTE_MIN_PARTICLES, r.r_numparticles, ABSOLUTE_MAX_PARTICLES)
 	} else {
-		r_numparticles = DEFAULT_NUM_PARTICLES
+		r.r_numparticles = DEFAULT_NUM_PARTICLES
 	}
 
-	particles = make([]particle_t, r_numparticles)
+	r.particles = make([]particle_t, r.r_numparticles)
 	return 1
 }
 
-func Classic_ShutdownParticles() {
-	particles = nil
+func (r *Renderer) Classic_ShutdownParticles() {
+	r.particles = nil
 }
 
-func Classic_ClearParticles() {
-	free_particles = &particles[0]
-	active_particles = nil
+func (r *Renderer) Classic_ClearParticles() {
+	r.free_particles = &r.particles[0]
+	r.active_particles = nil
 
-	for i := 0; i < r_numparticles-1; i++ {
-		particles[i].next = &particles[i+1]
+	for i := 0; i < r.r_numparticles-1; i++ {
+		r.particles[i].next = &r.particles[i+1]
 	}
-	particles[r_numparticles-1].next = nil
+	r.particles[r.r_numparticles-1].next = nil
 }
 
-func Classic_ParticleExplosion(now float64, org qmath.Vec3) {
+func (r *Renderer) Classic_ParticleExplosion(now float64, org qmath.Vec3) {
 	if r_explosiontype.Float() == 1 {
 		return
 	}
 
 	for i := 0; i < 1024; i++ {
-		if free_particles == nil {
+		if r.free_particles == nil {
 			return
 		}
-		p := free_particles
-		free_particles = p.next
-		p.next = active_particles
-		active_particles = p
+		p := r.free_particles
+		r.free_particles = p.next
+		p.next = r.active_particles
+		r.active_particles = p
 
 		p.die = float32(now + 5)
 		p.color = float32(ramp1[0])
@@ -145,15 +140,15 @@ func Classic_ParticleExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
-func Classic_BlobExplosion(now float64, org qmath.Vec3) {
+func (r *Renderer) Classic_BlobExplosion(now float64, org qmath.Vec3) {
 	for i := 0; i < 1024; i++ {
-		if free_particles == nil {
+		if r.free_particles == nil {
 			return
 		}
-		p := free_particles
-		free_particles = p.next
-		p.next = active_particles
-		active_particles = p
+		p := r.free_particles
+		r.free_particles = p.next
+		p.next = r.active_particles
+		r.active_particles = p
 
 		p.die = float32(now + 1 + float64(sys.Rand()&8)*0.05)
 
@@ -175,7 +170,7 @@ func Classic_BlobExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
-func Classic_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
+func (r *Renderer) Classic_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
 	scale := 1
 	if count > 130 {
 		scale = 3
@@ -184,13 +179,13 @@ func Classic_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count in
 	}
 
 	for i := 0; i < count; i++ {
-		if free_particles == nil {
+		if r.free_particles == nil {
 			return
 		}
-		p := free_particles
-		free_particles = p.next
-		p.next = active_particles
-		active_particles = p
+		p := r.free_particles
+		r.free_particles = p.next
+		p.next = r.active_particles
+		r.active_particles = p
 
 		p.die = float32(now + 0.1*float64(sys.Rand()%5))
 		p.color = float32((color &^ 7) + (sys.Rand() & 7))
@@ -202,19 +197,19 @@ func Classic_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count in
 	}
 }
 
-func Classic_LavaSplash(now float64, org qmath.Vec3) {
+func (r *Renderer) Classic_LavaSplash(now float64, org qmath.Vec3) {
 	var dir qmath.Vec3
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
 			for k := 0; k < 1; k++ {
-				if free_particles == nil {
+				if r.free_particles == nil {
 					return
 				}
-				p := free_particles
-				free_particles = p.next
-				p.next = active_particles
-				active_particles = p
+				p := r.free_particles
+				r.free_particles = p.next
+				p.next = r.active_particles
+				r.active_particles = p
 
 				p.die = float32(now + 2 + float64(sys.Rand()&31)*0.02)
 				p.color = float32(224 + (sys.Rand() & 7))
@@ -236,19 +231,19 @@ func Classic_LavaSplash(now float64, org qmath.Vec3) {
 	}
 }
 
-func Classic_TeleportSplash(now float64, org qmath.Vec3) {
+func (r *Renderer) Classic_TeleportSplash(now float64, org qmath.Vec3) {
 	var dir qmath.Vec3
 
 	for i := -16; i < 16; i += 4 {
 		for j := -16; j < 16; j += 4 {
 			for k := -24; k < 32; k += 4 {
-				if free_particles == nil {
+				if r.free_particles == nil {
 					return
 				}
-				p := free_particles
-				free_particles = p.next
-				p.next = active_particles
-				active_particles = p
+				p := r.free_particles
+				r.free_particles = p.next
+				p.next = r.active_particles
+				r.active_particles = p
 
 				p.die = float32(now + 0.2 + float64(sys.Rand()&7)*0.02)
 				p.color = float32(7 + (sys.Rand() & 7))
@@ -270,9 +265,7 @@ func Classic_TeleportSplash(now float64, org qmath.Vec3) {
 	}
 }
 
-var classic_tracercount int
-
-func Classic_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
+func (r *Renderer) Classic_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
 	var delta, dir qmath.Vec3
 
 	point := start
@@ -294,11 +287,11 @@ func Classic_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qma
 		if num_particles != 0 {
 			delta = qmath.Scale(delta, float32(1.0/float64(num_particles)))
 
-			for i := 0; i < num_particles && free_particles != nil; i++ {
-				p := free_particles
-				free_particles = p.next
-				p.next = active_particles
-				active_particles = p
+			for i := 0; i < num_particles && r.free_particles != nil; i++ {
+				p := r.free_particles
+				r.free_particles = p.next
+				p.next = r.active_particles
+				r.active_particles = p
 
 				p.vel = qmath.Vec3{}
 				p.die = float32(now + 2)
@@ -327,15 +320,15 @@ func Classic_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qma
 					p.die = float32(now + 0.5)
 					p.type_ = pt_static
 					if type_ == TRACER1_TRAIL {
-						p.color = float32(52 + ((classic_tracercount & 4) << 1))
+						p.color = float32(52 + ((r.classic_tracercount & 4) << 1))
 					} else {
-						p.color = float32(230 + ((classic_tracercount & 4) << 1))
+						p.color = float32(230 + ((r.classic_tracercount & 4) << 1))
 					}
 
-					classic_tracercount++
+					r.classic_tracercount++
 
 					p.org = point
-					if classic_tracercount&1 != 0 {
+					if r.classic_tracercount&1 != 0 {
 						p.vel[0] = 90 * dir[1]
 						p.vel[1] = 90 * -dir[0]
 					} else {
@@ -371,12 +364,12 @@ func Classic_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qma
 	*trail_origin = point
 }
 
-func Classic_DrawParticles() {
-	if active_particles == nil {
+func (r *Renderer) Classic_DrawParticles() {
+	if r.active_particles == nil {
 		return
 	}
 
-	R_DrawParticleBegin()
+	r.R_DrawParticleBegin()
 
 	frametime := float32(r_scene.FrameTime)
 	if r_scene.Paused {
@@ -390,29 +383,29 @@ func Classic_DrawParticles() {
 	now := r_scene.Time
 
 	for {
-		kill := active_particles
+		kill := r.active_particles
 		if kill != nil && float64(kill.die) < now {
-			active_particles = kill.next
-			kill.next = free_particles
-			free_particles = kill
+			r.active_particles = kill.next
+			kill.next = r.free_particles
+			r.free_particles = kill
 			continue
 		}
 		break
 	}
 
-	for p := active_particles; p != nil; p = p.next {
+	for p := r.active_particles; p != nil; p = p.next {
 		for {
 			kill := p.next
 			if kill != nil && float64(kill.die) < now {
 				p.next = kill.next
-				kill.next = free_particles
-				free_particles = kill
+				kill.next = r.free_particles
+				r.free_particles = kill
 				continue
 			}
 			break
 		}
 
-		R_DrawParticle(p)
+		r.R_DrawParticle(p)
 
 		p.org[0] += p.vel[0] * frametime
 		p.org[1] += p.vel[1] * frametime
@@ -471,12 +464,12 @@ func Classic_DrawParticles() {
 		}
 	}
 
-	R_DrawParticleEnd()
+	r.R_DrawParticleEnd()
 }
 
-func R_InitParticles() int {
-	if Classic_InitParticles() != 0 {
-		QMB_InitParticles()
+func (r *Renderer) R_InitParticles() int {
+	if r.Classic_InitParticles() != 0 {
+		r.QMB_InitParticles()
 
 		R_DrawParticleInit()
 
@@ -486,86 +479,86 @@ func R_InitParticles() int {
 	return 0
 }
 
-func R_ShutdownParticles() {
-	QMB_ShutdownParticles()
-	Classic_ShutdownParticles()
+func (r *Renderer) R_ShutdownParticles() {
+	r.QMB_ShutdownParticles()
+	r.Classic_ShutdownParticles()
 }
 
-func R_ClearParticles() {
-	Classic_ClearParticles()
-	QMB_ClearParticles()
+func (r *Renderer) R_ClearParticles() {
+	r.Classic_ClearParticles()
+	r.QMB_ClearParticles()
 }
 
-func R_DrawParticles() {
-	Classic_DrawParticles()
-	QMB_DrawParticles()
+func (r *Renderer) R_DrawParticles() {
+	r.Classic_DrawParticles()
+	r.QMB_DrawParticles()
 }
 
-func R_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
+func (r *Renderer) R_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
 	if color == 73 || color == 225 {
-		if qmb_initialized && gl_part_blood.Float() != 0 {
-			QMB_RunParticleEffect(now, org, dir, color, count)
+		if r.qmb_initialized && gl_part_blood.Float() != 0 {
+			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
-			Classic_RunParticleEffect(now, org, dir, color, count)
+			r.Classic_RunParticleEffect(now, org, dir, color, count)
 		}
 		return
 	}
 
 	switch count {
 	case 10, 20, 30:
-		if qmb_initialized && gl_part_spikes.Float() != 0 {
-			QMB_RunParticleEffect(now, org, dir, color, count)
+		if r.qmb_initialized && gl_part_spikes.Float() != 0 {
+			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
-			Classic_RunParticleEffect(now, org, dir, color, count)
+			r.Classic_RunParticleEffect(now, org, dir, color, count)
 		}
 	default:
-		if qmb_initialized && gl_part_gunshots.Float() != 0 {
-			QMB_RunParticleEffect(now, org, dir, color, count)
+		if r.qmb_initialized && gl_part_gunshots.Float() != 0 {
+			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
-			Classic_RunParticleEffect(now, org, dir, color, count)
+			r.Classic_RunParticleEffect(now, org, dir, color, count)
 		}
 	}
 }
 
-func R_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
-	if qmb_initialized && gl_part_trails.Float() != 0 {
-		QMB_ParticleTrail(now, start, end, trail_origin, type_)
+func (r *Renderer) R_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
+	if r.qmb_initialized && gl_part_trails.Float() != 0 {
+		r.QMB_ParticleTrail(now, start, end, trail_origin, type_)
 	} else {
-		Classic_ParticleTrail(now, start, end, trail_origin, type_)
+		r.Classic_ParticleTrail(now, start, end, trail_origin, type_)
 	}
 }
 
 // R_ParticleExplosion reports whether the explosion was the classic one,
 // which the caller completes with its sprite.
-func R_ParticleExplosion(now float64, org qmath.Vec3) bool {
-	if qmb_initialized && gl_part_explosions.Float() != 0 {
-		QMB_ParticleExplosion(now, org)
+func (r *Renderer) R_ParticleExplosion(now float64, org qmath.Vec3) bool {
+	if r.qmb_initialized && gl_part_explosions.Float() != 0 {
+		r.QMB_ParticleExplosion(now, org)
 		return false
 	}
-	Classic_ParticleExplosion(now, org)
+	r.Classic_ParticleExplosion(now, org)
 	return true
 }
 
-func R_BlobExplosion(now float64, org qmath.Vec3) {
-	if qmb_initialized && gl_part_blobs.Float() != 0 {
-		QMB_BlobExplosion(now, org)
+func (r *Renderer) R_BlobExplosion(now float64, org qmath.Vec3) {
+	if r.qmb_initialized && gl_part_blobs.Float() != 0 {
+		r.QMB_BlobExplosion(now, org)
 	} else {
-		Classic_BlobExplosion(now, org)
+		r.Classic_BlobExplosion(now, org)
 	}
 }
 
-func R_LavaSplash(now float64, org qmath.Vec3) {
-	if qmb_initialized && gl_part_lavasplash.Float() != 0 {
-		QMB_LavaSplash(now, org)
+func (r *Renderer) R_LavaSplash(now float64, org qmath.Vec3) {
+	if r.qmb_initialized && gl_part_lavasplash.Float() != 0 {
+		r.QMB_LavaSplash(now, org)
 	} else {
-		Classic_LavaSplash(now, org)
+		r.Classic_LavaSplash(now, org)
 	}
 }
 
-func R_TeleportSplash(now float64, org qmath.Vec3) {
-	if qmb_initialized && gl_part_telesplash.Float() != 0 {
-		QMB_TeleportSplash(now, org)
+func (r *Renderer) R_TeleportSplash(now float64, org qmath.Vec3) {
+	if r.qmb_initialized && gl_part_telesplash.Float() != 0 {
+		r.QMB_TeleportSplash(now, org)
 	} else {
-		Classic_TeleportSplash(now, org)
+		r.Classic_TeleportSplash(now, org)
 	}
 }

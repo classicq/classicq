@@ -267,7 +267,7 @@ var r_viewleaf, r_oldviewleaf *model.Leaf
 var r_viewleaf2, r_oldviewleaf2 *model.Leaf // for watervis hack
 var r_skyboxloaded bool
 
-var particletexture, skyboxtextures int
+var skyboxtextures int
 var underwatertexture, detailtexture int
 
 func R_CommonCvarInit() {}

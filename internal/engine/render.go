@@ -106,6 +106,46 @@ type refdef_t struct {
 	fov_x, fov_y float32
 }
 
+// Renderer draws what the client and the screen code hand it.
+type Renderer struct {
+	// classic particles: a pool threaded into a free and an active list
+	particles           []particle_t
+	active_particles    *particle_t
+	free_particles      *particle_t
+	r_numparticles      int
+	classic_tracercount int
+	particletexture     int
+
+	// the classic particles of the frame being drawn
+	r_partscale    float32
+	part_up        qmath.Vec3
+	part_right     qmath.Vec3
+	part_firstvert uint32
+	part_numverts  uint32
+	part_full      bool
+
+	// QMB particles, a list for each type
+	qmb_initialized     bool // the particle font is loaded
+	qmb_particles       []qmb_particle_t
+	qmb_free_particles  *qmb_particle_t
+	qmb_numparticles    int
+	particle_types      [num_particletypes]particle_type_t
+	particle_type_index [num_particletypes]int
+	particle_textures   [num_particletextures]particle_texture_t
+	particle_time       float32
+	trail_stop          qmath.Vec3
+
+	// the run of quads and fans that share a pipeline and a texture
+	run_pipe       int
+	run_tex        int
+	run_firstindex uint32
+	run_numindices uint32
+
+	// radius of each light whose glow the view is inside of
+	r_glows    [MAX_DLIGHTS]float32
+	r_numglows int
+}
+
 // Scene is what the client has the renderer draw in a frame.
 type Scene struct {
 	View refdef_t

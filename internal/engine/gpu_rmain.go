@@ -477,7 +477,7 @@ func R_BrightenScreen() {
 // r_scene is the scene R_RenderView is drawing.
 var r_scene *Scene
 
-func R_RenderView(scene *Scene) {
+func (r *Renderer) R_RenderView(scene *Scene) {
 	var time1, time2 float64
 
 	r_scene = scene
@@ -511,8 +511,8 @@ func R_RenderView(scene *Scene) {
 
 	R_DrawWaterSurfaces()
 
-	R_RenderDlights()
-	R_DrawParticles()
+	r.R_RenderDlights()
+	r.R_DrawParticles()
 
 	R_DrawViewModel()
 
@@ -526,24 +526,26 @@ func R_RenderView(scene *Scene) {
 
 var lightmode int // set to gl_lightmode on mapchange
 
-func R_Init() int {
+func (r *Renderer) R_Init() int {
 	R_Texture_Init()
 
-	if R_InitParticles() == 0 {
+	r.run_pipe = -1
+
+	if r.R_InitParticles() == 0 {
 		return 0
 	}
 
 	return 1
 }
 
-func R_InitGL() {
-	Classic_LoadParticleTextures()
+func (r *Renderer) R_InitGL() {
+	r.Classic_LoadParticleTextures()
 	R_InitOtherTextures()
 }
 
-func R_Shutdown() {
+func (r *Renderer) R_Shutdown() {
 	World_Shutdown()
-	R_ShutdownParticles()
+	r.R_ShutdownParticles()
 	R_Texture_Shutdown()
 }
 
@@ -562,7 +564,7 @@ func R_PreMapLoad() {
 
 // R_NewMap takes the world of the map the client has loaded and builds
 // what drawing needs for every brush model in models.
-func R_NewMap(world *model.Model, models []*model.Model) {
+func (r *Renderer) R_NewMap(world *model.Model, models []*model.Model) {
 	r_worldmodel = world
 
 	for i := 0; i < 256; i++ {
@@ -575,7 +577,7 @@ func R_NewMap(world *model.Model, models []*model.Model) {
 	r_leafefrags = make([]*efrag_t, len(r_worldmodel.Leafs))
 
 	r_viewleaf = nil
-	R_ClearParticles()
+	r.R_ClearParticles()
 
 	R_BuildLightmaps(models)
 
