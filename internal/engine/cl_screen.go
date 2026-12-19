@@ -37,8 +37,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var glwidth, glheight int
-
 const DEFAULT_SSHOT_FORMAT = "png"
 
 var scr_con_current float32
@@ -1166,9 +1164,6 @@ func SCR_UpdateScreen() {
 
 	// do 3D refresh drawing, and then update the screen
 	VID_BeginFrame()
-
-	glwidth = int(VID_GetWidth())
-	glheight = int(VID_GetHeight())
 
 	soft_gamma := V_SoftGammaActive() && R_FBO_Init(glwidth, glheight)
 	if soft_gamma {

@@ -180,7 +180,6 @@ type static_entity struct {
 }
 
 const (
-	MAX_EFRAGS   = 8192
 	MAX_DEMOS    = 8
 	MAX_DEMONAME = 16
 )
@@ -349,7 +348,6 @@ type clientState_t struct {
 
 	// refresh related state
 	worldmodel   *model.Model // cl_entitites[0].model
-	free_efrags  *efrag_t
 	first_static *static_entity
 	last_static  *static_entity
 
@@ -404,7 +402,6 @@ var cl_firstpassents, cl_visents, cl_alphaents visentlist_t
 const CL_MAX_EDICTS = 2048
 
 var cl_entities [CL_MAX_EDICTS]centity_t
-var cl_efrags [MAX_EFRAGS]efrag_t
 var cl_lightstyle [protocol.MaxLightStyles]lightstyle_t
 var cl_dlights [MAX_DLIGHTS]dlight_t
 var cl_dlight_active [MAX_DLIGHTS / 32]uint32

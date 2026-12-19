@@ -371,8 +371,14 @@ func VID_Close() {
 	display_mutex.Unlock()
 }
 
+// the size of the frame in pixels
+var glwidth, glheight int
+
 func VID_BeginFrame() {
 	Sys_Video_BeginFrame(display)
+
+	glwidth = int(Sys_Video_GetWidth(display))
+	glheight = int(Sys_Video_GetHeight(display))
 }
 
 func VID_Update(rects *vrect_t) bool {

@@ -26,6 +26,11 @@ import (
 
 // r_refrag.c
 
+const MAX_EFRAGS = 8192
+
+var r_efrags [MAX_EFRAGS]efrag_t
+var r_free_efrags *efrag_t
+
 // node index like entity_t.topnode: leafs past numnodes, 0xffffffff for none
 var r_pefragtopnode uint32
 
@@ -35,6 +40,18 @@ var r_leafefrags []*efrag_t
 var lastlink **efrag_t
 var r_emins, r_emaxs qmath.Vec3
 var r_addent *entity_t
+
+// R_ClearEfrags puts every efrag back on the free list.
+func R_ClearEfrags() {
+	r_efrags = [MAX_EFRAGS]efrag_t{}
+
+	// chain them together into a free list
+	r_free_efrags = &r_efrags[0]
+	for i := 0; i < MAX_EFRAGS-1; i++ {
+		r_efrags[i].entnext = &r_efrags[i+1]
+	}
+	r_efrags[MAX_EFRAGS-1].entnext = nil
+}
 
 // Call when removing an object from the world or moving it to another position
 func R_RemoveEfrags(ent *entity_t) {
@@ -60,8 +77,8 @@ func R_RemoveEfrags(ent *entity_t) {
 		ef = ef.entnext
 
 		// put it on the free list
-		old.entnext = cl.free_efrags
-		cl.free_efrags = old
+		old.entnext = r_free_efrags
+		r_free_efrags = old
 	}
 
 	ent.efrag = nil
@@ -82,12 +99,12 @@ func R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 		}
 
 		// grab an efrag off the free list
-		ef := cl.free_efrags
+		ef := r_free_efrags
 		if ef == nil {
 			console.Printf("Too many efrags!\n")
 			return // no free fragments...
 		}
-		cl.free_efrags = cl.free_efrags.entnext
+		r_free_efrags = r_free_efrags.entnext
 
 		ef.entity = r_addent
 

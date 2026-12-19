@@ -544,12 +544,10 @@ func R_Shutdown() {
 }
 
 func R_PreMapLoad() {
-	if !dedicated {
-		if gl_lightmode.Float() == 0 {
-			lightmode = 0
-		} else {
-			lightmode = 2
-		}
+	if gl_lightmode.Float() == 0 {
+		lightmode = 0
+	} else {
+		lightmode = 2
 	}
 }
 

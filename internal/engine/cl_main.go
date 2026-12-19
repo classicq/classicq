@@ -557,7 +557,6 @@ func CL_ClearState() {
 	cls.netchan.Message.Clear()
 
 	// clear other arrays
-	cl_efrags = [MAX_EFRAGS]efrag_t{}
 	cl_dlight_active = [MAX_DLIGHTS / 32]uint32{}
 	cl_lightstyle = [protocol.MaxLightStyles]lightstyle_t{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
@@ -565,12 +564,7 @@ func CL_ClearState() {
 	// make sure no centerprint messages are left from previous level
 	scr_centertime_off = 0
 
-	// allocate the efrags and chain together into a free list
-	cl.free_efrags = &cl_efrags[0]
-	for i := 0; i < MAX_EFRAGS-1; i++ {
-		cl_efrags[i].entnext = &cl_efrags[i+1]
-	}
-	cl_efrags[MAX_EFRAGS-1].entnext = nil
+	R_ClearEfrags()
 }
 
 // Sends a disconnect message to the server
