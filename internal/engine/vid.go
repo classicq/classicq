@@ -276,7 +276,7 @@ func VID_Restart() {
 	if cl.model_precache[1] != nil {
 		cl.worldmodel = cl.model_precache[1]
 		R_NewMap()
-		R_DrawFlat_NewMap()
+		R_DrawFlat_NewMap(mapname.String())
 		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 

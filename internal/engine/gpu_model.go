@@ -29,7 +29,7 @@ import (
 // the textures of the models: replacement images, the pixels from the model
 // files and their fullbright masks
 
-func Mod_LoadExternalTexture(mod *model.Model, tx *model.Texture, mode int) int {
+func Mod_LoadExternalTexture(mod *model.Model, tx *model.Texture, mode int, mapname, groupname string) int {
 	if mod.BSPVersion == model.BSPVersionHL {
 		return 0
 	}
@@ -45,8 +45,6 @@ func Mod_LoadExternalTexture(mod *model.Model, tx *model.Texture, mode int) int 
 	}
 
 	name := tx.Name
-	mapname := TP_MapName()
-	groupname := TP_GetMapGroupName(mapname, nil)
 
 	if mod.IsWorld {
 		if tx.Tex = R_LoadTextureImage(fmt.Sprintf("textures/%s/%s", mapname, name), name, 0, 0, mode); tx.Tex != 0 {
@@ -103,7 +101,8 @@ func mod_checkerboard(width, height, step int) []byte {
 
 // Loads a texture of a map or brush model. mt is its miptex record, offsets
 // the mip offsets read from it, nodata is set when the map has no pixels.
-func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int) {
+// Replacement images are looked up under the map name and the map group.
+func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int, mapname, groupname string) {
 	if nodata == 0 && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.Height*tx.Width)>>1)]
 		tx.Color = 255<<24 + d_8to24table[pixel]&0xffffff
@@ -130,7 +129,7 @@ func R_LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets 
 		mipTexLevel = int(gl_miptexLevel.Float())
 	}
 
-	if Mod_LoadExternalTexture(mod, tx, texmode) != 0 {
+	if Mod_LoadExternalTexture(mod, tx, texmode, mapname, groupname) != 0 {
 		return
 	}
 

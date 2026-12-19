@@ -38,6 +38,7 @@ var r_drawflat_slopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off", OnCh
 
 // draw flat globals
 var draw_flat [3][3]float32
+var draw_flat_map string
 
 func Point_On_Surface(points []qmath.Vec3, count int, point qmath.Vec3) int {
 	var temp3, temp4, p, q qmath.Vec3
@@ -333,12 +334,12 @@ func R_DrawFlat_Write_Config() {
 
 	mod := cl.worldmodel
 
-	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, mapname.String())
+	file := fmt.Sprintf("%s/qw/%s.dfcfg", fs.BaseDir, draw_flat_map)
 
 	if f, err := os.Open(file); err == nil {
 		f.Close()
 		if qtext.Argc() != 2 {
-			console.Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", mapname.String())
+			console.Printf("File \"%s\" exists. Please use \"r_drawflat_writeconfig overwrite\" to overwrite the old file.\n", draw_flat_map)
 			return
 		} else {
 			if qtext.Argv(1) != "overwrite" {
@@ -361,7 +362,11 @@ func R_DrawFlat_Write_Config() {
 	f.Close()
 }
 
-func R_DrawFlat_NewMap() {
+// R_DrawFlat_NewMap colours the surfaces of the new map; mapname names
+// the config with the colours of single surfaces.
+func R_DrawFlat_NewMap(mapname string) {
+	draw_flat_map = mapname
+
 	if r_drawflat_enable.Float() != 1 {
 		return
 	}
@@ -380,5 +385,5 @@ func R_DrawFlat_NewMap() {
 		R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, draw_flat[2][0], draw_flat[2][1], draw_flat[2][2], false)
 	}
 
-	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname.String()))
+	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname))
 }

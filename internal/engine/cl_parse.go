@@ -274,7 +274,7 @@ func Model_NextDownload() {
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()
-	R_DrawFlat_NewMap()
+	R_DrawFlat_NewMap(mapname.String())
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
