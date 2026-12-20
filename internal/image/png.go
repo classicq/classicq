@@ -126,15 +126,9 @@ func createFile(name string) *os.File {
 }
 
 // WritePNG writes 24 bit RGB pixels as a PNG file under the base directory.
-// A negative width means the rows run bottom to top, the way the screenshot
-// code hands them over.
+// The rows run bottom to top, the way a frame is read back for a screenshot.
 func WritePNG(name string, compression int, pixels []byte, width, height int) bool {
 	const bpp = 3
-
-	flipped := width < 0
-	if width < 0 {
-		width = -width
-	}
 
 	fp := createFile(name)
 	if fp == nil {
@@ -144,10 +138,7 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) bo
 
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
 	for i := 0; i < height; i++ {
-		row := pixels[i*width*bpp:]
-		if flipped {
-			row = pixels[(height-1-i)*width*bpp:]
-		}
+		row := pixels[(height-1-i)*width*bpp:]
 		for x := 0; x < width; x++ {
 			img.Pix[i*img.Stride+x*4+0] = row[x*3+0]
 			img.Pix[i*img.Stride+x*4+1] = row[x*3+1]

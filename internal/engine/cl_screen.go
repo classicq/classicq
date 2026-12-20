@@ -1401,7 +1401,7 @@ func SCR_Screenshot(name string) int {
 
 	if format == IMAGE_PNG {
 		applyHWGamma(buffer, buffersize)
-		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, -renderer.FrameWidth, renderer.FrameHeight) {
+		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = SSHOT_SUCCESS
 		} else {
 			success = SSHOT_FAILED
@@ -1509,7 +1509,7 @@ func SCR_RSShot_f() {
 
 	renderer.ReadPixels(base, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
 	image.Resample(base, renderer.FrameWidth, renderer.FrameHeight, pixels, width, height, 3, false)
-	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, -width, height) {
+	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
 		success = SSHOT_SUCCESS
 	} else {
 		success = SSHOT_FAILED
