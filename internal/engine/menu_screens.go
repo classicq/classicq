@@ -78,7 +78,7 @@ func M_Menu_MultiPlayer_f() {
 func M_MultiPlayer_ServerBrowser() {
 	key_dest = key_game
 	m_state = m_none
-	renderer.VID_SetMouseGrab(1)
+	renderer.SetMouseGrab(1)
 	SB_Activate_f()
 }
 
@@ -530,7 +530,7 @@ func M_Demos_Key(key int) {
 		} else {
 			key_dest = key_game
 			m_state = m_none
-			renderer.VID_SetMouseGrab(1)
+			renderer.SetMouseGrab(1)
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
 			} else {
@@ -624,7 +624,7 @@ func M_Setup_Draw() {
 	M_DrawPic(bigboxpic, 160, 96, 72, 72)
 
 	{
-		plyr := renderer.Draw_BuildTranslatedMenuplyr(setup_top*16, setup_bottom*16)
+		plyr := renderer.TranslatedMenuPlayer(setup_top*16, setup_bottom*16)
 
 		if plyr != nil {
 			M_DrawPic(plyr, 174, 106, 44, 52)
@@ -841,8 +841,8 @@ func M_Draw() {
 
 	if !m_recursiveDraw {
 		if SCR_NEED_CONSOLE_BACKGROUND() {
-			renderer.Draw_ConsoleBackground(int(scr_con_current), true)
-		} else if renderer.Draw_FadeScreen() {
+			renderer.DrawConsoleBackground(int(scr_con_current), true)
+		} else if renderer.FadeScreen() {
 			Sbar_Changed()
 		}
 	} else {
@@ -850,22 +850,22 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		oldconwidth = int(renderer.Vid.Conwidth)
-		oldconheight = int(renderer.Vid.Conheight)
+		oldconwidth = int(renderer.ConWidth)
+		oldconheight = int(renderer.ConHeight)
 
-		if float64(renderer.Vid.Conwidth)/320 > float64(renderer.Vid.Conheight)/200 {
-			menuwidth = int(float64(renderer.Vid.Conwidth) * (200.0 / float64(renderer.Vid.Conheight)))
+		if float64(renderer.ConWidth)/320 > float64(renderer.ConHeight)/200 {
+			menuwidth = int(float64(renderer.ConWidth) * (200.0 / float64(renderer.ConHeight)))
 			menuheight = 200
 		} else {
 			menuwidth = 320
-			menuheight = int(float64(renderer.Vid.Conheight) * (320.0 / float64(renderer.Vid.Conwidth)))
+			menuheight = int(float64(renderer.ConHeight) * (320.0 / float64(renderer.ConWidth)))
 		}
 
-		renderer.Vid.Conwidth = uint32(menuwidth)
-		renderer.Vid.Conheight = uint32(menuheight)
+		renderer.ConWidth = uint32(menuwidth)
+		renderer.ConHeight = uint32(menuheight)
 	} else {
-		menuwidth = int(renderer.Vid.Conwidth)
-		menuheight = int(renderer.Vid.Conheight)
+		menuwidth = int(renderer.ConWidth)
+		menuheight = int(renderer.ConHeight)
 	}
 
 	if scr_centerMenu.Float() != 0 {
@@ -918,8 +918,8 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		renderer.Vid.Conwidth = uint32(oldconwidth)
-		renderer.Vid.Conheight = uint32(oldconheight)
+		renderer.ConWidth = uint32(oldconwidth)
+		renderer.ConHeight = uint32(oldconheight)
 	}
 
 	if m_entersound {
@@ -1017,11 +1017,11 @@ func M_Init() {
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &v_gamma))
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &v_contrast))
 		Menu_AddItem(optionsmenu, MenuItemCvarValuePreset_Create("fps limit", &cl_maxfps, maxfps_presets, uint(len(maxfps_presets))))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &render.R_crt_phosphor, 0))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &render.R_crt_dotbloom, 0))
+		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &render.CRTPhosphor, 0))
+		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &render.CRTDotBloom, 0))
 		Menu_AddItem(optionsmenu, MenuItemButton_Create("Video modes", 0, M_Menu_Video_f))
 
-		optionsmenu_usemouse = MenuItemCvarBoolean_Create("Use mouse", &render.In_grab_windowed_mouse, 0)
+		optionsmenu_usemouse = MenuItemCvarBoolean_Create("Use mouse", &render.GrabWindowedMouse, 0)
 		Menu_AddItem(optionsmenu, optionsmenu_usemouse)
 
 		Menu_Layout(optionsmenu)
@@ -1030,7 +1030,7 @@ func M_Init() {
 	/* FPS menu */
 	fpsmenu = Menu_Create(1, m_options)
 	if fpsmenu != nil {
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &render.R_explosiontype, explosiontypevalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &render.ExplosionType, explosiontypevalues))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Muzzleflashes", &cl_muzzleflash, muzzleflashvalues))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Gib filter", &cl_gibfilter, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Dead body filter", &cl_deadbodyfilter, deadbodyfiltervalues))
@@ -1040,9 +1040,9 @@ func M_Init() {
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Damage filter", &v_damagecshift, 1))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Pickup flashes", &v_bonusflash, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Powerup glow", &r_powerupglow, powerupglowvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &render.R_drawflame, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &render.R_fastsky, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &render.Gl_flashblend))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &render.DrawFlame, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &render.FastSky, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &render.FlashBlend))
 
 		Menu_AddItem(fpsmenu, MenuItemSpacer_Create())
 
@@ -1078,73 +1078,73 @@ func M_VidInit() {
 	var i uint
 	var buf string
 
-	qplaquepic = renderer.Draw_LoadPicture("gfx/qplaque.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	ttl_mainpic = renderer.Draw_LoadPicture("gfx/ttl_main.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	mainmenupic = renderer.Draw_LoadPicture("gfx/mainmenu.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	qplaquepic = renderer.LoadPicture("gfx/qplaque.lmp", render.DummyFallback)
+	ttl_mainpic = renderer.LoadPicture("gfx/ttl_main.lmp", render.DummyFallback)
+	mainmenupic = renderer.LoadPicture("gfx/mainmenu.lmp", render.DummyFallback)
 
 	for i = 0; i < 6; i++ {
 		buf = fmt.Sprintf("gfx/menudot%d.lmp", i+1)
-		menudotpic[i] = renderer.Draw_LoadPicture(buf, render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		menudotpic[i] = renderer.LoadPicture(buf, render.DummyFallback)
 	}
 
-	p_optionpic = renderer.Draw_LoadPicture("gfx/p_option.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_optionpic = renderer.LoadPicture("gfx/p_option.lmp", render.DummyFallback)
 
-	ttl_cstmpic = renderer.Draw_LoadPicture("gfx/ttl_cstm.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	ttl_cstmpic = renderer.LoadPicture("gfx/ttl_cstm.lmp", render.DummyFallback)
 
-	vidmodespic = renderer.Draw_LoadPicture("gfx/vidmodes.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	vidmodespic = renderer.LoadPicture("gfx/vidmodes.lmp", render.DummyFallback)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
 		buf = fmt.Sprintf("gfx/help%d.lmp", i)
-		helppic[i] = renderer.Draw_LoadPicture(buf, render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		helppic[i] = renderer.LoadPicture(buf, render.DummyFallback)
 	}
 
-	ttl_sglpic = renderer.Draw_LoadPicture("gfx/ttl_sgl.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	ttl_sglpic = renderer.LoadPicture("gfx/ttl_sgl.lmp", render.DummyFallback)
 
-	sp_menupic = renderer.Draw_LoadPicture("gfx/sp_menu.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sp_menupic = renderer.LoadPicture("gfx/sp_menu.lmp", render.DummyFallback)
 
-	p_loadpic = renderer.Draw_LoadPicture("gfx/p_load.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_loadpic = renderer.LoadPicture("gfx/p_load.lmp", render.DummyFallback)
 
-	p_savepic = renderer.Draw_LoadPicture("gfx/p_save.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_savepic = renderer.LoadPicture("gfx/p_save.lmp", render.DummyFallback)
 
-	p_multipic = renderer.Draw_LoadPicture("gfx/p_multi.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	p_multipic = renderer.LoadPicture("gfx/p_multi.lmp", render.DummyFallback)
 
-	bigboxpic = renderer.Draw_LoadPicture("gfx/bigbox.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	bigboxpic = renderer.LoadPicture("gfx/bigbox.lmp", render.DummyFallback)
 
-	menuplyrpic = renderer.Draw_LoadPicture("gfx/menuplyr.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	menuplyrpic = renderer.LoadPicture("gfx/menuplyr.lmp", render.DummyFallback)
 }
 
 func M_VidShutdown() {
 	var i uint
 
-	renderer.Draw_FreePicture(menuplyrpic)
+	renderer.FreePicture(menuplyrpic)
 
-	renderer.Draw_FreePicture(bigboxpic)
+	renderer.FreePicture(bigboxpic)
 
-	renderer.Draw_FreePicture(p_multipic)
+	renderer.FreePicture(p_multipic)
 
-	renderer.Draw_FreePicture(p_savepic)
+	renderer.FreePicture(p_savepic)
 
-	renderer.Draw_FreePicture(p_loadpic)
+	renderer.FreePicture(p_loadpic)
 
-	renderer.Draw_FreePicture(sp_menupic)
+	renderer.FreePicture(sp_menupic)
 
-	renderer.Draw_FreePicture(ttl_sglpic)
+	renderer.FreePicture(ttl_sglpic)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
-		renderer.Draw_FreePicture(helppic[i])
+		renderer.FreePicture(helppic[i])
 	}
 
-	renderer.Draw_FreePicture(vidmodespic)
+	renderer.FreePicture(vidmodespic)
 
-	renderer.Draw_FreePicture(ttl_cstmpic)
+	renderer.FreePicture(ttl_cstmpic)
 
-	renderer.Draw_FreePicture(p_optionpic)
+	renderer.FreePicture(p_optionpic)
 
 	for i = 0; i < 6; i++ {
-		renderer.Draw_FreePicture(menudotpic[i])
+		renderer.FreePicture(menudotpic[i])
 	}
 
-	renderer.Draw_FreePicture(mainmenupic)
-	renderer.Draw_FreePicture(ttl_mainpic)
-	renderer.Draw_FreePicture(qplaquepic)
+	renderer.FreePicture(mainmenupic)
+	renderer.FreePicture(ttl_mainpic)
+	renderer.FreePicture(qplaquepic)
 }

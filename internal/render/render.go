@@ -29,392 +29,392 @@ import (
 
 // render.h -- public interface to refresh functions
 
-type efrag_t struct {
-	leafnum  uint32
-	leafnext *efrag_t
-	entity   *Entity_t
-	entnext  *efrag_t
+type efrag struct {
+	leafNum  uint32
+	leafNext *efrag
+	entity   *Entity
+	entNext  *efrag
 }
 
 const (
-	RF_WEAPONMODEL = 1
-	RF_NOSHADOW    = 2
-	RF_LIMITLERP   = 4
+	FlagWeaponModel = 1
+	FlagNoShadow    = 2
+	FlagLimitLerp   = 4
 )
 
 // PlayerSkin is the look a player chose: a skin by name and the colours of
 // the shirt and the trousers.
 type PlayerSkin struct {
 	Skin        string
-	Topcolor    byte
-	Bottomcolor byte
+	TopColor    byte
+	BottomColor byte
 }
 
-type Entity_t struct {
-	Origin     qmath.Vec3
-	Angles     qmath.Vec3
-	Model      *model.Model // nil = no model
-	Skinnum    int          // for Alias models
-	Playerskin *PlayerSkin  // nil unless it wears the skin and colours of a player
-	Flags      int
-	Oldframe   int
-	Frame      int
-	Framelerp  float32
-	efrag      *efrag_t // linked list of efrags (FIXME)
-	visframe   int      // last frame this entity was found in an active leaf. only used for static objects
-	topnode    uint32   // for bmodels, first world node that splits bmodel (index, leafs past numnodes), 0xffffffff if not split
+type Entity struct {
+	Origin    qmath.Vec3
+	Angles    qmath.Vec3
+	Model     *model.Model // nil = no model
+	SkinNum   int          // for Alias models
+	Skin      *PlayerSkin  // nil unless it wears the skin and colours of a player
+	Flags     int
+	OldFrame  int
+	Frame     int
+	FrameLerp float32
+	efrag     *efrag // linked list of efrags (FIXME)
+	visFrame  int    // last frame this entity was found in an active leaf. only used for static objects
+	topNode   uint32 // for bmodels, first world node that splits bmodel (index, leafs past numnodes), 0xffffffff if not split
 }
 
-const MAX_DLIGHTS = 64
+const MaxLights = 64
 
-type Dlighttype_t int
+type LightType int
 
 const (
-	Lt_default Dlighttype_t = iota
-	Lt_muzzleflash
-	Lt_explosion
-	Lt_rocket
-	Lt_red
-	Lt_blue
-	Lt_redblue
-	Lt_green
-	Lt_white
-	NUM_DLIGHTTYPES
+	LightDefault LightType = iota
+	LightMuzzleFlash
+	LightExplosion
+	LightRocket
+	LightRed
+	LightBlue
+	LightRedBlue
+	LightGreen
+	LightWhite
+	NumLightTypes
 )
 
-type Dlight_t struct {
+type Light struct {
 	Key      int // so entities can reuse same entry
 	Origin   qmath.Vec3
 	Radius   float32
 	Die      float32 // stop lighting after this time
 	Decay    float32 // drop this each second
-	Minlight float32 // don't add when contributing less
-	Type_    int
+	MinLight float32 // don't add when contributing less
+	Type     int
 	Bubble   int // non zero means no flashblend bubble
 }
 
-type Lightstyle_t struct {
+type LightStyle struct {
 	Length int
-	Map_   string
+	Map    string
 }
 
-type refdef_t struct {
-	Vrect        Vrect_t // subwindow in video for refresh
-	Vieworg      qmath.Vec3
-	Viewangles   qmath.Vec3
-	Fov_x, Fov_y float32
+type View struct {
+	Rect       Rect // subwindow in video for refresh
+	Origin     qmath.Vec3
+	Angles     qmath.Vec3
+	FovX, FovY float32
 }
 
 // Renderer is the window, the graphics device and everything drawn with
 // them. Its tables are large: there is one Renderer and it is never copied.
 type Renderer struct {
 	// the window
-	Vid_nodisplay      bool // -nodisplay: neither a window nor a device
-	display_mutex      sync.Mutex
-	display            *sdldisplay
-	windowtitle        string
-	Vid                viddef_t
-	Glwidth            int // the frame in pixels
-	Glheight           int
-	vid_restarted      int
-	mouse_grab_wanted  int
-	mouse_grabbed      int
-	conwidth_user_set  bool
-	conheight_user_set bool
+	NoDisplay   bool // -nodisplay: neither a window nor a device
+	displayMu   sync.Mutex
+	display     *display
+	windowTitle string
+	Video
+	FrameWidth      int // the frame in pixels
+	FrameHeight     int
+	justRestarted   int
+	mouseGrabWanted int
+	mouseGrabbed    int
+	conWidthSet     bool
+	conHeightSet    bool
 
 	// the device with its targets, pipelines and samplers
-	gpu_device         *sdl.GPUDevice
-	gpu_window         *sdl.Window
-	frame_cmdbuf       *sdl.GPUCommandBuffer
-	scene_color        *sdl.GPUTexture
-	scene_depth        *sdl.GPUTexture
-	crt_tex            [2]*sdl.GPUTexture
-	scene_depth_format sdl.GPUTextureFormat
-	swapchain_format   sdl.GPUTextureFormat
-	scene_width        uint32
-	scene_height       uint32
-	pipe_ui            *sdl.GPUGraphicsPipeline
-	pipe_ui_alphatest  *sdl.GPUGraphicsPipeline
-	pipe_post          *sdl.GPUGraphicsPipeline
-	pipe_crt_bloom     *sdl.GPUGraphicsPipeline
-	pipe_crt_phosphor  *sdl.GPUGraphicsPipeline
-	pipe_scene         [SCENE_PIPE_COUNT]*sdl.GPUGraphicsPipeline
-	samp_nearest       *sdl.GPUSampler
-	samp_linear        *sdl.GPUSampler
-	samp_nearest_clamp *sdl.GPUSampler
-	samp_linear_clamp  *sdl.GPUSampler
-	samp_tex           [12]*sdl.GPUSampler
+	device              *sdl.GPUDevice
+	deviceWindow        *sdl.Window
+	frameCmd            *sdl.GPUCommandBuffer
+	sceneColor          *sdl.GPUTexture
+	sceneDepth          *sdl.GPUTexture
+	crtTex              [2]*sdl.GPUTexture
+	sceneDepthFormat    sdl.GPUTextureFormat
+	swapchainFormat     sdl.GPUTextureFormat
+	sceneWidth          uint32
+	sceneHeight         uint32
+	uiPipe              *sdl.GPUGraphicsPipeline
+	uiAlphaTestPipe     *sdl.GPUGraphicsPipeline
+	postPipe            *sdl.GPUGraphicsPipeline
+	crtBloomPipe        *sdl.GPUGraphicsPipeline
+	crtPhosphorPipe     *sdl.GPUGraphicsPipeline
+	scenePipes          [numPipes]*sdl.GPUGraphicsPipeline
+	nearestSampler      *sdl.GPUSampler
+	linearSampler       *sdl.GPUSampler
+	nearestClampSampler *sdl.GPUSampler
+	linearClampSampler  *sdl.GPUSampler
+	texSamplers         [12]*sdl.GPUSampler
 
 	// buffers on the device and what feeds them
-	scene_ibuf            *sdl.GPUBuffer
-	scene_itbuf           *sdl.GPUTransferBuffer
-	scene_dynvbuf         *sdl.GPUBuffer
-	scene_dyntbuf         *sdl.GPUTransferBuffer
-	ui_vbuf               *sdl.GPUBuffer
-	ui_tbuf               *sdl.GPUTransferBuffer
-	readback_buffer       *sdl.GPUTransferBuffer
-	readback_size         uint32
-	upload_inflight_bytes uint32
-	scene_uploader        func(copy *sdl.GPUCopyPass)
+	indexBuffer       *sdl.GPUBuffer
+	indexTransfer     *sdl.GPUTransferBuffer
+	dynVertexBuffer   *sdl.GPUBuffer
+	dynVertexTransfer *sdl.GPUTransferBuffer
+	uiVertexBuffer    *sdl.GPUBuffer
+	uiVertexTransfer  *sdl.GPUTransferBuffer
+	readbackBuffer    *sdl.GPUTransferBuffer
+	readbackSize      uint32
+	uploadInFlight    uint32
+	sceneUploader     func(copy *sdl.GPUCopyPass)
 
 	// the pass that puts the scene on the screen
-	post_gamma     float32
-	post_contrast  float32
-	post_blend     [4]float32
-	crt_comp_gamma float32
+	postGamma    float32
+	postContrast float32
+	postBlend    [4]float32
+	crtGamma     float32
 
 	// texture numbers: the next free one, the one bound and the white one
-	texture_extension_number int
-	currenttexture           int
-	white_texnum             int
+	nextTexNum   int
+	boundTexture int
+	whiteTexNum  int
 
-	// The game palette. It is the slice the client loaded: Check_Gamma corrects
+	// The game palette. It is the slice the client loaded: checkGamma corrects
 	// it in place and the client matches colours against the corrected one.
-	vid_pal         []byte
-	Vid_gamma       float32
-	vid_gamma_table [256]byte
-	d_8to24table    [256]uint32
-	d_8to24table2   [256]uint32 // brighter, for the textures of brush models
+	gamePalette       []byte
+	Gamma             float32
+	gammaTable        [256]byte
+	paletteRGBA       [256]uint32
+	paletteRGBABright [256]uint32 // brighter, for the textures of brush models
 
 	// player skins
-	defaultskin []byte
-	skinsources *SkinSource
+	defaultSkin []byte
+	skinSources *skinSource
 
 	// the scene being drawn and where it is seen from
-	r_scene        *Scene
-	R_origin       qmath.Vec3
-	Vpn            qmath.Vec3
-	Vright         qmath.Vec3
-	Vup            qmath.Vec3
-	r_viewproj     [16]float32
-	frustum        [4]qmath.Plane
-	r_framecount   int
-	r_viewleaf     *model.Leaf
-	r_oldviewleaf  *model.Leaf
-	r_viewleaf2    *model.Leaf // for watervis hack
-	r_oldviewleaf2 *model.Leaf
-	currententity  *Entity_t
-	c_alias_polys  int
-	c_brush_polys  int
-	R_cache_thrash bool
+	scene         *Scene
+	ViewOrigin    qmath.Vec3
+	ViewForward   qmath.Vec3
+	ViewRight     qmath.Vec3
+	ViewUp        qmath.Vec3
+	viewProj      [16]float32
+	frustum       [4]qmath.Plane
+	frameCount    int
+	viewLeaf      *model.Leaf
+	oldViewLeaf   *model.Leaf
+	viewLeaf2     *model.Leaf // for watervis hack
+	oldViewLeaf2  *model.Leaf
+	currentEntity *Entity
+	aliasPolys    int
+	brushPolys    int
+	CacheThrash   bool
 
 	// what the frame has recorded so far
-	scene_numindices   uint32
-	scene_numdynverts  uint32
-	scene_numbatches   uint32
-	scene_viewport     [4]float32
-	scene_has_viewport int
-	autoid_modelview   [16]float32
-	autoid_projection  [16]float32
-	autoid_viewport    [4]int
-	autoid_valid       int
+	numIndices       uint32
+	numDynVerts      uint32
+	numBatches       uint32
+	viewport         [4]float32
+	hasViewport      int
+	autoidModelView  [16]float32
+	autoidProjection [16]float32
+	autoidViewport   [4]int
+	autoidValid      int
 
 	// the world of the current map
-	r_worldmodel    *model.Model // nil between maps
-	r_worldentity   Entity_t
-	r_worldent      Entity_t
-	lightmode       int // gl_lightmode as it was when the map loaded
-	r_visframecount int
-	modelorg        qmath.Vec3
+	world           *model.Model // nil between maps
+	worldEntity     Entity
+	worldPassEntity Entity
+	mapLightMode    int // gl_lightmode as it was when the map loaded
+	visFrameCount   int
+	modelOrg        qmath.Vec3
 
 	// surfaces of the frame by what draws them
-	skychain           *model.Surface
-	skychain_tail      **model.Surface
-	waterchain         *model.Surface
-	waterchain_tail    **model.Surface
-	alphachain         *model.Surface
-	drawflatchain      *model.Surface
-	drawflatchain_tail **model.Surface
-	drawfullbrights    bool
-	drawlumas          bool
-	caustics_polys     *model.Poly
-	detail_polys       *model.Poly
+	skyChain        *model.Surface
+	skyChainTail    **model.Surface
+	waterChain      *model.Surface
+	waterChainTail  **model.Surface
+	alphaChain      *model.Surface
+	flatChain       *model.Surface
+	flatChainTail   **model.Surface
+	drawFullbrights bool
+	drawLumas       bool
+	causticsPolys   *model.Poly
+	detailPolys     *model.Poly
 
 	// mvp and vertex buffer of the entity whose chains are being drawn
-	brush_mvp   [16]float32
-	current_mvp []float32
-	current_vb  *worldvb_t
+	brushMVP   [16]float32
+	currentMVP []float32
+	currentVB  *worldVB
 
 	// sky and the textures drawn over the world
-	sky_initialised   bool
-	solidskytexture   int
-	alphaskytexture   int
-	r_skyboxloaded    bool
-	skyboxtextures    int
-	skymins           [2][6]float32
-	skymaxs           [2][6]float32
-	sky_clip_scratch  [6]skyClipScratch
-	underwatertexture int
-	detailtexture     int
+	skyInitialised    bool
+	solidSkyTexture   int
+	alphaSkyTexture   int
+	skyboxLoaded      bool
+	skyboxTextures    int
+	skyMins           [2][6]float32
+	skyMaxs           [2][6]float32
+	skyClip           [6]skyClipBuf
+	underwaterTexture int
+	detailTexture     int
 
 	// dynamic lights and the light of surfaces and models
-	r_dlightframecount int
-	lightcolor         qmath.Vec3
-	d_lightstylevalue  [256]int
-	dlightlist         [MAX_DLIGHTS]dlightinfo_t
-	blocklights        [MAX_LIGHTMAP_SIZE * 3]uint32
+	lightFrameCount int
+	lightColor      qmath.Vec3
+	lightStyleValue [256]int
+	lightList       [MaxLights]lightInfo
+	blockLights     [maxLightmapSize * 3]uint32
 
 	// radius of each light whose glow the view is inside of
-	r_glows    [MAX_DLIGHTS]float32
-	r_numglows int
+	glows    [MaxLights]float32
+	numGlows int
 
 	// flat colours of walls, of floors and ceilings and of slopes, and the
 	// map they are for
-	draw_flat     [3][3]float32
-	draw_flat_map string
+	flatColours [3][3]float32
+	flatMap     string
 
 	// static entities by the leafs they touch
-	r_free_efrags *efrag_t
-	r_leafefrags  []*efrag_t // by leaf number
+	freeEfrags *efrag
+	leafEfrags []*efrag // by leaf number
 	// the entity being split over the leafs; the top node is an index like
-	// entity_t.topnode: leafs past numnodes, 0xffffffff for none
-	r_addent        *Entity_t
-	r_emins         qmath.Vec3
-	r_emaxs         qmath.Vec3
-	r_pefragtopnode uint32
-	lastlink        **efrag_t
+	// Entity.topNode: leafs past the nodes, 0xffffffff for none
+	addEnt     *Entity
+	addMins    qmath.Vec3
+	addMaxs    qmath.Vec3
+	addTopNode uint32
+	lastLink   **efrag
 
 	// the alias model being drawn
-	shadedots      *[162]byte
-	shadelight     float32
-	ambientlight   float32
-	full_light     bool
-	r_framelerp    float32
-	r_lerpdistance float32
+	shadeDots    *[162]byte
+	shadeLight   float32
+	ambientLight float32
+	fullLight    bool
+	frameLerp    float32
+	lerpDistance float32
 	// viewmodel batches squash depth to 0..0.3 so the gun doesn't poke into walls
-	r_viewmodelpass bool
+	viewModelPass bool
 
 	// classic particles: a pool threaded into a free and an active list
-	particles           []particle_t
-	active_particles    *particle_t
-	free_particles      *particle_t
-	r_numparticles      int
-	classic_tracercount int
-	particletexture     int
+	particles       []particle
+	activeParticles *particle
+	freeParticles   *particle
+	numParticles    int
+	tracerCount     int
+	particleTexture int
 
 	// the classic particles of the frame being drawn
-	r_partscale    float32
-	part_up        qmath.Vec3
-	part_right     qmath.Vec3
-	part_firstvert uint32
-	part_numverts  uint32
-	part_full      bool
+	partScale     float32
+	partUp        qmath.Vec3
+	partRight     qmath.Vec3
+	partFirstVert uint32
+	partNumVerts  uint32
+	partFull      bool
 
 	// QMB particles, a list for each type
-	Qmb_initialized     bool // the particle font is loaded
-	qmb_particles       []qmb_particle_t
-	qmb_free_particles  *qmb_particle_t
-	qmb_numparticles    int
-	particle_types      [num_particletypes]particle_type_t
-	particle_type_index [num_particletypes]int
-	particle_textures   [num_particletextures]particle_texture_t
-	particle_time       float32
-	trail_stop          qmath.Vec3
+	QMBLoaded       bool // the particle font is loaded
+	qmbParticles    []qmbParticle
+	qmbFree         *qmbParticle
+	numQMBParticles int
+	qmbTypes        [numPartTypes]qmbType
+	qmbTypeIndex    [numPartTypes]int
+	qmbTextures     [numPartTextures]qmbTexture
+	particleTime    float32
+	trailStop       qmath.Vec3
 
 	// the run of quads and fans that share a pipeline and a texture
-	run_pipe       int
-	run_tex        int
-	run_firstindex uint32
-	run_numindices uint32
+	runPipe       int
+	runTex        int
+	runFirstIndex uint32
+	runNumIndices uint32
 
 	// 2D quads of the frame
-	draw2d_numverts   uint32
-	draw2d_numbatches uint32
-	warned_overflow   int
+	numUIVerts     uint32
+	numUIBatches   uint32
+	warnedOverflow int
 
 	// pictures of gfx.wad and the character set
-	drawgl_inited byte
-	Draw_wad      *wad.File
-	draw_chars    []byte // 8*8 graphic characters
-	char_texture  int
-	dummypicture  *Picture
-	conbackpic    *Picture
-	backtilepic   *Picture
-	box_tlpic     *Picture
-	box_mlpic     *Picture
-	box_blpic     *Picture
-	box_tmpic     *Picture
-	box_mmpic     *Picture
-	box_mm2pic    *Picture
-	box_bmpic     *Picture
-	box_trpic     *Picture
-	box_mrpic     *Picture
-	box_brpic     *Picture
+	drawInited   byte
+	Wad          *wad.File
+	drawChars    []byte // 8*8 graphic characters
+	charTexture  int
+	dummyPicture *Picture
+	conBack      *Picture
+	backTile     *Picture
+	boxTL        *Picture
+	boxML        *Picture
+	boxBL        *Picture
+	boxTM        *Picture
+	boxMM        *Picture
+	boxMM2       *Picture
+	boxBM        *Picture
+	boxTR        *Picture
+	boxMR        *Picture
+	boxBR        *Picture
 
 	// text being drawn
-	textrenderingenabled  int
-	colouredtextrendering int
-	fontcolour            [4]byte
+	textRendering int
+	colouredText  int
+	fontColour    [4]byte
 
 	// crosshair
-	crosshairtextures      [NUMCROSSHAIRS]int
-	crosshairtexture_txt   int
-	crosshairpic           *Picture
-	customcrosshairdata    [64]byte
-	customcrosshair_loaded int
-	crosshair_view         Vrect_t
-	crosshairtexnum        int
-	crosshair_x0           float32
-	crosshair_y0           float32
-	crosshair_x1           float32
-	crosshair_y1           float32
-	crosshaircolour        [4]byte
+	crosshairTextures    [numCrosshairs]int
+	crosshairTextTexture int
+	crosshairPic         *Picture
+	customCrosshairData  [64]byte
+	customCrosshair      int
+	crosshairView        Rect
+	crosshairTexNum      int
+	crosshairX0          float32
+	crosshairY0          float32
+	crosshairX1          float32
+	crosshairY1          float32
+	crosshairRGBA        [4]byte
 
 	// the player picture of the menu in the colours last asked for
-	menuplyr_pic          Picture
-	menuplyr_src_w        uint
-	menuplyr_src_h        uint
-	menuplyr_src_state    int // 0 = untried, 1 = loaded, -1 = missing
-	menuplyr_top_cache    int
-	menuplyr_bottom_cache int
-	menuplyr_src          [8192]byte
+	menuPlayerPic    Picture
+	menuPlayerW      uint
+	menuPlayerH      uint
+	menuPlayerState  int // 0 = untried, 1 = loaded, -1 = missing
+	menuPlayerTop    int
+	menuPlayerBottom int
+	menuPlayerSrc    [8192]byte
 
-	netgraphtexture int
-	ngraph_texels   [NET_GRAPHHEIGHT][NET_GRAPHWIDTH]byte
-	ngraph_pixels   [NET_GRAPHHEIGHT * NET_GRAPHWIDTH * 4]byte
+	netGraphTexture int
+	netGraphTexels  [netGraphHeight][netGraphWidth]byte
+	netGraphPixels  [netGraphHeight * netGraphWidth * 4]byte
 
 	// The big tables come last so that everything above keeps a small
 	// offset.
 
-	r_efrags [MAX_EFRAGS]efrag_t
+	efrags [maxEfrags]efrag
 
 	// fullbright and luma polygons of the frame by texture
-	fullbright_polys_used [(MAX_GLTEXTURES + 31) / 32]uint32
-	luma_polys_used       [(MAX_GLTEXTURES + 31) / 32]uint32
-	fullbright_polys      [MAX_GLTEXTURES]*model.Poly
-	luma_polys            [MAX_GLTEXTURES]*model.Poly
+	fullbrightUsed  [(maxNamedTextures + 31) / 32]uint32
+	lumaUsed        [(maxNamedTextures + 31) / 32]uint32
+	fullbrightPolys [maxNamedTextures]*model.Poly
+	lumaPolys       [maxNamedTextures]*model.Poly
 
 	// vertex buffers of the brush models
-	num_worldvbs int
-	worldvbs     [protocol.MaxModels]worldvb_t
+	numWorldVBs int
+	worldVBs    [protocol.MaxModels]worldVB
 
 	// the frame as recorded: 2D quads, then the batches of the scene with
 	// their vertices and indices
-	draw2d_batches [MAX_BATCHES]ui_batch_t
-	draw2d_verts   [GPU_UI_MAX_VERTS]ui_vert_t
-	scene_batches  [GPU_SCENE_MAX_BATCHES]scene_batch_t
-	scene_dynverts [GPU_SCENE_MAX_DYNVERTS]scene_vert_t
-	scene_indices  [GPU_SCENE_MAX_INDICES]uint32
+	uiBatches [maxUIBatches]uiBatch
+	uiVerts   [maxUIVerts]uiVertex
+	batches   [maxBatches]batch
+	dynVerts  [maxDynVerts]vertex
+	indices   [maxIndices]uint32
 
 	// textures loaded by name
-	numgltextures int
-	gltextures    [MAX_GLTEXTURES]gltexture_t
+	numNamedTextures int
+	namedTextures    [maxNamedTextures]namedTexture
 
 	// what the device has for each texture number
-	textable [MAX_GPUTEXTURES]texentry
+	texTable [maxTextures]texEntry
 
 	// lightmap pages on the device and their copy, RGBA like the pages
-	lightmap_transfer   *sdl.GPUTransferBuffer
-	lightmap_pages      [MAX_LIGHTMAPS]*sdl.GPUTexture
-	lightmap_modified   [MAX_LIGHTMAPS]bool
-	lightmap_rectchange [MAX_LIGHTMAPS]glRect_t
-	allocated           [MAX_LIGHTMAPS][BLOCK_WIDTH]int
-	lightmaps           [4 * MAX_LIGHTMAPS * BLOCK_WIDTH * BLOCK_HEIGHT]byte
+	lightmapTransfer  *sdl.GPUTransferBuffer
+	lightmapPages     [maxLightmaps]*sdl.GPUTexture
+	lightmapModified  [maxLightmaps]bool
+	lightmapRects     [maxLightmaps]dirtyRect
+	lightmapAllocated [maxLightmaps][blockWidth]int
+	lightmaps         [4 * maxLightmaps * blockWidth * blockHeight]byte
 }
 
 // Scene is what the client has the renderer draw in a frame.
 type Scene struct {
-	View refdef_t
+	View View
 
 	Time      float64 // what models, textures and lights animate by
 	FrameTime float64 // seconds since the frame before
@@ -426,29 +426,29 @@ type Scene struct {
 	MinLight        int     // the least light the server lets a model get
 	AllowLumas      bool
 
-	Lights       [MAX_DLIGHTS]Dlight_t
-	ActiveLights [MAX_DLIGHTS / 32]uint32 // a bit for each of Lights that is on
-	LightStyles  [protocol.MaxLightStyles]Lightstyle_t
+	Lights       [MaxLights]Light
+	ActiveLights [MaxLights / 32]uint32 // a bit for each of Lights that is on
+	LightStyles  [protocol.MaxLightStyles]LightStyle
 
 	// The entities of the frame by the pass that draws them. The renderer
 	// adds the static entities it finds in view.
-	FirstPass []Entity_t
-	Entities  []Entity_t
-	Alpha     []Entity_t
+	FirstPass []Entity
+	Entities  []Entity
+	Alpha     []Entity
 
 	// ViewModel is the weapon in the player's hand; without a model there is
 	// none to draw.
-	ViewModel Entity_t
+	ViewModel Entity
 }
 
 // Add puts a copy of ent on the list of its pass, unless the list is full.
-func (s *Scene) Add(ent *Entity_t) {
+func (s *Scene) Add(ent *Entity) {
 	list := &s.Entities
 	if ent.Model.Type == model.TypeSprite {
 		list = &s.Alpha
 	} else if ent.Model.Hint == model.HintPlayer || ent.Model.Hint == model.HintEyes {
 		list = &s.FirstPass
-		ent.Flags |= RF_NOSHADOW
+		ent.Flags |= FlagNoShadow
 	}
 
 	if len(*list) < cap(*list) {
@@ -456,15 +456,15 @@ func (s *Scene) Add(ent *Entity_t) {
 	}
 }
 
-type trail_type_t int
+type Trail int
 
 const (
-	ROCKET_TRAIL trail_type_t = iota
-	GRENADE_TRAIL
-	ALT_ROCKET_TRAIL
-	BLOOD_TRAIL
-	BIG_BLOOD_TRAIL
-	TRACER1_TRAIL
-	TRACER2_TRAIL
-	VOOR_TRAIL
+	TrailRocket Trail = iota
+	TrailGrenade
+	TrailAltRocket
+	TrailBlood
+	TrailBigBlood
+	TrailTracer1
+	TrailTracer2
+	TrailVoor
 )

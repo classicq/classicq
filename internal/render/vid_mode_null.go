@@ -19,10 +19,10 @@ package render
 
 // vid_mode_null.c: no display mode list on this platform
 
-func Sys_Video_GetModeList() []string {
+func ModeList() []string {
 	return nil
 }
 
-func Sys_Video_GetModeDescription(mode string) string {
+func ModeDescription(mode string) string {
 	return ""
 }

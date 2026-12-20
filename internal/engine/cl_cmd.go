@@ -482,7 +482,7 @@ func Skin_Skins_f() {
 			}
 		}
 	} else {
-		renderer.Skin_FreeAll()
+		renderer.FreeSkins()
 	}
 }
 

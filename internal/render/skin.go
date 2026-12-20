@@ -25,27 +25,27 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var baseskin = cvar.Var{Name: "baseskin", Default: "base"}
-var noskins = cvar.Var{Name: "noskins", Default: "0"}
+var baseSkin = cvar.Var{Name: "baseskin", Default: "base"}
+var noSkins = cvar.Var{Name: "noskins", Default: "0"}
 
-type SkinSourceType int
+type skinSourceKind int
 
 const (
-	SKINSOURCE_SOLIDCOLOUR SkinSourceType = iota
-	SKINSOURCE_TEXTURE_PALETTED
-	SKINSOURCE_TEXTURE_PALETTED_TRANSLATED
-	SKINSOURCE_TEXTURE_TRUECOLOUR
+	sourceSolidColour skinSourceKind = iota
+	sourcePaletted
+	sourcePalettedTranslated
+	sourceTruecolour
 )
 
-// the C union holds either the colour or the texture; type_ says which
-type SkinSource struct {
-	next *SkinSource
+// kind says whether the colours or the pixels are set
+type skinSource struct {
+	next *skinSource
 
-	type_ SkinSourceType
+	kind skinSourceKind
 
-	translations *SkinTranslation
+	translations *skinTranslation
 
-	skinname string
+	name string
 
 	colours [3]float32
 
@@ -54,16 +54,16 @@ type SkinSource struct {
 	data   []byte
 }
 
-type SkinTranslation struct {
-	next *SkinTranslation
+type skinTranslation struct {
+	next *skinTranslation
 
-	topcolour    uint
-	bottomcolour uint
+	top    uint
+	bottom uint
 
-	skinimp *SkinImp
+	tex *skinTex
 }
 
-func Skin_SetupTexture(source *SkinSource) {
+func setupSkinTexture(source *skinSource) {
 	width := source.width
 	height := source.height
 
@@ -75,19 +75,19 @@ func Skin_SetupTexture(source *SkinSource) {
 		height = 194
 	}
 
-	source.type_ = SKINSOURCE_TEXTURE_PALETTED
+	source.kind = sourcePaletted
 
 	p := 0
 	for y := uint(0); y < height; y++ {
 		for x := uint(0); x < width; x++ {
 			c := source.data[p+int(x)]
 			if (c >= 16 && c < 32) || (c >= 96 && c < 112) {
-				source.type_ = SKINSOURCE_TEXTURE_PALETTED_TRANSLATED
+				source.kind = sourcePalettedTranslated
 				break
 			}
 		}
 
-		if source.type_ == SKINSOURCE_TEXTURE_PALETTED_TRANSLATED {
+		if source.kind == sourcePalettedTranslated {
 			break
 		}
 
@@ -95,53 +95,53 @@ func Skin_SetupTexture(source *SkinSource) {
 	}
 }
 
-func (r *Renderer) Skin_GetSource(skinname string) *SkinSource {
-	if skinname == "" || noskins.Float() == 1 {
-		skinname = baseskin.String()
+func (r *Renderer) findSkinSource(skinname string) *skinSource {
+	if skinname == "" || noSkins.Float() == 1 {
+		skinname = baseSkin.String()
 	}
 
-	source := r.skinsources
+	source := r.skinSources
 	for source != nil {
-		if source.skinname == skinname {
+		if source.name == skinname {
 			return source
 		}
 
 		source = source.next
 	}
 
-	source = &SkinSource{}
-	source.skinname = skinname
+	source = &skinSource{}
+	source.name = skinname
 
 	ok := true
 
 	if qtext.ParseRGB(skinname, &source.colours) {
-		source.type_ = SKINSOURCE_SOLIDCOLOUR
+		source.kind = sourceSolidColour
 	} else if source.data = nil; skinname != "" && func() bool {
 		var w, h int
 		source.data, w, h = image.LoadPNG(fmt.Sprintf("skins/%s.png", skinname), 0, 0)
 		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
-		source.type_ = SKINSOURCE_TEXTURE_TRUECOLOUR
+		source.kind = sourceTruecolour
 	} else if skinname != "" && func() bool {
 		var w, h int
 		source.data, w, h = image.LoadPCX(fmt.Sprintf("skins/%s.pcx", skinname), 0, 0)
 		source.width, source.height = uint(w), uint(h)
 		return source.data != nil
 	}() {
-		Skin_SetupTexture(source)
+		setupSkinTexture(source)
 	} else if data, w, h := image.LoadPCX("skins/base.pcx", 0, 0); data != nil {
 		source.data, source.width, source.height = data, uint(w), uint(h)
-		Skin_SetupTexture(source)
+		setupSkinTexture(source)
 	} else if skinname == "base" {
-		if r.defaultskin != nil {
+		if r.defaultSkin != nil {
 			source.data = make([]byte, 296*194)
-			copy(source.data, r.defaultskin)
+			copy(source.data, r.defaultSkin)
 			source.width = 296
 			source.height = 194
-			Skin_SetupTexture(source)
+			setupSkinTexture(source)
 		} else {
-			source.type_ = SKINSOURCE_SOLIDCOLOUR
+			source.kind = sourceSolidColour
 			source.colours[0] = 1
 			source.colours[1] = 0
 			source.colours[2] = 1
@@ -151,32 +151,32 @@ func (r *Renderer) Skin_GetSource(skinname string) *SkinSource {
 	}
 
 	if ok {
-		source.next = r.skinsources
-		r.skinsources = source
+		source.next = r.skinSources
+		r.skinSources = source
 
 		return source
 	}
 
 	if skinname != "base" {
-		return r.Skin_GetSource("base")
+		return r.findSkinSource("base")
 	}
 
 	return nil
 }
 
-func (r *Renderer) Skin_DeleteSource(source *SkinSource) {
+func (r *Renderer) deleteSkinSource(source *skinSource) {
 	next := source.translations
 	for next != nil {
 		translation := next
 		next = translation.next
 
-		r.SkinImp_Destroy(translation.skinimp)
+		r.freeSkinTex(translation.tex)
 	}
 
-	if source == r.skinsources {
-		r.skinsources = source.next
+	if source == r.skinSources {
+		r.skinSources = source.next
 	} else {
-		s := r.skinsources
+		s := r.skinSources
 		for s != nil {
 			if s.next == source {
 				s.next = source.next
@@ -188,10 +188,10 @@ func (r *Renderer) Skin_DeleteSource(source *SkinSource) {
 	}
 }
 
-func (r *Renderer) Skin_GetTranslation(skinname string, topcolour, bottomcolour uint) *SkinImp {
-	var skinimp *SkinImp
+func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint) *skinTex {
+	var skinimp *skinTex
 
-	source := r.Skin_GetSource(skinname)
+	source := r.findSkinSource(skinname)
 	if source == nil {
 		return nil
 	}
@@ -206,22 +206,22 @@ func (r *Renderer) Skin_GetTranslation(skinname string, topcolour, bottomcolour 
 
 	translation := source.translations
 	for translation != nil {
-		if (translation.topcolour == topcolour && translation.bottomcolour == bottomcolour) ||
-			source.type_ == SKINSOURCE_SOLIDCOLOUR ||
-			source.type_ == SKINSOURCE_TEXTURE_PALETTED {
-			return translation.skinimp
+		if (translation.top == topcolour && translation.bottom == bottomcolour) ||
+			source.kind == sourceSolidColour ||
+			source.kind == sourcePaletted {
+			return translation.tex
 		}
 
 		translation = translation.next
 	}
 
-	translation = &SkinTranslation{}
+	translation = &skinTranslation{}
 
-	if source.type_ == SKINSOURCE_SOLIDCOLOUR {
-		skinimp = r.SkinImp_CreateSolidColour(source.colours[:])
-	} else if source.type_ == SKINSOURCE_TEXTURE_PALETTED {
-		skinimp = r.SkinImp_CreateTexturePaletted(source.data, 296, 194, source.width)
-	} else if source.type_ == SKINSOURCE_TEXTURE_PALETTED_TRANSLATED {
+	if source.kind == sourceSolidColour {
+		skinimp = r.newSolidSkin(source.colours[:])
+	} else if source.kind == sourcePaletted {
+		skinimp = r.newPalettedSkin(source.data, 296, 194, source.width)
+	} else if source.kind == sourcePalettedTranslated {
 		var table [256]byte
 
 		translated := make([]byte, 296*194)
@@ -295,15 +295,15 @@ func (r *Renderer) Skin_GetTranslation(skinname string, topcolour, bottomcolour 
 			}
 		}
 
-		skinimp = r.SkinImp_CreateTexturePaletted(translated, 296, 194, 296)
-	} else if source.type_ == SKINSOURCE_TEXTURE_TRUECOLOUR {
-		skinimp = r.SkinImp_CreateTextureTruecolour(source.data, source.width, source.height)
+		skinimp = r.newPalettedSkin(translated, 296, 194, 296)
+	} else if source.kind == sourceTruecolour {
+		skinimp = r.newTruecolourSkin(source.data, source.width, source.height)
 	}
 
 	if skinimp != nil {
-		translation.topcolour = topcolour
-		translation.bottomcolour = bottomcolour
-		translation.skinimp = skinimp
+		translation.top = topcolour
+		translation.bottom = bottomcolour
+		translation.tex = skinimp
 
 		translation.next = source.translations
 		source.translations = translation
@@ -314,34 +314,34 @@ func (r *Renderer) Skin_GetTranslation(skinname string, topcolour, bottomcolour 
 	return nil
 }
 
-func (r *Renderer) Skin_SetDefault(data []byte, width, height uint) {
+func (r *Renderer) SetDefaultSkin(data []byte, width, height uint) {
 	if width < 296 || height < 194 {
 		return
 	}
 
-	if r.defaultskin == nil {
-		r.defaultskin = make([]byte, 296*194)
+	if r.defaultSkin == nil {
+		r.defaultSkin = make([]byte, 296*194)
 	}
 
 	src := 0
 	dst := 0
 
 	for y := 0; y < 194; y++ {
-		copy(r.defaultskin[dst:dst+296], data[src:src+296])
+		copy(r.defaultSkin[dst:dst+296], data[src:src+296])
 
 		src += int(width)
 		dst += 296
 	}
 }
 
-func (r *Renderer) Skin_FreeAll() {
-	for r.skinsources != nil {
-		r.Skin_DeleteSource(r.skinsources)
+func (r *Renderer) FreeSkins() {
+	for r.skinSources != nil {
+		r.deleteSkinSource(r.skinSources)
 	}
 }
 
-func (r *Renderer) Skin_Shutdown() {
-	r.Skin_FreeAll()
+func (r *Renderer) ShutdownSkins() {
+	r.FreeSkins()
 
-	r.defaultskin = nil
+	r.defaultSkin = nil
 }

@@ -1495,19 +1495,19 @@ func TP_CalculateColoursForPlayer(slot uint) {
 
 	if isteam {
 		if cl_teamtopcolor != -1 {
-			cl.players[slot].Topcolor = byte(cl_teamtopcolor)
-			cl.players[slot].Bottomcolor = byte(cl_teambottomcolor)
+			cl.players[slot].TopColor = byte(cl_teamtopcolor)
+			cl.players[slot].BottomColor = byte(cl_teambottomcolor)
 		} else {
-			cl.players[slot].Topcolor = cl.players[slot].real_topcolor
-			cl.players[slot].Bottomcolor = cl.players[slot].real_bottomcolor
+			cl.players[slot].TopColor = cl.players[slot].real_topcolor
+			cl.players[slot].BottomColor = cl.players[slot].real_bottomcolor
 		}
 	} else {
 		if cl_enemytopcolor != -1 {
-			cl.players[slot].Topcolor = byte(cl_enemytopcolor)
-			cl.players[slot].Bottomcolor = byte(cl_enemybottomcolor)
+			cl.players[slot].TopColor = byte(cl_enemytopcolor)
+			cl.players[slot].BottomColor = byte(cl_enemybottomcolor)
 		} else {
-			cl.players[slot].Topcolor = cl.players[slot].real_topcolor
-			cl.players[slot].Bottomcolor = cl.players[slot].real_bottomcolor
+			cl.players[slot].TopColor = cl.players[slot].real_topcolor
+			cl.players[slot].BottomColor = cl.players[slot].real_bottomcolor
 		}
 	}
 }

@@ -162,85 +162,85 @@ func Sbar_Init() {
 	var i int
 
 	for i = 0; i < 10; i++ {
-		sb_nums[0][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:num_%d", i), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_nums[1][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:anum_%d", i), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_nums[0][i] = renderer.LoadPicture(fmt.Sprintf("wad:num_%d", i), render.DummyFallback)
+		sb_nums[1][i] = renderer.LoadPicture(fmt.Sprintf("wad:anum_%d", i), render.DummyFallback)
 	}
 
-	sb_nums[0][10] = renderer.Draw_LoadPicture("wad:num_minus", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_nums[1][10] = renderer.Draw_LoadPicture("wad:anum_minus", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_nums[0][10] = renderer.LoadPicture("wad:num_minus", render.DummyFallback)
+	sb_nums[1][10] = renderer.LoadPicture("wad:anum_minus", render.DummyFallback)
 
-	sb_colon = renderer.Draw_LoadPicture("wad:num_colon", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_slash = renderer.Draw_LoadPicture("wad:num_slash", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_colon = renderer.LoadPicture("wad:num_colon", render.DummyFallback)
+	sb_slash = renderer.LoadPicture("wad:num_slash", render.DummyFallback)
 
-	sb_weapons[0][0] = renderer.Draw_LoadPicture("wad:inv_shotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][1] = renderer.Draw_LoadPicture("wad:inv_sshotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][2] = renderer.Draw_LoadPicture("wad:inv_nailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][3] = renderer.Draw_LoadPicture("wad:inv_snailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][4] = renderer.Draw_LoadPicture("wad:inv_rlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][5] = renderer.Draw_LoadPicture("wad:inv_srlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][6] = renderer.Draw_LoadPicture("wad:inv_lightng", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][0] = renderer.LoadPicture("wad:inv_shotgun", render.DummyFallback)
+	sb_weapons[0][1] = renderer.LoadPicture("wad:inv_sshotgun", render.DummyFallback)
+	sb_weapons[0][2] = renderer.LoadPicture("wad:inv_nailgun", render.DummyFallback)
+	sb_weapons[0][3] = renderer.LoadPicture("wad:inv_snailgun", render.DummyFallback)
+	sb_weapons[0][4] = renderer.LoadPicture("wad:inv_rlaunch", render.DummyFallback)
+	sb_weapons[0][5] = renderer.LoadPicture("wad:inv_srlaunch", render.DummyFallback)
+	sb_weapons[0][6] = renderer.LoadPicture("wad:inv_lightng", render.DummyFallback)
 
-	sb_weapons[1][0] = renderer.Draw_LoadPicture("wad:inv2_shotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][1] = renderer.Draw_LoadPicture("wad:inv2_sshotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][2] = renderer.Draw_LoadPicture("wad:inv2_nailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][3] = renderer.Draw_LoadPicture("wad:inv2_snailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][4] = renderer.Draw_LoadPicture("wad:inv2_rlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][5] = renderer.Draw_LoadPicture("wad:inv2_srlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][6] = renderer.Draw_LoadPicture("wad:inv2_lightng", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][0] = renderer.LoadPicture("wad:inv2_shotgun", render.DummyFallback)
+	sb_weapons[1][1] = renderer.LoadPicture("wad:inv2_sshotgun", render.DummyFallback)
+	sb_weapons[1][2] = renderer.LoadPicture("wad:inv2_nailgun", render.DummyFallback)
+	sb_weapons[1][3] = renderer.LoadPicture("wad:inv2_snailgun", render.DummyFallback)
+	sb_weapons[1][4] = renderer.LoadPicture("wad:inv2_rlaunch", render.DummyFallback)
+	sb_weapons[1][5] = renderer.LoadPicture("wad:inv2_srlaunch", render.DummyFallback)
+	sb_weapons[1][6] = renderer.LoadPicture("wad:inv2_lightng", render.DummyFallback)
 
 	for i = 0; i < 5; i++ {
-		sb_weapons[2+i][0] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][1] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][2] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][3] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][4] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][5] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][6] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][0] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DummyFallback)
+		sb_weapons[2+i][1] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DummyFallback)
+		sb_weapons[2+i][2] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DummyFallback)
+		sb_weapons[2+i][3] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), render.DummyFallback)
+		sb_weapons[2+i][4] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), render.DummyFallback)
+		sb_weapons[2+i][5] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), render.DummyFallback)
+		sb_weapons[2+i][6] = renderer.LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), render.DummyFallback)
 	}
 
-	sb_ammo[0] = renderer.Draw_LoadPicture("wad:sb_shells", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[1] = renderer.Draw_LoadPicture("wad:sb_nails", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[2] = renderer.Draw_LoadPicture("wad:sb_rocket", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[3] = renderer.Draw_LoadPicture("wad:sb_cells", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ammo[0] = renderer.LoadPicture("wad:sb_shells", render.DummyFallback)
+	sb_ammo[1] = renderer.LoadPicture("wad:sb_nails", render.DummyFallback)
+	sb_ammo[2] = renderer.LoadPicture("wad:sb_rocket", render.DummyFallback)
+	sb_ammo[3] = renderer.LoadPicture("wad:sb_cells", render.DummyFallback)
 
-	sb_armor[0] = renderer.Draw_LoadPicture("wad:sb_armor1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor[1] = renderer.Draw_LoadPicture("wad:sb_armor2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor[2] = renderer.Draw_LoadPicture("wad:sb_armor3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor_invuln = renderer.Draw_LoadPicture("wad:disc", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_armor[0] = renderer.LoadPicture("wad:sb_armor1", render.DummyFallback)
+	sb_armor[1] = renderer.LoadPicture("wad:sb_armor2", render.DummyFallback)
+	sb_armor[2] = renderer.LoadPicture("wad:sb_armor3", render.DummyFallback)
+	sb_armor_invuln = renderer.LoadPicture("wad:disc", render.DummyFallback)
 
-	sb_items[0] = renderer.Draw_LoadPicture("wad:sb_key1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[1] = renderer.Draw_LoadPicture("wad:sb_key2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[2] = renderer.Draw_LoadPicture("wad:sb_invis", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[3] = renderer.Draw_LoadPicture("wad:sb_invuln", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[4] = renderer.Draw_LoadPicture("wad:sb_suit", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[5] = renderer.Draw_LoadPicture("wad:sb_quad", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[0] = renderer.LoadPicture("wad:sb_key1", render.DummyFallback)
+	sb_items[1] = renderer.LoadPicture("wad:sb_key2", render.DummyFallback)
+	sb_items[2] = renderer.LoadPicture("wad:sb_invis", render.DummyFallback)
+	sb_items[3] = renderer.LoadPicture("wad:sb_invuln", render.DummyFallback)
+	sb_items[4] = renderer.LoadPicture("wad:sb_suit", render.DummyFallback)
+	sb_items[5] = renderer.LoadPicture("wad:sb_quad", render.DummyFallback)
 
-	sb_sigil[0] = renderer.Draw_LoadPicture("wad:sb_sigil1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[1] = renderer.Draw_LoadPicture("wad:sb_sigil2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[2] = renderer.Draw_LoadPicture("wad:sb_sigil3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[3] = renderer.Draw_LoadPicture("wad:sb_sigil4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sigil[0] = renderer.LoadPicture("wad:sb_sigil1", render.DummyFallback)
+	sb_sigil[1] = renderer.LoadPicture("wad:sb_sigil2", render.DummyFallback)
+	sb_sigil[2] = renderer.LoadPicture("wad:sb_sigil3", render.DummyFallback)
+	sb_sigil[3] = renderer.LoadPicture("wad:sb_sigil4", render.DummyFallback)
 
-	sb_faces[4][0] = renderer.Draw_LoadPicture("wad:face1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[4][1] = renderer.Draw_LoadPicture("wad:face_p1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[3][0] = renderer.Draw_LoadPicture("wad:face2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[3][1] = renderer.Draw_LoadPicture("wad:face_p2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[2][0] = renderer.Draw_LoadPicture("wad:face3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[2][1] = renderer.Draw_LoadPicture("wad:face_p3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[1][0] = renderer.Draw_LoadPicture("wad:face4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[1][1] = renderer.Draw_LoadPicture("wad:face_p4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[0][0] = renderer.Draw_LoadPicture("wad:face5", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[0][1] = renderer.Draw_LoadPicture("wad:face_p5", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[4][0] = renderer.LoadPicture("wad:face1", render.DummyFallback)
+	sb_faces[4][1] = renderer.LoadPicture("wad:face_p1", render.DummyFallback)
+	sb_faces[3][0] = renderer.LoadPicture("wad:face2", render.DummyFallback)
+	sb_faces[3][1] = renderer.LoadPicture("wad:face_p2", render.DummyFallback)
+	sb_faces[2][0] = renderer.LoadPicture("wad:face3", render.DummyFallback)
+	sb_faces[2][1] = renderer.LoadPicture("wad:face_p3", render.DummyFallback)
+	sb_faces[1][0] = renderer.LoadPicture("wad:face4", render.DummyFallback)
+	sb_faces[1][1] = renderer.LoadPicture("wad:face_p4", render.DummyFallback)
+	sb_faces[0][0] = renderer.LoadPicture("wad:face5", render.DummyFallback)
+	sb_faces[0][1] = renderer.LoadPicture("wad:face_p5", render.DummyFallback)
 
-	sb_face_invis = renderer.Draw_LoadPicture("wad:face_invis", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_invuln = renderer.Draw_LoadPicture("wad:face_invul2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_invis_invuln = renderer.Draw_LoadPicture("wad:face_inv2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_quad = renderer.Draw_LoadPicture("wad:face_quad", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_face_invis = renderer.LoadPicture("wad:face_invis", render.DummyFallback)
+	sb_face_invuln = renderer.LoadPicture("wad:face_invul2", render.DummyFallback)
+	sb_face_invis_invuln = renderer.LoadPicture("wad:face_inv2", render.DummyFallback)
+	sb_face_quad = renderer.LoadPicture("wad:face_quad", render.DummyFallback)
 
-	sb_sbar = renderer.Draw_LoadPicture("wad:sbar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ibar = renderer.Draw_LoadPicture("wad:ibar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_scorebar = renderer.Draw_LoadPicture("wad:scorebar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sbar = renderer.LoadPicture("wad:sbar", render.DummyFallback)
+	sb_ibar = renderer.LoadPicture("wad:ibar", render.DummyFallback)
+	sb_scorebar = renderer.LoadPicture("wad:scorebar", render.DummyFallback)
 
-	rankingpic = renderer.Draw_LoadPicture("gfx/ranking.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	rankingpic = renderer.LoadPicture("gfx/ranking.lmp", render.DummyFallback)
 
 	sb_inited = 1
 }
@@ -255,66 +255,66 @@ func Sbar_Shutdown() {
 	sb_inited = 0
 
 	if finalepic != nil {
-		renderer.Draw_FreePicture(finalepic)
+		renderer.FreePicture(finalepic)
 		finalepic = nil
 	}
 
 	if completepic != nil {
-		renderer.Draw_FreePicture(completepic)
+		renderer.FreePicture(completepic)
 		completepic = nil
 	}
 
 	if interpic != nil {
-		renderer.Draw_FreePicture(interpic)
+		renderer.FreePicture(interpic)
 		interpic = nil
 	}
 
-	renderer.Draw_FreePicture(rankingpic)
+	renderer.FreePicture(rankingpic)
 
 	for i = 0; i < 11; i++ {
-		renderer.Draw_FreePicture(sb_nums[0][i])
-		renderer.Draw_FreePicture(sb_nums[1][i])
+		renderer.FreePicture(sb_nums[0][i])
+		renderer.FreePicture(sb_nums[1][i])
 	}
 
-	renderer.Draw_FreePicture(sb_colon)
-	renderer.Draw_FreePicture(sb_slash)
+	renderer.FreePicture(sb_colon)
+	renderer.FreePicture(sb_slash)
 
 	for i = 0; i < 7; i++ {
 		for j = 0; j < 7; j++ {
-			renderer.Draw_FreePicture(sb_weapons[i][j])
+			renderer.FreePicture(sb_weapons[i][j])
 		}
 	}
 
 	for i = 0; i < 4; i++ {
-		renderer.Draw_FreePicture(sb_ammo[i])
+		renderer.FreePicture(sb_ammo[i])
 	}
 
-	renderer.Draw_FreePicture(sb_armor_invuln)
+	renderer.FreePicture(sb_armor_invuln)
 
 	for i = 0; i < 3; i++ {
-		renderer.Draw_FreePicture(sb_armor[i])
+		renderer.FreePicture(sb_armor[i])
 	}
 	for i = 0; i < 6; i++ {
-		renderer.Draw_FreePicture(sb_items[i])
+		renderer.FreePicture(sb_items[i])
 	}
 
 	for i = 0; i < 4; i++ {
-		renderer.Draw_FreePicture(sb_sigil[i])
+		renderer.FreePicture(sb_sigil[i])
 	}
 
 	for i = 0; i < 5; i++ {
-		renderer.Draw_FreePicture(sb_faces[i][0])
-		renderer.Draw_FreePicture(sb_faces[i][1])
+		renderer.FreePicture(sb_faces[i][0])
+		renderer.FreePicture(sb_faces[i][1])
 	}
 
-	renderer.Draw_FreePicture(sb_face_invis)
-	renderer.Draw_FreePicture(sb_face_invuln)
-	renderer.Draw_FreePicture(sb_face_invis_invuln)
-	renderer.Draw_FreePicture(sb_face_quad)
+	renderer.FreePicture(sb_face_invis)
+	renderer.FreePicture(sb_face_invuln)
+	renderer.FreePicture(sb_face_invis_invuln)
+	renderer.FreePicture(sb_face_quad)
 
-	renderer.Draw_FreePicture(sb_sbar)
-	renderer.Draw_FreePicture(sb_ibar)
-	renderer.Draw_FreePicture(sb_scorebar)
+	renderer.FreePicture(sb_sbar)
+	renderer.FreePicture(sb_ibar)
+	renderer.FreePicture(sb_scorebar)
 }
 
 /****************************** SUPPORT ROUTINES ******************************/
@@ -322,29 +322,29 @@ func Sbar_Shutdown() {
 // drawing routines are relative to the status bar location
 
 func Sbar_DrawPic(x, y int, pic *render.Picture, width, height int) {
-	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 // JACK: Draws a portion of the picture in the status bar.
 func Sbar_DrawSubPicNormalised(x, y, width, height int, pic *render.Picture, srcx, srcy, srcwidth, srcheight float32) {
-	renderer.Draw_DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 func Sbar_DrawTransPic(x, y int, pic *render.Picture, width, height int) {
-	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 // Draws one solid graphics character
 func Sbar_DrawCharacter(x, y, num int) {
-	renderer.Draw_Character(x+4+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, byte(num))
+	renderer.DrawCharacter(x+4+sbar_xofs, y+int(renderer.ConHeight)-SBAR_HEIGHT, byte(num))
 }
 
 func Sbar_DrawString(x, y int, str string) {
-	renderer.Draw_String(x+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, str)
+	renderer.DrawString(x+sbar_xofs, y+int(renderer.ConHeight)-SBAR_HEIGHT, str)
 }
 
 func Sbar_DrawAltString(x, y int, str string) {
-	renderer.Draw_Alt_String(x+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, str)
+	renderer.DrawAltString(x+sbar_xofs, y+int(renderer.ConHeight)-SBAR_HEIGHT, str)
 }
 
 // static buffer, the result lives until the next call
@@ -410,7 +410,7 @@ func Sbar_ColorForMap(m int) int {
 // scr_scoreboard_forcecolors picks between the forced and the real colours
 func sbarPlayerColors(s *player_info_t) (top, bottom int) {
 	if scr_scoreboard_forcecolors.Float() != 0 {
-		return int(s.Topcolor), int(s.Bottomcolor)
+		return int(s.TopColor), int(s.BottomColor)
 	}
 	return int(s.real_topcolor), int(s.real_bottomcolor)
 }
@@ -739,8 +739,8 @@ func Sbar_DrawInventory() {
 			}
 
 			if headsup {
-				if i != 0 || renderer.Vid.Conheight > 200 {
-					x := int(renderer.Vid.Conwidth) - 32
+				if i != 0 || renderer.ConHeight > 200 {
+					x := int(renderer.ConWidth) - 32
 					if hudswap {
 						x = 0
 					}
@@ -779,16 +779,16 @@ func Sbar_DrawInventory() {
 		num = unsafe.String(&b[0], len(b))
 
 		if headsup {
-			x := int(renderer.Vid.Conwidth) - 42
+			x := int(renderer.ConWidth) - 42
 			if hudswap {
 				x = 0
 			}
 			Sbar_DrawSubPicNormalised(x, -24-(4-i)*11, 42, 11, sb_ibar, float32(float64(3+(i*48))/320), 0, float32(float64(42.0)/320), float32(float64(11.0)/24))
-			x = int(renderer.Vid.Conwidth) - 35
+			x = int(renderer.ConWidth) - 35
 			if hudswap {
 				x = 7
 			}
-			renderer.Draw_String(x, int(renderer.Vid.Conheight)-SBAR_HEIGHT-24-(4-i)*11, num)
+			renderer.DrawString(x, int(renderer.ConHeight)-SBAR_HEIGHT-24-(4-i)*11, num)
 		} else {
 			Sbar_DrawString((6*i+1)*8-2+4, -24, num)
 		}
@@ -836,8 +836,8 @@ func Sbar_DrawFrags_DrawCell(x, y, topcolor, bottomcolor, frags int, brackets bo
 	var num string
 
 	// draw background
-	renderer.Draw_Fill(sbar_xofs+x*8+10, y, 28, 4, Sbar_ColorForMap(topcolor))
-	renderer.Draw_Fill(sbar_xofs+x*8+10, y+4, 28, 3, Sbar_ColorForMap(bottomcolor))
+	renderer.Fill(sbar_xofs+x*8+10, y, 28, 4, Sbar_ColorForMap(topcolor))
+	renderer.Fill(sbar_xofs+x*8+10, y+4, 28, 3, Sbar_ColorForMap(bottomcolor))
 
 	// draw number
 	if brackets {
@@ -864,7 +864,7 @@ func Sbar_DrawFrags() {
 	}
 
 	x = 23
-	y = int(renderer.Vid.Conheight) - SBAR_HEIGHT - 23
+	y = int(renderer.ConHeight) - SBAR_HEIGHT - 23
 
 	mynum = Sbar_PlayerNum()
 
@@ -1025,7 +1025,7 @@ func Sbar_DrawCompact() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.Vid.Conwidth - 306) >> 1)
+		sbar_xofs = int((renderer.ConWidth - 306) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1038,7 +1038,7 @@ func Sbar_DrawCompact() {
 
 	Sbar_DrawNum(86, 0, cl.stats[protocol.StatHealth], 3, qmath.Btoi(cl.stats[protocol.StatHealth] <= 25))
 
-	renderer.Draw_BeginTextRendering()
+	renderer.BeginText()
 
 	align = qmath.Btoi(scr_compactHudAlign.Float() != 0)
 	for i = 0; i < 4; i++ {
@@ -1062,7 +1062,7 @@ func Sbar_DrawCompact() {
 	}
 	sbar_xofs = old_sbar_xofs
 
-	renderer.Draw_EndTextRendering()
+	renderer.EndText()
 }
 
 func Sbar_DrawCompact_TF() {
@@ -1075,7 +1075,7 @@ func Sbar_DrawCompact_TF() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.Vid.Conwidth - 222) >> 1)
+		sbar_xofs = int((renderer.ConWidth - 222) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1111,7 +1111,7 @@ func Sbar_DrawCompact_Bare() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.Vid.Conwidth - 158) >> 1)
+		sbar_xofs = int((renderer.ConWidth - 158) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1174,7 +1174,7 @@ func Sbar_SoloScoreboard() {
 	}
 }
 
-func SCOREBOARD_LASTROW() int { return int(renderer.Vid.Conheight) - 34 }
+func SCOREBOARD_LASTROW() int { return int(renderer.ConHeight) - 34 }
 
 const (
 	RANK_WIDTH_BASICSTATS = 11 * 8
@@ -1244,10 +1244,10 @@ func Sbar_DeathmatchOverlay() {
 	statswidth = 0
 	stats_team, stats_touches, stats_caps = 0, 0, 0
 	if scr_scoreboard_showfrags.Float() != 0 && Stats_IsActive() {
-		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.Vid.Conwidth)-16 {
+		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.ConWidth)-16 {
 			statswidth += RANK_WIDTH_BASICSTATS
 			if cl.teamplay != 0 {
-				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(renderer.Vid.Conwidth)-16 {
+				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(renderer.ConWidth)-16 {
 					if (cl.teamfortress || cl.teamplay != 3) &&
 						(!cl.teamfortress || (cl.teamplay&21) != 21) {
 						statswidth += RANK_WIDTH_TEAMSTATS
@@ -1255,11 +1255,11 @@ func Sbar_DeathmatchOverlay() {
 					}
 				}
 				if Stats_IsFlagsParsed() {
-					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.Vid.Conwidth)-16 {
+					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.ConWidth)-16 {
 						statswidth += RANK_WIDTH_TCHSTATS
 						stats_touches++
 					}
-					if rank_width+statswidth+RANK_WIDTH_CAPSTATS < int(renderer.Vid.Conwidth)-16 {
+					if rank_width+statswidth+RANK_WIDTH_CAPSTATS < int(renderer.ConWidth)-16 {
 						statswidth += RANK_WIDTH_CAPSTATS
 						stats_caps++
 					}
@@ -1271,13 +1271,13 @@ func Sbar_DeathmatchOverlay() {
 	rank_width += statswidth
 
 	leftover = rank_width
-	rank_width = qtext.Bound(0, rank_width, int(renderer.Vid.Conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(renderer.ConWidth)-16)
 	leftover = max(0, leftover-rank_width)
-	xofs = (int(renderer.Vid.Conwidth) - rank_width) >> 1
+	xofs = (int(renderer.ConWidth) - rank_width) >> 1
 
 	if start == 0 {
 		if scr_scoreboard_drawtitle.Float() != 0 {
-			renderer.Draw_DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
+			renderer.DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
 			start = 36
 		} else {
 			start = 12
@@ -1292,12 +1292,12 @@ func Sbar_DeathmatchOverlay() {
 	if scr_scoreboard_titleseperator.Float() != 0 {
 		headingheight += 8
 	}
-	renderer.Draw_AlphaFill(xofs, y-8, rank_width, headingheight, 1, SCOREBOARD_HEADINGALPHA()) // Draw heading row
+	renderer.AlphaFill(xofs, y-8, rank_width, headingheight, 1, SCOREBOARD_HEADINGALPHA()) // Draw heading row
 
 	if cl.teamplay != 0 {
-		renderer.Draw_String(xofs+1, y-8, " ping pl time frags team name")
+		renderer.DrawString(xofs+1, y-8, " ping pl time frags team name")
 	} else {
-		renderer.Draw_String(xofs+1, y-8, " ping pl time frags name")
+		renderer.DrawString(xofs+1, y-8, " ping pl time frags name")
 	}
 
 	if statswidth != 0 {
@@ -1320,14 +1320,14 @@ func Sbar_DeathmatchOverlay() {
 		} else {
 			stats_xoffset = 36 * 8
 		}
-		renderer.Draw_String(xofs+1+stats_xoffset, y-8, temp)
+		renderer.DrawString(xofs+1+stats_xoffset, y-8, temp)
 	}
 
 	if scr_scoreboard_titleseperator.Float() != 0 {
 		if cl.teamplay != 0 {
-			renderer.Draw_String(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
+			renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		} else {
-			renderer.Draw_String(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
+			renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		}
 
 		y += 8
@@ -1376,15 +1376,15 @@ func Sbar_DeathmatchOverlay() {
 			s.spectator != 0 ||
 			scr_scoreboard_fillcolored.Float() == 0 ||
 			(scr_scoreboard_fillcolored.Float() == 2 && scr_scoreboard_teamsort.Float() == 0) {
-			renderer.Draw_AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
+			renderer.AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
 		} else {
 			if k == mynum {
 				var alpha float32
 				alpha = float32(1.7 * SCOREBOARD_ALPHA())
 				alpha = float32(math.Min(float64(alpha), 0.75))
-				renderer.Draw_AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), alpha)
+				renderer.AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), alpha)
 			} else {
-				renderer.Draw_AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), float32(SCOREBOARD_ALPHA()))
+				renderer.AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), float32(SCOREBOARD_ALPHA()))
 			}
 		}
 
@@ -1395,7 +1395,7 @@ func Sbar_DeathmatchOverlay() {
 		}
 
 		num = qtext.Scratchf(12, "&cAAD%4d", p)
-		renderer.Draw_ColoredString(x, y, num, 0)
+		renderer.DrawColoredString(x, y, num, 0)
 		x += 32 // move it forward, ready to print next column
 
 		// draw pl
@@ -1403,16 +1403,16 @@ func Sbar_DeathmatchOverlay() {
 
 		if p > 25 {
 			num = qtext.Scratchf(12, "&cD33%3d", p)
-			renderer.Draw_ColoredString(x, y, num, 1)
+			renderer.DrawColoredString(x, y, num, 1)
 		} else {
 			num = qtext.Scratchf(12, "&cDB0%3d", p)
-			renderer.Draw_ColoredString(x, y, num, 0)
+			renderer.DrawColoredString(x, y, num, 0)
 		}
 
 		x += 32
 
 		if s.spectator != 0 {
-			renderer.Draw_ColoredString(x, y, "&cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr", 0)
+			renderer.DrawColoredString(x, y, "&cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr", 0)
 
 			if cl.teamplay != 0 { // move across to print the name
 				x += 128
@@ -1422,7 +1422,7 @@ func Sbar_DeathmatchOverlay() {
 
 			name = sbarScoreboardName(s, leftover)
 
-			renderer.Draw_String(x, y, name) // draw name
+			renderer.DrawString(x, y, name) // draw name
 
 			y += skip
 			x = startx
@@ -1444,8 +1444,8 @@ func Sbar_DeathmatchOverlay() {
 			if cl.teamplay != 0 {
 				cx = tempx - 40
 			}
-			renderer.Draw_Fill(cx, y+4-colors_thickness, 40, colors_thickness, Sbar_ColorForMap(top))
-			renderer.Draw_Fill(cx, y+4, 40, 4, Sbar_ColorForMap(bottom))
+			renderer.Fill(cx, y+4-colors_thickness, 40, colors_thickness, Sbar_ColorForMap(top))
+			renderer.Fill(cx, y+4, 40, 4, Sbar_ColorForMap(bottom))
 
 			// name
 			name = sbarScoreboardName(s, leftover)
@@ -1463,7 +1463,7 @@ func Sbar_DeathmatchOverlay() {
 				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.frags, br, name)
 			}
 
-			renderer.Draw_String(x, y, scorerow)
+			renderer.DrawString(x, y, scorerow)
 
 			if statswidth != 0 {
 				Stats_GetBasicStats(k, playerstats[:])
@@ -1486,7 +1486,7 @@ func Sbar_DeathmatchOverlay() {
 					scorerow += fmt.Sprintf("  &c24F%2d ", playerstats[6])
 				}
 
-				renderer.Draw_ColoredString(x+stats_xoffset-9*8, y, scorerow, 0)
+				renderer.DrawColoredString(x+stats_xoffset-9*8, y, scorerow, 0)
 			}
 
 			y += skip
@@ -1495,12 +1495,12 @@ func Sbar_DeathmatchOverlay() {
 	}
 
 	if scr_scoreboard_borderless.Float() == 0 {
-		renderer.Draw_Fill(xofs, topy, rank_width, 1, 0) // Border - Top
-		renderer.Draw_Fill(xofs, midy, rank_width, 1, 0) // Border - Top (under header)
-		renderer.Draw_Fill(xofs, y-1, rank_width, 1, 0)  // Border - Bottom
+		renderer.Fill(xofs, topy, rank_width, 1, 0) // Border - Top
+		renderer.Fill(xofs, midy, rank_width, 1, 0) // Border - Top (under header)
+		renderer.Fill(xofs, y-1, rank_width, 1, 0)  // Border - Bottom
 
-		renderer.Draw_Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
-		renderer.Draw_Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
+		renderer.Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
+		renderer.Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
 	}
 }
 
@@ -1516,12 +1516,12 @@ func Sbar_TeamOverlay() int {
 	} else {
 		rank_width = RANK_WIDTH_DM
 	}
-	rank_width = qtext.Bound(0, rank_width, int(renderer.Vid.Conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(renderer.ConWidth)-16)
 
-	xofs = (int(renderer.Vid.Conwidth) - rank_width) >> 1
+	xofs = (int(renderer.ConWidth) - rank_width) >> 1
 
 	if scr_scoreboard_drawtitle.Float() != 0 {
-		renderer.Draw_DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
+		renderer.DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
 		y = 26
 	} else {
 		y = 2
@@ -1529,12 +1529,12 @@ func Sbar_TeamOverlay() int {
 
 	topy = y + 1
 
-	renderer.Draw_AlphaFill(xofs, y+2, rank_width, skip, 1, SCOREBOARD_HEADINGALPHA()) // draw heading row
-	y += 2                                                                             // dont go over the black border, move the rest down
+	renderer.AlphaFill(xofs, y+2, rank_width, skip, 1, SCOREBOARD_HEADINGALPHA()) // draw heading row
+	y += 2                                                                        // dont go over the black border, move the rest down
 
 	x = int(float64(xofs) + float64(rank_width)*0.1 + 8)
 
-	renderer.Draw_String(x, y, "low/avg/high team total players")
+	renderer.DrawString(x, y, "low/avg/high team total players")
 
 	y += 10
 
@@ -1544,7 +1544,7 @@ func Sbar_TeamOverlay() int {
 		k = teamsort[i]
 		tm = &teams[k]
 
-		renderer.Draw_AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
+		renderer.AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
 
 		// draw pings
 		plow = tm.plow
@@ -1567,35 +1567,35 @@ func Sbar_TeamOverlay() int {
 		}
 
 		num = qtext.Scratchf(12, "%3d/%3d/%3d", plow, pavg, phigh)
-		renderer.Draw_String(x, y, num)
+		renderer.DrawString(x, y, num)
 
 		// draw team
 		team = qtext.Truncate(tm.team, 5)
-		renderer.Draw_String(x+104, y, team)
+		renderer.DrawString(x+104, y, team)
 
 		// draw total
 		num = qtext.Scratchf(12, "%5d", tm.frags)
-		renderer.Draw_String(x+104+40, y, num)
+		renderer.DrawString(x+104+40, y, num)
 
 		// draw players
 		num = qtext.Scratchf(12, "%5d", tm.players)
-		renderer.Draw_String(x+104+88, y, num)
+		renderer.DrawString(x+104+88, y, num)
 
 		if tm.myteam {
-			renderer.Draw_Character(x+104-8, y, 16)
-			renderer.Draw_Character(x+104+32, y, 17)
+			renderer.DrawCharacter(x+104-8, y, 16)
+			renderer.DrawCharacter(x+104+32, y, 17)
 		}
 
 		y += skip
 	}
 
 	if scr_scoreboard_borderless.Float() == 0 {
-		renderer.Draw_Fill(xofs, topy, rank_width, 1, 0)    // Border - Top
-		renderer.Draw_Fill(xofs, topy+10, rank_width, 1, 0) // Border - Top (under header)
-		renderer.Draw_Fill(xofs, y-1, rank_width, 1, 0)     // Border - Bottom
+		renderer.Fill(xofs, topy, rank_width, 1, 0)    // Border - Top
+		renderer.Fill(xofs, topy+10, rank_width, 1, 0) // Border - Top (under header)
+		renderer.Fill(xofs, y-1, rank_width, 1, 0)     // Border - Bottom
 
-		renderer.Draw_Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
-		renderer.Draw_Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
+		renderer.Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
+		renderer.Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
 	}
 
 	y += 14
@@ -1622,7 +1622,7 @@ func Sbar_MiniDeathmatchOverlay() {
 	x = 324
 
 	// C jumps straight to the team list here
-	if !(renderer.Vid.Conwidth < 640 && cl.teamplay != 0 && scr_drawVFrags.Float() == 2) {
+	if !(renderer.ConWidth < 640 && cl.teamplay != 0 && scr_drawVFrags.Float() == 2) {
 		// scores
 		Sbar_SortFrags(false)
 
@@ -1631,7 +1631,7 @@ func Sbar_MiniDeathmatchOverlay() {
 		}
 
 		// draw the text
-		y = int(renderer.Vid.Conheight) - sb_lines - 1
+		y = int(renderer.ConHeight) - sb_lines - 1
 		numlines = sb_lines / 8
 		if numlines < 3 {
 			return // not enough room
@@ -1652,7 +1652,7 @@ func Sbar_MiniDeathmatchOverlay() {
 
 		i = qtext.Bound(0, i, scoreboardlines-numlines)
 
-		for ; i < scoreboardlines && y < int(renderer.Vid.Conheight)-8+1; i++ {
+		for ; i < scoreboardlines && y < int(renderer.ConHeight)-8+1; i++ {
 			k = fragsort[i]
 			s = &cl.players[k]
 
@@ -1662,8 +1662,8 @@ func Sbar_MiniDeathmatchOverlay() {
 
 			top, bottom = sbarPlayerColors(s)
 
-			renderer.Draw_Fill(x, y+1, 40, 3, Sbar_ColorForMap(top))
-			renderer.Draw_Fill(x, y+4, 40, 4, Sbar_ColorForMap(bottom))
+			renderer.Fill(x, y+1, 40, 3, Sbar_ColorForMap(top))
+			renderer.Fill(x, y+4, 40, 4, Sbar_ColorForMap(bottom))
 
 			// draw number
 			bl, br := byte(' '), byte(' ')
@@ -1672,27 +1672,27 @@ func Sbar_MiniDeathmatchOverlay() {
 			}
 			num = qtext.Scratchf(6+1, "%c%3d%c", bl, s.frags, br)
 
-			renderer.Draw_String(x, y, num)
+			renderer.DrawString(x, y, num)
 
 			// team
 			if cl.teamplay != 0 {
 				team = qtext.Truncate(s.team, 4+1)
-				renderer.Draw_String(x+48, y, team)
+				renderer.DrawString(x+48, y, team)
 			}
 
 			// draw name
 			name = qtext.Truncate(s.name, 16+1)
 			if cl.teamplay != 0 {
-				renderer.Draw_String(x+48+40, y, name)
+				renderer.DrawString(x+48+40, y, name)
 			} else {
-				renderer.Draw_String(x+48, y, name)
+				renderer.DrawString(x+48, y, name)
 			}
 
 			y += 8
 		}
 
 		// draw teams if room
-		if renderer.Vid.Conwidth < 640 || cl.teamplay == 0 {
+		if renderer.ConWidth < 640 || cl.teamplay == 0 {
 			return
 		}
 
@@ -1703,8 +1703,8 @@ func Sbar_MiniDeathmatchOverlay() {
 
 		// draw seperator
 		x += 208
-		for y = int(renderer.Vid.Conheight) - sb_lines; y < int(renderer.Vid.Conheight)-6; y += 2 {
-			renderer.Draw_Character(x, y, 14)
+		for y = int(renderer.ConHeight) - sb_lines; y < int(renderer.ConHeight)-6; y += 2 {
+			renderer.DrawCharacter(x, y, 14)
 		}
 
 		x += 16
@@ -1713,27 +1713,27 @@ func Sbar_MiniDeathmatchOverlay() {
 	// drawteams:
 	Sbar_SortTeams()
 
-	y = int(renderer.Vid.Conheight) - sb_lines
-	for i = 0; i < scoreboardteams && y < int(renderer.Vid.Conheight)-8+1; i++ {
+	y = int(renderer.ConHeight) - sb_lines
+	for i = 0; i < scoreboardteams && y < int(renderer.ConHeight)-8+1; i++ {
 		k = teamsort[i]
 		tm = &teams[k]
 
 		// draw name
 		team = qtext.Truncate(tm.team, 4+1)
-		renderer.Draw_String(x, y, team)
+		renderer.DrawString(x, y, team)
 
 		// draw total
-		renderer.Draw_Fill(x+40, y+1, 48, 3, Sbar_ColorForMap(tm.topcolor))
-		renderer.Draw_Fill(x+40, y+4, 48, 4, Sbar_ColorForMap(tm.bottomcolor))
+		renderer.Fill(x+40, y+1, 48, 3, Sbar_ColorForMap(tm.topcolor))
+		renderer.Fill(x+40, y+4, 48, 4, Sbar_ColorForMap(tm.bottomcolor))
 		num = qtext.Scratchf(6+1, "%4d", tm.frags)
-		renderer.Draw_Character(x+40+8, y, num[0])
-		renderer.Draw_Character(x+40+16, y, num[1])
-		renderer.Draw_Character(x+40+24, y, num[2])
-		renderer.Draw_Character(x+40+32, y, num[3])
+		renderer.DrawCharacter(x+40+8, y, num[0])
+		renderer.DrawCharacter(x+40+16, y, num[1])
+		renderer.DrawCharacter(x+40+24, y, num[2])
+		renderer.DrawCharacter(x+40+32, y, num[3])
 
 		if tm.myteam {
-			renderer.Draw_Character(x+40, y, 16)
-			renderer.Draw_Character(x+40+40, y, 17)
+			renderer.DrawCharacter(x+40, y, 16)
+			renderer.DrawCharacter(x+40+40, y, 17)
 		}
 
 		y += 8
@@ -1760,7 +1760,7 @@ func Sbar_IntermissionNumber(x, y, num, digits, color int, rightadjustify bool) 
 		} else {
 			frame = int(ptr[i] - '0')
 		}
-		renderer.Draw_DrawPicture(sb_nums[color][frame], x, y, 24, 24)
+		renderer.DrawPicture(sb_nums[color][frame], x, y, 24, 24)
 		x += 24
 	}
 }
@@ -1775,19 +1775,19 @@ func Sbar_IntermissionOverlay() {
 		return
 	}
 
-	xofs = int((renderer.Vid.Conwidth - 320) >> 1)
+	xofs = int((renderer.ConWidth - 320) >> 1)
 
 	if completepic == nil {
-		completepic = renderer.Draw_LoadPicture("gfx/complete.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		completepic = renderer.LoadPicture("gfx/complete.lmp", render.DummyFallback)
 	}
 
-	renderer.Draw_DrawPicture(completepic, xofs+64, 24, 192, 24)
+	renderer.DrawPicture(completepic, xofs+64, 24, 192, 24)
 
 	if interpic == nil {
-		interpic = renderer.Draw_LoadPicture("gfx/inter.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		interpic = renderer.LoadPicture("gfx/inter.lmp", render.DummyFallback)
 	}
 
-	renderer.Draw_DrawPicture(interpic, xofs, 56, 160, 144)
+	renderer.DrawPicture(interpic, xofs, 56, 160, 144)
 
 	if cl.servertime_works {
 		time = float32(cl.solo_completed_time) // we know the exact time
@@ -1800,27 +1800,27 @@ func Sbar_IntermissionOverlay() {
 	dig = max(dig, 0)
 	Sbar_IntermissionNumber(xofs+152, 64, dig, 3, 0, true)
 	num = int(time - float32(dig*60))
-	renderer.Draw_DrawPicture(sb_colon, xofs+224, 64, 24, 24)
-	renderer.Draw_DrawPicture(sb_nums[0][num/10], xofs+248, 64, 24, 24)
-	renderer.Draw_DrawPicture(sb_nums[0][num%10], xofs+272, 64, 24, 24)
+	renderer.DrawPicture(sb_colon, xofs+224, 64, 24, 24)
+	renderer.DrawPicture(sb_nums[0][num/10], xofs+248, 64, 24, 24)
+	renderer.DrawPicture(sb_nums[0][num%10], xofs+272, 64, 24, 24)
 
 	// secrets
 	Sbar_IntermissionNumber(xofs+152, 104, cl.stats[protocol.StatSecrets], 3, 0, true)
-	renderer.Draw_DrawPicture(sb_slash, xofs+224, 104, 24, 24)
+	renderer.DrawPicture(sb_slash, xofs+224, 104, 24, 24)
 	Sbar_IntermissionNumber(xofs+248, 104, cl.stats[protocol.StatTotalSecrets], 3, 0, false)
 
 	// monsters
 	Sbar_IntermissionNumber(xofs+152, 144, cl.stats[protocol.StatMonsters], 3, 0, true)
-	renderer.Draw_DrawPicture(sb_slash, xofs+224, 144, 24, 24)
+	renderer.DrawPicture(sb_slash, xofs+224, 144, 24, 24)
 	Sbar_IntermissionNumber(xofs+248, 144, cl.stats[protocol.StatTotalMonsters], 3, 0, false)
 }
 
 func Sbar_FinaleOverlay() {
 	if finalepic == nil {
-		finalepic = renderer.Draw_LoadPicture("gfx/finale.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		finalepic = renderer.LoadPicture("gfx/finale.lmp", render.DummyFallback)
 	}
 
-	renderer.Draw_DrawPicture(finalepic, int((renderer.Vid.Conwidth-288)/2), 16, 288, 24)
+	renderer.DrawPicture(finalepic, int((renderer.ConWidth-288)/2), 16, 288, 24)
 }
 
 /********************************* INTERFACE *********************************/
@@ -1845,14 +1845,14 @@ func Sbar_Draw() {
 	var st string
 
 	headsup = !(cl_sbar.Float() != 0 || scr_viewsize.Float() < 100)
-	if sb_updates >= renderer.Vid.Numpages && !headsup {
+	if sb_updates >= renderer.NumPages && !headsup {
 		return
 	}
 
 	sb_updates++
 
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.Vid.Conwidth - 320) >> 1)
+		sbar_xofs = int((renderer.ConWidth - 320) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1863,7 +1863,7 @@ func Sbar_Draw() {
 			Sbar_DrawInventory()
 		}
 
-		if cl.gametype == protocol.GameDeathmatch && (!headsup || renderer.Vid.Conwidth < 512) {
+		if cl.gametype == protocol.GameDeathmatch && (!headsup || renderer.ConWidth < 512) {
 			Sbar_DrawFrags()
 		}
 	}
@@ -1901,18 +1901,18 @@ func Sbar_Draw() {
 	}
 
 	// clear unused areas in GL
-	if renderer.Vid.Conwidth > 320 && !headsup {
+	if renderer.ConWidth > 320 && !headsup {
 		if scr_centerSbar.Float() != 0 { // left
-			renderer.Draw_TileClear(0, int(renderer.Vid.Conheight)-sb_lines, sbar_xofs, sb_lines)
+			renderer.TileClear(0, int(renderer.ConHeight)-sb_lines, sbar_xofs, sb_lines)
 		}
 
-		renderer.Draw_TileClear(320+sbar_xofs, int(renderer.Vid.Conheight)-sb_lines, int(renderer.Vid.Conwidth)-(320+sbar_xofs), sb_lines) // right
+		renderer.TileClear(320+sbar_xofs, int(renderer.ConHeight)-sb_lines, int(renderer.ConWidth)-(320+sbar_xofs), sb_lines) // right
 	}
 	if !headsup && cl.spectator != 0 && autocam != CAM_TRACK && sb_lines > SBAR_HEIGHT {
-		renderer.Draw_TileClear(sbar_xofs, int(renderer.Vid.Conheight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
+		renderer.TileClear(sbar_xofs, int(renderer.ConHeight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 
-	if renderer.Vid.Conwidth >= 512 && sb_lines > 0 && cl.gametype == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
+	if renderer.ConWidth >= 512 && sb_lines > 0 && cl.gametype == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
 		Sbar_MiniDeathmatchOverlay()
 	}
 }

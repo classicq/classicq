@@ -72,7 +72,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 	}
 
 	if con_parsecolors.Float() == 0 {
-		renderer.Draw_BeginTextRendering()
+		renderer.BeginText()
 	}
 
 	y += maxlinestodraw * 8
@@ -96,7 +96,7 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 
 	for i != (console.Last+1)%console.MaxLines && maxlinestodraw != 0 {
 		if maxlinestodraw == 1 && i != console.Last {
-			renderer.Draw_String(8, int(y), console.ScrollMarker)
+			renderer.DrawString(8, int(y), console.ScrollMarker)
 			break
 		}
 
@@ -118,18 +118,18 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 		if console.Lines[i]+linelength > console.Size {
 			if console.Stitch != nil {
 				if con_parsecolors.Float() != 0 {
-					renderer.Draw_ColoredString_Length(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
+					renderer.DrawColoredStringLen(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
 				} else {
-					renderer.Draw_String_Length(8, int(y), console.Stitched(), int(linelength))
+					renderer.DrawStringLen(8, int(y), console.Stitched(), int(linelength))
 				}
 			}
 		} else {
 			// read-only view, the draw functions keep nothing of it
 			line := unsafe.String(&console.Buf[console.Lines[i]], linelength)
 			if con_parsecolors.Float() != 0 {
-				renderer.Draw_ColoredString_Length(8, int(y), line, 0, int(linelength), console.LineColours[i])
+				renderer.DrawColoredStringLen(8, int(y), line, 0, int(linelength), console.LineColours[i])
 			} else {
-				renderer.Draw_String_Length(8, int(y), line, int(linelength))
+				renderer.DrawStringLen(8, int(y), line, int(linelength))
 			}
 		}
 
@@ -139,12 +139,12 @@ func Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 	}
 
 	if con_parsecolors.Float() == 0 {
-		renderer.Draw_EndTextRendering()
+		renderer.EndText()
 	}
 }
 
 func Con_DrawConsole(pixellines int) {
-	renderer.Draw_ConsoleBackground(pixellines, SCR_NEED_CONSOLE_BACKGROUND())
+	renderer.DrawConsoleBackground(pixellines, SCR_NEED_CONSOLE_BACKGROUND())
 
 	Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
 
@@ -173,7 +173,7 @@ func Con_DrawConsole(pixellines int) {
 		tmpline[pos] = 11
 	}
 
-	renderer.Draw_String_Length(8, pixellines-22, string(tmpline[:linelength]), int(linelength))
+	renderer.DrawStringLen(8, pixellines-22, string(tmpline[:linelength]), int(linelength))
 }
 
 func Con_DrawNotify() uint32 {

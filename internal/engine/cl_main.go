@@ -49,7 +49,7 @@ import (
 // The client's one sound mixer.
 var snd sound.Mixer
 
-var mouse = input.Mouse{Motion: renderer.VID_GetMouseMovement}
+var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
 var movementkey int
 
@@ -353,7 +353,7 @@ func CL_MakeActive() {
 	}
 
 	if !cls.demoplayback {
-		renderer.VID_SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
+		renderer.SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
 	}
 
 	console.ClearNotify()
@@ -361,7 +361,7 @@ func CL_MakeActive() {
 	Ignore_PostNewMap()
 
 	if key_dest == key_game {
-		renderer.VID_SetMouseGrab(1)
+		renderer.SetMouseGrab(1)
 	}
 }
 
@@ -558,15 +558,15 @@ func CL_ClearState() {
 	cls.netchan.Message.Clear()
 
 	// clear other arrays
-	cl_scene.ActiveLights = [render.MAX_DLIGHTS / 32]uint32{}
-	cl_scene.LightStyles = [protocol.MaxLightStyles]render.Lightstyle_t{}
+	cl_scene.ActiveLights = [render.MaxLights / 32]uint32{}
+	cl_scene.LightStyles = [protocol.MaxLightStyles]render.LightStyle{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
 	scr_centertime_off = 0
 
-	renderer.R_ClearMap()
-	renderer.R_ClearEfrags()
+	renderer.ClearMap()
+	renderer.ClearEfrags()
 }
 
 // Sends a disconnect message to the server
@@ -577,7 +577,7 @@ func CL_Disconnect() {
 	cls.fte2supported = 0
 	cls.mvdprotocolextensions1 = 0
 
-	renderer.VID_SetCaption("classicQ")
+	renderer.SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
 	snd.StopAll()
@@ -601,7 +601,7 @@ func CL_Disconnect() {
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
-	renderer.VID_SetMouseGrab(0)
+	renderer.SetMouseGrab(0)
 
 	if cls.netqw != nil {
 		NetQW_Delete(cls.netqw)
@@ -822,11 +822,11 @@ func ToggleConsole_f() {
 	if key_dest == key_console {
 		if !SCR_NEED_CONSOLE_BACKGROUND() {
 			key_dest = key_game
-			renderer.VID_SetMouseGrab(1)
+			renderer.SetMouseGrab(1)
 		}
 	} else {
 		key_dest = key_console
-		renderer.VID_SetMouseGrab(0)
+		renderer.SetMouseGrab(0)
 	}
 
 	if con_clearnotify.Float() != 0 {
@@ -891,7 +891,7 @@ func CL_CvarInit() {
 	cvar.Register(&cl_gibfilter)
 	cvar.Register(&cl_muzzleflash)
 	cvar.Register(&cl_rocket2grenade)
-	cvar.Register(&render.R_explosiontype)
+	cvar.Register(&render.ExplosionType)
 	cvar.Register(&r_lightflicker)
 	cvar.Register(&r_rockettrail)
 	cvar.Register(&r_grenadetrail)
@@ -954,22 +954,22 @@ func CL_CvarInit() {
 	cvar.Register(&cl_imitate_client)
 	cvar.Register(&cl_imitate_os)
 
-	cvar.Register(&render.R_drawflat_enable)
-	cvar.Register(&render.R_drawflat_floors_ceilings)
-	cvar.Register(&render.R_drawflat_slopes)
-	cvar.Register(&render.R_drawflat_walls)
+	cvar.Register(&render.FlatEnable)
+	cvar.Register(&render.FlatFloorsCeilings)
+	cvar.Register(&render.FlatSlopes)
+	cvar.Register(&render.FlatWalls)
 
 	cmd.AddLegacy("demotimescale", "cl_demospeed")
 	cmd.AddLegacy("cl_fakeshaft", "cl_trueLightning")
 
 	CL_InitCommands()
 
-	cmd.AddCommand("r_drawflat", renderer.R_DrawFlat_f)
+	cmd.AddCommand("r_drawflat", renderer.FlatCommand)
 	cmd.AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
 	cmd.AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
-	cmd.AddCommand("r_drawflat_set", renderer.R_DrawFlat_Set_f)
-	cmd.AddCommand("r_drawflat_unset", renderer.R_DrawFlat_Unset_f)
-	cmd.AddCommand("r_drawflat_writeconfig", renderer.R_DrawFlat_Write_Config)
+	cmd.AddCommand("r_drawflat_set", renderer.FlatSetCommand)
+	cmd.AddCommand("r_drawflat_unset", renderer.FlatUnsetCommand)
+	cmd.AddCommand("r_drawflat_writeconfig", renderer.FlatWriteConfig)
 	cmd.AddCommand("disconnect", CL_Disconnect_f)
 	cmd.AddCommand("connect", CL_Connect_f)
 	cmd.AddCommand("join", CL_Join_f)
@@ -1013,7 +1013,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	renderer.Draw_wad = wad.Load("gfx.wad")
+	renderer.Wad = wad.Load("gfx.wad")
 
 	FChecks_Init()
 
@@ -1034,14 +1034,14 @@ func CL_Init() {
 	Key_Init()
 	V_Init()
 
-	renderer.VID_Init(host_basepal)
+	renderer.Init(host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
 	snd.FileLoaded = func(name string, data []byte) {
 		FMod_CheckModel(name, data, len(data))
 	}
 	snd.ViewEntity = cl.playernum + 1
-	snd.NoDevice = renderer.Vid_nodisplay // no SDL to open one with
+	snd.NoDevice = renderer.NoDisplay // no SDL to open one with
 	snd.Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
@@ -1073,7 +1073,7 @@ func CL_BeginLocalConnection() {
 	}
 
 	cl.worldmodel = nil
-	renderer.R_ClearMap()
+	renderer.ClearMap()
 
 	if cls.state == ca_active {
 		cls.state = ca_connected
@@ -1165,11 +1165,11 @@ func CL_Frame(dt float64) {
 		cl.gametime = cls.realactualdemotime - cls.demotimeoffset
 	}
 
-	focuschanged := renderer.VID_FocusChanged()
+	focuschanged := renderer.FocusChanged()
 
 	M_PerFramePreRender()
 
-	for renderer.VID_GetKeyEvent(&key, &down) {
+	for renderer.KeyEvent(&key, &down) {
 		Key_Event(key, down)
 	}
 
@@ -1248,8 +1248,8 @@ func CL_Frame(dt float64) {
 	// update audio
 	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
-		listener.Origin = renderer.R_origin
-		listener.Right = renderer.Vright
+		listener.Origin = renderer.ViewOrigin
+		listener.Right = renderer.ViewRight
 	}
 	snd.Update(&listener)
 
@@ -1271,13 +1271,13 @@ func CL_Shutdown() {
 	CL_Disconnect()
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
-	renderer.Skin_Shutdown()
+	renderer.ShutdownSkins()
 	snd.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
 	host_basepal = nil
 	host_colormap = nil
-	renderer.Draw_wad = nil
+	renderer.Wad = nil
 }
 
 func R_DrawFlatShoot_f() {
@@ -1299,19 +1299,19 @@ func R_DrawFlatShoot_f() {
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.Viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.Vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
 
-	render.DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
 		surface.Color[0] = color[0]
 		surface.Color[1] = color[1]
 		surface.Color[2] = color[2]
 
-		render.R_DrawFlat_UpdateSurface(mod, surface)
+		render.UpdateFlatSurface(mod, surface)
 	})
 }
 
@@ -1324,15 +1324,15 @@ func R_DrawFlatShootUnset_f() {
 	}
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.Viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.Vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
 
-	render.DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0
 
-		render.R_DrawFlat_UpdateSurface(mod, surface)
+		render.UpdateFlatSurface(mod, surface)
 	})
 }

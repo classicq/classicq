@@ -306,15 +306,15 @@ func AdjustConsoleHeight(delta int) {
 	if cls.state != ca_active && cl.intermission == 0 {
 		return
 	}
-	height := int((scr_consize.Float()*float32(renderer.Vid.Conheight) + float32(delta) + 5) / 10)
+	height := int((scr_consize.Float()*float32(renderer.ConHeight) + float32(delta) + 5) / 10)
 	height *= 10
 	if delta < 0 && height < 30 {
 		height = 30
 	}
-	if delta > 0 && height > int(renderer.Vid.Conheight)-10 {
-		height = int(renderer.Vid.Conheight) - 10
+	if delta > 0 && height > int(renderer.ConHeight)-10 {
+		height = int(renderer.ConHeight) - 10
 	}
-	scr_consize.SetFloat(float32(height) / float32(renderer.Vid.Conheight))
+	scr_consize.SetFloat(float32(height) / float32(renderer.ConHeight))
 }
 
 // Interactive line editing and console scrollback
@@ -498,7 +498,7 @@ func Key_Console(key int) {
 		return
 	}
 	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || input.Key(key) == input.KeyPaste {
-		if clipText := renderer.VID_GetClipboardText(); clipText != "" {
+		if clipText := renderer.ClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > MAXCMDLINE-1 {
 				length = MAXCMDLINE - 1 - lineLen()
@@ -653,7 +653,7 @@ func Key_Message(key int) {
 
 	// pastes into the console line, as the C code does
 	if (key == 'V' || key == 'v') && input.Down(input.KeyCtrl) {
-		if clipText := renderer.VID_GetClipboardText(); clipText != "" {
+		if clipText := renderer.ClipboardText(); clipText != "" {
 			line := &key_lines[edit_line]
 			lineLen := len(qtext.CString(line[:]))
 			length := len(clipText)

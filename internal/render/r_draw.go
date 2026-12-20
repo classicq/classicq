@@ -24,70 +24,70 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-var scr_conalpha = cvar.Var{Name: "scr_conalpha", Default: "0.8"}
-var scr_menualpha = cvar.Var{Name: "scr_menualpha", Default: "0.7"}
+var conAlpha = cvar.Var{Name: "scr_conalpha", Default: "0.8"}
+var menuAlpha = cvar.Var{Name: "scr_menualpha", Default: "0.7"}
 
 //=============================================================================
 /* Support Routines */
 
-func Draw_CvarInit() {
+func RegisterDraw() {
 	cvar.SetGroup(cvar.GroupConsole)
-	cvar.Register(&scr_conalpha)
+	cvar.Register(&conAlpha)
 
 	cvar.SetGroup(cvar.GroupScreen)
-	cvar.Register(&scr_menualpha)
+	cvar.Register(&menuAlpha)
 
 	cvar.ResetGroup()
 
-	DrawImp_CvarInit()
+	registerDraw2D()
 }
 
-func (r *Renderer) Draw_Init() int {
-	r.DrawImp_Init()
+func (r *Renderer) loadPictures() int {
+	r.init2D()
 
-	r.conbackpic = r.Draw_LoadPicture("gfx/conback.lmp", DRAW_LOADPICTURE_NOFALLBACK)
-	if r.conbackpic != nil {
-		r.backtilepic = r.Draw_LoadPicture("wad:backtile", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	r.conBack = r.LoadPicture("gfx/conback.lmp", NoFallback)
+	if r.conBack != nil {
+		r.backTile = r.LoadPicture("wad:backtile", DummyFallback)
 
-		r.box_tlpic = r.Draw_LoadPicture("gfx/box_tl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_mlpic = r.Draw_LoadPicture("gfx/box_ml.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_blpic = r.Draw_LoadPicture("gfx/box_bl.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_tmpic = r.Draw_LoadPicture("gfx/box_tm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_mmpic = r.Draw_LoadPicture("gfx/box_mm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_mm2pic = r.Draw_LoadPicture("gfx/box_mm2.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_bmpic = r.Draw_LoadPicture("gfx/box_bm.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_trpic = r.Draw_LoadPicture("gfx/box_tr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_mrpic = r.Draw_LoadPicture("gfx/box_mr.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
-		r.box_brpic = r.Draw_LoadPicture("gfx/box_br.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		r.boxTL = r.LoadPicture("gfx/box_tl.lmp", DummyFallback)
+		r.boxML = r.LoadPicture("gfx/box_ml.lmp", DummyFallback)
+		r.boxBL = r.LoadPicture("gfx/box_bl.lmp", DummyFallback)
+		r.boxTM = r.LoadPicture("gfx/box_tm.lmp", DummyFallback)
+		r.boxMM = r.LoadPicture("gfx/box_mm.lmp", DummyFallback)
+		r.boxMM2 = r.LoadPicture("gfx/box_mm2.lmp", DummyFallback)
+		r.boxBM = r.LoadPicture("gfx/box_bm.lmp", DummyFallback)
+		r.boxTR = r.LoadPicture("gfx/box_tr.lmp", DummyFallback)
+		r.boxMR = r.LoadPicture("gfx/box_mr.lmp", DummyFallback)
+		r.boxBR = r.LoadPicture("gfx/box_br.lmp", DummyFallback)
 
 		return 1
 	}
 
-	r.DrawImp_Shutdown()
+	r.shutdown2D()
 
 	return 0
 }
 
-func (r *Renderer) Draw_Shutdown() {
-	r.Draw_FreePicture(r.box_tlpic)
-	r.Draw_FreePicture(r.box_mlpic)
-	r.Draw_FreePicture(r.box_blpic)
-	r.Draw_FreePicture(r.box_tmpic)
-	r.Draw_FreePicture(r.box_mmpic)
-	r.Draw_FreePicture(r.box_mm2pic)
-	r.Draw_FreePicture(r.box_bmpic)
-	r.Draw_FreePicture(r.box_trpic)
-	r.Draw_FreePicture(r.box_mrpic)
-	r.Draw_FreePicture(r.box_brpic)
+func (r *Renderer) freePictures() {
+	r.FreePicture(r.boxTL)
+	r.FreePicture(r.boxML)
+	r.FreePicture(r.boxBL)
+	r.FreePicture(r.boxTM)
+	r.FreePicture(r.boxMM)
+	r.FreePicture(r.boxMM2)
+	r.FreePicture(r.boxBM)
+	r.FreePicture(r.boxTR)
+	r.FreePicture(r.boxMR)
+	r.FreePicture(r.boxBR)
 
-	r.Draw_FreePicture(r.backtilepic)
+	r.FreePicture(r.backTile)
 
-	r.Draw_FreePicture(r.conbackpic)
+	r.FreePicture(r.conBack)
 
-	r.DrawImp_Shutdown()
+	r.shutdown2D()
 }
 
-func (r *Renderer) Draw_Character(x, y int, num byte) {
+func (r *Renderer) DrawCharacter(x, y int, num byte) {
 	if y <= -8 {
 		return
 	}
@@ -96,57 +96,57 @@ func (r *Renderer) Draw_Character(x, y int, num byte) {
 		return
 	}
 
-	r.DrawImp_Character(x, y, num)
+	r.drawCharacter(x, y, num)
 }
 
-func (r *Renderer) Draw_String(x, y int, str string) {
+func (r *Renderer) DrawString(x, y int, str string) {
 	if str == "" {
 		return
 	}
 
-	r.Draw_BeginTextRendering()
+	r.BeginText()
 
 	for i := 0; i < len(str); i++ {
-		r.Draw_Character(x, y, str[i])
+		r.DrawCharacter(x, y, str[i])
 		x += 8
 	}
 
-	r.Draw_EndTextRendering()
+	r.EndText()
 }
 
-func (r *Renderer) Draw_String_Length(x, y int, str string, length int) {
+func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
 	if length == 0 {
 		return
 	}
 
-	r.Draw_BeginTextRendering()
+	r.BeginText()
 
 	for i := 0; length > 0; i, length = i+1, length-1 {
-		r.Draw_Character(x, y, qtext.At(str, i))
+		r.DrawCharacter(x, y, qtext.At(str, i))
 		x += 8
 	}
 
-	r.Draw_EndTextRendering()
+	r.EndText()
 }
 
-func (r *Renderer) Draw_Alt_String(x, y int, str string) {
+func (r *Renderer) DrawAltString(x, y int, str string) {
 	if str == "" {
 		return
 	}
 
-	r.Draw_BeginTextRendering()
+	r.BeginText()
 
 	for i := 0; i < len(str); i++ {
 		num := str[i]
 		num |= 0x80
-		r.Draw_Character(x, y, num)
+		r.DrawCharacter(x, y, num)
 		x += 8
 	}
 
-	r.Draw_EndTextRendering()
+	r.EndText()
 }
 
-func HexToInt(c byte) int {
+func hexToInt(c byte) int {
 	if qtext.IsDigit(c) {
 		return int(c - '0')
 	} else if c >= 'a' && c <= 'f' {
@@ -158,25 +158,25 @@ func HexToInt(c byte) int {
 	}
 }
 
-func (r *Renderer) Draw_ColoredString(x, y int, text string, red int) {
-	r.Draw_BeginColoredTextRendering()
+func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
+	r.beginColoredText()
 
 	for i := 0; i < len(text); i++ {
 		if text[i] == '&' {
 			if qtext.At(text, i+1) == 'c' && qtext.At(text, i+2) != 0 && qtext.At(text, i+3) != 0 && qtext.At(text, i+4) != 0 {
-				cr := HexToInt(text[i+2])
-				cg := HexToInt(text[i+3])
-				cb := HexToInt(text[i+4])
+				cr := hexToInt(text[i+2])
+				cg := hexToInt(text[i+3])
+				cb := hexToInt(text[i+4])
 				if cr >= 0 && cg >= 0 && cb >= 0 {
-					if Scr_coloredText.Float() != 0 {
-						r.DrawImp_SetTextColor(cr, cg, cb)
+					if ColoredText.Float() != 0 {
+						r.setTextColor(cr, cg, cb)
 					}
 					i += 4
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if Scr_coloredText.Float() != 0 {
-					r.DrawImp_SetTextColor(15, 15, 15)
+				if ColoredText.Float() != 0 {
+					r.setTextColor(15, 15, 15)
 				}
 				i += 1
 				continue
@@ -184,40 +184,40 @@ func (r *Renderer) Draw_ColoredString(x, y int, text string, red int) {
 		}
 
 		num := int(text[i]) & 255
-		if Scr_coloredText.Float() == 0 && red != 0 {
+		if ColoredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
-		r.Draw_Character(x, y, byte(num))
+		r.DrawCharacter(x, y, byte(num))
 		x += 8
 	}
 
-	r.Draw_EndColoredTextRendering()
+	r.endColoredText()
 }
 
-func (r *Renderer) Draw_ColoredString_Length(x, y int, text string, red int, length int, startcolour uint16) {
-	r.Draw_BeginColoredTextRendering()
+func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length int, startcolour uint16) {
+	r.beginColoredText()
 
-	r.DrawImp_SetTextColor(int(startcolour>>8)&15, int(startcolour>>4)&15, int(startcolour)&15)
+	r.setTextColor(int(startcolour>>8)&15, int(startcolour>>4)&15, int(startcolour)&15)
 
 	i := 0
 	for length != 0 {
 		if qtext.At(text, i) == '&' {
 			if qtext.At(text, i+1) == 'c' && qtext.At(text, i+2) != 0 && qtext.At(text, i+3) != 0 && qtext.At(text, i+4) != 0 {
-				cr := HexToInt(qtext.At(text, i+2))
-				cg := HexToInt(qtext.At(text, i+3))
-				cb := HexToInt(qtext.At(text, i+4))
+				cr := hexToInt(qtext.At(text, i+2))
+				cg := hexToInt(qtext.At(text, i+3))
+				cb := hexToInt(qtext.At(text, i+4))
 				if cr >= 0 && cg >= 0 && cb >= 0 {
-					if Scr_coloredText.Float() != 0 {
-						r.DrawImp_SetTextColor(cr, cg, cb)
+					if ColoredText.Float() != 0 {
+						r.setTextColor(cr, cg, cb)
 					}
 					i += 5
 					length -= 5
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if Scr_coloredText.Float() != 0 {
-					r.DrawImp_SetTextColor(15, 15, 15)
+				if ColoredText.Float() != 0 {
+					r.setTextColor(15, 15, 15)
 				}
 				i += 2
 				length -= 2
@@ -226,70 +226,70 @@ func (r *Renderer) Draw_ColoredString_Length(x, y int, text string, red int, len
 		}
 
 		num := int(qtext.At(text, i)) & 255
-		if Scr_coloredText.Float() == 0 && red != 0 {
+		if ColoredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
-		r.Draw_Character(x, y, byte(num))
+		r.DrawCharacter(x, y, byte(num))
 		x += 8
 
 		i++
 		length--
 	}
 
-	r.Draw_EndColoredTextRendering()
+	r.endColoredText()
 }
 
-func (r *Renderer) Draw_TextBox(x, y int, width, lines int) {
+func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	// draw left side
 	cx := x
 	cy := y
-	r.Draw_DrawPicture(r.box_tlpic, cx, cy, 8, 8)
+	r.DrawPicture(r.boxTL, cx, cy, 8, 8)
 	for n := 0; n < lines; n++ {
 		cy += 8
-		r.Draw_DrawPicture(r.box_mlpic, cx, cy, 8, 8)
+		r.DrawPicture(r.boxML, cx, cy, 8, 8)
 	}
-	r.Draw_DrawPicture(r.box_blpic, cx, cy+8, 8, 8)
+	r.DrawPicture(r.boxBL, cx, cy+8, 8, 8)
 
 	// draw middle
 	cx += 8
 	for width > 0 {
 		cy = y
-		r.Draw_DrawPicture(r.box_tmpic, cx, cy, 16, 8)
-		r.Draw_DrawPicture(r.box_mmpic, cx, cy+8, 16, 8)
+		r.DrawPicture(r.boxTM, cx, cy, 16, 8)
+		r.DrawPicture(r.boxMM, cx, cy+8, 16, 8)
 		cy += 16
 		for n := 1; n < lines; n++ {
-			r.Draw_DrawPicture(r.box_mm2pic, cx, cy, 16, 8)
+			r.DrawPicture(r.boxMM2, cx, cy, 16, 8)
 			cy += 8
 		}
-		r.Draw_DrawPicture(r.box_bmpic, cx, cy, 16, 8)
+		r.DrawPicture(r.boxBM, cx, cy, 16, 8)
 		width -= 2
 		cx += 16
 	}
 
 	// draw right side
 	cy = y
-	r.Draw_DrawPicture(r.box_trpic, cx, cy, 8, 8)
+	r.DrawPicture(r.boxTR, cx, cy, 8, 8)
 	for n := 0; n < lines; n++ {
 		cy += 8
-		r.Draw_DrawPicture(r.box_mrpic, cx, cy, 8, 8)
+		r.DrawPicture(r.boxMR, cx, cy, 8, 8)
 	}
-	r.Draw_DrawPicture(r.box_brpic, cx, cy+8, 8, 8)
+	r.DrawPicture(r.boxBR, cx, cy+8, 8, 8)
 }
 
-func (r *Renderer) Draw_ConsoleBackground(lines int, opaque bool) {
+func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 	if opaque {
-		r.Draw_DrawPicture(r.conbackpic, 0, lines-int(r.Vid.Conheight), uint(r.Vid.Conwidth), uint(r.Vid.Conheight))
+		r.DrawPicture(r.conBack, 0, lines-int(r.ConHeight), uint(r.ConWidth), uint(r.ConHeight))
 	} else {
-		r.Draw_DrawPictureModulated(r.conbackpic, 0, lines-int(r.Vid.Conheight), uint(r.Vid.Conwidth), uint(r.Vid.Conheight), 1, 1, 1, scr_conalpha.Float())
+		r.drawPictureModulated(r.conBack, 0, lines-int(r.ConHeight), uint(r.ConWidth), uint(r.ConHeight), 1, 1, 1, conAlpha.Float())
 	}
 
 	ver := "classicQ v" + version.Number
-	r.Draw_Alt_String(int(r.Vid.Conwidth)-len(ver)*8-8, lines-10, ver)
+	r.DrawAltString(int(r.ConWidth)-len(ver)*8-8, lines-10, ver)
 }
 
 // This repeats a 64*64 tile graphic to fill the screen around a sized down refresh window.
-func (r *Renderer) Draw_TileClear(x, y int, width, height int) {
+func (r *Renderer) TileClear(x, y int, width, height int) {
 	yoffset := y % 64
 	dsty := y
 	dstheight := height
@@ -308,7 +308,7 @@ func (r *Renderer) Draw_TileClear(x, y int, width, height int) {
 				tilewidth = dstwidth
 			}
 
-			r.Draw_DrawSubPicture(r.backtilepic, float32(float64(xoffset)/64), float32(float64(yoffset)/64),
+			r.DrawSubPicture(r.backTile, float32(float64(xoffset)/64), float32(float64(yoffset)/64),
 				float32(float64(tilewidth)/64), float32(float64(tileheight)/64), dstx, dsty, uint(tilewidth), uint(tileheight))
 
 			dstx += tilewidth

@@ -25,26 +25,26 @@ import (
 
 // r_refrag.c
 
-const MAX_EFRAGS = 8192
+const maxEfrags = 8192
 
-// R_ClearEfrags puts every efrag back on the free list.
-func (r *Renderer) R_ClearEfrags() {
-	r.r_efrags = [MAX_EFRAGS]efrag_t{}
+// ClearEfrags puts every efrag back on the free list.
+func (r *Renderer) ClearEfrags() {
+	r.efrags = [maxEfrags]efrag{}
 
 	// chain them together into a free list
-	r.r_free_efrags = &r.r_efrags[0]
-	for i := 0; i < MAX_EFRAGS-1; i++ {
-		r.r_efrags[i].entnext = &r.r_efrags[i+1]
+	r.freeEfrags = &r.efrags[0]
+	for i := 0; i < maxEfrags-1; i++ {
+		r.efrags[i].entNext = &r.efrags[i+1]
 	}
-	r.r_efrags[MAX_EFRAGS-1].entnext = nil
+	r.efrags[maxEfrags-1].entNext = nil
 }
 
 // Call when removing an object from the world or moving it to another position
-func (r *Renderer) R_RemoveEfrags(ent *Entity_t) {
+func (r *Renderer) RemoveEfrags(ent *Entity) {
 	ef := ent.efrag
 
 	for ef != nil {
-		prev := &r.r_leafefrags[ef.leafnum]
+		prev := &r.leafEfrags[ef.leafNum]
 		for {
 			walk := *prev
 			if walk == nil {
@@ -52,25 +52,25 @@ func (r *Renderer) R_RemoveEfrags(ent *Entity_t) {
 			}
 			if walk == ef {
 				// remove this fragment
-				*prev = ef.leafnext
+				*prev = ef.leafNext
 				break
 			} else {
-				prev = &walk.leafnext
+				prev = &walk.leafNext
 			}
 		}
 
 		old := ef
-		ef = ef.entnext
+		ef = ef.entNext
 
 		// put it on the free list
-		old.entnext = r.r_free_efrags
-		r.r_free_efrags = old
+		old.entNext = r.freeEfrags
+		r.freeEfrags = old
 	}
 
 	ent.efrag = nil
 }
 
-func (r *Renderer) R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
+func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
 	if nodenum >= uint32(mod.NumNodes) {
@@ -80,29 +80,29 @@ func (r *Renderer) R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 			return
 		}
 
-		if r.r_pefragtopnode == 0xffffffff {
-			r.r_pefragtopnode = nodenum
+		if r.addTopNode == 0xffffffff {
+			r.addTopNode = nodenum
 		}
 
 		// grab an efrag off the free list
-		ef := r.r_free_efrags
+		ef := r.freeEfrags
 		if ef == nil {
 			console.Printf("Too many efrags!\n")
 			return // no free fragments...
 		}
-		r.r_free_efrags = r.r_free_efrags.entnext
+		r.freeEfrags = r.freeEfrags.entNext
 
-		ef.entity = r.r_addent
+		ef.entity = r.addEnt
 
 		// add the entity link
-		*r.lastlink = ef
-		r.lastlink = &ef.entnext
-		ef.entnext = nil
+		*r.lastLink = ef
+		r.lastLink = &ef.entNext
+		ef.entNext = nil
 
 		// set the leaf links
-		ef.leafnum = leafnum
-		ef.leafnext = r.r_leafefrags[leafnum]
-		r.r_leafefrags[leafnum] = ef
+		ef.leafNum = leafnum
+		ef.leafNext = r.leafEfrags[leafnum]
+		r.leafEfrags[leafnum] = ef
 
 		return
 	}
@@ -112,62 +112,62 @@ func (r *Renderer) R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 	node := &mod.Nodes[nodenum]
 
 	splitplane := &mod.Planes[node.PlaneNum]
-	sides := splitplane.BoxSide(r.r_emins, r.r_emaxs)
+	sides := splitplane.BoxSide(r.addMins, r.addMaxs)
 
 	if sides == 3 {
 		// split on this plane
 		// if this is the first splitter of this bmodel, remember it
-		if r.r_pefragtopnode == 0xffffffff {
-			r.r_pefragtopnode = nodenum
+		if r.addTopNode == 0xffffffff {
+			r.addTopNode = nodenum
 		}
 	}
 
 	// recurse down the contacted sides
 	if sides&1 != 0 {
-		r.R_SplitEntityOnNode(mod, node.Children[0])
+		r.splitEntityOnNode(mod, node.Children[0])
 	}
 
 	if sides&2 != 0 {
-		r.R_SplitEntityOnNode(mod, node.Children[1])
+		r.splitEntityOnNode(mod, node.Children[1])
 	}
 }
 
-func (r *Renderer) R_AddEfrags(ent *Entity_t) {
+func (r *Renderer) AddEfrags(ent *Entity) {
 	if ent.Model == nil {
 		return
 	}
 
-	r.r_addent = ent
+	r.addEnt = ent
 
-	r.lastlink = &ent.efrag
-	r.r_pefragtopnode = 0xffffffff
+	r.lastLink = &ent.efrag
+	r.addTopNode = 0xffffffff
 
 	entmodel := ent.Model
 
 	for i := 0; i < 3; i++ {
-		r.r_emins[i] = ent.Origin[i] + entmodel.Mins[i]
-		r.r_emaxs[i] = ent.Origin[i] + entmodel.Maxs[i]
+		r.addMins[i] = ent.Origin[i] + entmodel.Mins[i]
+		r.addMaxs[i] = ent.Origin[i] + entmodel.Maxs[i]
 	}
 
-	r.R_SplitEntityOnNode(r.r_worldmodel, 0)
+	r.splitEntityOnNode(r.world, 0)
 
-	ent.topnode = r.r_pefragtopnode
+	ent.topNode = r.addTopNode
 }
 
-func (r *Renderer) R_StoreEfrags(pefrag *efrag_t) {
-	for ; pefrag != nil; pefrag = pefrag.leafnext {
+func (r *Renderer) storeEfrags(pefrag *efrag) {
+	for ; pefrag != nil; pefrag = pefrag.leafNext {
 		pent := pefrag.entity
 		mod := pent.Model
 
-		if mod.Hint == model.HintFlame && R_drawflame.Float() == 0 {
+		if mod.Hint == model.HintFlame && DrawFlame.Float() == 0 {
 			continue
 		}
 
 		switch mod.Type {
 		case model.TypeAlias, model.TypeBrush, model.TypeSprite:
-			if pent.visframe != r.r_framecount {
-				r.r_scene.Add(pent)
-				pent.visframe = r.r_framecount // mark that we've recorded this entity for this frame
+			if pent.visFrame != r.frameCount {
+				r.scene.Add(pent)
+				pent.visFrame = r.frameCount // mark that we've recorded this entity for this frame
 			}
 
 		default:

@@ -227,7 +227,7 @@ func Model_NextDownload() {
 	if !com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
-		renderer.R_PreMapLoad()
+		renderer.PreMapLoad()
 	}
 
 	for i := 1; i < protocol.MaxModels; i++ {
@@ -271,11 +271,11 @@ func Model_NextDownload() {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	renderer.R_NewMap(cl.worldmodel, cl.model_precache[:])
+	renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()
-	renderer.R_DrawFlat_NewMap(mapname.String())
+	renderer.FlatNewMap(mapname.String())
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
@@ -996,12 +996,12 @@ func CL_ParseStatic() bool {
 	// copy it to the current state
 	ent.Model = cl.model_precache[es.ModelIndex]
 	ent.Frame = es.Frame
-	ent.Skinnum = es.SkinNum
+	ent.SkinNum = es.SkinNum
 
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
 
-	renderer.R_AddEfrags(ent)
+	renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 
@@ -1584,9 +1584,9 @@ func CL_MuzzleFlash() {
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
 				dl.Origin = qmath.MA(ent.Origin, 18, forward)
 				dl.Radius = float32(200 + (sys.Rand() & 31))
-				dl.Minlight = 32
+				dl.MinLight = 32
 				dl.Die = float32(cl.time + 0.1)
-				dl.Type_ = int(render.Lt_muzzleflash)
+				dl.Type = int(render.LightMuzzleFlash)
 				break
 			}
 		}
@@ -1606,9 +1606,9 @@ func CL_MuzzleFlash() {
 	qmath.AngleVectors(state.viewangles, &forward, nil, nil)
 	dl.Origin = qmath.MA(state.origin, 18, forward)
 	dl.Radius = float32(200 + (sys.Rand() & 31))
-	dl.Minlight = 32
+	dl.MinLight = 32
 	dl.Die = float32(cl.time + 0.1)
-	dl.Type_ = int(render.Lt_muzzleflash)
+	dl.Type = int(render.LightMuzzleFlash)
 }
 
 func CL_ParseFTESpawnBaseLine2() {
@@ -1626,10 +1626,10 @@ func CL_ParseFTESpawnStatic2() {
 	ent := &sent.ent
 	ent.Model = cl.model_precache[es.ModelIndex]
 	ent.Frame = es.Frame
-	ent.Skinnum = es.SkinNum
+	ent.SkinNum = es.SkinNum
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
-	renderer.R_AddEfrags(ent)
+	renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 }
@@ -1728,7 +1728,7 @@ func CL_ParseServerMessage() {
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
-			renderer.Vid.Recalc_refdef = 1 // leave full screen intermission
+			renderer.RecalcView = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
@@ -1752,8 +1752,8 @@ func CL_ParseServerMessage() {
 			if i >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_scene.LightStyles[i].Map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map_)
+			cl_scene.LightStyles[i].Map = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcSound:
 			CL_ParseStartSoundPacket()
@@ -1841,7 +1841,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.Vid.Recalc_refdef = 1 // go to full screen
+			renderer.RecalcView = 1 // go to full screen
 			for i = 0; i < 3; i++ {
 				cl.simorg[i] = MSG_ReadCoord()
 			}
@@ -1859,7 +1859,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.Vid.Recalc_refdef = 1 // go to full screen
+			renderer.RecalcView = 1 // go to full screen
 			SCR_CenterPrint(cl_net_message.ReadString())
 
 		case protocol.SvcSellScreen:
@@ -1947,8 +1947,8 @@ func CL_ParseServerMessage() {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			cl_net_message.ReadUint8() // Discard the colour
-			cl_scene.LightStyles[i].Map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map_)
+			cl_scene.LightStyles[i].Map = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcFTESpawnStatic2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {

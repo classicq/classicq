@@ -97,17 +97,17 @@ func Host_Frame(time float64) {
 func Cmd_ParseLegacyCmdLineCmds() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			render.Vid_width.Set(sys.Args()[i+1])
+			render.VideoWidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			render.Vid_height.Set(sys.Args()[i+1])
+			render.VideoHeight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
-			render.Vid_conwidth.Set(sys.Args()[i+1])
+			render.VideoConWidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
-			render.Vid_conheight.Set(sys.Args()[i+1])
+			render.VideoConHeight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-fullscreen" {
-			render.Vid_fullscreen.Set("1")
+			render.VideoFullscreen.Set("1")
 		} else if sys.Args()[i] == "-window" {
-			render.Vid_fullscreen.Set("0")
+			render.VideoFullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
 			sound.NoSound.Set("1")
 		}
@@ -146,11 +146,11 @@ func Host_Init(argv []string) {
 	COM_Init()
 	cmd.AddCommand("path", fs.PathCommand)
 
-	renderer.VID_CvarInit()
+	renderer.RegisterVideo()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
 	Image_CvarInit()
-	renderer.R_CvarInit()
+	renderer.Register()
 	cmd.AddCommand("timerefresh", SCR_TimeRefresh_f)
 	Con_CvarInit()
 	SCR_CvarInit()
@@ -172,7 +172,7 @@ func Host_Init(argv []string) {
 	Log_CvarInit()
 	netchan.RegisterVars()
 	Stats_CvarInit()
-	render.Draw_CvarInit()
+	render.RegisterDraw()
 	Key_CvarInit()
 	M_CvarInit()
 	FMod_CvarInit()
@@ -272,7 +272,7 @@ func Host_Shutdown() {
 	CL_Shutdown()
 	if cl_vidinitialised {
 		Host_VideoClose()
-		renderer.VID_Shutdown()
+		renderer.Shutdown()
 	}
 	model.Shutdown()
 	fs.Shutdown()

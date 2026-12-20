@@ -29,44 +29,44 @@ import (
 
 // gpu_stub.c
 
-// Check_Gamma corrects the palette with the gamma of the -gamma parameter.
+// checkGamma corrects the palette with the gamma of the -gamma parameter.
 // It returns that gamma and whether the parameter was there.
-func (r *Renderer) Check_Gamma(pal []byte) (float32, bool) {
+func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
 	var palette [768]byte
 
 	given := false
 	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
-		r.Vid_gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
+		r.Gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
 		given = true
 	} else {
-		r.Vid_gamma = 1
+		r.Gamma = 1
 	}
 
-	if r.Vid_gamma != 1 {
+	if r.Gamma != 1 {
 		for i := 0; i < 256; i++ {
-			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(r.Vid_gamma)) + 0.5)
+			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(r.Gamma)) + 0.5)
 			if inf > 255 {
 				inf = 255
 			}
 
-			r.vid_gamma_table[i] = byte(inf)
+			r.gammaTable[i] = byte(inf)
 		}
 	} else {
 		for i := 0; i < 256; i++ {
-			r.vid_gamma_table[i] = byte(i)
+			r.gammaTable[i] = byte(i)
 		}
 	}
 
 	for i := 0; i < 768; i++ {
-		palette[i] = r.vid_gamma_table[pal[i]]
+		palette[i] = r.gammaTable[pal[i]]
 	}
 
 	copy(pal, palette[:])
 
-	return r.Vid_gamma, given
+	return r.Gamma, given
 }
 
-func (r *Renderer) VID_SetPalette(palette []byte) {
+func (r *Renderer) setPalette(palette []byte) {
 	// 8 8 8 encoding
 	pal := palette
 	for i := 0; i < 256; i++ {
@@ -75,9 +75,9 @@ func (r *Renderer) VID_SetPalette(palette []byte) {
 		blue := uint32(pal[2])
 		pal = pal[3:]
 
-		r.d_8to24table[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
+		r.paletteRGBA[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
 	}
-	r.d_8to24table[255] = 0 // 255 is transparent
+	r.paletteRGBA[255] = 0 // 255 is transparent
 
 	// Tonik: create a brighter palette for bmodel textures
 	pal = palette
@@ -95,14 +95,14 @@ func (r *Renderer) VID_SetPalette(palette []byte) {
 			blue = 255
 		}
 		pal = pal[3:]
-		r.d_8to24table2[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
+		r.paletteRGBABright[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
 	}
 
-	r.d_8to24table2[255] = 0 // 255 is transparent
+	r.paletteRGBABright[255] = 0 // 255 is transparent
 }
 
 // A colour as "r g b" or as a palette index, with full alpha.
-func (r *Renderer) StringToRGB(s string) [4]byte {
+func (r *Renderer) stringToRGB(s string) [4]byte {
 	var rgb [4]byte
 
 	qtext.Tokenize(s)
@@ -111,7 +111,7 @@ func (r *Renderer) StringToRGB(s string) [4]byte {
 		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
 		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
 	} else {
-		col := r.d_8to24table[byte(qtext.ParseInt(s))]
+		col := r.paletteRGBA[byte(qtext.ParseInt(s))]
 		rgb[0] = byte(col)
 		rgb[1] = byte(col >> 8)
 		rgb[2] = byte(col >> 16)
@@ -120,105 +120,105 @@ func (r *Renderer) StringToRGB(s string) [4]byte {
 	return rgb
 }
 
-var gl_max_size_default = 2048
+var maxSizeDefault = 2048
 
-var gl_max_size = cvar.Var{Name: "gl_max_size", Default: "512"}
+var maxSize = cvar.Var{Name: "gl_max_size", Default: "512"}
 
-var R_netgraph = cvar.Var{Name: "r_netgraph", Default: "0"}
+var NetGraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
-var Gl_clear = cvar.Var{Name: "gl_clear", Default: "1"}
+var ClearFrame = cvar.Var{Name: "gl_clear", Default: "1"}
 
 // the client and the screen code register these among their own
 var (
-	R_explosiontype = cvar.Var{Name: "r_explosionType", Default: "8"}
-	Cl_drawgun      = cvar.Var{Name: "r_drawviewmodel", Default: "1"}
-	R_viewmodelsize = cvar.Var{Name: "r_viewmodelSize", Default: "0.65"}
-	Scr_coloredText = cvar.Var{Name: "scr_coloredText", Default: "0"}
+	ExplosionType = cvar.Var{Name: "r_explosionType", Default: "8"}
+	DrawViewModel = cvar.Var{Name: "r_drawviewmodel", Default: "1"}
+	ViewModelSize = cvar.Var{Name: "r_viewmodelSize", Default: "0.65"}
+	ColoredText   = cvar.Var{Name: "scr_coloredText", Default: "0"}
 )
 
 // some cvars are registered only so old configs load without warnings
 var (
-	r_drawentities              = cvar.Var{Name: "r_drawentities", Default: "1"}
-	r_lerpframes                = cvar.Var{Name: "r_lerpframes", Default: "1"}
-	R_lerpmuzzlehack            = cvar.Var{Name: "r_lerpmuzzlehack", Default: "1"}
-	R_drawflame                 = cvar.Var{Name: "r_drawflame", Default: "1"}
-	r_speeds                    = cvar.Var{Name: "r_speeds", Default: "0"}
-	r_fullbright                = cvar.Var{Name: "r_fullbright", Default: "1"}
-	r_lightmap                  = cvar.Var{Name: "r_lightmap", Default: "1"}
-	gl_shaftlight               = cvar.Var{Name: "gl_shaftlight", Default: "1"}
-	r_wateralpha                = cvar.Var{Name: "r_wateralpha", Default: "1"}
-	r_fastturb                  = cvar.Var{Name: "r_fastturb", Default: "0"}
-	R_dynamic                   = cvar.Var{Name: "r_dynamic", Default: "1"}
-	r_novis                     = cvar.Var{Name: "r_novis", Default: "0"}
-	R_fullbrightSkins           = cvar.Var{Name: "r_fullbrightSkins", Default: "0"}
-	R_fastsky                   = cvar.Var{Name: "r_fastsky", Default: "0"}
-	r_skycolor                  = cvar.Var{Name: "r_skycolor", Default: "4"}
-	gl_colorlights              = cvar.Var{Name: "gl_colorlights", Default: "1"}
-	r_farclip                   = cvar.Var{Name: "r_farclip", Default: "8192"}
-	gl_detail                   = cvar.Var{Name: "gl_detail", Default: "0"}
-	gl_caustics                 = cvar.Var{Name: "gl_caustics", Default: "1"}
-	gl_subdivide_size           = cvar.Var{Name: "gl_subdivide_size", Default: "128", Flags: cvar.Archive}
-	gl_clearColor               = cvar.Var{Name: "gl_clearColor", Default: "0 0 0"}
-	gl_cull                     = cvar.Var{Name: "gl_cull", Default: "1"}
-	gl_smoothmodels             = cvar.Var{Name: "gl_smoothmodels", Default: "0"}
-	Gl_polyblend                = cvar.Var{Name: "gl_polyblend", Default: "1"}
-	Gl_flashblend               = cvar.Var{Name: "gl_flashblend", Default: "0"}
-	gl_playermip                = cvar.Var{Name: "gl_playermip", Default: "0"}
-	gl_finish                   = cvar.Var{Name: "gl_finish", Default: "0"}
-	gl_fb_bmodels               = cvar.Var{Name: "gl_fb_bmodels", Default: "1"}
-	gl_fb_models                = cvar.Var{Name: "gl_fb_models", Default: "1"}
-	gl_lightmode                = cvar.Var{Name: "gl_lightmode", Default: "1"}
-	gl_water_program            = cvar.Var{Name: "gl_water_program", Default: "1"}
-	Gl_part_explosions          = cvar.Var{Name: "gl_part_explosions", Default: "1"}
-	Gl_part_trails              = cvar.Var{Name: "gl_part_trails", Default: "0"}
-	Gl_part_spikes              = cvar.Var{Name: "gl_part_spikes", Default: "0"}
-	Gl_part_gunshots            = cvar.Var{Name: "gl_part_gunshots", Default: "2"}
-	Gl_part_blood               = cvar.Var{Name: "gl_part_blood", Default: "0"}
-	Gl_part_telesplash          = cvar.Var{Name: "gl_part_telesplash", Default: "0"}
-	Gl_part_blobs               = cvar.Var{Name: "gl_part_blobs", Default: "0"}
-	Gl_part_lavasplash          = cvar.Var{Name: "gl_part_lavasplash", Default: "1"}
-	Gl_part_inferno             = cvar.Var{Name: "gl_part_inferno", Default: "1"}
-	gl_miptexLevel              = cvar.Var{Name: "gl_miptexLevel", Default: "0"}
-	gl_scaleModelTextures       = cvar.Var{Name: "gl_scaleModelTextures", Default: "0"}
-	gl_scaleTurbTextures        = cvar.Var{Name: "gl_scaleTurbTextures", Default: "1"}
-	gl_externalTextures_world   = cvar.Var{Name: "gl_externalTextures_world", Default: "1"}
-	gl_externalTextures_bmodels = cvar.Var{Name: "gl_externalTextures_bmodels", Default: "1"}
+	drawEntities           = cvar.Var{Name: "r_drawentities", Default: "1"}
+	lerpFrames             = cvar.Var{Name: "r_lerpframes", Default: "1"}
+	LerpMuzzleHack         = cvar.Var{Name: "r_lerpmuzzlehack", Default: "1"}
+	DrawFlame              = cvar.Var{Name: "r_drawflame", Default: "1"}
+	speeds                 = cvar.Var{Name: "r_speeds", Default: "0"}
+	fullbright             = cvar.Var{Name: "r_fullbright", Default: "1"}
+	lightmapOnly           = cvar.Var{Name: "r_lightmap", Default: "1"}
+	shaftLight             = cvar.Var{Name: "gl_shaftlight", Default: "1"}
+	waterAlpha             = cvar.Var{Name: "r_wateralpha", Default: "1"}
+	fastTurb               = cvar.Var{Name: "r_fastturb", Default: "0"}
+	DynamicLights          = cvar.Var{Name: "r_dynamic", Default: "1"}
+	noVis                  = cvar.Var{Name: "r_novis", Default: "0"}
+	FullbrightSkins        = cvar.Var{Name: "r_fullbrightSkins", Default: "0"}
+	FastSky                = cvar.Var{Name: "r_fastsky", Default: "0"}
+	skyColor               = cvar.Var{Name: "r_skycolor", Default: "4"}
+	colorLights            = cvar.Var{Name: "gl_colorlights", Default: "1"}
+	farClip                = cvar.Var{Name: "r_farclip", Default: "8192"}
+	detail                 = cvar.Var{Name: "gl_detail", Default: "0"}
+	caustics               = cvar.Var{Name: "gl_caustics", Default: "1"}
+	subdivideSize          = cvar.Var{Name: "gl_subdivide_size", Default: "128", Flags: cvar.Archive}
+	clearColor             = cvar.Var{Name: "gl_clearColor", Default: "0 0 0"}
+	cull                   = cvar.Var{Name: "gl_cull", Default: "1"}
+	smoothModels           = cvar.Var{Name: "gl_smoothmodels", Default: "0"}
+	PolyBlend              = cvar.Var{Name: "gl_polyblend", Default: "1"}
+	FlashBlend             = cvar.Var{Name: "gl_flashblend", Default: "0"}
+	playerMip              = cvar.Var{Name: "gl_playermip", Default: "0"}
+	finish                 = cvar.Var{Name: "gl_finish", Default: "0"}
+	fullbrightBModels      = cvar.Var{Name: "gl_fb_bmodels", Default: "1"}
+	fullbrightModels       = cvar.Var{Name: "gl_fb_models", Default: "1"}
+	lightMode              = cvar.Var{Name: "gl_lightmode", Default: "1"}
+	waterProgram           = cvar.Var{Name: "gl_water_program", Default: "1"}
+	PartExplosions         = cvar.Var{Name: "gl_part_explosions", Default: "1"}
+	PartTrails             = cvar.Var{Name: "gl_part_trails", Default: "0"}
+	PartSpikes             = cvar.Var{Name: "gl_part_spikes", Default: "0"}
+	PartGunshots           = cvar.Var{Name: "gl_part_gunshots", Default: "2"}
+	PartBlood              = cvar.Var{Name: "gl_part_blood", Default: "0"}
+	PartTeleSplash         = cvar.Var{Name: "gl_part_telesplash", Default: "0"}
+	PartBlobs              = cvar.Var{Name: "gl_part_blobs", Default: "0"}
+	PartLavaSplash         = cvar.Var{Name: "gl_part_lavasplash", Default: "1"}
+	PartInferno            = cvar.Var{Name: "gl_part_inferno", Default: "1"}
+	miptexLevel            = cvar.Var{Name: "gl_miptexLevel", Default: "0"}
+	scaleModelTextures     = cvar.Var{Name: "gl_scaleModelTextures", Default: "0"}
+	scaleTurbTextures      = cvar.Var{Name: "gl_scaleTurbTextures", Default: "1"}
+	externalWorldTextures  = cvar.Var{Name: "gl_externalTextures_world", Default: "1"}
+	externalBModelTextures = cvar.Var{Name: "gl_externalTextures_bmodels", Default: "1"}
 )
 
-var stub_cvars = []*cvar.Var{
-	&r_drawentities, &r_lerpframes, &R_lerpmuzzlehack, &R_drawflame, &r_speeds,
-	&r_fullbright, &r_lightmap, &gl_shaftlight, &r_wateralpha, &r_fastturb,
-	&R_dynamic, &r_novis, &R_netgraph, &R_fullbrightSkins, &R_fastsky,
-	&r_skycolor, &gl_colorlights, &r_farclip, &gl_detail, &gl_caustics,
-	&gl_subdivide_size, &Gl_clear, &gl_clearColor, &gl_cull, &gl_smoothmodels,
-	&Gl_polyblend, &Gl_flashblend, &gl_playermip, &gl_finish, &gl_fb_bmodels,
-	&gl_fb_models, &gl_lightmode, &model.LoadLitFiles, &R_skyname, &gl_water_program,
-	&Gl_part_explosions, &Gl_part_trails, &Gl_part_spikes, &Gl_part_gunshots,
-	&Gl_part_blood, &Gl_part_telesplash, &Gl_part_blobs, &Gl_part_lavasplash,
-	&Gl_part_inferno, &gl_max_size,
-	&gl_miptexLevel, &gl_scaleModelTextures, &gl_scaleTurbTextures,
-	&gl_externalTextures_world, &gl_externalTextures_bmodels,
-	&R_crt_phosphor, &R_crt_dotbloom, &vid_framesinflight,
+var rendererVars = []*cvar.Var{
+	&drawEntities, &lerpFrames, &LerpMuzzleHack, &DrawFlame, &speeds,
+	&fullbright, &lightmapOnly, &shaftLight, &waterAlpha, &fastTurb,
+	&DynamicLights, &noVis, &NetGraph, &FullbrightSkins, &FastSky,
+	&skyColor, &colorLights, &farClip, &detail, &caustics,
+	&subdivideSize, &ClearFrame, &clearColor, &cull, &smoothModels,
+	&PolyBlend, &FlashBlend, &playerMip, &finish, &fullbrightBModels,
+	&fullbrightModels, &lightMode, &model.LoadLitFiles, &SkyName, &waterProgram,
+	&PartExplosions, &PartTrails, &PartSpikes, &PartGunshots,
+	&PartBlood, &PartTeleSplash, &PartBlobs, &PartLavaSplash,
+	&PartInferno, &maxSize,
+	&miptexLevel, &scaleModelTextures, &scaleTurbTextures,
+	&externalWorldTextures, &externalBModelTextures,
+	&CRTPhosphor, &CRTDotBloom, &framesInFlight,
 }
 
-func (r *Renderer) R_CvarInit() {
-	R_skyname.OnChange = r.OnChange_r_skyname
-	R_drawflat_walls.OnChange = r.r_drawflat_walls_callback
-	R_drawflat_floors_ceilings.OnChange = r.r_drawflat_floors_ceilings_callback
-	R_drawflat_slopes.OnChange = r.r_drawflat_slopes_callback
-	gl_crosshairimage.OnChange = r.OnChange_gl_crosshairimage
-	gl_consolefont.OnChange = r.OnChange_gl_consolefont
-	gl_smoothfont.OnChange = r.OnChange_gl_smoothfont
-	gl_crosshairalpha.PostChange = r.PostChange_crosshairstuff
-	for _, v := range []*cvar.Var{&Crosshair, &Crosshaircolor, &Crosshairsize, &Cl_crossx, &Cl_crossy} {
-		v.PostChange = r.PostChange_crosshairstuff
+func (r *Renderer) Register() {
+	SkyName.OnChange = r.onSkyName
+	FlatWalls.OnChange = r.onFlatWalls
+	FlatFloorsCeilings.OnChange = r.onFlatFloorsCeilings
+	FlatSlopes.OnChange = r.onFlatSlopes
+	crosshairImage.OnChange = r.onCrosshairImage
+	consoleFont.OnChange = r.onConsoleFont
+	smoothFont.OnChange = r.onSmoothFont
+	crosshairAlpha.PostChange = r.crosshairChanged
+	for _, v := range []*cvar.Var{&Crosshair, &CrosshairColor, &CrosshairSize, &CrossX, &CrossY} {
+		v.PostChange = r.crosshairChanged
 	}
 
-	for _, v := range stub_cvars {
+	for _, v := range rendererVars {
 		cvar.Register(v)
 	}
 
-	R_Particles_CvarInit()
+	registerParticles()
 
-	cmd.AddCommand("loadsky", r.R_LoadSky_f)
+	cmd.AddCommand("loadsky", r.loadSkyCommand)
 }

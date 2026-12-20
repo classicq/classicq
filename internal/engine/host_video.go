@@ -27,7 +27,7 @@ import (
 // pictures.
 func Host_VideoOpen() {
 	V_UpdatePalette(true)
-	if gamma, ok := renderer.VID_Open(); ok {
+	if gamma, ok := renderer.Open(); ok {
 		v_gamma.SetDefault(gamma)
 	}
 
@@ -39,18 +39,18 @@ func Host_VideoOpen() {
 // Host_VideoClose frees what Host_VideoOpen loaded, the models with it, and
 // closes the display.
 func Host_VideoClose() {
-	renderer.Skin_Shutdown()
+	renderer.ShutdownSkins()
 	model.Clear()
 	SCR_Shutdown()
 	Sbar_Shutdown()
 	M_VidShutdown()
-	renderer.VID_Close()
+	renderer.Close()
 }
 
 // Host_VideoRestart reopens the display with the current video settings and
 // loads the models of the map again.
 func Host_VideoRestart() {
-	if !renderer.VID_IsOpen() {
+	if !renderer.IsOpen() {
 		return
 	}
 
@@ -72,12 +72,12 @@ func Host_VideoRestart() {
 
 	if cl.model_precache[1] != nil {
 		cl.worldmodel = cl.model_precache[1]
-		renderer.R_NewMap(cl.worldmodel, cl.model_precache[:])
-		renderer.R_DrawFlat_NewMap(mapname.String())
+		renderer.NewMap(cl.worldmodel, cl.model_precache[:])
+		renderer.FlatNewMap(mapname.String())
 		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 
 	CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
 
-	renderer.VID_Restarted()
+	renderer.Restarted()
 }

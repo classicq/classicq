@@ -36,15 +36,15 @@ import (
 // is opened and SDL is never called (cqconsole runs headless); the GPU
 // layer then has no device and skips its work.
 
-func (r *Renderer) OnChange_vid_vsync(v *cvar.Var, value string) bool {
+func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
 	v.SetFloatRaw(qtext.ParseFloat(value))
-	r.GPU_SetVsync(int(v.Float()))
+	r.setVsync(int(v.Float()))
 	return false
 }
 
-var vid_vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive}
+var vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive}
 
-type sdldisplay struct {
+type display struct {
 	window *sdl.Window
 
 	width      uint
@@ -54,10 +54,10 @@ type sdldisplay struct {
 
 	input input.Queue
 
-	focus_changed int
+	focusChanged int
 }
 
-func pump_events(d *sdldisplay) {
+func pumpEvents(d *display) {
 	var ev sdl.Event
 
 	if d.window == nil {
@@ -75,7 +75,7 @@ func pump_events(d *sdldisplay) {
 			d.input.Handle(&ev)
 
 		case sdl.EVENT_WINDOW_FOCUS_GAINED, sdl.EVENT_WINDOW_FOCUS_LOST:
-			d.focus_changed = 1
+			d.focusChanged = 1
 
 		case sdl.EVENT_WINDOW_RESIZED, sdl.EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			var dw, dh int32
@@ -86,14 +86,14 @@ func pump_events(d *sdldisplay) {
 	}
 }
 
-func (r *Renderer) Sys_Video_CvarInit() {
-	vid_vsync.OnChange = r.OnChange_vid_vsync
-	cvar.Register(&vid_vsync)
+func (r *Renderer) registerDisplay() {
+	vsync.OnChange = r.onVsync
+	cvar.Register(&vsync)
 }
 
-func (r *Renderer) Sys_Video_Init() int {
-	r.Vid_nodisplay = sys.Param("-nodisplay") != 0
-	if r.Vid_nodisplay {
+func (r *Renderer) initDisplay() int {
+	r.NoDisplay = sys.Param("-nodisplay") != 0
+	if r.NoDisplay {
 		return 1
 	}
 
@@ -106,10 +106,10 @@ func (r *Renderer) Sys_Video_Init() int {
 	return 1
 }
 
-func (r *Renderer) Sys_Video_Shutdown() {
-	r.GPU_ShutdownAll()
+func (r *Renderer) shutdownDisplay() {
+	r.shutdownDeviceAll()
 
-	if r.Vid_nodisplay {
+	if r.NoDisplay {
 		return
 	}
 
@@ -118,16 +118,16 @@ func (r *Renderer) Sys_Video_Shutdown() {
 	}
 }
 
-func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []byte) *sdldisplay {
-	d := &sdldisplay{}
+func (r *Renderer) openDisplay(mode string, width, height uint, fullscreen int, palette []byte) *display {
+	d := &display{}
 
-	if r.Vid_nodisplay {
+	if r.NoDisplay {
 		d.width = width
 		d.height = height
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 		// the white texture gets its number here, as it does with a device
-		r.GPU_Texture_InitTable()
+		r.initTextureTable()
 		return d
 	}
 
@@ -167,19 +167,19 @@ func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen in
 
 	if runtime.GOOS != "windows" {
 		// Windows takes the icon from the exe resource; other platforms get the PNG
-		icon_pixels, icon_w, icon_h := image.LoadPNG("icons/256.png", 0, 0)
-		if icon_pixels != nil {
-			icon := sdl.CreateSurfaceFrom(int32(icon_w), int32(icon_h), sdl.PIXELFORMAT_RGBA32,
-				unsafe.Pointer(&icon_pixels[0]), int32(icon_w*4))
+		iconPixels, iconW, iconH := image.LoadPNG("icons/256.png", 0, 0)
+		if iconPixels != nil {
+			icon := sdl.CreateSurfaceFrom(int32(iconW), int32(iconH), sdl.PIXELFORMAT_RGBA32,
+				unsafe.Pointer(&iconPixels[0]), int32(iconW*4))
 			if icon != nil {
 				sdl.SetWindowIcon(d.window, icon)
 				sdl.DestroySurface(icon)
 			}
-			runtime.KeepAlive(icon_pixels)
+			runtime.KeepAlive(iconPixels)
 		}
 	}
 
-	if r.GPU_Init(d.window, int(vid_vsync.Float())) == 0 {
+	if r.initDevice(d.window, int(vsync.Float())) == 0 {
 		sdl.DestroyWindow(d.window)
 		return nil
 	}
@@ -199,27 +199,27 @@ func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen in
 	return d
 }
 
-func (r *Renderer) Sys_Video_Close(display *sdldisplay) {
+func (r *Renderer) closeDisplay(display *display) {
 	d := display
 	if d == nil {
 		return
 	}
 
-	r.GPU_Shutdown()
+	r.shutdownDevice()
 	if d.window != nil {
 		sdl.DestroyWindow(d.window)
 	}
 }
 
-func Sys_Video_GetNumBuffers(display *sdldisplay) uint {
+func displayBuffers(display *display) uint {
 	return 2
 }
 
-func (r *Renderer) Sys_Video_Update(display *sdldisplay, rects *Vrect_t) bool {
-	return r.GPU_EndFrame()
+func (r *Renderer) endDisplayFrame(display *display, rects *Rect) bool {
+	return r.endDeviceFrame()
 }
 
-func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) int {
+func displayKeyEvent(display *display, keynum *input.Key, down *bool) int {
 	d := display
 	if d == nil {
 		return 0
@@ -227,7 +227,7 @@ func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) i
 
 	k, kdown, ok := d.input.Next()
 	if !ok {
-		pump_events(d)
+		pumpEvents(d)
 
 		k, kdown, ok = d.input.Next()
 		if !ok {
@@ -240,7 +240,7 @@ func Sys_Video_GetKeyEvent(display *sdldisplay, keynum *input.Key, down *bool) i
 	return 1
 }
 
-func Sys_Video_GetMouseMovement(display *sdldisplay) (mousex, mousey int) {
+func displayMouseMovement(display *display) (mousex, mousey int) {
 	d := display
 	if d == nil {
 		return 0, 0
@@ -248,73 +248,73 @@ func Sys_Video_GetMouseMovement(display *sdldisplay) (mousex, mousey int) {
 	return d.input.Motion()
 }
 
-func Sys_Video_GrabMouse(display *sdldisplay, dograb int) {
+func grabMouse(display *display, dograb int) {
 	d := display
 	if d != nil && d.window != nil {
 		sdl.SetWindowRelativeMouseMode(d.window, dograb != 0)
 	}
 }
 
-func Sys_Video_SetWindowTitle(display *sdldisplay, text string) {
+func setWindowTitle(display *display, text string) {
 	d := display
 	if d != nil && d.window != nil {
 		sdl.SetWindowTitle(d.window, text)
 	}
 }
 
-func Sys_Video_GetWidth(display *sdldisplay) uint {
+func displayWidth(display *display) uint {
 	if display != nil {
 		return display.width
 	}
 	return 0
 }
 
-func Sys_Video_GetHeight(display *sdldisplay) uint {
+func displayHeight(display *display) uint {
 	if display != nil {
 		return display.height
 	}
 	return 0
 }
 
-func Sys_Video_GetFullscreen(display *sdldisplay) bool {
+func displayFullscreen(display *display) bool {
 	return display != nil && display.fullscreen != 0
 }
 
-func Sys_Video_GetMode(display *sdldisplay) string {
+func displayMode(display *display) string {
 	if display != nil {
 		return display.mode
 	}
 	return ""
 }
 
-func Sys_Video_FocusChanged(display *sdldisplay) int {
+func displayFocusChanged(display *display) int {
 	d := display
 	if d == nil {
 		return 0
 	}
-	v := d.focus_changed
-	d.focus_changed = 0
+	v := d.focusChanged
+	d.focusChanged = 0
 	return v
 }
 
-func (r *Renderer) Sys_Video_BeginFrame(display *sdldisplay) {
+func (r *Renderer) beginDisplayFrame(display *display) {
 	d := display
 	if d != nil && d.window != nil {
-		r.GPU_BeginFrame(uint32(d.width), uint32(d.height))
+		r.beginDeviceFrame(uint32(d.width), uint32(d.height))
 		return
 	}
-	if r.Vid_nodisplay {
+	if r.NoDisplay {
 		// nothing presents the frame, so nothing else empties the buffers
-		r.Draw2D_FrameReset()
-		r.Scene_FrameReset()
+		r.resetUI()
+		r.resetBatches()
 	}
 }
 
-func Sys_Video_SetGamma(display *sdldisplay, ramps []uint16) {
+func setDisplayGamma(display *display, ramps []uint16) {
 	// SDL3 dropped gamma ramps; shader gamma path covers it
 }
 
-func Sys_Video_HWGammaSupported(display *sdldisplay) bool {
+func displayHWGamma(display *display) bool {
 	return false
 }
 
@@ -330,8 +330,8 @@ func cStringFromSDL(p *byte) string {
 	return string(unsafe.Slice(p, n))
 }
 
-func (r *Renderer) Sys_Video_GetClipboardText(display *sdldisplay) string {
-	if r.Vid_nodisplay {
+func (r *Renderer) displayClipboardText(display *display) string {
+	if r.NoDisplay {
 		return ""
 	}
 	p := sdl.GetClipboardText()
@@ -340,8 +340,8 @@ func (r *Renderer) Sys_Video_GetClipboardText(display *sdldisplay) string {
 	return text
 }
 
-func (r *Renderer) Sys_Video_SetClipboardText(display *sdldisplay, text string) {
-	if r.Vid_nodisplay {
+func (r *Renderer) setDisplayClipboardText(display *display, text string) {
+	if r.NoDisplay {
 		return
 	}
 	sdl.SetClipboardText(text)

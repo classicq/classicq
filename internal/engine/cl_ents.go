@@ -96,9 +96,9 @@ func CL_InitEnts() bool {
 		}
 	}
 
-	cl_scene.FirstPass = make([]render.Entity_t, 0, 64)
-	cl_scene.Entities = make([]render.Entity_t, 0, 256)
-	cl_scene.Alpha = make([]render.Entity_t, 0, 64)
+	cl_scene.FirstPass = make([]render.Entity, 0, 64)
+	cl_scene.Entities = make([]render.Entity, 0, 256)
+	cl_scene.Alpha = make([]render.Entity, 0, 64)
 
 	CL_ClearScene()
 
@@ -117,33 +117,33 @@ func CL_ClearScene() {
 	cl_scene.Alpha = cl_scene.Alpha[:0]
 }
 
-func dlightColor(f float32, def render.Dlighttype_t, random bool) render.Dlighttype_t {
-	colors := [int(render.NUM_DLIGHTTYPES) - 4]render.Dlighttype_t{render.Lt_red, render.Lt_blue, render.Lt_redblue, render.Lt_green, render.Lt_white}
+func dlightColor(f float32, def render.LightType, random bool) render.LightType {
+	colors := [int(render.NumLightTypes) - 4]render.LightType{render.LightRed, render.LightBlue, render.LightRedBlue, render.LightGreen, render.LightWhite}
 
 	switch {
 	case int(f) == 1:
-		return render.Lt_red
+		return render.LightRed
 	case int(f) == 2:
-		return render.Lt_blue
+		return render.LightBlue
 	case int(f) == 3:
-		return render.Lt_redblue
+		return render.LightRedBlue
 	case int(f) == 4:
-		return render.Lt_green
+		return render.LightGreen
 	case int(f) == 5:
-		return render.Lt_white
-	case int(f) == int(render.NUM_DLIGHTTYPES)-3 && random:
-		return colors[sys.Rand()%(int(render.NUM_DLIGHTTYPES)-4)]
+		return render.LightWhite
+	case int(f) == int(render.NumLightTypes)-3 && random:
+		return colors[sys.Rand()%(int(render.NumLightTypes)-4)]
 	}
 	return def
 }
 
-func CL_AllocDlight(key int) *render.Dlight_t {
+func CL_AllocDlight(key int) *render.Light {
 	// first look for an exact key match
 	if key != 0 {
-		for i := 0; i < render.MAX_DLIGHTS; i++ {
+		for i := 0; i < render.MaxLights; i++ {
 			dl := &cl_scene.Lights[i]
 			if dl.Key == key {
-				*dl = render.Dlight_t{}
+				*dl = render.Light{}
 				dl.Key = key
 				cl_scene.ActiveLights[i/32] |= 1 << uint(i%32)
 				return dl
@@ -152,12 +152,12 @@ func CL_AllocDlight(key int) *render.Dlight_t {
 	}
 
 	// then look for anything else
-	for i := 0; i < render.MAX_DLIGHTS/32; i++ {
+	for i := 0; i < render.MaxLights/32; i++ {
 		if cl_scene.ActiveLights[i] != 0xffffffff {
 			for j := 0; j < 32; j++ {
-				if cl_scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MAX_DLIGHTS {
+				if cl_scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
 					dl := &cl_scene.Lights[i*32+j]
-					*dl = render.Dlight_t{}
+					*dl = render.Light{}
 					dl.Key = key
 					cl_scene.ActiveLights[i] |= 1 << uint(j)
 					return dl
@@ -167,7 +167,7 @@ func CL_AllocDlight(key int) *render.Dlight_t {
 	}
 
 	dl := &cl_scene.Lights[0]
-	*dl = render.Dlight_t{}
+	*dl = render.Light{}
 	dl.Key = key
 	cl_scene.ActiveLights[0] |= 1
 	return dl
@@ -178,7 +178,7 @@ func CL_NewDlight(key int, origin qmath.Vec3, radius float32, time float32, type
 	dl.Origin = origin
 	dl.Radius = radius
 	dl.Die = float32(cl.time + float64(time))
-	dl.Type_ = type_
+	dl.Type = type_
 	dl.Bubble = bubble
 }
 
@@ -187,10 +187,10 @@ func CL_DecayLights() {
 		return
 	}
 
-	for i := 0; i < render.MAX_DLIGHTS/32; i++ {
+	for i := 0; i < render.MaxLights/32; i++ {
 		if cl_scene.ActiveLights[i] != 0 {
 			for j := 0; j < 32; j++ {
-				if cl_scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < render.MAX_DLIGHTS {
+				if cl_scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < render.MaxLights {
 					dl := &cl_scene.Lights[i*32+j]
 					dl.Radius = float32(float64(dl.Radius) - cls.frametime*float64(dl.Decay))
 					if dl.Radius < 0 {
@@ -575,7 +575,7 @@ func CL_ParsePacketEntities(delta bool) {
 }
 
 func CL_LinkPacketEntities() {
-	var ent render.Entity_t
+	var ent render.Entity
 
 	pack := &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities
 
@@ -593,23 +593,23 @@ func CL_LinkPacketEntities() {
 			}
 			// spawn light flashes, even ones coming from invisible objects
 			if state.Effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.Lt_redblue), 0)
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
 			} else if state.Effects&EF_BLUE != 0 {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.Lt_blue), 0)
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightBlue), 0)
 			} else if state.Effects&EF_RED != 0 {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.Lt_red), 0)
+				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRed), 0)
 			} else if state.Effects&EF_BRIGHTLIGHT != 0 {
 				tmp := state.Origin
 				tmp[2] += 16
-				CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(render.Lt_default), 0)
+				CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
 			} else if state.Effects&EF_DIMLIGHT != 0 {
-				var dimlightcolor render.Dlighttype_t
+				var dimlightcolor render.LightType
 				if cl.teamfortress && (state.ModelIndex == cl_modelindices[mi_tf_flag] || state.ModelIndex == cl_modelindices[mi_tf_stan]) {
-					dimlightcolor = dlightColor(r_flagcolor.Float(), render.Lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
 				} else if state.ModelIndex == cl_modelindices[mi_flag] {
-					dimlightcolor = dlightColor(r_flagcolor.Float(), render.Lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
 				} else {
-					dimlightcolor = render.Lt_default
+					dimlightcolor = render.LightDefault
 				}
 				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
 			}
@@ -651,23 +651,23 @@ func CL_LinkPacketEntities() {
 				ent.Model = cl.model_precache[cl_modelindices[mi_grenade]]
 			}
 		}
-		ent.Skinnum = state.SkinNum
+		ent.SkinNum = state.SkinNum
 
 		ent.Frame = state.Frame
 		if cent.frametime >= 0 && cent.frametime <= cl.time {
-			ent.Oldframe = cent.oldframe
-			ent.Framelerp = float32((cl.time - cent.frametime) * 10)
+			ent.OldFrame = cent.oldframe
+			ent.FrameLerp = float32((cl.time - cent.frametime) * 10)
 		} else {
-			ent.Oldframe = ent.Frame
-			ent.Framelerp = -1
+			ent.OldFrame = ent.Frame
+			ent.FrameLerp = -1
 		}
 
 		// The skin system works differently these days, so entity colour
 		// maps aren't supported anymore.
 		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.Model.Hint == model.HintPlayer {
-			ent.Playerskin = &cl.players[state.Colormap-1].PlayerSkin
+			ent.Skin = &cl.players[state.Colormap-1].PlayerSkin
 		} else {
-			ent.Playerskin = nil
+			ent.Skin = nil
 		}
 
 		var lerp float32
@@ -699,16 +699,16 @@ func CL_LinkPacketEntities() {
 			}
 		}
 
-		if renderer.Qmb_initialized {
+		if renderer.QMBLoaded {
 			if state.ModelIndex == cl_modelindices[mi_explod1] || state.ModelIndex == cl_modelindices[mi_explod2] {
-				if render.Gl_part_inferno.Float() != 0 {
-					renderer.QMB_InfernoFlame(cl.time, cls.frametime, ent.Origin)
+				if render.PartInferno.Float() != 0 {
+					renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
 					continue
 				}
 			}
 
 			if state.ModelIndex == cl_modelindices[mi_bubble] {
-				renderer.QMB_StaticBubble(cl.time, &ent)
+				renderer.StaticBubble(cl.time, &ent)
 				continue
 			}
 		}
@@ -727,47 +727,47 @@ func CL_LinkPacketEntities() {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.GRENADE_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 					case 4:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.BLOOD_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 					case 5:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.BIG_BLOOD_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 					case 6:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TRACER1_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 					case 7:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TRACER2_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 					case 8:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.VOOR_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 					case 3:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.ALT_ROCKET_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailAltRocket)
 					default:
-						renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.ROCKET_TRAIL)
+						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailRocket)
 					}
 				} else {
 					cent.trail_origin = ent.Origin
 				}
 
 				if r_rocketlight.Float() != 0 {
-					rocketlightcolor := dlightColor(r_rocketlightcolor.Float(), render.Lt_rocket, false)
+					rocketlightcolor := dlightColor(r_rocketlightcolor.Float(), render.LightRocket, false)
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
 					CL_NewDlight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if r_grenadetrail.Float() != 0 {
-					renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.GRENADE_TRAIL)
+					renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 				} else {
 					cent.trail_origin = ent.Origin
 				}
 			} else if mod.Flags&model.FlagGib != 0 {
-				renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.BLOOD_TRAIL)
+				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 			} else if mod.Flags&model.FlagZomGib != 0 {
-				renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.BIG_BLOOD_TRAIL)
+				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 			} else if mod.Flags&model.FlagTracer != 0 {
-				renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TRACER1_TRAIL)
+				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 			} else if mod.Flags&model.FlagTracer2 != 0 {
-				renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TRACER2_TRAIL)
+				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 			} else if mod.Flags&model.FlagTracer3 != 0 {
-				renderer.R_ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.VOOR_TRAIL)
+				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 			}
 		}
 
@@ -854,7 +854,7 @@ func CL_ParseProjectiles(indexed bool) {
 }
 
 func CL_LinkProjectiles() {
-	var ent render.Entity_t
+	var ent render.Entity
 
 	for i := 0; i < cl_num_projectiles; i++ {
 		pr := &cl_projectiles[i]
@@ -1079,9 +1079,9 @@ func CL_ParsePlayerinfo() {
 }
 
 // Called when the CTF flags are set
-func CL_AddFlagModels(ent *render.Entity_t, team int) {
+func CL_AddFlagModels(ent *render.Entity, team int) {
 	var v_forward, v_right qmath.Vec3
-	var newent render.Entity_t
+	var newent render.Entity
 
 	if cl_modelindices[mi_flag] == -1 {
 		return
@@ -1133,7 +1133,7 @@ func CL_AddFlagModels(ent *render.Entity_t, team int) {
 	}
 
 	newent.Model = cl.model_precache[cl_modelindices[mi_flag]]
-	newent.Skinnum = team
+	newent.SkinNum = team
 
 	qmath.AngleVectors(ent.Angles, &v_forward, &v_right, nil)
 	v_forward[2] = -v_forward[2] // reverse z component
@@ -1150,7 +1150,7 @@ func CL_AddFlagModels(ent *render.Entity_t, team int) {
 
 // Create visible entities in the correct position for all current players
 func CL_LinkPlayers() {
-	var ent render.Entity_t
+	var ent render.Entity
 	var exact player_state_t
 
 	playertime := cls.realtime - float64(cls.latency) + 0.02
@@ -1180,23 +1180,23 @@ func CL_LinkPlayers() {
 				flicker = sys.Rand() & 31
 			}
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.Lt_redblue), 0)
+				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
 			} else if state.effects&EF_BLUE != 0 {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.Lt_blue), 0)
+				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightBlue), 0)
 			} else if state.effects&EF_RED != 0 {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.Lt_red), 0)
+				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRed), 0)
 			} else if state.effects&EF_BRIGHTLIGHT != 0 {
 				tmp := org
 				tmp[2] += 16
-				CL_NewDlight(j+1, tmp, float32(400+flicker), 0.1, int(render.Lt_default), 0)
+				CL_NewDlight(j+1, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
 			} else if state.effects&EF_DIMLIGHT != 0 {
-				var dimlightcolor render.Dlighttype_t
+				var dimlightcolor render.LightType
 				if cl.teamfortress {
-					dimlightcolor = dlightColor(r_flagcolor.Float(), render.Lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
 				} else if state.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-					dimlightcolor = dlightColor(r_flagcolor.Float(), render.Lt_default, false)
+					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
 				} else {
-					dimlightcolor = render.Lt_default
+					dimlightcolor = render.LightDefault
 				}
 				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(dimlightcolor), 0)
 			}
@@ -1227,20 +1227,20 @@ func CL_LinkPlayers() {
 		if ent.Model = cl.model_precache[state.modelindex]; ent.Model == nil {
 			qerr.Errorf("CL_LinkPlayers: bad modelindex")
 		}
-		ent.Skinnum = state.skinnum
+		ent.SkinNum = state.skinnum
 		if state.modelindex == cl_modelindices[mi_player] {
-			ent.Playerskin = &info.PlayerSkin
+			ent.Skin = &info.PlayerSkin
 		} else {
-			ent.Playerskin = nil
+			ent.Skin = nil
 		}
 
 		ent.Frame = state.frame
 		if cent.frametime >= 0 && cent.frametime <= cl.time {
-			ent.Oldframe = cent.oldframe
-			ent.Framelerp = float32((cl.time - cent.frametime) * 10)
+			ent.OldFrame = cent.oldframe
+			ent.FrameLerp = float32((cl.time - cent.frametime) * 10)
 		} else {
-			ent.Oldframe = ent.Frame
-			ent.Framelerp = -1
+			ent.OldFrame = ent.Frame
+			ent.FrameLerp = -1
 		}
 
 		// angles

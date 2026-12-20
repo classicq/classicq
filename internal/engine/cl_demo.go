@@ -371,7 +371,7 @@ func CL_WriteStartupData() {
 
 		buf.WriteUint8(ent.Frame)
 		buf.WriteUint8(0)
-		buf.WriteUint8(ent.Skinnum)
+		buf.WriteUint8(ent.SkinNum)
 		for j := 0; j < 3; j++ {
 			buf.WriteCoord(ent.Origin[j])
 			buf.WriteAngle(ent.Angles[j])
@@ -460,7 +460,7 @@ func CL_WriteStartupData() {
 		}
 		buf.WriteUint8(protocol.SvcLightStyle)
 		buf.WriteUint8(i)
-		buf.WriteString(cl_scene.LightStyles[i].Map_)
+		buf.WriteString(cl_scene.LightStyles[i].Map)
 	}
 
 	for i := 0; i < protocol.MaxStats; i++ {

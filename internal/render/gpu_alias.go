@@ -31,11 +31,11 @@ import (
 )
 
 const (
-	NUMVERTEXNORMALS = 162
-	SHADEDOT_QUANT   = 64
+	numVertexNormals = 162
+	shadeDotQuant    = 64
 )
 
-func Mat4_Scale(m []float32, x, y, z float32) {
+func mat4Scale(m []float32, x, y, z float32) {
 	for i := 0; i < 4; i++ {
 		m[i] *= x
 		m[4+i] *= y
@@ -45,7 +45,7 @@ func Mat4_Scale(m []float32, x, y, z float32) {
 
 // ---- sprites ----
 
-func (r *Renderer) R_GetSpriteFrame(e *Entity_t) *model.SpriteFrame {
+func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
 	psprite := e.Model.Extra.(*model.Sprite)
 	frame := e.Frame
 
@@ -63,7 +63,7 @@ func (r *Renderer) R_GetSpriteFrame(e *Entity_t) *model.SpriteFrame {
 	numframes := pspritegroup.NumFrames
 	fullinterval := pintervals[numframes-1]
 
-	time := float32(r.r_scene.Time)
+	time := float32(r.scene.Time)
 
 	// intervals are all positive, so no division by 0
 	targettime := time - float32(int(time/fullinterval))*fullinterval
@@ -78,14 +78,14 @@ func (r *Renderer) R_GetSpriteFrame(e *Entity_t) *model.SpriteFrame {
 	return pspritegroup.Frames[i]
 }
 
-func (r *Renderer) R_DrawSpriteModel(e *Entity_t) {
+func (r *Renderer) drawSprite(e *Entity) {
 	var right, up qmath.Vec3
 	var pointup, pointdown qmath.Vec3
 	var firstvert, firstindex uint32
 
-	r.currententity = e
+	r.currentEntity = e
 
-	frame := r.R_GetSpriteFrame(e)
+	frame := r.spriteFrame(e)
 	psprite := e.Model.Extra.(*model.Sprite)
 
 	if psprite.Type == model.SpriteOriented {
@@ -93,24 +93,24 @@ func (r *Renderer) R_DrawSpriteModel(e *Entity_t) {
 		qmath.AngleVectors(e.Angles, nil, &right, &up)
 	} else if psprite.Type == model.SpriteFacingUpright {
 		up = qmath.Vec3{0, 0, 1}
-		right[0] = e.Origin[1] - r.R_origin[1]
-		right[1] = -(e.Origin[0] - r.R_origin[0])
+		right[0] = e.Origin[1] - r.ViewOrigin[1]
+		right[1] = -(e.Origin[0] - r.ViewOrigin[0])
 		right[2] = 0
 		right.NormalizeFast()
 	} else if psprite.Type == model.SpriteVPParallelUpright {
 		up = qmath.Vec3{0, 0, 1}
-		right = r.Vright
+		right = r.ViewRight
 	} else {
 		// normal sprite
-		up = r.Vup
-		right = r.Vright
+		up = r.ViewUp
+		right = r.ViewRight
 	}
 
-	v := r.Scene_AllocVerts(4, &firstvert)
+	v := r.allocVerts(4, &firstvert)
 	if v == nil {
 		return
 	}
-	idx := r.Scene_AllocIndices(6, &firstindex)
+	idx := r.allocIndices(6, &firstindex)
 	if idx == nil {
 		return
 	}
@@ -142,51 +142,51 @@ func (r *Renderer) R_DrawSpriteModel(e *Entity_t) {
 	idx[4] = firstvert + 2
 	idx[5] = firstvert + 3
 
-	r.Scene_AddBatch(SCENE_PIPE_TEX_ALPHATEST, frame.Tex, nil, r.GPU_GetDynamicSceneVB(), firstindex, 6, r.r_viewproj[:])
+	r.addBatch(pipeTexAlphaTest, frame.Tex, nil, r.dynamicVertexBuffer(), firstindex, 6, r.viewProj[:])
 }
 
 // ---- alias models ----
 
-func (r *Renderer) R_AliasSetupFullLight(mod *model.Model) {
+func (r *Renderer) aliasFullLight(mod *model.Model) {
 	if mod.Hint == model.HintThunderbolt ||
 		mod.Hint == model.HintFlame ||
-		(mod.Hint == model.HintPlayer && qtext.Bound(0, R_fullbrightSkins.Float(), r.r_scene.FullbrightSkins) != 0) {
-		r.full_light = true
+		(mod.Hint == model.HintPlayer && qtext.Bound(0, FullbrightSkins.Float(), r.scene.FullbrightSkins) != 0) {
+		r.fullLight = true
 	} else {
-		r.full_light = false
+		r.fullLight = false
 	}
 }
 
-func (r *Renderer) R_AliasSetupLighting(ent *Entity_t) {
+func (r *Renderer) aliasLighting(ent *Entity) {
 	var dist qmath.Vec3
 
 	clmodel := ent.Model
 
 	// make thunderbolt and torches full light
 	if clmodel.Hint == model.HintThunderbolt {
-		r.ambientlight = 60 + 150*qtext.Bound(0, gl_shaftlight.Float(), 1)
-		r.shadelight = 0
+		r.ambientLight = 60 + 150*qtext.Bound(0, shaftLight.Float(), 1)
+		r.shadeLight = 0
 		return
 	} else if clmodel.Hint == model.HintFlame {
-		r.ambientlight = 255
-		r.shadelight = 0
+		r.ambientLight = 255
+		r.shadeLight = 0
 		return
 	}
 
-	r.ambientlight = float32(r.R_LightPoint(ent.Origin))
-	r.shadelight = r.ambientlight
+	r.ambientLight = float32(r.lightPoint(ent.Origin))
+	r.shadeLight = r.ambientLight
 
-	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if r.r_scene.ActiveLights[i] != 0 {
+	for i := uint(0); i < MaxLights/32; i++ {
+		if r.scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if r.r_scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MAX_DLIGHTS {
+				if r.scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MaxLights {
 					lnum := int(i*32 + j)
 
-					dist = qmath.Sub(ent.Origin, r.r_scene.Lights[lnum].Origin)
-					add := r.r_scene.Lights[lnum].Radius - dist.Length()
+					dist = qmath.Sub(ent.Origin, r.scene.Lights[lnum].Origin)
+					add := r.scene.Lights[lnum].Radius - dist.Length()
 
 					if add > 0 {
-						r.ambientlight += add
+						r.ambientLight += add
 					}
 				}
 			}
@@ -194,35 +194,35 @@ func (r *Renderer) R_AliasSetupLighting(ent *Entity_t) {
 	}
 
 	// clamp lighting so it doesn't overbright as much
-	if r.ambientlight > 128 {
-		r.ambientlight = 128
+	if r.ambientLight > 128 {
+		r.ambientLight = 128
 	}
-	if r.ambientlight+r.shadelight > 192 {
-		r.shadelight = 192 - r.ambientlight
+	if r.ambientLight+r.shadeLight > 192 {
+		r.shadeLight = 192 - r.ambientLight
 	}
 
 	// always give the gun some light
-	if ent.Flags&RF_WEAPONMODEL != 0 && r.ambientlight < 24 {
-		r.ambientlight, r.shadelight = 24, 24
+	if ent.Flags&FlagWeaponModel != 0 && r.ambientLight < 24 {
+		r.ambientLight, r.shadeLight = 24, 24
 	}
 
 	// never allow players to go totally black
 	if clmodel.Hint == model.HintPlayer {
-		if r.ambientlight < 8 {
-			r.ambientlight, r.shadelight = 8, 8
+		if r.ambientLight < 8 {
+			r.ambientLight, r.shadeLight = 8, 8
 		}
 
-		fbskins := qtext.Bound(0, R_fullbrightSkins.Float(), r.r_scene.FullbrightSkins)
+		fbskins := qtext.Bound(0, FullbrightSkins.Float(), r.scene.FullbrightSkins)
 		if fbskins != 0 {
-			r.ambientlight = max(r.ambientlight, 8+fbskins*120)
-			r.shadelight = max(r.shadelight, 8+fbskins*120)
+			r.ambientLight = max(r.ambientLight, 8+fbskins*120)
+			r.shadeLight = max(r.shadeLight, 8+fbskins*120)
 		}
 	}
 
-	minlight := float32(r.r_scene.MinLight)
+	minlight := float32(r.scene.MinLight)
 
-	if r.ambientlight < minlight {
-		r.ambientlight, r.shadelight = minlight, minlight
+	if r.ambientLight < minlight {
+		r.ambientLight, r.shadeLight = minlight, minlight
 	}
 }
 
@@ -239,12 +239,12 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 	return float32(f1) + frac*float32(int(f2)-int(f1))
 }
 
-func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
+func (r *Renderer) drawAlias(ent *Entity) {
 	var mins, maxs qmath.Vec3
 	var firstvert, firstindex uint32
 	var entmatrix, mvp [16]float32
 
-	r.currententity = ent
+	r.currentEntity = ent
 
 	clmodel := ent.Model
 	paliashdr := ent.Model.LoadExtra().(*model.Alias)
@@ -253,28 +253,28 @@ func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
 		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.Frame)
 		ent.Frame = 0
 	}
-	if ent.Oldframe >= paliashdr.NumFrames || ent.Oldframe < 0 {
-		console.DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.Oldframe)
-		ent.Oldframe = 0
+	if ent.OldFrame >= paliashdr.NumFrames || ent.OldFrame < 0 {
+		console.DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.OldFrame)
+		ent.OldFrame = 0
 	}
 
 	frame := &paliashdr.Frames[ent.Frame]
-	oldframe := &paliashdr.Frames[ent.Oldframe]
+	oldframe := &paliashdr.Frames[ent.OldFrame]
 
-	if r_lerpframes.Float() == 0 || ent.Framelerp < 0 || ent.Oldframe == ent.Frame {
-		r.r_framelerp = 1.0
+	if lerpFrames.Float() == 0 || ent.FrameLerp < 0 || ent.OldFrame == ent.Frame {
+		r.frameLerp = 1.0
 	} else {
-		r.r_framelerp = min(ent.Framelerp, 1)
+		r.frameLerp = min(ent.FrameLerp, 1)
 	}
 
 	// culling
-	if ent.Flags&RF_WEAPONMODEL == 0 {
+	if ent.Flags&FlagWeaponModel == 0 {
 		if ent.Angles[0] != 0 || ent.Angles[1] != 0 || ent.Angles[2] != 0 {
-			if r.R_CullSphere(ent.Origin, max(oldframe.Radius, frame.Radius)) {
+			if r.CullSphere(ent.Origin, max(oldframe.Radius, frame.Radius)) {
 				return
 			}
 		} else {
-			if r.r_framelerp == 1 {
+			if r.frameLerp == 1 {
 				mins = qmath.Add(ent.Origin, frame.BBoxMin)
 				maxs = qmath.Add(ent.Origin, frame.BBoxMax)
 			} else {
@@ -283,87 +283,87 @@ func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
 					maxs[i] = ent.Origin[i] + max(oldframe.BBoxMax[i], frame.BBoxMax[i])
 				}
 			}
-			if r.R_CullBox(mins, maxs) {
+			if r.cullBox(mins, maxs) {
 				return
 			}
 		}
 	}
 
-	r.R_AliasSetupFullLight(clmodel)
-	r.R_AliasSetupLighting(ent)
+	r.aliasFullLight(clmodel)
+	r.aliasLighting(ent)
 
-	r.shadedots = &r_avertexnormal_dots[int(float64(ent.Angles[1])*(SHADEDOT_QUANT/360.0))&(SHADEDOT_QUANT-1)]
+	r.shadeDots = &vertexNormalDots[int(float64(ent.Angles[1])*(shadeDotQuant/360.0))&(shadeDotQuant-1)]
 
-	r.c_alias_polys += paliashdr.NumTris
+	r.aliasPolys += paliashdr.NumTris
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
-	Mat4_Identity(entmatrix[:])
-	Mat4_Translate(entmatrix[:], ent.Origin[0], ent.Origin[1], ent.Origin[2])
-	Mat4_RotateZ(entmatrix[:], ent.Angles[1])
-	Mat4_RotateY(entmatrix[:], -ent.Angles[0])
-	Mat4_RotateX(entmatrix[:], ent.Angles[2])
+	mat4Identity(entmatrix[:])
+	mat4Translate(entmatrix[:], ent.Origin[0], ent.Origin[1], ent.Origin[2])
+	mat4RotateZ(entmatrix[:], ent.Angles[1])
+	mat4RotateY(entmatrix[:], -ent.Angles[0])
+	mat4RotateX(entmatrix[:], ent.Angles[2])
 
 	if clmodel.Hint == model.HintEyes {
 		// double size of eyes, since they are really hard to see in gl
-		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2]-30)
-		Mat4_Scale(entmatrix[:], paliashdr.Scale[0]*2, paliashdr.Scale[1]*2, paliashdr.Scale[2]*2)
-	} else if ent.Flags&RF_WEAPONMODEL != 0 {
-		scale := float32(0.5 + float64(qtext.Bound(0, R_viewmodelsize.Float(), 1)/2))
-		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
-		Mat4_Scale(entmatrix[:], paliashdr.Scale[0]*scale, paliashdr.Scale[1], paliashdr.Scale[2])
+		mat4Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2]-30)
+		mat4Scale(entmatrix[:], paliashdr.Scale[0]*2, paliashdr.Scale[1]*2, paliashdr.Scale[2]*2)
+	} else if ent.Flags&FlagWeaponModel != 0 {
+		scale := float32(0.5 + float64(qtext.Bound(0, ViewModelSize.Float(), 1)/2))
+		mat4Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
+		mat4Scale(entmatrix[:], paliashdr.Scale[0]*scale, paliashdr.Scale[1], paliashdr.Scale[2])
 	} else {
-		Mat4_Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
-		Mat4_Scale(entmatrix[:], paliashdr.Scale[0], paliashdr.Scale[1], paliashdr.Scale[2])
+		mat4Translate(entmatrix[:], paliashdr.ScaleOrigin[0], paliashdr.ScaleOrigin[1], paliashdr.ScaleOrigin[2])
+		mat4Scale(entmatrix[:], paliashdr.Scale[0], paliashdr.Scale[1], paliashdr.Scale[2])
 	}
 
-	Mat4_Multiply(r.r_viewproj[:], entmatrix[:], mvp[:])
+	mat4Multiply(r.viewProj[:], entmatrix[:], mvp[:])
 
-	anim := int(r.r_scene.Time*10) & 3
-	skinnum := ent.Skinnum
+	anim := int(r.scene.Time*10) & 3
+	skinnum := ent.SkinNum
 	if skinnum >= paliashdr.NumSkins || skinnum < 0 {
 		console.DPrintf("R_DrawAliasModel: no such skin # %d\n", skinnum)
 		skinnum = 0
 	}
 
 	texture := paliashdr.Tex[skinnum][anim]
-	fb_texture := paliashdr.Fullbright[skinnum][anim]
+	fbTexture := paliashdr.Fullbright[skinnum][anim]
 
 	var modelalpha float32 = 1
-	if ent.Flags&RF_WEAPONMODEL != 0 {
-		modelalpha = qtext.Bound(0, Cl_drawgun.Float(), 1)
+	if ent.Flags&FlagWeaponModel != 0 {
+		modelalpha = qtext.Bound(0, DrawViewModel.Float(), 1)
 	}
 
-	if ps := ent.Playerskin; ps != nil {
-		skinimp := r.Skin_GetTranslation(ps.Skin, uint(ps.Topcolor), uint(ps.Bottomcolor))
+	if ps := ent.Skin; ps != nil {
+		skinimp := r.translatedSkin(ps.Skin, uint(ps.TopColor), uint(ps.BottomColor))
 		if skinimp != nil {
-			texture = skinimp.texid
-			fb_texture = skinimp.fbtexid
+			texture = skinimp.texNum
+			fbTexture = skinimp.fullbrightTexNum
 		}
 	}
 
-	if r.full_light || gl_fb_models.Float() == 0 {
-		fb_texture = 0
+	if r.fullLight || fullbrightModels.Float() == 0 {
+		fbTexture = 0
 	}
 
 	// pose selection
 	pose1 := oldframe.FirstPose
 	if oldframe.NumPoses > 1 {
-		pose1 += int(r.r_scene.Time/float64(oldframe.Interval)) % oldframe.NumPoses
+		pose1 += int(r.scene.Time/float64(oldframe.Interval)) % oldframe.NumPoses
 	}
 
 	pose2 := frame.FirstPose
 	if frame.NumPoses > 1 {
-		pose2 += int(r.r_scene.Time/float64(frame.Interval)) % frame.NumPoses
+		pose2 += int(r.scene.Time/float64(frame.Interval)) % frame.NumPoses
 	}
 
 	numverts := paliashdr.NumVerts
 	numindices := uint32(paliashdr.NumTris * 3)
 
-	v := r.Scene_AllocVerts(uint32(paliashdr.TotalVerts), &firstvert)
+	v := r.allocVerts(uint32(paliashdr.TotalVerts), &firstvert)
 	if v == nil {
 		return
 	}
-	idx := r.Scene_AllocIndices(numindices, &firstindex)
+	idx := r.allocIndices(numindices, &firstindex)
 	if idx == nil {
 		return
 	}
@@ -374,10 +374,10 @@ func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
 	alphabyte := byte(qtext.Bound(0, modelalpha*255, 255))
 
 	for i := 0; i < numverts; i++ {
-		lerpfrac := r.r_framelerp
-		if ent.Flags&RF_LIMITLERP != 0 {
-			if trivertxL2Compare(verts1[i].V, verts2[i].V, r.r_lerpdistance) {
-				lerpfrac = r.r_framelerp
+		lerpfrac := r.frameLerp
+		if ent.Flags&FlagLimitLerp != 0 {
+			if trivertxL2Compare(verts1[i].V, verts2[i].V, r.lerpDistance) {
+				lerpfrac = r.frameLerp
 			} else {
 				lerpfrac = 1
 			}
@@ -387,8 +387,8 @@ func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
 			v[i].pos[k] = float32(verts1[i].V[k]) + lerpfrac*float32(int(verts2[i].V[k])-int(verts1[i].V[k]))
 		}
 
-		l := float32(float64(shadeInterpolate(r.shadedots[verts1[i].LightNormalIndex], lerpfrac, r.shadedots[verts2[i].LightNormalIndex])) / 127.0)
-		l = l*r.shadelight + r.ambientlight
+		l := float32(float64(shadeInterpolate(r.shadeDots[verts1[i].LightNormalIndex], lerpfrac, r.shadeDots[verts2[i].LightNormalIndex])) / 127.0)
+		l = l*r.shadeLight + r.ambientLight
 		l = min(l, 255)
 		l = max(l, 0)
 		lc := byte(l)
@@ -411,46 +411,46 @@ func (r *Renderer) R_DrawAliasModel(ent *Entity_t) {
 	}
 
 	var fbtex *sdl.GPUTexture
-	if fb_texture != 0 {
-		fbtex = r.GPU_Texture_Lookup(fb_texture, nil)
+	if fbTexture != 0 {
+		fbtex = r.lookupTexture(fbTexture, nil)
 	}
-	var b *scene_batch_t
+	var b *batch
 	if fbtex != nil {
-		b = r.Scene_AddBatch(SCENE_PIPE_ALIAS_FB, texture, fbtex, r.GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
+		b = r.addBatch(pipeAliasFullbright, texture, fbtex, r.dynamicVertexBuffer(), firstindex, numindices, mvp[:])
 	} else {
-		b = r.Scene_AddBatch(SCENE_PIPE_TEX_BLEND, texture, nil, r.GPU_GetDynamicSceneVB(), firstindex, numindices, mvp[:])
+		b = r.addBatch(pipeTexBlend, texture, nil, r.dynamicVertexBuffer(), firstindex, numindices, mvp[:])
 	}
 
-	if b != nil && r.r_viewmodelpass {
-		b.depth_min = 0.0
-		b.depth_max = 0.3
+	if b != nil && r.viewModelPass {
+		b.depthMin = 0.0
+		b.depthMax = 0.3
 	}
 }
 
 // ---- viewmodel ----
 
-func (r *Renderer) R_DrawViewModel() {
-	gun := &r.r_scene.ViewModel
-	if r_drawentities.Float() == 0 || gun.Model == nil {
+func (r *Renderer) drawViewModel() {
+	gun := &r.scene.ViewModel
+	if drawEntities.Float() == 0 || gun.Model == nil {
 		return
 	}
 
-	r.currententity = gun
-	if gun.Flags&RF_LIMITLERP != 0 {
-		r.r_lerpdistance = 135
+	r.currentEntity = gun
+	if gun.Flags&FlagLimitLerp != 0 {
+		r.lerpDistance = 135
 	}
 
-	r.r_viewmodelpass = true
-	r.R_DrawAliasModel(gun)
-	r.r_viewmodelpass = false
+	r.viewModelPass = true
+	r.drawAlias(gun)
+	r.viewModelPass = false
 }
 
 // ---- player skin textures via the GPU texture table ----
 
 // r_skinimp.h
-type SkinImp struct {
-	texid   int
-	fbtexid int
+type skinTex struct {
+	texNum           int
+	fullbrightTexNum int
 }
 
 func u32Bytes(s []uint32) []byte {
@@ -460,7 +460,7 @@ func u32Bytes(s []uint32) []byte {
 	return unsafe.Slice((*byte)(unsafe.Pointer(&s[0])), len(s)*4)
 }
 
-func (r *Renderer) SkinImp_CreateSolidColour(colours []float32) *SkinImp {
+func (r *Renderer) newSolidSkin(colours []float32) *skinTex {
 	var tex [4]byte
 
 	tex[0] = byte(colours[0] * 255)
@@ -468,16 +468,16 @@ func (r *Renderer) SkinImp_CreateSolidColour(colours []float32) *SkinImp {
 	tex[2] = byte(colours[2] * 255)
 	tex[3] = 255
 
-	skinimp := &SkinImp{}
-	skinimp.texid = r.texture_extension_number
-	r.texture_extension_number++
-	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(tex[:], 1, 1, 0), 1, 1, GPU_PrefsForTexturemode())
+	skinimp := &skinTex{}
+	skinimp.texNum = r.nextTexNum
+	r.nextTexNum++
+	skinimp.fullbrightTexNum = 0
+	r.setTexture(skinimp.texNum, r.createTextureRGBA(tex[:], 1, 1, 0), 1, 1, prefsForTextureMode())
 
 	return skinimp
 }
 
-func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, modulo uint) *SkinImp {
+func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo uint) *skinTex {
 	skinmem := make([]uint32, width*height)
 
 	dofullbright := false
@@ -487,18 +487,18 @@ func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, mod
 			if data[src+int(x)] >= 224 {
 				dofullbright = true
 			}
-			skinmem[dst+int(x)] = r.d_8to24table[data[src+int(x)]]
+			skinmem[dst+int(x)] = r.paletteRGBA[data[src+int(x)]]
 		}
 
 		src += int(modulo)
 		dst += int(width)
 	}
 
-	skinimp := &SkinImp{}
-	skinimp.texid = r.texture_extension_number
-	r.texture_extension_number++
-	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+	skinimp := &skinTex{}
+	skinimp.texNum = r.nextTexNum
+	r.nextTexNum++
+	skinimp.fullbrightTexNum = 0
+	r.setTexture(skinimp.texNum, r.createTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), prefsForTextureMode())
 
 	if dofullbright {
 		src, dst = 0, 0
@@ -513,27 +513,27 @@ func (r *Renderer) SkinImp_CreateTexturePaletted(data []byte, width, height, mod
 			dst += int(width)
 		}
 
-		skinimp.fbtexid = r.texture_extension_number
-		r.texture_extension_number++
-		r.GPU_Texture_Set(skinimp.fbtexid, r.GPU_CreateTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+		skinimp.fullbrightTexNum = r.nextTexNum
+		r.nextTexNum++
+		r.setTexture(skinimp.fullbrightTexNum, r.createTextureRGBA(u32Bytes(skinmem), uint32(width), uint32(height), 0), uint32(width), uint32(height), prefsForTextureMode())
 	}
 
 	return skinimp
 }
 
-func (r *Renderer) SkinImp_CreateTextureTruecolour(data []byte, width, height uint) *SkinImp {
-	skinimp := &SkinImp{}
-	skinimp.texid = r.texture_extension_number
-	r.texture_extension_number++
-	skinimp.fbtexid = 0
-	r.GPU_Texture_Set(skinimp.texid, r.GPU_CreateTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), GPU_PrefsForTexturemode())
+func (r *Renderer) newTruecolourSkin(data []byte, width, height uint) *skinTex {
+	skinimp := &skinTex{}
+	skinimp.texNum = r.nextTexNum
+	r.nextTexNum++
+	skinimp.fullbrightTexNum = 0
+	r.setTexture(skinimp.texNum, r.createTextureRGBA(data, uint32(width), uint32(height), 0), uint32(width), uint32(height), prefsForTextureMode())
 
 	return skinimp
 }
 
-func (r *Renderer) SkinImp_Destroy(skinimp *SkinImp) {
-	r.GPU_Texture_Set(skinimp.texid, nil, 0, 0, 0)
-	if skinimp.fbtexid != 0 {
-		r.GPU_Texture_Set(skinimp.fbtexid, nil, 0, 0, 0)
+func (r *Renderer) freeSkinTex(skinimp *skinTex) {
+	r.setTexture(skinimp.texNum, nil, 0, 0, 0)
+	if skinimp.fullbrightTexNum != 0 {
+		r.setTexture(skinimp.fullbrightTexNum, nil, 0, 0, 0)
 	}
 }

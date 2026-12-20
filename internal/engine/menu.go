@@ -96,27 +96,27 @@ var scr_centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
 var m_yofs = 0
 
 func M_DrawCharacter(cx, line int, num int) {
-	renderer.Draw_Character(cx+((menuwidth-320)>>1), line+m_yofs, byte(num))
+	renderer.DrawCharacter(cx+((menuwidth-320)>>1), line+m_yofs, byte(num))
 }
 
 func M_Print(cx, cy int, str string) {
-	renderer.Draw_Alt_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
+	renderer.DrawAltString(cx+((menuwidth-320)>>1), cy+m_yofs, str)
 }
 
 func M_PrintWhite(cx, cy int, str string) {
-	renderer.Draw_String(cx+((menuwidth-320)>>1), cy+m_yofs, str)
+	renderer.DrawString(cx+((menuwidth-320)>>1), cy+m_yofs, str)
 }
 
 func M_DrawPic(pic *render.Picture, x, y int, width, height int) {
-	renderer.Draw_DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, uint(width), uint(height))
+	renderer.DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, uint(width), uint(height))
 }
 
 func M_DrawFill(x, y int, width, height int, color int) {
-	renderer.Draw_Fill(x+((menuwidth-320)>>1), y+m_yofs, width, height, color)
+	renderer.Fill(x+((menuwidth-320)>>1), y+m_yofs, width, height, color)
 }
 
 func M_DrawTextBox(x, y int, width, lines int) {
-	renderer.Draw_TextBox(x+((menuwidth-320)>>1), y+m_yofs, width, lines)
+	renderer.DrawTextBox(x+((menuwidth-320)>>1), y+m_yofs, width, lines)
 }
 
 //=============================================================================
@@ -131,10 +131,10 @@ func M_ToggleMenu_f() {
 		}
 		key_dest = key_game
 		m_state = m_none
-		renderer.VID_SetMouseGrab(1)
+		renderer.SetMouseGrab(1)
 		return
 	} else {
-		renderer.VID_SetMouseGrab(0)
+		renderer.SetMouseGrab(0)
 		M_Menu_Main_f()
 	}
 }
@@ -159,7 +159,7 @@ func M_LeaveMenu(parent menustates) {
 	if m_topmenu == m_state {
 		m_state = m_none
 		key_dest = key_game
-		renderer.VID_SetMouseGrab(1)
+		renderer.SetMouseGrab(1)
 	} else {
 		m_state = parent
 		m_entersound = true
@@ -822,7 +822,7 @@ func M_Main_Key(key int) {
 	case int(input.KeyEscape):
 		key_dest = key_game
 		m_state = m_none
-		renderer.VID_SetMouseGrab(1)
+		renderer.SetMouseGrab(1)
 
 	case int(input.KeyUpArrow):
 		snd.StartLocal("misc/menu1.wav")
@@ -893,7 +893,7 @@ func M_Options_Draw() {
 	M_DrawPic(qplaquepic, 16, 4, 32, 144)
 	M_DrawPic(p_optionpic, (320-144)/2, 4, 144, 24)
 
-	newfs = qmath.Btoi(renderer.VID_GetFullscreen())
+	newfs = qmath.Btoi(renderer.Fullscreen())
 	if newfs != m_options_fs {
 		if newfs != 0 {
 			Menu_HideItem(optionsmenu, optionsmenu_usemouse)
@@ -1228,55 +1228,55 @@ var powerupglowvalues = []string{
 }
 
 func M_Fps_FastMode() {
-	render.R_explosiontype.SetFloat(1)
+	render.ExplosionType.SetFloat(1)
 	r_explosionlight.SetFloat(0)
 	cl_muzzleflash.SetFloat(0)
 	cl_gibfilter.SetFloat(1)
 	cl_deadbodyfilter.SetFloat(1)
 	r_rocketlight.SetFloat(0)
 	r_powerupglow.SetFloat(0)
-	render.R_drawflame.SetFloat(0)
-	render.R_fastsky.SetFloat(1)
+	render.DrawFlame.SetFloat(0)
+	render.FastSky.SetFloat(1)
 	r_rockettrail.SetFloat(1)
 	v_damagecshift.SetFloat(0)
 	v_bonusflash.SetFloat(0)
-	render.Gl_flashblend.SetFloat(1)
-	render.R_dynamic.SetFloat(0)
-	render.Gl_part_explosions.SetFloat(0)
-	render.Gl_part_trails.SetFloat(0)
-	render.Gl_part_spikes.SetFloat(0)
-	render.Gl_part_gunshots.SetFloat(0)
-	render.Gl_part_blood.SetFloat(0)
-	render.Gl_part_telesplash.SetFloat(0)
-	render.Gl_part_blobs.SetFloat(0)
-	render.Gl_part_lavasplash.SetFloat(0)
-	render.Gl_part_inferno.SetFloat(0)
+	render.FlashBlend.SetFloat(1)
+	render.DynamicLights.SetFloat(0)
+	render.PartExplosions.SetFloat(0)
+	render.PartTrails.SetFloat(0)
+	render.PartSpikes.SetFloat(0)
+	render.PartGunshots.SetFloat(0)
+	render.PartBlood.SetFloat(0)
+	render.PartTeleSplash.SetFloat(0)
+	render.PartBlobs.SetFloat(0)
+	render.PartLavaSplash.SetFloat(0)
+	render.PartInferno.SetFloat(0)
 }
 
 func M_Fps_HighQuality() {
-	render.R_explosiontype.SetFloat(0)
+	render.ExplosionType.SetFloat(0)
 	r_explosionlight.SetFloat(1)
 	cl_muzzleflash.SetFloat(1)
 	cl_gibfilter.SetFloat(0)
 	cl_deadbodyfilter.SetFloat(0)
 	r_rocketlight.SetFloat(1)
 	r_powerupglow.SetFloat(2)
-	render.R_drawflame.SetFloat(1)
-	render.R_fastsky.SetFloat(0)
+	render.DrawFlame.SetFloat(1)
+	render.FastSky.SetFloat(0)
 	r_rockettrail.SetFloat(1)
 	v_damagecshift.SetFloat(1)
 	v_bonusflash.SetFloat(1)
-	render.Gl_flashblend.SetFloat(0)
-	render.R_dynamic.SetFloat(1)
-	render.Gl_part_explosions.SetFloat(1)
-	render.Gl_part_trails.SetFloat(1)
-	render.Gl_part_spikes.SetFloat(1)
-	render.Gl_part_gunshots.SetFloat(1)
-	render.Gl_part_blood.SetFloat(1)
-	render.Gl_part_telesplash.SetFloat(1)
-	render.Gl_part_blobs.SetFloat(1)
-	render.Gl_part_lavasplash.SetFloat(1)
-	render.Gl_part_inferno.SetFloat(1)
+	render.FlashBlend.SetFloat(0)
+	render.DynamicLights.SetFloat(1)
+	render.PartExplosions.SetFloat(1)
+	render.PartTrails.SetFloat(1)
+	render.PartSpikes.SetFloat(1)
+	render.PartGunshots.SetFloat(1)
+	render.PartBlood.SetFloat(1)
+	render.PartTeleSplash.SetFloat(1)
+	render.PartBlobs.SetFloat(1)
+	render.PartLavaSplash.SetFloat(1)
+	render.PartInferno.SetFloat(1)
 }
 
 func M_Fps_Draw() {
@@ -1304,15 +1304,15 @@ var video_selectedmodeline string // "" is C's null pointer
 var video_verify_fail_time float64
 
 func M_Menu_Video_Verify_Revert() {
-	render.Vid_width.SetFloat(float32(video_verify_oldactive_width))
-	render.Vid_height.SetFloat(float32(video_verify_oldactive_height))
-	render.Vid_fullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
-	render.Vid_mode.Set(video_verify_oldactive_mode)
+	render.VideoWidth.SetFloat(float32(video_verify_oldactive_width))
+	render.VideoHeight.SetFloat(float32(video_verify_oldactive_height))
+	render.VideoFullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
+	render.VideoMode.Set(video_verify_oldactive_mode)
 	Host_VideoRestart()
-	render.Vid_width.Set(video_verify_oldcvar_width)
-	render.Vid_height.Set(video_verify_oldcvar_height)
-	render.Vid_fullscreen.Set(video_verify_oldcvar_fullscreen)
-	render.Vid_mode.Set(video_verify_oldcvar_mode)
+	render.VideoWidth.Set(video_verify_oldcvar_width)
+	render.VideoHeight.Set(video_verify_oldcvar_height)
+	render.VideoFullscreen.Set(video_verify_oldcvar_fullscreen)
+	render.VideoMode.Set(video_verify_oldcvar_mode)
 }
 
 func M_Menu_Video_Verify_Cleanup() {
@@ -1324,18 +1324,18 @@ func M_Menu_Video_Verify_Cleanup() {
 }
 
 func M_Menu_Video_Verify_f() {
-	video_verify_oldcvar_width = render.Vid_width.String()
-	video_verify_oldcvar_height = render.Vid_height.String()
-	video_verify_oldcvar_fullscreen = render.Vid_fullscreen.String()
-	video_verify_oldcvar_mode = render.Vid_mode.String()
+	video_verify_oldcvar_width = render.VideoWidth.String()
+	video_verify_oldcvar_height = render.VideoHeight.String()
+	video_verify_oldcvar_fullscreen = render.VideoFullscreen.String()
+	video_verify_oldcvar_mode = render.VideoMode.String()
 
-	video_verify_oldactive_width = renderer.VID_GetWidth()
-	video_verify_oldactive_height = renderer.VID_GetHeight()
-	video_verify_oldactive_fullscreen = renderer.VID_GetFullscreen()
-	video_verify_oldactive_mode = renderer.VID_GetMode()
+	video_verify_oldactive_width = renderer.WindowWidth()
+	video_verify_oldactive_height = renderer.WindowHeight()
+	video_verify_oldactive_fullscreen = renderer.Fullscreen()
+	video_verify_oldactive_mode = renderer.Mode()
 
-	render.Vid_mode.Set(video_selectedmodeline)
-	render.Vid_fullscreen.SetFloat(1)
+	render.VideoMode.Set(video_selectedmodeline)
+	render.VideoFullscreen.SetFloat(1)
 	Host_VideoRestart()
 
 	video_verify_fail_time = sys.CurTime + 15
@@ -1433,8 +1433,8 @@ var video_typenum uint
 func M_Menu_Video_f() {
 	M_EnterMenu(m_video)
 
-	if render.Vid_fullscreen.Float() != 0 {
-		if render.Vid_mode.String() != "" {
+	if render.VideoFullscreen.Float() != 0 {
+		if render.VideoMode.String() != "" {
 			video_typenum = 2
 		} else {
 			video_typenum = 1
@@ -1472,20 +1472,20 @@ func M_Video_Draw() {
 
 	M_DrawPic(vidmodespic, (320-216)/2, 4, 216, 24)
 
-	curmode = renderer.VID_GetMode()
+	curmode = renderer.Mode()
 
 	M_Print(160-(6*8)-4, 36, "Current mode:")
-	if renderer.VID_GetFullscreen() {
-		modestring = fmt.Sprintf("Fullscreen, %dx%d", renderer.VID_GetWidth(), renderer.VID_GetHeight())
+	if renderer.Fullscreen() {
+		modestring = fmt.Sprintf("Fullscreen, %dx%d", renderer.WindowWidth(), renderer.WindowHeight())
 
 		if curmode != "" {
-			t = render.Sys_Video_GetModeDescription(curmode)
+			t = render.ModeDescription(curmode)
 			if t != "" {
 				modestring = qtext.Truncate(t, 40)
 			}
 		}
 	} else {
-		modestring = fmt.Sprintf("Windowed, %dx%d", renderer.VID_GetWidth(), renderer.VID_GetHeight())
+		modestring = fmt.Sprintf("Windowed, %dx%d", renderer.WindowWidth(), renderer.WindowHeight())
 	}
 
 	M_Print(160-(len(modestring)*4), 44, modestring)
@@ -1515,7 +1515,7 @@ func M_Video_Draw() {
 
 		M_Print(160-((16*8)/2), 84, "Available modes:")
 		for i, j = video_windowmodelistbegin, 0; i < NUMWINDOWEDRESOLUTIONS && j < modelines; i, j = i+1, j+1 {
-			if !renderer.VID_GetFullscreen() && renderer.VID_GetWidth() == windowedresolutions[i].width && renderer.VID_GetHeight() == windowedresolutions[i].height {
+			if !renderer.Fullscreen() && renderer.WindowWidth() == windowedresolutions[i].width && renderer.WindowHeight() == windowedresolutions[i].height {
 				M_PrintWhite(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
 			} else {
 				M_Print(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
@@ -1524,11 +1524,11 @@ func M_Video_Draw() {
 
 		M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(video_windowmodecursor-video_windowmodelistbegin)*8, 12+(int(sys.CurTime*4)&1))
 	} else if video_typenum == 2 {
-		vidmodes = render.Sys_Video_GetModeList()
+		vidmodes = render.ModeList()
 		if vidmodes != nil {
 			maxwidth = 16
 			for i = 0; i < uint(len(vidmodes)); i++ {
-				t = render.Sys_Video_GetModeDescription(vidmodes[i])
+				t = render.ModeDescription(vidmodes[i])
 				if t != "" {
 					if uint(len(t)) > maxwidth {
 						maxwidth = uint(len(t))
@@ -1556,7 +1556,7 @@ func M_Video_Draw() {
 
 			M_Print(160-int((maxwidth*8)/2), 84, "Available modes:")
 			for i, j = video_fullscreenmodelistbegin, 0; i < uint(len(vidmodes)) && j < modelines; i, j = i+1, j+1 {
-				t = render.Sys_Video_GetModeDescription(vidmodes[i])
+				t = render.ModeDescription(vidmodes[i])
 				if t != "" {
 					if curmode == vidmodes[i] {
 						M_PrintWhite(160-int((maxwidth*8)/2), 92+int(j)*8, t)
@@ -1636,15 +1636,15 @@ func M_Video_Key(key int) {
 		m_entersound = true
 
 		if video_typenum == 0 {
-			if !(!renderer.VID_GetFullscreen() && renderer.VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && renderer.VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
-				render.Vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
-				render.Vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
-				render.Vid_fullscreen.SetFloat(0)
+			if !(!renderer.Fullscreen() && renderer.WindowWidth() == windowedresolutions[video_windowmodecursor].width && renderer.WindowHeight() == windowedresolutions[video_windowmodecursor].height) {
+				render.VideoWidth.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
+				render.VideoHeight.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
+				render.VideoFullscreen.SetFloat(0)
 				cmd.AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
-			render.Vid_fullscreen.SetFloat(1)
-			render.Vid_mode.Set("")
+			render.VideoFullscreen.SetFloat(1)
+			render.VideoMode.Set("")
 			cmd.AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()
@@ -1720,7 +1720,7 @@ func M_Quit_Key(key int) {
 		} else {
 			key_dest = key_game
 			m_state = m_none
-			renderer.VID_SetMouseGrab(1)
+			renderer.SetMouseGrab(1)
 		}
 
 	case int(input.KeyEnter), 'Y', 'y':

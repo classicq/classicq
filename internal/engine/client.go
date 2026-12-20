@@ -142,7 +142,7 @@ const (
 
 type static_entity struct {
 	next *static_entity
-	ent  render.Entity_t
+	ent  render.Entity
 }
 
 const (

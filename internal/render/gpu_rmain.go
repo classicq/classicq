@@ -32,14 +32,14 @@ import (
 
 // ---- matrix helpers, column-major GL layout ----
 
-func Mat4_Identity(m []float32) {
+func mat4Identity(m []float32) {
 	for i := range m[:16] {
 		m[i] = 0
 	}
 	m[0], m[5], m[10], m[15] = 1, 1, 1, 1
 }
 
-func Mat4_Multiply(a, b, out []float32) {
+func mat4Multiply(a, b, out []float32) {
 	var tmp [16]float32
 
 	for col := 0; col < 4; col++ {
@@ -54,7 +54,7 @@ func Mat4_Multiply(a, b, out []float32) {
 	copy(out[:16], tmp[:])
 }
 
-func Mat4_Translate(m []float32, x, y, z float32) {
+func mat4Translate(m []float32, x, y, z float32) {
 	m[12] += m[0]*x + m[4]*y + m[8]*z
 	m[13] += m[1]*x + m[5]*y + m[9]*z
 	m[14] += m[2]*x + m[6]*y + m[10]*z
@@ -63,7 +63,7 @@ func Mat4_Translate(m []float32, x, y, z float32) {
 
 // Rotate* multiply in place like glRotatef, m = m * R
 
-func Mat4_RotateX(m []float32, deg float32) {
+func mat4RotateX(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
@@ -74,7 +74,7 @@ func Mat4_RotateX(m []float32, deg float32) {
 	}
 }
 
-func Mat4_RotateY(m []float32, deg float32) {
+func mat4RotateY(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
@@ -85,7 +85,7 @@ func Mat4_RotateY(m []float32, deg float32) {
 	}
 }
 
-func Mat4_RotateZ(m []float32, deg float32) {
+func mat4RotateZ(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
@@ -99,7 +99,7 @@ func Mat4_RotateZ(m []float32, deg float32) {
 // ---- culling ----
 
 // Returns true if the box is completely outside the frustum
-func (r *Renderer) R_CullBox(mins, maxs qmath.Vec3) bool {
+func (r *Renderer) cullBox(mins, maxs qmath.Vec3) bool {
 	for i := 0; i < 4; i++ {
 		if r.frustum[i].BoxSide(mins, maxs) == 2 {
 			return true
@@ -109,7 +109,7 @@ func (r *Renderer) R_CullBox(mins, maxs qmath.Vec3) bool {
 }
 
 // Returns true if the sphere is completely outside the frustum
-func (r *Renderer) R_CullSphere(centre qmath.Vec3, radius float32) bool {
+func (r *Renderer) CullSphere(centre qmath.Vec3, radius float32) bool {
 	for i := 0; i < 4; i++ {
 		if r.frustum[i].Diff(&centre) <= -radius {
 			return true
@@ -119,7 +119,7 @@ func (r *Renderer) R_CullSphere(centre qmath.Vec3, radius float32) bool {
 	return false
 }
 
-func SignbitsForPlane(out *qmath.Plane) int {
+func signbitsForPlane(out *qmath.Plane) int {
 	// for fast box on planeside test
 	bits := 0
 	for j := 0; j < 3; j++ {
@@ -130,42 +130,42 @@ func SignbitsForPlane(out *qmath.Plane) int {
 	return bits
 }
 
-func (r *Renderer) R_SetFrustum() {
+func (r *Renderer) setFrustum() {
 	// rotate VPN right by FOV_X/2 degrees
-	r.frustum[0].Normal = qmath.RotateAround(r.Vup, r.Vpn, -(90 - r.r_scene.View.Fov_x/2))
+	r.frustum[0].Normal = qmath.RotateAround(r.ViewUp, r.ViewForward, -(90 - r.scene.View.FovX/2))
 	// rotate VPN left by FOV_X/2 degrees
-	r.frustum[1].Normal = qmath.RotateAround(r.Vup, r.Vpn, 90-r.r_scene.View.Fov_x/2)
+	r.frustum[1].Normal = qmath.RotateAround(r.ViewUp, r.ViewForward, 90-r.scene.View.FovX/2)
 	// rotate VPN up by FOV_Y/2 degrees
-	r.frustum[2].Normal = qmath.RotateAround(r.Vright, r.Vpn, 90-r.r_scene.View.Fov_y/2)
+	r.frustum[2].Normal = qmath.RotateAround(r.ViewRight, r.ViewForward, 90-r.scene.View.FovY/2)
 	// rotate VPN down by FOV_Y/2 degrees
-	r.frustum[3].Normal = qmath.RotateAround(r.Vright, r.Vpn, -(90 - r.r_scene.View.Fov_y/2))
+	r.frustum[3].Normal = qmath.RotateAround(r.ViewRight, r.ViewForward, -(90 - r.scene.View.FovY/2))
 
 	for i := 0; i < 4; i++ {
 		r.frustum[i].Type = model.PlaneAnyZ
-		r.frustum[i].Dist = qmath.Dot(&r.R_origin, &r.frustum[i].Normal)
-		r.frustum[i].SignBits = byte(SignbitsForPlane(&r.frustum[i]))
+		r.frustum[i].Dist = qmath.Dot(&r.ViewOrigin, &r.frustum[i].Normal)
+		r.frustum[i].SignBits = byte(signbitsForPlane(&r.frustum[i]))
 	}
 }
 
 // ---- lights ----
 
-func (r *Renderer) R_AnimateLight() {
+func (r *Renderer) animateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
-	i := int(r.r_scene.Time * 10)
+	i := int(r.scene.Time * 10)
 	for j := 0; j < protocol.MaxLightStyles; j++ {
-		if r.r_scene.LightStyles[j].Length == 0 {
-			r.d_lightstylevalue[j] = 256
+		if r.scene.LightStyles[j].Length == 0 {
+			r.lightStyleValue[j] = 256
 			continue
 		}
 
-		k := i % r.r_scene.LightStyles[j].Length
-		k = int(r.r_scene.LightStyles[j].Map_[k]) - 'a'
+		k := i % r.scene.LightStyles[j].Length
+		k = int(r.scene.LightStyles[j].Map[k]) - 'a'
 		k = k * 22
-		r.d_lightstylevalue[j] = k
+		r.lightStyleValue[j] = k
 	}
 }
 
-func (r *Renderer) R_MarkLights(mod *model.Model, light *Dlight_t, bit int, nodenum uint32) {
+func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodenum uint32) {
 	if nodenum >= uint32(mod.NumNodes) {
 		return
 	}
@@ -176,19 +176,19 @@ func (r *Renderer) R_MarkLights(mod *model.Model, light *Dlight_t, bit int, node
 	dist := splitplane.Diff(&light.Origin)
 
 	if dist > light.Radius {
-		r.R_MarkLights(mod, light, bit, node.Children[0])
+		r.markLights(mod, light, bit, node.Children[0])
 		return
 	}
 	if dist < -light.Radius {
-		r.R_MarkLights(mod, light, bit, node.Children[1])
+		r.markLights(mod, light, bit, node.Children[1])
 		return
 	}
 
-	dlightframecount := r.r_dlightframecount
+	dlightframecount := r.lightFrameCount
 
 	// mark the polygons
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &r.r_worldmodel.Surfaces[node.FirstSurface+i]
+		surf := &r.world.Surfaces[node.FirstSurface+i]
 		if surf.DlightFrame != dlightframecount {
 			surf.DlightBits = 0
 			surf.DlightFrame = dlightframecount
@@ -196,32 +196,32 @@ func (r *Renderer) R_MarkLights(mod *model.Model, light *Dlight_t, bit int, node
 		surf.DlightBits |= bit
 	}
 
-	r.R_MarkLights(mod, light, bit, node.Children[0])
-	r.R_MarkLights(mod, light, bit, node.Children[1])
+	r.markLights(mod, light, bit, node.Children[0])
+	r.markLights(mod, light, bit, node.Children[1])
 }
 
-func (r *Renderer) R_PushDlights() {
-	if Gl_flashblend.Float() != 0 {
+func (r *Renderer) pushLights() {
+	if FlashBlend.Float() != 0 {
 		return
 	}
 
-	r.r_dlightframecount = r.r_framecount + 1 // because the count hasn't advanced yet for this frame
+	r.lightFrameCount = r.frameCount + 1 // because the count hasn't advanced yet for this frame
 
-	for i := uint(0); i < MAX_DLIGHTS/32; i++ {
-		if r.r_scene.ActiveLights[i] != 0 {
+	for i := uint(0); i < MaxLights/32; i++ {
+		if r.scene.ActiveLights[i] != 0 {
 			for j := uint(0); j < 32; j++ {
-				if (r.r_scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MAX_DLIGHTS {
-					l := &r.r_scene.Lights[i*32+j]
+				if (r.scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MaxLights {
+					l := &r.scene.Lights[i*32+j]
 
 					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
-					r.R_MarkLights(r.r_worldmodel, l, 1<<((i*32+j)&31), 0)
+					r.markLights(r.world, l, 1<<((i*32+j)&31), 0)
 				}
 			}
 		}
 	}
 }
 
-func (r *Renderer) RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
 	var node *model.Node
 	var plane *qmath.Plane
 	var front, back float32
@@ -257,14 +257,14 @@ func (r *Renderer) RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if r.RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, mid) {
+	if r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, mid) {
 		return true // hit something
 	}
 
 	// check for impact on this node
 	for i := uint32(0); i < node.NumSurfaces; i++ {
-		surf := &r.r_worldmodel.Surfaces[node.FirstSurface+i]
-		if r.r_worldmodel.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
+		surf := &r.world.Surfaces[node.FirstSurface+i]
+		if r.world.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
 			continue // no lightmaps
 		}
 		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.TexInfo.Vecs[0][:])) + surf.TexInfo.Vecs[0][3])
@@ -290,7 +290,7 @@ func (r *Renderer) RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 
 			for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
 				lm := surf.Samples[lightmap:]
-				scale := float32(float64(r.d_lightstylevalue[surf.Styles[maps]]) * 1.0 / 256.0)
+				scale := float32(float64(r.lightStyleValue[surf.Styles[maps]]) * 1.0 / 256.0)
 				r00 = int(float32(r00) + float32(lm[0])*scale)
 				g00 = int(float32(g00) + float32(lm[1])*scale)
 				b00 = int(float32(b00) + float32(lm[2])*scale)
@@ -319,13 +319,13 @@ func (r *Renderer) RecursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 		return true // success
 	}
 	// go down back side
-	return r.RecursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], mid, end)
+	return r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], mid, end)
 }
 
-func (r *Renderer) R_LightPoint(p qmath.Vec3) int {
+func (r *Renderer) lightPoint(p qmath.Vec3) int {
 	var end qmath.Vec3
 
-	if r.r_worldmodel.LightData == nil {
+	if r.world.LightData == nil {
 		return 255
 	}
 
@@ -333,80 +333,80 @@ func (r *Renderer) R_LightPoint(p qmath.Vec3) int {
 	end[1] = p[1]
 	end[2] = p[2] - 2048
 
-	r.lightcolor[0], r.lightcolor[1], r.lightcolor[2] = 0, 0, 0
-	r.RecursiveLightPoint(r.r_worldmodel, &r.lightcolor, 0, p, end)
-	return int(float64(r.lightcolor[0]+r.lightcolor[1]+r.lightcolor[2]) / 3.0)
+	r.lightColor[0], r.lightColor[1], r.lightColor[2] = 0, 0, 0
+	r.recursiveLightPoint(r.world, &r.lightColor, 0, p, end)
+	return int(float64(r.lightColor[0]+r.lightColor[1]+r.lightColor[2]) / 3.0)
 }
 
 // ---- frame setup ----
 
-func (r *Renderer) R_SetupFrame() {
+func (r *Renderer) setupFrame() {
 	var testorigin qmath.Vec3
 
 	// don't allow cheats in multiplayer
-	r_fullbright.SetFloatRaw(0)
-	r_lightmap.SetFloatRaw(0)
+	fullbright.SetFloatRaw(0)
+	lightmapOnly.SetFloatRaw(0)
 
-	r.R_AnimateLight()
+	r.animateLight()
 
-	r.r_framecount++
+	r.frameCount++
 
 	// build the transformation matrix for the given view angles
-	r.R_origin = r.r_scene.View.Vieworg
-	qmath.AngleVectors(r.r_scene.View.Viewangles, &r.Vpn, &r.Vright, &r.Vup)
+	r.ViewOrigin = r.scene.View.Origin
+	qmath.AngleVectors(r.scene.View.Angles, &r.ViewForward, &r.ViewRight, &r.ViewUp)
 
 	// current viewleaf
-	r.r_oldviewleaf = r.r_viewleaf
-	r.r_oldviewleaf2 = r.r_viewleaf2
+	r.oldViewLeaf = r.viewLeaf
+	r.oldViewLeaf2 = r.viewLeaf2
 
-	r.r_viewleaf = r.r_worldmodel.PointInLeaf(r.R_origin)
-	r.r_viewleaf2 = nil
+	r.viewLeaf = r.world.PointInLeaf(r.ViewOrigin)
+	r.viewLeaf2 = nil
 
 	// check above and below so crossing solid water doesn't draw wrong
-	if r.r_viewleaf.Contents <= model.ContentsWater && r.r_viewleaf.Contents >= model.ContentsLava {
+	if r.viewLeaf.Contents <= model.ContentsWater && r.viewLeaf.Contents >= model.ContentsLava {
 		// look up a bit
-		testorigin = r.R_origin
+		testorigin = r.ViewOrigin
 		testorigin[2] += 10
-		leaf := r.r_worldmodel.PointInLeaf(testorigin)
+		leaf := r.world.PointInLeaf(testorigin)
 		if leaf.Contents == model.ContentsEmpty {
-			r.r_viewleaf2 = leaf
+			r.viewLeaf2 = leaf
 		}
-	} else if r.r_viewleaf.Contents == model.ContentsEmpty {
+	} else if r.viewLeaf.Contents == model.ContentsEmpty {
 		// look down a bit
-		testorigin = r.R_origin
+		testorigin = r.ViewOrigin
 		testorigin[2] -= 10
-		leaf := r.r_worldmodel.PointInLeaf(testorigin)
+		leaf := r.world.PointInLeaf(testorigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
-			r.r_viewleaf2 = leaf
+			r.viewLeaf2 = leaf
 		}
 	}
 
-	r.R_cache_thrash = false
+	r.CacheThrash = false
 
-	r.c_brush_polys = 0
-	r.c_alias_polys = 0
+	r.brushPolys = 0
+	r.aliasPolys = 0
 }
 
 // projection and view matrices, replaces R_SetupGL
-func (r *Renderer) R_SetupScene() {
+func (r *Renderer) setupScene() {
 	var proj, glproj, view [16]float32
 	var vp [4]int
 
 	// viewport, top-left origin for SDL_GPU
-	x := r.r_scene.View.Vrect.X * r.Glwidth / int(r.Vid.Conwidth)
-	x2 := (r.r_scene.View.Vrect.X + r.r_scene.View.Vrect.Width) * r.Glwidth / int(r.Vid.Conwidth)
-	y := r.r_scene.View.Vrect.Y * r.Glheight / int(r.Vid.Conheight)
-	y2 := (r.r_scene.View.Vrect.Y + r.r_scene.View.Vrect.Height) * r.Glheight / int(r.Vid.Conheight)
+	x := r.scene.View.Rect.X * r.FrameWidth / int(r.ConWidth)
+	x2 := (r.scene.View.Rect.X + r.scene.View.Rect.Width) * r.FrameWidth / int(r.ConWidth)
+	y := r.scene.View.Rect.Y * r.FrameHeight / int(r.ConHeight)
+	y2 := (r.scene.View.Rect.Y + r.scene.View.Rect.Height) * r.FrameHeight / int(r.ConHeight)
 	w := x2 - x
 	h := y2 - y
 
-	r.Scene_SetViewport(float32(x), float32(y), float32(w), float32(h))
+	r.setViewport(float32(x), float32(y), float32(w), float32(h))
 
-	aspect := float32(r.r_scene.View.Vrect.Width) / float32(r.r_scene.View.Vrect.Height)
-	farclip := max(int(r_farclip.Float()), 4096)
+	aspect := float32(r.scene.View.Rect.Width) / float32(r.scene.View.Rect.Height)
+	farclip := max(int(farClip.Float()), 4096)
 	znear := float32(4)
 	zfar := float32(farclip)
-	f := float32(1 / math.Tan(float64(r.r_scene.View.Fov_y)*math.Pi/360.0))
+	f := float32(1 / math.Tan(float64(r.scene.View.FovY)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1
 	proj[0] = f / aspect
@@ -416,15 +416,15 @@ func (r *Renderer) R_SetupScene() {
 	proj[14] = znear * zfar / (znear - zfar)
 
 	// view, rotation rows vright / vup / -vpn
-	Mat4_Identity(view[:])
-	view[0], view[4], view[8] = r.Vright[0], r.Vright[1], r.Vright[2]
-	view[1], view[5], view[9] = r.Vup[0], r.Vup[1], r.Vup[2]
-	view[2], view[6], view[10] = -r.Vpn[0], -r.Vpn[1], -r.Vpn[2]
-	view[12] = -qmath.Dot(&r.Vright, &r.r_scene.View.Vieworg)
-	view[13] = -qmath.Dot(&r.Vup, &r.r_scene.View.Vieworg)
-	view[14] = qmath.Dot(&r.Vpn, &r.r_scene.View.Vieworg)
+	mat4Identity(view[:])
+	view[0], view[4], view[8] = r.ViewRight[0], r.ViewRight[1], r.ViewRight[2]
+	view[1], view[5], view[9] = r.ViewUp[0], r.ViewUp[1], r.ViewUp[2]
+	view[2], view[6], view[10] = -r.ViewForward[0], -r.ViewForward[1], -r.ViewForward[2]
+	view[12] = -qmath.Dot(&r.ViewRight, &r.scene.View.Origin)
+	view[13] = -qmath.Dot(&r.ViewUp, &r.scene.View.Origin)
+	view[14] = qmath.Dot(&r.ViewForward, &r.scene.View.Origin)
 
-	Mat4_Multiply(proj[:], view[:], r.r_viewproj[:])
+	mat4Multiply(proj[:], view[:], r.viewProj[:])
 
 	// GL-convention projection and bottom-left viewport for qglProject
 	glproj = proj
@@ -432,141 +432,141 @@ func (r *Renderer) R_SetupScene() {
 	glproj[14] = -2 * zfar * znear / (zfar - znear)
 
 	vp[0] = x
-	vp[1] = r.Glheight - (y + h)
+	vp[1] = r.FrameHeight - (y + h)
 	vp[2] = w
 	vp[3] = h
-	r.GPU_SetSceneMatrices(view[:], glproj[:], vp[:])
+	r.setSceneMatrices(view[:], glproj[:], vp[:])
 }
 
 // ---- entities ----
 
-func (r *Renderer) R_DrawEntitiesOnList(list []Entity_t) {
-	if r_drawentities.Float() == 0 || len(list) == 0 {
+func (r *Renderer) drawEntityList(list []Entity) {
+	if drawEntities.Float() == 0 || len(list) == 0 {
 		return
 	}
 
 	for i := range list {
-		r.currententity = &list[i]
-		switch r.currententity.Model.Type {
+		r.currentEntity = &list[i]
+		switch r.currentEntity.Model.Type {
 		case model.TypeBrush:
-			r.R_DrawBrushModel(r.currententity)
+			r.drawBrushModel(r.currentEntity)
 		case model.TypeAlias:
-			r.R_DrawAliasModel(r.currententity)
+			r.drawAlias(r.currentEntity)
 		case model.TypeSprite:
-			r.R_DrawSpriteModel(r.currententity)
+			r.drawSprite(r.currentEntity)
 		}
 	}
 }
 
 // ---- frame entry ----
 
-func (r *Renderer) R_RenderView(scene *Scene) {
+func (r *Renderer) RenderView(scene *Scene) {
 	var time1, time2 float64
 
-	r.r_scene = scene
+	r.scene = scene
 
-	r.R_PushDlights()
+	r.pushLights()
 
-	if r.r_worldentity.Model == nil || r.r_worldmodel == nil {
+	if r.worldEntity.Model == nil || r.world == nil {
 		sys.Fatalf("R_RenderView: NULL worldmodel")
 	}
 
-	if r_speeds.Float() != 0 {
+	if speeds.Float() != 0 {
 		time1 = sys.Seconds()
-		r.c_brush_polys = 0
-		r.c_alias_polys = 0
+		r.brushPolys = 0
+		r.aliasPolys = 0
 	}
 
 	// no R_Clear, the scene pass clears its targets
 
-	r.R_SetupFrame()
+	r.setupFrame()
 
-	r.R_SetFrustum()
+	r.setFrustum()
 
-	r.R_SetupScene()
+	r.setupScene()
 
-	r.R_MarkLeaves() // done here so we know if we're in water
+	r.markLeaves() // done here so we know if we're in water
 
-	r.R_DrawWorld() // adds static entities to the list
+	r.drawWorld() // adds static entities to the list
 
-	r.R_DrawEntitiesOnList(r.r_scene.Entities)
-	r.R_DrawEntitiesOnList(r.r_scene.Alpha)
+	r.drawEntityList(r.scene.Entities)
+	r.drawEntityList(r.scene.Alpha)
 
-	r.R_DrawWaterSurfaces()
+	r.drawWaterSurfaces()
 
-	r.R_RenderDlights()
-	r.R_DrawParticles()
+	r.renderLights()
+	r.drawParticles()
 
-	r.R_DrawViewModel()
+	r.drawViewModel()
 
-	if r_speeds.Float() != 0 {
+	if speeds.Float() != 0 {
 		time2 = sys.Seconds()
-		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.c_brush_polys, r.c_alias_polys)
+		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.brushPolys, r.aliasPolys)
 	}
 }
 
 // ---- lifecycle ----
 
-func (r *Renderer) R_Init() int {
-	r.R_Texture_Init()
+func (r *Renderer) init3D() int {
+	r.initTextures()
 
-	if r.R_InitParticles() == 0 {
+	if r.initParticles() == 0 {
 		return 0
 	}
 
 	return 1
 }
 
-func (r *Renderer) R_InitGL() {
-	r.Classic_LoadParticleTextures()
-	r.R_InitOtherTextures()
+func (r *Renderer) loadEffectTextures() {
+	r.loadClassicTextures()
+	r.initOtherTextures()
 }
 
-func (r *Renderer) R_Shutdown() {
-	r.World_Shutdown()
-	r.R_ShutdownParticles()
-	r.R_Texture_Shutdown()
+func (r *Renderer) shutdown3D() {
+	r.shutdownWorld()
+	r.shutdownParticles()
+	r.shutdownTextures()
 }
 
-// R_ClearMap forgets the world of the map the client has left.
-func (r *Renderer) R_ClearMap() {
-	r.r_worldmodel = nil
+// ClearMap forgets the world of the map the client has left.
+func (r *Renderer) ClearMap() {
+	r.world = nil
 }
 
-func (r *Renderer) R_PreMapLoad() {
-	if gl_lightmode.Float() == 0 {
-		r.lightmode = 0
+func (r *Renderer) PreMapLoad() {
+	if lightMode.Float() == 0 {
+		r.mapLightMode = 0
 	} else {
-		r.lightmode = 2
+		r.mapLightMode = 2
 	}
 }
 
-// R_NewMap takes the world of the map the client has loaded and builds
+// NewMap takes the world of the map the client has loaded and builds
 // what drawing needs for every brush model in models.
-func (r *Renderer) R_NewMap(world *model.Model, models []*model.Model) {
-	r.r_worldmodel = world
+func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
+	r.world = world
 
 	for i := 0; i < 256; i++ {
-		r.d_lightstylevalue[i] = 264 // normal light value
+		r.lightStyleValue[i] = 264 // normal light value
 	}
 
-	r.r_worldentity = Entity_t{}
-	r.r_worldentity.Model = r.r_worldmodel
+	r.worldEntity = Entity{}
+	r.worldEntity.Model = r.world
 
-	r.r_leafefrags = make([]*efrag_t, len(r.r_worldmodel.Leafs))
+	r.leafEfrags = make([]*efrag, len(r.world.Leafs))
 
-	r.r_viewleaf = nil
-	r.R_ClearParticles()
+	r.viewLeaf = nil
+	r.clearParticles()
 
-	r.R_BuildLightmaps(models)
+	r.buildLightmaps(models)
 
-	for i := 0; i < r.r_worldmodel.NumTextures; i++ {
-		if r.r_worldmodel.Textures[i] == nil {
+	for i := 0; i < r.world.NumTextures; i++ {
+		if r.world.Textures[i] == nil {
 			continue
 		}
 		for waterline := 0; waterline < 2; waterline++ {
-			r.r_worldmodel.Textures[i].Chain[waterline] = nil
-			r.r_worldmodel.Textures[i].ChainTail[waterline] = &r.r_worldmodel.Textures[i].Chain[waterline]
+			r.world.Textures[i].Chain[waterline] = nil
+			r.world.Textures[i].ChainTail[waterline] = &r.world.Textures[i].Chain[waterline]
 		}
 	}
 }

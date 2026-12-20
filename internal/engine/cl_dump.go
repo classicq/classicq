@@ -46,12 +46,12 @@ func dump_modelIndex(m *model.Model) int {
 	return -2
 }
 
-func dump_visents(name string, list []render.Entity_t) {
+func dump_visents(name string, list []render.Entity) {
 	fmt.Fprintf(dump.Writer, "R %s %d\n", name, len(list))
 	for i := range list {
 		e := &list[i]
 		fmt.Fprintf(dump.Writer, "r %d %d %d %s %d %s %s\n",
-			dump_modelIndex(e.Model), e.Frame, e.Oldframe, dump.Float32Hex(e.Framelerp), e.Skinnum, hv(e.Origin), hv(e.Angles))
+			dump_modelIndex(e.Model), e.Frame, e.OldFrame, dump.Float32Hex(e.FrameLerp), e.SkinNum, hv(e.Origin), hv(e.Angles))
 	}
 }
 
