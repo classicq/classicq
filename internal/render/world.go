@@ -1674,19 +1674,19 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 
 	if e.Angles[0] != 0 || e.Angles[1] != 0 || e.Angles[2] != 0 {
 		rotated = true
-		if r.CullSphere(e.Origin, clmodel.Radius) {
+		if r.CullSphere(&e.Origin, clmodel.Radius) {
 			return
 		}
 	} else {
 		rotated = false
-		mins = qmath.Add(e.Origin, clmodel.Mins)
-		maxs = qmath.Add(e.Origin, clmodel.Maxs)
-		if r.cullBox(mins, maxs) {
+		mins.SetAdd(&e.Origin, &clmodel.Mins)
+		maxs.SetAdd(&e.Origin, &clmodel.Maxs)
+		if r.cullBox(&mins, &maxs) {
 			return
 		}
 	}
 
-	r.modelOrg = qmath.Sub(r.scene.View.Origin, e.Origin)
+	r.modelOrg.SetSub(&r.scene.View.Origin, &e.Origin)
 	if rotated {
 		var forward, right, up qmath.Vec3
 
@@ -1797,12 +1797,13 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 	}
 
 	if clipflags != 0 {
+		mins, maxs := (*qmath.Vec3)(minmaxs[:3]), (*qmath.Vec3)(minmaxs[3:])
 		for c := 0; c < 4; c++ {
 			if clipflags&(1<<c) == 0 {
 				continue // don't need to clip against it
 			}
 
-			clipped := r.frustum[c].BoxSide(qmath.Vec3{minmaxs[0], minmaxs[1], minmaxs[2]}, qmath.Vec3{minmaxs[3], minmaxs[4], minmaxs[5]})
+			clipped := r.frustum[c].BoxSide(mins, maxs)
 			if clipped == 2 {
 				return
 			} else if clipped == 1 {

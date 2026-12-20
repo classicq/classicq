@@ -111,19 +111,19 @@ func (r *Renderer) drawSprite(e *Entity) {
 		return
 	}
 
-	pointdown = qmath.MA(e.Origin, frame.Down, up)
-	pointup = qmath.MA(e.Origin, frame.Up, up)
+	pointdown.SetMA(&e.Origin, frame.Down, &up)
+	pointup.SetMA(&e.Origin, frame.Up, &up)
 
-	*(*qmath.Vec3)(&v[0].pos) = qmath.MA(pointdown, frame.Left, right)
+	(*qmath.Vec3)(&v[0].pos).SetMA(&pointdown, frame.Left, &right)
 	v[0].st = [2]float32{0, 1}
 
-	*(*qmath.Vec3)(&v[1].pos) = qmath.MA(pointup, frame.Left, right)
+	(*qmath.Vec3)(&v[1].pos).SetMA(&pointup, frame.Left, &right)
 	v[1].st = [2]float32{0, 0}
 
-	*(*qmath.Vec3)(&v[2].pos) = qmath.MA(pointup, frame.Right, right)
+	(*qmath.Vec3)(&v[2].pos).SetMA(&pointup, frame.Right, &right)
 	v[2].st = [2]float32{1, 0}
 
-	*(*qmath.Vec3)(&v[3].pos) = qmath.MA(pointdown, frame.Right, right)
+	(*qmath.Vec3)(&v[3].pos).SetMA(&pointdown, frame.Right, &right)
 	v[3].st = [2]float32{1, 1}
 
 	for i := 0; i < 4; i++ {
@@ -167,7 +167,7 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 		return
 	}
 
-	r.ambientLight = float32(r.lightPoint(ent.Origin))
+	r.ambientLight = float32(r.lightPoint(&ent.Origin))
 	r.shadeLight = r.ambientLight
 
 	for i := uint(0); i < MaxLights/32; i++ {
@@ -176,7 +176,7 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 				if r.scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MaxLights {
 					lnum := int(i*32 + j)
 
-					dist = qmath.Sub(ent.Origin, r.scene.Lights[lnum].Origin)
+					dist.SetSub(&ent.Origin, &r.scene.Lights[lnum].Origin)
 					add := r.scene.Lights[lnum].Radius - dist.Length()
 
 					if add > 0 {
@@ -265,20 +265,20 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	// culling
 	if ent.Flags&FlagWeaponModel == 0 {
 		if ent.Angles[0] != 0 || ent.Angles[1] != 0 || ent.Angles[2] != 0 {
-			if r.CullSphere(ent.Origin, max(oldframe.Radius, frame.Radius)) {
+			if r.CullSphere(&ent.Origin, max(oldframe.Radius, frame.Radius)) {
 				return
 			}
 		} else {
 			if r.frameLerp == 1 {
-				mins = qmath.Add(ent.Origin, frame.BBoxMin)
-				maxs = qmath.Add(ent.Origin, frame.BBoxMax)
+				mins.SetAdd(&ent.Origin, &frame.BBoxMin)
+				maxs.SetAdd(&ent.Origin, &frame.BBoxMax)
 			} else {
 				for i := 0; i < 3; i++ {
 					mins[i] = ent.Origin[i] + min(oldframe.BBoxMin[i], frame.BBoxMin[i])
 					maxs[i] = ent.Origin[i] + max(oldframe.BBoxMax[i], frame.BBoxMax[i])
 				}
 			}
-			if r.cullBox(mins, maxs) {
+			if r.cullBox(&mins, &maxs) {
 				return
 			}
 		}

@@ -354,7 +354,7 @@ func (r *Renderer) classicTrail(now float64, start, end qmath.Vec3, trailOrigin 
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				}
-				point = qmath.Add(point, delta)
+				point.SetAdd(&point, &delta)
 			}
 		}
 	}

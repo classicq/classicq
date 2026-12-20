@@ -70,7 +70,7 @@ func (r *Renderer) runIndices(count uint32) []uint32 {
 }
 
 // untextured triangle fan, center + ring
-func (r *Renderer) emitFan(center qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numedges int) {
+func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numedges int) {
 	var firstvert uint32
 
 	v := r.allocVerts(uint32(1+numedges), &firstvert)
@@ -82,7 +82,7 @@ func (r *Renderer) emitFan(center qmath.Vec3, ccol, ecol [4]byte, edges []qmath.
 		return
 	}
 
-	v[0].pos = center
+	v[0].pos = *center
 	v[0].rgba = ccol
 	for j := 0; j < numedges; j++ {
 		v[1+j].pos = edges[j]
@@ -173,10 +173,10 @@ func (r *Renderer) drawParticle(p *particle) {
 	v[0].pos = p.org
 	v[0].st = [2]float32{0, 0}
 
-	*(*qmath.Vec3)(&v[1].pos) = qmath.MA(p.org, scale, r.partUp)
+	(*qmath.Vec3)(&v[1].pos).SetMA(&p.org, scale, &r.partUp)
 	v[1].st = [2]float32{1, 0}
 
-	*(*qmath.Vec3)(&v[2].pos) = qmath.MA(p.org, scale, r.partRight)
+	(*qmath.Vec3)(&v[2].pos).SetMA(&p.org, scale, &r.partRight)
 	v[2].st = [2]float32{0, 1}
 
 	for j := 0; j < 3; j++ {
@@ -318,19 +318,19 @@ var zeroDir = qmath.Vec3{22, 22, 22}
 var clipParticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var bounceParticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
-func (r *Renderer) pointContents(p qmath.Vec3) int {
-	return pmove.HullPointContents(&r.world.Hulls[0], &p)
+func (r *Renderer) pointContents(p *qmath.Vec3) int {
+	return pmove.HullPointContents(&r.world.Hulls[0], p)
 }
 
 func isUnderwater(x int) bool {
 	return x == model.ContentsWater || x == model.ContentsSlime || x == model.ContentsLava
 }
 
-func (r *Renderer) traceLine(start, end qmath.Vec3, impact, normal *qmath.Vec3) bool {
+func (r *Renderer) traceLine(start, end, impact, normal *qmath.Vec3) bool {
 	var trace pmove.Trace
 
 	trace.Fraction = 1
-	if pmove.HullCheck(&r.world.Hulls[0], &start, &end, &trace) {
+	if pmove.HullCheck(&r.world.Hulls[0], start, end, &trace) {
 		return false
 	}
 	*impact = trace.EndPos
@@ -558,47 +558,47 @@ func (r *Renderer) updateQMB() {
 
 			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*frametime)
 
-			p.vel = qmath.Scale(p.vel, float32(1+float64(pt.accel)*frametime))
+			p.vel.SetScale(&p.vel, float32(1+float64(pt.accel)*frametime))
 
 			switch pt.move {
 			case partMoveStatic:
 			case partMoveNormal:
 				oldorg = p.org
-				p.org = qmath.MA(p.org, float32(frametime), p.vel)
-				if model.ContentsSolid == r.pointContents(p.org) {
+				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				if model.ContentsSolid == r.pointContents(&p.org) {
 					p.hit = 1
 					p.org = oldorg
 					p.vel = qmath.Vec3{}
 				}
 			case partMoveFloat:
-				p.org = qmath.MA(p.org, float32(frametime), p.vel)
+				p.org.SetMA(&p.org, float32(frametime), &p.vel)
 				p.org[2] += p.size + 1
-				contents := r.pointContents(p.org)
+				contents := r.pointContents(&p.org)
 				if !isUnderwater(contents) {
 					p.die = 0
 				}
 				p.org[2] -= p.size + 1
 			case partMoveNoPhysics:
-				p.org = qmath.MA(p.org, float32(frametime), p.vel)
+				p.org.SetMA(&p.org, float32(frametime), &p.vel)
 			case partMoveDie:
-				p.org = qmath.MA(p.org, float32(frametime), p.vel)
-				if model.ContentsSolid == r.pointContents(p.org) {
+				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				if model.ContentsSolid == r.pointContents(&p.org) {
 					p.die = 0
 				}
 			case partMoveBounce:
 				if bounceParticles.Float() == 0 || p.bounces != 0 {
-					p.org = qmath.MA(p.org, float32(frametime), p.vel)
-					if model.ContentsSolid == r.pointContents(p.org) {
+					p.org.SetMA(&p.org, float32(frametime), &p.vel)
+					if model.ContentsSolid == r.pointContents(&p.org) {
 						p.die = 0
 					}
 				} else {
 					oldorg = p.org
-					p.org = qmath.MA(p.org, float32(frametime), p.vel)
-					if model.ContentsSolid == r.pointContents(p.org) {
-						if r.traceLine(oldorg, p.org, &stop, &normal) {
+					p.org.SetMA(&p.org, float32(frametime), &p.vel)
+					if model.ContentsSolid == r.pointContents(&p.org) {
+						if r.traceLine(&oldorg, &p.org, &stop, &normal) {
 							p.org = stop
 							bounce := -pt.custom * qmath.Dot(&p.vel, &normal)
-							p.vel = qmath.MA(p.vel, bounce, normal)
+							p.vel.SetMA(&p.vel, bounce, &normal)
 							p.bounces++
 						}
 					}
@@ -627,7 +627,7 @@ func (r *Renderer) billboardParticle(ptex *qmbTexture, p *qmbParticle, coord []q
 	var newcoord [4]qmath.Vec3
 
 	for j := 0; j < 4; j++ {
-		newcoord[j] = qmath.MA(p.org, p.size, coord[j])
+		newcoord[j].SetMA(&p.org, p.size, &coord[j])
 	}
 
 	r.emitQuad(newcoord[:], ptex.coords[p.texIndex][:], p.color)
@@ -639,7 +639,7 @@ func (r *Renderer) billboardParticleRotated(ptex *qmbTexture, p *qmbParticle, co
 
 	for j := 0; j < 4; j++ {
 		rotated = qmath.RotateAround(vpn, coord[j], p.rotAngle)
-		newcoord[j] = qmath.MA(p.org, p.size, rotated)
+		newcoord[j].SetMA(&p.org, p.size, &rotated)
 	}
 
 	r.emitQuad(newcoord[:], ptex.coords[p.texIndex][:], p.color)
@@ -692,7 +692,7 @@ func (r *Renderer) drawQMB() {
 					}
 					edges[7-j] = v
 				}
-				r.emitFan(p.org, p.color, edgecolor, edges[:], 8)
+				r.emitFan(&p.org, p.color, edgecolor, edges[:], 8)
 			}
 		case partDrawSparkRay:
 			r.selectRun(pipe, r.whiteTexture())
@@ -701,7 +701,7 @@ func (r *Renderer) drawQMB() {
 					continue
 				}
 
-				if !r.traceLine(p.endOrg, p.org, &neworg, nil) {
+				if !r.traceLine(&p.endOrg, &p.org, &neworg, nil) {
 					neworg = p.org
 				}
 
@@ -715,7 +715,7 @@ func (r *Renderer) drawQMB() {
 					}
 					edges[7-j] = v
 				}
-				r.emitFan(p.endOrg, p.color, edgecolor, edges[:], 8)
+				r.emitFan(&p.endOrg, p.color, edgecolor, edges[:], 8)
 			}
 		case partDrawBillboard:
 			ptex := &r.qmbTextures[pt.texture]
@@ -727,7 +727,7 @@ func (r *Renderer) drawQMB() {
 				}
 
 				if clipParticles.Float() != 0 {
-					if drawncount >= 3 && qmath.SupCompare(p.org, r.ViewOrigin, 30) {
+					if drawncount >= 3 && qmath.SupCompare(&p.org, &r.ViewOrigin, 30) {
 						continue
 					}
 					drawncount++
@@ -982,7 +982,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 					sys.Fatalf("AddParticleTrail: unexpected type")
 				}
 
-				point = qmath.Add(point, delta)
+				point.SetAdd(&point, &delta)
 			}
 		}
 	}
@@ -992,7 +992,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 const oneFrameOnly = 0.0001
 
 func (r *Renderer) qmbExplosion(now float64, org qmath.Vec3) {
-	contents := r.pointContents(org)
+	contents := r.pointContents(&org)
 	if isUnderwater(contents) {
 		r.addParticle(now, partFire, org, 12, 14, 0.8, nil, zeroDir)
 		r.addParticle(now, partBubble, org, 6, 3.0, 2.5, nil, zeroDir)
@@ -1220,7 +1220,7 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 
 	flame := colourForParticle(partInfernoFlame)
 
-	contents := r.pointContents(org)
+	contents := r.pointContents(&org)
 	if isUnderwater(contents) {
 		r.addParticle(now, partBubble, org, 8, 2.8, 2.5, nil, zeroDir)
 		r.addParticle(now, partBubble, org, 6, 2.2, 2.5, nil, zeroDir)
@@ -1308,7 +1308,7 @@ func (r *Renderer) renderLight(light *Light) {
 	}
 
 	rad := float32(float64(light.Radius) * 0.35)
-	v = qmath.Sub(light.Origin, r.ViewOrigin)
+	v.SetSub(&light.Origin, &r.ViewOrigin)
 	length := v.Normalize()
 
 	if length < rad {
@@ -1321,13 +1321,13 @@ func (r *Renderer) renderLight(light *Light) {
 	right, up = qmath.Basis(v)
 
 	if length-rad > 8 {
-		v = qmath.Scale(v, rad)
+		v.SetScale(&v, rad)
 	} else {
 		// make sure the light bubble will not be clipped by near z clip plane
-		v = qmath.Scale(v, length-8)
+		v.SetScale(&v, length-8)
 	}
 
-	center = qmath.Sub(light.Origin, v)
+	center.SetSub(&light.Origin, &v)
 
 	ccol[0] = byte(bubbleColor[light.Type][0] * 255)
 	ccol[1] = byte(bubbleColor[light.Type][1] * 255)
@@ -1342,7 +1342,7 @@ func (r *Renderer) renderLight(light *Light) {
 	}
 
 	r.selectRun(pipeAddNoDepthWrite, r.whiteTexture())
-	r.emitFan(center, ccol, ecol, edges[:], 17)
+	r.emitFan(&center, ccol, ecol, edges[:], 17)
 }
 
 func (r *Renderer) renderLights() {

@@ -113,7 +113,7 @@ func Cross(a, b Vec3) Vec3 {
 }
 
 // SupCompare reports whether v and w differ by less than m on every axis.
-func SupCompare(v, w Vec3, m float32) bool {
+func SupCompare(v, w *Vec3, m float32) bool {
 	return v[0]-w[0] > -m && v[0]-w[0] < m &&
 		v[1]-w[1] > -m && v[1]-w[1] < m &&
 		v[2]-w[2] > -m && v[2]-w[2] < m
@@ -158,7 +158,7 @@ func (v *Vec3) NormalizeFast() {
 
 // BoxSide tells where the box is relative to the plane: 1 in front, 2
 // behind, 3 across.
-func (p *Plane) BoxSide(mins, maxs Vec3) int {
+func (p *Plane) BoxSide(mins, maxs *Vec3) int {
 	if p.Type < 3 {
 		if p.Dist <= mins[p.Type] {
 			return 1
@@ -261,8 +261,8 @@ func Btoi(b bool) int {
 }
 
 // Returns 1, 2, or 1 + 2
-func boxOnPlaneSide(emins, emaxs Vec3, p *Plane) int {
-	n := p.Normal
+func boxOnPlaneSide(emins, emaxs *Vec3, p *Plane) int {
+	n := &p.Normal
 	switch p.SignBits {
 	default:
 		fallthrough

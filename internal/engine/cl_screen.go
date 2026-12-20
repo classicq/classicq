@@ -1010,7 +1010,7 @@ func SCR_SetupAutoID() {
 			continue
 		}
 
-		if renderer.CullSphere(state.origin, 0) {
+		if renderer.CullSphere(&state.origin, 0) {
 			continue
 		}
 

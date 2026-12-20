@@ -79,7 +79,7 @@ func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
 	node := &mod.Nodes[nodenum]
 
 	splitplane := &mod.Planes[node.PlaneNum]
-	sides := splitplane.BoxSide(r.addMins, r.addMaxs)
+	sides := splitplane.BoxSide(&r.addMins, &r.addMaxs)
 
 	if sides == 3 {
 		// split on this plane

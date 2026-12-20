@@ -93,7 +93,7 @@ func mat4RotateZ(m []float32, deg float32) {
 }
 
 // Returns true if the box is completely outside the frustum
-func (r *Renderer) cullBox(mins, maxs qmath.Vec3) bool {
+func (r *Renderer) cullBox(mins, maxs *qmath.Vec3) bool {
 	for i := 0; i < 4; i++ {
 		if r.frustum[i].BoxSide(mins, maxs) == 2 {
 			return true
@@ -104,9 +104,9 @@ func (r *Renderer) cullBox(mins, maxs qmath.Vec3) bool {
 
 // CullSphere reports whether the sphere is completely outside the view
 // frustum.
-func (r *Renderer) CullSphere(centre qmath.Vec3, radius float32) bool {
+func (r *Renderer) CullSphere(centre *qmath.Vec3, radius float32) bool {
 	for i := 0; i < 4; i++ {
-		if r.frustum[i].Diff(&centre) <= -radius {
+		if r.frustum[i].Diff(centre) <= -radius {
 			return true
 		}
 	}
@@ -214,7 +214,7 @@ func (r *Renderer) pushLights() {
 	}
 }
 
-func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end qmath.Vec3) bool {
+func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end *qmath.Vec3) bool {
 	var node *model.Node
 	var plane *qmath.Plane
 	var front, back float32
@@ -234,8 +234,8 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 			front = start[plane.Type] - plane.Dist
 			back = end[plane.Type] - plane.Dist
 		} else {
-			front = qmath.Dot(&start, &plane.Normal) - plane.Dist
-			back = qmath.Dot(&end, &plane.Normal) - plane.Dist
+			front = qmath.Dot(start, &plane.Normal) - plane.Dist
+			back = qmath.Dot(end, &plane.Normal) - plane.Dist
 		}
 		// optimized recursion
 		if (back < 0) != (front < 0) {
@@ -250,7 +250,7 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 	mid[2] = start[2] + (end[2]-start[2])*frac
 
 	// go down front side
-	if r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, mid) {
+	if r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, &mid) {
 		return true // hit something
 	}
 
@@ -312,10 +312,10 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 		return true // success
 	}
 	// go down back side
-	return r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], mid, end)
+	return r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], &mid, end)
 }
 
-func (r *Renderer) lightPoint(p qmath.Vec3) int {
+func (r *Renderer) lightPoint(p *qmath.Vec3) int {
 	var end qmath.Vec3
 
 	if r.world.LightData == nil {
@@ -327,7 +327,7 @@ func (r *Renderer) lightPoint(p qmath.Vec3) int {
 	end[2] = p[2] - 2048
 
 	r.lightColor[0], r.lightColor[1], r.lightColor[2] = 0, 0, 0
-	r.recursiveLightPoint(r.world, &r.lightColor, 0, p, end)
+	r.recursiveLightPoint(r.world, &r.lightColor, 0, p, &end)
 	return int(float64(r.lightColor[0]+r.lightColor[1]+r.lightColor[2]) / 3.0)
 }
 
