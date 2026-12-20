@@ -86,9 +86,13 @@ func hullForBox(mins, maxs *qmath.Vec3) *model.Hull {
 	return &boxHull
 }
 
-// HullPointContents returns the contents of the hull at p, looking below
-// clip node num.
-func HullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
+// HullPointContents returns the contents of the hull at p.
+func HullPointContents(hull *model.Hull, p *qmath.Vec3) int {
+	return hullPointContents(hull, hull.FirstClipNode, p)
+}
+
+// hullPointContents looks at the part of the hull below clip node num.
+func hullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
 	for num >= 0 {
 		if num < hull.FirstClipNode || num > hull.LastClipNode {
 			sys.Fatalf("PM_HullPointContents: bad node number")
@@ -135,10 +139,15 @@ func (pm *State) pointContents(p *qmath.Vec3) int {
 // 1/32 epsilon to keep floating point happy
 const distEpsilon = 0.03125
 
-// HullCheck traces the line from p1 to p2 through the hull below clip node
-// num into trace, which the caller has set up, and reports whether the line
-// ran free. p1f and p2f are the fractions of the whole trace at p1 and p2.
-func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Trace) bool {
+// HullCheck traces the line from start to end through the hull into trace,
+// which the caller has set up, and reports whether the line ran free.
+func HullCheck(hull *model.Hull, start, end *qmath.Vec3, trace *Trace) bool {
+	return hullCheck(hull, hull.FirstClipNode, 0, 1, start, end, trace)
+}
+
+// hullCheck traces the part of the line from p1 to p2 below clip node num.
+// p1f and p2f are the fractions of the whole trace at p1 and p2.
+func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Trace) bool {
 	var t1, t2, frac, midf float32
 	var mid qmath.Vec3
 
@@ -174,10 +183,10 @@ func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	}
 
 	if t1 >= 0 && t2 >= 0 {
-		return HullCheck(hull, node.Children[0], p1f, p2f, p1, p2, trace)
+		return hullCheck(hull, node.Children[0], p1f, p2f, p1, p2, trace)
 	}
 	if t1 < 0 && t2 < 0 {
-		return HullCheck(hull, node.Children[1], p1f, p2f, p1, p2, trace)
+		return hullCheck(hull, node.Children[1], p1f, p2f, p1, p2, trace)
 	}
 
 	// put the crosspoint distEpsilon units on the near side
@@ -196,12 +205,12 @@ func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	side := qmath.Btoi(t1 < 0)
 
 	// move up to the node
-	if !HullCheck(hull, node.Children[side], p1f, midf, p1, &mid, trace) {
+	if !hullCheck(hull, node.Children[side], p1f, midf, p1, &mid, trace) {
 		return false
 	}
 
-	if HullPointContents(hull, node.Children[side^1], &mid) != model.ContentsSolid { // go past the node
-		return HullCheck(hull, node.Children[side^1], midf, p2f, &mid, p2, trace)
+	if hullPointContents(hull, node.Children[side^1], &mid) != model.ContentsSolid { // go past the node
+		return hullCheck(hull, node.Children[side^1], midf, p2f, &mid, p2, trace)
 	}
 
 	if trace.AllSolid {
@@ -219,7 +228,7 @@ func HullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 
 	trace.DrawPlane = plane
 
-	for HullPointContents(hull, hull.FirstClipNode, &mid) == model.ContentsSolid {
+	for hullPointContents(hull, hull.FirstClipNode, &mid) == model.ContentsSolid {
 		// shouldn't really happen, but does occasionally
 		frac = float32(float64(frac) - 0.1)
 		if frac < 0 {
@@ -260,7 +269,7 @@ func (pm *State) testPlayerPosition(pos *qmath.Vec3) bool {
 			localPos.SetSub(pos, &pe.Origin)
 		}
 
-		if HullPointContents(hull, hull.FirstClipNode, &localPos) == model.ContentsSolid {
+		if hullPointContents(hull, hull.FirstClipNode, &localPos) == model.ContentsSolid {
 			return false
 		}
 	}
@@ -305,7 +314,7 @@ func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
 		trace.EndPos = *end
 
 		// trace a line through the appropriate clipping hull
-		HullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
+		hullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
 
 		if trace.AllSolid {
 			trace.StartSolid = true
@@ -359,7 +368,7 @@ func (pm *State) TraceLine(start, end *qmath.Vec3) Trace {
 		trace.EndPos = *end
 
 		// trace a line through the apropriate clipping hull
-		HullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
+		hullCheck(hull, hull.FirstClipNode, 0, 1, &localStart, &localEnd, &trace)
 
 		if trace.AllSolid {
 			trace.StartSolid = true

@@ -319,7 +319,7 @@ var clipParticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var bounceParticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func (r *Renderer) pointContents(p qmath.Vec3) int {
-	return pmove.HullPointContents(&r.world.Hulls[0], 0, &p)
+	return pmove.HullPointContents(&r.world.Hulls[0], &p)
 }
 
 func isUnderwater(x int) bool {
@@ -330,7 +330,7 @@ func (r *Renderer) traceLine(start, end qmath.Vec3, impact, normal *qmath.Vec3) 
 	var trace pmove.Trace
 
 	trace.Fraction = 1
-	if pmove.HullCheck(&r.world.Hulls[0], 0, 0, 1, &start, &end, &trace) {
+	if pmove.HullCheck(&r.world.Hulls[0], &start, &end, &trace) {
 		return false
 	}
 	*impact = trace.EndPos
