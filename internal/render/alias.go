@@ -42,7 +42,7 @@ func mat4Scale(m []float32, x, y, z float32) {
 }
 
 func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
-	psprite := e.Model.Extra.(*model.Sprite)
+	psprite := e.Model.Sprite()
 	frame := e.Frame
 
 	if frame >= psprite.NumFrames || frame < 0 {
@@ -82,7 +82,7 @@ func (r *Renderer) drawSprite(e *Entity) {
 	r.currentEntity = e
 
 	frame := r.spriteFrame(e)
-	psprite := e.Model.Extra.(*model.Sprite)
+	psprite := e.Model.Sprite()
 
 	if psprite.Type == model.SpriteOriented {
 		// bullet marks on walls
@@ -242,7 +242,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	r.currentEntity = ent
 
 	clmodel := ent.Model
-	paliashdr := ent.Model.LoadExtra().(*model.Alias)
+	paliashdr := ent.Model.Alias()
 
 	if ent.Frame >= paliashdr.NumFrames || ent.Frame < 0 {
 		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.Frame)

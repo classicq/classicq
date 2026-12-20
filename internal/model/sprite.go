@@ -163,7 +163,7 @@ func (m *Model) loadSprite(buffer []byte) {
 		psprite.Frames = make([]SpriteFrameDesc, numframes)
 	}
 
-	m.Extra = psprite
+	m.sprite = psprite
 
 	psprite.Type = int(leLong(pin[8:]))
 	psprite.maxWidth = int(leLong(pin[16:]))

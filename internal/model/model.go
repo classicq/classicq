@@ -77,7 +77,8 @@ const (
 )
 
 // Model is a loaded map, alias model or sprite. A map carries its inline
-// models in Submodels, the other kinds keep their *Alias or *Sprite in Extra.
+// models in Submodels, the other kinds have their own data behind Alias and
+// Sprite.
 type Model struct {
 	next     *Model
 	Name     string
@@ -157,7 +158,8 @@ type Model struct {
 	VertColors []float32
 
 	// additional model data
-	Extra any
+	alias  *Alias
+	sprite *Sprite
 }
 
 var firstModel *Model
@@ -193,15 +195,19 @@ type Host interface {
 
 var host Host
 
-// LoadExtra returns Extra, loading the model first when it is not there.
-func (m *Model) LoadExtra() any {
-	if m.Extra != nil {
-		return m.Extra
+// Alias returns the data of an alias model, loading the model first when it
+// is not there.
+func (m *Model) Alias() *Alias {
+	if m.alias == nil {
+		m.load(true)
 	}
 
-	m.load(true)
+	return m.alias
+}
 
-	return m.Extra
+// Sprite returns the data of a sprite, nil for any other model.
+func (m *Model) Sprite() *Sprite {
+	return m.sprite
 }
 
 // Clear forgets all loaded models and closes the texture wads.
@@ -265,7 +271,7 @@ func find(name string) *Model {
 func (m *Model) load(crash bool) *Model {
 	if !m.needLoad {
 		if m.Type == TypeAlias {
-			if m.Extra != nil {
+			if m.alias != nil {
 				return m
 			}
 		} else {

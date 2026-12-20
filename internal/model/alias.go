@@ -431,5 +431,5 @@ func (m *Model) loadAlias(buffer []byte) {
 	// build the draw lists
 	pheader.buildMesh()
 
-	m.Extra = pheader
+	m.alias = pheader
 }
