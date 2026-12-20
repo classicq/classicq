@@ -371,8 +371,8 @@ type Renderer struct {
 
 	// the player picture of the menu in the colours last asked for
 	menuPlayerPic    Picture
-	menuPlayerW      uint
-	menuPlayerH      uint
+	menuPlayerW      int
+	menuPlayerH      int
 	menuPlayerState  int // 0 = untried, 1 = loaded, -1 = missing
 	menuPlayerTop    int
 	menuPlayerBottom int

@@ -40,7 +40,7 @@ func (modelHost) MapGroup(mapname string) (string, bool) {
 }
 
 func (modelHost) PlayerSkin(pixels []byte, width, height int) {
-	renderer.SetDefaultSkin(pixels, uint(width), uint(height))
+	renderer.SetDefaultSkin(pixels, width, height)
 }
 
 func (h modelHost) LoadTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int) {

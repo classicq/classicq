@@ -467,21 +467,21 @@ func (r *Renderer) newSolidSkin(colours []float32) *skinTex {
 	return skinimp
 }
 
-func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo uint) *skinTex {
+func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo int) *skinTex {
 	skinmem := make([]uint32, width*height)
 
 	dofullbright := false
 	src, dst := 0, 0
-	for y := uint(0); y < height; y++ {
-		for x := uint(0); x < width; x++ {
-			if data[src+int(x)] >= 224 {
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			if data[src+x] >= 224 {
 				dofullbright = true
 			}
-			skinmem[dst+int(x)] = r.paletteRGBA[data[src+int(x)]]
+			skinmem[dst+x] = r.paletteRGBA[data[src+x]]
 		}
 
-		src += int(modulo)
-		dst += int(width)
+		src += modulo
+		dst += width
 	}
 
 	skinimp := &skinTex{}
@@ -492,15 +492,15 @@ func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo uint) *ski
 
 	if dofullbright {
 		src, dst = 0, 0
-		for y := uint(0); y < height; y++ {
-			for x := uint(0); x < width; x++ {
-				if data[src+int(x)] < 224 {
-					skinmem[dst+int(x)] = 0
+		for y := 0; y < height; y++ {
+			for x := 0; x < width; x++ {
+				if data[src+x] < 224 {
+					skinmem[dst+x] = 0
 				}
 			}
 
-			src += int(modulo)
-			dst += int(width)
+			src += modulo
+			dst += width
 		}
 
 		skinimp.fullbrightTexNum = r.nextTexNum
@@ -511,7 +511,7 @@ func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo uint) *ski
 	return skinimp
 }
 
-func (r *Renderer) newTruecolourSkin(data []byte, width, height uint) *skinTex {
+func (r *Renderer) newTruecolourSkin(data []byte, width, height int) *skinTex {
 	skinimp := &skinTex{}
 	skinimp.texNum = r.nextTexNum
 	r.nextTexNum++

@@ -49,8 +49,8 @@ type skinSource struct {
 
 	colours [3]float32
 
-	width  uint
-	height uint
+	width  int
+	height int
 	data   []byte
 }
 
@@ -78,9 +78,9 @@ func setupSkinTexture(source *skinSource) {
 	source.kind = sourcePaletted
 
 	p := 0
-	for y := uint(0); y < height; y++ {
-		for x := uint(0); x < width; x++ {
-			c := source.data[p+int(x)]
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			c := source.data[p+x]
 			if (c >= 16 && c < 32) || (c >= 96 && c < 112) {
 				source.kind = sourcePalettedTranslated
 				break
@@ -91,8 +91,18 @@ func setupSkinTexture(source *skinSource) {
 			break
 		}
 
-		p += int(source.width)
+		p += source.width
 	}
+}
+
+func (s *skinSource) loadPNG(name string) bool {
+	s.data, s.width, s.height = image.LoadPNG(name, 0, 0)
+	return s.data != nil
+}
+
+func (s *skinSource) loadPCX(name string) bool {
+	s.data, s.width, s.height = image.LoadPCX(name, 0, 0)
+	return s.data != nil
 }
 
 func (r *Renderer) findSkinSource(skinname string) *skinSource {
@@ -116,22 +126,11 @@ func (r *Renderer) findSkinSource(skinname string) *skinSource {
 
 	if qtext.ParseRGB(skinname, &source.colours) {
 		source.kind = sourceSolidColour
-	} else if source.data = nil; skinname != "" && func() bool {
-		var w, h int
-		source.data, w, h = image.LoadPNG(fmt.Sprintf("skins/%s.png", skinname), 0, 0)
-		source.width, source.height = uint(w), uint(h)
-		return source.data != nil
-	}() {
+	} else if skinname != "" && source.loadPNG(fmt.Sprintf("skins/%s.png", skinname)) {
 		source.kind = sourceTruecolour
-	} else if skinname != "" && func() bool {
-		var w, h int
-		source.data, w, h = image.LoadPCX(fmt.Sprintf("skins/%s.pcx", skinname), 0, 0)
-		source.width, source.height = uint(w), uint(h)
-		return source.data != nil
-	}() {
+	} else if skinname != "" && source.loadPCX(fmt.Sprintf("skins/%s.pcx", skinname)) {
 		setupSkinTexture(source)
-	} else if data, w, h := image.LoadPCX("skins/base.pcx", 0, 0); data != nil {
-		source.data, source.width, source.height = data, uint(w), uint(h)
+	} else if source.loadPCX("skins/base.pcx") {
 		setupSkinTexture(source)
 	} else if skinname == "base" {
 		if r.defaultSkin != nil {
@@ -274,23 +273,23 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 			height = 194
 		}
 
-		y := uint(0)
+		y := 0
 		for y = 0; y < height; y++ {
-			x := uint(0)
+			x := 0
 			for x = 0; x < width; x++ {
-				translated[dst+int(x)] = table[source.data[src+int(x)]]
+				translated[dst+x] = table[source.data[src+x]]
 			}
 
 			for ; x < 296; x++ {
-				translated[dst+int(x)] = 0
+				translated[dst+x] = 0
 			}
 
-			src += int(source.width)
+			src += source.width
 			dst += 296
 		}
 
 		if y != 194 {
-			for i := dst; i < dst+int(194-y)*296; i++ {
+			for i := dst; i < dst+(194-y)*296; i++ {
 				translated[i] = 0
 			}
 		}
@@ -316,7 +315,7 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 
 // SetDefaultSkin keeps the skin of the player model, for players without one
 // of their own.
-func (r *Renderer) SetDefaultSkin(data []byte, width, height uint) {
+func (r *Renderer) SetDefaultSkin(data []byte, width, height int) {
 	if width < 296 || height < 194 {
 		return
 	}
@@ -331,7 +330,7 @@ func (r *Renderer) SetDefaultSkin(data []byte, width, height uint) {
 	for y := 0; y < 194; y++ {
 		copy(r.defaultSkin[dst:dst+296], data[src:src+296])
 
-		src += int(width)
+		src += width
 		dst += 296
 	}
 }

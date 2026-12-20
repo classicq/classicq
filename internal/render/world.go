@@ -1162,18 +1162,18 @@ var skyboxExt = [6]string{"rt", "bk", "lf", "ft", "up", "dn"}
 
 func (r *Renderer) setSky(skyname string) int {
 	var data [6][]byte
-	var imagewidth, imageheight uint
+	var imagewidth, imageheight int
 
 	for i := 0; i < 6; i++ {
-		data[i] = loadImagePixels(fmt.Sprintf("env/%s%s", skyname, skyboxExt[i]), 0, 0, &imagewidth, &imageheight, 0)
+		data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
 		if data[i] == nil {
-			data[i] = loadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyname, skyboxExt[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
-			data[i] = loadImagePixels(fmt.Sprintf("env/%s_%s", skyname, skyboxExt[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("env/%s_%s", skyname, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
-			data[i] = loadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyname, skyboxExt[i]), 0, 0, &imagewidth, &imageheight, 0)
+			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyname, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
 			console.Printf("Couldn't load skybox \"%s\"\n", skyname)
@@ -1189,7 +1189,7 @@ func (r *Renderer) setSky(skyname string) int {
 
 	for i := 0; i < 6; i++ {
 		r.bind(r.skyboxTextures + i)
-		r.upload32(data[i], int(imagewidth), int(imageheight), texNoCompress)
+		r.upload32(data[i], imagewidth, imageheight, texNoCompress)
 		r.setTexturePrefs(r.skyboxTextures+i, prefLinear|prefClamp)
 	}
 

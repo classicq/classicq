@@ -102,8 +102,8 @@ const (
 // Picture is an image loaded for 2D drawing.
 type Picture struct {
 	texNum      int
-	width       uint
-	height      uint
+	width       int
+	height      int
 	widthScale  float32
 	heightScale float32
 
@@ -606,56 +606,55 @@ func (r *Renderer) FadeScreen() bool {
 }
 
 // a wad picture: int width, short height, then the pixels
-func (r *Renderer) loadWadPicture(name string, rwidth, rheight *uint) []byte {
+func (r *Renderer) loadWadPicture(name string) (pixels []byte, width, height int) {
 	data := r.Wad.Lump(name)
 
 	if data != nil { /* Always true, Quake sucks. */
-		width := uint(int32(binary.LittleEndian.Uint32(data)))
-		height := uint(int16(binary.LittleEndian.Uint16(data[4:])))
+		width := int(int32(binary.LittleEndian.Uint32(data)))
+		height := int(int16(binary.LittleEndian.Uint16(data[4:])))
 
-		if width < 32768 && height < 32768 {
+		if validPictureSize(width, height) {
 			newdata := make([]byte, width*height)
 			copy(newdata, data[8:8+width*height])
-			*rwidth = width
-			*rheight = height
-			return newdata
+			return newdata, width, height
 		}
 	}
 
-	return nil
+	return nil, 0, 0
 }
 
-func loadLmpPicture(fh *os.File, rwidth, rheight *uint) []byte {
+func validPictureSize(width, height int) bool {
+	return width >= 0 && width < 32768 && height >= 0 && height < 32768
+}
+
+func loadLmpPicture(fh *os.File) (pixels []byte, width, height int) {
 	var header [8]byte
 
 	if _, err := io.ReadFull(fh, header[:]); err == nil {
-		width := uint(int32(binary.LittleEndian.Uint32(header[:])))
-		height := uint(int32(binary.LittleEndian.Uint32(header[4:])))
+		width := int(int32(binary.LittleEndian.Uint32(header[:])))
+		height := int(int32(binary.LittleEndian.Uint32(header[4:])))
 
-		if width < 32768 && height < 32768 {
+		if validPictureSize(width, height) {
 			size := width * height
 
 			data := make([]byte, size)
 			if _, err := io.ReadFull(fh, data); err == nil {
-				*rwidth = width
-				*rheight = height
-
-				return data
+				return data, width, height
 			}
 		}
 	}
 
-	return nil
+	return nil, 0, 0
 }
 
-func (r *Renderer) paletteToRGBA(source []byte, width, height uint) []byte {
+func (r *Renderer) paletteToRGBA(source []byte, width, height int) []byte {
 	if width == 0 || height == 0 || width >= 32768 || height >= 32768 {
 		return nil
 	}
 
 	n := width * height
 	dst := make([]byte, n*4)
-	for i := uint(0); i < n; i++ {
+	for i := 0; i < n; i++ {
 		v := r.paletteRGBA[source[i]]
 		dst[i*4+0] = byte(v)
 		dst[i*4+1] = byte(v >> 8)
@@ -673,13 +672,11 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	var rgba [8192 * 4]byte
 
 	if r.menuPlayerState == 0 {
-		var w, h uint
-
 		if fh, flen := fs.Open("gfx/menuplyr.lmp"); flen != -1 {
-			data := loadLmpPicture(fh, &w, &h)
+			data, w, h := loadLmpPicture(fh)
 			fh.Close()
 
-			if data != nil && w > 0 && h > 0 && w*h <= uint(len(r.menuPlayerSrc)) {
+			if data != nil && w > 0 && h > 0 && w*h <= len(r.menuPlayerSrc) {
 				copy(r.menuPlayerSrc[:], data[:w*h])
 				r.menuPlayerW = w
 				r.menuPlayerH = h
@@ -735,7 +732,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	}
 
 	n := r.menuPlayerW * r.menuPlayerH
-	for i := uint(0); i < n; i++ {
+	for i := 0; i < n; i++ {
 		t := trans[r.menuPlayerSrc[i]]
 
 		if t == 255 {
@@ -776,7 +773,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 // the stand-in picture when fallback is DummyFallback.
 func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 	var picture *Picture
-	var width, height uint
+	var width, height int
 	var data, newdata []byte
 
 	if strings.HasPrefix(name, "wad:") {
@@ -788,27 +785,25 @@ func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 		if picture != nil {
 			return picture
 		}
-		data = r.loadWadPicture(name[4:], &width, &height)
+		data, width, height = r.loadWadPicture(name[4:])
 	} else {
 		namelen := len(name)
 
 		newname := qtext.TruncateStripExt(name, namelen+1)
 
-		var w, h int
-		newdata, w, h = image.LoadTGA(newname+".tga", 0, 0)
+		newdata, width, height = image.LoadTGA(newname+".tga", 0, 0)
 		if newdata == nil {
-			newdata, w, h = image.LoadPNG(newname+".png", 0, 0)
+			newdata, width, height = image.LoadPNG(newname+".png", 0, 0)
 		}
 
 		if newdata == nil {
-			data, w, h = image.LoadPCX(newname+".pcx", 0, 0)
+			data, width, height = image.LoadPCX(newname+".pcx", 0, 0)
 		}
-		width, height = uint(w), uint(h)
 
 		if newdata == nil && data == nil {
 			if namelen > 4 && name[namelen-4:] == ".lmp" {
 				if fh, flen := fs.Open(name); flen != -1 {
-					data = loadLmpPicture(fh, &width, &height)
+					data, width, height = loadLmpPicture(fh)
 
 					fh.Close()
 				}
@@ -854,15 +849,15 @@ func (r *Renderer) FreePicture(picture *Picture) {
 }
 
 // DrawPicture draws a picture stretched to width by height.
-func (r *Renderer) DrawPicture(picture *Picture, x, y int, width, height uint) {
+func (r *Renderer) DrawPicture(picture *Picture, x, y, width, height int) {
 	r.uiQuad(picture.texNum, 1,
-		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
+		float32(x), float32(y), float32(x+width), float32(y+height),
 		picture.texCoords[0], picture.texCoords[1],
 		picture.texCoords[4], picture.texCoords[5],
 		colourWhite)
 }
 
-func (r *Renderer) drawPictureModulated(picture *Picture, x, y int, width, height uint, red, green, blue, alpha float32) {
+func (r *Renderer) drawPictureModulated(picture *Picture, x, y, width, height int, red, green, blue, alpha float32) {
 	var col [4]byte
 
 	col[0] = byte(qtext.Bound(float32(0), red, float32(1)) * 255)
@@ -871,7 +866,7 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y int, width, heigh
 	col[3] = byte(qtext.Bound(float32(0), alpha, float32(1)) * 255)
 
 	r.uiQuad(picture.texNum, 0,
-		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
+		float32(x), float32(y), float32(x+width), float32(y+height),
 		picture.texCoords[0], picture.texCoords[1],
 		picture.texCoords[4], picture.texCoords[5],
 		col)
@@ -879,9 +874,9 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y int, width, heigh
 
 // DrawSubPicture draws a part of a picture, given in pixels of the image,
 // stretched to width by height.
-func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y int, width, height uint) {
+func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y, width, height int) {
 	r.uiQuad(picture.texNum, 1,
-		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
+		float32(x), float32(y), float32(x+width), float32(y+height),
 		sx*picture.widthScale, sy*picture.heightScale,
 		(sx+swidth)*picture.widthScale, (sy+sheight)*picture.heightScale,
 		colourWhite)

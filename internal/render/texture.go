@@ -461,7 +461,7 @@ func (r *Renderer) loadTexture(identifier string, width, height int, data []byte
 	return glt.texNum
 }
 
-func loadImagePixels(filename string, matchwidth, matchheight int, imagewidth, imageheight *uint, mode int) []byte {
+func loadImagePixels(filename string, matchwidth, matchheight, mode int) (pixels []byte, width, height int) {
 	basename := []byte(qtext.TruncateStripExt(filename, qtext.MaxQPath))
 	for i := range basename {
 		if basename[i] == '*' {
@@ -470,24 +470,22 @@ func loadImagePixels(filename string, matchwidth, matchheight int, imagewidth, i
 	}
 
 	name := qtext.Truncate(string(basename)+".tga", qtext.MaxQPath)
-	pixels, w, h := image.LoadTGA(name, matchwidth, matchheight)
+	pixels, width, height = image.LoadTGA(name, matchwidth, matchheight)
 	if pixels != nil {
-		*imagewidth, *imageheight = uint(w), uint(h)
-		return pixels
+		return pixels, width, height
 	}
 
 	name = qtext.Truncate(string(basename)+".png", qtext.MaxQPath)
-	pixels, w, h = image.LoadPNG(name, matchwidth, matchheight)
+	pixels, width, height = image.LoadPNG(name, matchwidth, matchheight)
 	if pixels != nil {
-		*imagewidth, *imageheight = uint(w), uint(h)
-		return pixels
+		return pixels, width, height
 	}
 
 	if mode&texComplain != 0 {
 		console.Printf("Couldn't load %s image\n", qtext.FileName(filename))
 	}
 
-	return nil
+	return nil, 0, 0
 }
 
 func (r *Renderer) loadTexturePixels(data []byte, identifier string, width, height int, mode int) int {
@@ -515,24 +513,20 @@ func (r *Renderer) loadTexturePixels(data []byte, identifier string, width, heig
 }
 
 func (r *Renderer) loadTextureImage(filename, identifier string, matchwidth, matchheight, mode int) int {
-	var w, h uint
-
 	if identifier == "" {
 		identifier = filename
 	}
 
-	pixels := loadImagePixels(filename, matchwidth, matchheight, &w, &h, mode)
+	pixels, w, h := loadImagePixels(filename, matchwidth, matchheight, mode)
 	if pixels == nil {
 		return 0
 	}
 
-	return r.loadTexturePixels(pixels, identifier, int(w), int(h), mode)
+	return r.loadTexturePixels(pixels, identifier, w, h, mode)
 }
 
 func (r *Renderer) loadCharsetImage(filename, identifier string) int {
-	var w, h uint
-
-	pixels := loadImagePixels(filename, 0, 0, &w, &h, 0)
+	pixels, w, h := loadImagePixels(filename, 0, 0, 0)
 	if pixels == nil {
 		return 0
 	}
@@ -545,7 +539,7 @@ func (r *Renderer) loadCharsetImage(filename, identifier string) int {
 		identifier = filename
 	}
 
-	imageSize := int(w * h)
+	imageSize := w * h
 
 	// blank rows between character rows keep LINEAR from bleeding
 	buf := make([]byte, imageSize*2*4)
@@ -558,7 +552,7 @@ func (r *Renderer) loadCharsetImage(filename, identifier string) int {
 		dest += imageSize >> 1
 	}
 
-	return r.loadTexture(identifier, int(w), int(h*2), buf, texAlpha|texNoCompress, 4)
+	return r.loadTexture(identifier, w, h*2, buf, texAlpha|texNoCompress, 4)
 }
 
 func registerTextures() {

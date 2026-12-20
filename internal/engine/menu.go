@@ -108,7 +108,7 @@ func M_PrintWhite(cx, cy int, str string) {
 }
 
 func M_DrawPic(pic *render.Picture, x, y int, width, height int) {
-	renderer.DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, uint(width), uint(height))
+	renderer.DrawPicture(pic, x+((menuwidth-320)>>1), y+m_yofs, width, height)
 }
 
 func M_DrawFill(x, y int, width, height int, color int) {

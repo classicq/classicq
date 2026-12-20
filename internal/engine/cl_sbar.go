@@ -322,16 +322,16 @@ func Sbar_Shutdown() {
 // drawing routines are relative to the status bar location
 
 func Sbar_DrawPic(x, y int, pic *render.Picture, width, height int) {
-	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), width, height)
 }
 
 // JACK: Draws a portion of the picture in the status bar.
 func Sbar_DrawSubPicNormalised(x, y, width, height int, pic *render.Picture, srcx, srcy, srcwidth, srcheight float32) {
-	renderer.DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.ConHeight)-SBAR_HEIGHT), width, height)
 }
 
 func Sbar_DrawTransPic(x, y int, pic *render.Picture, width, height int) {
-	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.DrawPicture(pic, x+sbar_xofs, y+(int(renderer.ConHeight)-SBAR_HEIGHT), width, height)
 }
 
 // Draws one solid graphics character

@@ -292,9 +292,9 @@ func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 // through unless opaque.
 func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 	if opaque {
-		r.DrawPicture(r.conBack, 0, lines-int(r.ConHeight), uint(r.ConWidth), uint(r.ConHeight))
+		r.DrawPicture(r.conBack, 0, lines-int(r.ConHeight), int(r.ConWidth), int(r.ConHeight))
 	} else {
-		r.drawPictureModulated(r.conBack, 0, lines-int(r.ConHeight), uint(r.ConWidth), uint(r.ConHeight), 1, 1, 1, conAlpha.Float())
+		r.drawPictureModulated(r.conBack, 0, lines-int(r.ConHeight), int(r.ConWidth), int(r.ConHeight), 1, 1, 1, conAlpha.Float())
 	}
 
 	ver := "classicQ v" + version.Number
@@ -323,7 +323,7 @@ func (r *Renderer) TileClear(x, y int, width, height int) {
 			}
 
 			r.DrawSubPicture(r.backTile, float32(float64(xoffset)/64), float32(float64(yoffset)/64),
-				float32(float64(tilewidth)/64), float32(float64(tileheight)/64), dstx, dsty, uint(tilewidth), uint(tileheight))
+				float32(float64(tilewidth)/64), float32(float64(tileheight)/64), dstx, dsty, tilewidth, tileheight)
 
 			dstx += tilewidth
 			dstwidth -= tilewidth
