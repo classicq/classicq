@@ -37,7 +37,7 @@ const (
 type efrag_t struct {
 	leafnum  uint32
 	leafnext *efrag_t
-	entity   *entity_t
+	entity   *Entity_t
 	entnext  *efrag_t
 }
 
@@ -50,21 +50,21 @@ const (
 // PlayerSkin is the look a player chose: a skin by name and the colours of
 // the shirt and the trousers.
 type PlayerSkin struct {
-	skin        string
-	topcolor    byte
-	bottomcolor byte
+	Skin        string
+	Topcolor    byte
+	Bottomcolor byte
 }
 
-type entity_t struct {
-	origin     qmath.Vec3
-	angles     qmath.Vec3
-	model      *model.Model // nil = no model
-	skinnum    int          // for Alias models
-	playerskin *PlayerSkin  // nil unless it wears the skin and colours of a player
-	flags      int
-	oldframe   int
-	frame      int
-	framelerp  float32
+type Entity_t struct {
+	Origin     qmath.Vec3
+	Angles     qmath.Vec3
+	Model      *model.Model // nil = no model
+	Skinnum    int          // for Alias models
+	Playerskin *PlayerSkin  // nil unless it wears the skin and colours of a player
+	Flags      int
+	Oldframe   int
+	Frame      int
+	Framelerp  float32
 	efrag      *efrag_t // linked list of efrags (FIXME)
 	visframe   int      // last frame this entity was found in an active leaf. only used for static objects
 	topnode    uint32   // for bmodels, first world node that splits bmodel (index, leafs past numnodes), 0xffffffff if not split
@@ -72,55 +72,55 @@ type entity_t struct {
 
 const MAX_DLIGHTS = 64
 
-type dlighttype_t int
+type Dlighttype_t int
 
 const (
-	lt_default dlighttype_t = iota
-	lt_muzzleflash
-	lt_explosion
-	lt_rocket
-	lt_red
-	lt_blue
-	lt_redblue
-	lt_green
-	lt_white
+	Lt_default Dlighttype_t = iota
+	Lt_muzzleflash
+	Lt_explosion
+	Lt_rocket
+	Lt_red
+	Lt_blue
+	Lt_redblue
+	Lt_green
+	Lt_white
 	NUM_DLIGHTTYPES
 )
 
-type dlight_t struct {
-	key      int // so entities can reuse same entry
-	origin   qmath.Vec3
-	radius   float32
-	die      float32 // stop lighting after this time
-	decay    float32 // drop this each second
-	minlight float32 // don't add when contributing less
-	type_    int
-	bubble   int // non zero means no flashblend bubble
+type Dlight_t struct {
+	Key      int // so entities can reuse same entry
+	Origin   qmath.Vec3
+	Radius   float32
+	Die      float32 // stop lighting after this time
+	Decay    float32 // drop this each second
+	Minlight float32 // don't add when contributing less
+	Type_    int
+	Bubble   int // non zero means no flashblend bubble
 }
 
-type lightstyle_t struct {
-	length int
-	map_   string
+type Lightstyle_t struct {
+	Length int
+	Map_   string
 }
 
 type refdef_t struct {
-	vrect        vrect_t // subwindow in video for refresh
-	vieworg      qmath.Vec3
-	viewangles   qmath.Vec3
-	fov_x, fov_y float32
+	Vrect        Vrect_t // subwindow in video for refresh
+	Vieworg      qmath.Vec3
+	Viewangles   qmath.Vec3
+	Fov_x, Fov_y float32
 }
 
 // Renderer is the window, the graphics device and everything drawn with
 // them. Its tables are large: there is one Renderer and it is never copied.
 type Renderer struct {
 	// the window
-	vid_nodisplay      bool // -nodisplay: neither a window nor a device
+	Vid_nodisplay      bool // -nodisplay: neither a window nor a device
 	display_mutex      sync.Mutex
 	display            *sdldisplay
 	windowtitle        string
-	vid                viddef_t
-	glwidth            int // the frame in pixels
-	glheight           int
+	Vid                viddef_t
+	Glwidth            int // the frame in pixels
+	Glheight           int
 	vid_restarted      int
 	mouse_grab_wanted  int
 	mouse_grabbed      int
@@ -176,7 +176,7 @@ type Renderer struct {
 	// The game palette. It is the slice the client loaded: Check_Gamma corrects
 	// it in place and the client matches colours against the corrected one.
 	vid_pal         []byte
-	vid_gamma       float32
+	Vid_gamma       float32
 	vid_gamma_table [256]byte
 	d_8to24table    [256]uint32
 	d_8to24table2   [256]uint32 // brighter, for the textures of brush models
@@ -187,10 +187,10 @@ type Renderer struct {
 
 	// the scene being drawn and where it is seen from
 	r_scene        *Scene
-	r_origin       qmath.Vec3
-	vpn            qmath.Vec3
-	vright         qmath.Vec3
-	vup            qmath.Vec3
+	R_origin       qmath.Vec3
+	Vpn            qmath.Vec3
+	Vright         qmath.Vec3
+	Vup            qmath.Vec3
 	r_viewproj     [16]float32
 	frustum        [4]qmath.Plane
 	r_framecount   int
@@ -198,10 +198,10 @@ type Renderer struct {
 	r_oldviewleaf  *model.Leaf
 	r_viewleaf2    *model.Leaf // for watervis hack
 	r_oldviewleaf2 *model.Leaf
-	currententity  *entity_t
+	currententity  *Entity_t
 	c_alias_polys  int
 	c_brush_polys  int
-	r_cache_thrash bool
+	R_cache_thrash bool
 
 	// what the frame has recorded so far
 	scene_numindices   uint32
@@ -216,8 +216,8 @@ type Renderer struct {
 
 	// the world of the current map
 	r_worldmodel    *model.Model // nil between maps
-	r_worldentity   entity_t
-	r_worldent      entity_t
+	r_worldentity   Entity_t
+	r_worldent      Entity_t
 	lightmode       int // gl_lightmode as it was when the map loaded
 	r_visframecount int
 	modelorg        qmath.Vec3
@@ -273,7 +273,7 @@ type Renderer struct {
 	r_leafefrags  []*efrag_t // by leaf number
 	// the entity being split over the leafs; the top node is an index like
 	// entity_t.topnode: leafs past numnodes, 0xffffffff for none
-	r_addent        *entity_t
+	r_addent        *Entity_t
 	r_emins         qmath.Vec3
 	r_emaxs         qmath.Vec3
 	r_pefragtopnode uint32
@@ -306,7 +306,7 @@ type Renderer struct {
 	part_full      bool
 
 	// QMB particles, a list for each type
-	qmb_initialized     bool // the particle font is loaded
+	Qmb_initialized     bool // the particle font is loaded
 	qmb_particles       []qmb_particle_t
 	qmb_free_particles  *qmb_particle_t
 	qmb_numparticles    int
@@ -329,7 +329,7 @@ type Renderer struct {
 
 	// pictures of gfx.wad and the character set
 	drawgl_inited byte
-	draw_wad      *wad.File
+	Draw_wad      *wad.File
 	draw_chars    []byte // 8*8 graphic characters
 	char_texture  int
 	dummypicture  *Picture
@@ -357,7 +357,7 @@ type Renderer struct {
 	crosshairpic           *Picture
 	customcrosshairdata    [64]byte
 	customcrosshair_loaded int
-	crosshair_view         vrect_t
+	crosshair_view         Vrect_t
 	crosshairtexnum        int
 	crosshair_x0           float32
 	crosshair_y0           float32
@@ -431,29 +431,29 @@ type Scene struct {
 	MinLight        int     // the least light the server lets a model get
 	AllowLumas      bool
 
-	Lights       [MAX_DLIGHTS]dlight_t
+	Lights       [MAX_DLIGHTS]Dlight_t
 	ActiveLights [MAX_DLIGHTS / 32]uint32 // a bit for each of Lights that is on
-	LightStyles  [protocol.MaxLightStyles]lightstyle_t
+	LightStyles  [protocol.MaxLightStyles]Lightstyle_t
 
 	// The entities of the frame by the pass that draws them. The renderer
 	// adds the static entities it finds in view.
-	FirstPass []entity_t
-	Entities  []entity_t
-	Alpha     []entity_t
+	FirstPass []Entity_t
+	Entities  []Entity_t
+	Alpha     []Entity_t
 
 	// ViewModel is the weapon in the player's hand; without a model there is
 	// none to draw.
-	ViewModel entity_t
+	ViewModel Entity_t
 }
 
 // Add puts a copy of ent on the list of its pass, unless the list is full.
-func (s *Scene) Add(ent *entity_t) {
+func (s *Scene) Add(ent *Entity_t) {
 	list := &s.Entities
-	if ent.model.Type == model.TypeSprite {
+	if ent.Model.Type == model.TypeSprite {
 		list = &s.Alpha
-	} else if ent.model.Hint == model.HintPlayer || ent.model.Hint == model.HintEyes {
+	} else if ent.Model.Hint == model.HintPlayer || ent.Model.Hint == model.HintEyes {
 		list = &s.FirstPass
-		ent.flags |= RF_NOSHADOW
+		ent.Flags |= RF_NOSHADOW
 	}
 
 	if len(*list) < cap(*list) {

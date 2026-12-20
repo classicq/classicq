@@ -321,29 +321,29 @@ func Sbar_Shutdown() {
 // drawing routines are relative to the status bar location
 
 func Sbar_DrawPic(x, y int, pic *Picture, width, height int) {
-	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.vid.conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 // JACK: Draws a portion of the picture in the status bar.
 func Sbar_DrawSubPicNormalised(x, y, width, height int, pic *Picture, srcx, srcy, srcwidth, srcheight float32) {
-	renderer.Draw_DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.vid.conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.Draw_DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 func Sbar_DrawTransPic(x, y int, pic *Picture, width, height int) {
-	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.vid.conheight)-SBAR_HEIGHT), uint(width), uint(height))
+	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 // Draws one solid graphics character
 func Sbar_DrawCharacter(x, y, num int) {
-	renderer.Draw_Character(x+4+sbar_xofs, y+int(renderer.vid.conheight)-SBAR_HEIGHT, byte(num))
+	renderer.Draw_Character(x+4+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, byte(num))
 }
 
 func Sbar_DrawString(x, y int, str string) {
-	renderer.Draw_String(x+sbar_xofs, y+int(renderer.vid.conheight)-SBAR_HEIGHT, str)
+	renderer.Draw_String(x+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, str)
 }
 
 func Sbar_DrawAltString(x, y int, str string) {
-	renderer.Draw_Alt_String(x+sbar_xofs, y+int(renderer.vid.conheight)-SBAR_HEIGHT, str)
+	renderer.Draw_Alt_String(x+sbar_xofs, y+int(renderer.Vid.Conheight)-SBAR_HEIGHT, str)
 }
 
 // static buffer, the result lives until the next call
@@ -409,7 +409,7 @@ func Sbar_ColorForMap(m int) int {
 // scr_scoreboard_forcecolors picks between the forced and the real colours
 func sbarPlayerColors(s *player_info_t) (top, bottom int) {
 	if scr_scoreboard_forcecolors.Float() != 0 {
-		return int(s.topcolor), int(s.bottomcolor)
+		return int(s.Topcolor), int(s.Bottomcolor)
 	}
 	return int(s.real_topcolor), int(s.real_bottomcolor)
 }
@@ -738,8 +738,8 @@ func Sbar_DrawInventory() {
 			}
 
 			if headsup {
-				if i != 0 || renderer.vid.conheight > 200 {
-					x := int(renderer.vid.conwidth) - 32
+				if i != 0 || renderer.Vid.Conheight > 200 {
+					x := int(renderer.Vid.Conwidth) - 32
 					if hudswap {
 						x = 0
 					}
@@ -778,16 +778,16 @@ func Sbar_DrawInventory() {
 		num = unsafe.String(&b[0], len(b))
 
 		if headsup {
-			x := int(renderer.vid.conwidth) - 42
+			x := int(renderer.Vid.Conwidth) - 42
 			if hudswap {
 				x = 0
 			}
 			Sbar_DrawSubPicNormalised(x, -24-(4-i)*11, 42, 11, sb_ibar, float32(float64(3+(i*48))/320), 0, float32(float64(42.0)/320), float32(float64(11.0)/24))
-			x = int(renderer.vid.conwidth) - 35
+			x = int(renderer.Vid.Conwidth) - 35
 			if hudswap {
 				x = 7
 			}
-			renderer.Draw_String(x, int(renderer.vid.conheight)-SBAR_HEIGHT-24-(4-i)*11, num)
+			renderer.Draw_String(x, int(renderer.Vid.Conheight)-SBAR_HEIGHT-24-(4-i)*11, num)
 		} else {
 			Sbar_DrawString((6*i+1)*8-2+4, -24, num)
 		}
@@ -863,7 +863,7 @@ func Sbar_DrawFrags() {
 	}
 
 	x = 23
-	y = int(renderer.vid.conheight) - SBAR_HEIGHT - 23
+	y = int(renderer.Vid.Conheight) - SBAR_HEIGHT - 23
 
 	mynum = Sbar_PlayerNum()
 
@@ -1024,7 +1024,7 @@ func Sbar_DrawCompact() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.vid.conwidth - 306) >> 1)
+		sbar_xofs = int((renderer.Vid.Conwidth - 306) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1074,7 +1074,7 @@ func Sbar_DrawCompact_TF() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.vid.conwidth - 222) >> 1)
+		sbar_xofs = int((renderer.Vid.Conwidth - 222) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1110,7 +1110,7 @@ func Sbar_DrawCompact_Bare() {
 
 	old_sbar_xofs = sbar_xofs
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.vid.conwidth - 158) >> 1)
+		sbar_xofs = int((renderer.Vid.Conwidth - 158) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1173,7 +1173,7 @@ func Sbar_SoloScoreboard() {
 	}
 }
 
-func SCOREBOARD_LASTROW() int { return int(renderer.vid.conheight) - 34 }
+func SCOREBOARD_LASTROW() int { return int(renderer.Vid.Conheight) - 34 }
 
 const (
 	RANK_WIDTH_BASICSTATS = 11 * 8
@@ -1243,10 +1243,10 @@ func Sbar_DeathmatchOverlay() {
 	statswidth = 0
 	stats_team, stats_touches, stats_caps = 0, 0, 0
 	if scr_scoreboard_showfrags.Float() != 0 && Stats_IsActive() {
-		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.vid.conwidth)-16 {
+		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.Vid.Conwidth)-16 {
 			statswidth += RANK_WIDTH_BASICSTATS
 			if cl.teamplay != 0 {
-				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(renderer.vid.conwidth)-16 {
+				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(renderer.Vid.Conwidth)-16 {
 					if (cl.teamfortress || cl.teamplay != 3) &&
 						(!cl.teamfortress || (cl.teamplay&21) != 21) {
 						statswidth += RANK_WIDTH_TEAMSTATS
@@ -1254,11 +1254,11 @@ func Sbar_DeathmatchOverlay() {
 					}
 				}
 				if Stats_IsFlagsParsed() {
-					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.vid.conwidth)-16 {
+					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.Vid.Conwidth)-16 {
 						statswidth += RANK_WIDTH_TCHSTATS
 						stats_touches++
 					}
-					if rank_width+statswidth+RANK_WIDTH_CAPSTATS < int(renderer.vid.conwidth)-16 {
+					if rank_width+statswidth+RANK_WIDTH_CAPSTATS < int(renderer.Vid.Conwidth)-16 {
 						statswidth += RANK_WIDTH_CAPSTATS
 						stats_caps++
 					}
@@ -1270,9 +1270,9 @@ func Sbar_DeathmatchOverlay() {
 	rank_width += statswidth
 
 	leftover = rank_width
-	rank_width = qtext.Bound(0, rank_width, int(renderer.vid.conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(renderer.Vid.Conwidth)-16)
 	leftover = max(0, leftover-rank_width)
-	xofs = (int(renderer.vid.conwidth) - rank_width) >> 1
+	xofs = (int(renderer.Vid.Conwidth) - rank_width) >> 1
 
 	if start == 0 {
 		if scr_scoreboard_drawtitle.Float() != 0 {
@@ -1515,9 +1515,9 @@ func Sbar_TeamOverlay() int {
 	} else {
 		rank_width = RANK_WIDTH_DM
 	}
-	rank_width = qtext.Bound(0, rank_width, int(renderer.vid.conwidth)-16)
+	rank_width = qtext.Bound(0, rank_width, int(renderer.Vid.Conwidth)-16)
 
-	xofs = (int(renderer.vid.conwidth) - rank_width) >> 1
+	xofs = (int(renderer.Vid.Conwidth) - rank_width) >> 1
 
 	if scr_scoreboard_drawtitle.Float() != 0 {
 		renderer.Draw_DrawPicture(rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
@@ -1621,7 +1621,7 @@ func Sbar_MiniDeathmatchOverlay() {
 	x = 324
 
 	// C jumps straight to the team list here
-	if !(renderer.vid.conwidth < 640 && cl.teamplay != 0 && scr_drawVFrags.Float() == 2) {
+	if !(renderer.Vid.Conwidth < 640 && cl.teamplay != 0 && scr_drawVFrags.Float() == 2) {
 		// scores
 		Sbar_SortFrags(false)
 
@@ -1630,7 +1630,7 @@ func Sbar_MiniDeathmatchOverlay() {
 		}
 
 		// draw the text
-		y = int(renderer.vid.conheight) - sb_lines - 1
+		y = int(renderer.Vid.Conheight) - sb_lines - 1
 		numlines = sb_lines / 8
 		if numlines < 3 {
 			return // not enough room
@@ -1651,7 +1651,7 @@ func Sbar_MiniDeathmatchOverlay() {
 
 		i = qtext.Bound(0, i, scoreboardlines-numlines)
 
-		for ; i < scoreboardlines && y < int(renderer.vid.conheight)-8+1; i++ {
+		for ; i < scoreboardlines && y < int(renderer.Vid.Conheight)-8+1; i++ {
 			k = fragsort[i]
 			s = &cl.players[k]
 
@@ -1691,7 +1691,7 @@ func Sbar_MiniDeathmatchOverlay() {
 		}
 
 		// draw teams if room
-		if renderer.vid.conwidth < 640 || cl.teamplay == 0 {
+		if renderer.Vid.Conwidth < 640 || cl.teamplay == 0 {
 			return
 		}
 
@@ -1702,7 +1702,7 @@ func Sbar_MiniDeathmatchOverlay() {
 
 		// draw seperator
 		x += 208
-		for y = int(renderer.vid.conheight) - sb_lines; y < int(renderer.vid.conheight)-6; y += 2 {
+		for y = int(renderer.Vid.Conheight) - sb_lines; y < int(renderer.Vid.Conheight)-6; y += 2 {
 			renderer.Draw_Character(x, y, 14)
 		}
 
@@ -1712,8 +1712,8 @@ func Sbar_MiniDeathmatchOverlay() {
 	// drawteams:
 	Sbar_SortTeams()
 
-	y = int(renderer.vid.conheight) - sb_lines
-	for i = 0; i < scoreboardteams && y < int(renderer.vid.conheight)-8+1; i++ {
+	y = int(renderer.Vid.Conheight) - sb_lines
+	for i = 0; i < scoreboardteams && y < int(renderer.Vid.Conheight)-8+1; i++ {
 		k = teamsort[i]
 		tm = &teams[k]
 
@@ -1774,7 +1774,7 @@ func Sbar_IntermissionOverlay() {
 		return
 	}
 
-	xofs = int((renderer.vid.conwidth - 320) >> 1)
+	xofs = int((renderer.Vid.Conwidth - 320) >> 1)
 
 	if completepic == nil {
 		completepic = renderer.Draw_LoadPicture("gfx/complete.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
@@ -1819,7 +1819,7 @@ func Sbar_FinaleOverlay() {
 		finalepic = renderer.Draw_LoadPicture("gfx/finale.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	renderer.Draw_DrawPicture(finalepic, int((renderer.vid.conwidth-288)/2), 16, 288, 24)
+	renderer.Draw_DrawPicture(finalepic, int((renderer.Vid.Conwidth-288)/2), 16, 288, 24)
 }
 
 /********************************* INTERFACE *********************************/
@@ -1844,14 +1844,14 @@ func Sbar_Draw() {
 	var st string
 
 	headsup = !(cl_sbar.Float() != 0 || scr_viewsize.Float() < 100)
-	if sb_updates >= renderer.vid.numpages && !headsup {
+	if sb_updates >= renderer.Vid.Numpages && !headsup {
 		return
 	}
 
 	sb_updates++
 
 	if scr_centerSbar.Float() != 0 {
-		sbar_xofs = int((renderer.vid.conwidth - 320) >> 1)
+		sbar_xofs = int((renderer.Vid.Conwidth - 320) >> 1)
 	} else {
 		sbar_xofs = 0
 	}
@@ -1862,7 +1862,7 @@ func Sbar_Draw() {
 			Sbar_DrawInventory()
 		}
 
-		if cl.gametype == protocol.GameDeathmatch && (!headsup || renderer.vid.conwidth < 512) {
+		if cl.gametype == protocol.GameDeathmatch && (!headsup || renderer.Vid.Conwidth < 512) {
 			Sbar_DrawFrags()
 		}
 	}
@@ -1900,18 +1900,18 @@ func Sbar_Draw() {
 	}
 
 	// clear unused areas in GL
-	if renderer.vid.conwidth > 320 && !headsup {
+	if renderer.Vid.Conwidth > 320 && !headsup {
 		if scr_centerSbar.Float() != 0 { // left
-			renderer.Draw_TileClear(0, int(renderer.vid.conheight)-sb_lines, sbar_xofs, sb_lines)
+			renderer.Draw_TileClear(0, int(renderer.Vid.Conheight)-sb_lines, sbar_xofs, sb_lines)
 		}
 
-		renderer.Draw_TileClear(320+sbar_xofs, int(renderer.vid.conheight)-sb_lines, int(renderer.vid.conwidth)-(320+sbar_xofs), sb_lines) // right
+		renderer.Draw_TileClear(320+sbar_xofs, int(renderer.Vid.Conheight)-sb_lines, int(renderer.Vid.Conwidth)-(320+sbar_xofs), sb_lines) // right
 	}
 	if !headsup && cl.spectator != 0 && autocam != CAM_TRACK && sb_lines > SBAR_HEIGHT {
-		renderer.Draw_TileClear(sbar_xofs, int(renderer.vid.conheight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
+		renderer.Draw_TileClear(sbar_xofs, int(renderer.Vid.Conheight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 
-	if renderer.vid.conwidth >= 512 && sb_lines > 0 && cl.gametype == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
+	if renderer.Vid.Conwidth >= 512 && sb_lines > 0 && cl.gametype == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
 		Sbar_MiniDeathmatchOverlay()
 	}
 }

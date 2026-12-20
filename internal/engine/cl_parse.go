@@ -993,12 +993,12 @@ func CL_ParseStatic() bool {
 	ent := &sent.ent
 
 	// copy it to the current state
-	ent.model = cl.model_precache[es.ModelIndex]
-	ent.frame = es.Frame
-	ent.skinnum = es.SkinNum
+	ent.Model = cl.model_precache[es.ModelIndex]
+	ent.Frame = es.Frame
+	ent.Skinnum = es.SkinNum
 
-	ent.origin = es.Origin
-	ent.angles = es.Angles
+	ent.Origin = es.Origin
+	ent.Angles = es.Angles
 
 	renderer.R_AddEfrags(ent)
 
@@ -1581,11 +1581,11 @@ func CL_MuzzleFlash() {
 			if ent.Number == i {
 				dl := CL_AllocDlight(-i)
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
-				dl.origin = qmath.MA(ent.Origin, 18, forward)
-				dl.radius = float32(200 + (sys.Rand() & 31))
-				dl.minlight = 32
-				dl.die = float32(cl.time + 0.1)
-				dl.type_ = int(lt_muzzleflash)
+				dl.Origin = qmath.MA(ent.Origin, 18, forward)
+				dl.Radius = float32(200 + (sys.Rand() & 31))
+				dl.Minlight = 32
+				dl.Die = float32(cl.time + 0.1)
+				dl.Type_ = int(Lt_muzzleflash)
 				break
 			}
 		}
@@ -1603,11 +1603,11 @@ func CL_MuzzleFlash() {
 	}
 	state := &cl.frames[mod].playerstate[i-1]
 	qmath.AngleVectors(state.viewangles, &forward, nil, nil)
-	dl.origin = qmath.MA(state.origin, 18, forward)
-	dl.radius = float32(200 + (sys.Rand() & 31))
-	dl.minlight = 32
-	dl.die = float32(cl.time + 0.1)
-	dl.type_ = int(lt_muzzleflash)
+	dl.Origin = qmath.MA(state.origin, 18, forward)
+	dl.Radius = float32(200 + (sys.Rand() & 31))
+	dl.Minlight = 32
+	dl.Die = float32(cl.time + 0.1)
+	dl.Type_ = int(Lt_muzzleflash)
 }
 
 func CL_ParseFTESpawnBaseLine2() {
@@ -1623,11 +1623,11 @@ func CL_ParseFTESpawnStatic2() {
 
 	sent := &static_entity{}
 	ent := &sent.ent
-	ent.model = cl.model_precache[es.ModelIndex]
-	ent.frame = es.Frame
-	ent.skinnum = es.SkinNum
-	ent.origin = es.Origin
-	ent.angles = es.Angles
+	ent.Model = cl.model_precache[es.ModelIndex]
+	ent.Frame = es.Frame
+	ent.Skinnum = es.SkinNum
+	ent.Origin = es.Origin
+	ent.Angles = es.Angles
 	renderer.R_AddEfrags(ent)
 
 	cl_linkStatic(sent)
@@ -1727,7 +1727,7 @@ func CL_ParseServerMessage() {
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
-			renderer.vid.recalc_refdef = 1 // leave full screen intermission
+			renderer.Vid.Recalc_refdef = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
@@ -1751,8 +1751,8 @@ func CL_ParseServerMessage() {
 			if i >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_scene.LightStyles[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].length = len(cl_scene.LightStyles[i].map_)
+			cl_scene.LightStyles[i].Map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map_)
 
 		case protocol.SvcSound:
 			CL_ParseStartSoundPacket()
@@ -1840,7 +1840,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.vid.recalc_refdef = 1 // go to full screen
+			renderer.Vid.Recalc_refdef = 1 // go to full screen
 			for i = 0; i < 3; i++ {
 				cl.simorg[i] = MSG_ReadCoord()
 			}
@@ -1858,7 +1858,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.vid.recalc_refdef = 1 // go to full screen
+			renderer.Vid.Recalc_refdef = 1 // go to full screen
 			SCR_CenterPrint(cl_net_message.ReadString())
 
 		case protocol.SvcSellScreen:
@@ -1946,8 +1946,8 @@ func CL_ParseServerMessage() {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			cl_net_message.ReadUint8() // Discard the colour
-			cl_scene.LightStyles[i].map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].length = len(cl_scene.LightStyles[i].map_)
+			cl_scene.LightStyles[i].Map_ = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxStyleString)
+			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map_)
 
 		case protocol.SvcFTESpawnStatic2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {

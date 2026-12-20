@@ -306,15 +306,15 @@ func AdjustConsoleHeight(delta int) {
 	if cls.state != ca_active && cl.intermission == 0 {
 		return
 	}
-	height := int((scr_consize.Float()*float32(renderer.vid.conheight) + float32(delta) + 5) / 10)
+	height := int((scr_consize.Float()*float32(renderer.Vid.Conheight) + float32(delta) + 5) / 10)
 	height *= 10
 	if delta < 0 && height < 30 {
 		height = 30
 	}
-	if delta > 0 && height > int(renderer.vid.conheight)-10 {
-		height = int(renderer.vid.conheight) - 10
+	if delta > 0 && height > int(renderer.Vid.Conheight)-10 {
+		height = int(renderer.Vid.Conheight) - 10
 	}
-	scr_consize.SetFloat(float32(height) / float32(renderer.vid.conheight))
+	scr_consize.SetFloat(float32(height) / float32(renderer.Vid.Conheight))
 }
 
 // Interactive line editing and console scrollback

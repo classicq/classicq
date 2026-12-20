@@ -1227,55 +1227,55 @@ var powerupglowvalues = []string{
 }
 
 func M_Fps_FastMode() {
-	r_explosiontype.SetFloat(1)
+	R_explosiontype.SetFloat(1)
 	r_explosionlight.SetFloat(0)
 	cl_muzzleflash.SetFloat(0)
 	cl_gibfilter.SetFloat(1)
 	cl_deadbodyfilter.SetFloat(1)
 	r_rocketlight.SetFloat(0)
 	r_powerupglow.SetFloat(0)
-	r_drawflame.SetFloat(0)
-	r_fastsky.SetFloat(1)
+	R_drawflame.SetFloat(0)
+	R_fastsky.SetFloat(1)
 	r_rockettrail.SetFloat(1)
 	v_damagecshift.SetFloat(0)
 	v_bonusflash.SetFloat(0)
-	gl_flashblend.SetFloat(1)
-	r_dynamic.SetFloat(0)
-	gl_part_explosions.SetFloat(0)
-	gl_part_trails.SetFloat(0)
-	gl_part_spikes.SetFloat(0)
-	gl_part_gunshots.SetFloat(0)
-	gl_part_blood.SetFloat(0)
-	gl_part_telesplash.SetFloat(0)
-	gl_part_blobs.SetFloat(0)
-	gl_part_lavasplash.SetFloat(0)
-	gl_part_inferno.SetFloat(0)
+	Gl_flashblend.SetFloat(1)
+	R_dynamic.SetFloat(0)
+	Gl_part_explosions.SetFloat(0)
+	Gl_part_trails.SetFloat(0)
+	Gl_part_spikes.SetFloat(0)
+	Gl_part_gunshots.SetFloat(0)
+	Gl_part_blood.SetFloat(0)
+	Gl_part_telesplash.SetFloat(0)
+	Gl_part_blobs.SetFloat(0)
+	Gl_part_lavasplash.SetFloat(0)
+	Gl_part_inferno.SetFloat(0)
 }
 
 func M_Fps_HighQuality() {
-	r_explosiontype.SetFloat(0)
+	R_explosiontype.SetFloat(0)
 	r_explosionlight.SetFloat(1)
 	cl_muzzleflash.SetFloat(1)
 	cl_gibfilter.SetFloat(0)
 	cl_deadbodyfilter.SetFloat(0)
 	r_rocketlight.SetFloat(1)
 	r_powerupglow.SetFloat(2)
-	r_drawflame.SetFloat(1)
-	r_fastsky.SetFloat(0)
+	R_drawflame.SetFloat(1)
+	R_fastsky.SetFloat(0)
 	r_rockettrail.SetFloat(1)
 	v_damagecshift.SetFloat(1)
 	v_bonusflash.SetFloat(1)
-	gl_flashblend.SetFloat(0)
-	r_dynamic.SetFloat(1)
-	gl_part_explosions.SetFloat(1)
-	gl_part_trails.SetFloat(1)
-	gl_part_spikes.SetFloat(1)
-	gl_part_gunshots.SetFloat(1)
-	gl_part_blood.SetFloat(1)
-	gl_part_telesplash.SetFloat(1)
-	gl_part_blobs.SetFloat(1)
-	gl_part_lavasplash.SetFloat(1)
-	gl_part_inferno.SetFloat(1)
+	Gl_flashblend.SetFloat(0)
+	R_dynamic.SetFloat(1)
+	Gl_part_explosions.SetFloat(1)
+	Gl_part_trails.SetFloat(1)
+	Gl_part_spikes.SetFloat(1)
+	Gl_part_gunshots.SetFloat(1)
+	Gl_part_blood.SetFloat(1)
+	Gl_part_telesplash.SetFloat(1)
+	Gl_part_blobs.SetFloat(1)
+	Gl_part_lavasplash.SetFloat(1)
+	Gl_part_inferno.SetFloat(1)
 }
 
 func M_Fps_Draw() {
@@ -1303,15 +1303,15 @@ var video_selectedmodeline string // "" is C's null pointer
 var video_verify_fail_time float64
 
 func M_Menu_Video_Verify_Revert() {
-	vid_width.SetFloat(float32(video_verify_oldactive_width))
-	vid_height.SetFloat(float32(video_verify_oldactive_height))
-	vid_fullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
-	vid_mode.Set(video_verify_oldactive_mode)
+	Vid_width.SetFloat(float32(video_verify_oldactive_width))
+	Vid_height.SetFloat(float32(video_verify_oldactive_height))
+	Vid_fullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
+	Vid_mode.Set(video_verify_oldactive_mode)
 	Host_VideoRestart()
-	vid_width.Set(video_verify_oldcvar_width)
-	vid_height.Set(video_verify_oldcvar_height)
-	vid_fullscreen.Set(video_verify_oldcvar_fullscreen)
-	vid_mode.Set(video_verify_oldcvar_mode)
+	Vid_width.Set(video_verify_oldcvar_width)
+	Vid_height.Set(video_verify_oldcvar_height)
+	Vid_fullscreen.Set(video_verify_oldcvar_fullscreen)
+	Vid_mode.Set(video_verify_oldcvar_mode)
 }
 
 func M_Menu_Video_Verify_Cleanup() {
@@ -1323,18 +1323,18 @@ func M_Menu_Video_Verify_Cleanup() {
 }
 
 func M_Menu_Video_Verify_f() {
-	video_verify_oldcvar_width = vid_width.String()
-	video_verify_oldcvar_height = vid_height.String()
-	video_verify_oldcvar_fullscreen = vid_fullscreen.String()
-	video_verify_oldcvar_mode = vid_mode.String()
+	video_verify_oldcvar_width = Vid_width.String()
+	video_verify_oldcvar_height = Vid_height.String()
+	video_verify_oldcvar_fullscreen = Vid_fullscreen.String()
+	video_verify_oldcvar_mode = Vid_mode.String()
 
 	video_verify_oldactive_width = renderer.VID_GetWidth()
 	video_verify_oldactive_height = renderer.VID_GetHeight()
 	video_verify_oldactive_fullscreen = renderer.VID_GetFullscreen()
 	video_verify_oldactive_mode = renderer.VID_GetMode()
 
-	vid_mode.Set(video_selectedmodeline)
-	vid_fullscreen.SetFloat(1)
+	Vid_mode.Set(video_selectedmodeline)
+	Vid_fullscreen.SetFloat(1)
 	Host_VideoRestart()
 
 	video_verify_fail_time = sys.CurTime + 15
@@ -1432,8 +1432,8 @@ var video_typenum uint
 func M_Menu_Video_f() {
 	M_EnterMenu(m_video)
 
-	if vid_fullscreen.Float() != 0 {
-		if vid_mode.String() != "" {
+	if Vid_fullscreen.Float() != 0 {
+		if Vid_mode.String() != "" {
 			video_typenum = 2
 		} else {
 			video_typenum = 1
@@ -1638,14 +1638,14 @@ func M_Video_Key(key int) {
 
 		if video_typenum == 0 {
 			if !(!renderer.VID_GetFullscreen() && renderer.VID_GetWidth() == windowedresolutions[video_windowmodecursor].width && renderer.VID_GetHeight() == windowedresolutions[video_windowmodecursor].height) {
-				vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
-				vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
-				vid_fullscreen.SetFloat(0)
+				Vid_width.SetFloat(float32(windowedresolutions[video_windowmodecursor].width))
+				Vid_height.SetFloat(float32(windowedresolutions[video_windowmodecursor].height))
+				Vid_fullscreen.SetFloat(0)
 				cmd.AddText("vid_restart\n")
 			}
 		} else if video_typenum == 1 {
-			vid_fullscreen.SetFloat(1)
-			vid_mode.Set("")
+			Vid_fullscreen.SetFloat(1)
+			Vid_mode.Set("")
 			cmd.AddText("vid_restart\n")
 		} else if video_typenum == 2 && video_selectedmodeline != "" {
 			M_Menu_Video_Verify_f()

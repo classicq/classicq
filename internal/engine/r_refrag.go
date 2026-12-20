@@ -40,7 +40,7 @@ func (r *Renderer) R_ClearEfrags() {
 }
 
 // Call when removing an object from the world or moving it to another position
-func (r *Renderer) R_RemoveEfrags(ent *entity_t) {
+func (r *Renderer) R_RemoveEfrags(ent *Entity_t) {
 	ef := ent.efrag
 
 	for ef != nil {
@@ -132,8 +132,8 @@ func (r *Renderer) R_SplitEntityOnNode(mod *model.Model, nodenum uint32) {
 	}
 }
 
-func (r *Renderer) R_AddEfrags(ent *entity_t) {
-	if ent.model == nil {
+func (r *Renderer) R_AddEfrags(ent *Entity_t) {
+	if ent.Model == nil {
 		return
 	}
 
@@ -142,11 +142,11 @@ func (r *Renderer) R_AddEfrags(ent *entity_t) {
 	r.lastlink = &ent.efrag
 	r.r_pefragtopnode = 0xffffffff
 
-	entmodel := ent.model
+	entmodel := ent.Model
 
 	for i := 0; i < 3; i++ {
-		r.r_emins[i] = ent.origin[i] + entmodel.Mins[i]
-		r.r_emaxs[i] = ent.origin[i] + entmodel.Maxs[i]
+		r.r_emins[i] = ent.Origin[i] + entmodel.Mins[i]
+		r.r_emaxs[i] = ent.Origin[i] + entmodel.Maxs[i]
 	}
 
 	r.R_SplitEntityOnNode(r.r_worldmodel, 0)
@@ -157,9 +157,9 @@ func (r *Renderer) R_AddEfrags(ent *entity_t) {
 func (r *Renderer) R_StoreEfrags(pefrag *efrag_t) {
 	for ; pefrag != nil; pefrag = pefrag.leafnext {
 		pent := pefrag.entity
-		mod := pent.model
+		mod := pent.Model
 
-		if mod.Hint == model.HintFlame && r_drawflame.Float() == 0 {
+		if mod.Hint == model.HintFlame && R_drawflame.Float() == 0 {
 			continue
 		}
 

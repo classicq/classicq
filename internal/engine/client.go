@@ -141,7 +141,7 @@ const (
 
 type static_entity struct {
 	next *static_entity
-	ent  entity_t
+	ent  Entity_t
 }
 
 const (

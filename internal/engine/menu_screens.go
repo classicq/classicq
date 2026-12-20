@@ -849,24 +849,24 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		oldconwidth = int(renderer.vid.conwidth)
-		oldconheight = int(renderer.vid.conheight)
+		oldconwidth = int(renderer.Vid.Conwidth)
+		oldconheight = int(renderer.Vid.Conheight)
 
-		if float64(renderer.vid.conwidth)/320 > float64(renderer.vid.conheight)/200 {
-			menuwidth = int(float64(renderer.vid.conwidth) * (200.0 / float64(renderer.vid.conheight)))
+		if float64(renderer.Vid.Conwidth)/320 > float64(renderer.Vid.Conheight)/200 {
+			menuwidth = int(float64(renderer.Vid.Conwidth) * (200.0 / float64(renderer.Vid.Conheight)))
 			menuheight = 200
 		} else {
 			menuwidth = 320
-			menuheight = int(float64(renderer.vid.conheight) * (320.0 / float64(renderer.vid.conwidth)))
+			menuheight = int(float64(renderer.Vid.Conheight) * (320.0 / float64(renderer.Vid.Conwidth)))
 		}
 
-		renderer.vid.conwidth = uint32(menuwidth)
-		renderer.vid.conheight = uint32(menuheight)
+		renderer.Vid.Conwidth = uint32(menuwidth)
+		renderer.Vid.Conheight = uint32(menuheight)
 
 		Draw_SetSize(uint(menuwidth), uint(menuheight))
 	} else {
-		menuwidth = int(renderer.vid.conwidth)
-		menuheight = int(renderer.vid.conheight)
+		menuwidth = int(renderer.Vid.Conwidth)
+		menuheight = int(renderer.Vid.Conheight)
 	}
 
 	if scr_centerMenu.Float() != 0 {
@@ -919,10 +919,10 @@ func M_Draw() {
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		renderer.vid.conwidth = uint32(oldconwidth)
-		renderer.vid.conheight = uint32(oldconheight)
+		renderer.Vid.Conwidth = uint32(oldconwidth)
+		renderer.Vid.Conheight = uint32(oldconheight)
 
-		Draw_SetSize(uint(renderer.vid.conwidth), uint(renderer.vid.conheight))
+		Draw_SetSize(uint(renderer.Vid.Conwidth), uint(renderer.Vid.Conheight))
 	}
 
 	if m_entersound {
@@ -1020,11 +1020,11 @@ func M_Init() {
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &v_gamma))
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &v_contrast))
 		Menu_AddItem(optionsmenu, MenuItemCvarValuePreset_Create("fps limit", &cl_maxfps, maxfps_presets, uint(len(maxfps_presets))))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &r_crt_phosphor, 0))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &r_crt_dotbloom, 0))
+		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &R_crt_phosphor, 0))
+		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &R_crt_dotbloom, 0))
 		Menu_AddItem(optionsmenu, MenuItemButton_Create("Video modes", 0, M_Menu_Video_f))
 
-		optionsmenu_usemouse = MenuItemCvarBoolean_Create("Use mouse", &in_grab_windowed_mouse, 0)
+		optionsmenu_usemouse = MenuItemCvarBoolean_Create("Use mouse", &In_grab_windowed_mouse, 0)
 		Menu_AddItem(optionsmenu, optionsmenu_usemouse)
 
 		Menu_Layout(optionsmenu)
@@ -1033,7 +1033,7 @@ func M_Init() {
 	/* FPS menu */
 	fpsmenu = Menu_Create(1, m_options)
 	if fpsmenu != nil {
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &r_explosiontype, explosiontypevalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &R_explosiontype, explosiontypevalues))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Muzzleflashes", &cl_muzzleflash, muzzleflashvalues))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Gib filter", &cl_gibfilter, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Dead body filter", &cl_deadbodyfilter, deadbodyfiltervalues))
@@ -1043,9 +1043,9 @@ func M_Init() {
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Damage filter", &v_damagecshift, 1))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Pickup flashes", &v_bonusflash, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Powerup glow", &r_powerupglow, powerupglowvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &r_drawflame, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &r_fastsky, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &gl_flashblend))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &R_drawflame, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &R_fastsky, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &Gl_flashblend))
 
 		Menu_AddItem(fpsmenu, MenuItemSpacer_Create())
 

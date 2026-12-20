@@ -184,9 +184,9 @@ func (r *Renderer) R_BuildDlightList(surf *model.Surface) int {
 
 		dlightbits &^= uint32(1) << uint(lnum)
 
-		dist := surf.Plane.Diff(&lights[lnum].origin)
-		irad := int((float64(lights[lnum].radius) - math.Abs(float64(dist))) * 256)
-		iminlight := int(lights[lnum].minlight * 256)
+		dist := surf.Plane.Diff(&lights[lnum].Origin)
+		irad := int((float64(lights[lnum].Radius) - math.Abs(float64(dist))) * 256)
+		iminlight := int(lights[lnum].Minlight * 256)
 		if irad < iminlight {
 			continue
 		}
@@ -194,7 +194,7 @@ func (r *Renderer) R_BuildDlightList(surf *model.Surface) int {
 		iminlight = irad - iminlight
 
 		for i := 0; i < 3; i++ {
-			impact[i] = lights[lnum].origin[i] - surf.Plane.Normal[i]*dist
+			impact[i] = lights[lnum].Origin[i] - surf.Plane.Normal[i]*dist
 		}
 
 		local[0] = int(qmath.Dot(&impact, (*qmath.Vec3)(tex.Vecs[0][:])) + tex.Vecs[0][3] - float32(surf.TextureMins[0]))
@@ -232,7 +232,7 @@ func (r *Renderer) R_BuildDlightList(surf *model.Surface) int {
 			light.rad = irad
 			light.local[0] = local[0]
 			light.local[1] = local[1]
-			light.type_ = lights[lnum].type_
+			light.type_ = lights[lnum].Type_
 			numdlights++
 		}
 	}
@@ -424,7 +424,7 @@ func (r *Renderer) R_BuildLightMap(surf *model.Surface, dest []byte, stride int,
 
 // Returns the proper texture for a given time and base texture
 func (r *Renderer) R_TextureAnimation(base *model.Texture) *model.Texture {
-	if r.currententity.frame != 0 {
+	if r.currententity.Frame != 0 {
 		if base.AltAnims != nil {
 			base = base.AltAnims
 		}
@@ -457,7 +457,7 @@ func (r *Renderer) R_RenderDynamicLightmaps(fa *model.Surface) {
 
 	r.c_brush_polys++
 
-	if r_dynamic.Float() == 0 && !fa.CachedDlight {
+	if R_dynamic.Float() == 0 && !fa.CachedDlight {
 		return
 	}
 
@@ -469,7 +469,7 @@ func (r *Renderer) R_RenderDynamicLightmaps(fa *model.Surface) {
 		}
 	}
 
-	if r_dynamic.Float() != 0 {
+	if R_dynamic.Float() != 0 {
 		if fa.DlightFrame == r.r_framecount {
 			numdlights = r.R_BuildDlightList(fa)
 		} else {
@@ -929,7 +929,7 @@ func (r *Renderer) R_UpdateFlatColours(mod *model.Model) {
 func (r *Renderer) R_DrawFlat(mod *model.Model) {
 	var firstindex uint32
 
-	if r_drawflat_enable.Float() == 0 {
+	if R_drawflat_enable.Float() == 0 {
 		return
 	}
 
@@ -1241,21 +1241,21 @@ func (r *Renderer) OnChange_r_skyname(v *cvar.Var, skyname string) bool {
 	return r.R_SetSky(skyname) != 0
 }
 
-var r_skyname = cvar.Var{Name: "r_skyname", Default: "purple_chaos"}
+var R_skyname = cvar.Var{Name: "r_skyname", Default: "purple_chaos"}
 
 func (r *Renderer) R_LoadSky_f() {
 	switch qtext.Argc() {
 	case 1:
 		if r.r_skyboxloaded {
-			console.Printf("Current skybox is \"%s\"\n", r_skyname.String())
+			console.Printf("Current skybox is \"%s\"\n", R_skyname.String())
 		} else {
 			console.Printf("No skybox has been set\n")
 		}
 	case 2:
 		if qtext.CompareFold(qtext.Argv(1), "none") == 0 {
-			r_skyname.Set("")
+			R_skyname.Set("")
 		} else {
-			r_skyname.Set(qtext.Argv(1))
+			R_skyname.Set(qtext.Argv(1))
 		}
 	default:
 		console.Printf("Usage: %s <skybox>\n", qtext.Argv(0))
@@ -1312,7 +1312,7 @@ func (r *Renderer) R_InitSky(texturedata []byte) {
 
 	r.sky_initialised = true
 
-	r.R_SkyNameChanged(r_skyname.String())
+	r.R_SkyNameChanged(R_skyname.String())
 }
 
 func (r *Renderer) R_DrawSkyChain() {
@@ -1322,7 +1322,7 @@ func (r *Renderer) R_DrawSkyChain() {
 		return
 	}
 
-	if r_fastsky.Float() != 0 || r.r_worldmodel.BSPVersion == model.BSPVersionHL {
+	if R_fastsky.Float() != 0 || r.r_worldmodel.BSPVersion == model.BSPVersionHL {
 		col := r.StringToRGB(r_skycolor.String())
 		for fa := r.skychain; fa != nil; fa = fa.ChainNext {
 			r.EmitFastPolyColoured(fa, col[:])
@@ -1345,9 +1345,9 @@ func (r *Renderer) R_DrawSkyChain() {
 			}
 			b := r.Scene_AddBatch(SCENE_PIPE_SKY, r.solidskytexture, alphatex, r.current_vb.buf, firstindex, n, r.current_mvp)
 			if b != nil {
-				b.params[0] = r.r_origin[0]
-				b.params[1] = r.r_origin[1]
-				b.params[2] = r.r_origin[2]
+				b.params[0] = r.R_origin[0]
+				b.params[1] = r.R_origin[1]
+				b.params[2] = r.R_origin[2]
 				b.params[3] = speedscale
 				b.params[4] = speedscale2
 			}
@@ -1570,9 +1570,9 @@ func (r *Renderer) R_AddSkyBoxSurface(fa *model.Surface) {
 	// calculate vertex values for sky box
 	for p := fa.WarpPolys; p != nil; p = p.Next {
 		for i := 0; i < p.NumVerts; i++ {
-			verts[i*3+0] = p.Verts[i][0] - r.r_origin[0]
-			verts[i*3+1] = p.Verts[i][1] - r.r_origin[1]
-			verts[i*3+2] = p.Verts[i][2] - r.r_origin[2]
+			verts[i*3+0] = p.Verts[i][0] - r.R_origin[0]
+			verts[i*3+1] = p.Verts[i][1] - r.R_origin[1]
+			verts[i*3+2] = p.Verts[i][2] - r.R_origin[2]
 		}
 		r.ClipSkyPolygon(p.NumVerts, verts[:], 0)
 	}
@@ -1600,7 +1600,7 @@ func (r *Renderer) MakeSkyVec(s, t float32, axis int, out *scene_vert_t) {
 		} else {
 			v[j] = b[k-1]
 		}
-		v[j] += r.r_origin[j]
+		v[j] += r.R_origin[j]
 	}
 
 	// avoid bilerp seam
@@ -1682,7 +1682,7 @@ func (r *Renderer) R_DrawSkyBox() {
 
 // ---- brush models and world ----
 
-func (r *Renderer) R_DrawBrushModel(e *entity_t) {
+func (r *Renderer) R_DrawBrushModel(e *Entity_t) {
 	var mins, maxs qmath.Vec3
 	var rotated bool
 	var entmatrix [16]float32
@@ -1690,28 +1690,28 @@ func (r *Renderer) R_DrawBrushModel(e *entity_t) {
 	r.currententity = e
 	r.currenttexture = -1
 
-	clmodel := e.model
+	clmodel := e.Model
 
-	if e.angles[0] != 0 || e.angles[1] != 0 || e.angles[2] != 0 {
+	if e.Angles[0] != 0 || e.Angles[1] != 0 || e.Angles[2] != 0 {
 		rotated = true
-		if r.R_CullSphere(e.origin, clmodel.Radius) {
+		if r.R_CullSphere(e.Origin, clmodel.Radius) {
 			return
 		}
 	} else {
 		rotated = false
-		mins = qmath.Add(e.origin, clmodel.Mins)
-		maxs = qmath.Add(e.origin, clmodel.Maxs)
+		mins = qmath.Add(e.Origin, clmodel.Mins)
+		maxs = qmath.Add(e.Origin, clmodel.Maxs)
 		if r.R_CullBox(mins, maxs) {
 			return
 		}
 	}
 
-	r.modelorg = qmath.Sub(r.r_scene.View.vieworg, e.origin)
+	r.modelorg = qmath.Sub(r.r_scene.View.Vieworg, e.Origin)
 	if rotated {
 		var forward, right, up qmath.Vec3
 
 		temp := r.modelorg
-		qmath.AngleVectors(e.angles, &forward, &right, &up)
+		qmath.AngleVectors(e.Angles, &forward, &right, &up)
 		r.modelorg[0] = qmath.Dot(&temp, &forward)
 		r.modelorg[1] = -qmath.Dot(&temp, &right)
 		r.modelorg[2] = qmath.Dot(&temp, &up)
@@ -1725,7 +1725,7 @@ func (r *Renderer) R_DrawBrushModel(e *entity_t) {
 					if (r.r_scene.ActiveLights[li]&(1<<lj)) != 0 && li*32+lj < MAX_DLIGHTS {
 						k := int(li*32 + lj)
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
-						if gl_flashblend.Float() == 0 || (r.r_scene.Lights[k].bubble != 0 && gl_flashblend.Float() != 2) {
+						if Gl_flashblend.Float() == 0 || (r.r_scene.Lights[k].Bubble != 0 && Gl_flashblend.Float() != 2) {
 							r.R_MarkLights(clmodel, &r.r_scene.Lights[k], 1<<(k&31), uint32(clmodel.Hulls[0].FirstClipNode))
 						}
 					}
@@ -1736,10 +1736,10 @@ func (r *Renderer) R_DrawBrushModel(e *entity_t) {
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
 	Mat4_Identity(entmatrix[:])
-	Mat4_Translate(entmatrix[:], e.origin[0], e.origin[1], e.origin[2])
-	Mat4_RotateZ(entmatrix[:], e.angles[1])
-	Mat4_RotateY(entmatrix[:], e.angles[0])
-	Mat4_RotateX(entmatrix[:], e.angles[2])
+	Mat4_Translate(entmatrix[:], e.Origin[0], e.Origin[1], e.Origin[2])
+	Mat4_RotateZ(entmatrix[:], e.Angles[1])
+	Mat4_RotateY(entmatrix[:], e.Angles[0])
+	Mat4_RotateX(entmatrix[:], e.Angles[2])
 	Mat4_Multiply(r.r_viewproj[:], entmatrix[:], r.brush_mvp[:])
 	r.current_mvp = r.brush_mvp[:]
 	r.current_vb = r.World_FindVB(clmodel)
@@ -1764,7 +1764,7 @@ func (r *Renderer) R_DrawBrushModel(e *entity_t) {
 				r.EmitWaterPolys(clmodel, psurf)
 			} else if flags&model.SurfDrawAlpha != 0 {
 				chainSurfB2F(psurf, &r.alphachain)
-			} else if r_drawflat_enable.Float() == 1 && psurf.IsDrawFlat != 0 {
+			} else if R_drawflat_enable.Float() == 1 && psurf.IsDrawFlat != 0 {
 				chainSurfB2F(psurf, &r.drawflatchain)
 			} else {
 				underwater := 0
@@ -1897,7 +1897,7 @@ func (r *Renderer) R_RecursiveWorldNode(mod *model.Model, nodenum uint32, clipfl
 					chainSurfF2B(surf, &r.waterchain_tail)
 				} else if flags&model.SurfDrawAlpha != 0 {
 					chainSurfB2F(surf, &r.alphachain)
-				} else if r_drawflat_enable.Float() == 1 && surf.IsDrawFlat != 0 {
+				} else if R_drawflat_enable.Float() == 1 && surf.IsDrawFlat != 0 {
 					chainSurfF2B(surf, &r.drawflatchain_tail)
 				} else {
 					underwater := 0
@@ -1915,12 +1915,12 @@ func (r *Renderer) R_RecursiveWorldNode(mod *model.Model, nodenum uint32, clipfl
 }
 
 func (r *Renderer) R_DrawWorld() {
-	r.r_worldent = entity_t{}
-	r.r_worldent.model = r.r_worldmodel
+	r.r_worldent = Entity_t{}
+	r.r_worldent.Model = r.r_worldmodel
 
 	r.R_ClearTextureChains(r.r_worldmodel)
 
-	r.modelorg = r.r_scene.View.vieworg
+	r.modelorg = r.r_scene.View.Vieworg
 
 	r.currententity = &r.r_worldent
 	r.currenttexture = -1
@@ -2223,7 +2223,7 @@ func (r *Renderer) World_BuildModelBuffer(m *model.Model) {
 
 	// without a display the batches are still recorded against the CPU copy
 	buf := r.GPU_CreateStaticVertexBuffer(verts)
-	if buf == nil && !r.vid_nodisplay {
+	if buf == nil && !r.Vid_nodisplay {
 		return
 	}
 

@@ -359,7 +359,7 @@ func CL_WriteStartupData() {
 
 		j := 1
 		for ; j < protocol.MaxModels; j++ {
-			if ent.model == cl.model_precache[j] {
+			if ent.Model == cl.model_precache[j] {
 				break
 			}
 		}
@@ -369,12 +369,12 @@ func CL_WriteStartupData() {
 			buf.WriteUint8(j)
 		}
 
-		buf.WriteUint8(ent.frame)
+		buf.WriteUint8(ent.Frame)
 		buf.WriteUint8(0)
-		buf.WriteUint8(ent.skinnum)
+		buf.WriteUint8(ent.Skinnum)
 		for j := 0; j < 3; j++ {
-			buf.WriteCoord(ent.origin[j])
-			buf.WriteAngle(ent.angles[j])
+			buf.WriteCoord(ent.Origin[j])
+			buf.WriteAngle(ent.Angles[j])
 		}
 
 		if buf.Size > protocol.MaxMsgLen/2 {
@@ -455,12 +455,12 @@ func CL_WriteStartupData() {
 
 	// send all current light styles
 	for i := 0; i < protocol.MaxLightStyles; i++ {
-		if cl_scene.LightStyles[i].length == 0 {
+		if cl_scene.LightStyles[i].Length == 0 {
 			continue // don't send empty lightstyle strings
 		}
 		buf.WriteUint8(protocol.SvcLightStyle)
 		buf.WriteUint8(i)
-		buf.WriteString(cl_scene.LightStyles[i].map_)
+		buf.WriteString(cl_scene.LightStyles[i].Map_)
 	}
 
 	for i := 0; i < protocol.MaxStats; i++ {

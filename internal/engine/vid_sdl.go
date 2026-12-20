@@ -93,8 +93,8 @@ func (r *Renderer) Sys_Video_CvarInit() {
 }
 
 func (r *Renderer) Sys_Video_Init() int {
-	r.vid_nodisplay = sys.Param("-nodisplay") != 0
-	if r.vid_nodisplay {
+	r.Vid_nodisplay = sys.Param("-nodisplay") != 0
+	if r.Vid_nodisplay {
 		return 1
 	}
 
@@ -110,7 +110,7 @@ func (r *Renderer) Sys_Video_Init() int {
 func (r *Renderer) Sys_Video_Shutdown() {
 	r.GPU_ShutdownAll()
 
-	if r.vid_nodisplay {
+	if r.Vid_nodisplay {
 		return
 	}
 
@@ -122,7 +122,7 @@ func (r *Renderer) Sys_Video_Shutdown() {
 func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen int, palette []byte) *sdldisplay {
 	d := &sdldisplay{}
 
-	if r.vid_nodisplay {
+	if r.Vid_nodisplay {
 		d.width = width
 		d.height = height
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
@@ -238,7 +238,7 @@ func Sys_Video_GetNumBuffers(display *sdldisplay) uint {
 	return 2
 }
 
-func (r *Renderer) Sys_Video_Update(display *sdldisplay, rects *vrect_t) bool {
+func (r *Renderer) Sys_Video_Update(display *sdldisplay, rects *Vrect_t) bool {
 	return r.GPU_EndFrame()
 }
 
@@ -333,7 +333,7 @@ func (r *Renderer) Sys_Video_BeginFrame(display *sdldisplay) {
 		r.GPU_BeginFrame(uint32(d.width), uint32(d.height))
 		return
 	}
-	if r.vid_nodisplay {
+	if r.Vid_nodisplay {
 		// nothing presents the frame, so nothing else empties the buffers
 		r.Draw2D_FrameReset()
 		r.Scene_FrameReset()
@@ -361,7 +361,7 @@ func cStringFromSDL(p *byte) string {
 }
 
 func (r *Renderer) Sys_Video_GetClipboardText(display *sdldisplay) string {
-	if r.vid_nodisplay {
+	if r.Vid_nodisplay {
 		return ""
 	}
 	p := sdl.GetClipboardText()
@@ -374,7 +374,7 @@ func Sys_Video_FreeClipboardText(display *sdldisplay, text string) {
 }
 
 func (r *Renderer) Sys_Video_SetClipboardText(display *sdldisplay, text string) {
-	if r.vid_nodisplay {
+	if r.Vid_nodisplay {
 		return
 	}
 	sdl.SetClipboardText(text)

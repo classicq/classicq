@@ -102,7 +102,7 @@ var turtlepic *Picture
 var clearconsole int
 var clearnotify int
 
-var scr_vrect vrect_t
+var scr_vrect Vrect_t
 
 var scr_skipupdate bool
 
@@ -162,7 +162,7 @@ func SCR_DrawCenterString() {
 
 	var y int
 	if scr_center_lines <= 4 {
-		y = int(float64(renderer.vid.conheight) * 0.35)
+		y = int(float64(renderer.Vid.Conheight) * 0.35)
 	} else {
 		y = 48
 	}
@@ -176,7 +176,7 @@ func SCR_DrawCenterString() {
 			}
 		}
 
-		x := (int(renderer.vid.conwidth) - l*8) / 2
+		x := (int(renderer.Vid.Conwidth) - l*8) / 2
 
 		for j := 0; j < l; j, x = j+1, x+8 {
 			renderer.Draw_Character(x, y, start[j])
@@ -219,7 +219,7 @@ func SCR_CheckDrawCenterString() {
 }
 
 func SCR_EraseCenterString() {
-	if scr_erase_center > renderer.vid.numpages {
+	if scr_erase_center > renderer.Vid.Numpages {
 		scr_erase_center++
 		scr_erase_lines = 0
 		return
@@ -228,12 +228,12 @@ func SCR_EraseCenterString() {
 
 	var y int
 	if scr_center_lines <= 4 {
-		y = int(float64(renderer.vid.conheight) * 0.35)
+		y = int(float64(renderer.Vid.Conheight) * 0.35)
 	} else {
 		y = 48
 	}
 
-	renderer.Draw_TileClear(0, y, int(renderer.vid.conwidth), min(8*scr_erase_lines, int(renderer.vid.conheight)-y-1))
+	renderer.Draw_TileClear(0, y, int(renderer.Vid.Conwidth), min(8*scr_erase_lines, int(renderer.Vid.Conheight)-y-1))
 }
 
 /************************************ FOV ************************************/
@@ -295,7 +295,7 @@ func SCR_CalcRefdef() {
 	var h int
 	full := false
 
-	renderer.vid.recalc_refdef = 0
+	renderer.Vid.Recalc_refdef = 0
 
 	// force the status bar to redraw
 	Sbar_Changed()
@@ -346,35 +346,35 @@ func SCR_CalcRefdef() {
 	size = float32(float64(size) / 100.0)
 
 	if cl_sbar.Float() == 0 && full {
-		h = int(renderer.vid.conheight)
+		h = int(renderer.Vid.Conheight)
 	} else {
-		h = int(renderer.vid.conheight) - sb_lines
+		h = int(renderer.Vid.Conheight) - sb_lines
 	}
 
-	cl_scene.View.vrect.width = int(float32(renderer.vid.conwidth) * size)
-	if cl_scene.View.vrect.width < 96 {
-		size = float32(96.0 / float64(cl_scene.View.vrect.width))
-		cl_scene.View.vrect.width = 96 // min for icons
+	cl_scene.View.Vrect.Width = int(float32(renderer.Vid.Conwidth) * size)
+	if cl_scene.View.Vrect.Width < 96 {
+		size = float32(96.0 / float64(cl_scene.View.Vrect.Width))
+		cl_scene.View.Vrect.Width = 96 // min for icons
 	}
 
-	cl_scene.View.vrect.height = int(float32(renderer.vid.conheight) * size)
+	cl_scene.View.Vrect.Height = int(float32(renderer.Vid.Conheight) * size)
 	if cl_sbar.Float() != 0 || !full {
-		if cl_scene.View.vrect.height > int(renderer.vid.conheight)-sb_lines {
-			cl_scene.View.vrect.height = int(renderer.vid.conheight) - sb_lines
+		if cl_scene.View.Vrect.Height > int(renderer.Vid.Conheight)-sb_lines {
+			cl_scene.View.Vrect.Height = int(renderer.Vid.Conheight) - sb_lines
 		}
-	} else if cl_scene.View.vrect.height > int(renderer.vid.conheight) {
-		cl_scene.View.vrect.height = int(renderer.vid.conheight)
+	} else if cl_scene.View.Vrect.Height > int(renderer.Vid.Conheight) {
+		cl_scene.View.Vrect.Height = int(renderer.Vid.Conheight)
 	}
-	cl_scene.View.vrect.x = (int(renderer.vid.conwidth) - cl_scene.View.vrect.width) / 2
+	cl_scene.View.Vrect.X = (int(renderer.Vid.Conwidth) - cl_scene.View.Vrect.Width) / 2
 	if full {
-		cl_scene.View.vrect.y = 0
+		cl_scene.View.Vrect.Y = 0
 	} else {
-		cl_scene.View.vrect.y = (h - cl_scene.View.vrect.height) / 2
+		cl_scene.View.Vrect.Y = (h - cl_scene.View.Vrect.Height) / 2
 	}
 
-	CalcFov(scr_fov.Float(), &cl_scene.View.fov_x, &cl_scene.View.fov_y, float32(cl_scene.View.vrect.width), float32(cl_scene.View.vrect.height))
+	CalcFov(scr_fov.Float(), &cl_scene.View.Fov_x, &cl_scene.View.Fov_y, float32(cl_scene.View.Vrect.Width), float32(cl_scene.View.Vrect.Height))
 
-	scr_vrect = cl_scene.View.vrect
+	scr_vrect = cl_scene.View.Vrect
 
 	renderer.Draw_SizeChanged(scr_vrect)
 }
@@ -382,13 +382,13 @@ func SCR_CalcRefdef() {
 // Keybinding command
 func SCR_SizeUp_f() {
 	scr_viewsize.SetFloat(scr_viewsize.Float() + 10)
-	renderer.vid.recalc_refdef = 1
+	renderer.Vid.Recalc_refdef = 1
 }
 
 // Keybinding command
 func SCR_SizeDown_f() {
 	scr_viewsize.SetFloat(scr_viewsize.Float() - 10)
-	renderer.vid.recalc_refdef = 1
+	renderer.Vid.Recalc_refdef = 1
 }
 
 /********************************** ELEMENTS **********************************/
@@ -398,11 +398,11 @@ func SCR_DrawRam() {
 		return
 	}
 
-	if !renderer.r_cache_thrash {
+	if !renderer.R_cache_thrash {
 		return
 	}
 
-	renderer.Draw_DrawPicture(rampic, scr_vrect.x+32, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(rampic, scr_vrect.X+32, scr_vrect.Y, 32, 32)
 }
 
 var turtle_count int
@@ -422,7 +422,7 @@ func SCR_DrawTurtle() {
 		return
 	}
 
-	renderer.Draw_DrawPicture(turtlepic, scr_vrect.x, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(turtlepic, scr_vrect.X, scr_vrect.Y, 32, 32)
 }
 
 func SCR_DrawNet() {
@@ -438,20 +438,20 @@ func SCR_DrawNet() {
 		return
 	}
 
-	renderer.Draw_DrawPicture(netpic, scr_vrect.x+64, scr_vrect.y, 32, 32)
+	renderer.Draw_DrawPicture(netpic, scr_vrect.X+64, scr_vrect.Y, 32, 32)
 }
 
 // ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
 func elementX(x *cvar.Var, str string) int {
 	if x.Float() < 0 {
-		return int(float32(int(renderer.vid.conwidth)-len(str)*8) + 8*x.Float())
+		return int(float32(int(renderer.Vid.Conwidth)-len(str)*8) + 8*x.Float())
 	}
 	return int(8 * x.Float())
 }
 
 func elementY(y *cvar.Var) int {
 	if y.Float() < 0 {
-		return int(float32(int(renderer.vid.conheight)-sb_lines) + 8*y.Float())
+		return int(float32(int(renderer.Vid.Conheight)-sb_lines) + 8*y.Float())
 	}
 	return int(8 * y.Float())
 }
@@ -688,7 +688,7 @@ func SCR_DrawPause() {
 		pausepic = renderer.Draw_LoadPicture("gfx/pause.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	renderer.Draw_DrawPicture(pausepic, (int(renderer.vid.conwidth)-128)/2, (int(renderer.vid.conheight)-48-24)/2, 128, 24)
+	renderer.Draw_DrawPicture(pausepic, (int(renderer.Vid.Conwidth)-128)/2, (int(renderer.Vid.Conheight)-48-24)/2, 128, 24)
 }
 
 func SCR_DrawLoading() {
@@ -700,7 +700,7 @@ func SCR_DrawLoading() {
 		loadingpic = renderer.Draw_LoadPicture("gfx/loading.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	renderer.Draw_DrawPicture(loadingpic, (int(renderer.vid.conwidth)-144)/2, (int(renderer.vid.conheight)-48-24)/2, 144, 24)
+	renderer.Draw_DrawPicture(loadingpic, (int(renderer.Vid.Conwidth)-144)/2, (int(renderer.Vid.Conheight)-48-24)/2, 144, 24)
 }
 
 func SCR_BeginLoadingPlaque() {
@@ -733,33 +733,33 @@ func SCR_EndLoadingPlaque() {
 /********************************** CONSOLE **********************************/
 
 func SCR_SetUpToDrawConsole() {
-	console.Resize(renderer.vid.conwidth)
+	console.Resize(renderer.Vid.Conwidth)
 
 	// decide on the height of the console
 	if SCR_NEED_CONSOLE_BACKGROUND() {
-		scr_conlines = float32(renderer.vid.conheight) // full screen
+		scr_conlines = float32(renderer.Vid.Conheight) // full screen
 		scr_con_current = scr_conlines
 	} else if key_dest == key_console {
-		scr_conlines = float32(renderer.vid.conheight) * scr_consize.Float()
-		scr_conlines = qtext.Bound(float32(30), scr_conlines, float32(renderer.vid.conheight))
+		scr_conlines = float32(renderer.Vid.Conheight) * scr_consize.Float()
+		scr_conlines = qtext.Bound(float32(30), scr_conlines, float32(renderer.Vid.Conheight))
 	} else {
 		scr_conlines = 0 // none visible
 	}
 
 	if scr_conlines < scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.vid.conheight)/320)
+		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.Vid.Conheight)/320)
 		scr_con_current = max(scr_con_current, scr_conlines)
 	} else if scr_conlines > scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.vid.conheight)/320)
+		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.Vid.Conheight)/320)
 		scr_con_current = min(scr_con_current, scr_conlines)
 	}
 
-	if clearconsole < renderer.vid.numpages {
+	if clearconsole < renderer.Vid.Numpages {
 		clearconsole++
 		Sbar_Changed()
 	} else {
 		clearconsole++
-		if clearnotify < renderer.vid.numpages {
+		if clearnotify < renderer.Vid.Numpages {
 			clearnotify++
 		} else {
 			clearnotify++
@@ -772,7 +772,7 @@ func SCR_DrawDownload(vislines uint) {
 	var dlbar []byte
 	var dotlength, barlength int
 
-	linewidth := int(renderer.vid.conwidth>>3) - 2
+	linewidth := int(renderer.Vid.Conwidth>>3) - 2
 
 	// draw the download bar
 	// figure out width
@@ -858,13 +858,13 @@ func SCR_DrawMessageMode(y uint) {
 	s := string(temp)
 
 	// prestep if horizontally scrolling
-	if chat_linepos+skip >= int(renderer.vid.conwidth>>3) {
-		s = s[min(1+chat_linepos+skip-int(renderer.vid.conwidth>>3), len(s)):]
+	if chat_linepos+skip >= int(renderer.Vid.Conwidth>>3) {
+		s = s[min(1+chat_linepos+skip-int(renderer.Vid.Conwidth>>3), len(s)):]
 	}
 
 	length := len(s)
-	if length+skip > int(renderer.vid.conwidth>>3) {
-		length = int(renderer.vid.conwidth>>3) - skip
+	if length+skip > int(renderer.Vid.Conwidth>>3) {
+		length = int(renderer.Vid.Conwidth>>3) - skip
 	}
 
 	if length > 0 {
@@ -991,10 +991,10 @@ func SCR_SetupAutoID() {
 		tracknum = Cam_TrackNum()
 	}
 
-	visitem.forward = renderer.vpn
-	visitem.right = renderer.vright
-	visitem.up = renderer.vup
-	visitem.vieworg = renderer.r_origin
+	visitem.forward = renderer.Vpn
+	visitem.right = renderer.Vright
+	visitem.up = renderer.Vup
+	visitem.vieworg = renderer.R_origin
 
 	for j := 0; j < protocol.MaxClients; j++ {
 		state := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[j]
@@ -1038,8 +1038,8 @@ func SCR_DrawAutoID() {
 	}
 
 	for i := 0; i < autoid_count; i++ {
-		x := int(autoids[i].x * float32(renderer.vid.conwidth) / float32(renderer.glwidth))
-		y := int((float32(renderer.glheight) - autoids[i].y) * float32(renderer.vid.conheight) / float32(renderer.glheight))
+		x := int(autoids[i].x * float32(renderer.Vid.Conwidth) / float32(renderer.Glwidth))
+		y := int((float32(renderer.Glheight) - autoids[i].y) * float32(renderer.Vid.Conheight) / float32(renderer.Glheight))
 		renderer.Draw_String(x-len(autoids[i].player.name)*4, y-8, autoids[i].player.name)
 	}
 }
@@ -1048,27 +1048,27 @@ func SCR_DrawAutoID() {
 
 func SCR_TileClear() {
 	if cls.state != ca_active && cl.intermission != 0 {
-		renderer.Draw_TileClear(0, 0, int(renderer.vid.conwidth), int(renderer.vid.conheight))
+		renderer.Draw_TileClear(0, 0, int(renderer.Vid.Conwidth), int(renderer.Vid.Conheight))
 		return
 	}
 
-	if cl_scene.View.vrect.x > 0 {
+	if cl_scene.View.Vrect.X > 0 {
 		// left
-		renderer.Draw_TileClear(0, 0, cl_scene.View.vrect.x, int(renderer.vid.conheight)-sb_lines)
+		renderer.Draw_TileClear(0, 0, cl_scene.View.Vrect.X, int(renderer.Vid.Conheight)-sb_lines)
 		// right
-		renderer.Draw_TileClear(cl_scene.View.vrect.x+cl_scene.View.vrect.width, 0,
-			int(renderer.vid.conwidth)-(cl_scene.View.vrect.x+cl_scene.View.vrect.width), int(renderer.vid.conheight)-sb_lines)
+		renderer.Draw_TileClear(cl_scene.View.Vrect.X+cl_scene.View.Vrect.Width, 0,
+			int(renderer.Vid.Conwidth)-(cl_scene.View.Vrect.X+cl_scene.View.Vrect.Width), int(renderer.Vid.Conheight)-sb_lines)
 	}
-	if cl_scene.View.vrect.y > 0 {
+	if cl_scene.View.Vrect.Y > 0 {
 		// top
-		renderer.Draw_TileClear(cl_scene.View.vrect.x, 0, cl_scene.View.vrect.width, cl_scene.View.vrect.y)
+		renderer.Draw_TileClear(cl_scene.View.Vrect.X, 0, cl_scene.View.Vrect.Width, cl_scene.View.Vrect.Y)
 	}
-	if cl_scene.View.vrect.y+cl_scene.View.vrect.height < int(renderer.vid.conheight)-sb_lines {
+	if cl_scene.View.Vrect.Y+cl_scene.View.Vrect.Height < int(renderer.Vid.Conheight)-sb_lines {
 		// bottom
-		renderer.Draw_TileClear(cl_scene.View.vrect.x,
-			cl_scene.View.vrect.y+cl_scene.View.vrect.height,
-			cl_scene.View.vrect.width,
-			int(renderer.vid.conheight)-sb_lines-(cl_scene.View.vrect.height+cl_scene.View.vrect.y))
+		renderer.Draw_TileClear(cl_scene.View.Vrect.X,
+			cl_scene.View.Vrect.Y+cl_scene.View.Vrect.Height,
+			cl_scene.View.Vrect.Width,
+			int(renderer.Vid.Conheight)-sb_lines-(cl_scene.View.Vrect.Height+cl_scene.View.Vrect.Y))
 	}
 }
 
@@ -1134,38 +1134,38 @@ func SCR_UpdateScreen() {
 		}
 	}
 
-	renderer.vid.numpages = 2 + int(gl_triplebuffer.Float())
+	renderer.Vid.Numpages = 2 + int(gl_triplebuffer.Float())
 
 	renderer.VID_CheckResize()
 
 	// check for vid changes
 	if oldfov != scr_fov.Float() {
 		oldfov = scr_fov.Float()
-		renderer.vid.recalc_refdef = 1
+		renderer.Vid.Recalc_refdef = 1
 	}
 
 	if oldscreensize != scr_viewsize.Float() {
 		oldscreensize = scr_viewsize.Float()
-		renderer.vid.recalc_refdef = 1
+		renderer.Vid.Recalc_refdef = 1
 	}
 
 	if oldsbar != cl_sbar.Float() {
 		oldsbar = cl_sbar.Float()
-		renderer.vid.recalc_refdef = 1
+		renderer.Vid.Recalc_refdef = 1
 	}
 
-	if renderer.vid.recalc_refdef != 0 {
+	if renderer.Vid.Recalc_refdef != 0 {
 		SCR_CalcRefdef()
 	}
 
-	if (v_contrast.Float() > 1 && !renderer.VID_HWGammaSupported()) || gl_clear.Float() != 0 {
+	if (v_contrast.Float() > 1 && !renderer.VID_HWGammaSupported()) || Gl_clear.Float() != 0 {
 		Sbar_Changed()
 	}
 
 	// do 3D refresh drawing, and then update the screen
 	renderer.VID_BeginFrame()
 
-	soft_gamma := V_SoftGammaActive() && R_FBO_Init(renderer.glwidth, renderer.glheight)
+	soft_gamma := V_SoftGammaActive() && R_FBO_Init(renderer.Glwidth, renderer.Glheight)
 	if soft_gamma {
 		R_FBO_Bind()
 	}
@@ -1183,9 +1183,9 @@ func SCR_UpdateScreen() {
 	// draw any areas not covered by the refresh
 	SCR_TileClear()
 
-	if r_netgraph.Float() != 0 {
+	if R_netgraph.Float() != 0 {
 		lost := CL_CalcNet()
-		renderer.R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.vid.conheight)-sb_lines)
+		renderer.R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.Vid.Conheight)-sb_lines)
 	}
 
 	SCR_DrawElements()
@@ -1277,7 +1277,7 @@ func SCR_TimeRefresh_f() {
 
 	start := float32(sys.Seconds())
 	for i := 0; i < 128; i++ {
-		cl_scene.View.viewangles[1] = float32(float64(i) * (360.0 / 128.0))
+		cl_scene.View.Viewangles[1] = float32(float64(i) * (360.0 / 128.0))
 		SCR_UpdateScreen()
 	}
 
@@ -1402,15 +1402,15 @@ func SCR_Screenshot(name string) int {
 	}
 	format := SShot_FormatForName(name)
 	name = qtext.ForceExt(name, SShot_ExtForFormat(format))
-	buffersize := renderer.glwidth * renderer.glheight * 3
+	buffersize := renderer.Glwidth * renderer.Glheight * 3
 
 	buffer := make([]byte, buffersize)
 
-	renderer.GPU_ReadPixels(buffer, uint32(renderer.glwidth), uint32(renderer.glheight))
+	renderer.GPU_ReadPixels(buffer, uint32(renderer.Glwidth), uint32(renderer.Glheight))
 
 	if format == IMAGE_PNG {
 		applyHWGamma(buffer, buffersize)
-		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, -renderer.glwidth, renderer.glheight) {
+		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, -renderer.Glwidth, renderer.Glheight) {
 			success = SSHOT_SUCCESS
 		} else {
 			success = SSHOT_FAILED
@@ -1423,7 +1423,7 @@ func SCR_Screenshot(name string) int {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
 		applyHWGamma(buffer, buffersize)
-		if image.WriteTGA(name, buffer, renderer.glwidth, renderer.glheight) {
+		if image.WriteTGA(name, buffer, renderer.Glwidth, renderer.Glheight) {
 			success = SSHOT_SUCCESS
 		} else {
 			success = SSHOT_FAILED
@@ -1513,11 +1513,11 @@ func SCR_RSShot_f() {
 	filename := "classicq/temp/__rsshot__"
 
 	width, height := 400, 300
-	base := make([]byte, renderer.glwidth*renderer.glheight*3)
+	base := make([]byte, renderer.Glwidth*renderer.Glheight*3)
 	pixels := make([]byte, width*height*3)
 
-	renderer.GPU_ReadPixels(base, uint32(renderer.glwidth), uint32(renderer.glheight))
-	image.Resample(base, renderer.glwidth, renderer.glheight, pixels, width, height, 3, false)
+	renderer.GPU_ReadPixels(base, uint32(renderer.Glwidth), uint32(renderer.Glheight))
+	image.Resample(base, renderer.Glwidth, renderer.Glheight, pixels, width, height, 3, false)
 	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, -width, height) {
 		success = SSHOT_SUCCESS
 	} else {
@@ -1575,7 +1575,7 @@ func SCR_CheckAutoScreenshot() {
 
 func SCR_AutoScreenshot(matchname string) {
 	if cl.intermission == 1 {
-		scr_autosshot_countdown = renderer.vid.numpages
+		scr_autosshot_countdown = renderer.Vid.Numpages
 		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }
@@ -1634,7 +1634,7 @@ func SCR_CvarInit() {
 	cvar.Register(&show_framestddev_y)
 
 	cvar.Register(&scr_autoid)
-	cvar.Register(&scr_coloredText)
+	cvar.Register(&Scr_coloredText)
 
 	cvar.SetGroup(cvar.GroupScreenshots)
 	cvar.Register(&scr_allowsnap)

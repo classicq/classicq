@@ -108,7 +108,7 @@ func (r *Renderer) Classic_ClearParticles() {
 }
 
 func (r *Renderer) Classic_ParticleExplosion(now float64, org qmath.Vec3) {
-	if r_explosiontype.Float() == 1 {
+	if R_explosiontype.Float() == 1 {
 		return
 	}
 
@@ -496,7 +496,7 @@ func (r *Renderer) R_DrawParticles() {
 
 func (r *Renderer) R_RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
 	if color == 73 || color == 225 {
-		if r.qmb_initialized && gl_part_blood.Float() != 0 {
+		if r.Qmb_initialized && Gl_part_blood.Float() != 0 {
 			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
 			r.Classic_RunParticleEffect(now, org, dir, color, count)
@@ -506,13 +506,13 @@ func (r *Renderer) R_RunParticleEffect(now float64, org, dir qmath.Vec3, color, 
 
 	switch count {
 	case 10, 20, 30:
-		if r.qmb_initialized && gl_part_spikes.Float() != 0 {
+		if r.Qmb_initialized && Gl_part_spikes.Float() != 0 {
 			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
 			r.Classic_RunParticleEffect(now, org, dir, color, count)
 		}
 	default:
-		if r.qmb_initialized && gl_part_gunshots.Float() != 0 {
+		if r.Qmb_initialized && Gl_part_gunshots.Float() != 0 {
 			r.QMB_RunParticleEffect(now, org, dir, color, count)
 		} else {
 			r.Classic_RunParticleEffect(now, org, dir, color, count)
@@ -521,7 +521,7 @@ func (r *Renderer) R_RunParticleEffect(now float64, org, dir qmath.Vec3, color, 
 }
 
 func (r *Renderer) R_ParticleTrail(now float64, start, end qmath.Vec3, trail_origin *qmath.Vec3, type_ trail_type_t) {
-	if r.qmb_initialized && gl_part_trails.Float() != 0 {
+	if r.Qmb_initialized && Gl_part_trails.Float() != 0 {
 		r.QMB_ParticleTrail(now, start, end, trail_origin, type_)
 	} else {
 		r.Classic_ParticleTrail(now, start, end, trail_origin, type_)
@@ -531,7 +531,7 @@ func (r *Renderer) R_ParticleTrail(now float64, start, end qmath.Vec3, trail_ori
 // R_ParticleExplosion reports whether the explosion was the classic one,
 // which the caller completes with its sprite.
 func (r *Renderer) R_ParticleExplosion(now float64, org qmath.Vec3) bool {
-	if r.qmb_initialized && gl_part_explosions.Float() != 0 {
+	if r.Qmb_initialized && Gl_part_explosions.Float() != 0 {
 		r.QMB_ParticleExplosion(now, org)
 		return false
 	}
@@ -540,7 +540,7 @@ func (r *Renderer) R_ParticleExplosion(now float64, org qmath.Vec3) bool {
 }
 
 func (r *Renderer) R_BlobExplosion(now float64, org qmath.Vec3) {
-	if r.qmb_initialized && gl_part_blobs.Float() != 0 {
+	if r.Qmb_initialized && Gl_part_blobs.Float() != 0 {
 		r.QMB_BlobExplosion(now, org)
 	} else {
 		r.Classic_BlobExplosion(now, org)
@@ -548,7 +548,7 @@ func (r *Renderer) R_BlobExplosion(now float64, org qmath.Vec3) {
 }
 
 func (r *Renderer) R_LavaSplash(now float64, org qmath.Vec3) {
-	if r.qmb_initialized && gl_part_lavasplash.Float() != 0 {
+	if r.Qmb_initialized && Gl_part_lavasplash.Float() != 0 {
 		r.QMB_LavaSplash(now, org)
 	} else {
 		r.Classic_LavaSplash(now, org)
@@ -556,7 +556,7 @@ func (r *Renderer) R_LavaSplash(now float64, org qmath.Vec3) {
 }
 
 func (r *Renderer) R_TeleportSplash(now float64, org qmath.Vec3) {
-	if r.qmb_initialized && gl_part_telesplash.Float() != 0 {
+	if r.Qmb_initialized && Gl_part_telesplash.Float() != 0 {
 		r.QMB_TeleportSplash(now, org)
 	} else {
 		r.Classic_TeleportSplash(now, org)

@@ -96,17 +96,17 @@ func Host_Frame(time float64) {
 func Cmd_ParseLegacyCmdLineCmds() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			vid_width.Set(sys.Args()[i+1])
+			Vid_width.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			vid_height.Set(sys.Args()[i+1])
+			Vid_height.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
-			vid_conwidth.Set(sys.Args()[i+1])
+			Vid_conwidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
-			vid_conheight.Set(sys.Args()[i+1])
+			Vid_conheight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-fullscreen" {
-			vid_fullscreen.Set("1")
+			Vid_fullscreen.Set("1")
 		} else if sys.Args()[i] == "-window" {
-			vid_fullscreen.Set("0")
+			Vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
 			sound.NoSound.Set("1")
 		}

@@ -1273,7 +1273,7 @@ func SB_Server_Insert_Handler(key int) {
 }
 
 func SB_Draw_Tabs() {
-	width := int(renderer.vid.conwidth) / 8
+	width := int(renderer.Vid.Conwidth) / 8
 
 	x := len(tab_active.name)
 	if x%2 != 0 {
@@ -1305,7 +1305,7 @@ func SB_Draw_Tabs() {
 }
 
 func SB_Draw_Background() {
-	renderer.Draw_Fill(0, 0, int(renderer.vid.conwidth), int(renderer.vid.conheight), int(sb_bg_color.Float()))
+	renderer.Draw_Fill(0, 0, int(renderer.Vid.Conwidth), int(renderer.Vid.Conheight), int(sb_bg_color.Float()))
 }
 
 func SB_Draw_Filter_Insert() {
@@ -1525,7 +1525,7 @@ func SB_Draw_Server() {
 		return
 	}
 
-	line_space := int(renderer.vid.conheight)/8 - 4
+	line_space := int(renderer.Vid.Conheight)/8 - 4
 	if sb_player_drawing.Float() == 1 {
 		if tab.server_index == nil {
 			z = tab.sb_position
@@ -1581,19 +1581,19 @@ func SB_Draw_Server() {
 		if sb_color_bg.Float() == 1 {
 			if server.maxclients == server.numplayers {
 				if server.maxspectators == server.numspectators {
-					renderer.Draw_Fill(0, 24+i*8, int(renderer.vid.conwidth), 8, int(sb_color_bg_full.Float()))
+					renderer.Draw_Fill(0, 24+i*8, int(renderer.Vid.Conwidth), 8, int(sb_color_bg_full.Float()))
 				} else {
-					renderer.Draw_Fill(0, 24+i*8, int(renderer.vid.conwidth), 8, int(sb_color_bg_specable.Float()))
+					renderer.Draw_Fill(0, 24+i*8, int(renderer.Vid.Conwidth), 8, int(sb_color_bg_specable.Float()))
 				}
 			} else if server.maxclients > server.numplayers && server.numplayers > 0 {
-				renderer.Draw_Fill(0, 24+i*8, int(renderer.vid.conwidth), 8, int(sb_color_bg_free.Float()))
+				renderer.Draw_Fill(0, 24+i*8, int(renderer.Vid.Conwidth), 8, int(sb_color_bg_free.Float()))
 			} else if server.numplayers == 0 {
-				renderer.Draw_Fill(0, 24+i*8, int(renderer.vid.conwidth), 8, int(sb_color_bg_empty.Float()))
+				renderer.Draw_Fill(0, 24+i*8, int(renderer.Vid.Conwidth), 8, int(sb_color_bg_empty.Float()))
 			}
 		}
 
 		if server == current_selected_server {
-			renderer.Draw_Fill(0, 24+i*8, int(renderer.vid.conwidth), 9, 171)
+			renderer.Draw_Fill(0, 24+i*8, int(renderer.Vid.Conwidth), 9, 171)
 		}
 
 		sbRow = sbRow[:0]
@@ -1659,8 +1659,8 @@ func SB_Draw_Server() {
 			y = offset + 1 + 3
 		}
 
-		renderer.Draw_Fill(0, y*8, int(renderer.vid.conwidth), player_space*8, 113)
-		renderer.Draw_Fill(0, y*8, int(renderer.vid.conwidth), 8, 20)
+		renderer.Draw_Fill(0, y*8, int(renderer.Vid.Conwidth), player_space*8, 113)
+		renderer.Draw_Fill(0, y*8, int(renderer.Vid.Conwidth), 8, 20)
 		renderer.Draw_String(0, y*8, "ping time frags team")
 		y++
 
@@ -1709,7 +1709,7 @@ func SB_Draw_Status_Bar() {
 	}
 
 	line := qtext.Scratchf(512, "%-24s%s", sb_status_bar, hint)
-	renderer.Draw_String(0, int(renderer.vid.conheight)-8, line)
+	renderer.Draw_String(0, int(renderer.Vid.Conheight)-8, line)
 }
 
 func SB_Draw_Help() {

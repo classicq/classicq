@@ -168,14 +168,14 @@ func (r *Renderer) Draw_ColoredString(x, y int, text string, red int) {
 				cg := HexToInt(text[i+3])
 				cb := HexToInt(text[i+4])
 				if cr >= 0 && cg >= 0 && cb >= 0 {
-					if scr_coloredText.Float() != 0 {
+					if Scr_coloredText.Float() != 0 {
 						r.DrawImp_SetTextColor(cr, cg, cb)
 					}
 					i += 4
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if scr_coloredText.Float() != 0 {
+				if Scr_coloredText.Float() != 0 {
 					r.DrawImp_SetTextColor(15, 15, 15)
 				}
 				i += 1
@@ -184,7 +184,7 @@ func (r *Renderer) Draw_ColoredString(x, y int, text string, red int) {
 		}
 
 		num := int(text[i]) & 255
-		if scr_coloredText.Float() == 0 && red != 0 {
+		if Scr_coloredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
@@ -208,7 +208,7 @@ func (r *Renderer) Draw_ColoredString_Length(x, y int, text string, red int, len
 				cg := HexToInt(qtext.At(text, i+3))
 				cb := HexToInt(qtext.At(text, i+4))
 				if cr >= 0 && cg >= 0 && cb >= 0 {
-					if scr_coloredText.Float() != 0 {
+					if Scr_coloredText.Float() != 0 {
 						r.DrawImp_SetTextColor(cr, cg, cb)
 					}
 					i += 5
@@ -216,7 +216,7 @@ func (r *Renderer) Draw_ColoredString_Length(x, y int, text string, red int, len
 					continue
 				}
 			} else if qtext.At(text, i+1) == 'r' {
-				if scr_coloredText.Float() != 0 {
+				if Scr_coloredText.Float() != 0 {
 					r.DrawImp_SetTextColor(15, 15, 15)
 				}
 				i += 2
@@ -226,7 +226,7 @@ func (r *Renderer) Draw_ColoredString_Length(x, y int, text string, red int, len
 		}
 
 		num := int(qtext.At(text, i)) & 255
-		if scr_coloredText.Float() == 0 && red != 0 {
+		if Scr_coloredText.Float() == 0 && red != 0 {
 			num |= 128
 		}
 
@@ -279,13 +279,13 @@ func (r *Renderer) Draw_TextBox(x, y int, width, lines int) {
 
 func (r *Renderer) Draw_ConsoleBackground(lines int, opaque bool) {
 	if opaque {
-		r.Draw_DrawPicture(r.conbackpic, 0, lines-int(r.vid.conheight), uint(r.vid.conwidth), uint(r.vid.conheight))
+		r.Draw_DrawPicture(r.conbackpic, 0, lines-int(r.Vid.Conheight), uint(r.Vid.Conwidth), uint(r.Vid.Conheight))
 	} else {
-		r.Draw_DrawPictureModulated(r.conbackpic, 0, lines-int(r.vid.conheight), uint(r.vid.conwidth), uint(r.vid.conheight), 1, 1, 1, scr_conalpha.Float())
+		r.Draw_DrawPictureModulated(r.conbackpic, 0, lines-int(r.Vid.Conheight), uint(r.Vid.Conwidth), uint(r.Vid.Conheight), 1, 1, 1, scr_conalpha.Float())
 	}
 
 	ver := "classicQ v" + version.Number
-	r.Draw_Alt_String(int(r.vid.conwidth)-len(ver)*8-8, lines-10, ver)
+	r.Draw_Alt_String(int(r.Vid.Conwidth)-len(ver)*8-8, lines-10, ver)
 }
 
 // This repeats a 64*64 tile graphic to fill the screen around a sized down refresh window.

@@ -55,7 +55,7 @@ func (modelHost) LoadSpriteFrame(mod *model.Model, identifier string, width, hei
 }
 
 func (modelHost) SetSkyName(name string) {
-	r_skyname.Set(name)
+	R_skyname.Set(name)
 }
 
 func (modelHost) Subdivide(mod *model.Model, surf *model.Surface) {

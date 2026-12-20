@@ -498,7 +498,7 @@ func R_LoadImagePixels(filename string, matchwidth, matchheight int, imagewidth,
 func (r *Renderer) R_LoadTexturePixels(data []byte, identifier string, width, height int, mode int) int {
 	image_size := width * height
 
-	if mode&TEX_LUMA == 0 && r.vid_gamma != 1 {
+	if mode&TEX_LUMA == 0 && r.Vid_gamma != 1 {
 		for i := 0; i < image_size; i++ {
 			data[4*i+0] = r.vid_gamma_table[data[4*i+0]]
 			data[4*i+1] = r.vid_gamma_table[data[4*i+1]]

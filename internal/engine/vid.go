@@ -34,18 +34,18 @@ const (
 	VID_GRADES = 1 << VID_CBITS
 )
 
-type vrect_t struct {
-	x, y, width, height int
+type Vrect_t struct {
+	X, Y, Width, Height int
 }
 
 type viddef_t struct {
 	displaywidth  uint32
 	displayheight uint32
 	aspect        float32 // width / height -- < 0 is taller than wide
-	numpages      int
-	recalc_refdef int // if true, recalc vid-based stuff
-	conwidth      uint32
-	conheight     uint32
+	Numpages      int
+	Recalc_refdef int // if true, recalc vid-based stuff
+	Conwidth      uint32
+	Conheight     uint32
 }
 
 // vid.c
@@ -80,95 +80,95 @@ func (r *Renderer) in_grab_windowed_mouse_callback(v *cvar.Var, value string) bo
 
 var vid_ref = cvar.Var{Name: "vid_ref", Default: "gl", Flags: cvar.ROM}
 
-var vid_fullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
-var vid_width = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
-var vid_height = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
-var vid_mode = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
+var Vid_fullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
+var Vid_width = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
+var Vid_height = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
+var Vid_mode = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
 
-var vid_conwidth = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
-var vid_conheight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
+var Vid_conwidth = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
+var Vid_conheight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
 
-var in_grab_windowed_mouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
+var In_grab_windowed_mouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
 
 func (r *Renderer) set_up_conwidth_conheight() {
 	var N int
 	var auto_w, auto_h int
 
 	if r.display != nil {
-		r.vid.displaywidth = uint32(Sys_Video_GetWidth(r.display))
-		r.vid.displayheight = uint32(Sys_Video_GetHeight(r.display))
+		r.Vid.displaywidth = uint32(Sys_Video_GetWidth(r.display))
+		r.Vid.displayheight = uint32(Sys_Video_GetHeight(r.display))
 	} else {
-		r.vid.displaywidth = 320
-		r.vid.displayheight = 240
+		r.Vid.displaywidth = 320
+		r.Vid.displayheight = 240
 	}
 
 	// integer multiplier; >=720p uses N >= 2, lower keeps native raster
-	if r.vid.displayheight >= 720 {
-		N = (int(r.vid.displayheight) + 180) / 360
+	if r.Vid.displayheight >= 720 {
+		N = (int(r.Vid.displayheight) + 180) / 360
 		if N < 2 {
 			N = 2
 		}
-		auto_w = int(r.vid.displaywidth) / N
-		auto_h = int(r.vid.displayheight) / N
+		auto_w = int(r.Vid.displaywidth) / N
+		auto_h = int(r.Vid.displayheight) / N
 	} else {
-		auto_w = int(r.vid.displaywidth)
-		auto_h = int(r.vid.displayheight)
+		auto_w = int(r.Vid.displaywidth)
+		auto_h = int(r.Vid.displayheight)
 	}
 
 	if r.conwidth_user_set {
-		conwidth := int(vid_conwidth.Float())
+		conwidth := int(Vid_conwidth.Float())
 		conwidth &^= 7
 		if conwidth < 320 {
 			conwidth = 320
 		}
-		r.vid.conwidth = uint32(conwidth)
+		r.Vid.Conwidth = uint32(conwidth)
 	} else {
-		r.vid.conwidth = uint32(auto_w)
+		r.Vid.Conwidth = uint32(auto_w)
 	}
 
 	if r.conheight_user_set {
-		conheight := int(vid_conheight.Float())
+		conheight := int(Vid_conheight.Float())
 		if conheight < 200 {
 			conheight = 200
 		}
-		r.vid.conheight = uint32(conheight)
+		r.Vid.Conheight = uint32(conheight)
 	} else if r.conwidth_user_set {
-		r.vid.conheight = uint32(int(r.vid.conwidth) * int(r.vid.displayheight) / int(r.vid.displaywidth))
+		r.Vid.Conheight = uint32(int(r.Vid.Conwidth) * int(r.Vid.displayheight) / int(r.Vid.displaywidth))
 	} else {
-		r.vid.conheight = uint32(auto_h)
+		r.Vid.Conheight = uint32(auto_h)
 	}
 
-	if int(r.vid.conwidth) > int(r.vid.displaywidth) {
-		r.vid.conwidth = r.vid.displaywidth
+	if int(r.Vid.Conwidth) > int(r.Vid.displaywidth) {
+		r.Vid.Conwidth = r.Vid.displaywidth
 	}
 
-	if int(r.vid.conheight) > int(r.vid.displayheight) {
-		r.vid.conheight = r.vid.displayheight
+	if int(r.Vid.Conheight) > int(r.Vid.displayheight) {
+		r.Vid.Conheight = r.Vid.displayheight
 	}
 
 	// store applied auto values as cvar defaultvalue so cfg_save skips them
 	if !r.conwidth_user_set {
-		buf := fmt.Sprintf("%d", r.vid.conwidth)
-		if vid_conwidth.String() != buf {
-			vid_conwidth.SetStringRaw(buf)
-			vid_conwidth.SetFloatRaw(float32(r.vid.conwidth))
+		buf := fmt.Sprintf("%d", r.Vid.Conwidth)
+		if Vid_conwidth.String() != buf {
+			Vid_conwidth.SetStringRaw(buf)
+			Vid_conwidth.SetFloatRaw(float32(r.Vid.Conwidth))
 		}
-		if vid_conwidth.Default != buf {
-			vid_conwidth.Default = buf
+		if Vid_conwidth.Default != buf {
+			Vid_conwidth.Default = buf
 		}
 	}
 	if !r.conheight_user_set {
-		buf := fmt.Sprintf("%d", r.vid.conheight)
-		if vid_conheight.String() != buf {
-			vid_conheight.SetStringRaw(buf)
-			vid_conheight.SetFloatRaw(float32(r.vid.conheight))
+		buf := fmt.Sprintf("%d", r.Vid.Conheight)
+		if Vid_conheight.String() != buf {
+			Vid_conheight.SetStringRaw(buf)
+			Vid_conheight.SetFloatRaw(float32(r.Vid.Conheight))
 		}
-		if vid_conheight.Default != buf {
-			vid_conheight.Default = buf
+		if Vid_conheight.Default != buf {
+			Vid_conheight.Default = buf
 		}
 	}
 
-	r.vid.recalc_refdef = 1
+	r.Vid.Recalc_refdef = 1
 }
 
 // The console size and the refdef were only computed when the window
@@ -181,7 +181,7 @@ func (r *Renderer) VID_CheckResize() {
 
 	w := uint32(Sys_Video_GetWidth(r.display))
 	h := uint32(Sys_Video_GetHeight(r.display))
-	if w == 0 || h == 0 || (w == r.vid.displaywidth && h == r.vid.displayheight) {
+	if w == 0 || h == 0 || (w == r.Vid.displaywidth && h == r.Vid.displayheight) {
 		return
 	}
 
@@ -195,7 +195,7 @@ func (r *Renderer) refresh_mouse_grab_state() {
 
 	newstate := 0
 
-	if Sys_Video_GetFullscreen(r.display) || (r.mouse_grab_wanted != 0 && in_grab_windowed_mouse.Float() != 0) {
+	if Sys_Video_GetFullscreen(r.display) || (r.mouse_grab_wanted != 0 && In_grab_windowed_mouse.Float() != 0) {
 		newstate = 1
 	}
 
@@ -209,7 +209,7 @@ func (r *Renderer) refresh_mouse_grab_state() {
 // at zero. It runs once, before the display opens.
 func (r *Renderer) VID_Init(palette []byte) {
 	r.vid_pal = palette
-	r.vid_gamma = 1
+	r.Vid_gamma = 1
 	r.post_gamma = 1
 	r.post_contrast = 1
 	r.crt_comp_gamma = 1
@@ -240,21 +240,21 @@ func (r *Renderer) VID_Shutdown() {
 }
 
 func (r *Renderer) VID_CvarInit() {
-	vid_conwidth.OnChange = r.vid_conwidth_callback
-	vid_conheight.OnChange = r.vid_conheight_callback
-	in_grab_windowed_mouse.OnChange = r.in_grab_windowed_mouse_callback
+	Vid_conwidth.OnChange = r.vid_conwidth_callback
+	Vid_conheight.OnChange = r.vid_conheight_callback
+	In_grab_windowed_mouse.OnChange = r.in_grab_windowed_mouse_callback
 
 	cvar.SetGroup(cvar.GroupVideo)
 	cvar.Register(&vid_ref)
-	cvar.Register(&vid_fullscreen)
-	cvar.Register(&vid_width)
-	cvar.Register(&vid_height)
-	cvar.Register(&vid_mode)
-	cvar.Register(&vid_conwidth)
-	cvar.Register(&vid_conheight)
+	cvar.Register(&Vid_fullscreen)
+	cvar.Register(&Vid_width)
+	cvar.Register(&Vid_height)
+	cvar.Register(&Vid_mode)
+	cvar.Register(&Vid_conwidth)
+	cvar.Register(&Vid_conheight)
 
 	cvar.SetGroup(cvar.GroupInputMouse)
-	cvar.Register(&in_grab_windowed_mouse)
+	cvar.Register(&In_grab_windowed_mouse)
 	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")
 	cvar.ResetGroup()
 
@@ -264,17 +264,17 @@ func (r *Renderer) VID_CvarInit() {
 // VID_Open opens the display and loads what the renderer draws with. It
 // returns the gamma of the command line and whether one was given.
 func (r *Renderer) VID_Open() (float32, bool) {
-	fullscreen := int(vid_fullscreen.Float())
-	width := int(vid_width.Float())
-	height := int(vid_height.Float())
+	fullscreen := int(Vid_fullscreen.Float())
+	width := int(Vid_width.Float())
+	height := int(Vid_height.Float())
 
-	r.vid.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
+	r.Vid.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
 
 	r.display_mutex.Lock()
-	r.display = r.Sys_Video_Open(vid_mode.String(), uint(width), uint(height), fullscreen, r.vid_pal)
+	r.display = r.Sys_Video_Open(Vid_mode.String(), uint(width), uint(height), fullscreen, r.vid_pal)
 	r.display_mutex.Unlock()
 	if r.display != nil {
-		r.vid.numpages = int(Sys_Video_GetNumBuffers(r.display))
+		r.Vid.Numpages = int(Sys_Video_GetNumBuffers(r.display))
 
 		r.set_up_conwidth_conheight()
 
@@ -290,7 +290,7 @@ func (r *Renderer) VID_Open() (float32, bool) {
 		gamma, given := r.Check_Gamma(r.vid_pal)
 		r.VID_SetPalette(r.vid_pal)
 
-		r.vid.recalc_refdef = 1 // force a surface cache flush
+		r.Vid.Recalc_refdef = 1 // force a surface cache flush
 
 		r.R_InitGL()
 		r.R_Particles_TextureInit()
@@ -327,11 +327,11 @@ func (r *Renderer) VID_Close() {
 func (r *Renderer) VID_BeginFrame() {
 	r.Sys_Video_BeginFrame(r.display)
 
-	r.glwidth = int(Sys_Video_GetWidth(r.display))
-	r.glheight = int(Sys_Video_GetHeight(r.display))
+	r.Glwidth = int(Sys_Video_GetWidth(r.display))
+	r.Glheight = int(Sys_Video_GetHeight(r.display))
 }
 
-func (r *Renderer) VID_Update(rects *vrect_t) bool {
+func (r *Renderer) VID_Update(rects *Vrect_t) bool {
 	return r.Sys_Video_Update(r.display, rects)
 }
 

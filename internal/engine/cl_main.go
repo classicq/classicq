@@ -558,7 +558,7 @@ func CL_ClearState() {
 
 	// clear other arrays
 	cl_scene.ActiveLights = [MAX_DLIGHTS / 32]uint32{}
-	cl_scene.LightStyles = [protocol.MaxLightStyles]lightstyle_t{}
+	cl_scene.LightStyles = [protocol.MaxLightStyles]Lightstyle_t{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
@@ -890,7 +890,7 @@ func CL_CvarInit() {
 	cvar.Register(&cl_gibfilter)
 	cvar.Register(&cl_muzzleflash)
 	cvar.Register(&cl_rocket2grenade)
-	cvar.Register(&r_explosiontype)
+	cvar.Register(&R_explosiontype)
 	cvar.Register(&r_lightflicker)
 	cvar.Register(&r_rockettrail)
 	cvar.Register(&r_grenadetrail)
@@ -953,10 +953,10 @@ func CL_CvarInit() {
 	cvar.Register(&cl_imitate_client)
 	cvar.Register(&cl_imitate_os)
 
-	cvar.Register(&r_drawflat_enable)
-	cvar.Register(&r_drawflat_floors_ceilings)
-	cvar.Register(&r_drawflat_slopes)
-	cvar.Register(&r_drawflat_walls)
+	cvar.Register(&R_drawflat_enable)
+	cvar.Register(&R_drawflat_floors_ceilings)
+	cvar.Register(&R_drawflat_slopes)
+	cvar.Register(&R_drawflat_walls)
 
 	cmd.AddLegacy("demotimescale", "cl_demospeed")
 	cmd.AddLegacy("cl_fakeshaft", "cl_trueLightning")
@@ -1012,7 +1012,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	renderer.draw_wad = wad.Load("gfx.wad")
+	renderer.Draw_wad = wad.Load("gfx.wad")
 
 	FChecks_Init()
 
@@ -1040,7 +1040,7 @@ func CL_Init() {
 		FMod_CheckModel(name, data, len(data))
 	}
 	snd.ViewEntity = cl.playernum + 1
-	snd.NoDevice = renderer.vid_nodisplay // no SDL to open one with
+	snd.NoDevice = renderer.Vid_nodisplay // no SDL to open one with
 	snd.Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
@@ -1247,8 +1247,8 @@ func CL_Frame(dt float64) {
 	// update audio
 	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
-		listener.Origin = renderer.r_origin
-		listener.Right = renderer.vright
+		listener.Origin = renderer.R_origin
+		listener.Right = renderer.Vright
 	}
 	snd.Update(&listener)
 
@@ -1276,7 +1276,7 @@ func CL_Shutdown() {
 	Log_Shutdown()
 	host_basepal = nil
 	host_colormap = nil
-	renderer.draw_wad = nil
+	renderer.Draw_wad = nil
 }
 
 func R_DrawFlatShoot_f() {
@@ -1298,13 +1298,13 @@ func R_DrawFlatShoot_f() {
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.Viewangles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.Vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
 		surface.Color[0] = color[0]
 		surface.Color[1] = color[1]
@@ -1323,13 +1323,13 @@ func R_DrawFlatShootUnset_f() {
 	}
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.viewangles, &vec1, nil, nil)
+	qmath.AngleVectors(cl_scene.View.Viewangles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.vieworg, 10000.0, vec1)
+	vec = qmath.MA(cl_scene.View.Vieworg, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.vieworg, &vec)
+	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
 
-	drawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0
 
 		R_DrawFlat_UpdateSurface(mod, surface)

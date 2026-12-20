@@ -31,10 +31,10 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var r_drawflat_enable = cvar.Var{Name: "r_drawflat_enable", Default: "0", OnChange: r_drawflat_enable_callback}
-var r_drawflat_walls = cvar.Var{Name: "r_drawflat_walls", Default: "off"}
-var r_drawflat_floors_ceilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off"}
-var r_drawflat_slopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off"}
+var R_drawflat_enable = cvar.Var{Name: "r_drawflat_enable", Default: "0", OnChange: r_drawflat_enable_callback}
+var R_drawflat_walls = cvar.Var{Name: "r_drawflat_walls", Default: "off"}
+var R_drawflat_floors_ceilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off"}
+var R_drawflat_slopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off"}
 
 func Point_On_Surface(points []qmath.Vec3, count int, point qmath.Vec3) int {
 	var temp3, temp4, p, q qmath.Vec3
@@ -187,7 +187,7 @@ func R_DrawFlat_UpdateSurface(mod *model.Model, surface *model.Surface) {
 }
 
 // the surface polygon the view ray ends on, as in the two shoot commands
-func drawflatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surface)) {
+func DrawflatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surface)) {
 	leaf := mod.PointInLeaf(trace.EndPos)
 
 	if leaf == nil {
@@ -363,20 +363,20 @@ func (r *Renderer) R_DrawFlat_Write_Config() {
 func (r *Renderer) R_DrawFlat_NewMap(mapname string) {
 	r.draw_flat_map = mapname
 
-	if r_drawflat_enable.Float() != 1 {
+	if R_drawflat_enable.Float() != 1 {
 		return
 	}
 
-	if r_drawflat_walls.String() != "off" {
+	if R_drawflat_walls.String() != "off" {
 		r.R_Draw_Flat(-1, 1, -1, 1, 0, 0, r.draw_flat[0][0], r.draw_flat[0][1], r.draw_flat[0][2], false)
 	}
 
-	if r_drawflat_floors_ceilings.String() != "off" {
+	if R_drawflat_floors_ceilings.String() != "off" {
 		r.R_Draw_Flat(-1, 1, -1, 1, -1, -1, r.draw_flat[1][0], r.draw_flat[1][1], r.draw_flat[1][2], false)
 		r.R_Draw_Flat(-1, 1, -1, 1, 1, 1, r.draw_flat[1][0], r.draw_flat[1][1], r.draw_flat[1][2], false)
 	}
 
-	if r_drawflat_slopes.String() != "off" {
+	if R_drawflat_slopes.String() != "off" {
 		r.R_Draw_Flat(-1, 1, -1, 1, -0.99999, -0.00001, r.draw_flat[2][0], r.draw_flat[2][1], r.draw_flat[2][2], false)
 		r.R_Draw_Flat(-1, 1, -1, 1, 0.00001, 0.99999, r.draw_flat[2][0], r.draw_flat[2][1], r.draw_flat[2][2], false)
 	}

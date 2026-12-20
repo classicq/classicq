@@ -48,8 +48,8 @@ func (r *Renderer) Draw2D_Quad(texnum, alphatest int,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
 	var b *ui_batch_t
-	ow := float32(r.vid.conwidth)
-	oh := float32(r.vid.conheight)
+	ow := float32(r.Vid.Conwidth)
+	oh := float32(r.Vid.Conheight)
 
 	if r.draw2d_numverts+6 > GPU_UI_MAX_VERTS || r.draw2d_numbatches >= MAX_BATCHES {
 		if r.warned_overflow == 0 {
@@ -120,11 +120,11 @@ var gl_consolefont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
 var gl_crosshairalpha = cvar.Var{Name: "crosshairalpha", Default: "1"}
 var gl_smoothfont = cvar.Var{Name: "gl_smoothfont", Default: "0"}
 
-var crosshair = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
-var crosshaircolor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
-var crosshairsize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
-var cl_crossx = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
-var cl_crossy = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
+var Crosshair = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
+var Crosshaircolor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
+var Crosshairsize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
+var Cl_crossx = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
+var Cl_crossy = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
 
 const NUMCROSSHAIRS = 6
 
@@ -299,7 +299,7 @@ func (r *Renderer) customCrosshair_Init() {
 
 // Draw_SizeChanged takes the rectangle of the 3D view, which the
 // crosshair is centred in.
-func (r *Renderer) Draw_SizeChanged(view vrect_t) {
+func (r *Renderer) Draw_SizeChanged(view Vrect_t) {
 	r.crosshair_view = view
 	r.Draw_RecalcCrosshair()
 }
@@ -352,7 +352,7 @@ func Draw_LoadCharset_f() {
 }
 
 func (r *Renderer) Draw_InitCharset() {
-	r.draw_chars = r.draw_wad.Lump("conchars")
+	r.draw_chars = r.Draw_wad.Lump("conchars")
 	for i := 0; i < 256*64; i++ {
 		if r.draw_chars[i] == 0 {
 			r.draw_chars[i] = 255
@@ -492,10 +492,10 @@ func (r *Renderer) Draw_EndColoredTextRendering() {
 func (r *Renderer) Draw_RecalcCrosshair() {
 	var ofs1, ofs2 float32
 
-	x := float32(r.crosshair_view.x+r.crosshair_view.width/2) + cl_crossx.Float()
-	y := float32(r.crosshair_view.y+r.crosshair_view.height/2) + cl_crossy.Float()
+	x := float32(r.crosshair_view.X+r.crosshair_view.Width/2) + Cl_crossx.Float()
+	y := float32(r.crosshair_view.Y+r.crosshair_view.Height/2) + Cl_crossy.Float()
 
-	c := r.StringToRGB(crosshaircolor.String())
+	c := r.StringToRGB(Crosshaircolor.String())
 
 	r.crosshaircolour[0] = c[0]
 	r.crosshaircolour[1] = c[1]
@@ -507,9 +507,9 @@ func (r *Renderer) Draw_RecalcCrosshair() {
 		ofs1 = 4 - 4.0/16
 		ofs2 = 4 + 4.0/16
 	} else {
-		if crosshair.Float() >= 2 {
+		if Crosshair.Float() >= 2 {
 			// C indexes the table unchecked; Draw_Crosshair only uses it in range
-			if idx := int(crosshair.Float()) - 2; idx < NUMCROSSHAIRS {
+			if idx := int(Crosshair.Float()) - 2; idx < NUMCROSSHAIRS {
 				r.crosshairtexnum = r.crosshairtextures[idx]
 			} else {
 				r.crosshairtexnum = 0
@@ -520,8 +520,8 @@ func (r *Renderer) Draw_RecalcCrosshair() {
 		ofs1 = 3.5
 		ofs2 = 4.5
 	}
-	ofs1 *= float32(r.vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
-	ofs2 *= float32(r.vid.conwidth/320) * qtext.Bound(float32(0), crosshairsize.Float(), float32(20))
+	ofs1 *= float32(r.Vid.Conwidth/320) * qtext.Bound(float32(0), Crosshairsize.Float(), float32(20))
+	ofs2 *= float32(r.Vid.Conwidth/320) * qtext.Bound(float32(0), Crosshairsize.Float(), float32(20))
 
 	r.crosshair_x0 = x - ofs1
 	r.crosshair_y0 = y - ofs1
@@ -534,8 +534,8 @@ func (r *Renderer) PostChange_crosshairstuff(v *cvar.Var) {
 }
 
 func (r *Renderer) Draw_Crosshair() {
-	if (crosshair.Float() >= 2 && crosshair.Float() <= NUMCROSSHAIRS+1) ||
-		(r.customcrosshair_loaded&CROSSHAIR_TXT != 0 && crosshair.Float() == 1) ||
+	if (Crosshair.Float() >= 2 && Crosshair.Float() <= NUMCROSSHAIRS+1) ||
+		(r.customcrosshair_loaded&CROSSHAIR_TXT != 0 && Crosshair.Float() == 1) ||
 		r.customcrosshair_loaded&CROSSHAIR_IMAGE != 0 {
 		if gl_crosshairalpha.Float() == 0 {
 			return
@@ -545,9 +545,9 @@ func (r *Renderer) Draw_Crosshair() {
 			r.crosshair_x0, r.crosshair_y0, r.crosshair_x1, r.crosshair_y1,
 			0, 0, 1, 1,
 			r.crosshaircolour)
-	} else if crosshair.Float() != 0 {
-		r.Draw_Character(int(float32(r.crosshair_view.x+r.crosshair_view.width/2-4)+cl_crossx.Float()),
-			int(float32(r.crosshair_view.y+r.crosshair_view.height/2-4)+cl_crossy.Float()), '+')
+	} else if Crosshair.Float() != 0 {
+		r.Draw_Character(int(float32(r.crosshair_view.X+r.crosshair_view.Width/2-4)+Cl_crossx.Float()),
+			int(float32(r.crosshair_view.Y+r.crosshair_view.Height/2-4)+Cl_crossy.Float()), '+')
 	}
 }
 
@@ -594,7 +594,7 @@ func (r *Renderer) Draw_FadeScreen() bool {
 
 	col[3] = byte(alpha * 255)
 
-	r.Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(r.vid.conwidth), float32(r.vid.conheight), 0, 0, 1, 1, col)
+	r.Draw2D_Quad(r.GPU_Texture_White(), 0, 0, 0, float32(r.Vid.Conwidth), float32(r.Vid.Conheight), 0, 0, 1, 1, col)
 
 	return true
 }
@@ -603,7 +603,7 @@ func (r *Renderer) Draw_FadeScreen() bool {
 
 // a wad picture: int width, short height, then the pixels
 func (r *Renderer) Draw_LoadWadPicture(name string, rwidth, rheight *uint) []byte {
-	data := r.draw_wad.Lump(name)
+	data := r.Draw_wad.Lump(name)
 
 	if data != nil { /* Always true, Quake sucks. */
 		width := uint(int32(binary.LittleEndian.Uint32(data)))
@@ -942,11 +942,11 @@ func (r *Renderer) R_NetGraph(latency *[NET_GRAPHWIDTH]int, sequence, lost, bott
 	x := 0
 	y := bottom - 24 - NET_GRAPHHEIGHT - 1
 
-	if r_netgraph.Float() != 2 && r_netgraph.Float() != 3 {
+	if R_netgraph.Float() != 2 && R_netgraph.Float() != 3 {
 		r.Draw_TextBox(x, y, NET_GRAPHWIDTH/8, NET_GRAPHHEIGHT/8+1)
 	}
 
-	if r_netgraph.Float() != 3 {
+	if R_netgraph.Float() != 3 {
 		st := fmt.Sprintf("%3d%% packet loss", lost)
 		r.Draw_String(8, y+8, st)
 	}
