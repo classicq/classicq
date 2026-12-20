@@ -19,8 +19,6 @@
 
 package render
 
-// gpu_part.c
-
 import (
 	"math"
 
@@ -40,8 +38,6 @@ const (
 	factorSrcAlpha         = 0x0302
 	factorOneMinusSrcAlpha = 0x0303
 )
-
-// ---- run batcher, merges contiguous (pipe, texture) emits into one batch ----
 
 func (r *Renderer) flushRun() {
 	if r.runNumIndices != 0 {
@@ -134,8 +130,6 @@ func (r *Renderer) emitQuad(corners []qmath.Vec3, texrect []float32, col [4]byte
 	idx[5] = firstvert + 3
 }
 
-// ---- classic particles (gl_part.c) ----
-
 func (r *Renderer) beginParticles() {
 	r.partScale = float32(0.004 * math.Tan(float64(r.scene.View.FovX)*(float64(math.Pi)/180)*0.5))
 
@@ -209,9 +203,6 @@ func (r *Renderer) endParticles() {
 	r.addBatch(pipeTexBlend, r.particleTexture, nil, r.dynamicVertexBuffer(), firstindex, r.partNumVerts, r.viewProj[:])
 }
 
-// ---- QMB particles (gl_rpart.c) ----
-
-// the classic limits in r_part.go keep the C names
 const (
 	qmbDefaultParticles = 4096
 	qmbMinParticles     = 256
@@ -1222,6 +1213,7 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 	}
 }
 
+// DetpackExplosion is the blast of a detpack.
 func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	var neworg qmath.Vec3
 	angle := qmath.Vec3{0, 0, 0}
@@ -1256,6 +1248,8 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
+// InfernoFlame adds the flames of a burning entity at org; frametime paces
+// them.
 func (r *Renderer) InfernoFlame(now, frametime float64, org qmath.Vec3) {
 	if frametime != 0 {
 		r.addParticle(now, partInfernoFlame, org, 1, 30, float32(13.125*frametime), nil, zeroDir)
@@ -1264,6 +1258,7 @@ func (r *Renderer) InfernoFlame(now, frametime float64, org qmath.Vec3) {
 	}
 }
 
+// StaticBubble draws a bubble sprite as a particle for the frame.
 func (r *Renderer) StaticBubble(now float64, ent *Entity) {
 	size := float32(2.9)
 	if ent.Frame == 1 {
@@ -1271,8 +1266,6 @@ func (r *Renderer) StaticBubble(now float64, ent *Entity) {
 	}
 	r.addParticle(now, partStaticBubble, ent.Origin, 1, size, oneFrameOnly, nil, zeroDir)
 }
-
-// ---- flashblend dlight bubbles (gl_rlight.c) ----
 
 var bubbleSin, bubbleCos = bubbleCircle()
 
@@ -1297,8 +1290,8 @@ var bubbleColor = [NumLightTypes][4]float32{
 	{0.5, 0.5, 0.5},    // white
 }
 
-// GlowsAroundView returns the radius of each light whose glow the view
-// was inside of in the frame drawn last.
+// GlowsAroundView returns the radius of each light whose glow the view was
+// inside of in the frame drawn last.
 func (r *Renderer) GlowsAroundView() []float32 {
 	return r.glows[:r.numGlows]
 }

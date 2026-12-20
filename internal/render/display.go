@@ -32,9 +32,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// vid_sdl.c, the SDL3 side of the video layer. With -nodisplay no window
-// is opened and SDL is never called (cqconsole runs headless); the GPU
-// layer then has no device and skips its work.
+// The SDL side of the display. With -nodisplay no window is opened and SDL
+// is never called; the device code then has no device and skips its work.
 
 func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
 	v.SetFloatRaw(qtext.ParseFloat(value))
@@ -311,7 +310,7 @@ func (r *Renderer) beginDisplayFrame(display *display) {
 }
 
 func setDisplayGamma(display *display, ramps []uint16) {
-	// SDL3 dropped gamma ramps; shader gamma path covers it
+	// SDL has no gamma ramps; the post pass does the gamma
 }
 
 func displayHWGamma(display *display) bool {

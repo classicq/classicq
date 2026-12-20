@@ -30,7 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// r_texture.h
 const (
 	texComplain   = 1
 	texMipmap     = 2
@@ -44,10 +43,8 @@ const (
 	maxNamedTextures = 16384
 )
 
-// r_local.h, little endian
+// the colour bytes of an RGBA pixel read as a little endian word
 const colourMaskRGBA = 0x00ffffff
-
-// gpu_texture.c
 
 const maxTextures = 16384
 
@@ -58,10 +55,10 @@ type texEntry struct {
 	prefs  int
 }
 
-// identifier cache, semantics from gl_texture.c
+// namedTexture is a texture kept under an identifier, to be found again.
 type namedTexture struct {
 	texNum                    int
-	identifier                string // 64 bytes in C
+	identifier                string
 	width, height             int
 	scaledWidth, scaledHeight int
 	mode                      int
@@ -287,8 +284,6 @@ func (r *Renderer) shutdownTextureTable() {
 		r.texTable[i].tex = nil
 	}
 }
-
-// ---- engine-facing texture API (gl_texture.c semantics) ----
 
 func (r *Renderer) bind(texnum int) {
 	r.boundTexture = texnum

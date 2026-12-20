@@ -17,12 +17,12 @@
 
 package render
 
-// vid_mode_null.c: no display mode list on this platform
-
+// ModeList lists the fullscreen modes to offer. There is none on any system.
 func ModeList() []string {
 	return nil
 }
 
+// ModeDescription describes a mode of ModeList.
 func ModeDescription(mode string) string {
 	return ""
 }

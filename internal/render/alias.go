@@ -18,8 +18,6 @@
 
 package render
 
-// gpu_alias.c
-
 import (
 	"unsafe"
 
@@ -42,8 +40,6 @@ func mat4Scale(m []float32, x, y, z float32) {
 		m[8+i] *= z
 	}
 }
-
-// ---- sprites ----
 
 func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
 	psprite := e.Model.Extra.(*model.Sprite)
@@ -145,8 +141,6 @@ func (r *Renderer) drawSprite(e *Entity) {
 	r.addBatch(pipeTexAlphaTest, frame.Tex, nil, r.dynamicVertexBuffer(), firstindex, 6, r.viewProj[:])
 }
 
-// ---- alias models ----
-
 func (r *Renderer) aliasFullLight(mod *model.Model) {
 	if mod.Hint == model.HintThunderbolt ||
 		mod.Hint == model.HintFlame ||
@@ -226,7 +220,8 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 	}
 }
 
-// VectorL2Compare on packed byte vertices: the squared distance is an int in C
+// trivertxL2Compare compares packed byte vertices; the squared distance is
+// worked out in integers.
 func trivertxL2Compare(v, w [3]byte, m float32) bool {
 	d0 := int(v[0]) - int(w[0])
 	d1 := int(v[1]) - int(w[1])
@@ -427,8 +422,6 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	}
 }
 
-// ---- viewmodel ----
-
 func (r *Renderer) drawViewModel() {
 	gun := &r.scene.ViewModel
 	if drawEntities.Float() == 0 || gun.Model == nil {
@@ -445,9 +438,6 @@ func (r *Renderer) drawViewModel() {
 	r.viewModelPass = false
 }
 
-// ---- player skin textures via the GPU texture table ----
-
-// r_skinimp.h
 type skinTex struct {
 	texNum           int
 	fullbrightTexNum int

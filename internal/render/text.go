@@ -27,9 +27,9 @@ import (
 var conAlpha = cvar.Var{Name: "scr_conalpha", Default: "0.8"}
 var menuAlpha = cvar.Var{Name: "scr_menualpha", Default: "0.7"}
 
-//=============================================================================
 /* Support Routines */
 
+// RegisterDraw registers the cvars and commands of 2D drawing.
 func RegisterDraw() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&conAlpha)
@@ -87,6 +87,8 @@ func (r *Renderer) freePictures() {
 	r.shutdown2D()
 }
 
+// DrawCharacter draws one character of the console font with its top left at
+// x, y.
 func (r *Renderer) DrawCharacter(x, y int, num byte) {
 	if y <= -8 {
 		return
@@ -99,6 +101,7 @@ func (r *Renderer) DrawCharacter(x, y int, num byte) {
 	r.drawCharacter(x, y, num)
 }
 
+// DrawString draws text in the console font.
 func (r *Renderer) DrawString(x, y int, str string) {
 	if str == "" {
 		return
@@ -114,6 +117,7 @@ func (r *Renderer) DrawString(x, y int, str string) {
 	r.EndText()
 }
 
+// DrawStringLen draws at most length characters of str.
 func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
 	if length == 0 {
 		return
@@ -129,6 +133,7 @@ func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
 	r.EndText()
 }
 
+// DrawAltString draws text in the second, brown half of the font.
 func (r *Renderer) DrawAltString(x, y int, str string) {
 	if str == "" {
 		return
@@ -158,6 +163,9 @@ func hexToInt(c byte) int {
 	}
 }
 
+// DrawColoredString draws text with &cRGB colour codes in it. With coloured
+// text switched off the codes are skipped and red picks the brown half of the
+// font.
 func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
 	r.beginColoredText()
 
@@ -195,6 +203,8 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
 	r.endColoredText()
 }
 
+// DrawColoredStringLen is DrawColoredString for at most length characters,
+// starting in the colour startcolour.
 func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length int, startcolour uint16) {
 	r.beginColoredText()
 
@@ -240,6 +250,7 @@ func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length i
 	r.endColoredText()
 }
 
+// DrawTextBox draws a frame around width by lines characters.
 func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	// draw left side
 	cx := x
@@ -277,6 +288,8 @@ func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	r.DrawPicture(r.boxBR, cx, cy+8, 8, 8)
 }
 
+// DrawConsoleBackground draws the console picture down to the line lines, see-
+// through unless opaque.
 func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 	if opaque {
 		r.DrawPicture(r.conBack, 0, lines-int(r.ConHeight), uint(r.ConWidth), uint(r.ConHeight))
@@ -288,7 +301,8 @@ func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 	r.DrawAltString(int(r.ConWidth)-len(ver)*8-8, lines-10, ver)
 }
 
-// This repeats a 64*64 tile graphic to fill the screen around a sized down refresh window.
+// TileClear fills a rectangle with the tile shown around a view smaller than
+// the screen.
 func (r *Renderer) TileClear(x, y int, width, height int) {
 	yoffset := y % 64
 	dsty := y

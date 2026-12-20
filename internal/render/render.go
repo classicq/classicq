@@ -27,8 +27,6 @@ import (
 	"github.com/classicq/classicq/internal/wad"
 )
 
-// render.h -- public interface to refresh functions
-
 type efrag struct {
 	leafNum  uint32
 	leafNext *efrag
@@ -36,6 +34,7 @@ type efrag struct {
 	entNext  *efrag
 }
 
+// The flags of an Entity.
 const (
 	FlagWeaponModel = 1
 	FlagNoShadow    = 2
@@ -50,6 +49,8 @@ type PlayerSkin struct {
 	BottomColor byte
 }
 
+// Entity is one model in the scene: where it stands, which frame and skin it
+// shows.
 type Entity struct {
 	Origin    qmath.Vec3
 	Angles    qmath.Vec3
@@ -65,10 +66,13 @@ type Entity struct {
 	topNode   uint32 // for bmodels, first world node that splits bmodel (index, leafs past numnodes), 0xffffffff if not split
 }
 
+// MaxLights is the size of the light table of a Scene.
 const MaxLights = 64
 
+// LightType is the colour of a Light.
 type LightType int
 
+// The light types, and their count.
 const (
 	LightDefault LightType = iota
 	LightMuzzleFlash
@@ -82,6 +86,8 @@ const (
 	NumLightTypes
 )
 
+// Light is a dynamic light: a sphere that brightens the surfaces and models
+// inside it until it dies or has decayed to nothing.
 type Light struct {
 	Key      int // so entities can reuse same entry
 	Origin   qmath.Vec3
@@ -93,11 +99,14 @@ type Light struct {
 	Bubble   int // non zero means no flashblend bubble
 }
 
+// LightStyle is the flicker of the lightmaps that carry its number: a letter
+// per tenth of a second, from a for dark to z for double bright.
 type LightStyle struct {
 	Length int
 	Map    string
 }
 
+// View is where the scene is seen from and the part of the screen it fills.
 type View struct {
 	Rect       Rect // subwindow in video for refresh
 	Origin     qmath.Vec3
@@ -109,11 +118,11 @@ type View struct {
 // them. Its tables are large: there is one Renderer and it is never copied.
 type Renderer struct {
 	// the window
-	NoDisplay   bool // -nodisplay: neither a window nor a device
-	displayMu   sync.Mutex
-	display     *display
-	windowTitle string
-	Video
+	NoDisplay       bool // -nodisplay: neither a window nor a device
+	displayMu       sync.Mutex
+	display         *display
+	windowTitle     string
+	Video               // the display and the 2D canvas
 	FrameWidth      int // the frame in pixels
 	FrameHeight     int
 	justRestarted   int
@@ -171,7 +180,7 @@ type Renderer struct {
 	// The game palette. It is the slice the client loaded: checkGamma corrects
 	// it in place and the client matches colours against the corrected one.
 	gamePalette       []byte
-	Gamma             float32
+	Gamma             float32 // of the -gamma parameter, 1 without it
 	gammaTable        [256]byte
 	paletteRGBA       [256]uint32
 	paletteRGBABright [256]uint32 // brighter, for the textures of brush models
@@ -182,8 +191,8 @@ type Renderer struct {
 
 	// the scene being drawn and where it is seen from
 	scene         *Scene
-	ViewOrigin    qmath.Vec3
-	ViewForward   qmath.Vec3
+	ViewOrigin    qmath.Vec3 // where the frame drawn last was seen from
+	ViewForward   qmath.Vec3 // and the axes of that view
 	ViewRight     qmath.Vec3
 	ViewUp        qmath.Vec3
 	viewProj      [16]float32
@@ -196,7 +205,7 @@ type Renderer struct {
 	currentEntity *Entity
 	aliasPolys    int
 	brushPolys    int
-	CacheThrash   bool
+	CacheThrash   bool // nothing sets it; the screen code has an icon for it
 
 	// what the frame has recorded so far
 	numIndices       uint32
@@ -324,8 +333,8 @@ type Renderer struct {
 
 	// pictures of gfx.wad and the character set
 	drawInited   byte
-	Wad          *wad.File
-	drawChars    []byte // 8*8 graphic characters
+	Wad          *wad.File // gfx.wad, which the client loads
+	drawChars    []byte    // 8*8 graphic characters
 	charTexture  int
 	dummyPicture *Picture
 	conBack      *Picture
@@ -456,8 +465,10 @@ func (s *Scene) Add(ent *Entity) {
 	}
 }
 
+// Trail is the kind of particle trail a moving entity leaves behind.
 type Trail int
 
+// The kinds of trail.
 const (
 	TrailRocket Trail = iota
 	TrailGrenade

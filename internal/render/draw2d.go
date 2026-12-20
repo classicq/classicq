@@ -33,8 +33,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// gpu_draw2d.c: the 2D batcher and the picture layer ported from gl_draw.c
-
 const maxUIBatches = 4096
 
 func (r *Renderer) resetUI() {
@@ -95,14 +93,13 @@ func (r *Renderer) usedUIBatches() []uiBatch {
 	return r.uiBatches[:r.numUIBatches]
 }
 
-// ---- 2D drawing layer, ported from gl_draw.c ----
-
-// draw.h
+// What LoadPicture returns for a missing image: nil or a stand-in picture.
 const (
 	NoFallback = iota
 	DummyFallback
 )
 
+// Picture is an image loaded for 2D drawing.
 type Picture struct {
 	texNum      int
 	width       uint
@@ -120,11 +117,15 @@ var consoleFont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
 var crosshairAlpha = cvar.Var{Name: "crosshairalpha", Default: "1"}
 var smoothFont = cvar.Var{Name: "gl_smoothfont", Default: "0"}
 
-var Crosshair = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
-var CrosshairColor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
-var CrosshairSize = cvar.Var{Name: "crosshairsize", Default: "0.4"}
-var CrossX = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
-var CrossY = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
+// The crosshair: its kind, colour and size and its offset from the middle of
+// the view. The client registers them among its own.
+var (
+	Crosshair      = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
+	CrosshairColor = cvar.Var{Name: "crosshaircolor", Default: "79", Flags: cvar.Archive}
+	CrosshairSize  = cvar.Var{Name: "crosshairsize", Default: "0.4"}
+	CrossX         = cvar.Var{Name: "cl_crossx", Default: "0", Flags: cvar.Archive}
+	CrossY         = cvar.Var{Name: "cl_crossy", Default: "0", Flags: cvar.Archive}
+)
 
 const numCrosshairs = 6
 
@@ -297,8 +298,8 @@ func (r *Renderer) initCustomCrosshair() {
 	r.customCrosshair |= customText
 }
 
-// ViewRectChanged takes the rectangle of the 3D view, which the
-// crosshair is centred in.
+// ViewRectChanged takes the rectangle of the 3D view, which the crosshair is
+// centred in.
 func (r *Renderer) ViewRectChanged(view Rect) {
 	r.crosshairView = view
 	r.recalcCrosshair()
@@ -464,10 +465,13 @@ func (r *Renderer) drawCharacter(x, y int, num byte) {
 		colour)
 }
 
+// BeginText starts a run of text drawing; runs nest.
 func (r *Renderer) BeginText() {
 	r.textRendering++
 }
 
+// EndText ends a run of text drawing. The outermost one puts the text colour
+// back.
 func (r *Renderer) EndText() {
 	r.textRendering--
 
@@ -533,6 +537,8 @@ func (r *Renderer) crosshairChanged(v *cvar.Var) {
 	r.recalcCrosshair()
 }
 
+// DrawCrosshair draws the crosshair the crosshair cvars describe in the middle
+// of the view.
 func (r *Renderer) DrawCrosshair() {
 	if (Crosshair.Float() >= 2 && Crosshair.Float() <= numCrosshairs+1) ||
 		(r.customCrosshair&customText != 0 && Crosshair.Float() == 1) ||
@@ -568,6 +574,7 @@ func (r *Renderer) alphaFillRGB(x, y, w, h int, red, green, blue, alpha float32)
 	r.uiQuad(r.whiteTexture(), 0, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
 }
 
+// AlphaFill blends the palette colour c over a rectangle.
 func (r *Renderer) AlphaFill(x, y, w, h int, c int, alpha float32) {
 	red := float32(float64(r.gamePalette[c*3+0]) / 255.0)
 	green := float32(float64(r.gamePalette[c*3+1]) / 255.0)
@@ -576,14 +583,13 @@ func (r *Renderer) AlphaFill(x, y, w, h int, c int, alpha float32) {
 	r.alphaFillRGB(x, y, w, h, red, green, blue, alpha)
 }
 
+// Fill paints a rectangle in the palette colour c.
 func (r *Renderer) Fill(x, y, w, h int, c int) {
 	r.AlphaFill(x, y, w, h, c, 1)
 }
 
-//=============================================================================
-
-// FadeScreen darkens the screen behind the menu and reports whether
-// it drew anything.
+// FadeScreen darkens the screen behind the menu and reports whether it drew
+// anything.
 func (r *Renderer) FadeScreen() bool {
 	var col [4]byte
 
@@ -598,8 +604,6 @@ func (r *Renderer) FadeScreen() bool {
 
 	return true
 }
-
-//=============================================================================
 
 // a wad picture: int width, short height, then the pixels
 func (r *Renderer) loadWadPicture(name string, rwidth, rheight *uint) []byte {
@@ -662,6 +666,8 @@ func (r *Renderer) paletteToRGBA(source []byte, width, height uint) []byte {
 	return dst
 }
 
+// TranslatedMenuPlayer returns the player picture of the setup menu in the
+// given shirt and trousers colours.
 func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	var trans [256]byte
 	var rgba [8192 * 4]byte
@@ -765,6 +771,9 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	return pic
 }
 
+// LoadPicture loads an image for 2D drawing: a lump of gfx.wad for a name that
+// starts with "wad:", a file otherwise. For a missing image it returns nil, or
+// the stand-in picture when fallback is DummyFallback.
 func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 	var picture *Picture
 	var width, height uint
@@ -837,12 +846,14 @@ func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 	return nil
 }
 
+// FreePicture gives back a picture of LoadPicture; nil is fine.
 func (r *Renderer) FreePicture(picture *Picture) {
 	if picture != nil && picture != r.dummyPicture {
 		r.setTexture(picture.texNum, nil, 0, 0, 0)
 	}
 }
 
+// DrawPicture draws a picture stretched to width by height.
 func (r *Renderer) DrawPicture(picture *Picture, x, y int, width, height uint) {
 	r.uiQuad(picture.texNum, 1,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
@@ -866,6 +877,8 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y int, width, heigh
 		col)
 }
 
+// DrawSubPicture draws a part of a picture, given in pixels of the image,
+// stretched to width by height.
 func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y int, width, height uint) {
 	r.uiQuad(picture.texNum, 1,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),
@@ -873,8 +886,6 @@ func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, swidth, sheight floa
 		(sx+swidth)*picture.widthScale, (sy+sheight)*picture.heightScale,
 		colourWhite)
 }
-
-// ---- netgraph, ported from gl_ngraph.c ----
 
 const (
 	netGraphHeight = 32

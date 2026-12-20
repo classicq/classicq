@@ -99,9 +99,9 @@ func checkerboard(width, height, step int) []byte {
 	return d
 }
 
-// Loads a texture of a map or brush model. mt is its miptex record, offsets
-// the mip offsets read from it, nodata is set when the map has no pixels.
-// Replacement images are looked up under the map name and the map group.
+// LoadModelTexture loads a texture of a map or brush model from its miptex
+// record mt; nodata is set when the map has no pixels. Replacement images
+// are looked up under the map name and the map group.
 func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int, mapname, groupname string) {
 	if nodata == 0 && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.Height*tx.Width)>>1)]
@@ -208,7 +208,8 @@ func (r *Renderer) loadExternalSkin(mod *model.Model, identifier string, fbTexNu
 	return texnum
 }
 
-// Returns the texture of an alias model skin and its fullbright mask, or 0.
+// LoadModelSkin returns the texture of an alias model skin and its fullbright
+// mask, or 0.
 func (r *Renderer) LoadModelSkin(mod *model.Model, identifier string, width, height int, pixels []byte) (texNum, fbTexNum int) {
 	texmode := texMipmap
 	if scaleModelTextures.Float() == 0 && !mod.IsWorld {
@@ -243,6 +244,7 @@ func (r *Renderer) loadExternalSpriteSkin(mod *model.Model, identifier string) i
 	return texnum
 }
 
+// LoadSpriteFrame returns the texture of a sprite frame.
 func (r *Renderer) LoadSpriteFrame(mod *model.Model, identifier string, width, height int, pixels []byte) int {
 	texmode := texMipmap | texAlpha
 	if scaleModelTextures.Float() == 0 && !mod.IsWorld {

@@ -23,17 +23,17 @@ import (
 	"github.com/classicq/classicq/internal/model"
 )
 
-// gpu_stub.c
-
 var maxSizeDefault = 2048
 
 var maxSize = cvar.Var{Name: "gl_max_size", Default: "512"}
 
+// NetGraph switches the network graph on; the screen code draws it.
 var NetGraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
+// ClearFrame has every frame start from a cleared screen.
 var ClearFrame = cvar.Var{Name: "gl_clear", Default: "1"}
 
-// the client and the screen code register these among their own
+// The client and the screen code register these among their own.
 var (
 	ExplosionType = cvar.Var{Name: "r_explosionType", Default: "8"}
 	DrawViewModel = cvar.Var{Name: "r_drawviewmodel", Default: "1"}
@@ -41,7 +41,8 @@ var (
 	ColoredText   = cvar.Var{Name: "scr_coloredText", Default: "0"}
 )
 
-// some cvars are registered only so old configs load without warnings
+// The cvars Register registers. Some are here only so that old configs
+// load without warnings.
 var (
 	drawEntities           = cvar.Var{Name: "r_drawentities", Default: "1"}
 	lerpFrames             = cvar.Var{Name: "r_lerpframes", Default: "1"}
@@ -106,6 +107,7 @@ var rendererVars = []*cvar.Var{
 	&CRTPhosphor, &CRTDotBloom, &framesInFlight,
 }
 
+// Register registers the cvars and commands of the renderer.
 func (r *Renderer) Register() {
 	SkyName.OnChange = r.onSkyName
 	FlatWalls.OnChange = r.onFlatWalls

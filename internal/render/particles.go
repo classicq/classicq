@@ -23,15 +23,12 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// r_part.c
-
 const (
 	defaultParticles = 2048
 	minParticles     = 512
 	maxParticles     = 8192
 )
 
-// particles.h
 type classicKind int
 
 const (
@@ -492,6 +489,8 @@ func (r *Renderer) drawParticles() {
 	r.drawQMB()
 }
 
+// RunParticleEffect sprays count particles of a palette colour from org along
+// dir: blood, gunshots, spikes.
 func (r *Renderer) RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
 	if color == 73 || color == 225 {
 		if r.QMBLoaded && PartBlood.Float() != 0 {
@@ -518,6 +517,8 @@ func (r *Renderer) RunParticleEffect(now float64, org, dir qmath.Vec3, color, co
 	}
 }
 
+// ParticleTrail lays a trail from start to end. trailOrigin is where the trail
+// of the entity stopped; it is moved on.
 func (r *Renderer) ParticleTrail(now float64, start, end qmath.Vec3, trailOrigin *qmath.Vec3, kind Trail) {
 	if r.QMBLoaded && PartTrails.Float() != 0 {
 		r.qmbTrail(now, start, end, trailOrigin, kind)
@@ -526,8 +527,8 @@ func (r *Renderer) ParticleTrail(now float64, start, end qmath.Vec3, trailOrigin
 	}
 }
 
-// ParticleExplosion reports whether the explosion was the classic one,
-// which the caller completes with its sprite.
+// ParticleExplosion reports whether the explosion was the classic one, which
+// the caller completes with its sprite.
 func (r *Renderer) ParticleExplosion(now float64, org qmath.Vec3) bool {
 	if r.QMBLoaded && PartExplosions.Float() != 0 {
 		r.qmbExplosion(now, org)
@@ -537,6 +538,7 @@ func (r *Renderer) ParticleExplosion(now float64, org qmath.Vec3) bool {
 	return true
 }
 
+// BlobExplosion is the burst of a tarbaby.
 func (r *Renderer) BlobExplosion(now float64, org qmath.Vec3) {
 	if r.QMBLoaded && PartBlobs.Float() != 0 {
 		r.qmbBlobExplosion(now, org)
@@ -545,6 +547,7 @@ func (r *Renderer) BlobExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
+// LavaSplash is the splash of the boss rising from the lava.
 func (r *Renderer) LavaSplash(now float64, org qmath.Vec3) {
 	if r.QMBLoaded && PartLavaSplash.Float() != 0 {
 		r.qmbLavaSplash(now, org)
@@ -553,6 +556,7 @@ func (r *Renderer) LavaSplash(now float64, org qmath.Vec3) {
 	}
 }
 
+// TeleportSplash is the flash of a teleport.
 func (r *Renderer) TeleportSplash(now float64, org qmath.Vec3) {
 	if r.QMBLoaded && PartTeleSplash.Float() != 0 {
 		r.qmbTeleportSplash(now, org)

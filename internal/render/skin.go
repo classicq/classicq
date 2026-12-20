@@ -314,6 +314,8 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 	return nil
 }
 
+// SetDefaultSkin keeps the skin of the player model, for players without one
+// of their own.
 func (r *Renderer) SetDefaultSkin(data []byte, width, height uint) {
 	if width < 296 || height < 194 {
 		return
@@ -334,12 +336,14 @@ func (r *Renderer) SetDefaultSkin(data []byte, width, height uint) {
 	}
 }
 
+// FreeSkins drops every loaded player skin; they load again when next drawn.
 func (r *Renderer) FreeSkins() {
 	for r.skinSources != nil {
 		r.deleteSkinSource(r.skinSources)
 	}
 }
 
+// ShutdownSkins frees the player skins and forgets the default one.
 func (r *Renderer) ShutdownSkins() {
 	r.FreeSkins()
 

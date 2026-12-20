@@ -23,11 +23,9 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// r_refrag.c
-
 const maxEfrags = 8192
 
-// ClearEfrags puts every efrag back on the free list.
+// ClearEfrags unlinks every static entity.
 func (r *Renderer) ClearEfrags() {
 	r.efrags = [maxEfrags]efrag{}
 
@@ -101,6 +99,8 @@ func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
 	}
 }
 
+// AddEfrags links a static entity into the leafs it touches, so that it is
+// drawn when one of them is in view.
 func (r *Renderer) AddEfrags(ent *Entity) {
 	if ent.Model == nil {
 		return

@@ -35,9 +35,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// gpu_world.c: world, brush model, lightmap, sky and water rendering for the SDL_GPU path
-// ported from gl_rsurf.c and gl_warp.c
-
 const (
 	blockWidth      = 128
 	blockHeight     = 128
@@ -51,7 +48,8 @@ type dirtyRect struct {
 	l, t, w, h byte
 }
 
-// CHAIN_SURF_F2B and CHAIN_SURF_B2F from the C source
+// chainSurfF2B and chainSurfB2F put a surface on a chain, front to back
+// and back to front.
 func chainSurfF2B(surf *model.Surface, chainTail ***model.Surface) {
 	**chainTail = surf
 	*chainTail = &surf.ChainNext
@@ -62,8 +60,6 @@ func chainSurfB2F(surf *model.Surface, chain **model.Surface) {
 	surf.ChainNext = *chain
 	*chain = surf
 }
-
-// ---- per-model static vertex buffers ----
 
 type worldVB struct {
 	surfaces *model.Surface // key, shared with inline '*' submodels
@@ -153,8 +149,6 @@ func (r *Renderer) emitFastPolyColoured(fa *model.Surface, rgb []byte) {
 		r.addBatch(pipeTex, r.whiteTexture(), nil, r.dynamicVertexBuffer(), firstindex, n, r.currentMVP)
 	}
 }
-
-// ---- dynamic lights ----
 
 type lightInfo struct {
 	local    [2]int
@@ -589,8 +583,6 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 	}
 }
 
-// ---- fullbright and luma passes ----
-
 func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe int, next func(*model.Poly) *model.Poly) {
 	var firstindex uint32
 
@@ -640,8 +632,6 @@ func (r *Renderer) renderLumas() {
 	r.renderPolyBuckets(r.lumaPolys[:], r.lumaUsed[:], pipeAddNoDepthWrite, nextLuma)
 	r.drawLumas = false
 }
-
-// ---- caustics and detail decal passes ----
 
 const turbSinSize = 128
 
@@ -764,8 +754,6 @@ func (r *Renderer) initOtherTextures() {
 	r.underwaterTexture = r.loadTextureImage("textures/water_caustic", "", 0, 0, flags)
 	r.detailTexture = r.loadTextureImage("textures/detail", "", 256, 256, flags)
 }
-
-// ---- texture chains ----
 
 func (r *Renderer) clearTextureChains(clmodel *model.Model) {
 	r.fullbrightUsed = [(maxNamedTextures + 31) / 32]uint32{}
@@ -994,8 +982,6 @@ func (r *Renderer) drawAlphaChain() {
 	r.alphaChain = nil
 }
 
-// ---- water ----
-
 // Emits a water batch from the pre-built fastpoly range, shader does the warp
 func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
 	var firstindex uint32
@@ -1036,8 +1022,6 @@ func (r *Renderer) drawWaterSurfaces() {
 	r.waterChain = nil
 	r.waterChainTail = &r.waterChain
 }
-
-// ---- surface subdivision (load time, called from gl_model.c) ----
 
 func boundPoly(numverts int, verts []float32, mins, maxs *qmath.Vec3) {
 	mins[0], mins[1], mins[2] = 9999, 9999, 9999
@@ -1137,7 +1121,8 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 	}
 }
 
-// Breaks a polygon up along axial 64 unit boundaries so that turbulent and sky warps can be done reasonably.
+// SubdivideSurface breaks a surface up along axial boundaries, so that the
+// water and sky warps have vertices to bend.
 func SubdivideSurface(mod *model.Model, fa *model.Surface) {
 	var verts [64 * 3]float32
 
@@ -1172,8 +1157,6 @@ func SubdivideSurface(mod *model.Model, fa *model.Surface) {
 
 	subdividePolygon(fa, fa.NumEdges, verts[:])
 }
-
-// ---- sky ----
 
 var skyboxExt = [6]string{"rt", "bk", "lf", "ft", "up", "dn"}
 
@@ -1241,6 +1224,7 @@ func (r *Renderer) onSkyName(v *cvar.Var, skyname string) bool {
 	return r.setSky(skyname) != 0
 }
 
+// SkyName is the skybox to load over the sky of the map, if any.
 var SkyName = cvar.Var{Name: "r_skyname", Default: "purple_chaos"}
 
 func (r *Renderer) loadSkyCommand() {
@@ -1357,8 +1341,6 @@ func (r *Renderer) drawSkyChain() {
 	r.skyChain = nil
 	r.skyChainTail = &r.skyChain
 }
-
-// ---- skybox ----
 
 var skyClipPlanes = [6]qmath.Vec3{
 	{1, 1, 0},
@@ -1679,8 +1661,6 @@ func (r *Renderer) drawSkyBox() {
 	r.skyChain = nil
 	r.skyChainTail = &r.skyChain
 }
-
-// ---- brush models and world ----
 
 func (r *Renderer) drawBrushModel(e *Entity) {
 	var mins, maxs qmath.Vec3
@@ -2015,8 +1995,6 @@ func (r *Renderer) markLeaves() {
 	}
 }
 
-// ---- load-time lightmap and geometry building ----
-
 // returns a texture number and the position inside it
 func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 	if w < 1 || w > blockWidth || h < 1 || h > blockHeight {
@@ -2166,7 +2144,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 
 	m.NumVerts = litverts
 	if litverts != 0 {
-		// cl_main.c drawflat writes vertcolours through the surfaces
+		// the flat colours reach the vertex colours through the surfaces
 		m.VertCoords = make([]float32, 3*litverts)
 		m.VertColors = make([]float32, 3*litverts)
 	}

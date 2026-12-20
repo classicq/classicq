@@ -28,10 +28,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// gpu_rmain.c: 3D frame setup for the SDL_GPU renderer; records scene work, no GPU calls here
-
-// ---- matrix helpers, column-major GL layout ----
-
 func mat4Identity(m []float32) {
 	for i := range m[:16] {
 		m[i] = 0
@@ -96,8 +92,6 @@ func mat4RotateZ(m []float32, deg float32) {
 	}
 }
 
-// ---- culling ----
-
 // Returns true if the box is completely outside the frustum
 func (r *Renderer) cullBox(mins, maxs qmath.Vec3) bool {
 	for i := 0; i < 4; i++ {
@@ -108,7 +102,8 @@ func (r *Renderer) cullBox(mins, maxs qmath.Vec3) bool {
 	return false
 }
 
-// Returns true if the sphere is completely outside the frustum
+// CullSphere reports whether the sphere is completely outside the view
+// frustum.
 func (r *Renderer) CullSphere(centre qmath.Vec3, radius float32) bool {
 	for i := 0; i < 4; i++ {
 		if r.frustum[i].Diff(&centre) <= -radius {
@@ -146,8 +141,6 @@ func (r *Renderer) setFrustum() {
 		r.frustum[i].SignBits = byte(signbitsForPlane(&r.frustum[i]))
 	}
 }
-
-// ---- lights ----
 
 func (r *Renderer) animateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
@@ -338,8 +331,6 @@ func (r *Renderer) lightPoint(p qmath.Vec3) int {
 	return int(float64(r.lightColor[0]+r.lightColor[1]+r.lightColor[2]) / 3.0)
 }
 
-// ---- frame setup ----
-
 func (r *Renderer) setupFrame() {
 	var testorigin qmath.Vec3
 
@@ -438,8 +429,6 @@ func (r *Renderer) setupScene() {
 	r.setSceneMatrices(view[:], glproj[:], vp[:])
 }
 
-// ---- entities ----
-
 func (r *Renderer) drawEntityList(list []Entity) {
 	if drawEntities.Float() == 0 || len(list) == 0 {
 		return
@@ -458,8 +447,8 @@ func (r *Renderer) drawEntityList(list []Entity) {
 	}
 }
 
-// ---- frame entry ----
-
+// RenderView draws the scene into the frame. The static entities it finds in
+// view are added to the lists of the scene.
 func (r *Renderer) RenderView(scene *Scene) {
 	var time1, time2 float64
 
@@ -505,8 +494,6 @@ func (r *Renderer) RenderView(scene *Scene) {
 	}
 }
 
-// ---- lifecycle ----
-
 func (r *Renderer) init3D() int {
 	r.initTextures()
 
@@ -533,6 +520,8 @@ func (r *Renderer) ClearMap() {
 	r.world = nil
 }
 
+// PreMapLoad fixes the settings a map is loaded under; call it before the
+// models of a new map load.
 func (r *Renderer) PreMapLoad() {
 	if lightMode.Float() == 0 {
 		r.mapLightMode = 0
@@ -541,8 +530,8 @@ func (r *Renderer) PreMapLoad() {
 	}
 }
 
-// NewMap takes the world of the map the client has loaded and builds
-// what drawing needs for every brush model in models.
+// NewMap takes the world of the map the client has loaded and builds what
+// drawing needs for every brush model in models.
 func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
 	r.world = world
 

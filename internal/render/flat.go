@@ -31,10 +31,15 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var FlatEnable = cvar.Var{Name: "r_drawflat_enable", Default: "0", OnChange: onFlatEnable}
-var FlatWalls = cvar.Var{Name: "r_drawflat_walls", Default: "off"}
-var FlatFloorsCeilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off"}
-var FlatSlopes = cvar.Var{Name: "r_drawflat_slopes", Default: "off"}
+// The flat colours: the switch, then the colour of the walls, of the floors
+// and ceilings and of the slopes, each "r g b" or "off". The client registers
+// them.
+var (
+	FlatEnable         = cvar.Var{Name: "r_drawflat_enable", Default: "0", OnChange: onFlatEnable}
+	FlatWalls          = cvar.Var{Name: "r_drawflat_walls", Default: "off"}
+	FlatFloorsCeilings = cvar.Var{Name: "r_drawflat_floors_ceilings", Default: "off"}
+	FlatSlopes         = cvar.Var{Name: "r_drawflat_slopes", Default: "off"}
+)
 
 func pointOnSurface(points []qmath.Vec3, count int, point qmath.Vec3) int {
 	var temp3, temp4, p, q qmath.Vec3
@@ -172,6 +177,8 @@ func (r *Renderer) onFlatSlopes(v *cvar.Var, str string) bool {
 	return true
 }
 
+// UpdateFlatSurface takes the flat colour of a surface into the vertex colours
+// of its model.
 func UpdateFlatSurface(mod *model.Model, surface *model.Surface) {
 	if mod.VertColors != nil {
 		if surface.Polys != nil {
@@ -186,7 +193,8 @@ func UpdateFlatSurface(mod *model.Model, surface *model.Surface) {
 	}
 }
 
-// the surface polygon the view ray ends on, as in the two shoot commands
+// FlatShotSurfaces calls hit for the surface the trace ended on, the way the
+// two shoot commands pick theirs.
 func FlatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surface)) {
 	leaf := mod.PointInLeaf(trace.EndPos)
 
@@ -248,6 +256,8 @@ func (r *Renderer) flatByNormal(xMin, xMax, yMin, yMax, zMin, zMax, red, green, 
 	}
 }
 
+// FlatCommand is r_drawflat: it colours the surfaces whose normal lies within
+// the given limits.
 func (r *Renderer) FlatCommand() {
 	var limit [6]float32
 	var color [3]float32
@@ -270,6 +280,7 @@ func (r *Renderer) FlatCommand() {
 	r.flatByNormal(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
 }
 
+// FlatSetCommand is r_drawflat_set: it colours one surface by number.
 func (r *Renderer) FlatSetCommand() {
 	if qtext.Argc() != 5 {
 		console.Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
@@ -301,6 +312,7 @@ func (r *Renderer) FlatSetCommand() {
 	UpdateFlatSurface(mod, &mod.Surfaces[surface])
 }
 
+// FlatUnsetCommand is r_drawflat_unset: it takes the colour off one surface.
 func (r *Renderer) FlatUnsetCommand() {
 	if r.world == nil {
 		return
@@ -323,6 +335,8 @@ func (r *Renderer) FlatUnsetCommand() {
 	mod.Surfaces[surface].IsDrawFlat = 0
 }
 
+// FlatWriteConfig is r_drawflat_writeconfig: it writes the coloured surfaces
+// of the map to its config.
 func (r *Renderer) FlatWriteConfig() {
 	if r.world == nil {
 		return
@@ -358,8 +372,8 @@ func (r *Renderer) FlatWriteConfig() {
 	f.Close()
 }
 
-// FlatNewMap colours the surfaces of the new map; mapname names
-// the config with the colours of single surfaces.
+// FlatNewMap colours the surfaces of the new map; mapname names the config
+// with the colours of single surfaces.
 func (r *Renderer) FlatNewMap(mapname string) {
 	r.flatMap = mapname
 

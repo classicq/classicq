@@ -30,9 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// gpu_local.h
-
-// textures (gpu_texture.c)
+// how a texture wants to be sampled
 const (
 	prefLinear     = 1
 	prefClamp      = 2
@@ -88,7 +86,6 @@ const (
 	maxDynVerts = 65536
 )
 
-// 2D batcher (gpu_draw2d.c)
 const maxUIVerts = 65536
 
 type uiBatch struct {
@@ -106,12 +103,13 @@ type uiVertex struct {
 	rgba [4]uint8
 }
 
-// gpu_vid.c
-
 const uiBufferVerts = maxUIVerts
 
-var CRTPhosphor = cvar.Var{Name: "r_crt_phosphor", Default: "0"}
-var CRTDotBloom = cvar.Var{Name: "r_crt_dotbloom", Default: "0"}
+// The two passes of the CRT look, the phosphor mask and the bloom of the dots.
+var (
+	CRTPhosphor = cvar.Var{Name: "r_crt_phosphor", Default: "0"}
+	CRTDotBloom = cvar.Var{Name: "r_crt_dotbloom", Default: "0"}
+)
 var framesInFlight = cvar.Var{Name: "vid_framesinflight", Default: "1", Flags: cvar.Archive}
 
 const (
@@ -815,6 +813,8 @@ func (r *Renderer) beginDeviceFrame(width, height uint32) {
 	r.resetBatches()
 }
 
+// SetPost sets the gamma, the contrast and the screen blend of the pass that
+// puts the scene on the screen.
 func (r *Renderer) SetPost(gamma, contrast float32, blend []float32) {
 	r.postGamma = gamma
 	r.postContrast = contrast
@@ -848,8 +848,6 @@ func (r *Renderer) samplerForPrefs(prefs int) *sdl.GPUSampler {
 	}
 	return r.nearestSampler
 }
-
-// ---- 3D scene recording ----
 
 func (r *Renderer) createVertexBuffer(verts []vertex) *sdl.GPUBuffer {
 	var bci sdl.GPUBufferCreateInfo
@@ -1344,6 +1342,8 @@ func (r *Renderer) recordCRTChain(cb *sdl.GPUCommandBuffer) *sdl.GPUTexture {
 	return src
 }
 
+// CRTGamma is the gamma the CRT passes add to the picture, 1 when they are
+// off.
 func (r *Renderer) CRTGamma() float32 {
 	return r.crtGamma
 }
@@ -1380,6 +1380,8 @@ func (r *Renderer) endDeviceFrame() bool {
 	return true
 }
 
+// SceneMatrices copies out the matrices and the viewport of the 3D view drawn
+// last. It returns 0 when there was none.
 func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int) int {
 	if r.autoidValid == 0 {
 		return 0
@@ -1390,7 +1392,8 @@ func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int
 	return 1
 }
 
-// rgb, 3 bytes/px, rows bottom-up (glReadPixels convention)
+// ReadPixels reads the scene of the frame into rgb: 3 bytes a pixel, rows
+// bottom-up. It returns 0 when it cannot.
 func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 	var cmdbuf *sdl.GPUCommandBuffer
 	var region sdl.GPUTextureRegion

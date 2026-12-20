@@ -28,10 +28,14 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// Rect is a rectangle of the screen.
 type Rect struct {
 	X, Y, Width, Height int
 }
 
+// Video is the size of the display and of the 2D canvas laid over it. The 2D
+// drawing calls take canvas coordinates, ConWidth by ConHeight, whatever the
+// window measures in pixels.
 type Video struct {
 	displayWidth  uint32
 	displayHeight uint32
@@ -41,8 +45,6 @@ type Video struct {
 	ConWidth      uint32
 	ConHeight     uint32
 }
-
-// vid.c
 
 func (r *Renderer) onConWidth(v *cvar.Var, value string) bool {
 	v.SetFloatRaw(qtext.ParseFloat(value))
@@ -74,14 +76,22 @@ func (r *Renderer) onGrabWindowedMouse(v *cvar.Var, value string) bool {
 
 var videoRef = cvar.Var{Name: "vid_ref", Default: "gl", Flags: cvar.ROM}
 
-var VideoFullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
-var VideoWidth = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
-var VideoHeight = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
-var VideoMode = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
+// The display to open.
+var (
+	VideoFullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
+	VideoWidth      = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
+	VideoHeight     = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
+	VideoMode       = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
+)
 
-var VideoConWidth = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
-var VideoConHeight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
+// The size of the 2D canvas, zero for one worked out from the window.
+var (
+	VideoConWidth  = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
+	VideoConHeight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
+)
 
+// GrabWindowedMouse keeps the mouse in the window also where the game does not
+// need it.
 var GrabWindowedMouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
 
 func (r *Renderer) setConSize() {
@@ -165,9 +175,8 @@ func (r *Renderer) setConSize() {
 	r.RecalcView = 1
 }
 
-// The console size and the refdef were only computed when the window
-// opened (vid.c carries a #warning there), so a resized window stretched the
-// picture to its new proportions. Called once per frame.
+// CheckResize follows the window when its size has changed: the 2D canvas and
+// the view are worked out again. Call it once per frame.
 func (r *Renderer) CheckResize() {
 	if r.display == nil {
 		return
@@ -227,12 +236,14 @@ func (r *Renderer) Init(palette []byte) {
 	}
 }
 
+// Shutdown is the other end of Init.
 func (r *Renderer) Shutdown() {
 	r.shutdownDisplay()
 
 	r.windowTitle = ""
 }
 
+// RegisterVideo registers the cvars of the display.
 func (r *Renderer) RegisterVideo() {
 	VideoConWidth.OnChange = r.onConWidth
 	VideoConHeight.OnChange = r.onConHeight
@@ -303,6 +314,7 @@ func (r *Renderer) IsOpen() bool {
 	return r.display != nil
 }
 
+// Close frees what Open loaded and closes the display.
 func (r *Renderer) Close() {
 	r.displayMu.Lock()
 
@@ -318,6 +330,7 @@ func (r *Renderer) Close() {
 	r.displayMu.Unlock()
 }
 
+// BeginFrame starts a frame and takes its size from the window.
 func (r *Renderer) BeginFrame() {
 	r.beginDisplayFrame(r.display)
 
@@ -325,14 +338,19 @@ func (r *Renderer) BeginFrame() {
 	r.FrameHeight = int(displayHeight(r.display))
 }
 
+// EndFrame sends the frame to the device and reports whether it went out.
 func (r *Renderer) EndFrame(rects *Rect) bool {
 	return r.endDisplayFrame(r.display, rects)
 }
 
+// KeyEvent takes the next key event off the queue of the window, if there is
+// one.
 func (r *Renderer) KeyEvent(key *input.Key, down *bool) bool {
 	return displayKeyEvent(r.display, key, down) != 0
 }
 
+// MouseMovement returns how far the mouse has moved since the last call. The
+// network goroutine calls it too.
 func (r *Renderer) MouseMovement() (mousex, mousey int) {
 	r.displayMu.Lock()
 
@@ -345,20 +363,25 @@ func (r *Renderer) MouseMovement() (mousex, mousey int) {
 	return mousex, mousey
 }
 
+// SetMouseGrab says whether the game wants the mouse to itself.
 func (r *Renderer) SetMouseGrab(on int) {
 	r.mouseGrabWanted = qmath.Btoi(on != 0)
 
 	r.refreshMouseGrab()
 }
 
+// SetGammaRamp is for a display with gamma ramps. SDL has none and the post
+// pass does the gamma.
 func (r *Renderer) SetGammaRamp(ramps []uint16) {
 	setDisplayGamma(r.display, ramps)
 }
 
+// HWGammaSupported reports whether the display has gamma ramps.
 func (r *Renderer) HWGammaSupported() bool {
 	return displayHWGamma(r.display)
 }
 
+// SetCaption sets the title of the window.
 func (r *Renderer) SetCaption(text string) {
 	if r.display != nil {
 		r.windowTitle = text
@@ -367,28 +390,32 @@ func (r *Renderer) SetCaption(text string) {
 	}
 }
 
-// The clipboard text is copied out of SDL right away, so there is nothing
-// to free afterwards.
+// ClipboardText returns the text on the clipboard.
 func (r *Renderer) ClipboardText() string {
 	return r.displayClipboardText(r.display)
 }
 
+// SetClipboardText puts text on the clipboard.
 func (r *Renderer) SetClipboardText(text string) {
 	r.setDisplayClipboardText(r.display, text)
 }
 
+// WindowWidth is the width of the window in pixels.
 func (r *Renderer) WindowWidth() uint {
 	return displayWidth(r.display)
 }
 
+// WindowHeight is the height of the window in pixels.
 func (r *Renderer) WindowHeight() uint {
 	return displayHeight(r.display)
 }
 
+// Fullscreen reports whether the display is fullscreen.
 func (r *Renderer) Fullscreen() bool {
 	return displayFullscreen(r.display)
 }
 
+// Mode is the fullscreen mode of the display, empty in a window.
 func (r *Renderer) Mode() string {
 	if displayFullscreen(r.display) {
 		return displayMode(r.display)
@@ -402,6 +429,8 @@ func (r *Renderer) Restarted() {
 	r.justRestarted = 1
 }
 
+// FocusChanged reports whether the window has gained or lost the focus since
+// the last call.
 func (r *Renderer) FocusChanged() bool {
 	if r.justRestarted != 0 {
 		r.justRestarted = 0
