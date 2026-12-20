@@ -39,37 +39,6 @@ func (r *Renderer) ClearEfrags() {
 	r.efrags[maxEfrags-1].entNext = nil
 }
 
-// Call when removing an object from the world or moving it to another position
-func (r *Renderer) RemoveEfrags(ent *Entity) {
-	ef := ent.efrag
-
-	for ef != nil {
-		prev := &r.leafEfrags[ef.leafNum]
-		for {
-			walk := *prev
-			if walk == nil {
-				break
-			}
-			if walk == ef {
-				// remove this fragment
-				*prev = ef.leafNext
-				break
-			} else {
-				prev = &walk.leafNext
-			}
-		}
-
-		old := ef
-		ef = ef.entNext
-
-		// put it on the free list
-		old.entNext = r.freeEfrags
-		r.freeEfrags = old
-	}
-
-	ent.efrag = nil
-}
-
 func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
 	// add an efrag if the node is a leaf
 
