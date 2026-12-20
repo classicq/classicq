@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 )
 
 var sb_inited int
@@ -37,31 +38,31 @@ var sb_inited int
 var sb_updates int // if >= vid.numpages, no update needed
 
 const STAT_MINUS = 10 // num frame for '-' stats digit
-var sb_nums [2][11]*Picture
-var sb_colon, sb_slash *Picture
-var sb_ibar *Picture
-var sb_sbar *Picture
-var sb_scorebar *Picture
+var sb_nums [2][11]*render.Picture
+var sb_colon, sb_slash *render.Picture
+var sb_ibar *render.Picture
+var sb_sbar *render.Picture
+var sb_scorebar *render.Picture
 
-var sb_weapons [7][8]*Picture // 0 is active, 1 is owned, 2-5 are flashes
-var sb_ammo [4]*Picture
-var sb_sigil [4]*Picture
-var sb_armor [3]*Picture
-var sb_armor_invuln *Picture
-var sb_items [32]*Picture
+var sb_weapons [7][8]*render.Picture // 0 is active, 1 is owned, 2-5 are flashes
+var sb_ammo [4]*render.Picture
+var sb_sigil [4]*render.Picture
+var sb_armor [3]*render.Picture
+var sb_armor_invuln *render.Picture
+var sb_items [32]*render.Picture
 
-var sb_faces [5][2]*Picture // 0 is dead, 1-4 are alive
+var sb_faces [5][2]*render.Picture // 0 is dead, 1-4 are alive
 // 0 is static, 1 is temporary animation
-var sb_face_invis *Picture
-var sb_face_quad *Picture
-var sb_face_invuln *Picture
-var sb_face_invis_invuln *Picture
+var sb_face_invis *render.Picture
+var sb_face_quad *render.Picture
+var sb_face_invuln *render.Picture
+var sb_face_invis_invuln *render.Picture
 
-var rankingpic *Picture
+var rankingpic *render.Picture
 
-var completepic *Picture
-var interpic *Picture
-var finalepic *Picture
+var completepic *render.Picture
+var interpic *render.Picture
+var finalepic *render.Picture
 
 var sb_showscores bool
 var sb_showteamscores bool
@@ -161,85 +162,85 @@ func Sbar_Init() {
 	var i int
 
 	for i = 0; i < 10; i++ {
-		sb_nums[0][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:num_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_nums[1][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:anum_%d", i), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_nums[0][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:num_%d", i), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_nums[1][i] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:anum_%d", i), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	sb_nums[0][10] = renderer.Draw_LoadPicture("wad:num_minus", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_nums[1][10] = renderer.Draw_LoadPicture("wad:anum_minus", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_nums[0][10] = renderer.Draw_LoadPicture("wad:num_minus", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_nums[1][10] = renderer.Draw_LoadPicture("wad:anum_minus", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_colon = renderer.Draw_LoadPicture("wad:num_colon", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_slash = renderer.Draw_LoadPicture("wad:num_slash", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_colon = renderer.Draw_LoadPicture("wad:num_colon", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_slash = renderer.Draw_LoadPicture("wad:num_slash", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_weapons[0][0] = renderer.Draw_LoadPicture("wad:inv_shotgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][1] = renderer.Draw_LoadPicture("wad:inv_sshotgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][2] = renderer.Draw_LoadPicture("wad:inv_nailgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][3] = renderer.Draw_LoadPicture("wad:inv_snailgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][4] = renderer.Draw_LoadPicture("wad:inv_rlaunch", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][5] = renderer.Draw_LoadPicture("wad:inv_srlaunch", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[0][6] = renderer.Draw_LoadPicture("wad:inv_lightng", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][0] = renderer.Draw_LoadPicture("wad:inv_shotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][1] = renderer.Draw_LoadPicture("wad:inv_sshotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][2] = renderer.Draw_LoadPicture("wad:inv_nailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][3] = renderer.Draw_LoadPicture("wad:inv_snailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][4] = renderer.Draw_LoadPicture("wad:inv_rlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][5] = renderer.Draw_LoadPicture("wad:inv_srlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[0][6] = renderer.Draw_LoadPicture("wad:inv_lightng", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_weapons[1][0] = renderer.Draw_LoadPicture("wad:inv2_shotgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][1] = renderer.Draw_LoadPicture("wad:inv2_sshotgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][2] = renderer.Draw_LoadPicture("wad:inv2_nailgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][3] = renderer.Draw_LoadPicture("wad:inv2_snailgun", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][4] = renderer.Draw_LoadPicture("wad:inv2_rlaunch", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][5] = renderer.Draw_LoadPicture("wad:inv2_srlaunch", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_weapons[1][6] = renderer.Draw_LoadPicture("wad:inv2_lightng", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][0] = renderer.Draw_LoadPicture("wad:inv2_shotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][1] = renderer.Draw_LoadPicture("wad:inv2_sshotgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][2] = renderer.Draw_LoadPicture("wad:inv2_nailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][3] = renderer.Draw_LoadPicture("wad:inv2_snailgun", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][4] = renderer.Draw_LoadPicture("wad:inv2_rlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][5] = renderer.Draw_LoadPicture("wad:inv2_srlaunch", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_weapons[1][6] = renderer.Draw_LoadPicture("wad:inv2_lightng", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	for i = 0; i < 5; i++ {
-		sb_weapons[2+i][0] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][1] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][2] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][3] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][4] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][5] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
-		sb_weapons[2+i][6] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][0] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][1] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][2] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][3] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][4] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][5] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+		sb_weapons[2+i][6] = renderer.Draw_LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
-	sb_ammo[0] = renderer.Draw_LoadPicture("wad:sb_shells", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[1] = renderer.Draw_LoadPicture("wad:sb_nails", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[2] = renderer.Draw_LoadPicture("wad:sb_rocket", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ammo[3] = renderer.Draw_LoadPicture("wad:sb_cells", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ammo[0] = renderer.Draw_LoadPicture("wad:sb_shells", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ammo[1] = renderer.Draw_LoadPicture("wad:sb_nails", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ammo[2] = renderer.Draw_LoadPicture("wad:sb_rocket", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ammo[3] = renderer.Draw_LoadPicture("wad:sb_cells", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_armor[0] = renderer.Draw_LoadPicture("wad:sb_armor1", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor[1] = renderer.Draw_LoadPicture("wad:sb_armor2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor[2] = renderer.Draw_LoadPicture("wad:sb_armor3", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_armor_invuln = renderer.Draw_LoadPicture("wad:disc", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_armor[0] = renderer.Draw_LoadPicture("wad:sb_armor1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_armor[1] = renderer.Draw_LoadPicture("wad:sb_armor2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_armor[2] = renderer.Draw_LoadPicture("wad:sb_armor3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_armor_invuln = renderer.Draw_LoadPicture("wad:disc", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_items[0] = renderer.Draw_LoadPicture("wad:sb_key1", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[1] = renderer.Draw_LoadPicture("wad:sb_key2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[2] = renderer.Draw_LoadPicture("wad:sb_invis", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[3] = renderer.Draw_LoadPicture("wad:sb_invuln", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[4] = renderer.Draw_LoadPicture("wad:sb_suit", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_items[5] = renderer.Draw_LoadPicture("wad:sb_quad", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[0] = renderer.Draw_LoadPicture("wad:sb_key1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[1] = renderer.Draw_LoadPicture("wad:sb_key2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[2] = renderer.Draw_LoadPicture("wad:sb_invis", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[3] = renderer.Draw_LoadPicture("wad:sb_invuln", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[4] = renderer.Draw_LoadPicture("wad:sb_suit", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_items[5] = renderer.Draw_LoadPicture("wad:sb_quad", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_sigil[0] = renderer.Draw_LoadPicture("wad:sb_sigil1", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[1] = renderer.Draw_LoadPicture("wad:sb_sigil2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[2] = renderer.Draw_LoadPicture("wad:sb_sigil3", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_sigil[3] = renderer.Draw_LoadPicture("wad:sb_sigil4", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sigil[0] = renderer.Draw_LoadPicture("wad:sb_sigil1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sigil[1] = renderer.Draw_LoadPicture("wad:sb_sigil2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sigil[2] = renderer.Draw_LoadPicture("wad:sb_sigil3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sigil[3] = renderer.Draw_LoadPicture("wad:sb_sigil4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_faces[4][0] = renderer.Draw_LoadPicture("wad:face1", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[4][1] = renderer.Draw_LoadPicture("wad:face_p1", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[3][0] = renderer.Draw_LoadPicture("wad:face2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[3][1] = renderer.Draw_LoadPicture("wad:face_p2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[2][0] = renderer.Draw_LoadPicture("wad:face3", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[2][1] = renderer.Draw_LoadPicture("wad:face_p3", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[1][0] = renderer.Draw_LoadPicture("wad:face4", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[1][1] = renderer.Draw_LoadPicture("wad:face_p4", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[0][0] = renderer.Draw_LoadPicture("wad:face5", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_faces[0][1] = renderer.Draw_LoadPicture("wad:face_p5", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[4][0] = renderer.Draw_LoadPicture("wad:face1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[4][1] = renderer.Draw_LoadPicture("wad:face_p1", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[3][0] = renderer.Draw_LoadPicture("wad:face2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[3][1] = renderer.Draw_LoadPicture("wad:face_p2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[2][0] = renderer.Draw_LoadPicture("wad:face3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[2][1] = renderer.Draw_LoadPicture("wad:face_p3", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[1][0] = renderer.Draw_LoadPicture("wad:face4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[1][1] = renderer.Draw_LoadPicture("wad:face_p4", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[0][0] = renderer.Draw_LoadPicture("wad:face5", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_faces[0][1] = renderer.Draw_LoadPicture("wad:face_p5", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_face_invis = renderer.Draw_LoadPicture("wad:face_invis", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_invuln = renderer.Draw_LoadPicture("wad:face_invul2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_invis_invuln = renderer.Draw_LoadPicture("wad:face_inv2", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_face_quad = renderer.Draw_LoadPicture("wad:face_quad", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_face_invis = renderer.Draw_LoadPicture("wad:face_invis", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_face_invuln = renderer.Draw_LoadPicture("wad:face_invul2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_face_invis_invuln = renderer.Draw_LoadPicture("wad:face_inv2", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_face_quad = renderer.Draw_LoadPicture("wad:face_quad", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	sb_sbar = renderer.Draw_LoadPicture("wad:sbar", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_ibar = renderer.Draw_LoadPicture("wad:ibar", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	sb_scorebar = renderer.Draw_LoadPicture("wad:scorebar", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_sbar = renderer.Draw_LoadPicture("wad:sbar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_ibar = renderer.Draw_LoadPicture("wad:ibar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	sb_scorebar = renderer.Draw_LoadPicture("wad:scorebar", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
-	rankingpic = renderer.Draw_LoadPicture("gfx/ranking.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	rankingpic = renderer.Draw_LoadPicture("gfx/ranking.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	sb_inited = 1
 }
@@ -320,16 +321,16 @@ func Sbar_Shutdown() {
 
 // drawing routines are relative to the status bar location
 
-func Sbar_DrawPic(x, y int, pic *Picture, width, height int) {
+func Sbar_DrawPic(x, y int, pic *render.Picture, width, height int) {
 	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
 // JACK: Draws a portion of the picture in the status bar.
-func Sbar_DrawSubPicNormalised(x, y, width, height int, pic *Picture, srcx, srcy, srcwidth, srcheight float32) {
+func Sbar_DrawSubPicNormalised(x, y, width, height int, pic *render.Picture, srcx, srcy, srcwidth, srcheight float32) {
 	renderer.Draw_DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
-func Sbar_DrawTransPic(x, y int, pic *Picture, width, height int) {
+func Sbar_DrawTransPic(x, y int, pic *render.Picture, width, height int) {
 	renderer.Draw_DrawPicture(pic, x+sbar_xofs, y+(int(renderer.Vid.Conheight)-SBAR_HEIGHT), uint(width), uint(height))
 }
 
@@ -1777,13 +1778,13 @@ func Sbar_IntermissionOverlay() {
 	xofs = int((renderer.Vid.Conwidth - 320) >> 1)
 
 	if completepic == nil {
-		completepic = renderer.Draw_LoadPicture("gfx/complete.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		completepic = renderer.Draw_LoadPicture("gfx/complete.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	renderer.Draw_DrawPicture(completepic, xofs+64, 24, 192, 24)
 
 	if interpic == nil {
-		interpic = renderer.Draw_LoadPicture("gfx/inter.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		interpic = renderer.Draw_LoadPicture("gfx/inter.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	renderer.Draw_DrawPicture(interpic, xofs, 56, 160, 144)
@@ -1816,7 +1817,7 @@ func Sbar_IntermissionOverlay() {
 
 func Sbar_FinaleOverlay() {
 	if finalepic == nil {
-		finalepic = renderer.Draw_LoadPicture("gfx/finale.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		finalepic = renderer.Draw_LoadPicture("gfx/finale.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	renderer.Draw_DrawPicture(finalepic, int((renderer.Vid.Conwidth-288)/2), 16, 288, 24)

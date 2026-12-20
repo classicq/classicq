@@ -34,6 +34,7 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -92,17 +93,17 @@ var scr_autoid = cvar.Var{Name: "scr_autoid", Default: "0"}
 
 var scr_initialized bool // ready to draw
 
-var pausepic *Picture
-var loadingpic *Picture
+var pausepic *render.Picture
+var loadingpic *render.Picture
 
-var rampic *Picture
-var netpic *Picture
-var turtlepic *Picture
+var rampic *render.Picture
+var netpic *render.Picture
+var turtlepic *render.Picture
 
 var clearconsole int
 var clearnotify int
 
-var scr_vrect Vrect_t
+var scr_vrect render.Vrect_t
 
 var scr_skipupdate bool
 
@@ -685,7 +686,7 @@ func SCR_DrawPause() {
 	}
 
 	if pausepic == nil {
-		pausepic = renderer.Draw_LoadPicture("gfx/pause.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		pausepic = renderer.Draw_LoadPicture("gfx/pause.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	renderer.Draw_DrawPicture(pausepic, (int(renderer.Vid.Conwidth)-128)/2, (int(renderer.Vid.Conheight)-48-24)/2, 128, 24)
@@ -697,7 +698,7 @@ func SCR_DrawLoading() {
 	}
 
 	if loadingpic == nil {
-		loadingpic = renderer.Draw_LoadPicture("gfx/loading.lmp", DRAW_LOADPICTURE_DUMMYFALLBACK)
+		loadingpic = renderer.Draw_LoadPicture("gfx/loading.lmp", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 	}
 
 	renderer.Draw_DrawPicture(loadingpic, (int(renderer.Vid.Conwidth)-144)/2, (int(renderer.Vid.Conheight)-48-24)/2, 144, 24)
@@ -1158,16 +1159,16 @@ func SCR_UpdateScreen() {
 		SCR_CalcRefdef()
 	}
 
-	if (v_contrast.Float() > 1 && !renderer.VID_HWGammaSupported()) || Gl_clear.Float() != 0 {
+	if (v_contrast.Float() > 1 && !renderer.VID_HWGammaSupported()) || render.Gl_clear.Float() != 0 {
 		Sbar_Changed()
 	}
 
 	// do 3D refresh drawing, and then update the screen
 	renderer.VID_BeginFrame()
 
-	soft_gamma := V_SoftGammaActive() && R_FBO_Init(renderer.Glwidth, renderer.Glheight)
+	soft_gamma := V_SoftGammaActive() && render.R_FBO_Init(renderer.Glwidth, renderer.Glheight)
 	if soft_gamma {
-		R_FBO_Bind()
+		render.R_FBO_Bind()
 	}
 
 	SCR_SetUpToDrawConsole()
@@ -1176,14 +1177,14 @@ func SCR_UpdateScreen() {
 
 	SCR_SetupAutoID()
 
-	R_Set2D()
+	render.R_Set2D()
 
-	R_PolyBlend()
+	render.R_PolyBlend()
 
 	// draw any areas not covered by the refresh
 	SCR_TileClear()
 
-	if R_netgraph.Float() != 0 {
+	if render.R_netgraph.Float() != 0 {
 		lost := CL_CalcNet()
 		renderer.R_NetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.Vid.Conheight)-sb_lines)
 	}
@@ -1192,15 +1193,15 @@ func SCR_UpdateScreen() {
 
 	SB_Frame()
 
-	R_BrightenScreen()
+	render.R_BrightenScreen()
 
 	V_UpdatePalette(false)
 
 	SCR_CheckAutoScreenshot()
 
 	if soft_gamma {
-		R_FBO_Unbind()
-		renderer.R_PostProcess_Draw(R_FBO_GetColorTexture(), v_gamma.Float(), v_contrast.Float(), v_blend[:])
+		render.R_FBO_Unbind()
+		renderer.R_PostProcess_Draw(render.R_FBO_GetColorTexture(), v_gamma.Float(), v_contrast.Float(), v_blend[:])
 	}
 
 	if renderer.VID_Update(nil) {
@@ -1634,7 +1635,7 @@ func SCR_CvarInit() {
 	cvar.Register(&show_framestddev_y)
 
 	cvar.Register(&scr_autoid)
-	cvar.Register(&Scr_coloredText)
+	cvar.Register(&render.Scr_coloredText)
 
 	cvar.SetGroup(cvar.GroupScreenshots)
 	cvar.Register(&scr_allowsnap)
@@ -1651,9 +1652,9 @@ func SCR_CvarInit() {
 }
 
 func SCR_Init() {
-	rampic = renderer.Draw_LoadPicture("wad:ram", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	netpic = renderer.Draw_LoadPicture("wad:net", DRAW_LOADPICTURE_DUMMYFALLBACK)
-	turtlepic = renderer.Draw_LoadPicture("wad:turtle", DRAW_LOADPICTURE_DUMMYFALLBACK)
+	rampic = renderer.Draw_LoadPicture("wad:ram", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	netpic = renderer.Draw_LoadPicture("wad:net", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
+	turtlepic = renderer.Draw_LoadPicture("wad:turtle", render.DRAW_LOADPICTURE_DUMMYFALLBACK)
 
 	scr_initialized = true
 }

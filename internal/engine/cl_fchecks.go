@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
 )
@@ -71,7 +72,7 @@ func FChecks_VersionRequest(s string) bool {
 }
 
 func FChecks_SkinRequest(s string) bool {
-	fbskins := qtext.Bound(0, R_fullbrightSkins.Float(), cl.fbskins)
+	fbskins := qtext.Bound(0, render.R_fullbrightSkins.Float(), cl.fbskins)
 	if cl.spectator != 0 || fbskins == 0 || (f_skins_reply_time != 0 && cls.realtime-float64(f_skins_reply_time) < 20) {
 		return false
 	}

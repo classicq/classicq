@@ -33,6 +33,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -1585,7 +1586,7 @@ func CL_MuzzleFlash() {
 				dl.Radius = float32(200 + (sys.Rand() & 31))
 				dl.Minlight = 32
 				dl.Die = float32(cl.time + 0.1)
-				dl.Type_ = int(Lt_muzzleflash)
+				dl.Type_ = int(render.Lt_muzzleflash)
 				break
 			}
 		}
@@ -1607,7 +1608,7 @@ func CL_MuzzleFlash() {
 	dl.Radius = float32(200 + (sys.Rand() & 31))
 	dl.Minlight = 32
 	dl.Die = float32(cl.time + 0.1)
-	dl.Type_ = int(Lt_muzzleflash)
+	dl.Type_ = int(render.Lt_muzzleflash)
 }
 
 func CL_ParseFTESpawnBaseLine2() {

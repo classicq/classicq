@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/render"
 )
 
 // The records that read the client state; the file and the format are in
@@ -45,7 +46,7 @@ func dump_modelIndex(m *model.Model) int {
 	return -2
 }
 
-func dump_visents(name string, list []Entity_t) {
+func dump_visents(name string, list []render.Entity_t) {
 	fmt.Fprintf(dump.Writer, "R %s %d\n", name, len(list))
 	for i := range list {
 		e := &list[i]

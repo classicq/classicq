@@ -37,6 +37,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -557,8 +558,8 @@ func CL_ClearState() {
 	cls.netchan.Message.Clear()
 
 	// clear other arrays
-	cl_scene.ActiveLights = [MAX_DLIGHTS / 32]uint32{}
-	cl_scene.LightStyles = [protocol.MaxLightStyles]Lightstyle_t{}
+	cl_scene.ActiveLights = [render.MAX_DLIGHTS / 32]uint32{}
+	cl_scene.LightStyles = [protocol.MaxLightStyles]render.Lightstyle_t{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
@@ -890,7 +891,7 @@ func CL_CvarInit() {
 	cvar.Register(&cl_gibfilter)
 	cvar.Register(&cl_muzzleflash)
 	cvar.Register(&cl_rocket2grenade)
-	cvar.Register(&R_explosiontype)
+	cvar.Register(&render.R_explosiontype)
 	cvar.Register(&r_lightflicker)
 	cvar.Register(&r_rockettrail)
 	cvar.Register(&r_grenadetrail)
@@ -953,10 +954,10 @@ func CL_CvarInit() {
 	cvar.Register(&cl_imitate_client)
 	cvar.Register(&cl_imitate_os)
 
-	cvar.Register(&R_drawflat_enable)
-	cvar.Register(&R_drawflat_floors_ceilings)
-	cvar.Register(&R_drawflat_slopes)
-	cvar.Register(&R_drawflat_walls)
+	cvar.Register(&render.R_drawflat_enable)
+	cvar.Register(&render.R_drawflat_floors_ceilings)
+	cvar.Register(&render.R_drawflat_slopes)
+	cvar.Register(&render.R_drawflat_walls)
 
 	cmd.AddLegacy("demotimescale", "cl_demospeed")
 	cmd.AddLegacy("cl_fakeshaft", "cl_trueLightning")
@@ -1304,13 +1305,13 @@ func R_DrawFlatShoot_f() {
 
 	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
 
-	DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	render.DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
 		surface.Color[0] = color[0]
 		surface.Color[1] = color[1]
 		surface.Color[2] = color[2]
 
-		R_DrawFlat_UpdateSurface(mod, surface)
+		render.R_DrawFlat_UpdateSurface(mod, surface)
 	})
 }
 
@@ -1329,9 +1330,9 @@ func R_DrawFlatShootUnset_f() {
 
 	trace := cl_pmove.TraceLine(&cl_scene.View.Vieworg, &vec)
 
-	DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
+	render.DrawflatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0
 
-		R_DrawFlat_UpdateSurface(mod, surface)
+		render.R_DrawFlat_UpdateSurface(mod, surface)
 	})
 }

@@ -29,6 +29,7 @@ import (
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -96,17 +97,17 @@ func Host_Frame(time float64) {
 func Cmd_ParseLegacyCmdLineCmds() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			Vid_width.Set(sys.Args()[i+1])
+			render.Vid_width.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			Vid_height.Set(sys.Args()[i+1])
+			render.Vid_height.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
-			Vid_conwidth.Set(sys.Args()[i+1])
+			render.Vid_conwidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
-			Vid_conheight.Set(sys.Args()[i+1])
+			render.Vid_conheight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-fullscreen" {
-			Vid_fullscreen.Set("1")
+			render.Vid_fullscreen.Set("1")
 		} else if sys.Args()[i] == "-window" {
-			Vid_fullscreen.Set("0")
+			render.Vid_fullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
 			sound.NoSound.Set("1")
 		}
@@ -148,7 +149,7 @@ func Host_Init(argv []string) {
 	renderer.VID_CvarInit()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
-	R_CommonCvarInit()
+	render.R_CommonCvarInit()
 	Image_CvarInit()
 	renderer.R_CvarInit()
 	cmd.AddCommand("timerefresh", SCR_TimeRefresh_f)
@@ -172,7 +173,7 @@ func Host_Init(argv []string) {
 	Log_CvarInit()
 	netchan.RegisterVars()
 	Stats_CvarInit()
-	Draw_CvarInit()
+	render.Draw_CvarInit()
 	Key_CvarInit()
 	M_CvarInit()
 	FMod_CvarInit()

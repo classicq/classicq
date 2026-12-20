@@ -28,6 +28,7 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 )
 
 // cl_view.c
@@ -163,7 +164,7 @@ var ramps [3][256]uint16
 
 func V_SoftGammaActive() bool {
 	// SDL3 has no gamma ramps, shader gamma is the only path
-	return Gl_fbo && R_PostProcess_IsReady()
+	return render.Gl_fbo && render.R_PostProcess_IsReady()
 }
 
 var cl_bob = cvar.Var{Name: "cl_bob", Default: "0"}
@@ -265,19 +266,19 @@ func V_CvarInit() {
 	cvar.Register(&v_ipitch_level)
 
 	cvar.SetGroup(cvar.GroupCrosshair)
-	cvar.Register(&Crosshaircolor)
-	cvar.Register(&Crosshair)
-	cvar.Register(&Crosshairsize)
-	cvar.Register(&Cl_crossx)
-	cvar.Register(&Cl_crossy)
+	cvar.Register(&render.Crosshaircolor)
+	cvar.Register(&render.Crosshair)
+	cvar.Register(&render.Crosshairsize)
+	cvar.Register(&render.Cl_crossx)
+	cvar.Register(&render.Cl_crossy)
 
 	cvar.SetGroup(cvar.GroupViewModel)
 	cvar.Register(&cl_bob)
 	cvar.Register(&cl_bobcycle)
 	cvar.Register(&cl_bobup)
 
-	cvar.Register(&Cl_drawgun)
-	cvar.Register(&R_viewmodelsize)
+	cvar.Register(&render.Cl_drawgun)
+	cvar.Register(&render.R_viewmodelsize)
 
 	cvar.SetGroup(cvar.GroupView)
 	cvar.Register(&v_kicktime)
@@ -371,13 +372,13 @@ func V_SetContentsColor(contents int) {
 		cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * v_contentblend.Float())
 	}
 
-	if Gl_polyblend.Float() == 0 && !cl.teamfortress {
+	if render.Gl_polyblend.Float() == 0 && !cl.teamfortress {
 		cl.cshifts[CSHIFT_CONTENTS].percent = 0
 	} else {
 		// ignore gl_cshiftpercent on custom cshifts (set with v_cshift
 		// command) to avoid cheating in TF
 		if contents != model.ContentsEmpty {
-			if Gl_polyblend.Float() == 0 {
+			if render.Gl_polyblend.Float() == 0 {
 				cl.cshifts[CSHIFT_CONTENTS].percent = 0
 			} else {
 				cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(cl.cshifts[CSHIFT_CONTENTS].percent) * gl_cshiftpercent.Float())
@@ -443,7 +444,7 @@ func V_CalcBlend() {
 	}
 
 	for j := 0; j < NUM_CSHIFTS; j++ {
-		if (gl_cshiftpercent.Float() == 0 || Gl_polyblend.Float() == 0) && j != CSHIFT_CONTENTS {
+		if (gl_cshiftpercent.Float() == 0 || render.Gl_polyblend.Float() == 0) && j != CSHIFT_CONTENTS {
 			continue
 		}
 
@@ -472,7 +473,7 @@ func V_CalcBlend() {
 }
 
 func V_AddLightBlend(r, g, b, a2 float32) {
-	if Gl_polyblend.Float() == 0 || gl_cshiftpercent.Float() == 0 || v_dlightcshift.Float() == 0 {
+	if render.Gl_polyblend.Float() == 0 || gl_cshiftpercent.Float() == 0 || v_dlightcshift.Float() == 0 {
 		return
 	}
 
@@ -744,7 +745,7 @@ func V_AddViewWeapon(bob float32) {
 	cent := &cl.viewent
 	TP_ParseWeaponModel(cl.model_precache[cl.stats[protocol.StatWeapon]])
 
-	if Cl_drawgun.Float() == 0 || (Cl_drawgun.Float() == 2 && scr_fov.Float() > 90) ||
+	if render.Cl_drawgun.Float() == 0 || (render.Cl_drawgun.Float() == 2 && scr_fov.Float() > 90) ||
 		(view_message.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
 		cl.stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || cl.stats[protocol.StatHealth] <= 0 || !Cam_DrawViewModel() {
 		cent.current.ModelIndex = 0 // no model
@@ -903,7 +904,7 @@ func V_UpdateScene() {
 // entity.
 func V_UpdateViewModel() {
 	gun := &cl_scene.ViewModel
-	*gun = Entity_t{}
+	*gun = render.Entity_t{}
 
 	// the weapon index can be stale during a map change
 	cent := &cl.viewent
@@ -917,8 +918,8 @@ func V_UpdateViewModel() {
 
 	gun.Origin = cent.current.Origin
 	gun.Angles = cent.current.Angles
-	gun.Flags = RF_WEAPONMODEL | RF_NOSHADOW
-	if R_lerpmuzzlehack.Float() != 0 {
+	gun.Flags = render.RF_WEAPONMODEL | render.RF_NOSHADOW
+	if render.R_lerpmuzzlehack.Float() != 0 {
 		if cent.current.ModelIndex != cl_modelindices[mi_vaxe] &&
 			cent.current.ModelIndex != cl_modelindices[mi_vbio] &&
 			cent.current.ModelIndex != cl_modelindices[mi_vgrap] &&
@@ -926,7 +927,7 @@ func V_UpdateViewModel() {
 			cent.current.ModelIndex != cl_modelindices[mi_vknife2] &&
 			cent.current.ModelIndex != cl_modelindices[mi_vmedi] &&
 			cent.current.ModelIndex != cl_modelindices[mi_vspan] {
-			gun.Flags |= RF_LIMITLERP
+			gun.Flags |= render.RF_LIMITLERP
 		}
 	}
 

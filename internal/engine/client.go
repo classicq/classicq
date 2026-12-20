@@ -24,6 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -77,7 +78,7 @@ type player_info_t struct {
 	spectator byte
 
 	// skin information
-	PlayerSkin
+	render.PlayerSkin
 	real_topcolor    byte
 	real_bottomcolor byte
 
@@ -141,7 +142,7 @@ const (
 
 type static_entity struct {
 	next *static_entity
-	ent  Entity_t
+	ent  render.Entity_t
 }
 
 const (
@@ -356,11 +357,11 @@ type clientState_t struct {
 var cl clientState_t
 
 // renderer draws the game and everything on top of it.
-var renderer Renderer
+var renderer render.Renderer
 
 // cl_scene is what the client has the renderer draw, filled in place from
 // frame to frame.
-var cl_scene Scene
+var cl_scene render.Scene
 
 const CL_MAX_EDICTS = 2048
 

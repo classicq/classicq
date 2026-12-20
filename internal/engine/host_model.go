@@ -17,7 +17,10 @@
 
 package engine
 
-import "github.com/classicq/classicq/internal/model"
+import (
+	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/render"
+)
 
 // the client and the renderer as the model loader calls them
 type modelHost struct{}
@@ -55,9 +58,9 @@ func (modelHost) LoadSpriteFrame(mod *model.Model, identifier string, width, hei
 }
 
 func (modelHost) SetSkyName(name string) {
-	R_skyname.Set(name)
+	render.R_skyname.Set(name)
 }
 
 func (modelHost) Subdivide(mod *model.Model, surf *model.Surface) {
-	R_SubdivideSurface(mod, surf)
+	render.R_SubdivideSurface(mod, surf)
 }

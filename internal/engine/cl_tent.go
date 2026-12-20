@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -227,17 +228,17 @@ func CL_ParseTEnt() {
 
 	case protocol.TEExplosion: // rocket explosion
 		pos := cl_readTEntPos()
-		if R_explosiontype.Float() == 2 {
+		if render.R_explosiontype.Float() == 2 {
 			renderer.R_TeleportSplash(cl.time, pos) // teleport splash
-		} else if R_explosiontype.Float() == 3 {
+		} else if render.R_explosiontype.Float() == 3 {
 			renderer.R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 225, 50) // lightning blood
-		} else if R_explosiontype.Float() == 4 {
+		} else if render.R_explosiontype.Float() == 4 {
 			renderer.R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 73, 20*32) // big blood
-		} else if R_explosiontype.Float() == 5 {
+		} else if render.R_explosiontype.Float() == 5 {
 			renderer.R_RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20*14) // dbl gunshot
-		} else if R_explosiontype.Float() == 6 {
+		} else if render.R_explosiontype.Float() == 6 {
 			renderer.R_BlobExplosion(cl.time, pos) // blob explosion
-		} else if R_explosiontype.Float() == 7 && renderer.Qmb_initialized && Gl_part_explosions.Float() != 0 {
+		} else if render.R_explosiontype.Float() == 7 && renderer.Qmb_initialized && render.Gl_part_explosions.Float() != 0 {
 			renderer.QMB_DetpackExplosion(cl.time, pos) // detpack explosion
 		} else { // sprite and particles
 			if renderer.R_ParticleExplosion(cl.time, pos) { // normal explosion
@@ -251,7 +252,7 @@ func CL_ParseTEnt() {
 			dl.Radius = 150 + 200*qtext.Bound(float32(0), r_explosionlight.Float(), float32(1))
 			dl.Die = float32(cl.time + 0.5)
 			dl.Decay = 300
-			dl.Type_ = int(dlightColor(r_explosionlightcolor.Float(), Lt_explosion, true))
+			dl.Type_ = int(dlightColor(r_explosionlightcolor.Float(), render.Lt_explosion, true))
 		}
 		snd.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
 
@@ -306,7 +307,7 @@ func CL_ParseTEnt() {
 }
 
 func CL_UpdateBeams() {
-	var ent Entity_t
+	var ent render.Entity_t
 	var dist, org qmath.Vec3
 	var yaw, pitch float32
 
@@ -418,7 +419,7 @@ func CL_UpdateBeams() {
 }
 
 func CL_UpdateExplosions() {
-	var ent Entity_t
+	var ent render.Entity_t
 
 	hnode := &cl_explosions_headnode
 	for ex := hnode.next; ex != hnode; {
