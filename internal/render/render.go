@@ -29,11 +29,6 @@ import (
 
 // render.h -- public interface to refresh functions
 
-const (
-	TOP_RANGE    = 16 // soldier uniform colors
-	BOTTOM_RANGE = 96
-)
-
 type efrag_t struct {
 	leafnum  uint32
 	leafnext *efrag_t

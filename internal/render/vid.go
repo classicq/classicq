@@ -28,12 +28,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// vid.h
-const (
-	VID_CBITS  = 6
-	VID_GRADES = 1 << VID_CBITS
-)
-
 type Vrect_t struct {
 	X, Y, Width, Height int
 }
@@ -379,10 +373,6 @@ func (r *Renderer) VID_GetClipboardText() string {
 	return r.Sys_Video_GetClipboardText(r.display)
 }
 
-func (r *Renderer) VID_FreeClipboardText(text string) {
-	Sys_Video_FreeClipboardText(r.display, text)
-}
-
 func (r *Renderer) VID_SetClipboardText(text string) {
 	r.Sys_Video_SetClipboardText(r.display, text)
 }
@@ -419,10 +409,4 @@ func (r *Renderer) VID_FocusChanged() bool {
 	}
 
 	return Sys_Video_FocusChanged(r.display) != 0
-}
-
-func VID_LockBuffer() {
-}
-
-func VID_UnlockBuffer() {
 }

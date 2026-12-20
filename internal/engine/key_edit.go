@@ -509,8 +509,6 @@ func Key_Console(key int) {
 				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
 				key_linepos += length
 			}
-
-			renderer.VID_FreeClipboardText(clipText)
 		}
 		return
 	}
@@ -668,8 +666,6 @@ func Key_Message(key int) {
 				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
 				key_linepos += length
 			}
-
-			renderer.VID_FreeClipboardText(clipText)
 		}
 		return
 	}

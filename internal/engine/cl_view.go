@@ -164,7 +164,7 @@ var ramps [3][256]uint16
 
 func V_SoftGammaActive() bool {
 	// SDL3 has no gamma ramps, shader gamma is the only path
-	return render.Gl_fbo && render.R_PostProcess_IsReady()
+	return true
 }
 
 var cl_bob = cvar.Var{Name: "cl_bob", Default: "0"}

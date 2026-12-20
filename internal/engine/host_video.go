@@ -21,7 +21,6 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
-	"github.com/classicq/classicq/internal/render"
 )
 
 // Host_VideoOpen opens the display and has everything that draws load its
@@ -35,7 +34,6 @@ func Host_VideoOpen() {
 	M_VidInit()
 	Sbar_Init()
 	SCR_Init()
-	render.Skin_Init()
 }
 
 // Host_VideoClose frees what Host_VideoOpen loaded, the models with it, and

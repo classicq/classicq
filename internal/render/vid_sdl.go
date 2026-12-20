@@ -49,7 +49,6 @@ type sdldisplay struct {
 
 	width      uint
 	height     uint
-	dpi_scale  float32
 	fullscreen int
 	mode       string
 
@@ -126,7 +125,6 @@ func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen in
 		d.width = width
 		d.height = height
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
-		d.dpi_scale = 1
 		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 		// the white texture gets its number here, as it does with a device
 		r.GPU_Texture_InitTable()
@@ -191,27 +189,6 @@ func (r *Renderer) Sys_Video_Open(mode string, width, height uint, fullscreen in
 	d.width = uint(w)
 	d.height = uint(h)
 	d.fullscreen = qmath.Btoi(fullscreen != 0)
-
-	{
-		scale := sdl.GetWindowDisplayScale(d.window)
-		density := sdl.GetWindowPixelDensity(d.window)
-
-		if scale <= 0.0 {
-			scale = 1.0
-		}
-		if density <= 0.0 {
-			density = 1.0
-		}
-
-		if scale > density {
-			d.dpi_scale = scale
-		} else {
-			d.dpi_scale = density
-		}
-		if d.dpi_scale < 1.0 {
-			d.dpi_scale = 1.0
-		}
-	}
 
 	if mode != "" {
 		d.mode = qtext.Truncate(mode, 64)
@@ -299,13 +276,6 @@ func Sys_Video_GetHeight(display *sdldisplay) uint {
 	return 0
 }
 
-func Sys_Video_GetDPIScale(display *sdldisplay) float32 {
-	if display != nil {
-		return display.dpi_scale
-	}
-	return 1.0
-}
-
 func Sys_Video_GetFullscreen(display *sdldisplay) bool {
 	return display != nil && display.fullscreen != 0
 }
@@ -368,9 +338,6 @@ func (r *Renderer) Sys_Video_GetClipboardText(display *sdldisplay) string {
 	text := cStringFromSDL(p)
 	sdl.Free(unsafe.Pointer(p))
 	return text
-}
-
-func Sys_Video_FreeClipboardText(display *sdldisplay, text string) {
 }
 
 func (r *Renderer) Sys_Video_SetClipboardText(display *sdldisplay, text string) {

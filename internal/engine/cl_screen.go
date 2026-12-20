@@ -1166,20 +1166,13 @@ func SCR_UpdateScreen() {
 	// do 3D refresh drawing, and then update the screen
 	renderer.VID_BeginFrame()
 
-	soft_gamma := V_SoftGammaActive() && render.R_FBO_Init(renderer.Glwidth, renderer.Glheight)
-	if soft_gamma {
-		render.R_FBO_Bind()
-	}
+	soft_gamma := V_SoftGammaActive()
 
 	SCR_SetUpToDrawConsole()
 
 	V_RenderView()
 
 	SCR_SetupAutoID()
-
-	render.R_Set2D()
-
-	render.R_PolyBlend()
 
 	// draw any areas not covered by the refresh
 	SCR_TileClear()
@@ -1193,15 +1186,12 @@ func SCR_UpdateScreen() {
 
 	SB_Frame()
 
-	render.R_BrightenScreen()
-
 	V_UpdatePalette(false)
 
 	SCR_CheckAutoScreenshot()
 
 	if soft_gamma {
-		render.R_FBO_Unbind()
-		renderer.R_PostProcess_Draw(render.R_FBO_GetColorTexture(), v_gamma.Float(), v_contrast.Float(), v_blend[:])
+		renderer.GPU_SetPostParams(v_gamma.Float(), v_contrast.Float(), v_blend[:])
 	}
 
 	if renderer.VID_Update(nil) {
@@ -1341,7 +1331,7 @@ func SShot_FormatForName(name string) image_format_t {
 
 // CPU mirror of post-process shader for screenshots
 func applySoftGammaToBuffer(buffer []byte, size int) {
-	g := v_gamma.Float() * renderer.R_PostProcess_CrtGamma()
+	g := v_gamma.Float() * renderer.GPU_CrtCompGamma()
 	ct := v_contrast.Float()
 	ba := v_blend[3]
 	br, bgv, bb := v_blend[0], v_blend[1], v_blend[2]

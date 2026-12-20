@@ -149,7 +149,6 @@ func Host_Init(argv []string) {
 	renderer.VID_CvarInit()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
-	render.R_CommonCvarInit()
 	Image_CvarInit()
 	renderer.R_CvarInit()
 	cmd.AddCommand("timerefresh", SCR_TimeRefresh_f)

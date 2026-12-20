@@ -340,16 +340,6 @@ func (r *Renderer) Skin_FreeAll() {
 	}
 }
 
-func Skin_CvarInit() {
-	cvar.SetGroup(cvar.GroupSkin)
-	cvar.Register(&baseskin)
-	cvar.Register(&noskins)
-	cvar.ResetGroup()
-}
-
-func Skin_Init() {
-}
-
 func (r *Renderer) Skin_Shutdown() {
 	r.Skin_FreeAll()
 

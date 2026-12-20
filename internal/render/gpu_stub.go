@@ -126,8 +126,6 @@ var gl_max_size = cvar.Var{Name: "gl_max_size", Default: "512"}
 
 var R_netgraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
-var Gl_fbo = true
-
 var Gl_clear = cvar.Var{Name: "gl_clear", Default: "1"}
 
 // the client and the screen code register these among their own
@@ -137,35 +135,6 @@ var (
 	R_viewmodelsize = cvar.Var{Name: "r_viewmodelSize", Default: "0.65"}
 	Scr_coloredText = cvar.Var{Name: "scr_coloredText", Default: "0"}
 )
-
-func R_Set2D() {}
-
-func Draw_SetSize(width, height uint) {}
-
-// ---- FBO / post-process shims, the real pass lives in gpu_vid.c ----
-
-func R_FBO_Init(width, height int) bool {
-	return true
-}
-
-func R_FBO_Bind()   {}
-func R_FBO_Unbind() {}
-
-func R_FBO_GetColorTexture() uint {
-	return 0
-}
-
-func R_PostProcess_IsReady() bool {
-	return true
-}
-
-func (r *Renderer) R_PostProcess_Draw(color_tex uint, gamma, contrast float32, blend []float32) {
-	r.GPU_SetPostParams(gamma, contrast, blend)
-}
-
-func (r *Renderer) R_PostProcess_CrtGamma() float32 {
-	return r.GPU_CrtCompGamma()
-}
 
 // some cvars are registered only so old configs load without warnings
 var (
@@ -253,5 +222,3 @@ func (r *Renderer) R_CvarInit() {
 
 	cmd.AddCommand("loadsky", r.R_LoadSky_f)
 }
-
-func R_CommonCvarInit() {}

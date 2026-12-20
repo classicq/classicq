@@ -1570,8 +1570,6 @@ func M_Video_Draw() {
 
 			video_selectedmodeline = vidmodes[video_fullscreenmodecursor]
 
-			render.Sys_Video_FreeModeList(vidmodes)
-
 			if video_fullscreenmodecursor < video_fullscreenmodelistbegin {
 				video_fullscreenmodelistbegin = video_fullscreenmodecursor
 			} else if video_fullscreenmodecursor >= modelines+video_fullscreenmodelistbegin {

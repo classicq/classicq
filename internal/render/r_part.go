@@ -471,8 +471,6 @@ func (r *Renderer) R_InitParticles() int {
 	if r.Classic_InitParticles() != 0 {
 		r.QMB_InitParticles()
 
-		R_DrawParticleInit()
-
 		return 1
 	}
 

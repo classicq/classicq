@@ -136,9 +136,6 @@ func (r *Renderer) Run_EmitQuad(corners []qmath.Vec3, texrect []float32, col [4]
 
 // ---- classic particles (gl_part.c) ----
 
-func R_DrawParticleInit() {
-}
-
 func (r *Renderer) R_DrawParticleBegin() {
 	r.r_partscale = float32(0.004 * math.Tan(float64(r.r_scene.View.Fov_x)*(float64(math.Pi)/180)*0.5))
 

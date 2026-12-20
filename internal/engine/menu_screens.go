@@ -863,8 +863,6 @@ func M_Draw() {
 
 		renderer.Vid.Conwidth = uint32(menuwidth)
 		renderer.Vid.Conheight = uint32(menuheight)
-
-		render.Draw_SetSize(uint(menuwidth), uint(menuheight))
 	} else {
 		menuwidth = int(renderer.Vid.Conwidth)
 		menuheight = int(renderer.Vid.Conheight)
@@ -922,8 +920,6 @@ func M_Draw() {
 	if scr_scaleMenu.Float() != 0 {
 		renderer.Vid.Conwidth = uint32(oldconwidth)
 		renderer.Vid.Conheight = uint32(oldconheight)
-
-		render.Draw_SetSize(uint(renderer.Vid.Conwidth), uint(renderer.Vid.Conheight))
 	}
 
 	if m_entersound {

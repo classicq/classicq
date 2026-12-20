@@ -23,12 +23,6 @@ func Sys_Video_GetModeList() []string {
 	return nil
 }
 
-func Sys_Video_FreeModeList(displaymodes []string) {
-}
-
 func Sys_Video_GetModeDescription(mode string) string {
 	return ""
-}
-
-func Sys_Video_FreeModeDescription(modedescription string) {
 }

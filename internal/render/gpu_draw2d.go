@@ -843,14 +843,6 @@ func (r *Renderer) Draw_FreePicture(picture *Picture) {
 	}
 }
 
-func Draw_GetPictureWidth(picture *Picture) uint {
-	return picture.width
-}
-
-func Draw_GetPictureHeight(picture *Picture) uint {
-	return picture.height
-}
-
 func (r *Renderer) Draw_DrawPicture(picture *Picture, x, y int, width, height uint) {
 	r.Draw2D_Quad(picture.texnum, 1,
 		float32(x), float32(y), float32(x+int(width)), float32(y+int(height)),

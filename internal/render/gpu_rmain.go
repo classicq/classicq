@@ -458,14 +458,6 @@ func (r *Renderer) R_DrawEntitiesOnList(list []Entity_t) {
 	}
 }
 
-// ---- screen blends, post shader handles both ----
-
-func R_PolyBlend() {
-}
-
-func R_BrightenScreen() {
-}
-
 // ---- frame entry ----
 
 func (r *Renderer) R_RenderView(scene *Scene) {
