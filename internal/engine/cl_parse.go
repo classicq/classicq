@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
@@ -644,17 +645,19 @@ func CL_NextUpload() {
 	r := min(upload_size-upload_pos, 768)
 	buffer := upload_data[upload_pos : upload_pos+r]
 
-	cls.netchan.Message.WriteUint8(protocol.ClcUpload)
-	cls.netchan.Message.WriteInt16(r)
-
 	upload_pos += r
 	size := upload_size
 	if size == 0 {
 		size = 1
 	}
 	percent := upload_pos * 100 / size
-	cls.netchan.Message.WriteUint8(percent)
-	cls.netchan.Message.Write(buffer)
+
+	msg := make([]byte, 0, 4+r)
+	msg = append(msg, protocol.ClcUpload)
+	msg = binary.LittleEndian.AppendUint16(msg, uint16(r))
+	msg = append(msg, byte(percent))
+	msg = append(msg, buffer...)
+	NetQW_AppendReliableBuffer(cls.netqw, msg)
 
 	console.DPrintf("UPLOAD: %6d: %d written\n", upload_pos-r, r)
 
