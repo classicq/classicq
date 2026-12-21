@@ -357,6 +357,17 @@ type clientState_t struct {
 
 var cl clientState_t
 
+// clientHost is what the client asks of the layers above it.
+type clientHost interface {
+	// Quit ends the program, after a question from the menu when the user
+	// wants one.
+	Quit()
+	// Screenshot writes the frame on the screen to the named file.
+	Screenshot(name string) int
+}
+
+var cl_host clientHost
+
 var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 var com_serveractive = false

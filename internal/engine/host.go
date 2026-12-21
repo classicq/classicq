@@ -172,6 +172,7 @@ func Host_Init(argv []string) {
 	Con_CvarInit()
 	SCR_CvarInit()
 	if !dedicated {
+		cl_host = engineHost{}
 		CL_CvarInit()
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
 		CL_CvarInitInput()

@@ -477,11 +477,7 @@ func CL_UserInfo_f() {
 }
 
 func CL_Quit_f() {
-	if cl_confirmquit.Float() != 0 {
-		M_Menu_Quit_f()
-	} else {
-		Host_Quit()
-	}
+	cl_host.Quit()
 }
 
 func CL_Serverinfo_f() {
