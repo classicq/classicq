@@ -610,6 +610,7 @@ type Client struct {
 	sb_updates int
 
 	// file checks
+	fmod_checks    [CHECKEDFILESCOUNT]fileCheck
 	fmod_warn_time float32
 
 	// modules
