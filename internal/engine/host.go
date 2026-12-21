@@ -206,7 +206,7 @@ func Host_Init(argv []string) {
 	render.RegisterDraw()
 	Key_CvarInit()
 	M_CvarInit()
-	FMod_CvarInit()
+	client.FMod_CvarInit()
 	client.FChecks_CvarInit()
 	SB_CvarInit()
 	Ruleset_CvarInit()

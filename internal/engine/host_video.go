@@ -58,21 +58,21 @@ func Host_VideoRestart() {
 	Host_VideoOpen()
 
 	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.model_name[i] == "" {
+		if client.cl.model_name[i] == "" {
 			break
 		}
 
-		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
-		if cl.model_precache[i] == nil {
-			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
+		client.cl.model_precache[i] = model.ForName(client.cl.model_name[i], false)
+		if client.cl.model_precache[i] == nil {
+			console.Printf("Unable to reload model '%s'.\n", client.cl.model_name[i])
 			client.Host_EndGame()
 			return
 		}
 	}
 
-	if cl.model_precache[1] != nil {
-		cl.worldmodel = cl.model_precache[1]
-		renderer.NewMap(cl.worldmodel, cl.model_precache[:])
+	if client.cl.model_precache[1] != nil {
+		client.cl.worldmodel = client.cl.model_precache[1]
+		renderer.NewMap(client.cl.worldmodel, client.cl.model_precache[:])
 		renderer.FlatNewMap(mapname.String())
 		client.CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}

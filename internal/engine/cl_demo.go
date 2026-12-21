@@ -97,10 +97,10 @@ func usercmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 //=============================================================================
 
 func (c *Client) DEMORECORDTIME() float32 {
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		return c.playback_recordtime
 	}
-	return float32(cls.realtime)
+	return float32(c.cls.realtime)
 }
 
 const (
@@ -164,7 +164,7 @@ func (c *Client) CL_WriteDemoCmd(pcmd *protocol.UserCmd) {
 
 	var t [12]byte
 	for i := 0; i < 3; i++ {
-		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(cl.viewangles[i]))
+		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(c.cl.viewangles[i]))
 	}
 	c.CL_Demo_Write(t[:])
 	CL_Demo_Flush()
@@ -179,21 +179,21 @@ func (c *Client) CL_WriteDemoMessage(msg *protocol.Buffer) {
 	CL_Demo_Flush()
 }
 
-func CL_WriteDemoEntities() {
-	cls.demomessage.WriteUint8(protocol.SvcPacketEntities)
+func (c *Client) CL_WriteDemoEntities() {
+	c.cls.demomessage.WriteUint8(protocol.SvcPacketEntities)
 
-	pe := &cl.frames[cls.netchan.IncomingSequence&protocol.UpdateMask].packet_entities
+	pe := &c.cl.frames[c.cls.netchan.IncomingSequence&protocol.UpdateMask].packet_entities
 	for ent_index := 0; ent_index < pe.Count; ent_index++ {
 		ent := &pe.Entities[ent_index]
 		// the reader finds the baseline by the low bits of the number
-		cls.demomessage.WriteDeltaEntity(&cl_entities[ent.Number&511].baseline, ent, true, cls.ftexsupported)
+		c.cls.demomessage.WriteDeltaEntity(&c.cl_entities[ent.Number&511].baseline, ent, true, c.cls.ftexsupported)
 	}
 
-	cls.demomessage.WriteInt16(0) // end of packetentities
+	c.cls.demomessage.WriteInt16(0) // end of packetentities
 }
 
 func (c *Client) CL_WriteStartupDemoMessage(msg *protocol.Buffer, seq int) {
-	if !cls.demorecording {
+	if !c.cls.demorecording {
 		return
 	}
 
@@ -207,14 +207,14 @@ func (c *Client) CL_WriteStartupDemoMessage(msg *protocol.Buffer, seq int) {
 }
 
 func (c *Client) CL_WriteSetDemoMessage() {
-	if !cls.demorecording {
+	if !c.cls.demorecording {
 		return
 	}
 
 	c.CL_Demo_Write(f32le(c.DEMORECORDTIME()))
 	c.CL_Demo_Write([]byte{protocol.DemSet})
-	c.CL_Demo_Write(i32le(int32(cls.netchan.OutgoingSequence)))
-	c.CL_Demo_Write(i32le(int32(cls.netchan.IncomingSequence)))
+	c.CL_Demo_Write(i32le(int32(c.cls.netchan.OutgoingSequence)))
+	c.CL_Demo_Write(i32le(int32(c.cls.netchan.IncomingSequence)))
 	CL_Demo_Flush()
 }
 
@@ -230,42 +230,42 @@ func (c *Client) CL_WriteStartupData() {
 	buf.WriteUint8(protocol.SvcServerData)
 	// Unlike C, keep the negotiated extensions: without them playback reads
 	// playerinfo and coords in the vanilla layout and the demo is illegible.
-	if cls.ftexsupported != 0 {
+	if c.cls.ftexsupported != 0 {
 		buf.WriteInt32(protocol.ExtFTEX)
-		buf.WriteInt32(int(cls.ftexsupported))
+		buf.WriteInt32(int(c.cls.ftexsupported))
 	}
-	if cls.fte2supported != 0 {
+	if c.cls.fte2supported != 0 {
 		buf.WriteInt32(protocol.ExtFTE2)
-		buf.WriteInt32(int(cls.fte2supported))
+		buf.WriteInt32(int(c.cls.fte2supported))
 	}
-	if cls.mvdprotocolextensions1 != 0 {
+	if c.cls.mvdprotocolextensions1 != 0 {
 		buf.WriteInt32(protocol.ExtMVD1)
-		buf.WriteInt32(int(cls.mvdprotocolextensions1))
+		buf.WriteInt32(int(c.cls.mvdprotocolextensions1))
 	}
 	buf.WriteInt32(protocol.Version)
-	buf.WriteInt32(cl.servercount)
-	buf.WriteString(cls.gamedirfile)
+	buf.WriteInt32(c.cl.servercount)
+	buf.WriteString(c.cls.gamedirfile)
 
-	if cl.spectator != 0 {
-		buf.WriteUint8(cl.playernum | 128)
+	if c.cl.spectator != 0 {
+		buf.WriteUint8(c.cl.playernum | 128)
 	} else {
-		buf.WriteUint8(cl.playernum)
+		buf.WriteUint8(c.cl.playernum)
 	}
 
 	// send full levelname
-	buf.WriteString(cl.levelname)
+	buf.WriteString(c.cl.levelname)
 
 	// send the movevars
 	buf.WriteFloat32(c.cl_pmove.Vars.Gravity)
 	buf.WriteFloat32(c.cl_pmove.Vars.StopSpeed)
-	buf.WriteFloat32(cl.maxspeed)
+	buf.WriteFloat32(c.cl.maxspeed)
 	buf.WriteFloat32(c.cl_pmove.Vars.SpectatorMaxSpeed)
 	buf.WriteFloat32(c.cl_pmove.Vars.Accelerate)
 	buf.WriteFloat32(c.cl_pmove.Vars.AirAccelerate)
 	buf.WriteFloat32(c.cl_pmove.Vars.WaterAccelerate)
 	buf.WriteFloat32(c.cl_pmove.Vars.Friction)
 	buf.WriteFloat32(c.cl_pmove.Vars.WaterFriction)
-	buf.WriteFloat32(cl.entgravity)
+	buf.WriteFloat32(c.cl.entgravity)
 
 	// send music
 	buf.WriteUint8(protocol.SvcCDTrack)
@@ -273,7 +273,7 @@ func (c *Client) CL_WriteStartupData() {
 
 	// send server info string
 	buf.WriteUint8(protocol.SvcStuffText)
-	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
+	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", c.cl.serverinfo))
 
 	// flush packet
 	c.CL_WriteStartupDemoMessage(&buf, seq)
@@ -285,8 +285,8 @@ func (c *Client) CL_WriteStartupData() {
 	buf.WriteUint8(0)
 
 	n := 0
-	for n+1 < protocol.MaxSounds && cl.sound_name[n+1] != "" {
-		buf.WriteString(cl.sound_name[n+1])
+	for n+1 < protocol.MaxSounds && c.cl.sound_name[n+1] != "" {
+		buf.WriteString(c.cl.sound_name[n+1])
 		if buf.Size > protocol.MaxMsgLen/2 {
 			buf.WriteUint8(0)
 			buf.WriteUint8(n)
@@ -312,8 +312,8 @@ func (c *Client) CL_WriteStartupData() {
 	buf.WriteUint8(0)
 
 	n = 0
-	for n+1 < protocol.MaxModels && cl.model_name[n+1] != "" {
-		s := cl.model_name[n+1]
+	for n+1 < protocol.MaxModels && c.cl.model_name[n+1] != "" {
+		s := c.cl.model_name[n+1]
 		// To convert Fodquake's internal "foo.bsp*1" representation back into "*1"
 		if s2 := strings.LastIndexByte(s, '*'); s2 >= 0 {
 			s = s[s2:]
@@ -350,12 +350,12 @@ func (c *Client) CL_WriteStartupData() {
 	}
 
 	// spawnstatic
-	for sent := cl.first_static; sent != nil; sent = sent.next {
+	for sent := c.cl.first_static; sent != nil; sent = sent.next {
 		ent := &sent.ent
 
 		j := 1
 		for ; j < protocol.MaxModels; j++ {
-			if ent.Model == cl.model_precache[j] {
+			if ent.Model == c.cl.model_precache[j] {
 				break
 			}
 		}
@@ -363,11 +363,11 @@ func (c *Client) CL_WriteStartupData() {
 			j = 0
 		}
 
-		if j > 255 && cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
+		if j > 255 && c.cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
 			// the stock message has a byte for the model
 			es := protocol.EntityState{ModelIndex: j, Frame: ent.Frame, SkinNum: ent.SkinNum, Origin: ent.Origin, Angles: ent.Angles}
 			buf.WriteUint8(protocol.SvcFTESpawnStatic2)
-			buf.WriteDeltaEntity(&nullentitystate, &es, true, cls.ftexsupported)
+			buf.WriteDeltaEntity(&nullentitystate, &es, true, c.cls.ftexsupported)
 		} else {
 			buf.WriteUint8(protocol.SvcSpawnStatic)
 			buf.WriteUint8(j)
@@ -375,8 +375,8 @@ func (c *Client) CL_WriteStartupData() {
 			buf.WriteUint8(0)
 			buf.WriteUint8(ent.SkinNum)
 			for k := 0; k < 3; k++ {
-				MSG_WriteCoord(&buf, ent.Origin[k])
-				MSG_WriteAngle(&buf, ent.Angles[k])
+				c.MSG_WriteCoord(&buf, ent.Origin[k])
+				c.MSG_WriteAngle(&buf, ent.Angles[k])
 			}
 		}
 
@@ -392,14 +392,14 @@ func (c *Client) CL_WriteStartupData() {
 	// baselines
 	var blankes protocol.EntityState
 	for i := 0; i < CL_MAX_EDICTS; i++ {
-		es := &cl_entities[i].baseline
+		es := &c.cl_entities[i].baseline
 
 		if *es != blankes {
-			if es.ModelIndex > 255 && i < 512 && cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
+			if es.ModelIndex > 255 && i < 512 && c.cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
 				e := *es
 				e.Number = i
 				buf.WriteUint8(protocol.SvcFTESpawnBaseline2)
-				buf.WriteDeltaEntity(&nullentitystate, &e, true, cls.ftexsupported)
+				buf.WriteDeltaEntity(&nullentitystate, &e, true, c.cls.ftexsupported)
 			} else {
 				buf.WriteUint8(protocol.SvcSpawnBaseline)
 				buf.WriteInt16(i)
@@ -409,8 +409,8 @@ func (c *Client) CL_WriteStartupData() {
 				buf.WriteUint8(es.Colormap)
 				buf.WriteUint8(es.SkinNum)
 				for j := 0; j < 3; j++ {
-					MSG_WriteCoord(&buf, es.Origin[j])
-					MSG_WriteAngle(&buf, es.Angles[j])
+					c.MSG_WriteCoord(&buf, es.Origin[j])
+					c.MSG_WriteAngle(&buf, es.Angles[j])
 				}
 			}
 
@@ -423,7 +423,7 @@ func (c *Client) CL_WriteStartupData() {
 	}
 
 	buf.WriteUint8(protocol.SvcStuffText)
-	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
+	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", c.cl.servercount))
 
 	if buf.Size != 0 {
 		c.CL_WriteStartupDemoMessage(&buf, seq)
@@ -433,7 +433,7 @@ func (c *Client) CL_WriteStartupData() {
 
 	// send current status of all other players
 	for i := 0; i < protocol.MaxClients; i++ {
-		player := &cl.players[i]
+		player := &c.cl.players[i]
 
 		buf.WriteUint8(protocol.SvcUpdateFrags)
 		buf.WriteUint8(i)
@@ -449,7 +449,7 @@ func (c *Client) CL_WriteStartupData() {
 
 		buf.WriteUint8(protocol.SvcUpdateEnterTime)
 		buf.WriteUint8(i)
-		buf.WriteFloat32(float32(cls.realtime - float64(player.entertime)))
+		buf.WriteFloat32(float32(c.cls.realtime - float64(player.entertime)))
 
 		buf.WriteUint8(protocol.SvcUpdateUserInfo)
 		buf.WriteUint8(i)
@@ -474,17 +474,17 @@ func (c *Client) CL_WriteStartupData() {
 	}
 
 	for i := 0; i < protocol.MaxStats; i++ {
-		if cl.stats[i] == 0 {
+		if c.cl.stats[i] == 0 {
 			continue // no need to send zero values
 		}
-		if cl.stats[i] >= 0 && cl.stats[i] <= 255 {
+		if c.cl.stats[i] >= 0 && c.cl.stats[i] <= 255 {
 			buf.WriteUint8(protocol.SvcUpdateStat)
 			buf.WriteUint8(i)
-			buf.WriteUint8(cl.stats[i])
+			buf.WriteUint8(c.cl.stats[i])
 		} else {
 			buf.WriteUint8(protocol.SvcUpdateStatLong)
 			buf.WriteUint8(i)
-			buf.WriteInt32(cl.stats[i])
+			buf.WriteInt32(c.cl.stats[i])
 		}
 		if buf.Size > protocol.MaxMsgLen/2 {
 			c.CL_WriteStartupDemoMessage(&buf, seq)
@@ -525,33 +525,33 @@ func (c *Client) CL_GetDemoMessage() bool {
 		return false
 	}
 
-	if cl.paused&PAUSED_DEMO != 0 {
+	if c.cl.paused&PAUSED_DEMO != 0 {
 		return false
 	}
 
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		if c.demo_prevtime < c.nextdemotime {
 			c.demo_prevtime = c.nextdemotime
 		}
-		if cls.demotime+1.0 < float64(c.nextdemotime) {
-			cls.demotime = float64(c.nextdemotime) - 1.0
+		if c.cls.demotime+1.0 < float64(c.nextdemotime) {
+			c.cls.demotime = float64(c.nextdemotime) - 1.0
 		}
 	}
 
 	for {
 		// read the time from the packet
 		sizeofDemotime := int64(4)
-		if cls.mvdplayback {
+		if c.cls.mvdplayback {
 			sizeofDemotime = 1
 			c.CL_Demo_Read(b1[:])
 			newtime := b1[0]
 			demotime = float32(float64(c.demo_prevtime) + float64(newtime)*0.001)
-			if cls.demotime-float64(c.nextdemotime) > 0.0001 && c.nextdemotime != demotime {
+			if c.cls.demotime-float64(c.nextdemotime) > 0.0001 && c.nextdemotime != demotime {
 				c.olddemotime = c.nextdemotime
-				cls.netchan.IncomingSequence++
-				cls.netchan.IncomingAcknowledged++
-				cls.netchan.FrameLatency = 0
-				cls.netchan.LastReceived = float32(cls.demotime) // just to happy timeout check
+				c.cls.netchan.IncomingSequence++
+				c.cls.netchan.IncomingAcknowledged++
+				c.cls.netchan.FrameLatency = 0
+				c.cls.netchan.LastReceived = float32(c.cls.demotime) // just to happy timeout check
 				c.nextdemotime = demotime
 			}
 		} else {
@@ -559,16 +559,16 @@ func (c *Client) CL_GetDemoMessage() bool {
 			demotime = lef32(b4[:])
 		}
 
-		if cls.realactualfirstdemotimestamp == -1 {
-			cls.realactualfirstdemotimestamp = float64(demotime)
+		if c.cls.realactualfirstdemotimestamp == -1 {
+			c.cls.realactualfirstdemotimestamp = float64(demotime)
 		}
 
-		cls.realactualdemotime = float64(demotime) - cls.realactualfirstdemotimestamp
+		c.cls.realactualdemotime = float64(demotime) - c.cls.realactualfirstdemotimestamp
 
 		c.playback_recordtime = demotime
 
 		// decide if it is time to grab the next message
-		if cls.timedemo {
+		if c.cls.timedemo {
 			if c.td_lastframe < 0 {
 				c.td_lastframe = demotime
 			} else if demotime > c.td_lastframe {
@@ -576,31 +576,31 @@ func (c *Client) CL_GetDemoMessage() bool {
 				c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 				return false                                         // already read this frame's message
 			}
-			if c.td_starttime == 0 && cls.state == ca_active {
+			if c.td_starttime == 0 && c.cls.state == ca_active {
 				c.td_starttime = float32(sys.Seconds())
-				c.td_startframe = cls.framecount
+				c.td_startframe = c.cls.framecount
 			}
-			cls.demotime = float64(demotime) // warp
-		} else if cl.paused&PAUSED_SERVER == 0 && cls.state == ca_active { // always grab until fully connected
-			if cls.mvdplayback {
+			c.cls.demotime = float64(demotime) // warp
+		} else if c.cl.paused&PAUSED_SERVER == 0 && c.cls.state == ca_active { // always grab until fully connected
+			if c.cls.mvdplayback {
 				if c.nextdemotime < demotime {
 					c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 					return false                                         // don't need another message yet
 				}
 			} else {
-				if cls.demotime < float64(demotime) {
-					if cls.demotime+1.0 < float64(demotime) {
-						cls.demotime = float64(demotime) - 1.0 // too far back
+				if c.cls.demotime < float64(demotime) {
+					if c.cls.demotime+1.0 < float64(demotime) {
+						c.cls.demotime = float64(demotime) - 1.0 // too far back
 					}
 					c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 					return false                                         // don't need another message yet
 				}
 			}
 		} else {
-			cls.demotime = float64(demotime) // we're warping
+			c.cls.demotime = float64(demotime) // we're warping
 		}
 
-		if cls.mvdplayback {
+		if c.cls.mvdplayback {
 			c.demo_prevtime = demotime
 		}
 
@@ -611,23 +611,23 @@ func (c *Client) CL_GetDemoMessage() bool {
 		switch kind & 7 {
 		case protocol.DemCmd:
 			// user sent input
-			i := cls.netchan.OutgoingSequence & protocol.UpdateMask
-			pcmd := &cl.frames[i].cmd
+			i := c.cls.netchan.OutgoingSequence & protocol.UpdateMask
+			pcmd := &c.cl.frames[i].cmd
 			var raw [sizeof_usercmd_t]byte
 			c.CL_Demo_Read(raw[:])
 			usercmdFromBytes(raw[:], pcmd)
-			cl.frames[i].senttime = cls.realtime
-			cl.frames[i].receivedtime = -1 // we haven't gotten a reply yet
-			cls.netchan.OutgoingSequence++
+			c.cl.frames[i].senttime = c.cls.realtime
+			c.cl.frames[i].receivedtime = -1 // we haven't gotten a reply yet
+			c.cls.netchan.OutgoingSequence++
 			var angles [12]byte
 			c.CL_Demo_Read(angles[:])
 			for j := 0; j < 3; j++ {
-				cl.viewangles[j] = lef32(angles[4*j:])
+				c.cl.viewangles[j] = lef32(angles[4*j:])
 			}
-			if cl.spectator != 0 {
+			if c.cl.spectator != 0 {
 				c.Cam_TryLock()
 			}
-			if cls.demorecording {
+			if c.cls.demorecording {
 				c.CL_WriteDemoCmd(pcmd)
 			}
 			continue
@@ -637,33 +637,33 @@ func (c *Client) CL_GetDemoMessage() bool {
 
 		case protocol.DemSet:
 			c.CL_Demo_Read(b4[:])
-			cls.netchan.OutgoingSequence = int(lei32(b4[:]))
+			c.cls.netchan.OutgoingSequence = int(lei32(b4[:]))
 			c.CL_Demo_Read(b4[:])
-			cls.netchan.IncomingSequence = int(lei32(b4[:]))
-			if cls.mvdplayback {
-				cls.netchan.IncomingAcknowledged = cls.netchan.IncomingSequence
+			c.cls.netchan.IncomingSequence = int(lei32(b4[:]))
+			if c.cls.mvdplayback {
+				c.cls.netchan.IncomingAcknowledged = c.cls.netchan.IncomingSequence
 			}
 			continue
 
 		case protocol.DemMultiple:
 			c.CL_Demo_Read(b4[:])
-			cls.lastto = int(lei32(b4[:]))
-			cls.lasttype = protocol.DemMultiple
+			c.cls.lastto = int(lei32(b4[:]))
+			c.cls.lasttype = protocol.DemMultiple
 			readit = true
 
 		case protocol.DemSingle:
-			cls.lastto = int(kind >> 3)
-			cls.lasttype = protocol.DemSingle
+			c.cls.lastto = int(kind >> 3)
+			c.cls.lasttype = protocol.DemSingle
 			readit = true
 
 		case protocol.DemStats:
-			cls.lastto = int(kind >> 3)
-			cls.lasttype = protocol.DemStats
+			c.cls.lastto = int(kind >> 3)
+			c.cls.lasttype = protocol.DemStats
 			readit = true
 
 		case protocol.DemAll:
-			cls.lastto = 0
-			cls.lasttype = protocol.DemAll
+			c.cls.lastto = 0
+			c.cls.lasttype = protocol.DemAll
 			readit = true
 
 		default:
@@ -688,16 +688,16 @@ func (c *Client) CL_GetDemoMessage() bool {
 			}
 			c.CL_Demo_Read(c.cl_net_message.Data[:c.cl_net_message.Size])
 
-			if cls.mvdplayback {
-				switch cls.lasttype {
+			if c.cls.mvdplayback {
+				switch c.cls.lasttype {
 				case protocol.DemMultiple:
 					tracknum := c.Cam_TrackNum()
-					if tracknum == -1 || cls.lastto&(1<<uint(tracknum)) == 0 {
+					if tracknum == -1 || c.cls.lastto&(1<<uint(tracknum)) == 0 {
 						continue
 					}
 				case protocol.DemSingle:
 					tracknum := c.Cam_TrackNum()
-					if tracknum == -1 || cls.lastto != c.spec_track {
+					if tracknum == -1 || c.cls.lastto != c.spec_track {
 						continue
 					}
 				}
@@ -736,7 +736,7 @@ func OnChange_demo_dir(v *cvar.Var, str string) bool {
 
 // stop recording a demo
 func (c *Client) CL_StopRecording() {
-	if !cls.demorecording {
+	if !c.cls.demorecording {
 		return
 	}
 
@@ -749,11 +749,11 @@ func (c *Client) CL_StopRecording() {
 
 	// finish up
 	c.CL_Demo_Close()
-	cls.demorecording = false
+	c.cls.demorecording = false
 }
 
 func (c *Client) CL_Stop_f() {
-	if !cls.demorecording {
+	if !c.cls.demorecording {
 		console.Printf("Not recording a demo\n")
 		return
 	}
@@ -765,11 +765,11 @@ func (c *Client) CL_Stop_f() {
 	}
 }
 
-func CL_DemoDirectory() string {
+func (c *Client) CL_DemoDirectory() string {
 	if demo_dir.String() != "" {
 		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, demo_dir.String()), qtext.MaxOSPath*2)
 	}
-	return qtext.Truncate(cls.gamedir, qtext.MaxOSPath*2)
+	return qtext.Truncate(c.cls.gamedir, qtext.MaxOSPath*2)
 }
 
 func (c *Client) CL_Record_f() {
@@ -777,17 +777,17 @@ func (c *Client) CL_Record_f() {
 	case 1:
 		if c.autorecording {
 			console.Printf("Auto demo recording is in progress\n")
-		} else if cls.demorecording {
+		} else if c.cls.demorecording {
 			console.Printf("Recording to %s\n", c.demoname)
 		} else {
 			console.Printf("Not recording\n")
 		}
 	case 2:
-		if cls.mvdplayback {
+		if c.cls.mvdplayback {
 			console.Printf("Cannot record during mvd playback\n")
 			return
 		}
-		if cls.state != ca_active && cls.state != ca_disconnected {
+		if c.cls.state != ca_active && c.cls.state != ca_disconnected {
 			console.Printf("Cannot record whilst connecting\n")
 			return
 		}
@@ -795,7 +795,7 @@ func (c *Client) CL_Record_f() {
 			console.Printf("Auto demo recording must be stopped first!\n")
 			return
 		}
-		if cls.demorecording {
+		if c.cls.demorecording {
 			c.CL_Stop_f()
 		}
 		if !qtext.ValidFileName(qtext.Argv(1)) {
@@ -806,13 +806,13 @@ func (c *Client) CL_Record_f() {
 		// open the demo file
 		nameext := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
 		nameext = qtext.ForceExt(nameext, ".qwd")
-		name := qtext.Truncate(cls.gamedir+"/"+nameext, qtext.MaxOSPath*2)
+		name := qtext.Truncate(c.cls.gamedir+"/"+nameext, qtext.MaxOSPath*2)
 		if !c.CL_Demo_Open(name) {
 			console.Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
 		}
-		cls.demorecording = true
-		if cls.state == ca_active {
+		c.cls.demorecording = true
+		if c.cls.state == ca_active {
 			c.CL_WriteStartupData()
 		}
 		c.demoname = qtext.Truncate(nameext, 2*qtext.MaxOSPath)
@@ -825,11 +825,11 @@ func (c *Client) CL_Record_f() {
 func (c *Client) CL_RecordDemo(dir, name string, autorecord bool) bool {
 	exts := []string{"qwd", "qwz"}
 
-	if cls.state != ca_active {
+	if c.cls.state != ca_active {
 		console.Printf("You must be connected before using easyrecord\n")
 		return false
 	}
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		console.Printf("Cannot record during mvd playback\n")
 		return false
 	}
@@ -837,7 +837,7 @@ func (c *Client) CL_RecordDemo(dir, name string, autorecord bool) bool {
 		console.Printf("Auto demo recording must be stopped first!\n")
 		return false
 	}
-	if cls.demorecording {
+	if c.cls.demorecording {
 		c.CL_Stop_f()
 	}
 	if !qtext.ValidFileName(name) {
@@ -872,7 +872,7 @@ func (c *Client) CL_RecordDemo(dir, name string, autorecord bool) bool {
 		}
 	}
 
-	cls.demorecording = true
+	c.cls.demorecording = true
 	c.CL_WriteStartupData()
 
 	if !autorecord {
@@ -896,7 +896,7 @@ func (c *Client) CL_EasyRecord_f() {
 		return
 	}
 
-	c.CL_RecordDemo(CL_DemoDirectory(), name, false)
+	c.CL_RecordDemo(c.CL_DemoDirectory(), name, false)
 }
 
 //=============================================================================
@@ -931,7 +931,7 @@ func (c *Client) CL_AutoRecord_CancelMatch() {
 	c.temp_demo_ready = true
 
 	if match_auto_record.Float() == 2 {
-		if float32(cls.realtime)-c.auto_starttime > match_auto_minlength.Float() {
+		if float32(c.cls.realtime)-c.auto_starttime > match_auto_minlength.Float() {
 			c.CL_AutoRecord_SaveMatch()
 		} else {
 			console.Printf("Auto demo recording cancelled\n")
@@ -948,7 +948,7 @@ func (c *Client) CL_AutoRecord_StartMatch(demoname string) {
 		return
 	}
 
-	if cls.demorecording {
+	if c.cls.demorecording {
 		if c.autorecording {
 			c.autorecording = false
 			c.CL_StopRecording()
@@ -966,7 +966,7 @@ func (c *Client) CL_AutoRecord_StartMatch(demoname string) {
 	}
 
 	c.autorecording = true
-	c.auto_starttime = float32(cls.realtime)
+	c.auto_starttime = float32(c.cls.realtime)
 	console.Printf("Auto demo recording commenced\n")
 }
 
@@ -989,7 +989,7 @@ func (c *Client) CL_AutoRecord_SaveMatch() {
 
 	c.temp_demo_ready = false
 
-	dir := CL_DemoDirectory()
+	dir := c.CL_DemoDirectory()
 	tempname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), TEMP_DEMO_NAME)
 	fullsavedname := fmt.Sprintf("%s/%s", dir, c.demo_auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
@@ -1032,7 +1032,7 @@ func PlayQWZDemo() {
 //=============================================================================
 
 func (c *Client) CL_StopPlayback() {
-	if !cls.demoplayback {
+	if !c.cls.demoplayback {
 		return
 	}
 
@@ -1044,16 +1044,16 @@ func (c *Client) CL_StopPlayback() {
 		c.playbackfile.Close()
 	}
 	c.playbackfile = nil
-	cls.mvdplayback = false
-	cls.demoplayback = false
-	cl.paused &^= PAUSED_DEMO
+	c.cls.mvdplayback = false
+	c.cls.demoplayback = false
+	c.cl.paused &^= PAUSED_DEMO
 
 	dump.Close()
 
-	if cls.timedemo {
-		cls.timedemo = false
+	if c.cls.timedemo {
+		c.cls.timedemo = false
 
-		frames := cls.framecount - c.td_startframe - 1
+		frames := c.cls.framecount - c.td_startframe - 1
 		time := float32(sys.Seconds()) - c.td_starttime
 		if time <= 0 {
 			time = 1
@@ -1105,22 +1105,22 @@ func (c *Client) CL_Play_f() {
 
 	dump.Header(qtext.FileName(name))
 
-	cls.demoplayback = true
-	cls.mvdplayback = qtext.CompareFold(name[len(name)-3:], "mvd") == 0
-	cls.state = ca_demostart
-	cls.netchan.Setup(netchan.ClientSide, c.cl_net_from, 0)
-	cls.demotime = 0
+	c.cls.demoplayback = true
+	c.cls.mvdplayback = qtext.CompareFold(name[len(name)-3:], "mvd") == 0
+	c.cls.state = ca_demostart
+	c.cls.netchan.Setup(netchan.ClientSide, c.cl_net_from, 0)
+	c.cls.demotime = 0
 	c.demostarttime = -1.0
-	cls.realactualfirstdemotimestamp = -1
-	cls.realactualdemotime = 0
+	c.cls.realactualfirstdemotimestamp = -1
+	c.cls.realactualdemotime = 0
 	c.olddemotime = 0
 	c.nextdemotime = 0
-	cls.findtrack = true
-	cls.lastto = 0
-	cls.lasttype = 0
+	c.cls.findtrack = true
+	c.cls.lastto = 0
+	c.cls.lasttype = 0
 	c.CL_ClearPredict()
 
-	if cls.mvdplayback && cls.demorecording {
+	if c.cls.mvdplayback && c.cls.demorecording {
 		c.CL_Stop_f()
 	}
 }
@@ -1133,18 +1133,18 @@ func (c *Client) CL_TimeDemo_f() {
 
 	c.CL_Play_f()
 
-	if cls.state != ca_demostart {
+	if c.cls.state != ca_demostart {
 		return
 	}
 
 	// td_starttime will be grabbed at the second frame of the demo, so all
 	// the loading time doesn't get counted
-	cls.timedemo = true
+	c.cls.timedemo = true
 	c.td_starttime = 0
-	c.td_startframe = cls.framecount
+	c.td_startframe = c.cls.framecount
 	c.td_lastframe = -1 // get a new message this frame
-	cls.realactualfirstdemotimestamp = -1
-	cls.realactualdemotime = 0
+	c.cls.realactualfirstdemotimestamp = -1
+	c.cls.realactualdemotime = 0
 }
 
 //=============================================================================
@@ -1164,12 +1164,12 @@ func (c *Client) CL_Demo_Jump_f() {
 	seconds := 0
 	relative := 0
 
-	if !cls.demoplayback {
+	if !c.cls.demoplayback {
 		console.Printf("Error: not playing a demo\n")
 		return
 	}
 
-	if cls.state < ca_active {
+	if c.cls.state < ca_active {
 		console.Printf("Error: demo must be active first\n")
 		return
 	}
@@ -1213,17 +1213,17 @@ func (c *Client) CL_Demo_Jump_f() {
 
 	var newdemotime float64
 	if relative != 0 {
-		newdemotime = cls.demotime + float64(relative*seconds)
+		newdemotime = c.cls.demotime + float64(relative*seconds)
 	} else {
 		newdemotime = c.demostarttime + float64(seconds)
 	}
 
-	if newdemotime < cls.demotime {
+	if newdemotime < c.cls.demotime {
 		console.Printf("Error: cannot demo_jump backwards\n")
 		return
 	}
 
-	cls.demotime = newdemotime
+	c.cls.demotime = newdemotime
 }
 
 func (c *Client) CL_CvarDemoInit() {

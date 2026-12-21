@@ -490,7 +490,7 @@ func (c *Client) Stats_ParsePrintLine(s string) {
 	var player1, player2 *player_info_t
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		player1 = &cl.players[i]
+		player1 = &c.cl.players[i]
 		if player1.name == "" || player1.spectator != 0 {
 			continue
 		}
@@ -528,7 +528,7 @@ func (c *Client) Stats_ParsePrintLine(s string) {
 						fragmsg.type_ == mt_tkills || fragmsg.type_ == mt_tkilled {
 						for k = 0; k < protocol.MaxClients; k++ {
 							start := p1len + msg1len
-							player2 = &cl.players[k]
+							player2 = &c.cl.players[k]
 							if player2.name == "" || player2.spectator != 0 {
 								continue
 							}
@@ -561,9 +561,9 @@ func (c *Client) Stats_ParsePrintLine(s string) {
 	return
 
 foundmatch:
-	i = playerSlot(player1)
+	i = c.playerSlot(player1)
 	if player2 != nil {
-		j = playerSlot(player2)
+		j = c.playerSlot(player2)
 	}
 
 	switch fragmsg.type_ {
@@ -653,9 +653,9 @@ func (c *Client) Stats_Reset() {
 }
 
 func (c *Client) Stats_NewMap() {
-	if c.stats_last_gamedir == "" || qtext.CompareFold(c.stats_last_gamedir, cls.gamedirfile) != 0 {
+	if c.stats_last_gamedir == "" || qtext.CompareFold(c.stats_last_gamedir, c.cls.gamedirfile) != 0 {
 		if cl_loadFragfiles.Float() != 0 {
-			c.stats_last_gamedir = qtext.Truncate(cls.gamedirfile, qtext.MaxOSPath)
+			c.stats_last_gamedir = qtext.Truncate(c.cls.gamedirfile, qtext.MaxOSPath)
 			c.LoadFragFile("fragfile", true)
 		} else {
 			c.InitFragDefs()
@@ -673,7 +673,7 @@ func (c *Client) Stats_EnterSlot(num int) {
 	c.fragstats[num] = fragstats_t{}
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
+		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
 			continue
 		}
 		if i == num {

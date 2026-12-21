@@ -42,10 +42,10 @@ func (c *Client) FChecks_VersionResponse() {
 	cmd.AddText("say " + reply + "\n")
 }
 
-func FChecks_FServerResponse() {
+func (c *Client) FChecks_FServerResponse() {
 	var adr sys.Addr
 
-	if !netchan.ResolveAddr(cls.servername, &adr) {
+	if !netchan.ResolveAddr(c.cls.servername, &adr) {
 		return
 	}
 
@@ -63,40 +63,40 @@ func FChecks_SkinsResponse(fbskins float32) {
 }
 
 func (c *Client) FChecks_VersionRequest(s string) bool {
-	if cl.spectator != 0 || (c.f_version_reply_time != 0 && cls.realtime-float64(c.f_version_reply_time) < 20) {
+	if c.cl.spectator != 0 || (c.f_version_reply_time != 0 && c.cls.realtime-float64(c.f_version_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_version") || c.Util_F_Match(s, "fuh_version") {
 		c.FChecks_VersionResponse()
-		c.f_version_reply_time = float32(cls.realtime)
+		c.f_version_reply_time = float32(c.cls.realtime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) FChecks_SkinRequest(s string) bool {
-	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), cl.fbskins)
-	if cl.spectator != 0 || fbskins == 0 || (c.f_skins_reply_time != 0 && cls.realtime-float64(c.f_skins_reply_time) < 20) {
+	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), c.cl.fbskins)
+	if c.cl.spectator != 0 || fbskins == 0 || (c.f_skins_reply_time != 0 && c.cls.realtime-float64(c.f_skins_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_skins") {
 		FChecks_SkinsResponse(fbskins)
-		c.f_skins_reply_time = float32(cls.realtime)
+		c.f_skins_reply_time = float32(c.cls.realtime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) FChecks_CheckFModRequest(s string) bool {
-	if cl.spectator != 0 || (c.f_mod_reply_time != 0 && cls.realtime-float64(c.f_mod_reply_time) < 20) {
+	if c.cl.spectator != 0 || (c.f_mod_reply_time != 0 && c.cls.realtime-float64(c.f_mod_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_modified") {
-		FMod_Response()
-		c.f_mod_reply_time = float32(cls.realtime)
+		c.FMod_Response()
+		c.f_mod_reply_time = float32(c.cls.realtime)
 		return true
 	}
 	return false
@@ -105,26 +105,26 @@ func (c *Client) FChecks_CheckFModRequest(s string) bool {
 func (c *Client) FChecks_CheckFServerRequest(s string) bool {
 	var adr sys.Addr
 
-	if cl.spectator != 0 || (c.f_server_reply_time != 0 && cls.realtime-float64(c.f_server_reply_time) < 20) {
+	if c.cl.spectator != 0 || (c.f_server_reply_time != 0 && c.cls.realtime-float64(c.f_server_reply_time) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_server") && netchan.ResolveAddr(cls.servername, &adr) {
-		FChecks_FServerResponse()
-		c.f_server_reply_time = float32(cls.realtime)
+	if c.Util_F_Match(s, "f_server") && netchan.ResolveAddr(c.cls.servername, &adr) {
+		c.FChecks_FServerResponse()
+		c.f_server_reply_time = float32(c.cls.realtime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) FChecks_CheckFRulesetRequest(s string) bool {
-	if cl.spectator != 0 || (c.f_ruleset_reply_time != 0 && cls.realtime-float64(c.f_ruleset_reply_time) < 20) {
+	if c.cl.spectator != 0 || (c.f_ruleset_reply_time != 0 && c.cls.realtime-float64(c.f_ruleset_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_ruleset") {
 		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.Ruleset_GetName()))
-		c.f_ruleset_reply_time = float32(cls.realtime)
+		c.f_ruleset_reply_time = float32(c.cls.realtime)
 		return true
 	}
 	return false
@@ -140,7 +140,7 @@ func (c *Client) FChecks_CheckRequest(s string) {
 
 func (c *Client) FChecks_CvarInit() {
 	cmd.AddCommand("fuh_version", c.FChecks_VersionResponse)
-	cmd.AddCommand("f_server", FChecks_FServerResponse)
+	cmd.AddCommand("f_server", c.FChecks_FServerResponse)
 }
 
 func FChecks_Init() {

@@ -233,8 +233,6 @@ type clientPersistent_t struct {
 	extensionsqueried      bool
 }
 
-var cls clientPersistent_t
-
 // cl.paused flags
 const (
 	PAUSED_SERVER = 1
@@ -355,8 +353,6 @@ type clientState_t struct {
 
 	weapon_to_model_index [8]int
 }
-
-var cl clientState_t
 
 // Client is the game as this program sees it: the connection, what the
 // server last said and what is made of that for the screen.
@@ -621,6 +617,11 @@ type Client struct {
 
 	// ruleset
 	ruleset *ruleset_s
+
+	// the connection, the game and its entities
+	cls         clientPersistent_t
+	cl          clientState_t
+	cl_entities [CL_MAX_EDICTS]centity_t
 }
 
 // Setup hands the client what the host owns and puts the state that does
@@ -658,8 +659,6 @@ type clientHost interface {
 var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 const CL_MAX_EDICTS = 2048
-
-var cl_entities [CL_MAX_EDICTS]centity_t
 
 // cl_parse.c
 const (

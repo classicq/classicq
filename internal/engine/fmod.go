@@ -116,20 +116,20 @@ func (c *Client) FMod_CheckModel(name string, buf []byte, len_ int) {
 	}
 
 	if CheckedFiles[i].checked && !CheckedFiles[i].modified && modified {
-		if c.fmod_warn_time == 0 || cls.realtime-float64(c.fmod_warn_time) >= 3 {
+		if c.fmod_warn_time == 0 || c.cls.realtime-float64(c.fmod_warn_time) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			c.fmod_warn_time = float32(cls.realtime)
+			c.fmod_warn_time = float32(c.cls.realtime)
 		}
 	}
 	CheckedFiles[i].modified = modified
 	CheckedFiles[i].checked = true
 }
 
-func FMod_CvarInit() {
-	cmd.AddCommand("f_modified", FMod_Response)
+func (c *Client) FMod_CvarInit() {
+	cmd.AddCommand("f_modified", c.FMod_Response)
 }
 
-func FMod_Response() {
+func (c *Client) FMod_Response() {
 	buf := "modified:"
 
 	count := 0
@@ -150,7 +150,7 @@ func FMod_Response() {
 	}
 
 	verb := "say"
-	if cls.state == ca_disconnected {
+	if c.cls.state == ca_disconnected {
 		verb = "echo"
 	}
 	cmd.AddText(fmt.Sprintf("%s %s\n", verb, buf))

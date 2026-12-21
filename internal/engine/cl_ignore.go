@@ -52,16 +52,16 @@ type flood_t struct {
 	time float32
 }
 
-func IsIgnored(slot int) bool {
-	return cl.players[slot].ignored
+func (c *Client) IsIgnored(slot int) bool {
+	return c.cl.players[slot].ignored
 }
 
 func (c *Client) Display_Ignorelist() {
 	console.Printf("\x02" + "User Ignore List:\n")
 	tp := console.NewTable(true)
 	for i := 0; i < protocol.MaxClients; i++ {
-		if cl.players[i].name != "" && cl.players[i].ignored {
-			tp.Add(cl.players[i].name)
+		if c.cl.players[i].name != "" && c.cl.players[i].ignored {
+			tp.Add(c.cl.players[i].name)
 		}
 	}
 	tp.Print()
@@ -77,27 +77,27 @@ func (c *Client) Display_Ignorelist() {
 		console.Printf("\x02" + "Opponents are Ignored\n")
 	}
 
-	if ignore_spec.Float() == 2 || (ignore_spec.Float() == 1 && cl.spectator == 0) {
+	if ignore_spec.Float() == 2 || (ignore_spec.Float() == 1 && c.cl.spectator == 0) {
 		console.Printf("\x02" + "Spectators are Ignored\n")
 	}
 	console.Printf("\n")
 }
 
-func Ignorelist_Add(slot int) bool {
-	if IsIgnored(slot) {
+func (c *Client) Ignorelist_Add(slot int) bool {
+	if c.IsIgnored(slot) {
 		return false
 	}
 
-	cl.players[slot].ignored = true
+	c.cl.players[slot].ignored = true
 	return true
 }
 
-func Ignorelist_Del(slot int) bool {
-	if !cl.players[slot].ignored {
+func (c *Client) Ignorelist_Del(slot int) bool {
+	if !c.cl.players[slot].ignored {
 		return false
 	}
 
-	cl.players[slot].ignored = false
+	c.cl.players[slot].ignored = false
 	return true
 }
 
@@ -111,16 +111,16 @@ func (c *Client) Ignore_f() {
 		return
 	}
 
-	slot := Player_StringtoSlot(qtext.Argv(1))
+	slot := c.Player_StringtoSlot(qtext.Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
 		console.Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
-		if Ignorelist_Add(slot) {
-			console.Printf("Added user %s to ignore list\n", cl.players[slot].name)
+		if c.Ignorelist_Add(slot) {
+			console.Printf("Added user %s to ignore list\n", c.cl.players[slot].name)
 		} else {
-			console.Printf("User %s is already ignored\n", cl.players[slot].name)
+			console.Printf("User %s is already ignored\n", c.cl.players[slot].name)
 		}
 	}
 }
@@ -150,15 +150,15 @@ func (c *Client) Ignore_ID_f() {
 		}
 	}
 	userid := qtext.ParseInt(arg)
-	slot := Player_IdtoSlot(userid)
+	slot := c.Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
 		return
 	}
-	if Ignorelist_Add(slot) {
-		console.Printf("Added user %s to ignore list\n", cl.players[slot].name)
+	if c.Ignorelist_Add(slot) {
+		console.Printf("Added user %s to ignore list\n", c.cl.players[slot].name)
 	} else {
-		console.Printf("User %s is already ignored\n", cl.players[slot].name)
+		console.Printf("User %s is already ignored\n", c.cl.players[slot].name)
 	}
 }
 
@@ -172,16 +172,16 @@ func (c *Client) Unignore_f() {
 		return
 	}
 
-	slot := Player_StringtoSlot(qtext.Argv(1))
+	slot := c.Player_StringtoSlot(qtext.Argv(1))
 	if slot == PLAYER_ID_NOMATCH {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == PLAYER_NAME_NOMATCH {
 		console.Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
-		if Ignorelist_Del(slot) {
-			console.Printf("Removed user %s from ignore list\n", cl.players[slot].name)
+		if c.Ignorelist_Del(slot) {
+			console.Printf("Removed user %s from ignore list\n", c.cl.players[slot].name)
 		} else {
-			console.Printf("User %s is not being ignored\n", cl.players[slot].name)
+			console.Printf("User %s is not being ignored\n", c.cl.players[slot].name)
 		}
 	}
 }
@@ -203,15 +203,15 @@ func (c *Client) Unignore_ID_f() {
 		}
 	}
 	userid := qtext.ParseInt(arg)
-	slot := Player_IdtoSlot(userid)
+	slot := c.Player_IdtoSlot(userid)
 	if slot == PLAYER_ID_NOMATCH {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
 		return
 	}
-	if Ignorelist_Del(slot) {
-		console.Printf("Removed user %s from ignore list\n", cl.players[slot].name)
+	if c.Ignorelist_Del(slot) {
+		console.Printf("Removed user %s from ignore list\n", c.cl.players[slot].name)
 	} else {
-		console.Printf("User %s is not being ignored\n", cl.players[slot].name)
+		console.Printf("User %s is not being ignored\n", c.cl.players[slot].name)
 	}
 }
 
@@ -226,7 +226,7 @@ func (c *Client) Ignoreteam_f() {
 	}
 	arg := qtext.Argv(1)
 	for i := 0; i < protocol.MaxClients; i++ {
-		if cl.players[i].name != "" && cl.players[i].spectator == 0 && arg == cl.players[i].team {
+		if c.cl.players[i].name != "" && c.cl.players[i].spectator == 0 && arg == c.cl.players[i].team {
 			j := 0
 			for ; j < MAX_TEAMIGNORELIST && c.ignoreteamlist[j] != ""; j++ {
 				if qtext.EqualN(arg, c.ignoreteamlist[j], 16) {
@@ -289,14 +289,14 @@ func (c *Client) Unignoreteam_f() {
 	console.Printf("Team %s is not being ignored\n", arg)
 }
 
-func UnignoreAll_f() {
+func (c *Client) UnignoreAll_f() {
 	if qtext.Argc() != 1 {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		cl.players[i].ignored = false
+		c.cl.players[i].ignored = false
 	}
 
 	console.Printf("User ignore list cleared\n")
@@ -334,11 +334,11 @@ func (c *Client) Ignore_Check_Flood(s string, flags, offset int) int {
 	length := qtext.Bound(0, q-p+1, protocol.MaxInfoString-1)
 
 	name := qtext.Substr(s, p, length)
-	if !cls.demoplayback && name == Player_MyName() {
+	if !c.cls.demoplayback && name == c.Player_MyName() {
 		return NO_IGNORE_NO_ADD
 	}
 	for i := 0; i < FLOODLIST_SIZE; i++ {
-		if c.floodlist[i].data != "" && qtext.EqualN(c.floodlist[i].data, s, 2047) && cls.realtime-float64(c.floodlist[i].time) < float64(ignore_flood_duration.Float()) {
+		if c.floodlist[i].data != "" && qtext.EqualN(c.floodlist[i].data, s, 2047) && c.cls.realtime-float64(c.floodlist[i].time) < float64(ignore_flood_duration.Float()) {
 			return IGNORE_NO_ADD
 		}
 	}
@@ -348,7 +348,7 @@ func (c *Client) Ignore_Check_Flood(s string, flags, offset int) int {
 
 func (c *Client) Ignore_Flood_Add(s string) {
 	c.floodlist[c.floodindex].data = qtext.Truncate(s, 2048)
-	c.floodlist[c.floodindex].time = float32(cls.realtime)
+	c.floodlist[c.floodindex].time = float32(c.cls.realtime)
 	c.floodindex++
 	if c.floodindex == FLOODLIST_SIZE {
 		c.floodindex = 0
@@ -362,7 +362,7 @@ func (c *Client) Ignore_Message(s string, flags, offset int) bool {
 
 	if ignore_spec.Float() == 2 && (flags == 4 || (flags == 8 && ignore_mode.Float() != 0)) {
 		return true
-	} else if ignore_spec.Float() == 1 && flags == 4 && cl.spectator == 0 {
+	} else if ignore_spec.Float() == 1 && flags == 4 && c.cl.spectator == 0 {
 		return true
 	}
 
@@ -383,30 +383,30 @@ func (c *Client) Ignore_Message(s string, flags, offset int) bool {
 	length := qtext.Bound(0, q-p+1, 31)
 	name := qtext.Substr(s, p, length)
 
-	slot := Player_NametoSlot(name)
+	slot := c.Player_NametoSlot(name)
 	if slot == PLAYER_NAME_NOMATCH {
 		return false
 	}
 
-	if cl.players[slot].ignored {
+	if c.cl.players[slot].ignored {
 		return true
 	}
 
-	if ignore_opponents.Float() != 0 && flags == 1 && cl.spectator == 0 && slot != cl.playernum &&
-		(cl.teamplay == 0 || cl.players[slot].team != cl.players[cl.playernum].team) {
+	if ignore_opponents.Float() != 0 && flags == 1 && c.cl.spectator == 0 && slot != c.cl.playernum &&
+		(c.cl.teamplay == 0 || c.cl.players[slot].team != c.cl.players[c.cl.playernum].team) {
 		return true
 	}
 
-	if cl.teamplay == 0 {
+	if c.cl.teamplay == 0 {
 		return false
 	}
 
-	if cl.players[slot].spectator != 0 || Player_MyName() == name {
+	if c.cl.players[slot].spectator != 0 || c.Player_MyName() == name {
 		return false
 	}
 
 	for i := 0; i < MAX_TEAMIGNORELIST && c.ignoreteamlist[i] != ""; i++ {
-		if qtext.EqualN(cl.players[slot].team, c.ignoreteamlist[i], 16) {
+		if qtext.EqualN(c.cl.players[slot].team, c.ignoreteamlist[i], 16) {
 			return true
 		}
 	}
@@ -437,7 +437,7 @@ func (c *Client) Ignore_CvarInit() {
 	cmd.AddCommand("unignore", c.Unignore_f)
 	cmd.AddCommand("ignore_team", c.Ignoreteam_f)
 	cmd.AddCommand("unignore_team", c.Unignoreteam_f)
-	cmd.AddCommand("unignoreAll", UnignoreAll_f)
+	cmd.AddCommand("unignoreAll", c.UnignoreAll_f)
 	cmd.AddCommand("unignoreAll_team", c.UnignoreteamAll_f)
 	cmd.AddCommand("unignore_id", c.Unignore_ID_f)
 	cmd.AddCommand("ignore_id", c.Ignore_ID_f)
@@ -453,18 +453,18 @@ func (c *Client) Ignore_Init() {
 
 func (c *Client) Ignore_PreNewMap() {
 	for i := 0; i < protocol.MaxClients; i++ {
-		if cl.players[i].ignored {
-			c.ignored_names = append(c.ignored_names, cl.players[i].name)
+		if c.cl.players[i].ignored {
+			c.ignored_names = append(c.ignored_names, c.cl.players[i].name)
 		}
 	}
 }
 
 func (c *Client) Ignore_PostNewMap() {
 	for i := len(c.ignored_names) - 1; i >= 0; i-- {
-		slot := Player_StringtoSlot(c.ignored_names[i])
+		slot := c.Player_StringtoSlot(c.ignored_names[i])
 
 		if slot != PLAYER_ID_NOMATCH && slot != PLAYER_NAME_NOMATCH {
-			Ignorelist_Add(slot)
+			c.Ignorelist_Add(slot)
 		}
 	}
 

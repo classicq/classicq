@@ -110,7 +110,7 @@ var scr_disabled_time float32
 var block_drawing bool
 
 func SCR_NEED_CONSOLE_BACKGROUND() bool {
-	return cls.state < ca_active && cl.intermission == 0
+	return client.cls.state < ca_active && client.cl.intermission == 0
 }
 
 /**************************** CENTER PRINTING ********************************/
@@ -122,8 +122,8 @@ func SCR_DrawCenterString() {
 	var remaining int
 
 	// the finale prints the characters one at a time
-	if cl.intermission != 0 {
-		remaining = int(float64(scr_printspeed.Float()) * (cl.time - float64(client.scr_centertime_start)))
+	if client.cl.intermission != 0 {
+		remaining = int(float64(scr_printspeed.Float()) * (client.cl.time - float64(client.scr_centertime_start)))
 	} else {
 		remaining = 9999
 	}
@@ -177,9 +177,9 @@ func SCR_CheckDrawCenterString() {
 		scr_erase_lines = client.scr_center_lines
 	}
 
-	client.scr_centertime_off = float32(float64(client.scr_centertime_off) - cls.frametime)
+	client.scr_centertime_off = float32(float64(client.scr_centertime_off) - client.cls.frametime)
 
-	if client.scr_centertime_off <= 0 && cl.intermission == 0 {
+	if client.scr_centertime_off <= 0 && client.cl.intermission == 0 {
 		return
 	}
 	if input.KeyDest != input.DestGame {
@@ -288,7 +288,7 @@ func SCR_CalcRefdef() {
 	}
 
 	// intermission is always full screen
-	if cl.intermission != 0 {
+	if client.cl.intermission != 0 {
 		size = 120
 	} else {
 		size = scr_viewsize.Float()
@@ -309,7 +309,7 @@ func SCR_CalcRefdef() {
 		size = scr_viewsize.Float()
 	}
 
-	if cl.intermission != 0 {
+	if client.cl.intermission != 0 {
 		full = true
 		size = 100.0
 		sb_lines = 0
@@ -383,7 +383,7 @@ func SCR_DrawTurtle() {
 		return
 	}
 
-	if cls.frametime < 0.1 {
+	if client.cls.frametime < 0.1 {
 		turtle_count = 0
 		return
 	}
@@ -397,15 +397,15 @@ func SCR_DrawTurtle() {
 }
 
 func SCR_DrawNet() {
-	if cls.demoplayback {
+	if client.cls.demoplayback {
 		return
 	}
 
-	if cls.netqw == nil {
+	if client.cls.netqw == nil {
 		return
 	}
 
-	if NetQW_GetTimeSinceLastPacketFromServer(cls.netqw) < 500000 {
+	if NetQW_GetTimeSinceLastPacketFromServer(client.cls.netqw) < 500000 {
 		return
 	}
 
@@ -482,7 +482,7 @@ func SCR_DrawFrameStdDev() {
 		return
 	}
 
-	stddev_framedevcum += (cls.framedev * 1000) * (cls.framedev * 1000)
+	stddev_framedevcum += (client.cls.framedev * 1000) * (client.cls.framedev * 1000)
 
 	t := sys.Seconds()
 	if t-stddev_lastframetime >= 1.0 {
@@ -519,10 +519,10 @@ func SCR_DrawSpeed() {
 
 	t := sys.Seconds()
 
-	if cl.spectator == 0 {
-		mynum = cl.playernum
+	if client.cl.spectator == 0 {
+		mynum = client.cl.playernum
 	} else if mynum = client.Cam_TrackNum(); mynum == -1 {
-		mynum = cl.playernum
+		mynum = client.cl.playernum
 	}
 
 	if mynum != speed_lastmynum {
@@ -532,10 +532,10 @@ func SCR_DrawSpeed() {
 		speed_maxspeed = 0
 	}
 
-	if cl.spectator == 0 || cls.demoplayback || mynum == cl.playernum {
-		vel = cl.simvel
+	if client.cl.spectator == 0 || client.cls.demoplayback || mynum == client.cl.playernum {
+		vel = client.cl.simvel
 	} else {
-		vel = cl.frames[cl.validsequence&protocol.UpdateMask].playerstate[mynum].velocity
+		vel = client.cl.frames[client.cl.validsequence&protocol.UpdateMask].playerstate[mynum].velocity
 	}
 
 	vel[2] = 0
@@ -579,10 +579,10 @@ func SCR_DrawClock() {
 		str = clock_text
 	} else {
 		var t float32
-		if cl.servertime_works {
-			t = float32(cl.servertime)
+		if client.cl.servertime_works {
+			t = float32(client.cl.servertime)
 		} else {
-			t = float32(cls.realtime)
+			t = float32(client.cls.realtime)
 		}
 		str = qtext.HourString(int(t))
 	}
@@ -601,16 +601,16 @@ func SCR_DrawGameClock() {
 	}
 
 	if scr_gameclock.Float() == 2 || scr_gameclock.Float() == 4 {
-		timelimit = 60 * qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "timelimit"))
+		timelimit = 60 * qtext.ParseFloat(protocol.InfoValue(client.cl.serverinfo, "timelimit"))
 	} else {
 		timelimit = 0
 	}
 
-	if cl.countdown || cl.standby {
+	if client.cl.countdown || client.cl.standby {
 		str = qtext.HourString(int(timelimit))
 	} else {
 		// abs() takes an int in C, so the difference is truncated first
-		d := int(float64(timelimit) - cl.gametime)
+		d := int(float64(timelimit) - client.cl.gametime)
 		if d < 0 {
 			d = -d
 		}
@@ -631,14 +631,14 @@ func SCR_DrawGameClock() {
 func SCR_DrawDemoClock() {
 	var str string
 
-	if !cls.demoplayback || scr_democlock.Float() == 0 {
+	if !client.cls.demoplayback || scr_democlock.Float() == 0 {
 		return
 	}
 
 	if scr_democlock.Float() == 2 {
-		str = qtext.HourString(int(cls.demotime))
+		str = qtext.HourString(int(client.cls.demotime))
 	} else {
-		str = qtext.HourString(int(cls.demotime - client.demostarttime))
+		str = qtext.HourString(int(client.cls.demotime - client.demostarttime))
 	}
 
 	x := elementX(&scr_democlock_x, str)
@@ -651,7 +651,7 @@ func SCR_DrawPause() {
 		return
 	}
 
-	if cl.paused == 0 {
+	if client.cl.paused == 0 {
 		return
 	}
 
@@ -675,7 +675,7 @@ func SCR_DrawLoading() {
 }
 
 func SCR_BeginLoadingPlaque() {
-	if cls.state != ca_active {
+	if client.cls.state != ca_active {
 		return
 	}
 
@@ -690,7 +690,7 @@ func SCR_BeginLoadingPlaque() {
 	scr_drawloading = false
 
 	scr_disabled_for_loading = true
-	scr_disabled_time = float32(cls.realtime)
+	scr_disabled_time = float32(client.cls.realtime)
 }
 
 func SCR_EndLoadingPlaque() {
@@ -718,10 +718,10 @@ func SCR_SetUpToDrawConsole() {
 	}
 
 	if scr_conlines < scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.ConHeight)/320)
+		scr_con_current = float32(float64(scr_con_current) - float64(scr_conspeed.Float())*client.cls.trueframetime*float64(renderer.ConHeight)/320)
 		scr_con_current = max(scr_con_current, scr_conlines)
 	} else if scr_conlines > scr_con_current {
-		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Float())*cls.trueframetime*float64(renderer.ConHeight)/320)
+		scr_con_current = float32(float64(scr_con_current) + float64(scr_conspeed.Float())*client.cls.trueframetime*float64(renderer.ConHeight)/320)
 		scr_con_current = min(scr_con_current, scr_conlines)
 	}
 
@@ -747,7 +747,7 @@ func SCR_DrawDownload(vislines uint) {
 
 	// draw the download bar
 	// figure out width
-	text := cls.downloadname
+	text := client.cls.downloadname
 	if slash := strings.LastIndexByte(text, '/'); slash >= 0 {
 		text = text[slash+1:]
 	}
@@ -782,7 +782,7 @@ func SCR_DrawDownload(vislines uint) {
 	dlbar = append(dlbar, ": \x80"...)
 
 	// where's the dot go?
-	n := barlength * cls.downloadpercent / 100
+	n := barlength * client.cls.downloadpercent / 100
 
 	for j := 0; j < barlength; j++ {
 		if j == n {
@@ -793,10 +793,10 @@ func SCR_DrawDownload(vislines uint) {
 	}
 	dlbar = append(dlbar, '\x82')
 
-	if cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
-		dlbar = append(dlbar, fmt.Sprintf(" %4d KB/s", cls.downloadrate)...)
+	if client.cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
+		dlbar = append(dlbar, fmt.Sprintf(" %4d KB/s", client.cls.downloadrate)...)
 	} else {
-		dlbar = append(dlbar, fmt.Sprintf(" %02d%%\x87", cls.downloadpercent)...)
+		dlbar = append(dlbar, fmt.Sprintf(" %02d%%\x87", client.cls.downloadpercent)...)
 	}
 
 	// draw it
@@ -848,7 +848,7 @@ func SCR_DrawConsole() {
 		Con_DrawConsole(int(scr_con_current))
 		clearconsole = 0
 
-		if cls.download != nil {
+		if client.cls.download != nil {
 			SCR_DrawDownload(uint(scr_con_current))
 		}
 	} else {
@@ -872,7 +872,7 @@ func SCR_DrawConsole() {
 }
 
 func SCR_BeginChat(is_chat_team bool) {
-	if cls.state != ca_active {
+	if client.cls.state != ca_active {
 		return
 	}
 
@@ -946,11 +946,11 @@ func SCR_SetupAutoID() {
 		return
 	}
 
-	if cls.state != ca_active || cl.validsequence == 0 {
+	if client.cls.state != ca_active || client.cl.validsequence == 0 {
 		return
 	}
 
-	if !cls.demoplayback && cl.spectator == 0 {
+	if !client.cls.demoplayback && client.cl.spectator == 0 {
 		return
 	}
 
@@ -958,7 +958,7 @@ func SCR_SetupAutoID() {
 		return
 	}
 
-	if cl.spectator != 0 {
+	if client.cl.spectator != 0 {
 		tracknum = client.Cam_TrackNum()
 	}
 
@@ -968,10 +968,10 @@ func SCR_SetupAutoID() {
 	visitem.vieworg = renderer.ViewOrigin
 
 	for j := 0; j < protocol.MaxClients; j++ {
-		state := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[j]
-		info := &cl.players[j]
+		state := &client.cl.frames[client.cl.parsecount&protocol.UpdateMask].playerstate[j]
+		info := &client.cl.players[j]
 
-		if state.messagenum != cl.parsecount || j == cl.playernum || j == tracknum || info.spectator != 0 {
+		if state.messagenum != client.cl.parsecount || j == client.cl.playernum || j == tracknum || info.spectator != 0 {
 			continue
 		}
 
@@ -1004,7 +1004,7 @@ func SCR_SetupAutoID() {
 }
 
 func SCR_DrawAutoID() {
-	if scr_autoid.Float() == 0 || (!cls.demoplayback && cl.spectator == 0) {
+	if scr_autoid.Float() == 0 || (!client.cls.demoplayback && client.cl.spectator == 0) {
 		return
 	}
 
@@ -1018,7 +1018,7 @@ func SCR_DrawAutoID() {
 /********************************* TILE CLEAR *********************************/
 
 func SCR_TileClear() {
-	if cls.state != ca_active && cl.intermission != 0 {
+	if client.cls.state != ca_active && client.cl.intermission != 0 {
 		renderer.TileClear(0, 0, int(renderer.ConWidth), int(renderer.ConHeight))
 		return
 	}
@@ -1048,22 +1048,22 @@ func SCR_DrawElements() {
 		SCR_DrawLoading()
 		Sbar_Draw()
 	} else {
-		if cl.intermission == 1 {
+		if client.cl.intermission == 1 {
 			Sbar_IntermissionOverlay()
 			console.ClearNotify()
-		} else if cl.intermission == 2 {
+		} else if client.cl.intermission == 2 {
 			Sbar_FinaleOverlay()
 			SCR_CheckDrawCenterString()
 			console.ClearNotify()
 		}
 
-		if cls.state == ca_active {
+		if client.cls.state == ca_active {
 			SCR_DrawRam()
 			SCR_DrawNet()
 			SCR_DrawTurtle()
 			SCR_DrawPause()
 			SCR_DrawAutoID()
-			if cl.intermission == 0 {
+			if client.cl.intermission == 0 {
 				if input.KeyDest != input.DestMenu {
 					renderer.DrawCrosshair()
 				}
@@ -1098,7 +1098,7 @@ func SCR_UpdateScreen() {
 	}
 
 	if scr_disabled_for_loading {
-		if cls.realtime-float64(scr_disabled_time) > 20 {
+		if client.cls.realtime-float64(scr_disabled_time) > 20 {
 			scr_disabled_for_loading = false
 		} else {
 			return
@@ -1149,7 +1149,7 @@ func SCR_UpdateScreen() {
 
 	if render.NetGraph.Float() != 0 {
 		lost := client.CL_CalcNet()
-		renderer.DrawNetGraph(&client.packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.ConHeight)-sb_lines)
+		renderer.DrawNetGraph(&client.packet_latency, client.cls.netchan.OutgoingSequence, lost, int(renderer.ConHeight)-sb_lines)
 	}
 
 	SCR_DrawElements()
@@ -1227,11 +1227,11 @@ func SCR_AutoShot() {
 }
 
 func SCR_TimeRefresh_f() {
-	if cls.state != ca_active {
+	if client.cls.state != ca_active {
 		return
 	}
 
-	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !client.Ruleset_AllowTimeRefresh() {
+	if !(client.cl.spectator != 0 || client.cls.demoplayback || client.cl.standby) && !client.Ruleset_AllowTimeRefresh() {
 		console.Printf("Timerefresh's disabled during match\n")
 		return
 	}
@@ -1393,7 +1393,7 @@ func SCR_ScreenShot_f() {
 
 	sshot_dir := scr_sshot_dir.String()
 	if sshot_dir == "" {
-		sshot_dir = cls.gamedirfile
+		sshot_dir = client.cls.gamedirfile
 	}
 
 	if qtext.Argc() == 2 {
@@ -1456,7 +1456,7 @@ func SCR_CheckAutoScreenshot() {
 		return
 	}
 
-	if cl.intermission == 0 {
+	if client.cl.intermission == 0 {
 		return
 	}
 
@@ -1467,7 +1467,7 @@ func SCR_CheckAutoScreenshot() {
 
 	sshot_dir := scr_sshot_dir.String()
 	if sshot_dir == "" {
-		sshot_dir = cls.gamedirfile
+		sshot_dir = client.cls.gamedirfile
 	}
 	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
 

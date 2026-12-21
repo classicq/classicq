@@ -43,11 +43,11 @@ func (c *Client) Log_IsLogging() bool {
 	return c.logfile != nil
 }
 
-func Log_LogDirectory() string {
+func (c *Client) Log_LogDirectory() string {
 	if log_dir.String() != "" {
 		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, log_dir.String()), LOG_FILENAME_MAXSIZE)
 	}
-	return qtext.Truncate(cls.gamedir, LOG_FILENAME_MAXSIZE)
+	return qtext.Truncate(c.cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
 func (c *Client) Log_Stop() {
@@ -142,7 +142,7 @@ func (c *Client) Log_log_f() {
 		}
 
 		c.logfilename = qtext.ForceExt(c.logfilename, ".log")
-		fulllogname := fmt.Sprintf("%s/%s", Log_LogDirectory(), c.logfilename)
+		fulllogname := fmt.Sprintf("%s/%s", c.Log_LogDirectory(), c.logfilename)
 		templog, err := logOpen(fulllogname)
 		if err != nil {
 			console.Printf("Error: Couldn't open %s\n", c.logfilename)
@@ -209,7 +209,7 @@ func (c *Client) Log_AutoLogging_CancelMatch() {
 	c.temp_log_ready = true
 
 	if match_auto_logconsole.Float() == 2 {
-		if cls.realtime-float64(c.log_auto_starttime) > float64(match_auto_minlength.Float()) {
+		if c.cls.realtime-float64(c.log_auto_starttime) > float64(match_auto_minlength.Float()) {
 			c.Log_AutoLogging_SaveMatch()
 		} else {
 			console.Printf("Auto console logging cancelled\n")
@@ -253,7 +253,7 @@ func (c *Client) Log_AutoLogging_StartMatch(logname string) {
 	c.logwriter = bufio.NewWriter(templog)
 	console.Log = c.logwriter
 	c.autologging = true
-	c.log_auto_starttime = float32(cls.realtime)
+	c.log_auto_starttime = float32(c.cls.realtime)
 }
 
 func (c *Client) Log_AutoLogging_Status() int {
@@ -275,7 +275,7 @@ func (c *Client) Log_AutoLogging_SaveMatch() {
 
 	c.temp_log_ready = false
 
-	dir := Log_LogDirectory()
+	dir := c.Log_LogDirectory()
 	tempname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), TEMP_LOG_NAME)
 
 	fullsavedname := fmt.Sprintf("%s/%s", dir, c.log_auto_matchname)

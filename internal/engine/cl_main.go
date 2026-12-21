@@ -125,9 +125,9 @@ var noaim = cvar.Var{Name: "noaim", Default: "0", Flags: cvar.Archive | cvar.Use
 var w_switch = cvar.Var{Name: "w_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
 var b_switch = cvar.Var{Name: "b_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
 
-func net_maxfps_callback(v *cvar.Var, str string) bool {
+func (c *Client) net_maxfps_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
-	maxfps := cl.maxfps
+	maxfps := c.cl.maxfps
 	if maxfps == 0 {
 		maxfps = 72
 	}
@@ -137,24 +137,24 @@ func net_maxfps_callback(v *cvar.Var, str string) bool {
 	if maxfps < 30 {
 		maxfps = 30
 	}
-	if cls.netqw != nil {
-		NetQW_SetFPS(cls.netqw, uint(maxfps))
+	if c.cls.netqw != nil {
+		NetQW_SetFPS(c.cls.netqw, uint(maxfps))
 	}
 	return false
 }
 
-func net_lag_callback(v *cvar.Var, str string) bool {
+func (c *Client) net_lag_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
-	if cls.netqw != nil {
-		NetQW_SetLag(cls.netqw, uint(value*1000))
+	if c.cls.netqw != nil {
+		NetQW_SetLag(c.cls.netqw, uint(value*1000))
 	}
 	return false
 }
 
-func net_lag_ezcheat_callback(v *cvar.Var, str string) bool {
+func (c *Client) net_lag_ezcheat_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
-	if cls.netqw != nil {
-		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(value != 0))
+	if c.cls.netqw != nil {
+		NetQW_SetLagEzcheat(c.cls.netqw, qmath.Btoi(value != 0))
 	}
 	return false
 }
@@ -272,14 +272,14 @@ func (c *Client) CL_ModelFileLoaded(name string, data []byte) {
 
 	crc := checksum.CRC(data)
 	st := fmt.Sprintf("%d", int(crc))
-	cls.userinfo = protocol.InfoSet(cls.userinfo, key, st, protocol.MaxInfoString)
+	c.cls.userinfo = protocol.InfoSet(c.cls.userinfo, key, st, protocol.MaxInfoString)
 
-	if cls.state >= ca_connected {
-		if cls.netqw != nil {
+	if c.cls.state >= ca_connected {
+		if c.cls.netqw != nil {
 			st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, key, int(crc))
 
 			if len(st) < 128 {
-				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(st), 0))
+				NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(st), 0))
 			}
 		}
 	}
@@ -287,11 +287,11 @@ func (c *Client) CL_ModelFileLoaded(name string, data []byte) {
 
 //============================================================================
 
-func CL_Macro_ConnectionType() string {
+func (c *Client) CL_Macro_ConnectionType() string {
 	var s string
-	if cls.state < ca_connected {
+	if c.cls.state < ca_connected {
 		s = "disconnected"
-	} else if cl.spectator != 0 {
+	} else if c.cl.spectator != 0 {
 		s = "spectator"
 	} else {
 		s = "player"
@@ -299,11 +299,11 @@ func CL_Macro_ConnectionType() string {
 	return qtext.Truncate(s, 16)
 }
 
-func CL_Macro_Demoplayback() string {
+func (c *Client) CL_Macro_Demoplayback() string {
 	var s string
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		s = "mvdplayback"
-	} else if cls.demoplayback {
+	} else if c.cls.demoplayback {
 		s = "qwdplayback"
 	} else {
 		s = "0"
@@ -311,11 +311,11 @@ func CL_Macro_Demoplayback() string {
 	return qtext.Truncate(s, 16)
 }
 
-func CL_Macro_Serverstatus() string {
+func (c *Client) CL_Macro_Serverstatus() string {
 	var s string
-	if cls.state < ca_connected {
+	if c.cls.state < ca_connected {
 		s = "disconnected"
-	} else if cl.standby {
+	} else if c.cl.standby {
 		s = "standby"
 	} else {
 		s = "normal"
@@ -323,19 +323,19 @@ func CL_Macro_Serverstatus() string {
 	return qtext.Truncate(s, 16)
 }
 
-func CL_ClientState() int {
-	return int(cls.state)
+func (c *Client) CL_ClientState() int {
+	return int(c.cls.state)
 }
 
 func (c *Client) CL_MakeActive() {
-	cls.state = ca_active
-	if cls.demoplayback {
+	c.cls.state = ca_active
+	if c.cls.demoplayback {
 		c.host_skipframe = true
-		c.demostarttime = cls.demotime
+		c.demostarttime = c.cls.demotime
 	}
 
-	if !cls.demoplayback {
-		c.renderer.SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
+	if !c.cls.demoplayback {
+		c.renderer.SetCaption(fmt.Sprintf("classicQ: %s", c.cls.servername))
 	}
 
 	console.ClearNotify()
@@ -348,17 +348,17 @@ func (c *Client) CL_MakeActive() {
 }
 
 // Cvar system calls this when a CVAR_USERINFO cvar changes
-func CL_UserinfoChanged(key, str string) {
+func (c *Client) CL_UserinfoChanged(key, str string) {
 	s := TP_ParseFunChars(str, false)
 
-	if s != protocol.InfoValue(cls.userinfo, key) {
-		cls.userinfo = protocol.InfoSet(cls.userinfo, key, s, protocol.MaxInfoString)
+	if s != protocol.InfoValue(c.cls.userinfo, key) {
+		c.cls.userinfo = protocol.InfoSet(c.cls.userinfo, key, s, protocol.MaxInfoString)
 
-		if cls.state >= ca_connected {
-			if cls.netqw != nil {
+		if c.cls.state >= ca_connected {
+			if c.cls.netqw != nil {
 				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", protocol.ClcStringCmd, key, s)
 				if len(buf) < 1400 {
-					NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+					NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 				}
 			}
 		}
@@ -368,22 +368,22 @@ func CL_UserinfoChanged(key, str string) {
 func (c *Client) CL_BeginServerConnect() {
 	c.Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
-	if cls.netqw != nil {
-		console.Printf("Connecting to %s...\n", cls.servername)
-		NetQW_SetLag(cls.netqw, uint(net_lag.Float()*1000))
-		NetQW_SetLagEzcheat(cls.netqw, qmath.Btoi(net_lag_ezcheat.Float() != 0))
+	c.cls.netqw = NetQW_Create(c.cls.servername, c.cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
+	if c.cls.netqw != nil {
+		console.Printf("Connecting to %s...\n", c.cls.servername)
+		NetQW_SetLag(c.cls.netqw, uint(net_lag.Float()*1000))
+		NetQW_SetLagEzcheat(c.cls.netqw, qmath.Btoi(net_lag_ezcheat.Float() != 0))
 	} else {
 		console.Printf("Unable to create connection\n")
 	}
 
 	// This is currently needed for /packet to work.
-	if !netchan.ResolveAddr(cls.servername, &cls.server_adr) {
+	if !netchan.ResolveAddr(c.cls.servername, &c.cls.server_adr) {
 		console.Printf("Bad server address\n")
 		return
 	}
 
-	if !netchan.OpenSocket(netchan.ClientSide, cls.server_adr.Type) {
+	if !netchan.OpenSocket(netchan.ClientSide, c.cls.server_adr.Type) {
 		console.Printf("Unable to create socket\n")
 		return
 	}
@@ -395,21 +395,21 @@ func (c *Client) CL_Connect_f() {
 		return
 	}
 
-	proxy := cl_useproxy.Float() != 0 && CL_ConnectedToProxy()
+	proxy := cl_useproxy.Float() != 0 && c.CL_ConnectedToProxy()
 
 	if proxy {
 		cmd.AddText(fmt.Sprintf("say ,connect %s", qtext.Argv(1)))
 	} else {
 		c.Host_EndGame()
-		cls.servername = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+		c.cls.servername = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 		c.CL_BeginServerConnect()
 	}
 }
 
-func CL_ConnectedToProxy() bool {
+func (c *Client) CL_ConnectedToProxy() bool {
 	qizmo_aliases := []string{"ezcomp", "ezcomp2", "ezcomp3", "f_sens", "f_fps", "f_tj", "f_ta"}
 
-	if cls.state < ca_active {
+	if c.cls.state < ca_active {
 		return false
 	}
 
@@ -423,13 +423,13 @@ func CL_ConnectedToProxy() bool {
 	return true
 }
 
-func CL_Join_f() {
-	if cls.demoplayback {
+func (c *Client) CL_Join_f() {
+	if c.cls.demoplayback {
 		console.Printf("Playing a demo, can't join.\n")
 		return
 	}
 
-	proxy := cl_useproxy.Float() != 0 && CL_ConnectedToProxy()
+	proxy := cl_useproxy.Float() != 0 && c.CL_ConnectedToProxy()
 
 	if qtext.Argc() > 2 {
 		console.Printf("Usage: %s [server]\n", qtext.Argv(0))
@@ -444,7 +444,7 @@ func CL_Join_f() {
 		} else {
 			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
-	} else if cl.z_ext&protocol.ZExtJoinObserve != 0 {
+	} else if c.cl.z_ext&protocol.ZExtJoinObserve != 0 {
 		cmd.AddText("cmd join\n")
 	} else if proxy {
 		cmd.AddText("say ,reconnect\n")
@@ -453,13 +453,13 @@ func CL_Join_f() {
 	}
 }
 
-func CL_Observe_f() {
-	if cls.demoplayback {
+func (c *Client) CL_Observe_f() {
+	if c.cls.demoplayback {
 		console.Printf("Playing a demo, can't observe.\n")
 		return
 	}
 
-	proxy := cl_useproxy.Float() != 0 && CL_ConnectedToProxy()
+	proxy := cl_useproxy.Float() != 0 && c.CL_ConnectedToProxy()
 
 	if qtext.Argc() > 2 {
 		console.Printf("Usage: %s [server]\n", qtext.Argv(0))
@@ -476,7 +476,7 @@ func CL_Observe_f() {
 		} else {
 			cmd.AddText(fmt.Sprintf("connect %s\n", qtext.Argv(1)))
 		}
-	} else if cl.z_ext&protocol.ZExtJoinObserve != 0 {
+	} else if c.cl.z_ext&protocol.ZExtJoinObserve != 0 {
 		cmd.AddText("cmd observe\n")
 	} else if proxy {
 		cmd.AddText("say ,reconnect\n")
@@ -520,24 +520,24 @@ func (c *Client) CL_ClearState() {
 
 	console.DPrintf("Clearing memory\n")
 
-	CL_CleanupActiveDownload(false)
-	cls.downloadtype = dl_none
-	cls.downloadnumber = 0
+	c.CL_CleanupActiveDownload(false)
+	c.cls.downloadtype = dl_none
+	c.cls.downloadnumber = 0
 
 	c.CL_ClearTEnts()
 	c.CL_ClearScene()
-	CL_FreeStatics()
+	c.CL_FreeStatics()
 
 	// wipe the entire cl structure
-	cl = clientState_t{}
-	c.mixer.ViewEntity = cl.playernum + 1
+	c.cl = clientState_t{}
+	c.mixer.ViewEntity = c.cl.playernum + 1
 
-	cls.netchan.Message.Clear()
+	c.cls.netchan.Message.Clear()
 
 	// clear other arrays
 	c.cl_scene.ActiveLights = [render.MaxLights / 32]uint32{}
 	c.cl_scene.LightStyles = [protocol.MaxLightStyles]render.LightStyle{}
-	cl_entities = [CL_MAX_EDICTS]centity_t{}
+	c.cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
 	c.scr_centertime_off = 0
@@ -549,10 +549,10 @@ func (c *Client) CL_ClearState() {
 // Sends a disconnect message to the server
 // This is also called on a host error, so it shouldn't cause any errors
 func (c *Client) CL_Disconnect() {
-	cl.teamfortress = false
-	cls.ftexsupported = 0
-	cls.fte2supported = 0
-	cls.mvdprotocolextensions1 = 0
+	c.cl.teamfortress = false
+	c.cls.ftexsupported = 0
+	c.cls.fte2supported = 0
+	c.cls.mvdprotocolextensions1 = 0
 
 	c.renderer.SetCaption("classicQ")
 
@@ -561,42 +561,42 @@ func (c *Client) CL_Disconnect() {
 
 	c.MT_Disconnect()
 
-	if cls.demorecording && cls.state != ca_disconnected {
+	if c.cls.demorecording && c.cls.state != ca_disconnected {
 		c.CL_Stop_f()
 	}
 
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		c.CL_StopPlayback()
-	} else if cls.state != ca_disconnected {
+	} else if c.cls.state != ca_disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
-		cls.netchan.Transmit(final)
-		cls.netchan.Transmit(final)
-		cls.netchan.Transmit(final)
+		c.cls.netchan.Transmit(final)
+		c.cls.netchan.Transmit(final)
+		c.cls.netchan.Transmit(final)
 	}
 
-	cls.netchan = netchan.Chan{}
-	cls.server_adr = sys.Addr{}
-	cls.state = ca_disconnected
+	c.cls.netchan = netchan.Chan{}
+	c.cls.server_adr = sys.Addr{}
+	c.cls.state = ca_disconnected
 
 	c.renderer.SetMouseGrab(0)
 
-	if cls.netqw != nil {
-		NetQW_Delete(cls.netqw)
-		cls.netqw = nil
+	if c.cls.netqw != nil {
+		NetQW_Delete(c.cls.netqw)
+		c.cls.netqw = nil
 	}
 
 	c.Cam_Reset()
 
-	CL_CleanupActiveDownload(false)
-	cls.downloadtype = dl_none
-	cls.downloadnumber = 0
+	c.CL_CleanupActiveDownload(false)
+	c.cls.downloadtype = dl_none
+	c.cls.downloadnumber = 0
 
 	c.CL_StopUpload()
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
-	if protocol.InfoValue(cls.userinfo, "rate") != rate.String() {
-		CL_UserinfoChanged("rate", rate.String())
+	if protocol.InfoValue(c.cls.userinfo, "rate") != rate.String() {
+		c.CL_UserinfoChanged("rate", rate.String())
 	}
 }
 
@@ -608,27 +608,27 @@ func (c *Client) Host_EndGame() {
 }
 
 func (c *Client) CL_Disconnect_f() {
-	cl.intermission = 0
+	c.cl.intermission = 0
 	c.Host_EndGame()
 }
 
 // The server is changing levels
 func (c *Client) CL_Reconnect_f() {
-	if cls.download != nil { // don't change when downloading
+	if c.cls.download != nil { // don't change when downloading
 		return
 	}
 
 	c.mixer.StopAll()
 
-	if cls.state == ca_connected {
+	if c.cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
-		if cls.netqw != nil {
-			NetQW_AppendReliableBuffer(cls.netqw, []byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
+		if c.cls.netqw != nil {
+			NetQW_AppendReliableBuffer(c.cls.netqw, []byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
 
-	if cls.servername == "" {
+	if c.cls.servername == "" {
 		console.Printf("No server to reconnect to.\n")
 		return
 	}
@@ -698,7 +698,7 @@ func (c *Client) CL_ConnectionlessPacket() {
 		console.Printf("%s", c.cl_net_message.ReadString())
 
 	case protocol.SvcDisconnect:
-		if cls.demoplayback {
+		if c.cls.demoplayback {
 			console.Printf("\n======== End of demo ========\n\n")
 			c.Host_EndGame()
 			panic(qerr.Abort{})
@@ -709,14 +709,14 @@ func (c *Client) CL_ConnectionlessPacket() {
 func (c *Client) CL_DoNetQWStuff() {
 	var startframe, numframes uint
 
-	NetQW_GenerateFrames(cls.netqw)
-	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.OutgoingSequence, &startframe, &numframes)
+	NetQW_GenerateFrames(c.cls.netqw)
+	NetQW_CopyFrames(c.cls.netqw, &c.cl.frames, &c.cls.netchan.OutgoingSequence, &startframe, &numframes)
 
 	for numframes != 0 {
-		c.Cam_FinishMove(&cl.frames[startframe].cmd)
+		c.Cam_FinishMove(&c.cl.frames[startframe].cmd)
 
-		if cls.demorecording {
-			c.CL_WriteDemoCmd(&cl.frames[startframe].cmd)
+		if c.cls.demorecording {
+			c.CL_WriteDemoCmd(&c.cl.frames[startframe].cmd)
 		}
 
 		startframe++
@@ -731,32 +731,32 @@ func (c *Client) CL_GetMessage() bool {
 		CL_CheckQizmoCompletion()
 	}
 
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		return c.CL_GetDemoMessage()
 	}
 
-	if cls.netqw != nil {
-		if !cls.extensionsqueried {
-			if NetQW_GetExtensions(cls.netqw, &cls.ftexsupported) {
-				cls.extensionsqueried = true
+	if c.cls.netqw != nil {
+		if !c.cls.extensionsqueried {
+			if NetQW_GetExtensions(c.cls.netqw, &c.cls.ftexsupported) {
+				c.cls.extensionsqueried = true
 			}
 		}
 
-		size := NetQW_GetPacketLength(cls.netqw)
+		size := NetQW_GetPacketLength(c.cls.netqw)
 		if size != 0 {
 			if size > uint(len(c.cl_net_message_buffer)) {
 				size = uint(len(c.cl_net_message_buffer))
 			}
 
-			p := NetQW_GetPacketData(cls.netqw)
+			p := NetQW_GetPacketData(c.cls.netqw)
 			copy(c.cl_net_message_buffer[:], p[:size])
-			NetQW_FreePacket(cls.netqw)
+			NetQW_FreePacket(c.cls.netqw)
 
 			c.cl_net_message.Init(c.cl_net_message_buffer[:])
 			c.cl_net_message.Size = int(size)
 
-			if cls.state == ca_disconnected {
-				cls.state = ca_connected
+			if c.cls.state == ca_disconnected {
+				c.cls.state = ca_connected
 			}
 
 			c.CL_DoNetQWStuff()
@@ -783,17 +783,17 @@ func (c *Client) CL_ReadPackets() {
 			continue
 		}
 
-		if c.cl_net_message.Size < 8 && !cls.mvdplayback {
+		if c.cl_net_message.Size < 8 && !c.cls.mvdplayback {
 			console.DPrintf("%s: Runt packet\n", c.cl_net_from.String())
 			continue
 		}
 
-		if cls.mvdplayback {
+		if c.cls.mvdplayback {
 			c.cl_net_message.BeginReading()
 		} else {
 			c.cl_net_message.BeginReading()
-			cls.netchan.IncomingSequence = c.cl_net_message.ReadInt32() & 0x7fffffff
-			cls.netchan.IncomingAcknowledged = c.cl_net_message.ReadInt32() & 0x7fffffff
+			c.cls.netchan.IncomingSequence = c.cl_net_message.ReadInt32() & 0x7fffffff
+			c.cls.netchan.IncomingAcknowledged = c.cl_net_message.ReadInt32() & 0x7fffffff
 		}
 
 		c.CL_ParseServerMessage()
@@ -829,16 +829,16 @@ func CL_SaveArgv(argv []string) {
 }
 
 func (c *Client) CL_CvarInit() {
-	cvar.OnUserinfo = CL_UserinfoChanged
+	cvar.OnUserinfo = c.CL_UserinfoChanged
 	cvar.Validate = c.Ruleset_ValidateCvarChange
-	cmd.FrameTime = func() float64 { return cls.frametime }
+	cmd.FrameTime = func() float64 { return c.cls.frametime }
 	cmd.ServerCommand = c.CL_CheckServerCommand
-	cmd.Forward = Cmd_ForwardToServer
+	cmd.Forward = c.Cmd_ForwardToServer
 
-	scr_allowsnap.OnChange = OnChange_scr_allowsnap
-	net_maxfps.OnChange = net_maxfps_callback
-	net_lag.OnChange = net_lag_callback
-	net_lag_ezcheat.OnChange = net_lag_ezcheat_callback
+	scr_allowsnap.OnChange = c.OnChange_scr_allowsnap
+	net_maxfps.OnChange = c.net_maxfps_callback
+	net_lag.OnChange = c.net_lag_callback
+	net_lag_ezcheat.OnChange = c.net_lag_ezcheat_callback
 	cl_imitate_client.OnChange = c.cl_imitate_client_callback
 	cl_imitate_os.OnChange = c.cl_imitate_os_callback
 
@@ -951,41 +951,41 @@ func (c *Client) CL_CvarInit() {
 	cmd.AddCommand("r_drawflat_writeconfig", c.renderer.FlatWriteConfig)
 	cmd.AddCommand("disconnect", c.CL_Disconnect_f)
 	cmd.AddCommand("connect", c.CL_Connect_f)
-	cmd.AddCommand("join", CL_Join_f)
-	cmd.AddCommand("observe", CL_Observe_f)
+	cmd.AddCommand("join", c.CL_Join_f)
+	cmd.AddCommand("observe", c.CL_Observe_f)
 	cmd.AddCommand("qtvplay", CL_QTVPlay_f)
 	cmd.AddCommand("dns", CL_DNS_f)
 	cmd.AddCommand("reconnect", c.CL_Reconnect_f)
-	cmd.AddMacro("connectiontype", CL_Macro_ConnectionType)
-	cmd.AddMacro("demoplayback", CL_Macro_Demoplayback)
-	cmd.AddMacro("matchstatus", CL_Macro_Serverstatus)
+	cmd.AddMacro("connectiontype", c.CL_Macro_ConnectionType)
+	cmd.AddMacro("demoplayback", c.CL_Macro_Demoplayback)
+	cmd.AddMacro("matchstatus", c.CL_Macro_Serverstatus)
 }
 
 func (c *Client) CL_InitClientVersionInfo() {
-	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*FuhQuake")
-	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*client")
-	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*Fodquake")
-	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*classicQ")
+	c.cls.userinfo = protocol.InfoRemove(c.cls.userinfo, "*FuhQuake")
+	c.cls.userinfo = protocol.InfoRemove(c.cls.userinfo, "*client")
+	c.cls.userinfo = protocol.InfoRemove(c.cls.userinfo, "*Fodquake")
+	c.cls.userinfo = protocol.InfoRemove(c.cls.userinfo, "*classicQ")
 
 	if c.imitatedclientnum == CLIENT_EZQUAKE_1144 {
-		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 1144", protocol.MaxInfoString)
+		c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*client", "ezQuake 1144", protocol.MaxInfoString)
 	} else if c.imitatedclientnum == CLIENT_EZQUAKE_1517 {
-		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 1517", protocol.MaxInfoString)
+		c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*client", "ezQuake 1517", protocol.MaxInfoString)
 	} else if c.imitatedclientnum == CLIENT_EZQUAKE_1_8_2 {
-		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 2029", protocol.MaxInfoString)
+		c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*client", "ezQuake 2029", protocol.MaxInfoString)
 	} else if c.imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
-		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*FuhQuake", "0.31", protocol.MaxInfoString)
+		c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*FuhQuake", "0.31", protocol.MaxInfoString)
 	} else {
-		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*classicQ", version.Number, protocol.MaxInfoString)
+		c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*classicQ", version.Number, protocol.MaxInfoString)
 	}
 }
 
 func (c *Client) CL_Init() {
 	c.cl_net_message.Init(c.cl_net_message_buffer[:])
 
-	cls.state = ca_disconnected
-	cls.gamedirfile = fs.GameDirName
-	cls.gamedir = fs.GameDir
+	c.cls.state = ca_disconnected
+	c.cls.gamedirfile = fs.GameDirName
+	c.cls.gamedir = fs.GameDir
 
 	c.renderer.Wad = wad.Load("gfx.wad")
 
@@ -1013,11 +1013,11 @@ func (c *Client) CL_Init() {
 	c.mixer.FileLoaded = func(name string, data []byte) {
 		c.FMod_CheckModel(name, data, len(data))
 	}
-	c.mixer.ViewEntity = cl.playernum + 1
+	c.mixer.ViewEntity = c.cl.playernum + 1
 	c.mixer.NoDevice = c.renderer.NoDisplay // no SDL to open one with
 	c.mixer.Init()
 
-	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
+	c.cls.userinfo = protocol.InfoSetStar(c.cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
 	c.CL_InitClientVersionInfo()
 
@@ -1044,22 +1044,22 @@ func (c *Client) CL_BeginLocalConnection() {
 		c.CL_Disconnect()
 	}
 
-	cl.worldmodel = nil
+	c.cl.worldmodel = nil
 	c.renderer.ClearMap()
 
-	if cls.state == ca_active {
-		cls.state = ca_connected
+	if c.cls.state == ca_active {
+		c.cls.state = ca_connected
 	}
 }
 
 func (c *Client) CL_MinFrameTime() float64 {
 	var fps float64
 
-	if cls.timedemo || c.Movie_IsCapturing() {
+	if c.cls.timedemo || c.Movie_IsCapturing() {
 		return 0
 	}
 
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		if cl_maxfps.Float() == 0 {
 			return 0
 		}
@@ -1086,52 +1086,52 @@ func (c *Client) CL_BeginFrame(dt float64) bool {
 		return false
 	}
 
-	cls.trueframetime = minframetime
+	c.cls.trueframetime = minframetime
 	c.cl_extratime -= minframetime
 	if c.cl_extratime > minframetime {
-		cls.trueframetime += c.cl_extratime - minframetime
+		c.cls.trueframetime += c.cl_extratime - minframetime
 		c.cl_extratime = minframetime
 	}
 
-	cls.framedev = c.cl_extratime
+	c.cls.framedev = c.cl_extratime
 
 	// Ugliest hack ever
 	c.movementkey = sys.Rand()
 
 	if c.Movie_IsCapturing() {
-		cls.frametime = Movie_StartFrame()
+		c.cls.frametime = Movie_StartFrame()
 	} else {
-		cls.frametime = min(0.2, cls.trueframetime)
+		c.cls.frametime = min(0.2, c.cls.trueframetime)
 	}
 
-	if cls.demoplayback {
-		if cl.paused&PAUSED_DEMO != 0 {
-			cls.frametime = 0
-		} else if !cls.timedemo {
-			cls.frametime *= float64(qtext.Bound(float32(0), cl_demospeed.Float(), float32(20)))
+	if c.cls.demoplayback {
+		if c.cl.paused&PAUSED_DEMO != 0 {
+			c.cls.frametime = 0
+		} else if !c.cls.timedemo {
+			c.cls.frametime *= float64(qtext.Bound(float32(0), cl_demospeed.Float(), float32(20)))
 		}
 		if !c.host_skipframe {
-			cls.demotime += cls.frametime
+			c.cls.demotime += c.cls.frametime
 		}
 		c.host_skipframe = false
 	}
 
 	// a -dump run uses the frame clock, not the wall clock
 	if dump.Active() {
-		cls.realtime += cls.frametime
+		c.cls.realtime += c.cls.frametime
 	} else {
-		cls.realtime = sys.Seconds()
+		c.cls.realtime = sys.Seconds()
 	}
 
-	if cl.paused == 0 {
-		cl.time += cls.frametime
-		cl.servertime += cls.frametime
-		cl.stats[protocol.StatTime] = int(cl.servertime * 1000)
-		cl.gametime += cls.frametime
+	if c.cl.paused == 0 {
+		c.cl.time += c.cls.frametime
+		c.cl.servertime += c.cls.frametime
+		c.cl.stats[protocol.StatTime] = int(c.cl.servertime * 1000)
+		c.cl.gametime += c.cls.frametime
 	}
 
-	if cls.demoplayback {
-		cl.gametime = cls.realactualdemotime - cls.demotimeoffset
+	if c.cls.demoplayback {
+		c.cl.gametime = c.cls.realactualdemotime - c.cls.demotimeoffset
 	}
 
 	return true
@@ -1146,46 +1146,46 @@ func (c *Client) CL_Update() {
 	// fetch results from server
 	c.CL_ReadPackets()
 
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		c.MVD_Interpolate()
 	}
 
 	// process stuffed commands
 	cmd.ServerBuffer.Execute()
 
-	if !cls.demoplayback || cls.mvdplayback {
-		cl.viewangles = c.mouse.Angles()
+	if !c.cls.demoplayback || c.cls.mvdplayback {
+		c.cl.viewangles = c.mouse.Angles()
 	}
 
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		c.CL_DoNetQWStuff()
 		c.CL_SendChunkedDownloadRequests()
-		if cl.spectator != 0 {
+		if c.cl.spectator != 0 {
 			var cmd protocol.UserCmd
 			c.Cam_Track(&cmd)
 		}
-	} else if cls.mvdplayback {
-		frame := &cl.frames[cls.netchan.OutgoingSequence&protocol.UpdateMask]
+	} else if c.cls.mvdplayback {
+		frame := &c.cl.frames[c.cls.netchan.OutgoingSequence&protocol.UpdateMask]
 		cmd := &frame.cmd
-		frame.senttime = cls.realtime
+		frame.senttime = c.cls.realtime
 		frame.receivedtime = -1
 
 		c.CL_BaseMove(cmd)
 
 		// if we are spectator, try autocam
-		if cl.spectator != 0 {
+		if c.cl.spectator != 0 {
 			c.Cam_Track(cmd)
 		}
 
 		c.CL_FinishMove(cmd)
 		c.Cam_FinishMove(cmd)
 
-		cls.netchan.OutgoingSequence++
+		c.cls.netchan.OutgoingSequence++
 	}
 
 	c.TP_Frame()
 
-	if cls.state >= ca_onserver { // !!! Tonik
+	if c.cls.state >= ca_onserver { // !!! Tonik
 		c.Cam_SetViewPlayer()
 
 		// Set up prediction for other players
@@ -1210,8 +1210,8 @@ func (c *Client) CL_EndFrame() {
 	c.CL_DecayLights()
 
 	// update audio
-	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
-	if cls.state == ca_active {
+	listener := sound.Listener{World: c.cl.worldmodel, FrameTime: c.cls.frametime}
+	if c.cls.state == ca_active {
 		listener.Origin = c.renderer.ViewOrigin
 		listener.Right = c.renderer.ViewRight
 	}
@@ -1223,7 +1223,7 @@ func (c *Client) CL_EndFrame() {
 		c.Movie_FinishFrame()
 	}
 
-	cls.framecount++
+	c.cls.framecount++
 
 	c.fps_count++
 }
@@ -1232,7 +1232,7 @@ func (c *Client) CL_EndFrame() {
 
 func (c *Client) CL_Shutdown() {
 	c.CL_Disconnect()
-	CL_WriteConfiguration()
+	c.CL_WriteConfiguration()
 	c.CL_ShutdownEnts()
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
@@ -1252,7 +1252,7 @@ func (c *Client) R_DrawFlatShoot_f() {
 		return
 	}
 
-	if cl.worldmodel == nil {
+	if c.cl.worldmodel == nil {
 		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
@@ -1261,7 +1261,7 @@ func (c *Client) R_DrawFlatShoot_f() {
 	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
-	mod := cl.worldmodel
+	mod := c.cl.worldmodel
 	qmath.AngleVectors(c.cl_scene.View.Angles, &vec1, nil, nil)
 
 	vec = qmath.MA(c.cl_scene.View.Origin, 10000.0, vec1)
@@ -1281,12 +1281,12 @@ func (c *Client) R_DrawFlatShoot_f() {
 func (c *Client) R_DrawFlatShootUnset_f() {
 	var vec, vec1 qmath.Vec3
 
-	if cl.worldmodel == nil {
+	if c.cl.worldmodel == nil {
 		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
-	mod := cl.worldmodel
+	mod := c.cl.worldmodel
 	qmath.AngleVectors(c.cl_scene.View.Angles, &vec1, nil, nil)
 
 	vec = qmath.MA(c.cl_scene.View.Origin, 10000.0, vec1)

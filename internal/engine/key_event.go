@@ -82,7 +82,7 @@ func Key_Event(key input.Key, down bool) {
 			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
 			key != input.KeyUpArrow && key != input.KeyDownArrow &&
 			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
-			(input.KeyDest == input.DestGame && cls.state == ca_active) {
+			(input.KeyDest == input.DestGame && client.cls.state == ca_active) {
 			return // ignore most autorepeats
 		}
 	}
@@ -128,7 +128,7 @@ func Key_Event(key input.Key, down bool) {
 	// if not a consolekey, send to the interpreter no matter what mode is
 	if (input.KeyDest == input.DestMenu && menubound[key]) ||
 		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
-		(input.KeyDest == input.DestGame && (cls.state == ca_active || !consolekeys[key])) {
+		(input.KeyDest == input.DestGame && (client.cls.state == ca_active || !consolekeys[key])) {
 		input.Press(key, client.movementkey)
 		return
 	}

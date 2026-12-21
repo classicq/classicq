@@ -109,14 +109,14 @@ var svc_strings = []string{
 }
 
 func (c *Client) MSG_ReadCoord() float32 {
-	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+	if c.cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
 		return c.cl_net_message.ReadFloat32()
 	}
 	return float32(float64(c.cl_net_message.ReadInt16()) * (1.0 / 8))
 }
 
 func (c *Client) MSG_ReadAngle() float32 {
-	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+	if c.cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
 		return c.cl_net_message.ReadAngle16()
 	}
 	return float32(float64(c.cl_net_message.ReadInt8()) * (360.0 / 256))
@@ -124,16 +124,16 @@ func (c *Client) MSG_ReadAngle() float32 {
 
 // MSG_WriteCoord and MSG_WriteAngle write what MSG_ReadCoord and
 // MSG_ReadAngle read back on this connection.
-func MSG_WriteCoord(buf *protocol.Buffer, f float32) {
-	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+func (c *Client) MSG_WriteCoord(buf *protocol.Buffer, f float32) {
+	if c.cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
 		buf.WriteFloat32(f)
 	} else {
 		buf.WriteCoord(f)
 	}
 }
 
-func MSG_WriteAngle(buf *protocol.Buffer, f float32) {
-	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+func (c *Client) MSG_WriteAngle(buf *protocol.Buffer, f float32) {
+	if c.cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
 		buf.WriteAngle16(f)
 	} else {
 		buf.WriteAngle(f)
@@ -143,8 +143,8 @@ func MSG_WriteAngle(buf *protocol.Buffer, f float32) {
 //=============================================================================
 
 func (c *Client) CL_CalcNet() int {
-	for i := cls.netchan.OutgoingSequence - protocol.UpdateBackup + 1; i <= cls.netchan.OutgoingSequence; i++ {
-		frame := &cl.frames[i&protocol.UpdateMask]
+	for i := c.cls.netchan.OutgoingSequence - protocol.UpdateBackup + 1; i <= c.cls.netchan.OutgoingSequence; i++ {
+		frame := &c.cl.frames[i&protocol.UpdateMask]
 		if frame.receivedtime == -1 {
 			c.packet_latency[i&NET_TIMINGSMASK] = 9999 // dropped
 		} else if frame.receivedtime == -2 {
@@ -160,11 +160,11 @@ func (c *Client) CL_CalcNet() int {
 
 	lost, packetcount := 0, 0
 	for a := 0; a < NET_TIMINGS; a++ {
-		if cl_oldPL.Float() == 0 && a < protocol.UpdateBackup && (cls.realtime-
-			cl.frames[(cls.netchan.OutgoingSequence-a)&protocol.UpdateMask].senttime) < float64(cls.latency) {
+		if cl_oldPL.Float() == 0 && a < protocol.UpdateBackup && (c.cls.realtime-
+			c.cl.frames[(c.cls.netchan.OutgoingSequence-a)&protocol.UpdateMask].senttime) < float64(c.cls.latency) {
 			continue
 		}
-		i := (cls.netchan.OutgoingSequence - a) & NET_TIMINGSMASK
+		i := (c.cls.netchan.OutgoingSequence - a) & NET_TIMINGSMASK
 		if c.packet_latency[i] == 9999 {
 			lost++
 		}
@@ -182,7 +182,7 @@ func (c *Client) CL_CalcNet() int {
 
 // Returns true if the file exists, otherwise it attempts to start a download
 // from the server.
-func CL_CheckOrDownloadFile(filename string) bool {
+func (c *Client) CL_CheckOrDownloadFile(filename string) bool {
 	if strings.Contains(filename, "..") {
 		console.Printf("Refusing to download a path with ..\n")
 		return true
@@ -194,148 +194,148 @@ func CL_CheckOrDownloadFile(filename string) bool {
 	}
 
 	// ZOID - can't download when recording
-	if cls.demorecording {
-		console.Printf("Unable to download %s in record mode.\n", cls.downloadname)
+	if c.cls.demorecording {
+		console.Printf("Unable to download %s in record mode.\n", c.cls.downloadname)
 		return true
 	}
 	// ZOID - can't download when playback
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		return true
 	}
 
-	cls.downloadname = filename
-	console.Printf("Downloading %s...\n", cls.downloadname)
-	cls.downloadrate = 0
-	cls.downloadstarttime = sys.Seconds()
+	c.cls.downloadname = filename
+	console.Printf("Downloading %s...\n", c.cls.downloadname)
+	c.cls.downloadrate = 0
+	c.cls.downloadstarttime = sys.Seconds()
 
 	// download to a temp name, and only rename to the real name when done,
 	// so if interrupted a runt file wont be left
-	cls.downloadtempname = qtext.TruncateStripExt(cls.downloadname, qtext.MaxOSPath) + ".tmp"
+	c.cls.downloadtempname = qtext.TruncateStripExt(c.cls.downloadname, qtext.MaxOSPath) + ".tmp"
 
-	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, cls.downloadname)
+	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, c.cls.downloadname)
 	if len(buf) < 1500 {
-		NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
-		cls.downloadnumber++
+		NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+		c.cls.downloadnumber++
 		return false
 	}
 	return true
 }
 
 func (c *Client) Model_NextDownload() {
-	if cls.downloadnumber == 0 {
+	if c.cls.downloadnumber == 0 {
 		console.Printf("Checking models...\n")
-		cls.downloadnumber = 1
+		c.cls.downloadnumber = 1
 	}
 
-	cls.downloadtype = dl_model
-	for ; cls.downloadnumber < protocol.MaxModels && cl.model_name[cls.downloadnumber] != ""; cls.downloadnumber++ {
-		if strings.Contains(cl.model_name[cls.downloadnumber], "*") {
+	c.cls.downloadtype = dl_model
+	for ; c.cls.downloadnumber < protocol.MaxModels && c.cl.model_name[c.cls.downloadnumber] != ""; c.cls.downloadnumber++ {
+		if strings.Contains(c.cl.model_name[c.cls.downloadnumber], "*") {
 			continue // inline brush model
 		}
-		if !CL_CheckOrDownloadFile(cl.model_name[cls.downloadnumber]) {
+		if !c.CL_CheckOrDownloadFile(c.cl.model_name[c.cls.downloadnumber]) {
 			return // started a download
 		}
 	}
 
 	if !c.com_serveractive {
-		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
+		mapnamestr := qtext.TruncateStripExt(qtext.FileName(c.cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
 		c.renderer.PreMapLoad()
 	}
 
 	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.model_name[i] == "" {
+		if c.cl.model_name[i] == "" {
 			break
 		}
 
-		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
+		c.cl.model_precache[i] = model.ForName(c.cl.model_name[i], false)
 
-		if strings.HasPrefix(cl.model_name[i], "progs/v_") {
-			switch cl.model_name[i][8:] {
+		if strings.HasPrefix(c.cl.model_name[i], "progs/v_") {
+			switch c.cl.model_name[i][8:] {
 			case "axe.mdl":
-				cl.weapon_to_model_index[0] = i
+				c.cl.weapon_to_model_index[0] = i
 			case "shot.mdl":
-				cl.weapon_to_model_index[1] = i
+				c.cl.weapon_to_model_index[1] = i
 			case "shot2.mdl":
-				cl.weapon_to_model_index[2] = i
+				c.cl.weapon_to_model_index[2] = i
 			case "nail.mdl":
-				cl.weapon_to_model_index[3] = i
+				c.cl.weapon_to_model_index[3] = i
 			case "nail2.mdl":
-				cl.weapon_to_model_index[4] = i
+				c.cl.weapon_to_model_index[4] = i
 			case "rock.mdl":
-				cl.weapon_to_model_index[5] = i
+				c.cl.weapon_to_model_index[5] = i
 			case "rock2.mdl":
-				cl.weapon_to_model_index[6] = i
+				c.cl.weapon_to_model_index[6] = i
 			case "light.mdl":
-				cl.weapon_to_model_index[7] = i
+				c.cl.weapon_to_model_index[7] = i
 			}
 		}
 
-		if cl.model_precache[i] == nil {
-			console.Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", cl.model_name[i])
+		if c.cl.model_precache[i] == nil {
+			console.Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", c.cl.model_name[i])
 			c.Host_EndGame()
 			return
 		}
 	}
 
 	// all done
-	cl.worldmodel = cl.model_precache[1]
-	if cl.worldmodel == nil {
+	c.cl.worldmodel = c.cl.model_precache[1]
+	if c.cl.worldmodel == nil {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	c.renderer.NewMap(cl.worldmodel, cl.model_precache[:])
+	c.renderer.NewMap(c.cl.worldmodel, c.cl.model_precache[:])
 	c.TP_NewMap()
 	c.MT_NewMap()
 	c.Stats_NewMap()
 	c.renderer.FlatNewMap(mapname.String())
 
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		// done with modellist, request first of static signon messages
-		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, cl.servercount, int32(cl.worldmodel.Checksum2))
+		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, c.cl.servercount, int32(c.cl.worldmodel.Checksum2))
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		}
 	}
 }
 
 func (c *Client) Sound_NextDownload() {
-	if cls.downloadnumber == 0 {
+	if c.cls.downloadnumber == 0 {
 		console.Printf("Checking sounds...\n")
-		cls.downloadnumber = 1
+		c.cls.downloadnumber = 1
 	}
 
-	cls.downloadtype = dl_sound
-	for ; cls.downloadnumber < protocol.MaxSounds && cl.sound_name[cls.downloadnumber] != ""; cls.downloadnumber++ {
-		s := cl.sound_name[cls.downloadnumber]
-		if !CL_CheckOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
+	c.cls.downloadtype = dl_sound
+	for ; c.cls.downloadnumber < protocol.MaxSounds && c.cl.sound_name[c.cls.downloadnumber] != ""; c.cls.downloadnumber++ {
+		s := c.cl.sound_name[c.cls.downloadnumber]
+		if !c.CL_CheckOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
 			return // started a download
 		}
 	}
 
 	for i := 1; i < protocol.MaxSounds; i++ {
-		if cl.sound_name[i] == "" {
+		if c.cl.sound_name[i] == "" {
 			break
 		}
-		cl.sound_precache[i] = c.mixer.Precache(cl.sound_name[i])
+		c.cl.sound_precache[i] = c.mixer.Precache(c.cl.sound_name[i])
 	}
 
 	// done with sounds, request models now
-	cl.model_precache = [protocol.MaxModels]*model.Model{}
+	c.cl.model_precache = [protocol.MaxModels]*model.Model{}
 	for i := range c.cl_modelindices {
 		c.cl_modelindices[i] = -1
 	}
 
-	if cls.netqw != nil {
-		buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, cl.servercount, 0)
+	if c.cls.netqw != nil {
+		buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.cl.servercount, 0)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		}
 	}
 }
 
 func (c *Client) CL_RequestNextDownload() {
-	switch cls.downloadtype {
+	switch c.cls.downloadtype {
 	case dl_single:
 	case dl_model:
 		c.Model_NextDownload()
@@ -346,19 +346,19 @@ func (c *Client) CL_RequestNextDownload() {
 	}
 }
 
-func cl_downloadPath(name string) string {
+func (c *Client) cl_downloadPath(name string) string {
 	if !strings.HasPrefix(name, "skins/") {
-		return cls.gamedir + "/" + name
+		return c.cls.gamedir + "/" + name
 	}
 	return "qw/" + name
 }
 
-func CL_OpenDownloadFile() bool {
-	name := qtext.Truncate(cl_downloadPath(cls.downloadtempname), 1024)
+func (c *Client) CL_OpenDownloadFile() bool {
+	name := qtext.Truncate(c.cl_downloadPath(c.cls.downloadtempname), 1024)
 	fs.CreatePath(name)
 	f, err := os.Create(name)
 	if err == nil {
-		cls.download = f
+		c.cls.download = f
 		return true
 	}
 	console.ErrorPrintf("Failed to open output file \"%s\" for writing.\n", name)
@@ -366,18 +366,18 @@ func CL_OpenDownloadFile() bool {
 }
 
 // Close download: rename .tmp on completion, else delete.
-func CL_CleanupActiveDownload(completed bool) {
-	if cls.download == nil {
+func (c *Client) CL_CleanupActiveDownload(completed bool) {
+	if c.cls.download == nil {
 		return
 	}
-	cls.download.Close()
-	cls.download = nil
+	c.cls.download.Close()
+	c.cls.download = nil
 
-	oldn := qtext.Truncate(cl_downloadPath(cls.downloadtempname), qtext.MaxOSPath)
+	oldn := qtext.Truncate(c.cl_downloadPath(c.cls.downloadtempname), qtext.MaxOSPath)
 
 	if completed {
-		if cls.downloadtempname != cls.downloadname {
-			newn := qtext.Truncate(cl_downloadPath(cls.downloadname), qtext.MaxOSPath)
+		if c.cls.downloadtempname != c.cls.downloadname {
+			newn := qtext.Truncate(c.cl_downloadPath(c.cls.downloadname), qtext.MaxOSPath)
 			if sys.Rename(oldn, newn) != nil {
 				console.Printf("failed to rename.\n")
 			}
@@ -385,11 +385,11 @@ func CL_CleanupActiveDownload(completed bool) {
 	} else {
 		os.Remove(oldn)
 	}
-	cls.downloadpercent = 0
+	c.cls.downloadpercent = 0
 }
 
 func (c *Client) CL_FinishDownloadFile() {
-	CL_CleanupActiveDownload(true)
+	c.CL_CleanupActiveDownload(true)
 	c.CL_RequestNextDownload()
 }
 
@@ -414,15 +414,15 @@ func (c *Client) CL_NextChunkToRequest() int {
 }
 
 func (c *Client) CL_SendChunkRequest(chunknum int) {
-	if cls.netqw == nil {
+	if c.cls.netqw == nil {
 		return
 	}
-	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunknum, cls.downloadpercent, c.chunked_download_number)
+	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunknum, c.cls.downloadpercent, c.chunked_download_number)
 	if len(buf) < 64 {
 		if chunknum < 0 {
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		} else {
-			NetQW_AppendUnreliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendUnreliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		}
 	}
 }
@@ -430,16 +430,16 @@ func (c *Client) CL_SendChunkRequest(chunknum int) {
 func (c *Client) CL_SendChunkedDownloadRequests() {
 	const chunks_per_tick = 30 // matches mvdsv sv_downloadchunksperframe cap
 
-	if cls.download == nil {
+	if c.cls.download == nil {
 		return
 	}
-	if cls.ftexsupported&protocol.FTEXChunkedDownloads == 0 {
+	if c.cls.ftexsupported&protocol.FTEXChunkedDownloads == 0 {
 		return
 	}
 
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		now := sys.Seconds()
-		interval := float64(NetQW_GetFrameTime(cls.netqw)) / 1000000.0
+		interval := float64(NetQW_GetFrameTime(c.cls.netqw)) / 1000000.0
 		if now-c.chunked_last_push_time < interval {
 			return
 		}
@@ -450,7 +450,7 @@ func (c *Client) CL_SendChunkedDownloadRequests() {
 		i := c.CL_NextChunkToRequest()
 		if i < 0 {
 			c.CL_SendChunkRequest(-1)
-			cls.downloadpercent = 100
+			c.cls.downloadpercent = 100
 			c.CL_FinishDownloadFile()
 			return
 		}
@@ -459,16 +459,16 @@ func (c *Client) CL_SendChunkedDownloadRequests() {
 }
 
 func (c *Client) CL_ChunkedDownloadHeader(filesize int, filename string) {
-	if cls.download != nil {
+	if c.cls.download != nil {
 		if filesize != -3 {
 			console.Printf("cls.download shouldn't have been set\n")
 		}
-		cls.download.Close()
-		cls.download = nil
-		cls.downloadpercent = 0
+		c.cls.download.Close()
+		c.cls.download = nil
+		c.cls.downloadpercent = 0
 	}
 
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		return
 	}
 
@@ -485,12 +485,12 @@ func (c *Client) CL_ChunkedDownloadHeader(filesize int, filename string) {
 		return
 	}
 
-	if !CL_OpenDownloadFile() {
+	if !c.CL_OpenDownloadFile() {
 		c.CL_RequestNextDownload()
 		return
 	}
 
-	cls.downloadpercent = 0
+	c.cls.downloadpercent = 0
 	c.chunked_download_number++
 	c.chunked_size = filesize
 	c.chunked_received_bytes = 0
@@ -504,7 +504,7 @@ func (c *Client) CL_ChunkedDownloadData(chunknum int) {
 
 	c.cl_net_message.ReadBytes(data[:])
 
-	if cls.download == nil || cls.demoplayback {
+	if c.cls.download == nil || c.cls.demoplayback {
 		return
 	}
 	if chunknum < c.chunked_first_block {
@@ -527,20 +527,20 @@ func (c *Client) CL_ChunkedDownloadData(chunknum int) {
 		c.chunked_first_block++
 	}
 
-	cls.download.Seek(int64(chunknum)*FTECHUNKSIZE, io.SeekStart)
+	c.cls.download.Seek(int64(chunknum)*FTECHUNKSIZE, io.SeekStart)
 	if c.chunked_size-chunknum*FTECHUNKSIZE < FTECHUNKSIZE {
-		cls.download.Write(data[:c.chunked_size-chunknum*FTECHUNKSIZE])
+		c.cls.download.Write(data[:c.chunked_size-chunknum*FTECHUNKSIZE])
 	} else {
-		cls.download.Write(data[:])
+		c.cls.download.Write(data[:])
 	}
 
 	if c.chunked_size > 0 {
 		// 64-bit math to avoid int32 wrap on files >21 MB
-		cls.downloadpercent = int((int64(c.chunked_received_bytes) * 100) / int64(c.chunked_size))
+		c.cls.downloadpercent = int((int64(c.chunked_received_bytes) * 100) / int64(c.chunked_size))
 	}
-	elapsed := sys.Seconds() - cls.downloadstarttime
+	elapsed := sys.Seconds() - c.cls.downloadstarttime
 	if elapsed > 0 {
-		cls.downloadrate = int(float64(c.chunked_received_bytes) / 1024.0 / elapsed)
+		c.cls.downloadrate = int(float64(c.chunked_received_bytes) / 1024.0 / elapsed)
 	}
 }
 
@@ -579,7 +579,7 @@ func (c *Client) CL_ParseQWDownload() {
 	size := c.cl_net_message.ReadInt16()
 	percent := c.cl_net_message.ReadUint8()
 
-	if cls.demoplayback {
+	if c.cls.demoplayback {
 		if size > 0 {
 			c.cl_net_message.ReadPos += size
 		}
@@ -588,40 +588,40 @@ func (c *Client) CL_ParseQWDownload() {
 
 	if size == -1 {
 		console.Printf("File not found.\n")
-		if cls.download != nil {
+		if c.cls.download != nil {
 			console.Printf("cls.download shouldn't have been set\n")
-			cls.download.Close()
-			cls.download = nil
+			c.cls.download.Close()
+			c.cls.download = nil
 		}
 		c.CL_RequestNextDownload()
 		return
 	}
 
 	// open the file if not opened yet
-	if cls.download == nil {
-		if !CL_OpenDownloadFile() {
+	if c.cls.download == nil {
+		if !c.CL_OpenDownloadFile() {
 			c.cl_net_message.ReadPos += size
-			console.Printf("Failed to open %s\n", cls.downloadtempname)
+			console.Printf("Failed to open %s\n", c.cls.downloadtempname)
 			c.CL_RequestNextDownload()
 			return
 		}
 	}
 
-	cls.download.Write(c.cl_net_message.Data[c.cl_net_message.ReadPos : c.cl_net_message.ReadPos+size])
+	c.cls.download.Write(c.cl_net_message.Data[c.cl_net_message.ReadPos : c.cl_net_message.ReadPos+size])
 	c.cl_net_message.ReadPos += size
 
-	elapsed := sys.Seconds() - cls.downloadstarttime
-	bytes, _ := cls.download.Seek(0, io.SeekCurrent)
+	elapsed := sys.Seconds() - c.cls.downloadstarttime
+	bytes, _ := c.cls.download.Seek(0, io.SeekCurrent)
 	if elapsed > 0 && bytes > 0 {
-		cls.downloadrate = int(float64(bytes) / 1024.0 / elapsed)
+		c.cls.downloadrate = int(float64(bytes) / 1024.0 / elapsed)
 	}
 
 	if percent != 100 {
 		// request next block
-		cls.downloadpercent = percent
+		c.cls.downloadpercent = percent
 		buf := fmt.Sprintf("%cnextdl", protocol.ClcStringCmd)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		}
 	} else {
 		c.CL_FinishDownloadFile()
@@ -629,7 +629,7 @@ func (c *Client) CL_ParseQWDownload() {
 }
 
 func (c *Client) CL_ParseDownload() {
-	if cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
+	if c.cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
 		c.CL_ParseFTEChunkedDownload()
 	} else {
 		c.CL_ParseQWDownload()
@@ -656,7 +656,7 @@ func (c *Client) CL_NextUpload() {
 	msg = binary.LittleEndian.AppendUint16(msg, uint16(r))
 	msg = append(msg, byte(percent))
 	msg = append(msg, buffer...)
-	NetQW_AppendReliableBuffer(cls.netqw, msg)
+	NetQW_AppendReliableBuffer(c.cls.netqw, msg)
 
 	console.DPrintf("UPLOAD: %6d: %d written\n", c.upload_pos-r, r)
 
@@ -680,7 +680,7 @@ func (c *Client) CL_StopUpload() {
 }
 
 func (c *Client) CL_StartUpload(filename string) {
-	if cls.state < ca_onserver {
+	if c.cls.state < ca_onserver {
 		return // gotta be connected
 	}
 
@@ -731,38 +731,38 @@ func (c *Client) CL_ParseServerData() {
 	for {
 		protover = c.cl_net_message.ReadInt32()
 		if protover == protocol.ExtFTEX {
-			cls.ftexsupported = uint32(c.cl_net_message.ReadInt32()) & protocol.FTEXSupported
+			c.cls.ftexsupported = uint32(c.cl_net_message.ReadInt32()) & protocol.FTEXSupported
 		} else if protover == protocol.ExtFTE2 {
-			cls.fte2supported = uint32(c.cl_net_message.ReadInt32()) & protocol.FTE2Supported
+			c.cls.fte2supported = uint32(c.cl_net_message.ReadInt32()) & protocol.FTE2Supported
 		} else if protover == protocol.ExtMVD1 {
-			cls.mvdprotocolextensions1 = uint32(c.cl_net_message.ReadInt32()) & protocol.MVD1Supported
+			c.cls.mvdprotocolextensions1 = uint32(c.cl_net_message.ReadInt32()) & protocol.MVD1Supported
 		} else {
 			break
 		}
 	}
 
-	if cls.ftexsupported&protocol.FTEXTrans != 0 {
+	if c.cls.ftexsupported&protocol.FTEXTrans != 0 {
 		console.Printf("Protocol: modern (FTE_PEXT2)\n")
-	} else if cls.ftexsupported != 0 {
+	} else if c.cls.ftexsupported != 0 {
 		console.Printf("Protocol: extended QW\n")
 	} else {
 		console.Printf("Protocol: vanilla 2.40\n")
 	}
 
 	if protover != protocol.Version &&
-		!(cls.demoplayback && (protover == 26 || protover == 27 || protover == 28)) {
+		!(c.cls.demoplayback && (protover == 26 || protover == 27 || protover == 28)) {
 		qerr.Errorf("Server returned version %d (0x%08x), not %d\nYou probably need to upgrade.\nCheck https://classicq.github.io/", protover, uint32(protover), protocol.Version)
 	}
 
-	cl.protoversion = protover
+	c.cl.protoversion = protover
 
-	cl.servercount = c.cl_net_message.ReadInt32()
+	c.cl.servercount = c.cl_net_message.ReadInt32()
 
 	// game directory
 	str := c.cl_net_message.ReadString()
 
-	cl.teamfortress = qtext.CompareFold(str, "fortress") == 0
-	if cl.teamfortress {
+	c.cl.teamfortress = qtext.CompareFold(str, "fortress") == 0
+	if c.cl.teamfortress {
 		cmd.CurrentBuffer = cmd.ServerBuffer // hack
 		v_iyaw_cycle.SetFloat(2)
 		v_iroll_cycle.SetFloat(0.5)
@@ -773,11 +773,11 @@ func (c *Client) CL_ParseServerData() {
 		v_idlescale.SetFloat(0)
 	}
 
-	if qtext.CompareFold(cls.gamedirfile, str) != 0 {
+	if qtext.CompareFold(c.cls.gamedirfile, str) != 0 {
 		// save current config
-		CL_WriteConfiguration()
-		cls.gamedirfile = qtext.Truncate(str, qtext.MaxQPath)
-		cls.gamedir = qtext.Truncate(fs.BaseDir+"/"+cls.gamedirfile, qtext.MaxOSPath)
+		c.CL_WriteConfiguration()
+		c.cls.gamedirfile = qtext.Truncate(str, qtext.MaxQPath)
+		c.cls.gamedir = qtext.Truncate(fs.BaseDir+"/"+c.cls.gamedirfile, qtext.MaxOSPath)
 		cflag = true
 	}
 
@@ -787,30 +787,30 @@ func (c *Client) CL_ParseServerData() {
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
 	if cfg_legacy_exec.Float() != 0 && (cflag || cfg_legacy_exec.Float() >= 2) {
-		fn := qtext.Truncate(cls.gamedir+"/config.cfg", qtext.MaxOSPath)
+		fn := qtext.Truncate(c.cls.gamedir+"/config.cfg", qtext.MaxOSPath)
 		cmd.AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == fs.GameDirName {
+			if c.cls.gamedirfile == fs.GameDirName {
 				cmd.AddText("exec config.cfg\n")
 			} else {
-				cmd.AddText(fmt.Sprintf("exec ../%s/config.cfg\n", cls.gamedirfile))
+				cmd.AddText(fmt.Sprintf("exec ../%s/config.cfg\n", c.cls.gamedirfile))
 			}
-		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
+		} else if cfg_legacy_exec.Float() == 3 && c.cls.gamedir != "qw" {
 			if f, err := os.Open("qw/config.cfg"); err == nil {
 				f.Close()
 				cmd.AddText("exec config.cfg\n")
 			}
 		}
-		fn = qtext.Truncate(cls.gamedir+"/frontend.cfg", qtext.MaxOSPath)
+		fn = qtext.Truncate(c.cls.gamedir+"/frontend.cfg", qtext.MaxOSPath)
 		if f, err := os.Open(fn); err == nil {
 			f.Close()
-			if cls.gamedirfile == fs.GameDirName {
+			if c.cls.gamedirfile == fs.GameDirName {
 				cmd.AddText("exec frontend.cfg\n")
 			} else {
-				cmd.AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", cls.gamedirfile))
+				cmd.AddText(fmt.Sprintf("exec ../%s/frontend.cfg\n", c.cls.gamedirfile))
 			}
-		} else if cfg_legacy_exec.Float() == 3 && cls.gamedir != "qw" {
+		} else if cfg_legacy_exec.Float() == 3 && c.cls.gamedir != "qw" {
 			if f, err := os.Open("qw/frontend.cfg"); err == nil {
 				f.Close()
 				cmd.AddText("exec frontend.cfg\n")
@@ -820,55 +820,55 @@ func (c *Client) CL_ParseServerData() {
 	}
 
 	// parse player slot, high bit means spectator
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		c.olddemotime = c.cl_net_message.ReadFloat32()
 		c.nextdemotime = c.olddemotime
-		cls.netchan.LastReceived = c.olddemotime
-		cl.playernum = protocol.MaxClients - 1
-		cl.spectator = 1
+		c.cls.netchan.LastReceived = c.olddemotime
+		c.cl.playernum = protocol.MaxClients - 1
+		c.cl.spectator = 1
 		for i := 0; i < protocol.UpdateBackup; i++ {
-			cl.frames[i].playerstate[cl.playernum].pm_type = int(pmove.Spectator)
+			c.cl.frames[i].playerstate[c.cl.playernum].pm_type = int(pmove.Spectator)
 		}
 	} else {
-		cl.playernum = c.cl_net_message.ReadUint8()
-		if cl.playernum&128 != 0 {
-			cl.spectator = 1
-			cl.playernum &^= 128
+		c.cl.playernum = c.cl_net_message.ReadUint8()
+		if c.cl.playernum&128 != 0 {
+			c.cl.spectator = 1
+			c.cl.playernum &^= 128
 		}
 	}
-	c.mixer.ViewEntity = cl.playernum + 1
+	c.mixer.ViewEntity = c.cl.playernum + 1
 
 	// get the full level name
 	str = c.cl_net_message.ReadString()
-	cl.levelname = qtext.Truncate(str, 40)
+	c.cl.levelname = qtext.Truncate(str, 40)
 
 	// get the movevars
 	c.cl_pmove.Vars.Gravity = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.StopSpeed = c.cl_net_message.ReadFloat32()
-	cl.maxspeed = c.cl_net_message.ReadFloat32()
+	c.cl.maxspeed = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.SpectatorMaxSpeed = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.Accelerate = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.AirAccelerate = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.WaterAccelerate = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.Friction = c.cl_net_message.ReadFloat32()
 	c.cl_pmove.Vars.WaterFriction = c.cl_net_message.ReadFloat32()
-	cl.entgravity = c.cl_net_message.ReadFloat32()
+	c.cl.entgravity = c.cl_net_message.ReadFloat32()
 
 	// separate the printfs so the server message can have a color
 	console.Printf("%s", "\n\n\x1d"+strings.Repeat("\x1e", 36)+"\x1f\n\n")
 	console.Printf("%c%s\n", 2, str)
 
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		// ask for the sound list next
-		cl.sound_name = [protocol.MaxSounds]string{}
-		buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, cl.servercount, 0)
+		c.cl.sound_name = [protocol.MaxSounds]string{}
+		buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.cl.servercount, 0)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 		}
 	}
 
 	// now waiting for downloads, etc
-	cls.state = ca_onserver
+	c.cls.state = ca_onserver
 }
 
 func (c *Client) CL_ParseSoundlist() {
@@ -884,23 +884,23 @@ func (c *Client) CL_ParseSoundlist() {
 		if numsounds == protocol.MaxSounds {
 			qerr.Errorf("Server sent too many sound_precache")
 		}
-		cl.sound_name[numsounds] = qtext.Truncate(str, qtext.MaxQPath)
+		c.cl.sound_name[numsounds] = qtext.Truncate(str, qtext.MaxQPath)
 	}
 
 	n := c.cl_net_message.ReadUint8()
 
 	if n != 0 {
-		if cls.netqw != nil {
-			buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, cl.servercount, n)
+		if c.cls.netqw != nil {
+			buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.cl.servercount, n)
 			if len(buf) < 128 {
-				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+				NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 			}
 		}
 		return
 	}
 
-	cls.downloadnumber = 0
-	cls.downloadtype = dl_sound
+	c.cls.downloadnumber = 0
+	c.cls.downloadtype = dl_sound
 	c.Sound_NextDownload()
 }
 
@@ -926,11 +926,11 @@ func (c *Client) CL_ParseModellist(extended int) {
 			if nummodels == 1 {
 				qerr.Errorf("Server sent submodel too soon")
 			}
-			cl.model_name[nummodels] = qtext.Truncate(cl.model_name[1]+str, qtext.MaxQPath)
+			c.cl.model_name[nummodels] = qtext.Truncate(c.cl.model_name[1]+str, qtext.MaxQPath)
 		} else {
-			cl.model_name[nummodels] = qtext.Truncate(str, qtext.MaxQPath)
+			c.cl.model_name[nummodels] = qtext.Truncate(str, qtext.MaxQPath)
 			for i := 0; i < int(cl_num_modelindices); i++ {
-				if c.cl_modelnames[i] == cl.model_name[nummodels] {
+				if c.cl_modelnames[i] == c.cl.model_name[nummodels] {
 					c.cl_modelindices[i] = nummodels
 					break
 				}
@@ -939,23 +939,23 @@ func (c *Client) CL_ParseModellist(extended int) {
 	}
 
 	if nummodels+1 < protocol.MaxModels {
-		cl.model_name[nummodels+1] = ""
+		c.cl.model_name[nummodels+1] = ""
 	}
 
 	if n := c.cl_net_message.ReadUint8(); n != 0 {
 		// preserve high byte for MODELDBL resume past 255
 		next_index := (nummodels & 0xff00) + n
-		if cls.netqw != nil {
-			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, cl.servercount, next_index)
+		if c.cls.netqw != nil {
+			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.cl.servercount, next_index)
 			if len(buf) < 128 {
-				NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
+				NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
 			}
 		}
 		return
 	}
 
-	cls.downloadnumber = 0
-	cls.downloadtype = dl_model
+	c.cls.downloadnumber = 0
+	c.cls.downloadtype = dl_model
 	c.Model_NextDownload()
 }
 
@@ -970,18 +970,18 @@ func (c *Client) CL_ParseBaseline(es *protocol.EntityState) {
 	}
 }
 
-func CL_FreeStatics() {
-	cl.first_static = nil
-	cl.last_static = nil
+func (c *Client) CL_FreeStatics() {
+	c.cl.first_static = nil
+	c.cl.last_static = nil
 }
 
-func cl_linkStatic(sent *static_entity) {
-	if cl.first_static == nil {
-		cl.first_static = sent
-		cl.last_static = sent
+func (c *Client) cl_linkStatic(sent *static_entity) {
+	if c.cl.first_static == nil {
+		c.cl.first_static = sent
+		c.cl.last_static = sent
 	} else {
-		cl.last_static.next = sent
-		cl.last_static = sent
+		c.cl.last_static.next = sent
+		c.cl.last_static = sent
 	}
 }
 
@@ -996,7 +996,7 @@ func (c *Client) CL_ParseStatic() bool {
 	ent := &sent.ent
 
 	// copy it to the current state
-	ent.Model = cl.model_precache[es.ModelIndex]
+	ent.Model = c.cl.model_precache[es.ModelIndex]
 	ent.Frame = es.Frame
 	ent.SkinNum = es.SkinNum
 
@@ -1005,7 +1005,7 @@ func (c *Client) CL_ParseStatic() bool {
 
 	c.renderer.AddEfrags(ent)
 
-	cl_linkStatic(sent)
+	c.cl_linkStatic(sent)
 
 	return true
 }
@@ -1021,7 +1021,7 @@ func (c *Client) CL_ParseStaticSound() {
 	atten := c.cl_net_message.ReadUint8()
 
 	if cl_staticsounds.Float() != 0 {
-		c.mixer.StartStatic(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
+		c.mixer.StartStatic(c.cl.sound_precache[sound_num], org, float32(vol), float32(atten))
 	}
 }
 
@@ -1059,17 +1059,17 @@ func (c *Client) CL_ParseStartSoundPacket() {
 		qerr.Errorf("CL_ParseStartSoundPacket: ent = %d", ent)
 	}
 
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		tracknum := c.Cam_TrackNum()
-		if cl.spectator != 0 && tracknum != -1 && ent == tracknum+1 {
-			ent = cl.playernum + 1
+		if c.cl.spectator != 0 && tracknum != -1 && ent == tracknum+1 {
+			ent = c.cl.playernum + 1
 		}
 	}
 
-	c.mixer.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
+	c.mixer.Start(ent, channel, c.cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
 
-	if ent == cl.playernum+1 {
-		c.TP_CheckPickupSound(cl.sound_name[sound_num], pos)
+	if ent == c.cl.playernum+1 {
+		c.TP_CheckPickupSound(c.cl.sound_name[sound_num], pos)
 	}
 }
 
@@ -1078,33 +1078,33 @@ func (c *Client) CL_ParseClientdata() {
 	// calculate simulated time of message
 	c.oldparsecountmod = c.parsecountmod
 
-	newparsecount := cls.netchan.IncomingAcknowledged
-	if cls.mvdplayback {
-		cl.oldparsecount = newparsecount - 1
+	newparsecount := c.cls.netchan.IncomingAcknowledged
+	if c.cls.mvdplayback {
+		c.cl.oldparsecount = newparsecount - 1
 	} else {
-		cl.oldparsecount = cl.parsecount
+		c.cl.oldparsecount = c.cl.parsecount
 	}
-	cl.parsecount = newparsecount
-	c.parsecountmod = cl.parsecount & protocol.UpdateMask
-	frame := &cl.frames[c.parsecountmod]
+	c.cl.parsecount = newparsecount
+	c.parsecountmod = c.cl.parsecount & protocol.UpdateMask
+	frame := &c.cl.frames[c.parsecountmod]
 
-	if cls.mvdplayback {
-		frame.senttime = cls.realtime - cls.frametime
+	if c.cls.mvdplayback {
+		frame.senttime = c.cls.realtime - c.cls.frametime
 	}
 
-	c.parsecounttime = cl.frames[c.parsecountmod].senttime
+	c.parsecounttime = c.cl.frames[c.parsecountmod].senttime
 
-	frame.receivedtime = cls.realtime
+	frame.receivedtime = c.cls.realtime
 
 	// calculate latency
 	latency := float32(frame.receivedtime - frame.senttime)
 
 	if latency >= 0 && latency <= 1 {
 		// drift the average latency towards the observed latency
-		if latency < cls.latency {
-			cls.latency = latency
+		if latency < c.cls.latency {
+			c.cls.latency = latency
 		} else {
-			cls.latency = float32(float64(cls.latency) + 0.001) // drift up, so correction is needed
+			c.cls.latency = float32(float64(c.cls.latency) + 0.001) // drift up, so correction is needed
 		}
 	}
 }
@@ -1128,10 +1128,10 @@ func (c *Client) CL_ProcessUserInfo(slot int, player *player_info_t, key string,
 		player.spectator = 0
 	}
 
-	if slot == cl.playernum && player.name != "" {
-		cl.spectator = int(player.spectator)
-		if cl.spectator == 0 && cls.netqw != nil {
-			NetQW_UnlockMovement(cls.netqw)
+	if slot == c.cl.playernum && player.name != "" {
+		c.cl.spectator = int(player.spectator)
+		if c.cl.spectator == 0 && c.cls.netqw != nil {
+			NetQW_UnlockMovement(c.cls.netqw)
 		}
 	}
 
@@ -1143,7 +1143,7 @@ func (c *Client) CL_ProcessUserInfo(slot int, player *player_info_t, key string,
 	update_skin := allkeys ||
 		(player.spectator == 0 && (key == "skin" || colourschanged || teamchanged))
 
-	if (cl.spectator != 0 && c.Cam_TrackNum() == slot) || cl.playernum == -1 || slot == cl.playernum {
+	if (c.cl.spectator != 0 && c.Cam_TrackNum() == slot) || c.cl.playernum == -1 || slot == c.cl.playernum {
 		if teamchanged {
 			c.TP_RecalculateSkins()
 			c.TP_RecalculateColours()
@@ -1158,9 +1158,9 @@ func (c *Client) CL_ProcessUserInfo(slot int, player *player_info_t, key string,
 	}
 }
 
-func cl_playerSlot(player *player_info_t) int {
-	for i := range cl.players {
-		if &cl.players[i] == player {
+func (c *Client) cl_playerSlot(player *player_info_t) int {
+	for i := range c.cl.players {
+		if &c.cl.players[i] == player {
 			return i
 		}
 	}
@@ -1169,7 +1169,7 @@ func cl_playerSlot(player *player_info_t) int {
 
 func (c *Client) CL_PlayerEnterSlot(player *player_info_t) {
 	player.ignored = false
-	slot := cl_playerSlot(player)
+	slot := c.cl_playerSlot(player)
 	c.oldplayerstates[slot] = player_state_t{}
 	c.Stats_EnterSlot(slot)
 }
@@ -1183,7 +1183,7 @@ func (c *Client) CL_UpdateUserinfo() {
 		qerr.Errorf("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
 	}
 
-	player := &cl.players[slot]
+	player := &c.cl.players[slot]
 
 	was_empty_slot := player.name == ""
 
@@ -1205,12 +1205,12 @@ func (c *Client) CL_SetInfo() {
 		qerr.Errorf("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
 	}
 
-	player := &cl.players[slot]
+	player := &c.cl.players[slot]
 
 	key := qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxInfoString)
 	value := qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxInfoString)
 
-	if !cl.teamfortress { // don't allow cheating in TF
+	if !c.cl.teamfortress { // don't allow cheating in TF
 		console.DPrintf("SETINFO %s: %s=%s\n", player.name, key, value)
 	}
 
@@ -1224,19 +1224,19 @@ func (c *Client) CL_ProcessServerInfo() {
 	var fpd int
 
 	// game type (sbar code checks it) (GAME_DEATHMATCH default)
-	if p := protocol.InfoValue(cl.serverinfo, "deathmatch"); p != "" {
+	if p := protocol.InfoValue(c.cl.serverinfo, "deathmatch"); p != "" {
 		if qtext.Atoi(p) != 0 {
-			cl.gametype = protocol.GameDeathmatch
+			c.cl.gametype = protocol.GameDeathmatch
 		} else {
-			cl.gametype = protocol.GameCoop
+			c.cl.gametype = protocol.GameCoop
 		}
 	} else {
-		cl.gametype = protocol.GameDeathmatch
+		c.cl.gametype = protocol.GameDeathmatch
 	}
 
 	// server side fps restriction
-	cl.maxfps = qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "maxfps"))
-	maxfps := cl.maxfps
+	c.cl.maxfps = qtext.ParseFloat(protocol.InfoValue(c.cl.serverinfo, "maxfps"))
+	maxfps := c.cl.maxfps
 	if maxfps == 0 {
 		maxfps = 72
 	}
@@ -1246,85 +1246,85 @@ func (c *Client) CL_ProcessServerInfo() {
 	if maxfps < 30 {
 		maxfps = 30
 	}
-	if cls.netqw != nil {
-		NetQW_SetFPS(cls.netqw, uint(maxfps))
+	if c.cls.netqw != nil {
+		NetQW_SetFPS(c.cls.netqw, uint(maxfps))
 	}
 
-	if cls.demoplayback {
-		cl.watervis = true
-		cl.allow_lumas = true
-		cl.fbskins = 1
-		cl.truelightning = 1
+	if c.cls.demoplayback {
+		c.cl.watervis = true
+		c.cl.allow_lumas = true
+		c.cl.fbskins = 1
+		c.cl.truelightning = 1
 		fpd = 0
-	} else if cl.spectator != 0 {
-		cl.watervis = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "watervis")) != 0
-		cl.allow_lumas = true
-		cl.fbskins = 1
-		cl.truelightning = 1
-		fpd = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "fpd"))
+	} else if c.cl.spectator != 0 {
+		c.cl.watervis = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "watervis")) != 0
+		c.cl.allow_lumas = true
+		c.cl.fbskins = 1
+		c.cl.truelightning = 1
+		fpd = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "fpd"))
 	} else {
-		cl.watervis = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "watervis")) != 0
-		cl.allow_lumas = protocol.InfoValue(cl.serverinfo, "24bit_fbs") == "1"
-		if fbskins := protocol.InfoValue(cl.serverinfo, "fbskins"); fbskins != "" {
-			cl.fbskins = qtext.Bound(float32(0), qtext.ParseFloat(fbskins), float32(1))
-		} else if cl.teamfortress {
-			cl.fbskins = 0
+		c.cl.watervis = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "watervis")) != 0
+		c.cl.allow_lumas = protocol.InfoValue(c.cl.serverinfo, "24bit_fbs") == "1"
+		if fbskins := protocol.InfoValue(c.cl.serverinfo, "fbskins"); fbskins != "" {
+			c.cl.fbskins = qtext.Bound(float32(0), qtext.ParseFloat(fbskins), float32(1))
+		} else if c.cl.teamfortress {
+			c.cl.fbskins = 0
 		} else {
-			cl.fbskins = 1
+			c.cl.fbskins = 1
 		}
-		truelightning := protocol.InfoValue(cl.serverinfo, "fakeshaft")
+		truelightning := protocol.InfoValue(c.cl.serverinfo, "fakeshaft")
 		if truelightning == "" {
-			truelightning = protocol.InfoValue(cl.serverinfo, "truelightning")
+			truelightning = protocol.InfoValue(c.cl.serverinfo, "truelightning")
 		}
 		if truelightning != "" {
-			cl.truelightning = qtext.Bound(float32(0), qtext.ParseFloat(truelightning), float32(1))
+			c.cl.truelightning = qtext.Bound(float32(0), qtext.ParseFloat(truelightning), float32(1))
 		} else {
-			cl.truelightning = 1
+			c.cl.truelightning = 1
 		}
-		fpd = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "fpd"))
+		fpd = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "fpd"))
 	}
 
-	p := protocol.InfoValue(cl.serverinfo, "status")
+	p := protocol.InfoValue(c.cl.serverinfo, "status")
 	standby := qtext.CompareFold(p, "standby") == 0
 	countdown := qtext.CompareFold(p, "countdown") == 0
 
-	if (cl.standby || cl.countdown) && !(standby || countdown) {
-		cl.gametime = 0
-		cls.demotimeoffset = cls.realactualdemotime
+	if (c.cl.standby || c.cl.countdown) && !(standby || countdown) {
+		c.cl.gametime = 0
+		c.cls.demotimeoffset = c.cls.realactualdemotime
 	}
 
-	cl.standby = standby
-	cl.countdown = countdown
+	c.cl.standby = standby
+	c.cl.countdown = countdown
 
-	if minlight := protocol.InfoValue(cl.serverinfo, "minlight"); minlight != "" {
-		cl.minlight = qtext.Bound(0, qtext.ParseInt(minlight), 255)
+	if minlight := protocol.InfoValue(c.cl.serverinfo, "minlight"); minlight != "" {
+		c.cl.minlight = qtext.Bound(0, qtext.ParseInt(minlight), 255)
 	} else {
-		cl.minlight = 4
+		c.cl.minlight = 4
 	}
 
 	// ZQuake extension bits
-	cl.z_ext = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "*z_ext"))
+	c.cl.z_ext = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "*z_ext"))
 
 	// movement vars for prediction
-	cl.bunnyspeedcap = qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "pm_bunnyspeedcap"))
-	c.cl_pmove.Vars.SlideFix = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_slidefix"))
-	c.cl_pmove.Vars.AirStep = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_airstep"))
-	if p := protocol.InfoValue(cl.serverinfo, "pm_ktjump"); p != "" {
+	c.cl.bunnyspeedcap = qtext.ParseFloat(protocol.InfoValue(c.cl.serverinfo, "pm_bunnyspeedcap"))
+	c.cl_pmove.Vars.SlideFix = qtext.ParseInt(protocol.InfoValue(c.cl.serverinfo, "pm_slidefix"))
+	c.cl_pmove.Vars.AirStep = qtext.ParseInt(protocol.InfoValue(c.cl.serverinfo, "pm_airstep"))
+	if p := protocol.InfoValue(c.cl.serverinfo, "pm_ktjump"); p != "" {
 		c.cl_pmove.Vars.KTJump = qtext.ParseFloat(p)
-	} else if cl.teamfortress {
+	} else if c.cl.teamfortress {
 		c.cl_pmove.Vars.KTJump = 0
 	} else {
 		c.cl_pmove.Vars.KTJump = 0.5
 	}
 
 	// deathmatch and teamplay
-	cl.deathmatch = qtext.Atoi(protocol.InfoValue(cl.serverinfo, "deathmatch"))
-	teamplay := qtext.Atoi(protocol.InfoValue(cl.serverinfo, "teamplay"))
+	c.cl.deathmatch = qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "deathmatch"))
+	teamplay := qtext.Atoi(protocol.InfoValue(c.cl.serverinfo, "teamplay"))
 
 	// update skins if needed
-	skin_refresh := (teamplay == 0) != (cl.teamplay == 0) || ((fpd^cl.fpd)&(FPD_NO_FORCE_COLOR|FPD_NO_FORCE_SKIN)) != 0
-	cl.teamplay = teamplay
-	cl.fpd = fpd
+	skin_refresh := (teamplay == 0) != (c.cl.teamplay == 0) || ((fpd^c.cl.fpd)&(FPD_NO_FORCE_COLOR|FPD_NO_FORCE_SKIN)) != 0
+	c.cl.teamplay = teamplay
+	c.cl.fpd = fpd
 	if skin_refresh {
 		c.TP_RecalculateColours()
 		c.TP_RecalculateSkins()
@@ -1337,7 +1337,7 @@ func (c *Client) CL_ParseServerInfoChange() {
 
 	console.DPrintf("SERVERINFO: %s=%s\n", key, value)
 
-	cl.serverinfo = protocol.InfoSet(cl.serverinfo, key, value, protocol.MaxServerInfoString)
+	c.cl.serverinfo = protocol.InfoSet(c.cl.serverinfo, key, value, protocol.MaxServerInfoString)
 
 	c.CL_ProcessServerInfo()
 }
@@ -1431,7 +1431,7 @@ func (c *Client) CL_ParsePrint() {
 	}
 
 	if level == protocol.PrintChat {
-		if TP_SuppressMessage(&s) {
+		if c.TP_SuppressMessage(&s) {
 			return
 		}
 
@@ -1485,9 +1485,9 @@ func (c *Client) CL_ParsePrint() {
 		}
 	}
 
-	if cl.sprint_buf != "" && (level != cl.sprint_level || qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2) {
-		c.FlushString(cl.sprint_buf, cl.sprint_level, false, 0)
-		cl.sprint_buf = ""
+	if c.cl.sprint_buf != "" && (level != c.cl.sprint_level || qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2) {
+		c.FlushString(c.cl.sprint_buf, c.cl.sprint_level, false, 0)
+		c.cl.sprint_buf = ""
 	}
 
 	if qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2 {
@@ -1495,12 +1495,12 @@ func (c *Client) CL_ParsePrint() {
 		return
 	}
 
-	cl.sprint_buf = qtext.Append(cl.sprint_buf, s, 2048)
-	cl.sprint_level = level
+	c.cl.sprint_buf = qtext.Append(c.cl.sprint_buf, s, 2048)
+	c.cl.sprint_level = level
 
-	if p := strings.LastIndexByte(cl.sprint_buf, '\n'); p >= 0 {
-		str := cl.sprint_buf[:p+1]
-		cl.sprint_buf = cl.sprint_buf[p+1:]
+	if p := strings.LastIndexByte(c.cl.sprint_buf, '\n'); p >= 0 {
+		str := c.cl.sprint_buf[:p+1]
+		c.cl.sprint_buf = c.cl.sprint_buf[p+1:]
 		c.FlushString(str, level, flags == 2, offset)
 	}
 }
@@ -1521,7 +1521,7 @@ func (c *Client) CL_ParseStufftext() {
 	}
 
 	// Execute stuffed commands immediately when starting a demo
-	if cls.demoplayback && cls.state != ca_active {
+	if c.cls.demoplayback && c.cls.state != ca_active {
 		cmd.ServerBuffer.Execute() // FIXME: execute cbuf_main too?
 	}
 }
@@ -1530,7 +1530,7 @@ func (c *Client) CL_ParseStufftext() {
 func (c *Client) SCR_CenterPrint(str string) {
 	c.scr_centerstring = qtext.Truncate(str, 1024)
 	c.scr_centertime_off = scr_centertime.Float()
-	c.scr_centertime_start = float32(cl.time)
+	c.scr_centertime_start = float32(c.cl.time)
 
 	// count the number of lines for centering
 	c.scr_center_lines = 1
@@ -1546,12 +1546,12 @@ func (c *Client) CL_SetStat(stat int, value int) {
 		qerr.Errorf("CL_SetStat: %d is invalid", stat)
 	}
 
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		// C indexes the players array with lastto unchecked
-		if cls.lastto >= 0 && cls.lastto < protocol.MaxClients {
-			cl.players[cls.lastto].stats[stat] = value
+		if c.cls.lastto >= 0 && c.cls.lastto < protocol.MaxClients {
+			c.cl.players[c.cls.lastto].stats[stat] = value
 		}
-		if c.Cam_TrackNum() != cls.lastto {
+		if c.Cam_TrackNum() != c.cls.lastto {
 			return
 		}
 	}
@@ -1562,17 +1562,17 @@ func (c *Client) CL_SetStat(stat int, value int) {
 		// set flash times
 		c.sb_updates = 0
 		for j := 0; j < 32; j++ {
-			if value&(1<<j) != 0 && cl.stats[stat]&(1<<j) == 0 {
-				cl.item_gettime[j] = float32(cl.time)
+			if value&(1<<j) != 0 && c.cl.stats[stat]&(1<<j) == 0 {
+				c.cl.item_gettime[j] = float32(c.cl.time)
 			}
 		}
 	}
 
-	cl.stats[stat] = value
+	c.cl.stats[stat] = value
 
-	if stat == protocol.StatTime && cl.z_ext&protocol.ZExtServerTime != 0 {
-		cl.servertime_works = true
-		cl.servertime = float64(cl.stats[protocol.StatTime]) * 0.001
+	if stat == protocol.StatTime && c.cl.z_ext&protocol.ZExtServerTime != 0 {
+		c.cl.servertime_works = true
+		c.cl.servertime = float64(c.cl.stats[protocol.StatTime]) * 0.001
 	}
 
 	c.TP_StatChanged(stat, value)
@@ -1587,22 +1587,22 @@ func (c *Client) CL_MuzzleFlash() {
 		return
 	}
 
-	if cl.validsequence == 0 {
+	if c.cl.validsequence == 0 {
 		return
 	}
 
 	if uint32(i-1) >= protocol.MaxClients {
 		// a monster firing
-		num_ent := cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities.Count
+		num_ent := c.cl.frames[c.cl.validsequence&protocol.UpdateMask].packet_entities.Count
 		for j := 0; j < num_ent; j++ {
-			ent := &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities.Entities[j]
+			ent := &c.cl.frames[c.cl.validsequence&protocol.UpdateMask].packet_entities.Entities[j]
 			if ent.Number == i {
 				dl := c.CL_AllocDlight(-i)
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
 				dl.Origin = qmath.MA(ent.Origin, 18, forward)
 				dl.Radius = float32(200 + (sys.Rand() & 31))
 				dl.MinLight = 32
-				dl.Die = float32(cl.time + 0.1)
+				dl.Die = float32(c.cl.time + 0.1)
 				dl.Type = int(render.LightMuzzleFlash)
 				break
 			}
@@ -1610,28 +1610,28 @@ func (c *Client) CL_MuzzleFlash() {
 		return
 	}
 
-	if cl_muzzleflash.Float() == 2 && i-1 == cl.viewplayernum {
+	if cl_muzzleflash.Float() == 2 && i-1 == c.cl.viewplayernum {
 		return
 	}
 
 	dl := c.CL_AllocDlight(-i)
 	mod := c.parsecountmod
-	if cls.mvdplayback {
+	if c.cls.mvdplayback {
 		mod = c.oldparsecountmod
 	}
-	state := &cl.frames[mod].playerstate[i-1]
+	state := &c.cl.frames[mod].playerstate[i-1]
 	qmath.AngleVectors(state.viewangles, &forward, nil, nil)
 	dl.Origin = qmath.MA(state.origin, 18, forward)
 	dl.Radius = float32(200 + (sys.Rand() & 31))
 	dl.MinLight = 32
-	dl.Die = float32(cl.time + 0.1)
+	dl.Die = float32(c.cl.time + 0.1)
 	dl.Type = int(render.LightMuzzleFlash)
 }
 
 func (c *Client) CL_ParseFTESpawnBaseLine2() {
 	bits := uint16(c.cl_net_message.ReadInt16())
 	// entity number is low 9 bits (mask 511)
-	c.CL_ParseDelta(&nullentitystate, &cl_entities[bits&511].baseline, int(bits))
+	c.CL_ParseDelta(&nullentitystate, &c.cl_entities[bits&511].baseline, int(bits))
 }
 
 func (c *Client) CL_ParseFTESpawnStatic2() {
@@ -1641,14 +1641,14 @@ func (c *Client) CL_ParseFTESpawnStatic2() {
 
 	sent := &static_entity{}
 	ent := &sent.ent
-	ent.Model = cl.model_precache[es.ModelIndex]
+	ent.Model = c.cl.model_precache[es.ModelIndex]
 	ent.Frame = es.Frame
 	ent.SkinNum = es.SkinNum
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
 	c.renderer.AddEfrags(ent)
 
-	cl_linkStatic(sent)
+	c.cl_linkStatic(sent)
 }
 
 func (c *Client) CL_ParseQizmoVoice() {
@@ -1679,9 +1679,9 @@ func (c *Client) CL_ParseServerMessage() {
 		console.Printf("------------------\n")
 	}
 
-	cls.demomessage.Size = 0
+	c.cls.demomessage.Size = 0
 
-	dump.Message(cls.netchan.IncomingSequence, c.cl_net_message.Size)
+	dump.Message(c.cls.netchan.IncomingSequence, c.cl_net_message.Size)
 
 	c.CL_ParseClientdata()
 	c.CL_ClearProjectiles()
@@ -1718,7 +1718,7 @@ func (c *Client) CL_ParseServerMessage() {
 		case protocol.SvcNop:
 
 		case protocol.SvcDisconnect:
-			if cls.state == ca_connected {
+			if c.cls.state == ca_connected {
 				qerr.Errorf("Server disconnected\n" +
 					"Server version may not be compatible")
 			} else {
@@ -1748,7 +1748,7 @@ func (c *Client) CL_ParseServerMessage() {
 			c.renderer.RecalcView = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
-			if cls.mvdplayback {
+			if c.cls.mvdplayback {
 				j = c.cl_net_message.ReadUint8()
 				c.mvd_fixangle |= 1 << uint(j)
 				if j != c.Cam_TrackNum() {
@@ -1757,11 +1757,11 @@ func (c *Client) CL_ParseServerMessage() {
 					}
 				}
 			}
-			if !cls.mvdplayback || (cls.mvdplayback && j == c.Cam_TrackNum()) {
+			if !c.cls.mvdplayback || (c.cls.mvdplayback && j == c.Cam_TrackNum()) {
 				for i = 0; i < 3; i++ {
-					cl.viewangles[i] = c.MSG_ReadAngle()
+					c.cl.viewangles[i] = c.MSG_ReadAngle()
 				}
-				c.mouse.SetAngles(cl.viewangles)
+				c.mouse.SetAngles(c.cl.viewangles)
 			}
 
 		case protocol.SvcLightStyle:
@@ -1785,21 +1785,21 @@ func (c *Client) CL_ParseServerMessage() {
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
 			}
-			cl.players[i].frags = c.cl_net_message.ReadInt16()
+			c.cl.players[i].frags = c.cl_net_message.ReadInt16()
 
 		case protocol.SvcUpdatePing:
 			i = c.cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
 			}
-			cl.players[i].ping = c.cl_net_message.ReadInt16()
+			c.cl.players[i].ping = c.cl_net_message.ReadInt16()
 
 		case protocol.SvcUpdatePL:
 			i = c.cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
 			}
-			cl.players[i].pl = byte(c.cl_net_message.ReadUint8())
+			c.cl.players[i].pl = byte(c.cl_net_message.ReadUint8())
 
 		case protocol.SvcUpdateEnterTime:
 			// time is sent over as seconds ago
@@ -1807,18 +1807,18 @@ func (c *Client) CL_ParseServerMessage() {
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updateentertime > MAX_CLIENTS")
 			}
-			now := cls.realtime
-			if cls.demoplayback {
-				now = cls.demotime
+			now := c.cls.realtime
+			if c.cls.demoplayback {
+				now = c.cls.demotime
 			}
-			cl.players[i].entertime = float32(now - float64(c.cl_net_message.ReadFloat32()))
+			c.cl.players[i].entertime = float32(now - float64(c.cl_net_message.ReadFloat32()))
 
 		case protocol.SvcSpawnBaseline:
 			i = c.cl_net_message.ReadInt16()
 			if i < 0 || i >= CL_MAX_EDICTS {
 				qerr.Errorf("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
 			}
-			c.CL_ParseBaseline(&cl_entities[i].baseline)
+			c.CL_ParseBaseline(&c.cl_entities[i].baseline)
 
 		case protocol.SvcSpawnStatic:
 			if !c.CL_ParseStatic() {
@@ -1829,10 +1829,10 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParseTEnt()
 
 		case protocol.SvcKilledMonster:
-			cl.stats[protocol.StatMonsters]++
+			c.cl.stats[protocol.StatMonsters]++
 
 		case protocol.SvcFoundSecret:
-			cl.stats[protocol.StatSecrets]++
+			c.cl.stats[protocol.StatSecrets]++
 
 		case protocol.SvcUpdateStat:
 			i = c.cl_net_message.ReadUint8()
@@ -1848,34 +1848,34 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParseStaticSound()
 
 		case protocol.SvcCDTrack:
-			cl.cdtrack = c.cl_net_message.ReadUint8()
+			c.cl.cdtrack = c.cl_net_message.ReadUint8()
 
 		case protocol.SvcIntermission:
-			cl.intermission = 1
-			if cls.demoplayback {
-				cl.completed_time = int(cls.demotime)
+			c.cl.intermission = 1
+			if c.cls.demoplayback {
+				c.cl.completed_time = int(c.cls.demotime)
 			} else {
-				cl.completed_time = int(cls.realtime)
+				c.cl.completed_time = int(c.cls.realtime)
 			}
-			cl.solo_completed_time = int(cl.servertime)
+			c.cl.solo_completed_time = int(c.cl.servertime)
 			c.renderer.RecalcView = 1 // go to full screen
 			for i = 0; i < 3; i++ {
-				cl.simorg[i] = c.MSG_ReadCoord()
+				c.cl.simorg[i] = c.MSG_ReadCoord()
 			}
 			for i = 0; i < 3; i++ {
-				cl.simangles[i] = c.MSG_ReadAngle()
+				c.cl.simangles[i] = c.MSG_ReadAngle()
 			}
-			cl.simvel = qmath.Vec3{}
+			c.cl.simvel = qmath.Vec3{}
 			c.TP_ExecTrigger("f_mapend")
 
 		case protocol.SvcFinale:
-			cl.intermission = 2
-			if cls.demoplayback {
-				cl.completed_time = int(cls.demotime)
+			c.cl.intermission = 2
+			if c.cls.demoplayback {
+				c.cl.completed_time = int(c.cls.demotime)
 			} else {
-				cl.completed_time = int(cls.realtime)
+				c.cl.completed_time = int(c.cls.realtime)
 			}
-			cl.solo_completed_time = int(cl.servertime)
+			c.cl.solo_completed_time = int(c.cl.servertime)
 			c.renderer.RecalcView = 1 // go to full screen
 			c.SCR_CenterPrint(c.cl_net_message.ReadString())
 
@@ -1883,10 +1883,10 @@ func (c *Client) CL_ParseServerMessage() {
 			cmd.ExecuteString("help")
 
 		case protocol.SvcSmallKick:
-			cl.ideal_punchangle = -2
+			c.cl.ideal_punchangle = -2
 
 		case protocol.SvcBigKick:
-			cl.ideal_punchangle = -4
+			c.cl.ideal_punchangle = -4
 
 		case protocol.SvcMuzzleFlash:
 			c.CL_MuzzleFlash()
@@ -1910,16 +1910,16 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParseProjectiles(false)
 
 		case protocol.SvcNails2:
-			if !cls.mvdplayback {
+			if !c.cls.mvdplayback {
 				qerr.Errorf("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
 			}
 			c.CL_ParseProjectiles(true)
 
 		case protocol.SvcChokeCount: // some preceding packets were choked
 			i = c.cl_net_message.ReadUint8()
-			for j = cls.netchan.IncomingAcknowledged - 1; i > 0 && j > cls.netchan.OutgoingSequence-protocol.UpdateBackup; j-- {
-				if cl.frames[j&protocol.UpdateMask].receivedtime != -3 {
-					cl.frames[j&protocol.UpdateMask].receivedtime = -2
+			for j = c.cls.netchan.IncomingAcknowledged - 1; i > 0 && j > c.cls.netchan.OutgoingSequence-protocol.UpdateBackup; j-- {
+				if c.cl.frames[j&protocol.UpdateMask].receivedtime != -3 {
+					c.cl.frames[j&protocol.UpdateMask].receivedtime = -2
 					i--
 				}
 			}
@@ -1928,7 +1928,7 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParseModellist(0)
 
 		case protocol.SvcFTEModelListShort:
-			if cls.ftexsupported&protocol.FTEXModelDouble == 0 {
+			if c.cls.ftexsupported&protocol.FTEXModelDouble == 0 {
 				qerr.Errorf("Got unexpected svcfte_modellistshort")
 			}
 			c.CL_ParseModellist(1)
@@ -1943,20 +1943,20 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParsePacketEntities(true)
 
 		case protocol.SvcMaxSpeed:
-			cl.maxspeed = c.cl_net_message.ReadFloat32()
+			c.cl.maxspeed = c.cl_net_message.ReadFloat32()
 
 		case protocol.SvcEntGravity:
-			cl.entgravity = c.cl_net_message.ReadFloat32()
+			c.cl.entgravity = c.cl_net_message.ReadFloat32()
 
 		case protocol.SvcSetPause:
 			if c.cl_net_message.ReadUint8() != 0 {
-				cl.paused |= PAUSED_SERVER
+				c.cl.paused |= PAUSED_SERVER
 			} else {
-				cl.paused &^= PAUSED_SERVER
+				c.cl.paused &^= PAUSED_SERVER
 			}
 
 		case protocol.SvcFTELightStyleCol:
-			if cls.ftexsupported&protocol.FTEXLightStyleColour == 0 {
+			if c.cls.ftexsupported&protocol.FTEXLightStyleColour == 0 {
 				qerr.Errorf("Got unexpected svcfte_lightstylecol")
 			}
 			i = c.cl_net_message.ReadUint8()
@@ -1968,19 +1968,19 @@ func (c *Client) CL_ParseServerMessage() {
 			c.cl_scene.LightStyles[i].Length = len(c.cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcFTESpawnStatic2:
-			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
+			if c.cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
 				qerr.Errorf("Got unexpected svcfte_spawnstatic2")
 			}
 			c.CL_ParseFTESpawnStatic2()
 
 		case protocol.SvcFTESpawnBaseline2:
-			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
+			if c.cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
 				qerr.Errorf("Got unexpected svcfte_spawnbaseline2")
 			}
 			c.CL_ParseFTESpawnBaseLine2()
 
 		case protocol.SvcFTEUpdateStatFloat:
-			if cls.ftexsupported&protocol.FTEXCSQC == 0 {
+			if c.cls.ftexsupported&protocol.FTEXCSQC == 0 {
 				qerr.Errorf("Got unexpected svcfte_updatestatfloat")
 			}
 			i = c.cl_net_message.ReadUint8()
@@ -1993,22 +1993,22 @@ func (c *Client) CL_ParseServerMessage() {
 
 		// C never updates prevcmd, so the error above always says -1
 
-		if cls.demorecording {
-			if cls.demomessage.Size == 0 {
-				cls.demomessage.Init(cls.demomessage_data[:])
-				cls.demomessage.Write(c.cl_net_message.Data[:8])
+		if c.cls.demorecording {
+			if c.cls.demomessage.Size == 0 {
+				c.cls.demomessage.Init(c.cls.demomessage_data[:])
+				c.cls.demomessage.Write(c.cl_net_message.Data[:8])
 			}
 			if svc == protocol.SvcDeltaPacketEntities {
-				CL_WriteDemoEntities()
+				c.CL_WriteDemoEntities()
 			} else {
-				cls.demomessage.Write(c.cl_net_message.Data[msg_svc_start:c.cl_net_message.ReadPos])
+				c.cls.demomessage.Write(c.cl_net_message.Data[msg_svc_start:c.cl_net_message.ReadPos])
 			}
 		}
 	}
 
-	if cls.demorecording {
-		if cls.demomessage.Size != 0 {
-			c.CL_WriteDemoMessage(&cls.demomessage)
+	if c.cls.demorecording {
+		if c.cls.demomessage.Size != 0 {
+			c.CL_WriteDemoMessage(&c.cls.demomessage)
 		}
 	}
 

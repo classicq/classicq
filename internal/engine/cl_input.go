@@ -147,23 +147,23 @@ func CL_KeyState(key *kbutton_t) float32 {
 }
 
 func (c *Client) UpdateNetQWForwardSpeed() {
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		speed := cl_forwardspeed.Float()*CL_KeyState(&c.in_forward) - cl_backspeed.Float()*CL_KeyState(&c.in_back)
-		NetQW_SetForwardSpeed(cls.netqw, speed)
+		NetQW_SetForwardSpeed(c.cls.netqw, speed)
 	}
 }
 
 func (c *Client) UpdateNetQWSideSpeed() {
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		speed := cl_sidespeed.Float()*CL_KeyState(&c.in_moveright) - cl_sidespeed.Float()*CL_KeyState(&c.in_moveleft)
-		NetQW_SetSideSpeed(cls.netqw, speed)
+		NetQW_SetSideSpeed(c.cls.netqw, speed)
 	}
 }
 
 func (c *Client) UpdateNetQWUpSpeed() {
-	if cls.netqw != nil {
+	if c.cls.netqw != nil {
 		speed := cl_upspeed.Float()*CL_KeyState(&c.in_up) - cl_upspeed.Float()*CL_KeyState(&c.in_down)
-		NetQW_SetUpSpeed(cls.netqw, speed)
+		NetQW_SetUpSpeed(c.cls.netqw, speed)
 	}
 }
 
@@ -253,14 +253,14 @@ var ammoindex = [8]struct {
 	{protocol.StatCells, 1},
 }
 
-func CheckWeaponAvailable(index int) bool {
+func (c *Client) CheckWeaponAvailable(index int) bool {
 	if index < 1 || index > 8 {
 		return false
 	}
 
 	index--
 
-	if cl.stats[protocol.StatItems]&int(weaponindex[index]) != 0 && cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
+	if c.cl.stats[protocol.StatItems]&int(weaponindex[index]) != 0 && c.cl.stats[ammoindex[index].statindex] >= int(ammoindex[index].minamount) {
 		return true
 	}
 
@@ -270,15 +270,15 @@ func CheckWeaponAvailable(index int) bool {
 func (c *Client) WeaponFallback() {
 	weapon := 0
 	for i := 0; i < len(c.idleweaponlist) && c.idleweaponlist[i] != 0; i++ {
-		if CheckWeaponAvailable(int(c.idleweaponlist[i])) {
+		if c.CheckWeaponAvailable(int(c.idleweaponlist[i])) {
 			weapon = int(c.idleweaponlist[i])
 			break
 		}
 	}
 
 	if weapon != 0 {
-		if cls.netqw != nil {
-			NetQW_SetImpulse(cls.netqw, weapon)
+		if c.cls.netqw != nil {
+			NetQW_SetImpulse(c.cls.netqw, weapon)
 		} else {
 			c.in_otherimpulse = weapon
 		}
@@ -292,10 +292,10 @@ func (c *Client) IN_AttackDown() {
 
 	KeyDown(&c.in_attack)
 
-	if cls.netqw != nil {
-		c.attack_outgoing_sequence = NetQW_ButtonDown(cls.netqw, 0, c.cl_preselectedweapon)
+	if c.cls.netqw != nil {
+		c.attack_outgoing_sequence = NetQW_ButtonDown(c.cls.netqw, 0, c.cl_preselectedweapon)
 	} else {
-		c.attack_outgoing_sequence = uint(cls.netchan.OutgoingSequence)
+		c.attack_outgoing_sequence = uint(c.cls.netchan.OutgoingSequence)
 	}
 }
 
@@ -306,24 +306,24 @@ func (c *Client) IN_AttackUp() {
 		c.WeaponFallback()
 	}
 
-	if cls.netqw != nil {
-		NetQW_ButtonUp(cls.netqw, 0)
+	if c.cls.netqw != nil {
+		NetQW_ButtonUp(c.cls.netqw, 0)
 	}
 }
 
 func (c *Client) IN_UseDown() {
 	KeyDown(&c.in_use)
 
-	if cls.netqw != nil {
-		NetQW_ButtonDown(cls.netqw, 2, 0)
+	if c.cls.netqw != nil {
+		NetQW_ButtonDown(c.cls.netqw, 2, 0)
 	}
 }
 
 func (c *Client) IN_UseUp() {
 	KeyUp(&c.in_use)
 
-	if cls.netqw != nil {
-		NetQW_ButtonUp(cls.netqw, 2)
+	if c.cls.netqw != nil {
+		NetQW_ButtonUp(c.cls.netqw, 2)
 	}
 }
 
@@ -345,14 +345,14 @@ func (c *Client) IN_WeaponDown() {
 			}
 		} else {
 			if weapon == 0 {
-				if CheckWeaponAvailable(num) {
+				if c.CheckWeaponAvailable(num) {
 					weapon = num
 				}
 			}
 		}
 	}
 
-	if weapon == 0 && (cl_weaponfire.Float() == 0 || (cl.stats[protocol.StatHealth] > 0 && cl.intermission == 0)) {
+	if weapon == 0 && (cl_weaponfire.Float() == 0 || (c.cl.stats[protocol.StatHealth] > 0 && c.cl.intermission == 0)) {
 		return
 	}
 
@@ -373,8 +373,8 @@ func (c *Client) IN_WeaponDown() {
 
 	if cl_weaponfire.Float() != 0 {
 		KeyDown(&c.in_attack)
-		if cls.netqw != nil {
-			NetQW_ButtonDown(cls.netqw, 0, weapon)
+		if c.cls.netqw != nil {
+			NetQW_ButtonDown(c.cls.netqw, 0, weapon)
 		} else {
 			c.in_impulse = weapon
 		}
@@ -390,26 +390,26 @@ func (c *Client) IN_WeaponUp() {
 
 	KeyUp(&c.in_attack)
 
-	if cls.netqw != nil {
-		NetQW_ButtonUp(cls.netqw, 0)
+	if c.cls.netqw != nil {
+		NetQW_ButtonUp(c.cls.netqw, 0)
 	}
 
 	c.WeaponFallback()
 }
 
 func (c *Client) IN_JumpDown() {
-	condition := cls.state == ca_active && cl_smartjump.Float() != 0
+	condition := c.cls.state == ca_active && cl_smartjump.Float() != 0
 
-	if condition && cl.stats[protocol.StatHealth] > 0 &&
-		!cls.demoplayback && cl.spectator == 0 &&
-		cl.waterlevel >= 2 &&
-		(!cl.teamfortress || c.in_forward.state&1 == 0) {
+	if condition && c.cl.stats[protocol.StatHealth] > 0 &&
+		!c.cls.demoplayback && c.cl.spectator == 0 &&
+		c.cl.waterlevel >= 2 &&
+		(!c.cl.teamfortress || c.in_forward.state&1 == 0) {
 		c.IN_UpDown()
-	} else if condition && cl.spectator != 0 && c.Cam_TrackNum() == -1 {
+	} else if condition && c.cl.spectator != 0 && c.Cam_TrackNum() == -1 {
 		c.IN_UpDown()
 	} else {
-		if cls.netqw != nil {
-			NetQW_ButtonDown(cls.netqw, 1, 0)
+		if c.cls.netqw != nil {
+			NetQW_ButtonDown(c.cls.netqw, 1, 0)
 		}
 		KeyDown(&c.in_jump)
 	}
@@ -422,8 +422,8 @@ func (c *Client) IN_JumpUp() {
 
 	KeyUp(&c.in_jump)
 
-	if cls.netqw != nil {
-		NetQW_ButtonUp(cls.netqw, 1)
+	if c.cls.netqw != nil {
+		NetQW_ButtonUp(c.cls.netqw, 1)
 	}
 }
 
@@ -439,15 +439,15 @@ func (c *Client) IN_Impulse() {
 		best = 0
 		for i := qtext.Argc() - 1; i > 0; i-- {
 			imp := qtext.ParseInt(qtext.Argv(i))
-			if CheckWeaponAvailable(imp) {
+			if c.CheckWeaponAvailable(imp) {
 				best = imp
 			}
 		}
 	}
 
 	if best != 0 {
-		if cls.netqw != nil {
-			NetQW_SetImpulse(cls.netqw, best)
+		if c.cls.netqw != nil {
+			NetQW_SetImpulse(c.cls.netqw, best)
 		} else {
 			c.in_impulse = best
 		}
@@ -466,7 +466,7 @@ func (c *Client) CL_Rotate_f() {
 		return
 	}
 
-	if cl.fpd&FPD_LIMIT_YAW != 0 || !c.Ruleset_AllowRJScripts() {
+	if c.cl.fpd&FPD_LIMIT_YAW != 0 || !c.Ruleset_AllowRJScripts() {
 		return
 	}
 
@@ -481,7 +481,7 @@ func (c *Client) CL_Rotate_f() {
 func (c *Client) CL_BaseMove(cmd *protocol.UserCmd) {
 	*cmd = protocol.UserCmd{}
 
-	cmd.Angles = cl.viewangles
+	cmd.Angles = c.cl.viewangles
 
 	cmd.SideMove = int16(float32(cmd.SideMove) + cl_sidespeed.Float()*CL_KeyState(&c.in_moveright))
 	cmd.SideMove = int16(float32(cmd.SideMove) - cl_sidespeed.Float()*CL_KeyState(&c.in_moveleft))
@@ -513,7 +513,7 @@ func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 			frametime = float32(1 / 30.0)
 		}
 	} else {
-		frametime = float32(cls.trueframetime)
+		frametime = float32(c.cls.trueframetime)
 	}
 
 	// figure button bits
@@ -541,7 +541,7 @@ func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 	}
 	cmd.Msec = byte(ms)
 
-	cmd.Angles = cl.viewangles
+	cmd.Angles = c.cl.viewangles
 
 	if c.in_impulse != 0 {
 		cmd.Impulse = byte(c.in_impulse)
