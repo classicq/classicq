@@ -557,13 +557,13 @@ func Macro_TookAtLoc() string {
 
 // pointing calculations are CPU expensive, so the results are cached
 // in vars.pointname & vars.pointloc
-func Macro_PointName() string {
-	TP_FindPoint()
+func (c *Client) Macro_PointName() string {
+	c.TP_FindPoint()
 	return vars.pointname
 }
 
-func Macro_PointLocation() string {
-	TP_FindPoint()
+func (c *Client) Macro_PointLocation() string {
+	c.TP_FindPoint()
 	if vars.pointloc != "" {
 		return vars.pointloc
 	}
@@ -583,8 +583,8 @@ func Macro_LastPointAtLoc() string {
 	return macro_buf
 }
 
-func Macro_PointNameAtLocation() string {
-	TP_FindPoint()
+func (c *Client) Macro_PointNameAtLocation() string {
+	c.TP_FindPoint()
 	return Macro_LastPointAtLoc()
 }
 
@@ -785,8 +785,8 @@ done:
 	return macro_buf
 }
 
-func Macro_Point_LED() string {
-	TP_FindPoint()
+func (c *Client) Macro_Point_LED() string {
+	c.TP_FindPoint()
 
 	if vars.pointtype == POINT_TYPE_ENEMY {
 		return tp_name_status_red.String()
@@ -1050,7 +1050,7 @@ func Macro_Count_Last_NearbyFriendlyPlayers() string {
 
 // Note: longer macro names like "armortype" must be defined
 // _before_ the shorter ones like "armor" to be parsed properly
-func TP_AddMacros() {
+func (c *Client) TP_AddMacros() {
 	teamplay := true /* Yeah, I should fix this up some day */
 
 	cmd.AddMacro("qt", Macro_Quote_f)
@@ -1085,9 +1085,9 @@ func TP_AddMacros() {
 	cmd.AddMacroFlags("tookloc", Macro_TookLoc, teamplay)
 	cmd.AddMacroFlags("took", Macro_Took, teamplay)
 
-	cmd.AddMacroFlags("pointatloc", Macro_PointNameAtLocation, teamplay)
-	cmd.AddMacroFlags("pointloc", Macro_PointLocation, teamplay)
-	cmd.AddMacroFlags("point", Macro_PointName, teamplay)
+	cmd.AddMacroFlags("pointatloc", c.Macro_PointNameAtLocation, teamplay)
+	cmd.AddMacroFlags("pointloc", c.Macro_PointLocation, teamplay)
+	cmd.AddMacroFlags("point", c.Macro_PointName, teamplay)
 
 	cmd.AddMacroFlags("need", Macro_Need, teamplay)
 
@@ -1098,7 +1098,7 @@ func TP_AddMacros() {
 
 	cmd.AddMacro("triggermatch", Macro_LastTrigger_Match)
 
-	cmd.AddMacroFlags("ledpoint", Macro_Point_LED, teamplay)
+	cmd.AddMacroFlags("ledpoint", c.Macro_Point_LED, teamplay)
 	cmd.AddMacroFlags("ledstatus", Macro_MyStatus_LED, teamplay)
 }
 
@@ -1236,17 +1236,17 @@ func (c *Client) TP_ParseMacroString(s string) string {
 			case 'S':
 				macro_string = Macro_TF_Skin()
 			case 't':
-				macro_string = Macro_PointNameAtLocation()
+				macro_string = c.Macro_PointNameAtLocation()
 			case 'u':
 				macro_string = Macro_Need()
 			case 'w':
 				macro_string = Macro_WeaponAndAmmo()
 			case 'x':
-				macro_string = Macro_PointName()
+				macro_string = c.Macro_PointName()
 			case 'X':
 				macro_string = Macro_Took()
 			case 'y':
-				macro_string = Macro_PointLocation()
+				macro_string = c.Macro_PointLocation()
 			case 'Y':
 				macro_string = Macro_TookLoc()
 			case '%':

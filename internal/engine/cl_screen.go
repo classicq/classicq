@@ -975,8 +975,8 @@ func SCR_SetupAutoID() {
 			continue
 		}
 
-		if (state.modelindex == cl_modelindices[mi_player] && ISDEAD(state.frame)) ||
-			state.modelindex == cl_modelindices[mi_h_player] {
+		if (state.modelindex == client.cl_modelindices[mi_player] && ISDEAD(state.frame)) ||
+			state.modelindex == client.cl_modelindices[mi_h_player] {
 			continue
 		}
 

@@ -539,7 +539,7 @@ func (c *Client) CL_ClearState() {
 	cls.downloadtype = dl_none
 	cls.downloadnumber = 0
 
-	CL_ClearTEnts()
+	c.CL_ClearTEnts()
 	CL_ClearScene()
 	CL_FreeStatics()
 
@@ -1036,7 +1036,7 @@ func (c *Client) CL_Init() {
 
 	CL_InitClientVersionInfo()
 
-	if !CL_InitEnts() {
+	if !c.CL_InitEnts() {
 		sys.Fatalf("CL_InitEnts() failed\n")
 	}
 	c.CL_InitTEnts()
@@ -1206,13 +1206,13 @@ func (c *Client) CL_Update() {
 		c.Cam_SetViewPlayer()
 
 		// Set up prediction for other players
-		CL_SetUpPlayerPrediction(false)
+		c.CL_SetUpPlayerPrediction(false)
 
 		// do client side motion prediction
-		CL_PredictMove()
+		c.CL_PredictMove()
 
 		// Set up prediction for other players
-		CL_SetUpPlayerPrediction(true)
+		c.CL_SetUpPlayerPrediction(true)
 
 		// build a refresh entity list
 		c.CL_EmitEntities()

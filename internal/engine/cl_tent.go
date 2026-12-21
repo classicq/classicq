@@ -27,7 +27,6 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
-	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -42,10 +41,6 @@ type beam_t struct {
 	start, end qmath.Vec3
 }
 
-var cl_beams [MAX_BEAMS]beam_t
-
-var playerbeam_end qmath.Vec3
-
 const MAX_EXPLOSIONS = 32
 
 type explosion_t struct {
@@ -55,78 +50,69 @@ type explosion_t struct {
 	model      *model.Model
 }
 
-// cl_free_explosions = linear linked list of free explosions
-var cl_explosions [MAX_EXPLOSIONS]explosion_t
-var cl_explosions_headnode explosion_t
-var cl_free_explosions *explosion_t
-
-var cl_explo_mod, cl_bolt1_mod, cl_bolt2_mod, cl_bolt3_mod *model.Model
-
-var cl_sfx_wizhit, cl_sfx_knighthit, cl_sfx_tink1, cl_sfx_ric1, cl_sfx_ric2, cl_sfx_ric3, cl_sfx_r_exp3 *sound.Effect
-
 func (c *Client) CL_InitTEnts() {
-	cl_sfx_wizhit = c.mixer.Precache("wizard/hit.wav")
-	cl_sfx_knighthit = c.mixer.Precache("hknight/hit.wav")
-	cl_sfx_tink1 = c.mixer.Precache("weapons/tink1.wav")
-	cl_sfx_ric1 = c.mixer.Precache("weapons/ric1.wav")
-	cl_sfx_ric2 = c.mixer.Precache("weapons/ric2.wav")
-	cl_sfx_ric3 = c.mixer.Precache("weapons/ric3.wav")
-	cl_sfx_r_exp3 = c.mixer.Precache("weapons/r_exp3.wav")
+	c.cl_sfx_wizhit = c.mixer.Precache("wizard/hit.wav")
+	c.cl_sfx_knighthit = c.mixer.Precache("hknight/hit.wav")
+	c.cl_sfx_tink1 = c.mixer.Precache("weapons/tink1.wav")
+	c.cl_sfx_ric1 = c.mixer.Precache("weapons/ric1.wav")
+	c.cl_sfx_ric2 = c.mixer.Precache("weapons/ric2.wav")
+	c.cl_sfx_ric3 = c.mixer.Precache("weapons/ric3.wav")
+	c.cl_sfx_r_exp3 = c.mixer.Precache("weapons/r_exp3.wav")
 }
 
-func CL_ClearTEnts() {
-	cl_explo_mod = nil
-	cl_bolt1_mod = nil
-	cl_bolt2_mod = nil
-	cl_bolt3_mod = nil
+func (c *Client) CL_ClearTEnts() {
+	c.cl_explo_mod = nil
+	c.cl_bolt1_mod = nil
+	c.cl_bolt2_mod = nil
+	c.cl_bolt3_mod = nil
 
-	cl_beams = [MAX_BEAMS]beam_t{}
-	cl_explosions = [MAX_EXPLOSIONS]explosion_t{}
+	c.cl_beams = [MAX_BEAMS]beam_t{}
+	c.cl_explosions = [MAX_EXPLOSIONS]explosion_t{}
 
 	// link explosions
-	cl_free_explosions = &cl_explosions[0]
-	cl_explosions_headnode.next = &cl_explosions_headnode
-	cl_explosions_headnode.prev = &cl_explosions_headnode
+	c.cl_free_explosions = &c.cl_explosions[0]
+	c.cl_explosions_headnode.next = &c.cl_explosions_headnode
+	c.cl_explosions_headnode.prev = &c.cl_explosions_headnode
 
 	for i := 0; i < MAX_EXPLOSIONS-1; i++ {
-		cl_explosions[i].next = &cl_explosions[i+1]
+		c.cl_explosions[i].next = &c.cl_explosions[i+1]
 	}
 }
 
-func CL_AllocExplosion() *explosion_t {
+func (c *Client) CL_AllocExplosion() *explosion_t {
 	var ex *explosion_t
 
-	if cl_free_explosions != nil {
+	if c.cl_free_explosions != nil {
 		// take a free explosion if possible
-		ex = cl_free_explosions
-		cl_free_explosions = ex.next
+		ex = c.cl_free_explosions
+		c.cl_free_explosions = ex.next
 	} else {
 		// grab the oldest one otherwise
-		ex = cl_explosions_headnode.prev
+		ex = c.cl_explosions_headnode.prev
 		ex.prev.next = ex.next
 		ex.next.prev = ex.prev
 	}
 
 	// put the explosion at the start of the list
-	ex.prev = &cl_explosions_headnode
-	ex.next = cl_explosions_headnode.next
+	ex.prev = &c.cl_explosions_headnode
+	ex.next = c.cl_explosions_headnode.next
 	ex.next.prev = ex
 	ex.prev.next = ex
 
 	return ex
 }
 
-func CL_FreeExplosion(ex *explosion_t) {
+func (c *Client) CL_FreeExplosion(ex *explosion_t) {
 	// remove from linked active list
 	ex.prev.next = ex.next
 	ex.next.prev = ex.prev
 
 	// insert into front linked free list
-	ex.next = cl_free_explosions
-	cl_free_explosions = ex
+	ex.next = c.cl_free_explosions
+	c.cl_free_explosions = ex
 }
 
-func CL_ParseBeam(m *model.Model) {
+func (c *Client) CL_ParseBeam(m *model.Model) {
 	var start, end qmath.Vec3
 
 	ent := cl_net_message.ReadInt16()
@@ -140,12 +126,12 @@ func CL_ParseBeam(m *model.Model) {
 	end[2] = MSG_ReadCoord()
 
 	if ent == cl.viewplayernum+1 {
-		playerbeam_end = end // for cl_trueLightning
+		c.playerbeam_end = end // for cl_trueLightning
 	}
 
 	// override any beam with the same entity
 	for i := 0; i < MAX_BEAMS; i++ {
-		b := &cl_beams[i]
+		b := &c.cl_beams[i]
 		if b.entity == ent {
 			b.model = m
 			b.endtime = float32(cl.time + 0.2)
@@ -157,7 +143,7 @@ func CL_ParseBeam(m *model.Model) {
 
 	// find a free beam
 	for i := 0; i < MAX_BEAMS; i++ {
-		b := &cl_beams[i]
+		b := &c.cl_beams[i]
 		if b.model == nil || float64(b.endtime) < cl.time {
 			b.entity = ent
 			b.model = m
@@ -170,14 +156,14 @@ func CL_ParseBeam(m *model.Model) {
 	console.DPrintf("beam list overflow!\n")
 }
 
-func CL_ExplosionSprite(pos qmath.Vec3) {
-	ex := CL_AllocExplosion()
+func (c *Client) CL_ExplosionSprite(pos qmath.Vec3) {
+	ex := c.CL_AllocExplosion()
 	ex.origin = pos
 	ex.start = float32(cl.time)
-	if cl_explo_mod == nil {
-		cl_explo_mod = model.ForName("progs/s_explod.spr", true)
+	if c.cl_explo_mod == nil {
+		c.cl_explo_mod = model.ForName("progs/s_explod.spr", true)
 	}
-	ex.model = cl_explo_mod
+	ex.model = c.cl_explo_mod
 }
 
 func cl_readTEntPos() qmath.Vec3 {
@@ -190,15 +176,15 @@ func cl_readTEntPos() qmath.Vec3 {
 
 func (c *Client) cl_spikeSound(pos qmath.Vec3) {
 	if sys.Rand()%5 != 0 {
-		c.mixer.Start(-1, 0, cl_sfx_tink1, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.cl_sfx_tink1, pos, 1, 1)
 	} else {
 		rnd := sys.Rand() & 3
 		if rnd == 1 {
-			c.mixer.Start(-1, 0, cl_sfx_ric1, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.cl_sfx_ric1, pos, 1, 1)
 		} else if rnd == 2 {
-			c.mixer.Start(-1, 0, cl_sfx_ric2, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.cl_sfx_ric2, pos, 1, 1)
 		} else {
-			c.mixer.Start(-1, 0, cl_sfx_ric3, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.cl_sfx_ric3, pos, 1, 1)
 		}
 	}
 }
@@ -209,12 +195,12 @@ func (c *Client) CL_ParseTEnt() {
 	case protocol.TEWizSpike: // spike hitting wall
 		pos := cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 20, 30)
-		c.mixer.Start(-1, 0, cl_sfx_wizhit, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.cl_sfx_wizhit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
 		pos := cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 226, 20)
-		c.mixer.Start(-1, 0, cl_sfx_knighthit, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.cl_sfx_knighthit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
 		pos := cl_readTEntPos()
@@ -242,7 +228,7 @@ func (c *Client) CL_ParseTEnt() {
 			c.renderer.DetpackExplosion(cl.time, pos) // detpack explosion
 		} else { // sprite and particles
 			if c.renderer.ParticleExplosion(cl.time, pos) { // normal explosion
-				CL_ExplosionSprite(pos)
+				c.CL_ExplosionSprite(pos)
 			}
 		}
 
@@ -254,30 +240,30 @@ func (c *Client) CL_ParseTEnt() {
 			dl.Decay = 300
 			dl.Type = int(dlightColor(r_explosionlightcolor.Float(), render.LightExplosion, true))
 		}
-		c.mixer.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
 		pos := cl_readTEntPos()
 		c.renderer.BlobExplosion(cl.time, pos)
-		c.mixer.Start(-1, 0, cl_sfx_r_exp3, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TELightning1: // lightning bolts
-		if cl_bolt1_mod == nil {
-			cl_bolt1_mod = model.ForName("progs/bolt.mdl", true)
+		if c.cl_bolt1_mod == nil {
+			c.cl_bolt1_mod = model.ForName("progs/bolt.mdl", true)
 		}
-		CL_ParseBeam(cl_bolt1_mod)
+		c.CL_ParseBeam(c.cl_bolt1_mod)
 
 	case protocol.TELightning2: // lightning bolts
-		if cl_bolt2_mod == nil {
-			cl_bolt2_mod = model.ForName("progs/bolt2.mdl", true)
+		if c.cl_bolt2_mod == nil {
+			c.cl_bolt2_mod = model.ForName("progs/bolt2.mdl", true)
 		}
-		CL_ParseBeam(cl_bolt2_mod)
+		c.CL_ParseBeam(c.cl_bolt2_mod)
 
 	case protocol.TELightning3: // lightning bolts
-		if cl_bolt3_mod == nil {
-			cl_bolt3_mod = model.ForName("progs/bolt3.mdl", true)
+		if c.cl_bolt3_mod == nil {
+			c.cl_bolt3_mod = model.ForName("progs/bolt3.mdl", true)
 		}
-		CL_ParseBeam(cl_bolt3_mod)
+		c.CL_ParseBeam(c.cl_bolt3_mod)
 
 	case protocol.TELavaSplash:
 		pos := cl_readTEntPos()
@@ -306,7 +292,7 @@ func (c *Client) CL_ParseTEnt() {
 	}
 }
 
-func CL_UpdateBeams() {
+func (c *Client) CL_UpdateBeams() {
 	var ent render.Entity
 	var dist, org qmath.Vec3
 	var yaw, pitch float32
@@ -315,7 +301,7 @@ func CL_UpdateBeams() {
 
 	// update lightning
 	for i := 0; i < MAX_BEAMS; i++ {
-		b := &cl_beams[i]
+		b := &c.cl_beams[i]
 		if b.model == nil || float64(b.endtime) < cl.time {
 			continue
 		}
@@ -343,7 +329,7 @@ func CL_UpdateBeams() {
 					destangles = cl.simangles
 				}
 
-				v = qmath.Sub(playerbeam_end, cl.simorg)
+				v = qmath.Sub(c.playerbeam_end, cl.simorg)
 				v[2] -= 22 // adjust for view height
 				vectoangles(v, &ang)
 
@@ -419,15 +405,15 @@ func CL_UpdateBeams() {
 	}
 }
 
-func CL_UpdateExplosions() {
+func (c *Client) CL_UpdateExplosions() {
 	var ent render.Entity
 
-	hnode := &cl_explosions_headnode
+	hnode := &c.cl_explosions_headnode
 	for ex := hnode.next; ex != hnode; {
 		next := ex.next
 		f := int(10 * (cl.time - float64(ex.start)))
 		if f >= ex.model.NumFrames {
-			CL_FreeExplosion(ex)
+			c.CL_FreeExplosion(ex)
 			ex = next
 			continue
 		}
@@ -441,7 +427,7 @@ func CL_UpdateExplosions() {
 	}
 }
 
-func CL_UpdateTEnts() {
-	CL_UpdateBeams()
-	CL_UpdateExplosions()
+func (c *Client) CL_UpdateTEnts() {
+	c.CL_UpdateBeams()
+	c.CL_UpdateExplosions()
 }

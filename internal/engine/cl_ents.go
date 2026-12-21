@@ -61,37 +61,32 @@ type predicted_player struct {
 	oldstate *player_state_t
 }
 
-var predicted_players [protocol.MaxClients]predicted_player
-
-var cl_modelnames [cl_num_modelindices]string
-var cl_modelindices [cl_num_modelindices]int // model numbers, typed as the enum in C
-
-func CL_InitEnts() bool {
-	cl_modelnames = [cl_num_modelindices]string{}
-	cl_modelnames[mi_spike] = "progs/spike.mdl"
-	cl_modelnames[mi_player] = "progs/player.mdl"
-	cl_modelnames[mi_flag] = "progs/flag.mdl"
-	cl_modelnames[mi_tf_flag] = "progs/tf_flag.mdl"
-	cl_modelnames[mi_tf_stan] = "progs/tf_stan.mdl"
-	cl_modelnames[mi_explod1] = "progs/s_explod.spr"
-	cl_modelnames[mi_explod2] = "progs/s_expl.spr"
-	cl_modelnames[mi_h_player] = "progs/h_player.mdl"
-	cl_modelnames[mi_gib1] = "progs/gib1.mdl"
-	cl_modelnames[mi_gib2] = "progs/gib2.mdl"
-	cl_modelnames[mi_gib3] = "progs/gib3.mdl"
-	cl_modelnames[mi_rocket] = "progs/missile.mdl"
-	cl_modelnames[mi_grenade] = "progs/grenade.mdl"
-	cl_modelnames[mi_bubble] = "progs/s_bubble.spr"
-	cl_modelnames[mi_vaxe] = "progs/v_axe.mdl"
-	cl_modelnames[mi_vbio] = "progs/v_bio.mdl"
-	cl_modelnames[mi_vgrap] = "progs/v_grap.mdl"
-	cl_modelnames[mi_vknife] = "progs/v_knife.mdl"
-	cl_modelnames[mi_vknife2] = "progs/v_knife2.mdl"
-	cl_modelnames[mi_vmedi] = "progs/v_medi.mdl"
-	cl_modelnames[mi_vspan] = "progs/v_span.mdl"
+func (c *Client) CL_InitEnts() bool {
+	c.cl_modelnames = [cl_num_modelindices]string{}
+	c.cl_modelnames[mi_spike] = "progs/spike.mdl"
+	c.cl_modelnames[mi_player] = "progs/player.mdl"
+	c.cl_modelnames[mi_flag] = "progs/flag.mdl"
+	c.cl_modelnames[mi_tf_flag] = "progs/tf_flag.mdl"
+	c.cl_modelnames[mi_tf_stan] = "progs/tf_stan.mdl"
+	c.cl_modelnames[mi_explod1] = "progs/s_explod.spr"
+	c.cl_modelnames[mi_explod2] = "progs/s_expl.spr"
+	c.cl_modelnames[mi_h_player] = "progs/h_player.mdl"
+	c.cl_modelnames[mi_gib1] = "progs/gib1.mdl"
+	c.cl_modelnames[mi_gib2] = "progs/gib2.mdl"
+	c.cl_modelnames[mi_gib3] = "progs/gib3.mdl"
+	c.cl_modelnames[mi_rocket] = "progs/missile.mdl"
+	c.cl_modelnames[mi_grenade] = "progs/grenade.mdl"
+	c.cl_modelnames[mi_bubble] = "progs/s_bubble.spr"
+	c.cl_modelnames[mi_vaxe] = "progs/v_axe.mdl"
+	c.cl_modelnames[mi_vbio] = "progs/v_bio.mdl"
+	c.cl_modelnames[mi_vgrap] = "progs/v_grap.mdl"
+	c.cl_modelnames[mi_vknife] = "progs/v_knife.mdl"
+	c.cl_modelnames[mi_vknife2] = "progs/v_knife2.mdl"
+	c.cl_modelnames[mi_vmedi] = "progs/v_medi.mdl"
+	c.cl_modelnames[mi_vspan] = "progs/v_span.mdl"
 
 	for i := 0; i < int(cl_num_modelindices); i++ {
-		if cl_modelnames[i] == "" {
+		if c.cl_modelnames[i] == "" {
 			sys.Fatalf("cl_modelnames[%d] not initialized", i)
 		}
 	}
@@ -586,7 +581,7 @@ func (c *Client) CL_LinkPacketEntities() {
 		cent := &cl_entities[state.Number]
 
 		// control powerup glow for bots
-		if state.ModelIndex != cl_modelindices[mi_player] || r_powerupglow.Float() != 0 {
+		if state.ModelIndex != c.cl_modelindices[mi_player] || r_powerupglow.Float() != 0 {
 			flicker := 0
 			if r_lightflicker.Float() != 0 {
 				flicker = sys.Rand() & 31
@@ -604,9 +599,9 @@ func (c *Client) CL_LinkPacketEntities() {
 				CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
 			} else if state.Effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor render.LightType
-				if cl.teamfortress && (state.ModelIndex == cl_modelindices[mi_tf_flag] || state.ModelIndex == cl_modelindices[mi_tf_stan]) {
+				if cl.teamfortress && (state.ModelIndex == c.cl_modelindices[mi_tf_flag] || state.ModelIndex == c.cl_modelindices[mi_tf_stan]) {
 					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
-				} else if state.ModelIndex == cl_modelindices[mi_flag] {
+				} else if state.ModelIndex == c.cl_modelindices[mi_flag] {
 					dimlightcolor = dlightColor(r_flagcolor.Float(), render.LightDefault, false)
 				} else {
 					dimlightcolor = render.LightDefault
@@ -619,7 +614,7 @@ func (c *Client) CL_LinkPacketEntities() {
 			continue
 		}
 
-		if state.ModelIndex == cl_modelindices[mi_player] {
+		if state.ModelIndex == c.cl_modelindices[mi_player] {
 			i := state.Frame
 			if cl_deadbodyfilter.Float() == 2 {
 				if ISDEAD(i) {
@@ -632,8 +627,8 @@ func (c *Client) CL_LinkPacketEntities() {
 			}
 		}
 
-		if cl_gibfilter.Float() != 0 && (state.ModelIndex == cl_modelindices[mi_h_player] ||
-			state.ModelIndex == cl_modelindices[mi_gib1] || state.ModelIndex == cl_modelindices[mi_gib2] || state.ModelIndex == cl_modelindices[mi_gib3]) {
+		if cl_gibfilter.Float() != 0 && (state.ModelIndex == c.cl_modelindices[mi_h_player] ||
+			state.ModelIndex == c.cl_modelindices[mi_gib1] || state.ModelIndex == c.cl_modelindices[mi_gib2] || state.ModelIndex == c.cl_modelindices[mi_gib3]) {
 			continue
 		}
 
@@ -646,9 +641,9 @@ func (c *Client) CL_LinkPacketEntities() {
 		}
 
 		ent.Model = mod
-		if state.ModelIndex == cl_modelindices[mi_rocket] {
-			if cl_rocket2grenade.Float() != 0 && cl_modelindices[mi_grenade] != -1 {
-				ent.Model = cl.model_precache[cl_modelindices[mi_grenade]]
+		if state.ModelIndex == c.cl_modelindices[mi_rocket] {
+			if cl_rocket2grenade.Float() != 0 && c.cl_modelindices[mi_grenade] != -1 {
+				ent.Model = cl.model_precache[c.cl_modelindices[mi_grenade]]
 			}
 		}
 		ent.SkinNum = state.SkinNum
@@ -700,14 +695,14 @@ func (c *Client) CL_LinkPacketEntities() {
 		}
 
 		if c.renderer.QMBLoaded {
-			if state.ModelIndex == cl_modelindices[mi_explod1] || state.ModelIndex == cl_modelindices[mi_explod2] {
+			if state.ModelIndex == c.cl_modelindices[mi_explod1] || state.ModelIndex == c.cl_modelindices[mi_explod2] {
 				if render.PartInferno.Float() != 0 {
 					c.renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
 					continue
 				}
 			}
 
-			if state.ModelIndex == cl_modelindices[mi_bubble] {
+			if state.ModelIndex == c.cl_modelindices[mi_bubble] {
 				c.renderer.StaticBubble(cl.time, &ent)
 				continue
 			}
@@ -783,31 +778,23 @@ type projectile_t struct {
 	num        int
 }
 
-var cl_projectiles [MAX_PROJECTILES]projectile_t
-var cl_num_projectiles int
-
-var cl_oldprojectiles [MAX_PROJECTILES]projectile_t
-var cl_num_oldprojectiles int
-
-var cl_projectiles_parsecount = 0
-
-func CL_ClearProjectiles() {
+func (c *Client) CL_ClearProjectiles() {
 	if cls.mvdplayback {
-		if cl_projectiles_parsecount == cl.parsecount {
+		if c.cl_projectiles_parsecount == cl.parsecount {
 			return
 		}
-		cl_projectiles_parsecount = cl.parsecount
+		c.cl_projectiles_parsecount = cl.parsecount
 
 		cl.int_projectiles = [MAX_PROJECTILES]interpolate_t{}
-		cl_num_oldprojectiles = cl_num_projectiles
-		cl_oldprojectiles = cl_projectiles
+		c.cl_num_oldprojectiles = c.cl_num_projectiles
+		c.cl_oldprojectiles = c.cl_projectiles
 	}
 
-	cl_num_projectiles = 0
+	c.cl_num_projectiles = 0
 }
 
 // Nails are passed as efficient temporary entities
-func CL_ParseProjectiles(indexed bool) {
+func (c *Client) CL_ParseProjectiles(indexed bool) {
 	var bits [6]int
 
 	count := cl_net_message.ReadUint8()
@@ -822,15 +809,15 @@ func CL_ParseProjectiles(indexed bool) {
 			bits[j] = cl_net_message.ReadUint8()
 		}
 
-		if cl_num_projectiles == MAX_PROJECTILES {
+		if c.cl_num_projectiles == MAX_PROJECTILES {
 			continue
 		}
 
-		pr := &cl_projectiles[cl_num_projectiles]
-		int_projectile := &cl.int_projectiles[cl_num_projectiles]
-		cl_num_projectiles++
+		pr := &c.cl_projectiles[c.cl_num_projectiles]
+		int_projectile := &cl.int_projectiles[c.cl_num_projectiles]
+		c.cl_num_projectiles++
 
-		pr.modelindex = cl_modelindices[mi_spike]
+		pr.modelindex = c.cl_modelindices[mi_spike]
 		pr.origin[0] = float32(((bits[0] + ((bits[1] & 15) << 8)) << 1) - 4096)
 		pr.origin[1] = float32((((bits[1] >> 4) + (bits[2] << 4)) << 1) - 4096)
 		pr.origin[2] = float32(((bits[3] + ((bits[4] & 15) << 8)) << 1) - 4096)
@@ -842,8 +829,8 @@ func CL_ParseProjectiles(indexed bool) {
 			continue
 		}
 
-		for j := 0; j < cl_num_oldprojectiles; j++ {
-			if cl_oldprojectiles[j].num == num {
+		for j := 0; j < c.cl_num_oldprojectiles; j++ {
+			if c.cl_oldprojectiles[j].num == num {
 				int_projectile.interpolate = true
 				int_projectile.oldindex = j
 				int_projectile.origin = pr.origin
@@ -853,11 +840,11 @@ func CL_ParseProjectiles(indexed bool) {
 	}
 }
 
-func CL_LinkProjectiles() {
+func (c *Client) CL_LinkProjectiles() {
 	var ent render.Entity
 
-	for i := 0; i < cl_num_projectiles; i++ {
-		pr := &cl_projectiles[i]
+	for i := 0; i < c.cl_num_projectiles; i++ {
+		pr := &c.cl_projectiles[i]
 		if pr.modelindex < 1 {
 			continue
 		}
@@ -902,8 +889,6 @@ func (c *Client) SetupPlayerEntity(num int, state *player_state_t) {
 	cent.sequence = state.messagenum
 	cent.current.ModelIndex = state.modelindex
 }
-
-var oldplayerstates [protocol.MaxClients]player_state_t
 
 func (c *Client) CL_ParsePlayerinfo() {
 	var dummy player_state_t
@@ -1011,7 +996,7 @@ func (c *Client) CL_ParsePlayerinfo() {
 		if flags&protocol.PFModel != 0 {
 			state.modelindex = cl_net_message.ReadUint8()
 		} else {
-			state.modelindex = cl_modelindices[mi_player]
+			state.modelindex = c.cl_modelindices[mi_player]
 		}
 
 		if flags&protocol.PFSkinNum != 0 {
@@ -1071,19 +1056,19 @@ func (c *Client) CL_ParsePlayerinfo() {
 
 	state.viewangles = state.command.Angles
 
-	c.TP_ParsePlayerInfo(&oldplayerstates[num], state, info)
+	c.TP_ParsePlayerInfo(&c.oldplayerstates[num], state, info)
 
-	oldplayerstates[num] = *state
+	c.oldplayerstates[num] = *state
 
 	c.SetupPlayerEntity(num+1, state)
 }
 
 // Called when the CTF flags are set
-func CL_AddFlagModels(ent *render.Entity, team int) {
+func (c *Client) CL_AddFlagModels(ent *render.Entity, team int) {
 	var v_forward, v_right qmath.Vec3
 	var newent render.Entity
 
-	if cl_modelindices[mi_flag] == -1 {
+	if c.cl_modelindices[mi_flag] == -1 {
 		return
 	}
 
@@ -1132,7 +1117,7 @@ func CL_AddFlagModels(ent *render.Entity, team int) {
 		}
 	}
 
-	newent.Model = cl.model_precache[cl_modelindices[mi_flag]]
+	newent.Model = cl.model_precache[c.cl_modelindices[mi_flag]]
 	newent.SkinNum = team
 
 	qmath.AngleVectors(ent.Angles, &v_forward, &v_right, nil)
@@ -1211,7 +1196,7 @@ func (c *Client) CL_LinkPlayers() {
 			continue
 		}
 
-		if state.modelindex == cl_modelindices[mi_player] {
+		if state.modelindex == c.cl_modelindices[mi_player] {
 			i := state.frame
 			if cl_deadbodyfilter.Float() == 2 {
 				if ISDEAD(i) {
@@ -1228,7 +1213,7 @@ func (c *Client) CL_LinkPlayers() {
 			qerr.Errorf("CL_LinkPlayers: bad modelindex")
 		}
 		ent.SkinNum = state.skinnum
-		if state.modelindex == cl_modelindices[mi_player] {
+		if state.modelindex == c.cl_modelindices[mi_player] {
 			ent.Skin = &info.PlayerSkin
 		} else {
 			ent.Skin = nil
@@ -1261,14 +1246,14 @@ func (c *Client) CL_LinkPlayers() {
 			state.command.Msec = byte(msec)
 
 			oldphysent := cl_pmove.NumPhysEnts
-			CL_SetSolidPlayers(j)
+			c.CL_SetSolidPlayers(j)
 			CL_PredictUsercmd(state, &exact, &state.command)
 			cl_pmove.NumPhysEnts = oldphysent
 			ent.Origin = exact.origin
 		}
 
 		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-			CL_AddFlagModels(&ent, qmath.Btoi(state.effects&EF_FLAG2 != 0))
+			c.CL_AddFlagModels(&ent, qmath.Btoi(state.effects&EF_FLAG2 != 0))
 		}
 
 		cent.lerp_origin = ent.Origin
@@ -1312,7 +1297,7 @@ func CL_SetSolidEntities() {
 // Players are predicted twice, first without clipping other players,
 // then with clipping against them.
 // This sets up the first phase.
-func CL_SetUpPlayerPrediction(dopred bool) {
+func (c *Client) CL_SetUpPlayerPrediction(dopred bool) {
 	var exact player_state_t
 
 	playertime := cls.realtime - float64(cls.latency) + 0.02
@@ -1323,7 +1308,7 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 	frame := &cl.frames[cl.parsecount&protocol.UpdateMask]
 
 	for j := 0; j < protocol.MaxClients; j++ {
-		pplayer := &predicted_players[j]
+		pplayer := &c.predicted_players[j]
 		state := &frame.playerstate[j]
 
 		pplayer.active = false
@@ -1366,13 +1351,13 @@ func CL_SetUpPlayerPrediction(dopred bool) {
 // Note that CL_SetUpPlayerPrediction() must be called first!
 // pmove must be setup with world and solid entity hulls before calling
 // (via CL_PredictMove)
-func CL_SetSolidPlayers(playernum int) {
+func (c *Client) CL_SetSolidPlayers(playernum int) {
 	if cl_solidPlayers.Float() == 0 {
 		return
 	}
 
 	for j := 0; j < protocol.MaxClients; j++ {
-		pplayer := &predicted_players[j]
+		pplayer := &c.predicted_players[j]
 
 		if cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
 			break
@@ -1414,11 +1399,9 @@ func (c *Client) CL_EmitEntities() {
 
 	c.CL_LinkPlayers()
 	c.CL_LinkPacketEntities()
-	CL_LinkProjectiles()
-	CL_UpdateTEnts()
+	c.CL_LinkProjectiles()
+	c.CL_UpdateTEnts()
 }
-
-var mvd_fixangle int
 
 func MVD_TranslateFlags(src int) int {
 	dst := 0
@@ -1471,7 +1454,7 @@ func (c *Client) MVD_InitInterpolation() {
 
 	// clients
 	for i := 0; i < protocol.MaxClients; i++ {
-		pplayer := &predicted_players[i]
+		pplayer := &c.predicted_players[i]
 		state := &frame.playerstate[i]
 		oldstate := &oldframe.playerstate[i]
 
@@ -1484,7 +1467,7 @@ func (c *Client) MVD_InitInterpolation() {
 		pplayer.predict = false
 
 		tracknum := c.Cam_TrackNum()
-		if mvd_fixangle&(1<<uint(i)) != 0 {
+		if c.mvd_fixangle&(1<<uint(i)) != 0 {
 			if i == tracknum {
 				state.command.Angles = cl.viewangles
 				state.viewangles = cl.viewangles
@@ -1493,7 +1476,7 @@ func (c *Client) MVD_InitInterpolation() {
 			// no angle interpolation
 			oldstate.command.Angles = state.command.Angles
 
-			mvd_fixangle &^= 1 << uint(i)
+			c.mvd_fixangle &^= 1 << uint(i)
 		}
 
 		// we dont interpolate ourself if we are spectating
@@ -1529,16 +1512,14 @@ func (c *Client) MVD_InitInterpolation() {
 	}
 
 	// nails
-	for i := 0; i < cl_num_projectiles; i++ {
+	for i := 0; i < c.cl_num_projectiles; i++ {
 		if !cl.int_projectiles[i].interpolate {
 			continue
 		}
 
-		cl_projectiles[i].origin = cl.int_projectiles[i].origin
+		c.cl_projectiles[i].origin = cl.int_projectiles[i].origin
 	}
 }
-
-var mvd_interpolate_old float32
 
 func (c *Client) MVD_Interpolate() {
 	self := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[cl.playernum]
@@ -1550,8 +1531,8 @@ func (c *Client) MVD_Interpolate() {
 	self.velocity = oldself.velocity
 	self.viewangles = oldself.viewangles
 
-	if mvd_interpolate_old != c.nextdemotime {
-		mvd_interpolate_old = c.nextdemotime
+	if c.mvd_interpolate_old != c.nextdemotime {
+		c.mvd_interpolate_old = c.nextdemotime
 		c.MVD_InitInterpolation()
 	}
 
@@ -1573,20 +1554,20 @@ func (c *Client) MVD_Interpolate() {
 	f := float32(qtext.Bound(0.0, (cls.demotime-float64(c.olddemotime))/float64(c.nextdemotime-c.olddemotime), 1.0))
 
 	// interpolate nails
-	for i := 0; i < cl_num_projectiles; i++ {
+	for i := 0; i < c.cl_num_projectiles; i++ {
 		if !cl.int_projectiles[i].interpolate {
 			continue
 		}
 
-		old := &cl_oldprojectiles[cl.int_projectiles[i].oldindex]
+		old := &c.cl_oldprojectiles[cl.int_projectiles[i].oldindex]
 		for j := 0; j < 3; j++ {
-			cl_projectiles[i].origin[j] = old.origin[j] + f*(cl.int_projectiles[i].origin[j]-old.origin[j])
+			c.cl_projectiles[i].origin[j] = old.origin[j] + f*(cl.int_projectiles[i].origin[j]-old.origin[j])
 		}
 	}
 
 	// interpolate clients
 	for i := 0; i < protocol.MaxClients; i++ {
-		pplayer := &predicted_players[i]
+		pplayer := &c.predicted_players[i]
 		state := &frame.playerstate[i]
 		oldstate := &oldframe.playerstate[i]
 
@@ -1600,7 +1581,7 @@ func (c *Client) MVD_Interpolate() {
 	}
 }
 
-func CL_ClearPredict() {
-	predicted_players = [protocol.MaxClients]predicted_player{}
-	mvd_fixangle = 0
+func (c *Client) CL_ClearPredict() {
+	c.predicted_players = [protocol.MaxClients]predicted_player{}
+	c.mvd_fixangle = 0
 }

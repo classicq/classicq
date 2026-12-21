@@ -254,7 +254,7 @@ func cl_predictMoveOut() {
 	cl.waterlevel = cl_pmove.WaterLevel
 }
 
-func CL_PredictMove() {
+func (c *Client) CL_PredictMove() {
 	if cl.paused != 0 {
 		return
 	}
@@ -296,7 +296,7 @@ func CL_PredictMove() {
 	}
 
 	oldphysent := cl_pmove.NumPhysEnts
-	CL_SetSolidPlayers(cl.playernum)
+	c.CL_SetSolidPlayers(cl.playernum)
 
 	// run frames until to->senttime >= playertime
 

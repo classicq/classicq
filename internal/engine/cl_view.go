@@ -893,7 +893,7 @@ var view_message *player_state_t
 
 // V_UpdateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
-func V_UpdateScene() {
+func (c *Client) V_UpdateScene() {
 	cl_scene.Time = cl.time
 	cl_scene.FrameTime = cls.frametime
 	cl_scene.Paused = cl.paused != 0
@@ -904,12 +904,12 @@ func V_UpdateScene() {
 	cl_scene.MinLight = cl.minlight
 	cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
 
-	V_UpdateViewModel()
+	c.V_UpdateViewModel()
 }
 
 // V_UpdateViewModel builds the entity of the weapon in hand from the view
 // entity.
-func V_UpdateViewModel() {
+func (c *Client) V_UpdateViewModel() {
 	gun := &cl_scene.ViewModel
 	*gun = render.Entity{}
 
@@ -927,13 +927,13 @@ func V_UpdateViewModel() {
 	gun.Angles = cent.current.Angles
 	gun.Flags = render.FlagWeaponModel | render.FlagNoShadow
 	if render.LerpMuzzleHack.Float() != 0 {
-		if cent.current.ModelIndex != cl_modelindices[mi_vaxe] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vbio] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vgrap] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vknife] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vknife2] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vmedi] &&
-			cent.current.ModelIndex != cl_modelindices[mi_vspan] {
+		if cent.current.ModelIndex != c.cl_modelindices[mi_vaxe] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vbio] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vgrap] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vknife] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vknife2] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vmedi] &&
+			cent.current.ModelIndex != c.cl_modelindices[mi_vspan] {
 			gun.Flags |= render.FlagLimitLerp
 		}
 	}
@@ -951,7 +951,7 @@ func V_UpdateViewModel() {
 // V_DrawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
 func (c *Client) V_DrawScene() {
-	V_UpdateScene()
+	c.V_UpdateScene()
 
 	leaf := cl.worldmodel.PointInLeaf(cl_scene.View.Origin)
 	V_SetContentsColor(int(leaf.Contents))

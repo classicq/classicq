@@ -328,8 +328,8 @@ func (c *Client) Sound_NextDownload() {
 
 	// done with sounds, request models now
 	cl.model_precache = [protocol.MaxModels]*model.Model{}
-	for i := range cl_modelindices {
-		cl_modelindices[i] = -1
+	for i := range c.cl_modelindices {
+		c.cl_modelindices[i] = -1
 	}
 
 	if cls.netqw != nil {
@@ -949,8 +949,8 @@ func (c *Client) CL_ParseModellist(extended int) {
 		} else {
 			cl.model_name[nummodels] = qtext.Truncate(str, qtext.MaxQPath)
 			for i := 0; i < int(cl_num_modelindices); i++ {
-				if cl_modelnames[i] == cl.model_name[nummodels] {
-					cl_modelindices[i] = nummodels
+				if c.cl_modelnames[i] == cl.model_name[nummodels] {
+					c.cl_modelindices[i] = nummodels
 					break
 				}
 			}
@@ -1186,10 +1186,10 @@ func cl_playerSlot(player *player_info_t) int {
 	return -1
 }
 
-func CL_PlayerEnterSlot(player *player_info_t) {
+func (c *Client) CL_PlayerEnterSlot(player *player_info_t) {
 	player.ignored = false
 	slot := cl_playerSlot(player)
-	oldplayerstates[slot] = player_state_t{}
+	c.oldplayerstates[slot] = player_state_t{}
 	Stats_EnterSlot(slot)
 }
 
@@ -1212,7 +1212,7 @@ func (c *Client) CL_UpdateUserinfo() {
 	c.CL_ProcessUserInfo(slot, player, "", true)
 
 	if player.name != "" && was_empty_slot {
-		CL_PlayerEnterSlot(player)
+		c.CL_PlayerEnterSlot(player)
 	} else if player.name == "" && !was_empty_slot {
 		CL_PlayerLeaveSlot(player)
 	}
@@ -1708,7 +1708,7 @@ func (c *Client) CL_ParseServerMessage() {
 	dump.Message(cls.netchan.IncomingSequence, cl_net_message.Size)
 
 	CL_ParseClientdata()
-	CL_ClearProjectiles()
+	c.CL_ClearProjectiles()
 
 	// parse the message
 	for {
@@ -1774,7 +1774,7 @@ func (c *Client) CL_ParseServerMessage() {
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
 				j = cl_net_message.ReadUint8()
-				mvd_fixangle |= 1 << uint(j)
+				c.mvd_fixangle |= 1 << uint(j)
 				if j != c.Cam_TrackNum() {
 					for i = 0; i < 3; i++ {
 						MSG_ReadAngle()
@@ -1931,13 +1931,13 @@ func (c *Client) CL_ParseServerMessage() {
 			c.CL_ParsePlayerinfo()
 
 		case protocol.SvcNails:
-			CL_ParseProjectiles(false)
+			c.CL_ParseProjectiles(false)
 
 		case protocol.SvcNails2:
 			if !cls.mvdplayback {
 				qerr.Errorf("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
 			}
-			CL_ParseProjectiles(true)
+			c.CL_ParseProjectiles(true)
 
 		case protocol.SvcChokeCount: // some preceding packets were choked
 			i = cl_net_message.ReadUint8()

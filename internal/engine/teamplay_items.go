@@ -927,7 +927,7 @@ func TP_RankPoint(visitem *item_vis_t) float32 {
 	return miss
 }
 
-func TP_FindPoint() {
+func (c *Client) TP_FindPoint() {
 	var pak *protocol.PacketEntities
 	var ent *protocol.EntityState
 	var i, j, pointflags_dmm int
@@ -1025,8 +1025,8 @@ func TP_FindPoint() {
 			continue
 		}
 
-		if (state.modelindex == cl_modelindices[mi_player] && ISDEAD(state.frame)) ||
-			state.modelindex == cl_modelindices[mi_h_player] {
+		if (state.modelindex == c.cl_modelindices[mi_player] && ISDEAD(state.frame)) ||
+			state.modelindex == c.cl_modelindices[mi_h_player] {
 			continue
 		}
 
@@ -1429,7 +1429,7 @@ func (c *Client) TP_CvarInit() {
 		v.PostChange = c.OnChangeSkinForcing
 	}
 
-	TP_AddMacros()
+	c.TP_AddMacros()
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&cl_parseFunChars)

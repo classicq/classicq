@@ -406,6 +406,38 @@ type Client struct {
 	demo_auto_matchname string // cl_screen.c has its own auto_matchname
 	auto_starttime      float32
 	demostarttime       float64
+
+	// entities
+	predicted_players         [protocol.MaxClients]predicted_player
+	cl_modelnames             [cl_num_modelindices]string
+	cl_modelindices           [cl_num_modelindices]int // model numbers, typed as the enum in C
+	cl_projectiles            [MAX_PROJECTILES]projectile_t
+	cl_num_projectiles        int
+	cl_oldprojectiles         [MAX_PROJECTILES]projectile_t
+	cl_num_oldprojectiles     int
+	cl_projectiles_parsecount int
+	oldplayerstates           [protocol.MaxClients]player_state_t
+	mvd_fixangle              int
+	mvd_interpolate_old       float32
+
+	// temporary entities
+	cl_beams       [MAX_BEAMS]beam_t
+	playerbeam_end qmath.Vec3
+	// cl_free_explosions = linear linked list of free explosions
+	cl_explosions          [MAX_EXPLOSIONS]explosion_t
+	cl_explosions_headnode explosion_t
+	cl_free_explosions     *explosion_t
+	cl_explo_mod           *model.Model
+	cl_bolt1_mod           *model.Model
+	cl_bolt2_mod           *model.Model
+	cl_bolt3_mod           *model.Model
+	cl_sfx_wizhit          *sound.Effect
+	cl_sfx_knighthit       *sound.Effect
+	cl_sfx_tink1           *sound.Effect
+	cl_sfx_ric1            *sound.Effect
+	cl_sfx_ric2            *sound.Effect
+	cl_sfx_ric3            *sound.Effect
+	cl_sfx_r_exp3          *sound.Effect
 }
 
 // Setup hands the client what the host owns. It comes before any other

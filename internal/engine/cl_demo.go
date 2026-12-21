@@ -1118,7 +1118,7 @@ func (c *Client) CL_Play_f() {
 	cls.findtrack = true
 	cls.lastto = 0
 	cls.lasttype = 0
-	CL_ClearPredict()
+	c.CL_ClearPredict()
 
 	if cls.mvdplayback && cls.demorecording {
 		c.CL_Stop_f()

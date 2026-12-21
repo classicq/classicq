@@ -77,7 +77,7 @@ func Host_VideoRestart() {
 		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 
-	CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
+	client.CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
 
 	renderer.Restarted()
 }
