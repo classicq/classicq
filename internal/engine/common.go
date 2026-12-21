@@ -18,9 +18,6 @@
 package engine
 
 import (
-	"math"
-	"math/bits"
-
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 )
@@ -31,33 +28,6 @@ var (
 )
 
 var com_serveractive = false
-
-/*
-============================================================================
-					BYTE ORDER FUNCTIONS
-============================================================================
-*/
-
-func ShortSwap(l int16) int16 {
-	return int16(bits.ReverseBytes16(uint16(l)))
-}
-
-func LongSwap(l int32) int32 {
-	return int32(bits.ReverseBytes32(uint32(l)))
-}
-
-func FloatSwap(f float32) float32 {
-	return math.Float32frombits(bits.ReverseBytes32(math.Float32bits(f)))
-}
-
-// The targets are all little endian.
-func BigShort(x int16) int16     { return ShortSwap(x) }
-func BigLong(x int32) int32      { return LongSwap(x) }
-func BigFloat(x float32) float32 { return FloatSwap(x) }
-
-func LittleShort(x int16) int16     { return x }
-func LittleLong(x int32) int32      { return x }
-func LittleFloat(x float32) float32 { return x }
 
 func COM_CheckRegistered() {
 	if fs.Exists("gfx/pop.lmp") {

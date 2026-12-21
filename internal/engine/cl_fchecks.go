@@ -19,6 +19,7 @@ package engine
 
 import (
 	"fmt"
+	"math/bits"
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/netchan"
@@ -46,9 +47,9 @@ func FChecks_FServerResponse() {
 	}
 
 	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = uint16(BigShort(protocol.PortServer))
+		adr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
 	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
-		adr.V6.Port = uint16(BigShort(protocol.PortServer))
+		adr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 	}
 
 	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", adr.String()))

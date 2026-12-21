@@ -1078,9 +1078,9 @@ func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3) {
 	netqw.send_tmove = 1
 
 	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
-		binary.LittleEndian.PutUint32(netqw.tmove[0:], math.Float32bits(LittleFloat(position[0])))
-		binary.LittleEndian.PutUint32(netqw.tmove[4:], math.Float32bits(LittleFloat(position[1])))
-		binary.LittleEndian.PutUint32(netqw.tmove[8:], math.Float32bits(LittleFloat(position[2])))
+		binary.LittleEndian.PutUint32(netqw.tmove[0:], math.Float32bits(position[0]))
+		binary.LittleEndian.PutUint32(netqw.tmove[4:], math.Float32bits(position[1]))
+		binary.LittleEndian.PutUint32(netqw.tmove[8:], math.Float32bits(position[2]))
 	} else {
 		temp := uint32(int32(position[0] * 8))
 		netqw.tmove[0] = byte(temp)

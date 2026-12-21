@@ -19,6 +19,7 @@ package engine
 
 import (
 	"fmt"
+	"math/bits"
 	"os"
 	"strings"
 
@@ -183,10 +184,10 @@ func CL_Packet_f() {
 	}
 
 	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = uint16(BigShort(protocol.PortServer))
+		adr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
 	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
 		// C tests the ipv4 half of the union here
-		adr.V6.Port = uint16(BigShort(protocol.PortServer))
+		adr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 	}
 
 	send := make([]byte, 4, 2048)
@@ -242,9 +243,9 @@ func CL_Rcon_f() {
 		}
 		netchan.ResolveAddr(rcon_address.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
-			to.V4.Port = uint16(BigShort(protocol.PortServer))
+			to.V4.Port = bits.ReverseBytes16(protocol.PortServer)
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
-			to.V6.Port = uint16(BigShort(protocol.PortServer))
+			to.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 		}
 	}
 
