@@ -662,12 +662,12 @@ func CL_ConnectionlessPacket() {
 	cl_net_message.BeginReading()
 	cl_net_message.ReadInt32() // skip the -1
 
-	c := cl_net_message.ReadUint8()
+	kind := cl_net_message.ReadUint8()
 	if cl_net_message.BadRead {
 		return // runt packet
 	}
 
-	switch c {
+	switch kind {
 	case protocol.A2CClientCommand: // remote command from gui front end
 		console.Printf("%s: client command\n", cl_net_from.String())
 

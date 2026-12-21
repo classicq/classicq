@@ -568,14 +568,14 @@ func V_UpdatePalette(force_update bool) {
 		for i := 0; i < 256; i++ {
 			for j := 0; j < 3; j++ {
 				// apply blend and contrast
-				c := int((float32(i)*a + rgb[j]) * current_contrast)
-				if c > 255 {
-					c = 255
+				level := int((float32(i)*a + rgb[j]) * current_contrast)
+				if level > 255 {
+					level = 255
 				}
 				// apply gamma
-				c = int(255*math.Pow((float64(c)+0.5)/255.5, float64(current_gamma)) + 0.5)
-				c = qtext.Bound(0, c, 255)
-				ramps[j][i] = uint16(c << 8)
+				level = int(255*math.Pow((float64(level)+0.5)/255.5, float64(current_gamma)) + 0.5)
+				level = qtext.Bound(0, level, 255)
+				ramps[j][i] = uint16(level << 8)
 			}
 		}
 		v_last_ramps = ramps

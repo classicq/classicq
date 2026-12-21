@@ -529,13 +529,13 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 	in := 0
 
 	for in < len(format) && len(buf) < MAX_STATIC_STRING-1 {
-		c := format[in]
+		ch := format[in]
 		in++
-		if c == '%' && in < len(format) {
+		if ch == '%' && in < len(format) {
 			var temp string
-			c = format[in]
+			ch = format[in]
 			in++
-			switch c {
+			switch ch {
 			case '%':
 				temp = "%"
 			case 'n':
@@ -608,11 +608,11 @@ func MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 			case 'S':
 				temp = matchinfo.second
 			default:
-				temp = fmt.Sprintf("%%%c", c)
+				temp = fmt.Sprintf("%%%c", ch)
 			}
 			buf = append(buf, qtext.Truncate(temp, MAX_STATIC_STRING-len(buf))...)
 		} else {
-			buf = append(buf, c)
+			buf = append(buf, ch)
 		}
 	}
 
@@ -986,8 +986,8 @@ func AddGroupMember(group *mapgroup_t, member string) {
 func MT_MapGroup_f() {
 	removeflag := false
 
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		if FIRSTUSERGROUP() == nil {
 			console.Printf("No map groups defined\n")
 		} else {
@@ -1004,7 +1004,7 @@ func MT_MapGroup_f() {
 
 	groupname := qtext.Argv(1)
 
-	if c == 2 && qtext.CompareFold(groupname, "clear") == 0 {
+	if argc == 2 && qtext.CompareFold(groupname, "clear") == 0 {
 		var tempnode *mapgroup_t
 		for node := FIRSTUSERGROUP(); node != nil; node = tempnode {
 			tempnode = node.next
@@ -1020,7 +1020,7 @@ func MT_MapGroup_f() {
 
 	group := GetGroupWithName(groupname)
 
-	if c == 2 {
+	if argc == 2 {
 		if group == nil {
 			console.Printf("No map group named \"%s\"\n", groupname)
 		} else {
@@ -1038,7 +1038,7 @@ func MT_MapGroup_f() {
 		return
 	}
 
-	if c == 3 && qtext.CompareFold(qtext.Argv(2), "clear") == 0 {
+	if argc == 3 && qtext.CompareFold(qtext.Argv(2), "clear") == 0 {
 		if group == nil {
 			console.Printf("\"%s\" is not a map group name\n", groupname)
 		} else {
@@ -1067,7 +1067,7 @@ func MT_MapGroup_f() {
 		}
 	}
 
-	for i := 2; i < c; i++ {
+	for i := 2; i < argc; i++ {
 		member := qtext.Argv(i)
 		if qtext.At(member, 0) == '+' {
 			removeflag = false

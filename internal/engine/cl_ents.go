@@ -810,9 +810,9 @@ func CL_ClearProjectiles() {
 func CL_ParseProjectiles(indexed bool) {
 	var bits [6]int
 
-	c := cl_net_message.ReadUint8()
+	count := cl_net_message.ReadUint8()
 
-	for i := 0; i < c; i++ {
+	for i := 0; i < count; i++ {
 		num := 0
 		if indexed {
 			num = cl_net_message.ReadUint8()

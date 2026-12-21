@@ -112,11 +112,11 @@ func Ignorelist_Del(slot int) bool {
 }
 
 func Ignore_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
@@ -144,11 +144,11 @@ func IgnoreList_f() {
 }
 
 func Ignore_ID_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [userid]\n", qtext.Argv(0))
 		return
 	}
@@ -173,11 +173,11 @@ func Ignore_ID_f() {
 }
 
 func Unignore_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
@@ -197,11 +197,11 @@ func Unignore_f() {
 }
 
 func Unignore_ID_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [userid]\n", qtext.Argv(0))
 		return
 	}
@@ -226,11 +226,11 @@ func Unignore_ID_f() {
 }
 
 func Ignoreteam_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [team]\n", qtext.Argv(0))
 		return
 	}
@@ -268,11 +268,11 @@ func Ignoreteam_f() {
 }
 
 func Unignoreteam_f() {
-	c := qtext.Argc()
-	if c == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		Display_Ignorelist()
 		return
-	} else if c != 2 {
+	} else if argc != 2 {
 		console.Printf("Usage: %s [team]\n", qtext.Argv(0))
 		return
 	}

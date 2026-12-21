@@ -88,18 +88,18 @@ func TP_FindTrigger(name string) *msg_trigger_t {
 }
 
 func TP_MsgTrigger_f() {
-	var c int
+	var argc int
 	var name string
 	var trig *msg_trigger_t
 
-	c = qtext.Argc()
+	argc = qtext.Argc()
 
-	if c > 5 {
+	if argc > 5 {
 		console.Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
 		return
 	}
 
-	if c == 1 {
+	if argc == 1 {
 		if msg_triggers == nil {
 			console.Printf("no triggers defined\n")
 		} else {
@@ -116,7 +116,7 @@ func TP_MsgTrigger_f() {
 		return
 	}
 
-	if c == 2 {
+	if argc == 2 {
 		trig = TP_FindTrigger(name)
 		if trig != nil {
 			console.Printf("%s: \"%s\"\n", trig.name, trig.string)
@@ -126,7 +126,7 @@ func TP_MsgTrigger_f() {
 		return
 	}
 
-	if c >= 3 {
+	if argc >= 3 {
 		if len(qtext.Argv(2)) > 63 {
 			console.Printf("trigger string too long\n")
 			return
@@ -142,7 +142,7 @@ func TP_MsgTrigger_f() {
 		}
 
 		trig.string = qtext.Truncate(qtext.Argv(2), 64)
-		if c == 5 && qtext.CompareFold(qtext.Argv(3), "-l") == 0 {
+		if argc == 5 && qtext.CompareFold(qtext.Argv(3), "-l") == 0 {
 			if qtext.Argv(4) == "t" {
 				trig.level = 4
 			} else {
@@ -436,12 +436,12 @@ func DumpFlagCommands(f io.Writer) {
 }
 
 func FlagCommand(flags *int, defaultflags int) {
-	var i, j, c, flag int
+	var i, j, argc, flag int
 	var p, str string
 	removeflag := false
 
-	c = qtext.Argc()
-	if c == 1 {
+	argc = qtext.Argc()
+	if argc == 1 {
 		if *flags == 0 {
 			str = "none"
 		}
@@ -457,7 +457,7 @@ func FlagCommand(flags *int, defaultflags int) {
 		return
 	}
 
-	if c == 2 && qtext.CompareFold(qtext.Argv(1), "none") == 0 {
+	if argc == 2 && qtext.CompareFold(qtext.Argv(1), "none") == 0 {
 		*flags = 0
 		return
 	}
@@ -466,7 +466,7 @@ func FlagCommand(flags *int, defaultflags int) {
 		*flags = 0
 	}
 
-	for i = 1; i < c; i++ {
+	for i = 1; i < argc; i++ {
 		p = qtext.Argv(i)
 		if qtext.At(p, 0) == '+' {
 			removeflag = false
@@ -1363,10 +1363,10 @@ func TP_FilterMessage(s string) (string, bool) {
 }
 
 func TP_MsgFilter_f() {
-	var c, i int
+	var argc, i int
 	var s string
 
-	if c = qtext.Argc(); c == 1 {
+	if argc = qtext.Argc(); argc == 1 {
 		if num_filters == 0 {
 			console.Printf("No filters defined\n")
 			return
@@ -1382,13 +1382,13 @@ func TP_MsgFilter_f() {
 		return
 	}
 
-	if c == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
+	if argc == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
 		num_filters = 0
 		return
 	}
 
 	num_filters = 0
-	for i = 1; i < c; i++ {
+	for i = 1; i < argc; i++ {
 		s = qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
 			console.Printf("A filter must start with \"#\"\n")

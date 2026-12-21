@@ -145,15 +145,15 @@ func Build_FragMsg_Indices() {
 	j := -1
 
 	for i := 0; i < fragdefs.num_fragmsgs; i++ {
-		c := fragmsgKey(fragdefs.fragmsgs[i].msg1)
-		if !MYISLOWER(c) {
+		key := fragmsgKey(fragdefs.fragmsgs[i].msg1)
+		if !MYISLOWER(key) {
 			continue
 		}
 
-		if c == 'a'+j {
+		if key == 'a'+j {
 			continue
 		}
-		for j++; j < c-'a'; j++ {
+		for j++; j < key-'a'; j++ {
 			fragmsg1_indexes[j] = -1
 		}
 
@@ -174,7 +174,7 @@ func InitFragDefs() {
 }
 
 func LoadFragFile(filename string, quiet bool) {
-	var c, i int
+	var argc, i int
 	var msgtype msgtype_t
 	var token string
 	gotversion, warned_flagmsg_overflow := false, false
@@ -191,14 +191,14 @@ func LoadFragFile(filename string, quiet bool) {
 	}
 
 	checkargs := func(line, x int) bool {
-		if c != x {
+		if argc != x {
 			console.Printf("Fragfile warning (line %d): %d tokens expected\n", line, x)
 			return false
 		}
 		return true
 	}
 	checkargs2 := func(line, x, y int) bool {
-		if c != x && c != y {
+		if argc != x && argc != y {
 			console.Printf("Fragfile warning (line %d): %d or %d tokens expected\n", line, x, y)
 			return false
 		}
@@ -217,7 +217,7 @@ nextline:
 		line := lineidx + 1
 		qtext.Tokenize(text)
 
-		if c = qtext.Argc(); c == 0 {
+		if argc = qtext.Argc(); argc == 0 {
 			continue
 		}
 
@@ -307,7 +307,7 @@ nextline:
 				wclasses[num_wclasses].keyword = token
 				wclasses[num_wclasses].name = qtext.Argv(3)
 				// C overwrites the name here and never fills shortname
-				if c == 5 {
+				if argc == 5 {
 					wclasses[num_wclasses].name = qtext.Argv(4)
 				}
 				num_wclasses++
@@ -366,7 +366,7 @@ nextline:
 					continue
 				}
 
-				if len(qtext.Argv(4)) >= MAX_FRAGMSG_LENGTH || (c == 6 && len(qtext.Argv(5)) >= MAX_FRAGMSG_LENGTH) {
+				if len(qtext.Argv(4)) >= MAX_FRAGMSG_LENGTH || (argc == 6 && len(qtext.Argv(5)) >= MAX_FRAGMSG_LENGTH) {
 					console.Printf("Fragfile warning (line %d): Message token cannot exceed %d characters\n", line, MAX_FRAGMSG_LENGTH-1)
 					continue
 				}
@@ -390,8 +390,8 @@ nextline:
 				fragdefs.msgdata[fragdefs.num_fragmsgs].type_ = msgtype
 				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Argv(4)
 				fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = ""
-				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = c == 6
-				if c == 6 {
+				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = argc == 6
+				if argc == 6 {
 					fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = qtext.Argv(5)
 				}
 				fragdefs.num_fragmsgs++

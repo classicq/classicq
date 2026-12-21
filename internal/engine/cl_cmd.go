@@ -353,17 +353,17 @@ func CL_User_f() {
 }
 
 func CL_Users_f() {
-	c := 0
+	count := 0
 	console.Printf("userid frags name\n")
 	console.Printf("------ ----- ----\n")
 	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" {
 			console.Printf("%6d %4d %s\n", cl.players[i].userid, cl.players[i].frags, cl.players[i].name)
-			c++
+			count++
 		}
 	}
 
-	console.Printf("%d total users\n", c)
+	console.Printf("%d total users\n", count)
 }
 
 func CL_Color_f() {

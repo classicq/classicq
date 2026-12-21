@@ -622,10 +622,10 @@ func CL_GetDemoMessage() bool {
 		}
 
 		CL_Demo_Read(b1[:]) // get the msg type
-		c := b1[0]
+		kind := b1[0]
 
 		readit := false
-		switch c & 7 {
+		switch kind & 7 {
 		case protocol.DemCmd:
 			// user sent input
 			i := cls.netchan.OutgoingSequence & protocol.UpdateMask
@@ -669,12 +669,12 @@ func CL_GetDemoMessage() bool {
 			readit = true
 
 		case protocol.DemSingle:
-			cls.lastto = int(c >> 3)
+			cls.lastto = int(kind >> 3)
 			cls.lasttype = protocol.DemSingle
 			readit = true
 
 		case protocol.DemStats:
-			cls.lastto = int(c >> 3)
+			cls.lastto = int(kind >> 3)
 			cls.lasttype = protocol.DemStats
 			readit = true
 

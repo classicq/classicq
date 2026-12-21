@@ -913,8 +913,8 @@ func TP_PrintHiddenMessage(buf *string) {
 
 	var out []byte
 	for i := 0; i < len(b); i++ {
-		c := b[i]
-		if c == 0xff {
+		ch := b[i]
+		if ch == 0xff {
 			hide = !hide
 			if hide {
 				if qtext.At(b, i+1) == 'z' {
@@ -926,9 +926,9 @@ func TP_PrintHiddenMessage(buf *string) {
 			}
 		} else {
 			if !hide {
-				dest = append(dest, c)
+				dest = append(dest, ch)
 			}
-			out = append(out, c)
+			out = append(out, ch)
 		}
 	}
 	*buf = string(out)
@@ -1708,9 +1708,9 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 					break
 				}
 
-				c := buf[p]
+				ch := buf[p]
 				p++
-				switch c {
+				switch ch {
 				case ' ', '\t':
 					break parse
 				case '-':
@@ -1721,7 +1721,7 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 					}
 					sign = -1
 				case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-					n = n*10 + int(c-'0')
+					n = n*10 + int(ch-'0')
 				default: // including eol or eof
 					console.Printf("Locfile error (line %d): couldn't parse coords\n", line)
 					locSkipToEOL(buf, &p)
@@ -1743,20 +1743,20 @@ func TP_LoadLocFile(path string, quiet bool) bool {
 		location = location[:0]
 	name:
 		for {
-			switch c := at2(buf, p); c {
+			switch ch := at2(buf, p); ch {
 			case '\r':
 				p++
 			case '\n', 0:
 				TP_AddLocNode(coord, string(location))
 				loc_numentries++
-				if c == '\n' {
+				if ch == '\n' {
 					p++
 				}
 
 				break name
 			default:
 				if len(location) < MAX_LOC_NAME-1 {
-					location = append(location, c)
+					location = append(location, ch)
 				} else if !overflow {
 					overflow = true
 					console.Printf("Locfile warning (line %d): truncating loc name to %d chars\n", line, MAX_LOC_NAME-1)
