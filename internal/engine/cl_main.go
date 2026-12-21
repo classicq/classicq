@@ -393,7 +393,7 @@ func CL_UserinfoChanged(key, str string) {
 func CL_BeginServerConnect() {
 	Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported)
+	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, &mouse)
 	if cls.netqw != nil {
 		console.Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.Float()*1000))

@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -95,6 +96,7 @@ type NetQW struct {
 	done       chan struct{} // the thread
 	mutex      sync.Mutex
 	socket     *sys.Socket
+	mouse      *input.Mouse // the view angles of the movement frames
 
 	// QW connection state info
 	current_outgoing_sequence_number uint32
@@ -129,6 +131,7 @@ type NetQW struct {
 	send_tmove           int
 	movement_locked      int
 	tmove                [12]byte // 6 bytes of shorts or 3 floats
+	tmove_size           uint
 	forwardspeed         float32
 	sidespeed            float32
 	upspeed              float32
@@ -280,7 +283,7 @@ func NetQW_GenerateFrames(netqw *NetQW) {
 
 		hej.Msec = byte(netqw.movetimecounter / 1000)
 		netqw.movetimecounter %= 1000
-		hej.Angles = mouse.Angles()
+		hej.Angles = netqw.mouse.Angles()
 
 		framenum := (netqw.lastsentframe + netqw.framestosend + 1) & protocol.UpdateMask
 
@@ -710,13 +713,8 @@ func NetQW_Thread_DoSend(netqw *NetQW) {
 			if netqw.send_tmove != 0 {
 				buf[i] = protocol.ClcTMove
 				i++
-				if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
-					copy(buf[i:], netqw.tmove[:12])
-					i += 12
-				} else {
-					copy(buf[i:], netqw.tmove[:6])
-					i += 6
-				}
+				copy(buf[i:], netqw.tmove[:netqw.tmove_size])
+				i += netqw.tmove_size
 				netqw.send_tmove = 0
 			}
 
@@ -895,11 +893,12 @@ func NetQW_Thread(netqw *NetQW) {
 
 // C falls back to running the connection on the main thread when it cannot
 // start one; a goroutine always starts.
-func NetQW_Create(hoststring, userinfo string, qport uint16, ftex uint32) *NetQW {
+func NetQW_Create(hoststring, userinfo string, qport uint16, ftex uint32, mouse *input.Mouse) *NetQW {
 	netqw := &NetQW{}
 
 	netqw.qport = qport
 	netqw.ftex = ftex
+	netqw.mouse = mouse
 	netqw.state.Store(state_uninitialised)
 	netqw.last_received_entity_update_frame = -1
 
@@ -1072,16 +1071,20 @@ func NetQW_SetDeltaPoint(netqw *NetQW, delta_sequence_number int) {
 	netqw.mutex.Unlock()
 }
 
-func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3) {
+// NetQW_SetTeleport has the next movement packet move the spectator to
+// position, written as floats when the connection has float coordinates.
+func NetQW_SetTeleport(netqw *NetQW, position qmath.Vec3, floats bool) {
 	netqw.mutex.Lock()
 
 	netqw.send_tmove = 1
 
-	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+	if floats {
+		netqw.tmove_size = 12
 		binary.LittleEndian.PutUint32(netqw.tmove[0:], math.Float32bits(position[0]))
 		binary.LittleEndian.PutUint32(netqw.tmove[4:], math.Float32bits(position[1]))
 		binary.LittleEndian.PutUint32(netqw.tmove[8:], math.Float32bits(position[2]))
 	} else {
+		netqw.tmove_size = 6
 		temp := uint32(int32(position[0] * 8))
 		netqw.tmove[0] = byte(temp)
 		netqw.tmove[1] = byte(temp >> 8)
