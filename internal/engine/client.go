@@ -35,9 +35,6 @@ import (
 
 // client.h
 
-var cl_net_from sys.Addr
-var cl_net_message protocol.Buffer
-
 const MAX_PROJECTILES = 32
 
 // player_state_t is the information needed by a player entity
@@ -474,6 +471,31 @@ type Client struct {
 	lerp_nolerp        [2]bool
 	lerp_nolerp_next   bool
 	lerp_latency       float64
+
+	// server messages and downloads
+	oldparsecountmod        int
+	parsecountmod           int
+	parsecounttime          float64
+	packet_latency          [NET_TIMINGS]int
+	chunked_download_number int // bumped per file header, never reset
+	chunked_size            int
+	chunked_received_bytes  int
+	chunked_received        [FTEMAXBLOCKS]int
+	chunked_first_block     int
+	chunked_block_cycle     int
+	chunked_last_push_time  float64
+	upload_data             []byte
+	upload_pos              int
+	upload_size             int
+	scr_centerstring        string
+	scr_centertime_start    float32 // for slow victory printing
+	scr_centertime_off      float32
+	scr_center_lines        int
+
+	// packet being read
+	cl_net_from           sys.Addr
+	cl_net_message        protocol.Buffer
+	cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
 }
 
 // Setup hands the client what the host owns and puts the state that does

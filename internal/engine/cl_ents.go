@@ -240,7 +240,7 @@ func (c *Client) CL_SetupPacketEntity(number int, state *protocol.EntityState, c
 }
 
 // Can go from either a baseline or a previous packet_entity
-func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
+func (c *Client) CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 	var morebits uint16
 
 	// set everything to the state we are delta'ing from
@@ -250,14 +250,14 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 	bits &^= 511
 
 	if bits&protocol.UMoreBits != 0 { // read in the low order bits
-		i := cl_net_message.ReadUint8()
+		i := c.cl_net_message.ReadUint8()
 		bits |= i
 	}
 
 	if bits&protocol.FTEUEvenMore != 0 {
-		morebits = uint16(cl_net_message.ReadUint8())
+		morebits = uint16(c.cl_net_message.ReadUint8())
 		if morebits&protocol.FTEU2YetMore != 0 {
-			morebits |= uint16(cl_net_message.ReadUint8() << 8)
+			morebits |= uint16(c.cl_net_message.ReadUint8() << 8)
 		}
 		if morebits&(protocol.FTEU2Unused1|protocol.FTEU2DrawFlags|protocol.FTEU2AbsLight|protocol.FTEU2DPFlags|protocol.FTEU2TagInfo|protocol.FTEU2Light|protocol.FTEU2Effect16|protocol.FTEU2FarMore) != 0 {
 			qerr.Errorf("Unsupported FTE delta morebits 0x%02x\n", morebits)
@@ -283,7 +283,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 	to.Flags = bits
 
 	if bits&protocol.UModel != 0 {
-		to.ModelIndex = cl_net_message.ReadUint8()
+		to.ModelIndex = c.cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2ModelDbl != 0 {
@@ -293,48 +293,48 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 		if bits&protocol.UModel != 0 {
 			to.ModelIndex += 256
 		} else {
-			to.ModelIndex = cl_net_message.ReadInt16()
+			to.ModelIndex = c.cl_net_message.ReadInt16()
 		}
 	}
 
 	if bits&protocol.UFrame != 0 {
-		to.Frame = cl_net_message.ReadUint8()
+		to.Frame = c.cl_net_message.ReadUint8()
 	}
 
 	if bits&protocol.UColormap != 0 {
-		to.Colormap = cl_net_message.ReadUint8()
+		to.Colormap = c.cl_net_message.ReadUint8()
 	}
 
 	if bits&protocol.USkin != 0 {
-		to.SkinNum = cl_net_message.ReadUint8()
+		to.SkinNum = c.cl_net_message.ReadUint8()
 	}
 
 	if bits&protocol.UEffects != 0 {
-		to.Effects = cl_net_message.ReadUint8()
+		to.Effects = c.cl_net_message.ReadUint8()
 	}
 
 	if bits&protocol.UOrigin1 != 0 {
-		to.Origin[0] = MSG_ReadCoord()
+		to.Origin[0] = c.MSG_ReadCoord()
 	}
 
 	if bits&protocol.UAngle1 != 0 {
-		to.Angles[0] = MSG_ReadAngle()
+		to.Angles[0] = c.MSG_ReadAngle()
 	}
 
 	if bits&protocol.UOrigin2 != 0 {
-		to.Origin[1] = MSG_ReadCoord()
+		to.Origin[1] = c.MSG_ReadCoord()
 	}
 
 	if bits&protocol.UAngle2 != 0 {
-		to.Angles[1] = MSG_ReadAngle()
+		to.Angles[1] = c.MSG_ReadAngle()
 	}
 
 	if bits&protocol.UOrigin3 != 0 {
-		to.Origin[2] = MSG_ReadCoord()
+		to.Origin[2] = c.MSG_ReadCoord()
 	}
 
 	if bits&protocol.UAngle3 != 0 {
-		to.Angles[2] = MSG_ReadAngle()
+		to.Angles[2] = c.MSG_ReadAngle()
 	}
 
 	if bits&protocol.USolid != 0 {
@@ -345,30 +345,30 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 		if cls.ftexsupported&protocol.FTEXScale == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_SCALE")
 		}
-		cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2Trans != 0 {
 		if cls.ftexsupported&protocol.FTEXTrans == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_TRANS")
 		}
-		cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2Fatness != 0 {
 		if cls.ftexsupported&protocol.FTEXFatness == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_FATNESS")
 		}
-		cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
 	}
 
 	if morebits&protocol.FTEU2ColourMod != 0 {
 		if cls.ftexsupported&protocol.FTEXColourMod == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_COLOURMOD")
 		}
-		cl_net_message.ReadUint8()
-		cl_net_message.ReadUint8()
-		cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
+		c.cl_net_message.ReadUint8()
 	}
 
 	if to.ModelIndex >= protocol.MaxModels {
@@ -376,7 +376,7 @@ func CL_ParseDelta(from, to *protocol.EntityState, bits int) {
 	}
 }
 
-func FlushEntityPacket() {
+func (c *Client) FlushEntityPacket() {
 	var olde, newe protocol.EntityState
 
 	console.DPrintf("FlushEntityPacket\n")
@@ -385,8 +385,8 @@ func FlushEntityPacket() {
 
 	// read it all, but ignore it
 	for {
-		word := int(uint16(cl_net_message.ReadInt16()))
-		if cl_net_message.BadRead { // something didn't parse right...
+		word := int(uint16(c.cl_net_message.ReadInt16()))
+		if c.cl_net_message.BadRead { // something didn't parse right...
 			qerr.Errorf("msg_badread in packetentities")
 			return
 		}
@@ -395,7 +395,7 @@ func FlushEntityPacket() {
 			break // done
 		}
 
-		CL_ParseDelta(&olde, &newe, word)
+		c.CL_ParseDelta(&olde, &newe, word)
 	}
 }
 
@@ -410,7 +410,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 	cl.frames[newpacket].invalid = false
 
 	if delta {
-		from := byte(cl_net_message.ReadUint8())
+		from := byte(c.cl_net_message.ReadUint8())
 
 		oldpacket := cl.frames[newpacket].delta_sequence
 		if cls.mvdplayback {
@@ -420,21 +420,21 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 
 		if cls.netchan.OutgoingSequence-cls.netchan.IncomingSequence >= protocol.UpdateBackup-1 {
 			// there are no valid frames left, so drop it
-			FlushEntityPacket()
+			c.FlushEntityPacket()
 			cl.validsequence = 0
 			return
 		}
 
 		if int(from&protocol.UpdateMask) != oldpacket&protocol.UpdateMask {
 			console.DPrintf("WARNING: from mismatch\n")
-			FlushEntityPacket()
+			c.FlushEntityPacket()
 			cl.validsequence = 0
 			return
 		}
 
 		if cls.netchan.OutgoingSequence-oldpacket >= protocol.UpdateBackup-1 {
 			// we can't use this, it is too old
-			FlushEntityPacket()
+			c.FlushEntityPacket()
 			// don't clear cl.validsequence, so that frames can still be rendered;
 			// it is possible that a fresh packet will be received before
 			// (outgoing_sequence - incoming_sequence) exceeds UPDATE_BACKUP - 1
@@ -463,8 +463,8 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 	}
 
 	for {
-		word := int(uint16(cl_net_message.ReadInt16()))
-		if cl_net_message.BadRead {
+		word := int(uint16(c.cl_net_message.ReadInt16()))
+		if c.cl_net_message.BadRead {
 			// something didn't parse right...
 			qerr.Errorf("msg_badread in packetentities")
 			return
@@ -493,7 +493,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 		for newnum > oldnum {
 			if full {
 				console.Printf("WARNING: oldcopy on full update")
-				FlushEntityPacket()
+				c.FlushEntityPacket()
 				cl.validsequence = 0 // can't render a frame
 				return
 			}
@@ -517,7 +517,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 			if word&protocol.URemove != 0 {
 				if full {
 					console.Printf("WARNING: U_REMOVE on full update\n")
-					FlushEntityPacket()
+					c.FlushEntityPacket()
 					cl.validsequence = 0 // can't render a frame
 					return
 				}
@@ -527,7 +527,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 			if tooMany() {
 				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
-			CL_ParseDelta(&cl_entities[newnum].baseline, &newp.Entities[newindex], word)
+			c.CL_ParseDelta(&cl_entities[newnum].baseline, &newp.Entities[newindex], word)
 			c.CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			continue
@@ -544,7 +544,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 				oldindex++
 				continue
 			}
-			CL_ParseDelta(&oldp.Entities[oldindex], &newp.Entities[newindex], word)
+			c.CL_ParseDelta(&oldp.Entities[oldindex], &newp.Entities[newindex], word)
 			c.CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			oldindex++
@@ -797,16 +797,16 @@ func (c *Client) CL_ClearProjectiles() {
 func (c *Client) CL_ParseProjectiles(indexed bool) {
 	var bits [6]int
 
-	count := cl_net_message.ReadUint8()
+	count := c.cl_net_message.ReadUint8()
 
 	for i := 0; i < count; i++ {
 		num := 0
 		if indexed {
-			num = cl_net_message.ReadUint8()
+			num = c.cl_net_message.ReadUint8()
 		}
 
 		for j := 0; j < 6; j++ {
-			bits[j] = cl_net_message.ReadUint8()
+			bits[j] = c.cl_net_message.ReadUint8()
 		}
 
 		if c.cl_num_projectiles == MAX_PROJECTILES {
@@ -893,13 +893,13 @@ func (c *Client) SetupPlayerEntity(num int, state *player_state_t) {
 func (c *Client) CL_ParsePlayerinfo() {
 	var dummy player_state_t
 
-	num := cl_net_message.ReadUint8()
+	num := c.cl_net_message.ReadUint8()
 	if num >= protocol.MaxClients {
 		qerr.Errorf("CL_ParsePlayerinfo: num >= MAX_CLIENTS")
 	}
 
 	info := &cl.players[num]
-	state := &cl.frames[parsecountmod].playerstate[num]
+	state := &cl.frames[c.parsecountmod].playerstate[num]
 	cent := &cl_entities[num+1]
 
 	if cls.mvdplayback {
@@ -919,106 +919,106 @@ func (c *Client) CL_ParsePlayerinfo() {
 			cls.findtrack = false
 		}
 
-		flags := cl_net_message.ReadInt16()
+		flags := c.cl_net_message.ReadInt16()
 		state.flags = MVD_TranslateFlags(flags)
 
 		state.messagenum = cl.parsecount
 		state.command.Msec = 0
 
-		state.frame = cl_net_message.ReadUint8()
+		state.frame = c.cl_net_message.ReadUint8()
 
-		state.state_time = parsecounttime
+		state.state_time = c.parsecounttime
 		state.command.Msec = 0
 
 		for i := 0; i < 3; i++ {
 			if flags&(protocol.DFOrigin<<uint(i)) != 0 {
-				state.origin[i] = MSG_ReadCoord()
+				state.origin[i] = c.MSG_ReadCoord()
 			}
 		}
 
 		for i := 0; i < 3; i++ {
 			if flags&(protocol.DFAngles<<uint(i)) != 0 {
-				state.command.Angles[i] = cl_net_message.ReadAngle16()
+				state.command.Angles[i] = c.cl_net_message.ReadAngle16()
 			}
 		}
 
 		if flags&protocol.DFModel != 0 {
-			state.modelindex = cl_net_message.ReadUint8()
+			state.modelindex = c.cl_net_message.ReadUint8()
 		}
 
 		if flags&protocol.DFSkinNum != 0 {
-			state.skinnum = cl_net_message.ReadUint8()
+			state.skinnum = c.cl_net_message.ReadUint8()
 		}
 
 		if flags&protocol.DFEffects != 0 {
-			state.effects = cl_net_message.ReadUint8()
+			state.effects = c.cl_net_message.ReadUint8()
 		}
 
 		if flags&protocol.DFWeaponFrame != 0 {
-			state.weaponframe = cl_net_message.ReadUint8()
+			state.weaponframe = c.cl_net_message.ReadUint8()
 		}
 	} else {
-		flags := int(uint16(cl_net_message.ReadInt16()))
+		flags := int(uint16(c.cl_net_message.ReadInt16()))
 		if cls.ftexsupported&protocol.FTEXTrans != 0 && flags&protocol.PFExtraPFS != 0 {
-			flags |= cl_net_message.ReadUint8() << 16
+			flags |= c.cl_net_message.ReadUint8() << 16
 		}
 		state.flags = flags
 
 		state.messagenum = cl.parsecount
-		state.origin[0] = MSG_ReadCoord()
-		state.origin[1] = MSG_ReadCoord()
-		state.origin[2] = MSG_ReadCoord()
+		state.origin[0] = c.MSG_ReadCoord()
+		state.origin[1] = c.MSG_ReadCoord()
+		state.origin[2] = c.MSG_ReadCoord()
 
-		state.frame = cl_net_message.ReadUint8()
+		state.frame = c.cl_net_message.ReadUint8()
 
 		// the other player's last move was likely some time before the
 		// packet was sent out, so accurately track the exact time it was
 		// valid at
 		if flags&protocol.PFMsec != 0 {
-			msec := cl_net_message.ReadUint8()
-			state.state_time = parsecounttime - float64(msec)*0.001
+			msec := c.cl_net_message.ReadUint8()
+			state.state_time = c.parsecounttime - float64(msec)*0.001
 		} else {
-			state.state_time = parsecounttime
+			state.state_time = c.parsecounttime
 		}
 
 		if flags&protocol.PFCommand != 0 {
-			cl_net_message.ReadDeltaUserCmd(&nullcmd, &state.command, cl.protoversion)
+			c.cl_net_message.ReadDeltaUserCmd(&nullcmd, &state.command, cl.protoversion)
 		}
 
 		for i := 0; i < 3; i++ {
 			if flags&(protocol.PFVelocity1<<uint(i)) != 0 {
-				state.velocity[i] = float32(cl_net_message.ReadInt16())
+				state.velocity[i] = float32(c.cl_net_message.ReadInt16())
 			} else {
 				state.velocity[i] = 0
 			}
 		}
 
 		if flags&protocol.PFModel != 0 {
-			state.modelindex = cl_net_message.ReadUint8()
+			state.modelindex = c.cl_net_message.ReadUint8()
 		} else {
 			state.modelindex = c.cl_modelindices[mi_player]
 		}
 
 		if flags&protocol.PFSkinNum != 0 {
-			state.skinnum = cl_net_message.ReadUint8()
+			state.skinnum = c.cl_net_message.ReadUint8()
 		} else {
 			state.skinnum = 0
 		}
 
 		if flags&protocol.PFEffects != 0 {
-			state.effects = cl_net_message.ReadUint8()
+			state.effects = c.cl_net_message.ReadUint8()
 		} else {
 			state.effects = 0
 		}
 
 		if flags&protocol.PFWeaponFrame != 0 {
-			state.weaponframe = cl_net_message.ReadUint8()
+			state.weaponframe = c.cl_net_message.ReadUint8()
 		} else {
 			state.weaponframe = 0
 		}
 
 		if cls.ftexsupported&protocol.FTEXTrans != 0 && flags&protocol.PFTransZ != 0 {
-			cl_net_message.ReadUint8()
+			c.cl_net_message.ReadUint8()
 		}
 
 		guess_pm_type := true
@@ -1268,7 +1268,7 @@ func (c *Client) CL_SetSolidEntities() {
 	c.cl_pmove.PhysEnts[0].Info = 0
 	c.cl_pmove.NumPhysEnts = 1
 
-	frame := &cl.frames[parsecountmod]
+	frame := &cl.frames[c.parsecountmod]
 	pak := &frame.packet_entities
 
 	for i := 0; i < pak.Count; i++ {
@@ -1536,7 +1536,7 @@ func (c *Client) MVD_Interpolate() {
 		c.MVD_InitInterpolation()
 	}
 
-	CL_ParseClientdata()
+	c.CL_ParseClientdata()
 
 	cls.netchan.OutgoingSequence = cl.parsecount + 1
 

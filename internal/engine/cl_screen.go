@@ -123,16 +123,16 @@ func SCR_DrawCenterString() {
 
 	// the finale prints the characters one at a time
 	if cl.intermission != 0 {
-		remaining = int(float64(scr_printspeed.Float()) * (cl.time - float64(scr_centertime_start)))
+		remaining = int(float64(scr_printspeed.Float()) * (cl.time - float64(client.scr_centertime_start)))
 	} else {
 		remaining = 9999
 	}
 
 	scr_erase_center = 0
-	start := scr_centerstring
+	start := client.scr_centerstring
 
 	var y int
-	if scr_center_lines <= 4 {
+	if client.scr_center_lines <= 4 {
 		y = int(float64(renderer.ConHeight) * 0.35)
 	} else {
 		y = 48
@@ -173,13 +173,13 @@ func SCR_DrawCenterString() {
 }
 
 func SCR_CheckDrawCenterString() {
-	if scr_center_lines > scr_erase_lines {
-		scr_erase_lines = scr_center_lines
+	if client.scr_center_lines > scr_erase_lines {
+		scr_erase_lines = client.scr_center_lines
 	}
 
-	scr_centertime_off = float32(float64(scr_centertime_off) - cls.frametime)
+	client.scr_centertime_off = float32(float64(client.scr_centertime_off) - cls.frametime)
 
-	if scr_centertime_off <= 0 && cl.intermission == 0 {
+	if client.scr_centertime_off <= 0 && cl.intermission == 0 {
 		return
 	}
 	if input.KeyDest != input.DestGame {
@@ -198,7 +198,7 @@ func SCR_EraseCenterString() {
 	scr_erase_center++
 
 	var y int
-	if scr_center_lines <= 4 {
+	if client.scr_center_lines <= 4 {
 		y = int(float64(renderer.ConHeight) * 0.35)
 	} else {
 		y = 48
@@ -1148,8 +1148,8 @@ func SCR_UpdateScreen() {
 	SCR_TileClear()
 
 	if render.NetGraph.Float() != 0 {
-		lost := CL_CalcNet()
-		renderer.DrawNetGraph(&packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.ConHeight)-sb_lines)
+		lost := client.CL_CalcNet()
+		renderer.DrawNetGraph(&client.packet_latency, cls.netchan.OutgoingSequence, lost, int(renderer.ConHeight)-sb_lines)
 	}
 
 	SCR_DrawElements()

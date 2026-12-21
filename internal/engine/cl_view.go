@@ -97,13 +97,13 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 	return side * sign
 }
 
-func V_ParseDamage() {
+func (c *Client) V_ParseDamage() {
 	var from, forward, right qmath.Vec3
 
-	armor := cl_net_message.ReadUint8()
-	blood := cl_net_message.ReadUint8()
+	armor := c.cl_net_message.ReadUint8()
+	blood := c.cl_net_message.ReadUint8()
 	for i := 0; i < 3; i++ {
-		from[i] = MSG_ReadCoord()
+		from[i] = c.MSG_ReadCoord()
 	}
 
 	count := float32(float64(blood)*0.5 + float64(armor)*0.5)

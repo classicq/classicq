@@ -111,7 +111,7 @@ const (
 func (c *Client) SCR_RSShot_f() {
 	success := SSHOT_FAILED
 
-	if CL_IsUploading() {
+	if c.CL_IsUploading() {
 		return // already one pending
 	}
 
@@ -143,7 +143,7 @@ func (c *Client) SCR_RSShot_f() {
 
 	if success == SSHOT_SUCCESS {
 		console.Printf("Sending screenshot to server...\n")
-		CL_StartUpload(filename)
+		c.CL_StartUpload(filename)
 	}
 
 	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -652,9 +652,9 @@ func (c *Client) CL_CheckServerCommand() bool {
 	case "fullserverinfo":
 		c.CL_FullServerinfo_f()
 	case "nextul":
-		CL_NextUpload()
+		c.CL_NextUpload()
 	case "stopul":
-		CL_StopUpload()
+		c.CL_StopUpload()
 	case "fov":
 		CL_Fov_f()
 	case "r_drawviewmodel":

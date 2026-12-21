@@ -115,15 +115,15 @@ func (c *Client) CL_FreeExplosion(ex *explosion_t) {
 func (c *Client) CL_ParseBeam(m *model.Model) {
 	var start, end qmath.Vec3
 
-	ent := cl_net_message.ReadInt16()
+	ent := c.cl_net_message.ReadInt16()
 
-	start[0] = MSG_ReadCoord()
-	start[1] = MSG_ReadCoord()
-	start[2] = MSG_ReadCoord()
+	start[0] = c.MSG_ReadCoord()
+	start[1] = c.MSG_ReadCoord()
+	start[2] = c.MSG_ReadCoord()
 
-	end[0] = MSG_ReadCoord()
-	end[1] = MSG_ReadCoord()
-	end[2] = MSG_ReadCoord()
+	end[0] = c.MSG_ReadCoord()
+	end[1] = c.MSG_ReadCoord()
+	end[2] = c.MSG_ReadCoord()
 
 	if ent == cl.viewplayernum+1 {
 		c.playerbeam_end = end // for cl_trueLightning
@@ -166,11 +166,11 @@ func (c *Client) CL_ExplosionSprite(pos qmath.Vec3) {
 	ex.model = c.cl_explo_mod
 }
 
-func cl_readTEntPos() qmath.Vec3 {
+func (c *Client) cl_readTEntPos() qmath.Vec3 {
 	var pos qmath.Vec3
-	pos[0] = MSG_ReadCoord()
-	pos[1] = MSG_ReadCoord()
-	pos[2] = MSG_ReadCoord()
+	pos[0] = c.MSG_ReadCoord()
+	pos[1] = c.MSG_ReadCoord()
+	pos[2] = c.MSG_ReadCoord()
 	return pos
 }
 
@@ -190,30 +190,30 @@ func (c *Client) cl_spikeSound(pos qmath.Vec3) {
 }
 
 func (c *Client) CL_ParseTEnt() {
-	type_ := cl_net_message.ReadUint8()
+	type_ := c.cl_net_message.ReadUint8()
 	switch type_ {
 	case protocol.TEWizSpike: // spike hitting wall
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 20, 30)
 		c.mixer.Start(-1, 0, c.cl_sfx_wizhit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 226, 20)
 		c.mixer.Start(-1, 0, c.cl_sfx_knighthit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 10)
 		c.cl_spikeSound(pos)
 
 	case protocol.TESuperSpike: // super spike hitting wall
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20)
 		c.cl_spikeSound(pos)
 
 	case protocol.TEExplosion: // rocket explosion
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		if render.ExplosionType.Float() == 2 {
 			c.renderer.TeleportSplash(cl.time, pos) // teleport splash
 		} else if render.ExplosionType.Float() == 3 {
@@ -243,7 +243,7 @@ func (c *Client) CL_ParseTEnt() {
 		c.mixer.Start(-1, 0, c.cl_sfx_r_exp3, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.BlobExplosion(cl.time, pos)
 		c.mixer.Start(-1, 0, c.cl_sfx_r_exp3, pos, 1, 1)
 
@@ -266,25 +266,25 @@ func (c *Client) CL_ParseTEnt() {
 		c.CL_ParseBeam(c.cl_bolt3_mod)
 
 	case protocol.TELavaSplash:
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.LavaSplash(cl.time, pos)
 
 	case protocol.TETeleport:
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.TeleportSplash(cl.time, pos)
 
 	case protocol.TEGunshot: // bullet hitting wall
-		cnt := cl_net_message.ReadUint8()
-		pos := cl_readTEntPos()
+		cnt := c.cl_net_message.ReadUint8()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 0, 20*cnt)
 
 	case protocol.TEBlood: // bullets hitting body
-		cnt := cl_net_message.ReadUint8()
-		pos := cl_readTEntPos()
+		cnt := c.cl_net_message.ReadUint8()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 73, 20*cnt)
 
 	case protocol.TELightningBlood: // lightning hitting body
-		pos := cl_readTEntPos()
+		pos := c.cl_readTEntPos()
 		c.renderer.RunParticleEffect(cl.time, pos, qmath.Vec3{}, 225, 50)
 
 	default:

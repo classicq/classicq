@@ -136,8 +136,6 @@ var fps_count int
 
 var cl_vidinitialised bool
 
-var cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
-
 func net_maxfps_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
 	maxfps := cl.maxfps
@@ -553,7 +551,7 @@ func (c *Client) CL_ClearState() {
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
-	scr_centertime_off = 0
+	c.scr_centertime_off = 0
 
 	c.renderer.ClearMap()
 	c.renderer.ClearEfrags()
@@ -604,7 +602,7 @@ func (c *Client) CL_Disconnect() {
 	cls.downloadtype = dl_none
 	cls.downloadnumber = 0
 
-	CL_StopUpload()
+	c.CL_StopUpload()
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
@@ -651,32 +649,32 @@ func (c *Client) CL_Reconnect_f() {
 }
 
 // the leading int of the current network message, as C reads it in place
-func cl_net_message_id() int32 {
-	return int32(binary.LittleEndian.Uint32(cl_net_message.Data[:4]))
+func (c *Client) cl_net_message_id() int32 {
+	return int32(binary.LittleEndian.Uint32(c.cl_net_message.Data[:4]))
 }
 
 // Responses to broadcasts, etc
 func (c *Client) CL_ConnectionlessPacket() {
-	cl_net_message.BeginReading()
-	cl_net_message.ReadInt32() // skip the -1
+	c.cl_net_message.BeginReading()
+	c.cl_net_message.ReadInt32() // skip the -1
 
-	kind := cl_net_message.ReadUint8()
-	if cl_net_message.BadRead {
+	kind := c.cl_net_message.ReadUint8()
+	if c.cl_net_message.BadRead {
 		return // runt packet
 	}
 
 	switch kind {
 	case protocol.A2CClientCommand: // remote command from gui front end
-		console.Printf("%s: client command\n", cl_net_from.String())
+		console.Printf("%s: client command\n", c.cl_net_from.String())
 
-		if !cl_net_from.IsLocal() {
+		if !c.cl_net_from.IsLocal() {
 			console.Printf("Command packet from remote host.  Ignored.\n")
 			return
 		}
 
-		cmdtext := qtext.Truncate(cl_net_message.ReadString(), 2048)
+		cmdtext := qtext.Truncate(c.cl_net_message.ReadString(), 2048)
 
-		s := strings.Trim(cl_net_message.ReadString(), " \t\n\v\f\r")
+		s := strings.Trim(c.cl_net_message.ReadString(), " \t\n\v\f\r")
 
 		if !allowremotecmd && (localid.String() == "" || localid.String() != s) {
 			if localid.String() == "" {
@@ -701,14 +699,14 @@ func (c *Client) CL_ConnectionlessPacket() {
 		}
 
 	case protocol.A2CPrint: // print command from somewhere
-		remaining := cl_net_message.Size - cl_net_message.ReadPos
-		if remaining >= 6 && string(cl_net_message.Data[cl_net_message.ReadPos:cl_net_message.ReadPos+6]) == "\\chunk" {
-			cl_net_message.ReadPos += 6
+		remaining := c.cl_net_message.Size - c.cl_net_message.ReadPos
+		if remaining >= 6 && string(c.cl_net_message.Data[c.cl_net_message.ReadPos:c.cl_net_message.ReadPos+6]) == "\\chunk" {
+			c.cl_net_message.ReadPos += 6
 			c.CL_ParseChunkedDownloadOOB()
 			break
 		}
-		console.Printf("%s: print\n", cl_net_from.String())
-		console.Printf("%s", cl_net_message.ReadString())
+		console.Printf("%s: print\n", c.cl_net_from.String())
+		console.Printf("%s", c.cl_net_message.ReadString())
 
 	case protocol.SvcDisconnect:
 		if cls.demoplayback {
@@ -757,16 +755,16 @@ func (c *Client) CL_GetMessage() bool {
 
 		size := NetQW_GetPacketLength(cls.netqw)
 		if size != 0 {
-			if size > uint(len(cl_net_message_buffer)) {
-				size = uint(len(cl_net_message_buffer))
+			if size > uint(len(c.cl_net_message_buffer)) {
+				size = uint(len(c.cl_net_message_buffer))
 			}
 
 			p := NetQW_GetPacketData(cls.netqw)
-			copy(cl_net_message_buffer[:], p[:size])
+			copy(c.cl_net_message_buffer[:], p[:size])
 			NetQW_FreePacket(cls.netqw)
 
-			cl_net_message.Init(cl_net_message_buffer[:])
-			cl_net_message.Size = int(size)
+			c.cl_net_message.Init(c.cl_net_message_buffer[:])
+			c.cl_net_message.Size = int(size)
 
 			if cls.state == ca_disconnected {
 				cls.state = ca_connected
@@ -783,30 +781,30 @@ func (c *Client) CL_GetMessage() bool {
 
 func (c *Client) CL_ReadPackets() {
 	// Check connectionless messages (such as rcon) over the non-game socket
-	for netchan.Receive(netchan.ClientSide, &cl_net_message, &cl_net_from) {
-		if cl_net_message_id() == -1 {
+	for netchan.Receive(netchan.ClientSide, &c.cl_net_message, &c.cl_net_from) {
+		if c.cl_net_message_id() == -1 {
 			c.CL_ConnectionlessPacket()
 		}
 	}
 
 	for c.CL_GetMessage() {
 		// remote command packet
-		if cl_net_message_id() == -1 {
+		if c.cl_net_message_id() == -1 {
 			c.CL_ConnectionlessPacket()
 			continue
 		}
 
-		if cl_net_message.Size < 8 && !cls.mvdplayback {
-			console.DPrintf("%s: Runt packet\n", cl_net_from.String())
+		if c.cl_net_message.Size < 8 && !cls.mvdplayback {
+			console.DPrintf("%s: Runt packet\n", c.cl_net_from.String())
 			continue
 		}
 
 		if cls.mvdplayback {
-			cl_net_message.BeginReading()
+			c.cl_net_message.BeginReading()
 		} else {
-			cl_net_message.BeginReading()
-			cls.netchan.IncomingSequence = cl_net_message.ReadInt32() & 0x7fffffff
-			cls.netchan.IncomingAcknowledged = cl_net_message.ReadInt32() & 0x7fffffff
+			c.cl_net_message.BeginReading()
+			cls.netchan.IncomingSequence = c.cl_net_message.ReadInt32() & 0x7fffffff
+			cls.netchan.IncomingAcknowledged = c.cl_net_message.ReadInt32() & 0x7fffffff
 		}
 
 		c.CL_ParseServerMessage()
@@ -994,7 +992,7 @@ func CL_InitClientVersionInfo() {
 }
 
 func (c *Client) CL_Init() {
-	cl_net_message.Init(cl_net_message_buffer[:])
+	c.cl_net_message.Init(c.cl_net_message_buffer[:])
 
 	cls.state = ca_disconnected
 	cls.gamedirfile = fs.GameDirName

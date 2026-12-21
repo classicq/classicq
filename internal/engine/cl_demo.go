@@ -674,19 +674,19 @@ func (c *Client) CL_GetDemoMessage() bool {
 		if readit {
 			// get the next message
 			c.CL_Demo_Read(b4[:])
-			cl_net_message.Size = int(lei32(b4[:]))
-			if cl_net_message.Size > cl_net_message.MaxSize {
+			c.cl_net_message.Size = int(lei32(b4[:]))
+			if c.cl_net_message.Size > c.cl_net_message.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				c.Host_EndGame()
 				panic(qerr.Abort{})
 			}
-			if cl_net_message.Size < 0 {
+			if c.cl_net_message.Size < 0 {
 				qerr.Errorf("Unexpected end of demo")
 			}
-			if cl_net_message.Size == 0 {
+			if c.cl_net_message.Size == 0 {
 				continue
 			}
-			c.CL_Demo_Read(cl_net_message.Data[:cl_net_message.Size])
+			c.CL_Demo_Read(c.cl_net_message.Data[:c.cl_net_message.Size])
 
 			if cls.mvdplayback {
 				switch cls.lasttype {
@@ -741,11 +741,11 @@ func (c *Client) CL_StopRecording() {
 	}
 
 	// write a disconnect message to the demo file
-	cl_net_message.Clear()
-	cl_net_message.WriteInt32(-1) // -1 sequence means out of band
-	cl_net_message.WriteUint8(protocol.SvcDisconnect)
-	cl_net_message.WriteString("EndOfDemo")
-	c.CL_WriteDemoMessage(&cl_net_message)
+	c.cl_net_message.Clear()
+	c.cl_net_message.WriteInt32(-1) // -1 sequence means out of band
+	c.cl_net_message.WriteUint8(protocol.SvcDisconnect)
+	c.cl_net_message.WriteString("EndOfDemo")
+	c.CL_WriteDemoMessage(&c.cl_net_message)
 
 	// finish up
 	c.CL_Demo_Close()
@@ -1108,7 +1108,7 @@ func (c *Client) CL_Play_f() {
 	cls.demoplayback = true
 	cls.mvdplayback = qtext.CompareFold(name[len(name)-3:], "mvd") == 0
 	cls.state = ca_demostart
-	cls.netchan.Setup(netchan.ClientSide, cl_net_from, 0)
+	cls.netchan.Setup(netchan.ClientSide, c.cl_net_from, 0)
 	cls.demotime = 0
 	c.demostarttime = -1.0
 	cls.realactualfirstdemotimestamp = -1
