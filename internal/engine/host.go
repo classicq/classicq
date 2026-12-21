@@ -143,6 +143,9 @@ func Cmd_ParseLegacyCmdLineCmds() {
 }
 
 func Host_Init(argv []string) {
+	// first, because a fatal error shuts the client down
+	client.Setup(engineHost{}, &renderer, &snd, &mouse)
+
 	sys.InitArgs(argv)
 
 	if i := sys.Param("-dumpfps"); i != 0 && i+1 < len(sys.Args()) {
@@ -167,8 +170,6 @@ func Host_Init(argv []string) {
 	}
 
 	Host_InitMemory()
-
-	client.Setup(engineHost{}, &renderer, &snd, &mouse)
 
 	cmd.InitBuffers()
 	cmd.Init()
