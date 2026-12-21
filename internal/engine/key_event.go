@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
 )
@@ -152,6 +153,24 @@ func Key_Event(key input.Key, down bool) {
 
 	case input.DestBrowser:
 		SB_Key(int(key))
+	}
+}
+
+func ToggleConsole_f() {
+	Key_ClearTyping()
+
+	if input.KeyDest == input.DestConsole {
+		if !SCR_NEED_CONSOLE_BACKGROUND() {
+			input.KeyDest = input.DestGame
+			renderer.SetMouseGrab(1)
+		}
+	} else {
+		input.KeyDest = input.DestConsole
+		renderer.SetMouseGrab(0)
+	}
+
+	if con_clearnotify.Float() != 0 {
+		console.ClearNotify()
 	}
 }
 

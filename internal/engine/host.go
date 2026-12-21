@@ -149,6 +149,7 @@ func Host_Init(argv []string) {
 	SCR_CvarInit()
 	if !dedicated {
 		CL_CvarInit()
+		cmd.AddCommand("toggleconsole", ToggleConsole_f)
 		CL_CvarInitInput()
 		CL_CvarInitPrediction()
 		CL_CvarInitCam()

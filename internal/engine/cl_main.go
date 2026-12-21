@@ -825,24 +825,6 @@ func CL_ReadPackets() {
 	}
 }
 
-func ToggleConsole_f() {
-	Key_ClearTyping()
-
-	if input.KeyDest == input.DestConsole {
-		if !SCR_NEED_CONSOLE_BACKGROUND() {
-			input.KeyDest = input.DestGame
-			renderer.SetMouseGrab(1)
-		}
-	} else {
-		input.KeyDest = input.DestConsole
-		renderer.SetMouseGrab(0)
-	}
-
-	if con_clearnotify.Float() != 0 {
-		console.ClearNotify()
-	}
-}
-
 //=============================================================================
 
 func CL_SaveArgv(argv []string) {
@@ -989,7 +971,6 @@ func CL_CvarInit() {
 	cmd.AddMacro("connectiontype", CL_Macro_ConnectionType)
 	cmd.AddMacro("demoplayback", CL_Macro_Demoplayback)
 	cmd.AddMacro("matchstatus", CL_Macro_Serverstatus)
-	cmd.AddCommand("toggleconsole", ToggleConsole_f)
 }
 
 func CL_InitClientVersionInfo() {
