@@ -95,14 +95,6 @@ type fragdef_t struct {
 	num_fragmsgs int
 }
 
-var (
-	fragdefs     fragdef_t
-	wclasses     [MAX_WEAPON_CLASSES]wclass_t
-	num_wclasses int
-
-	fragmsg1_indexes [26]int
-)
-
 func MYISLOWER(c int) bool {
 	return c >= 'a' && c <= 'z'
 }
@@ -141,11 +133,11 @@ func Compare_FragMsg(f1, f2 *fragmsg_t) int {
 	return -1 * qtext.CompareFold(s1, s2)
 }
 
-func Build_FragMsg_Indices() {
+func (c *Client) Build_FragMsg_Indices() {
 	j := -1
 
-	for i := 0; i < fragdefs.num_fragmsgs; i++ {
-		key := fragmsgKey(fragdefs.fragmsgs[i].msg1)
+	for i := 0; i < c.fragdefs.num_fragmsgs; i++ {
+		key := fragmsgKey(c.fragdefs.fragmsgs[i].msg1)
 		if !MYISLOWER(key) {
 			continue
 		}
@@ -154,32 +146,32 @@ func Build_FragMsg_Indices() {
 			continue
 		}
 		for j++; j < key-'a'; j++ {
-			fragmsg1_indexes[j] = -1
+			c.fragmsg1_indexes[j] = -1
 		}
 
-		fragmsg1_indexes[j] = i
+		c.fragmsg1_indexes[j] = i
 	}
 
 	for j++; j <= 'z'-'a'; j++ {
-		fragmsg1_indexes[j] = -1
+		c.fragmsg1_indexes[j] = -1
 	}
 }
 
-func InitFragDefs() {
-	fragdefs = fragdef_t{}
-	wclasses = [MAX_WEAPON_CLASSES]wclass_t{}
+func (c *Client) InitFragDefs() {
+	c.fragdefs = fragdef_t{}
+	c.wclasses = [MAX_WEAPON_CLASSES]wclass_t{}
 
-	wclasses[0].name = "Unknown"
-	num_wclasses = 1
+	c.wclasses[0].name = "Unknown"
+	c.num_wclasses = 1
 }
 
-func LoadFragFile(filename string, quiet bool) {
+func (c *Client) LoadFragFile(filename string, quiet bool) {
 	var argc, i int
 	var msgtype msgtype_t
 	var token string
 	gotversion, warned_flagmsg_overflow := false, false
 
-	InitFragDefs()
+	c.InitFragDefs()
 
 	fragfilename := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
 	buffer := fs.Load(fragfilename)
@@ -233,7 +225,7 @@ nextline:
 				}
 				token = qtext.Argv(2)
 				if qtext.CompareFold(token, FRAGFILE_VERSION) == 0 {
-					fragdefs.version = int(100 * qtext.ParseFloat(token))
+					c.fragdefs.version = int(100 * qtext.ParseFloat(token))
 					gotversion = true
 				} else {
 					console.Printf("Error: fragfile version (\"%s\") unsupported \n", token)
@@ -246,9 +238,9 @@ nextline:
 					break
 				}
 				if qtext.CompareFold(qtext.Argv(2), "ANY") == 0 {
-					fragdefs.gamedir = ""
+					c.fragdefs.gamedir = ""
 				} else {
-					fragdefs.gamedir = qtext.Argv(2)
+					c.fragdefs.gamedir = qtext.Argv(2)
 				}
 			} else {
 				if !checkVersionDefined() {
@@ -267,15 +259,15 @@ nextline:
 				continue
 			}
 			if qtext.CompareFold(qtext.Argv(1), "TITLE") == 0 {
-				fragdefs.title = qtext.Argv(2)
+				c.fragdefs.title = qtext.Argv(2)
 			} else if qtext.CompareFold(qtext.Argv(1), "AUTHOR") == 0 {
-				fragdefs.author = qtext.Argv(2)
+				c.fragdefs.author = qtext.Argv(2)
 			} else if qtext.CompareFold(qtext.Argv(1), "DESCRIPTION") == 0 {
-				fragdefs.description = qtext.Argv(2)
+				c.fragdefs.description = qtext.Argv(2)
 			} else if qtext.CompareFold(qtext.Argv(1), "EMAIL") == 0 {
-				fragdefs.email = qtext.Argv(2)
+				c.fragdefs.email = qtext.Argv(2)
 			} else if qtext.CompareFold(qtext.Argv(1), "WEBPAGE") == 0 {
-				fragdefs.webpage = qtext.Argv(2)
+				c.fragdefs.webpage = qtext.Argv(2)
 			} else {
 				console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(1))
 				continue
@@ -294,23 +286,23 @@ nextline:
 					console.Printf("Fragfile warning (line %d): \"%s\" is a reserved keyword\n", line, token)
 					continue
 				}
-				for i = 1; i < num_wclasses; i++ {
-					if qtext.CompareFold(token, wclasses[i].keyword) == 0 {
-						console.Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, wclasses[i].keyword)
+				for i = 1; i < c.num_wclasses; i++ {
+					if qtext.CompareFold(token, c.wclasses[i].keyword) == 0 {
+						console.Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, c.wclasses[i].keyword)
 						continue nextline
 					}
 				}
-				if num_wclasses == MAX_WEAPON_CLASSES {
+				if c.num_wclasses == MAX_WEAPON_CLASSES {
 					console.Printf("Fragfile warning (line %d): only %d WEAPON_CLASS's may be #DEFINE'd\n", line, MAX_WEAPON_CLASSES)
 					continue
 				}
-				wclasses[num_wclasses].keyword = token
-				wclasses[num_wclasses].name = qtext.Argv(3)
+				c.wclasses[c.num_wclasses].keyword = token
+				c.wclasses[c.num_wclasses].name = qtext.Argv(3)
 				// C overwrites the name here and never fills shortname
 				if argc == 5 {
-					wclasses[num_wclasses].name = qtext.Argv(4)
+					c.wclasses[c.num_wclasses].name = qtext.Argv(4)
 				}
-				num_wclasses++
+				c.num_wclasses++
 			} else if qtext.CompareFold(qtext.Argv(1), "OBITUARY") == 0 || qtext.CompareFold(qtext.Argv(1), "OBIT") == 0 {
 				if qtext.CompareFold(qtext.Argv(2), "PLAYER_DEATH") == 0 {
 					if !checkargs(line, 5) {
@@ -357,7 +349,7 @@ nextline:
 					continue
 				}
 
-				if fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
+				if c.fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
 					if !warned_flagmsg_overflow {
 						console.Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
 							line, MAX_FRAG_DEFINITIONS)
@@ -373,28 +365,28 @@ nextline:
 
 				token = qtext.Argv(3)
 				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
-					fragdefs.msgdata[fragdefs.num_fragmsgs].wclass_index = 0
+					c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].wclass_index = 0
 				} else {
-					for i = 1; i < num_wclasses; i++ {
-						if qtext.CompareFold(token, wclasses[i].keyword) == 0 {
-							fragdefs.msgdata[fragdefs.num_fragmsgs].wclass_index = i
+					for i = 1; i < c.num_wclasses; i++ {
+						if qtext.CompareFold(token, c.wclasses[i].keyword) == 0 {
+							c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].wclass_index = i
 							break
 						}
 					}
-					if i == num_wclasses {
+					if i == c.num_wclasses {
 						console.Printf("Fragfile warning (line %d): \"%s\" is not a defined WEAPON_CLASS\n", line, token)
 						continue
 					}
 				}
 
-				fragdefs.msgdata[fragdefs.num_fragmsgs].type_ = msgtype
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Argv(4)
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = ""
-				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = argc == 6
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].type_ = msgtype
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].msg1 = qtext.Argv(4)
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].msg2 = ""
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].hasmsg2 = argc == 6
 				if argc == 6 {
-					fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = qtext.Argv(5)
+					c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].msg2 = qtext.Argv(5)
 				}
-				fragdefs.num_fragmsgs++
+				c.fragdefs.num_fragmsgs++
 			} else if qtext.CompareFold(qtext.Argv(1), "FLAG_ALERT") == 0 || qtext.CompareFold(qtext.Argv(1), "FLAG_MSG") == 0 {
 				if !checkargs(line, 4) {
 					continue
@@ -416,7 +408,7 @@ nextline:
 					continue
 				}
 
-				if fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
+				if c.fragdefs.num_fragmsgs == MAX_FRAG_DEFINITIONS {
 					if !warned_flagmsg_overflow {
 						console.Printf("Fragfile warning (line %d): only %d OBITUARY's and FLAG_ALERT's's may be #DEFINE'd\n",
 							line, MAX_FRAG_DEFINITIONS)
@@ -424,13 +416,13 @@ nextline:
 					warned_flagmsg_overflow = true
 					continue
 				}
-				fragdefs.msgdata[fragdefs.num_fragmsgs].type_ = msgtype
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg1 = qtext.Argv(3)
-				fragdefs.msgdata[fragdefs.num_fragmsgs].msg2 = ""
-				fragdefs.msgdata[fragdefs.num_fragmsgs].hasmsg2 = false
-				fragdefs.num_fragmsgs++
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].type_ = msgtype
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].msg1 = qtext.Argv(3)
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].msg2 = ""
+				c.fragdefs.msgdata[c.fragdefs.num_fragmsgs].hasmsg2 = false
+				c.fragdefs.num_fragmsgs++
 
-				fragdefs.flagalerts = true
+				c.fragdefs.flagalerts = true
 			}
 		} else {
 			if !checkVersionDefined() {
@@ -446,17 +438,17 @@ nextline:
 		return
 	}
 
-	if fragdefs.num_fragmsgs != 0 {
-		fragdefs.fragmsgs = make([]*fragmsg_t, fragdefs.num_fragmsgs)
-		for i = 0; i < fragdefs.num_fragmsgs; i++ {
-			fragdefs.fragmsgs[i] = &fragdefs.msgdata[i]
+	if c.fragdefs.num_fragmsgs != 0 {
+		c.fragdefs.fragmsgs = make([]*fragmsg_t, c.fragdefs.num_fragmsgs)
+		for i = 0; i < c.fragdefs.num_fragmsgs; i++ {
+			c.fragdefs.fragmsgs[i] = &c.fragdefs.msgdata[i]
 		}
-		sort.SliceStable(fragdefs.fragmsgs, func(a, b int) bool { return Compare_FragMsg(fragdefs.fragmsgs[a], fragdefs.fragmsgs[b]) < 0 })
-		Build_FragMsg_Indices()
+		sort.SliceStable(c.fragdefs.fragmsgs, func(a, b int) bool { return Compare_FragMsg(c.fragdefs.fragmsgs[a], c.fragdefs.fragmsgs[b]) < 0 })
+		c.Build_FragMsg_Indices()
 
-		fragdefs.active = true
+		c.fragdefs.active = true
 		if !quiet {
-			console.Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragfilename, fragdefs.num_fragmsgs)
+			console.Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragfilename, c.fragdefs.num_fragmsgs)
 		}
 	} else {
 		if !quiet {
@@ -465,10 +457,10 @@ nextline:
 	}
 }
 
-func Load_FragFile_f() {
+func (c *Client) Load_FragFile_f() {
 	switch qtext.Argc() {
 	case 2:
-		LoadFragFile(qtext.Argv(1), false)
+		c.LoadFragFile(qtext.Argv(1), false)
 	default:
 		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 	}
@@ -492,12 +484,7 @@ type fragstats_t struct {
 	captures int
 }
 
-var (
-	fragstats                                 [protocol.MaxClients]fragstats_t
-	flag_dropped, flag_touched, flag_captured bool
-)
-
-func Stats_ParsePrintLine(s string) {
+func (c *Client) Stats_ParsePrintLine(s string) {
 	var start_search, end_Search, i, j, k, p1len, msg1len, msg2len, p2len, killer, victim int
 	var fragmsg *fragmsg_t
 	var player1, player2 *player_info_t
@@ -516,25 +503,25 @@ func Stats_ParsePrintLine(s string) {
 			}
 			k = int(qtext.ToLower(qtext.At(s, t) & 127))
 			if MYISLOWER(k) {
-				start_search = fragmsg1_indexes[k-'a']
+				start_search = c.fragmsg1_indexes[k-'a']
 				if k == 'z' {
-					end_Search = fragdefs.num_fragmsgs
+					end_Search = c.fragdefs.num_fragmsgs
 				} else {
-					end_Search = fragmsg1_indexes[k-'a'+1]
+					end_Search = c.fragmsg1_indexes[k-'a'+1]
 				}
 			} else {
 				start_search = 0
-				end_Search = fragmsg1_indexes[0]
+				end_Search = c.fragmsg1_indexes[0]
 			}
 			if start_search == -1 {
 				continue
 			}
 			if end_Search == -1 {
-				end_Search = fragdefs.num_fragmsgs
+				end_Search = c.fragdefs.num_fragmsgs
 			}
 
 			for j = start_search; j < end_Search; j++ {
-				fragmsg = fragdefs.fragmsgs[j]
+				fragmsg = c.fragdefs.fragmsgs[j]
 				msg1len = len(fragmsg.msg1)
 				if qtext.EqualN(s[p1len:], fragmsg.msg1, msg1len) {
 					if fragmsg.type_ == mt_fragged || fragmsg.type_ == mt_frags ||
@@ -581,12 +568,12 @@ foundmatch:
 
 	switch fragmsg.type_ {
 	case mt_death:
-		fragstats[i].totaldeaths++
-		fragstats[i].wdeaths[fragmsg.wclass_index]++
+		c.fragstats[i].totaldeaths++
+		c.fragstats[i].wdeaths[fragmsg.wclass_index]++
 
 	case mt_suicide:
-		fragstats[i].totalsuicides++
-		fragstats[i].totaldeaths++
+		c.fragstats[i].totalsuicides++
+		c.fragstats[i].totaldeaths++
 
 	case mt_fragged, mt_frags:
 		if fragmsg.type_ == mt_fragged {
@@ -595,17 +582,17 @@ foundmatch:
 			killer, victim = i, j
 		}
 
-		fragstats[killer].kills[victim]++
-		fragstats[killer].totalfrags++
-		fragstats[killer].wkills[fragmsg.wclass_index]++
+		c.fragstats[killer].kills[victim]++
+		c.fragstats[killer].totalfrags++
+		c.fragstats[killer].wkills[fragmsg.wclass_index]++
 
-		fragstats[victim].deaths[killer]++
-		fragstats[victim].totaldeaths++
-		fragstats[victim].wdeaths[fragmsg.wclass_index]++
+		c.fragstats[victim].deaths[killer]++
+		c.fragstats[victim].totaldeaths++
+		c.fragstats[victim].wdeaths[fragmsg.wclass_index]++
 
 	case mt_frag:
-		fragstats[i].totalfrags++
-		fragstats[i].wkills[fragmsg.wclass_index]++
+		c.fragstats[i].totalfrags++
+		c.fragstats[i].wkills[fragmsg.wclass_index]++
 
 	case mt_tkilled, mt_tkills:
 		if fragmsg.type_ == mt_tkilled {
@@ -614,31 +601,31 @@ foundmatch:
 			killer, victim = i, j
 		}
 
-		fragstats[killer].teamkills[victim]++
-		fragstats[killer].totalteamkills++
+		c.fragstats[killer].teamkills[victim]++
+		c.fragstats[killer].totalteamkills++
 
-		fragstats[victim].teamdeaths[killer]++
-		fragstats[victim].totaldeaths++
+		c.fragstats[victim].teamdeaths[killer]++
+		c.fragstats[victim].totaldeaths++
 
 	case mt_tkill:
-		fragstats[i].totalteamkills++
+		c.fragstats[i].totalteamkills++
 
 	case mt_flagtouch:
-		fragstats[i].touches++
-		flag_touched = true
+		c.fragstats[i].touches++
+		c.flag_touched = true
 
 	case mt_flagdrop:
-		fragstats[i].fumbles++
-		flag_dropped = true
+		c.fragstats[i].fumbles++
+		c.flag_dropped = true
 
 	case mt_flagcap:
-		fragstats[i].captures++
-		flag_captured = true
+		c.fragstats[i].captures++
+		c.flag_captured = true
 	}
 }
 
-func Stats_ParsePrint(s string, level int) {
-	if !Stats_IsActive() {
+func (c *Client) Stats_ParsePrint(s string, level int) {
+	if !c.Stats_IsActive() {
 		return
 	}
 
@@ -651,41 +638,39 @@ func Stats_ParsePrint(s string, level int) {
 	for {
 		end := strings.IndexByte(s[start:], '\n')
 		if end == -1 {
-			Stats_ParsePrintLine(s[start:])
+			c.Stats_ParsePrintLine(s[start:])
 			break
 		}
 		end += start + 1
-		Stats_ParsePrintLine(s[start:end])
+		c.Stats_ParsePrintLine(s[start:end])
 		start = end
 	}
 }
 
-func Stats_Reset() {
-	fragstats = [protocol.MaxClients]fragstats_t{}
-	flag_touched, flag_dropped, flag_captured = false, false, false
+func (c *Client) Stats_Reset() {
+	c.fragstats = [protocol.MaxClients]fragstats_t{}
+	c.flag_touched, c.flag_dropped, c.flag_captured = false, false, false
 }
 
-var stats_last_gamedir string
-
-func Stats_NewMap() {
-	if stats_last_gamedir == "" || qtext.CompareFold(stats_last_gamedir, cls.gamedirfile) != 0 {
+func (c *Client) Stats_NewMap() {
+	if c.stats_last_gamedir == "" || qtext.CompareFold(c.stats_last_gamedir, cls.gamedirfile) != 0 {
 		if cl_loadFragfiles.Float() != 0 {
-			stats_last_gamedir = qtext.Truncate(cls.gamedirfile, qtext.MaxOSPath)
-			LoadFragFile("fragfile", true)
+			c.stats_last_gamedir = qtext.Truncate(cls.gamedirfile, qtext.MaxOSPath)
+			c.LoadFragFile("fragfile", true)
 		} else {
-			InitFragDefs()
+			c.InitFragDefs()
 		}
 	}
 
-	Stats_Reset()
+	c.Stats_Reset()
 }
 
-func Stats_EnterSlot(num int) {
+func (c *Client) Stats_EnterSlot(num int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
-	fragstats[num] = fragstats_t{}
+	c.fragstats[num] = fragstats_t{}
 
 	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name == "" || cl.players[i].spectator != 0 {
@@ -695,86 +680,86 @@ func Stats_EnterSlot(num int) {
 			continue
 		}
 
-		fragstats[i].teamdeaths[num], fragstats[i].deaths[num] = 0, 0
-		fragstats[i].teamkills[num], fragstats[i].kills[num] = 0, 0
+		c.fragstats[i].teamdeaths[num], c.fragstats[i].deaths[num] = 0, 0
+		c.fragstats[i].teamkills[num], c.fragstats[i].kills[num] = 0, 0
 	}
 }
 
-func Stats_GetBasicStats(num int, playerstats []int) {
+func (c *Client) Stats_GetBasicStats(num int, playerstats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
-	playerstats[0] = fragstats[num].totalfrags
-	playerstats[1] = fragstats[num].totaldeaths
-	playerstats[2] = fragstats[num].totalteamkills
-	playerstats[3] = fragstats[num].totalsuicides
+	playerstats[0] = c.fragstats[num].totalfrags
+	playerstats[1] = c.fragstats[num].totaldeaths
+	playerstats[2] = c.fragstats[num].totalteamkills
+	playerstats[3] = c.fragstats[num].totalsuicides
 }
 
-func Stats_GetWeaponKills(num, count int, weaponstats []int) int {
+func (c *Client) Stats_GetWeaponKills(num, count int, weaponstats []int) int {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
-	if count < 0 || count > num_wclasses {
+	if count < 0 || count > c.num_wclasses {
 		return 1
 	}
 
 	for i := 0; i < count; i++ {
-		weaponstats[i] = fragstats[num].wkills[i]
+		weaponstats[i] = c.fragstats[num].wkills[i]
 	}
 
 	return 0
 }
 
-func Stats_GetWeaponKill(num int, weapon string) int {
+func (c *Client) Stats_GetWeaponKill(num int, weapon string) int {
 	if num < 0 || num >= protocol.MaxClients {
 		return 0
 	}
 
-	for i := 0; i < num_wclasses; i++ {
-		if wclasses[i].shortname != "" {
-			if wclasses[i].shortname == weapon {
-				return fragstats[num].wkills[i]
+	for i := 0; i < c.num_wclasses; i++ {
+		if c.wclasses[i].shortname != "" {
+			if c.wclasses[i].shortname == weapon {
+				return c.fragstats[num].wkills[i]
 			}
 		} else {
-			if wclasses[i].name == weapon {
-				return fragstats[num].wkills[i]
+			if c.wclasses[i].name == weapon {
+				return c.fragstats[num].wkills[i]
 			}
 		}
 	}
 	return 0
 }
 
-func Stats_GetFlagStats(num int, playerstats []int) {
+func (c *Client) Stats_GetFlagStats(num int, playerstats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
-	if !flag_touched && flag_dropped && flag_captured {
-		playerstats[0] = fragstats[num].fumbles + fragstats[num].captures
+	if !c.flag_touched && c.flag_dropped && c.flag_captured {
+		playerstats[0] = c.fragstats[num].fumbles + c.fragstats[num].captures
 	} else {
-		playerstats[0] = fragstats[num].touches
+		playerstats[0] = c.fragstats[num].touches
 	}
 
-	playerstats[1] = fragstats[num].fumbles
-	playerstats[2] = fragstats[num].captures
+	playerstats[1] = c.fragstats[num].fumbles
+	playerstats[2] = c.fragstats[num].captures
 }
 
-func Stats_IsActive() bool {
-	return fragdefs.active && cl_parsefrags.Float() != 0
+func (c *Client) Stats_IsActive() bool {
+	return c.fragdefs.active && cl_parsefrags.Float() != 0
 }
 
-func Stats_IsFlagsParsed() bool {
-	return Stats_IsActive() && fragdefs.flagalerts
+func (c *Client) Stats_IsFlagsParsed() bool {
+	return c.Stats_IsActive() && c.fragdefs.flagalerts
 }
 
-func Stats_CvarInit() {
+func (c *Client) Stats_CvarInit() {
 	cvar.Register(&cl_parsefrags)
 	cvar.Register(&cl_loadFragfiles)
-	cmd.AddCommand("loadFragfile", Load_FragFile_f)
+	cmd.AddCommand("loadFragfile", c.Load_FragFile_f)
 }
 
-func Stats_Init() {
-	InitFragDefs()
+func (c *Client) Stats_Init() {
+	c.InitFragDefs()
 }

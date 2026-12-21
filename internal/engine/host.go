@@ -198,16 +198,16 @@ func Host_Init(argv []string) {
 	client.MT_CvarInit()
 	Sbar_CvarInit()
 	client.TP_CvarInit()
-	Ignore_CvarInit()
+	client.Ignore_CvarInit()
 	client.V_CvarInit()
 	client.Log_CvarInit()
 	netchan.RegisterVars()
-	Stats_CvarInit()
+	client.Stats_CvarInit()
 	render.RegisterDraw()
 	Key_CvarInit()
 	M_CvarInit()
 	FMod_CvarInit()
-	FChecks_CvarInit()
+	client.FChecks_CvarInit()
 	SB_CvarInit()
 	Ruleset_CvarInit()
 
@@ -252,7 +252,7 @@ func Host_Init(argv []string) {
 	mouse.Init()
 
 	netchan.Init()
-	QLib_Init()
+	client.QLib_Init()
 	model.Init(modelHost{})
 	SB_Init()
 
@@ -273,10 +273,10 @@ func Host_Init(argv []string) {
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
-		if !com_serveractive {
+		if !client.com_serveractive {
 			cmd.ExecuteString("map start")
 		}
-		if !com_serveractive {
+		if !client.com_serveractive {
 			qerr.Errorf("Couldn't spawn a server")
 		}
 	} else {
@@ -301,10 +301,10 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	SB_Quit()
-	QLib_Shutdown()
+	client.QLib_Shutdown()
 	M_Shutdown()
 	client.CL_Shutdown()
-	if cl_vidinitialised {
+	if client.cl_vidinitialised {
 		Host_VideoClose()
 		renderer.Shutdown()
 	}

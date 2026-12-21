@@ -66,8 +66,6 @@ var cl_solidPlayers = cvar.Var{Name: "cl_solidPlayers", Default: "1"}
 
 var localid = cvar.Var{Name: "localid", Default: ""}
 
-var allowremotecmd = true
-
 var cl_deadbodyfilter = cvar.Var{Name: "cl_deadbodyFilter", Default: "0"}
 var cl_gibfilter = cvar.Var{Name: "cl_gibFilter", Default: "0"}
 var cl_muzzleflash = cvar.Var{Name: "cl_muzzleflash", Default: "1"}
@@ -126,15 +124,6 @@ var msg = cvar.Var{Name: "msg", Default: "1", Flags: cvar.Archive | cvar.UserInf
 var noaim = cvar.Var{Name: "noaim", Default: "0", Flags: cvar.Archive | cvar.UserInfo}
 var w_switch = cvar.Var{Name: "w_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
 var b_switch = cvar.Var{Name: "b_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
-
-var imitatedclientnum int
-var imitatedosnum int
-
-var host_skipframe bool // used in demo playback
-
-var fps_count int
-
-var cl_vidinitialised bool
 
 func net_maxfps_callback(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
@@ -210,7 +199,7 @@ var fversion_osnames = []string{
 	"Win32",
 }
 
-func cl_imitate_client_callback(v *cvar.Var, str string) bool {
+func (c *Client) cl_imitate_client_callback(v *cvar.Var, str string) bool {
 	i := 0
 	for ; i < len(validclientnames); i++ {
 		if qtext.CompareFold(validclientnames[i], str) == 0 {
@@ -226,20 +215,20 @@ func cl_imitate_client_callback(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	if qtext.CompareFold(str, validclientnames[imitatedclientnum]) == 0 {
+	if qtext.CompareFold(str, validclientnames[c.imitatedclientnum]) == 0 {
 		return false
 	}
 
-	imitatedclientnum = i
+	c.imitatedclientnum = i
 
-	CL_InitClientVersionInfo()
+	c.CL_InitClientVersionInfo()
 
 	console.Printf("Client information will be updated after (re)connecting to a server.\n")
 
 	return false
 }
 
-func cl_imitate_os_callback(v *cvar.Var, str string) bool {
+func (c *Client) cl_imitate_os_callback(v *cvar.Var, str string) bool {
 	i := 0
 	for ; i < len(validosnames); i++ {
 		if qtext.CompareFold(validosnames[i], str) == 0 {
@@ -255,7 +244,7 @@ func cl_imitate_os_callback(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	imitatedosnum = i
+	c.imitatedosnum = i
 
 	return false
 }
@@ -264,8 +253,8 @@ var emodel_name = "emodel"
 var pmodel_name = "pmodel"
 
 // Called with every model file before it is parsed.
-func CL_ModelFileLoaded(name string, data []byte) {
-	FMod_CheckModel(name, data, len(data))
+func (c *Client) CL_ModelFileLoaded(name string, data []byte) {
+	c.FMod_CheckModel(name, data, len(data))
 
 	// the server compares the player and eyes models with its own
 	var key string
@@ -341,7 +330,7 @@ func CL_ClientState() int {
 func (c *Client) CL_MakeActive() {
 	cls.state = ca_active
 	if cls.demoplayback {
-		host_skipframe = true
+		c.host_skipframe = true
 		c.demostarttime = cls.demotime
 	}
 
@@ -350,8 +339,8 @@ func (c *Client) CL_MakeActive() {
 	}
 
 	console.ClearNotify()
-	TP_ExecTrigger("f_spawn")
-	Ignore_PostNewMap()
+	c.TP_ExecTrigger("f_spawn")
+	c.Ignore_PostNewMap()
 
 	if input.KeyDest == input.DestGame {
 		c.renderer.SetMouseGrab(1)
@@ -377,7 +366,7 @@ func CL_UserinfoChanged(key, str string) {
 }
 
 func (c *Client) CL_BeginServerConnect() {
-	Ruleset_Activate()
+	c.Ruleset_Activate()
 
 	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
 	if cls.netqw != nil {
@@ -676,7 +665,7 @@ func (c *Client) CL_ConnectionlessPacket() {
 
 		s := strings.Trim(c.cl_net_message.ReadString(), " \t\n\v\f\r")
 
-		if !allowremotecmd && (localid.String() == "" || localid.String() != s) {
+		if !c.allowremotecmd && (localid.String() == "" || localid.String() != s) {
 			if localid.String() == "" {
 				console.Printf("===========================\n")
 				console.Printf("Command packet received from local host, but no " +
@@ -695,7 +684,7 @@ func (c *Client) CL_ConnectionlessPacket() {
 		} else {
 			cmd.AddText(cmdtext)
 			cmd.AddText("\n")
-			allowremotecmd = false
+			c.allowremotecmd = false
 		}
 
 	case protocol.A2CPrint: // print command from somewhere
@@ -841,7 +830,7 @@ func CL_SaveArgv(argv []string) {
 
 func (c *Client) CL_CvarInit() {
 	cvar.OnUserinfo = CL_UserinfoChanged
-	cvar.Validate = Ruleset_ValidateCvarChange
+	cvar.Validate = c.Ruleset_ValidateCvarChange
 	cmd.FrameTime = func() float64 { return cls.frametime }
 	cmd.ServerCommand = c.CL_CheckServerCommand
 	cmd.Forward = Cmd_ForwardToServer
@@ -850,8 +839,8 @@ func (c *Client) CL_CvarInit() {
 	net_maxfps.OnChange = net_maxfps_callback
 	net_lag.OnChange = net_lag_callback
 	net_lag_ezcheat.OnChange = net_lag_ezcheat_callback
-	cl_imitate_client.OnChange = cl_imitate_client_callback
-	cl_imitate_os.OnChange = cl_imitate_os_callback
+	cl_imitate_client.OnChange = c.cl_imitate_client_callback
+	cl_imitate_os.OnChange = c.cl_imitate_os_callback
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&cl_parseWhiteText)
@@ -972,19 +961,19 @@ func (c *Client) CL_CvarInit() {
 	cmd.AddMacro("matchstatus", CL_Macro_Serverstatus)
 }
 
-func CL_InitClientVersionInfo() {
+func (c *Client) CL_InitClientVersionInfo() {
 	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*FuhQuake")
 	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*client")
 	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*Fodquake")
 	cls.userinfo = protocol.InfoRemove(cls.userinfo, "*classicQ")
 
-	if imitatedclientnum == CLIENT_EZQUAKE_1144 {
+	if c.imitatedclientnum == CLIENT_EZQUAKE_1144 {
 		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 1144", protocol.MaxInfoString)
-	} else if imitatedclientnum == CLIENT_EZQUAKE_1517 {
+	} else if c.imitatedclientnum == CLIENT_EZQUAKE_1517 {
 		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 1517", protocol.MaxInfoString)
-	} else if imitatedclientnum == CLIENT_EZQUAKE_1_8_2 {
+	} else if c.imitatedclientnum == CLIENT_EZQUAKE_1_8_2 {
 		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*client", "ezQuake 2029", protocol.MaxInfoString)
-	} else if imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
+	} else if c.imitatedclientnum == CLIENT_FUHQUAKE_0_31_675 {
 		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*FuhQuake", "0.31", protocol.MaxInfoString)
 	} else {
 		cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*classicQ", version.Number, protocol.MaxInfoString)
@@ -1006,12 +995,12 @@ func (c *Client) CL_Init() {
 	if c.host_basepal == nil {
 		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}
-	FMod_CheckModel("gfx/palette.lmp", c.host_basepal, fs.FileSize)
+	c.FMod_CheckModel("gfx/palette.lmp", c.host_basepal, fs.FileSize)
 	c.host_colormap = fs.Load("gfx/colormap.lmp")
 	if c.host_colormap == nil {
 		sys.Fatalf("Couldn't load gfx/colormap.lmp")
 	}
-	FMod_CheckModel("gfx/colormap.lmp", c.host_colormap, fs.FileSize)
+	c.FMod_CheckModel("gfx/colormap.lmp", c.host_colormap, fs.FileSize)
 
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
@@ -1019,10 +1008,10 @@ func (c *Client) CL_Init() {
 	c.V_Init()
 
 	c.renderer.Init(c.host_basepal)
-	cl_vidinitialised = true
-	Image_Init()
+	c.cl_vidinitialised = true
+	c.Image_Init()
 	c.mixer.FileLoaded = func(name string, data []byte) {
-		FMod_CheckModel(name, data, len(data))
+		c.FMod_CheckModel(name, data, len(data))
 	}
 	c.mixer.ViewEntity = cl.playernum + 1
 	c.mixer.NoDevice = c.renderer.NoDisplay // no SDL to open one with
@@ -1030,7 +1019,7 @@ func (c *Client) CL_Init() {
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
-	CL_InitClientVersionInfo()
+	c.CL_InitClientVersionInfo()
 
 	if !c.CL_InitEnts() {
 		sys.Fatalf("CL_InitEnts() failed\n")
@@ -1039,8 +1028,8 @@ func (c *Client) CL_Init() {
 
 	c.MT_Init()
 	c.CL_Demo_Init()
-	Ignore_Init()
-	Stats_Init()
+	c.Ignore_Init()
+	c.Stats_Init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 }
 
@@ -1051,7 +1040,7 @@ func (c *Client) CL_BeginLocalConnection() {
 
 	// make sure we're not connected to an external server,
 	// and demo playback is stopped
-	if !com_serveractive {
+	if !c.com_serveractive {
 		c.CL_Disconnect()
 	}
 
@@ -1085,28 +1074,26 @@ func (c *Client) CL_MinFrameTime() float64 {
 	return 1 / fps
 }
 
-var cl_extratime = 0.001
-
 // CL_BeginFrame moves the clocks on by dt. A frame that comes too early is
 // slept away instead and the result is false.
 func (c *Client) CL_BeginFrame(dt float64) bool {
-	cl_extratime += dt
+	c.cl_extratime += dt
 
 	minframetime := c.CL_MinFrameTime()
 
-	if cl_extratime < minframetime {
-		sys.PreciseSleep(time.Duration((minframetime-cl_extratime)*1e6) * time.Microsecond)
+	if c.cl_extratime < minframetime {
+		sys.PreciseSleep(time.Duration((minframetime-c.cl_extratime)*1e6) * time.Microsecond)
 		return false
 	}
 
 	cls.trueframetime = minframetime
-	cl_extratime -= minframetime
-	if cl_extratime > minframetime {
-		cls.trueframetime += cl_extratime - minframetime
-		cl_extratime = minframetime
+	c.cl_extratime -= minframetime
+	if c.cl_extratime > minframetime {
+		cls.trueframetime += c.cl_extratime - minframetime
+		c.cl_extratime = minframetime
 	}
 
-	cls.framedev = cl_extratime
+	cls.framedev = c.cl_extratime
 
 	// Ugliest hack ever
 	c.movementkey = sys.Rand()
@@ -1123,10 +1110,10 @@ func (c *Client) CL_BeginFrame(dt float64) bool {
 		} else if !cls.timedemo {
 			cls.frametime *= float64(qtext.Bound(float32(0), cl_demospeed.Float(), float32(20)))
 		}
-		if !host_skipframe {
+		if !c.host_skipframe {
 			cls.demotime += cls.frametime
 		}
-		host_skipframe = false
+		c.host_skipframe = false
 	}
 
 	// a -dump run uses the frame clock, not the wall clock
@@ -1238,7 +1225,7 @@ func (c *Client) CL_EndFrame() {
 
 	cls.framecount++
 
-	fps_count++
+	c.fps_count++
 }
 
 //============================================================================
@@ -1250,7 +1237,7 @@ func (c *Client) CL_Shutdown() {
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
 	c.TP_Shutdown()
-	Log_Shutdown()
+	c.Log_Shutdown()
 	c.host_basepal = nil
 	c.host_colormap = nil
 	c.renderer.Wad = nil

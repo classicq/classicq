@@ -47,45 +47,43 @@ type registeredModule_t struct {
 	shutdown qlib_shutdown_fn
 }
 
-var registeredModules [qlib_nummodules]registeredModule_t
-
-func QLib_Init() {
+func (c *Client) QLib_Init() {
 	for i := qlib_id_t(0); i < qlib_nummodules; i++ {
-		registeredModules[i].id = i
-		registeredModules[i].loaded = false
-		registeredModules[i].shutdown = nil
+		c.registeredModules[i].id = i
+		c.registeredModules[i].loaded = false
+		c.registeredModules[i].shutdown = nil
 	}
 }
 
-func QLib_Shutdown() {
+func (c *Client) QLib_Shutdown() {
 	for i := qlib_id_t(0); i < qlib_nummodules; i++ {
-		if registeredModules[i].loaded {
-			registeredModules[i].shutdown()
-			registeredModules[i].loaded = false
+		if c.registeredModules[i].loaded {
+			c.registeredModules[i].shutdown()
+			c.registeredModules[i].loaded = false
 		}
 	}
 }
 
-func QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
+func (c *Client) QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
 	if module < 0 || module >= qlib_nummodules {
 		sys.Fatalf("QLib_isModuleLoaded: bad module %d", module)
 	}
 
-	registeredModules[module].loaded = true
-	registeredModules[module].shutdown = shutdown
+	c.registeredModules[module].loaded = true
+	c.registeredModules[module].shutdown = shutdown
 }
 
 // image/png needs no loading, the module is simply registered
-func Image_Init() {
-	QLib_RegisterModule(qlib_libpng, func() {})
+func (c *Client) Image_Init() {
+	c.QLib_RegisterModule(qlib_libpng, func() {})
 }
 
-func QLib_isModuleLoaded(module qlib_id_t) bool {
+func (c *Client) QLib_isModuleLoaded(module qlib_id_t) bool {
 	if module < 0 || module >= qlib_nummodules {
 		sys.Fatalf("QLib_isModuleLoaded: bad module %d", module)
 	}
 
-	return registeredModules[module].loaded
+	return c.registeredModules[module].loaded
 }
 
 // QLib_ProcessProcdef resolves symbols of a loaded shared library; nothing

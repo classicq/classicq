@@ -109,7 +109,7 @@ func (c *Client) Cam_Unlock() {
 
 	c.autocam = CAM_NONE
 	c.cam_locked = false
-	sb_updates = 0
+	c.sb_updates = 0
 }
 
 func (c *Client) Cam_Lock(playernum int) {
@@ -129,7 +129,7 @@ func (c *Client) Cam_Lock(playernum int) {
 
 	c.spec_track = playernum
 	c.cam_locked = false
-	sb_updates = 0
+	c.sb_updates = 0
 }
 
 func (c *Client) Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
@@ -477,7 +477,7 @@ func (c *Client) Cam_TryLock() {
 	}
 
 	if c.autocam != old_autocam || c.spec_track != old_spec_track {
-		sb_updates = 0
+		c.sb_updates = 0
 	}
 }
 

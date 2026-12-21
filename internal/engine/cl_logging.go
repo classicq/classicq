@@ -39,16 +39,8 @@ var (
 
 const LOG_FILENAME_MAXSIZE = qtext.MaxOSPath * 2
 
-var (
-	logfile     *os.File
-	logwriter   *bufio.Writer // stdio buffering
-	logfilename string
-
-	autologging = false
-)
-
-func Log_IsLogging() bool {
-	return logfile != nil
+func (c *Client) Log_IsLogging() bool {
+	return c.logfile != nil
 }
 
 func Log_LogDirectory() string {
@@ -58,15 +50,15 @@ func Log_LogDirectory() string {
 	return qtext.Truncate(cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
-func Log_Stop() {
-	if !Log_IsLogging() {
+func (c *Client) Log_Stop() {
+	if !c.Log_IsLogging() {
 		return
 	}
 
-	logwriter.Flush()
-	logfile.Close()
-	logfile = nil
-	logwriter = nil
+	c.logwriter.Flush()
+	c.logfile.Close()
+	c.logfile = nil
+	c.logwriter = nil
 	console.Log = nil
 }
 
@@ -105,10 +97,10 @@ func logOpen(fullname string) (*os.File, error) {
 func (c *Client) Log_log_f() {
 	switch qtext.Argc() {
 	case 1:
-		if autologging {
+		if c.autologging {
 			console.Printf("Auto console logging is in progress\n")
-		} else if Log_IsLogging() {
-			console.Printf("Logging to %s\n", logfilename)
+		} else if c.Log_IsLogging() {
+			console.Printf("Logging to %s\n", c.logfilename)
 		} else {
 			console.Printf("Not logging\n")
 		}
@@ -116,12 +108,12 @@ func (c *Client) Log_log_f() {
 		return
 	case 2:
 		if qtext.CompareFold(qtext.Argv(1), "stop") == 0 {
-			if autologging {
+			if c.autologging {
 				c.Log_AutoLogging_StopMatch()
 			} else {
-				if Log_IsLogging() {
-					Log_Stop()
-					console.Printf("Stopped logging to %s\n", logfilename)
+				if c.Log_IsLogging() {
+					c.Log_Stop()
+					console.Printf("Stopped logging to %s\n", c.logfilename)
 				} else {
 					console.Printf("Not logging\n")
 				}
@@ -130,38 +122,38 @@ func (c *Client) Log_log_f() {
 			return
 		}
 
-		if autologging {
+		if c.autologging {
 			console.Printf("Auto console logging must be stopped first!\n")
 
 			return
 		}
 
-		if Log_IsLogging() {
-			Log_Stop()
-			console.Printf("Stopped logging to %s\n", logfilename)
+		if c.Log_IsLogging() {
+			c.Log_Stop()
+			console.Printf("Stopped logging to %s\n", c.logfilename)
 		}
 
-		logfilename = qtext.Truncate(qtext.Argv(1), LOG_FILENAME_MAXSIZE-4)
-		logfilename = qtext.CleanFileName(logfilename)
-		if !qtext.ValidFileName(logfilename) {
+		c.logfilename = qtext.Truncate(qtext.Argv(1), LOG_FILENAME_MAXSIZE-4)
+		c.logfilename = qtext.CleanFileName(c.logfilename)
+		if !qtext.ValidFileName(c.logfilename) {
 			console.Printf("%s", qtext.InvalidFileNameMsg("filename"))
 
 			return
 		}
 
-		logfilename = qtext.ForceExt(logfilename, ".log")
-		fulllogname := fmt.Sprintf("%s/%s", Log_LogDirectory(), logfilename)
+		c.logfilename = qtext.ForceExt(c.logfilename, ".log")
+		fulllogname := fmt.Sprintf("%s/%s", Log_LogDirectory(), c.logfilename)
 		templog, err := logOpen(fulllogname)
 		if err != nil {
-			console.Printf("Error: Couldn't open %s\n", logfilename)
+			console.Printf("Error: Couldn't open %s\n", c.logfilename)
 
 			return
 		}
 
-		console.Printf("Logging to %s\n", logfilename)
-		logfile = templog
-		logwriter = bufio.NewWriter(templog)
-		console.Log = logwriter
+		console.Printf("Logging to %s\n", c.logfilename)
+		c.logfile = templog
+		c.logwriter = bufio.NewWriter(templog)
+		console.Log = c.logwriter
 	default:
 		console.Printf("Usage: %s [filename | stop]\n", qtext.Argv(0))
 
@@ -179,9 +171,9 @@ func (c *Client) Log_CvarInit() {
 	cmd.AddCommand("log", c.Log_log_f)
 }
 
-func Log_Shutdown() {
-	if Log_IsLogging() {
-		Log_Stop()
+func (c *Client) Log_Shutdown() {
+	if c.Log_IsLogging() {
+		c.Log_Stop()
 	}
 }
 
@@ -189,22 +181,16 @@ func Log_Shutdown() {
 //							AUTO CONSOLE LOGGING
 //=============================================================================
 
-var (
-	log_auto_matchname string
-	temp_log_ready     = false
-	log_auto_starttime float32
-)
-
 const TEMP_LOG_NAME = "_!_temp_!_.log"
 
 func (c *Client) Log_AutoLogging_StopMatch() {
-	if !autologging {
+	if !c.autologging {
 		return
 	}
 
-	autologging = false
-	Log_Stop()
-	temp_log_ready = true
+	c.autologging = false
+	c.Log_Stop()
+	c.temp_log_ready = true
 
 	if match_auto_logconsole.Float() == 2 {
 		c.Log_AutoLogging_SaveMatch()
@@ -214,16 +200,16 @@ func (c *Client) Log_AutoLogging_StopMatch() {
 }
 
 func (c *Client) Log_AutoLogging_CancelMatch() {
-	if !autologging {
+	if !c.autologging {
 		return
 	}
 
-	autologging = false
-	Log_Stop()
-	temp_log_ready = true
+	c.autologging = false
+	c.Log_Stop()
+	c.temp_log_ready = true
 
 	if match_auto_logconsole.Float() == 2 {
-		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.Float()) {
+		if cls.realtime-float64(c.log_auto_starttime) > float64(match_auto_minlength.Float()) {
 			c.Log_AutoLogging_SaveMatch()
 		} else {
 			console.Printf("Auto console logging cancelled\n")
@@ -234,23 +220,23 @@ func (c *Client) Log_AutoLogging_CancelMatch() {
 }
 
 func (c *Client) Log_AutoLogging_StartMatch(logname string) {
-	temp_log_ready = false
+	c.temp_log_ready = false
 
 	if match_auto_logconsole.Float() == 0 {
 		return
 	}
 
-	if Log_IsLogging() {
-		if autologging {
-			autologging = false
-			Log_Stop()
+	if c.Log_IsLogging() {
+		if c.autologging {
+			c.autologging = false
+			c.Log_Stop()
 		} else {
 			console.Printf("Auto console logging skipped (already logging)\n")
 			return
 		}
 	}
 
-	log_auto_matchname = qtext.Truncate(logname, 2*qtext.MaxOSPath)
+	c.log_auto_matchname = qtext.Truncate(logname, 2*qtext.MaxOSPath)
 
 	extendedname := qtext.ForceExt(qtext.Truncate(TEMP_LOG_NAME, qtext.MaxOSPath*2), ".log")
 	fullname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), extendedname)
@@ -263,18 +249,18 @@ func (c *Client) Log_AutoLogging_StartMatch(logname string) {
 
 	console.Printf("Auto console logging commenced\n")
 
-	logfile = templog
-	logwriter = bufio.NewWriter(templog)
-	console.Log = logwriter
-	autologging = true
-	log_auto_starttime = float32(cls.realtime)
+	c.logfile = templog
+	c.logwriter = bufio.NewWriter(templog)
+	console.Log = c.logwriter
+	c.autologging = true
+	c.log_auto_starttime = float32(cls.realtime)
 }
 
-func Log_AutoLogging_Status() int {
-	if temp_log_ready {
+func (c *Client) Log_AutoLogging_Status() int {
+	if c.temp_log_ready {
 		return 2
 	}
-	if autologging {
+	if c.autologging {
 		return 1
 	}
 	return 0
@@ -283,22 +269,22 @@ func Log_AutoLogging_Status() int {
 func (c *Client) Log_AutoLogging_SaveMatch() {
 	exts := []string{"log"}
 
-	if !temp_log_ready {
+	if !c.temp_log_ready {
 		return
 	}
 
-	temp_log_ready = false
+	c.temp_log_ready = false
 
 	dir := Log_LogDirectory()
 	tempname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), TEMP_LOG_NAME)
 
-	fullsavedname := fmt.Sprintf("%s/%s", dir, log_auto_matchname)
+	fullsavedname := fmt.Sprintf("%s/%s", dir, c.log_auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Snprintf(2*qtext.MaxOSPath, "%s_%03d.log", log_auto_matchname, num)
+	savedname := qtext.Snprintf(2*qtext.MaxOSPath, "%s_%03d.log", c.log_auto_matchname, num)
 
 	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
 

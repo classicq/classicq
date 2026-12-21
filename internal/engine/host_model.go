@@ -26,7 +26,7 @@ import (
 type modelHost struct{}
 
 func (modelHost) FileLoaded(name string, data []byte) {
-	CL_ModelFileLoaded(name, data)
+	client.CL_ModelFileLoaded(name, data)
 }
 
 func (modelHost) MapName() string {

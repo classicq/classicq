@@ -33,11 +33,9 @@ import (
 // cl_fchecks.c: answers to the f_version, f_skins, f_modified, f_server and
 // f_ruleset requests in chat
 
-var f_ruleset_reply_time, f_mod_reply_time, f_version_reply_time, f_skins_reply_time, f_server_reply_time float32
-
-func FChecks_VersionResponse() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum])
-	if imitatedclientnum == CLIENT_CLASSICQ {
+func (c *Client) FChecks_VersionResponse() {
+	reply := fmt.Sprintf("%s %s:"+version.Arch, fversion_clientnames[c.imitatedclientnum], fversion_osnames[c.imitatedosnum])
+	if c.imitatedclientnum == CLIENT_CLASSICQ {
 		// braces make the text white in the chat of the clients that parse them
 		reply = "{" + reply + "}"
 	}
@@ -65,13 +63,13 @@ func FChecks_SkinsResponse(fbskins float32) {
 }
 
 func (c *Client) FChecks_VersionRequest(s string) bool {
-	if cl.spectator != 0 || (f_version_reply_time != 0 && cls.realtime-float64(f_version_reply_time) < 20) {
+	if cl.spectator != 0 || (c.f_version_reply_time != 0 && cls.realtime-float64(c.f_version_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_version") || c.Util_F_Match(s, "fuh_version") {
-		FChecks_VersionResponse()
-		f_version_reply_time = float32(cls.realtime)
+		c.FChecks_VersionResponse()
+		c.f_version_reply_time = float32(cls.realtime)
 		return true
 	}
 	return false
@@ -79,26 +77,26 @@ func (c *Client) FChecks_VersionRequest(s string) bool {
 
 func (c *Client) FChecks_SkinRequest(s string) bool {
 	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), cl.fbskins)
-	if cl.spectator != 0 || fbskins == 0 || (f_skins_reply_time != 0 && cls.realtime-float64(f_skins_reply_time) < 20) {
+	if cl.spectator != 0 || fbskins == 0 || (c.f_skins_reply_time != 0 && cls.realtime-float64(c.f_skins_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_skins") {
 		FChecks_SkinsResponse(fbskins)
-		f_skins_reply_time = float32(cls.realtime)
+		c.f_skins_reply_time = float32(cls.realtime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) FChecks_CheckFModRequest(s string) bool {
-	if cl.spectator != 0 || (f_mod_reply_time != 0 && cls.realtime-float64(f_mod_reply_time) < 20) {
+	if cl.spectator != 0 || (c.f_mod_reply_time != 0 && cls.realtime-float64(c.f_mod_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_modified") {
 		FMod_Response()
-		f_mod_reply_time = float32(cls.realtime)
+		c.f_mod_reply_time = float32(cls.realtime)
 		return true
 	}
 	return false
@@ -107,26 +105,26 @@ func (c *Client) FChecks_CheckFModRequest(s string) bool {
 func (c *Client) FChecks_CheckFServerRequest(s string) bool {
 	var adr sys.Addr
 
-	if cl.spectator != 0 || (f_server_reply_time != 0 && cls.realtime-float64(f_server_reply_time) < 20) {
+	if cl.spectator != 0 || (c.f_server_reply_time != 0 && cls.realtime-float64(c.f_server_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_server") && netchan.ResolveAddr(cls.servername, &adr) {
 		FChecks_FServerResponse()
-		f_server_reply_time = float32(cls.realtime)
+		c.f_server_reply_time = float32(cls.realtime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) FChecks_CheckFRulesetRequest(s string) bool {
-	if cl.spectator != 0 || (f_ruleset_reply_time != 0 && cls.realtime-float64(f_ruleset_reply_time) < 20) {
+	if cl.spectator != 0 || (c.f_ruleset_reply_time != 0 && cls.realtime-float64(c.f_ruleset_reply_time) < 20) {
 		return false
 	}
 
 	if c.Util_F_Match(s, "f_ruleset") {
-		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", Ruleset_GetName()))
-		f_ruleset_reply_time = float32(cls.realtime)
+		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.Ruleset_GetName()))
+		c.f_ruleset_reply_time = float32(cls.realtime)
 		return true
 	}
 	return false
@@ -140,8 +138,8 @@ func (c *Client) FChecks_CheckRequest(s string) {
 	c.FChecks_CheckFRulesetRequest(s)
 }
 
-func FChecks_CvarInit() {
-	cmd.AddCommand("fuh_version", FChecks_VersionResponse)
+func (c *Client) FChecks_CvarInit() {
+	cmd.AddCommand("fuh_version", c.FChecks_VersionResponse)
 	cmd.AddCommand("f_server", FChecks_FServerResponse)
 }
 

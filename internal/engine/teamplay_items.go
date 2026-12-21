@@ -175,7 +175,7 @@ func (c *Client) TP_SearchForMsgTriggers(s string, level int) {
 	if cls.demoplayback {
 		return
 	}
-	if tp_msgtriggers.Float() == 0 || !Ruleset_AllowMsgTriggers() {
+	if tp_msgtriggers.Float() == 0 || !c.Ruleset_AllowMsgTriggers() {
 		return
 	}
 
@@ -253,8 +253,8 @@ func (c *Client) TP_NewMap() {
 			c.tp_last_map = ""
 		}
 	}
-	TP_ExecTrigger("f_newmap")
-	Ignore_ResetFloodList()
+	c.TP_ExecTrigger("f_newmap")
+	c.Ignore_ResetFloodList()
 }
 
 /*
@@ -703,7 +703,7 @@ func (c *Client) ExecTookTrigger(s string, flag int, org qmath.Vec3) {
 	c.vars.tookloc = qtext.Truncate(c.TP_LocationName(org), MAX_LOC_NAME)
 
 	if tookflags_dmm&flag != 0 && CheckTrigger() {
-		TP_ExecTrigger("f_took")
+		c.TP_ExecTrigger("f_took")
 	}
 }
 
@@ -1161,9 +1161,9 @@ func TP_ISEYESMODEL(x int) bool {
 func (c *Client) TP_ParseWeaponModel(mod *model.Model) {
 	if cl.teamfortress && (cl.spectator == 0 || c.Cam_TrackNum() != -1) {
 		if mod != nil && c.tp_last_weaponmodel == nil {
-			TP_ExecTrigger("f_reloadend")
+			c.TP_ExecTrigger("f_reloadend")
 		} else if mod == nil && c.tp_last_weaponmodel != nil {
-			TP_ExecTrigger("f_reloadstart")
+			c.TP_ExecTrigger("f_reloadstart")
 		}
 	}
 	c.tp_last_weaponmodel = mod
@@ -1180,7 +1180,7 @@ func (c *Client) TP_StatChanged(stat, value int) {
 					c.cshift_empty = cshift_t{}
 				}
 				if CheckTrigger() {
-					TP_ExecTrigger("f_respawn")
+					c.TP_ExecTrigger("f_respawn")
 				}
 			}
 			c.vars.health = value
@@ -1196,11 +1196,11 @@ func (c *Client) TP_StatChanged(stat, value int) {
 
 			if CheckTrigger() {
 				if cl.teamfortress && cl.stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-					TP_ExecTrigger("f_flagdeath")
+					c.TP_ExecTrigger("f_flagdeath")
 				} else if effects&(EF_FLAG1|EF_FLAG2) != 0 {
-					TP_ExecTrigger("f_flagdeath")
+					c.TP_ExecTrigger("f_flagdeath")
 				} else {
-					TP_ExecTrigger("f_death")
+					c.TP_ExecTrigger("f_death")
 				}
 			}
 		}
@@ -1219,7 +1219,7 @@ func (c *Client) TP_StatChanged(stat, value int) {
 		c.vars.items = value
 	case protocol.StatActiveWeapon:
 		if cl.stats[protocol.StatActiveWeapon] != c.vars.activeweapon {
-			TP_ExecTrigger("f_weaponchange")
+			c.TP_ExecTrigger("f_weaponchange")
 			c.vars.activeweapon = cl.stats[protocol.StatActiveWeapon]
 		}
 	}

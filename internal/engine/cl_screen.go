@@ -451,8 +451,8 @@ func SCR_DrawFPS() {
 
 	t := sys.Seconds()
 	if t-fps_lastframetime >= 1.0 {
-		fps_lastfps = float32(float64(fps_count-fps_last_fps_count) / (t - fps_lastframetime))
-		fps_last_fps_count = fps_count
+		fps_lastfps = float32(float64(client.fps_count-fps_last_fps_count) / (t - fps_lastframetime))
+		fps_last_fps_count = client.fps_count
 		fps_lastframetime = t
 	}
 
@@ -486,8 +486,8 @@ func SCR_DrawFrameStdDev() {
 
 	t := sys.Seconds()
 	if t-stddev_lastframetime >= 1.0 {
-		stddev_lastframestddev = math.Sqrt(stddev_framedevcum / float64(fps_count-stddev_last_fps_count))
-		stddev_last_fps_count = fps_count
+		stddev_lastframestddev = math.Sqrt(stddev_framedevcum / float64(client.fps_count-stddev_last_fps_count))
+		stddev_last_fps_count = client.fps_count
 		stddev_framedevcum = 0
 		stddev_lastframetime = t
 	}
@@ -1231,7 +1231,7 @@ func SCR_TimeRefresh_f() {
 		return
 	}
 
-	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !Ruleset_AllowTimeRefresh() {
+	if !(cl.spectator != 0 || cls.demoplayback || cl.standby) && !client.Ruleset_AllowTimeRefresh() {
 		console.Printf("Timerefresh's disabled during match\n")
 		return
 	}

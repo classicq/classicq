@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"bufio"
 	"os"
 	"time"
 
@@ -562,6 +563,64 @@ type Client struct {
 	tp_last_weaponmodel *model.Model
 	filter_strings      [8]string
 	num_filters         int
+
+	// f_ replies
+	f_ruleset_reply_time float32
+	f_mod_reply_time     float32
+	f_version_reply_time float32
+	f_skins_reply_time   float32
+	f_server_reply_time  float32
+
+	// frag messages
+	fragdefs           fragdef_t
+	wclasses           [MAX_WEAPON_CLASSES]wclass_t
+	num_wclasses       int
+	fragmsg1_indexes   [26]int
+	fragstats          [protocol.MaxClients]fragstats_t
+	flag_dropped       bool
+	flag_touched       bool
+	flag_captured      bool
+	stats_last_gamedir string
+
+	// ignore lists
+	ignoreteamlist [MAX_TEAMIGNORELIST]string // 16 chars each
+	floodlist      [FLOODLIST_SIZE]flood_t
+	floodindex     int
+	// C pushes each name at the head of a list, so the replay runs newest first
+	ignored_names []string
+
+	// match log
+	logfile            *os.File
+	logwriter          *bufio.Writer // stdio buffering
+	logfilename        string
+	autologging        bool
+	log_auto_matchname string
+	temp_log_ready     bool
+	log_auto_starttime float32
+
+	// frame and connection
+	allowremotecmd    bool
+	imitatedclientnum int
+	imitatedosnum     int
+	host_skipframe    bool // used in demo playback
+	fps_count         int
+	cl_vidinitialised bool
+	cl_extratime      float64
+
+	// local server and status bar
+	com_serveractive bool
+	// sb_updates counts the frames the status bar was drawn in since it last
+	// changed; past the number of video pages it is left alone.
+	sb_updates int
+
+	// file checks
+	fmod_warn_time float32
+
+	// modules
+	registeredModules [qlib_nummodules]registeredModule_t
+
+	// ruleset
+	ruleset *ruleset_s
 }
 
 // Setup hands the client what the host owns and puts the state that does
@@ -582,6 +641,9 @@ func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.
 	c.pkflags = default_pkflags
 	c.tookflags = default_tookflags
 	c.pointflags = default_pointflags
+	c.allowremotecmd = true
+	c.cl_extratime = 0.001
+	c.ruleset = &ruleset_default
 }
 
 // clientHost is what the client asks of the layers above it.
@@ -594,12 +656,6 @@ type clientHost interface {
 }
 
 var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
-
-var com_serveractive = false
-
-// sb_updates counts the frames the status bar was drawn in since it last
-// changed; past the number of video pages it is left alone.
-var sb_updates int
 
 const CL_MAX_EDICTS = 2048
 

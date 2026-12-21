@@ -139,38 +139,36 @@ var ruleset_eql = ruleset_s{
 
 /* --- */
 
-var ruleset = &ruleset_default
-
-func Ruleset_GetName() string {
-	return ruleset.name
+func (c *Client) Ruleset_GetName() string {
+	return c.ruleset.name
 }
 
-func Ruleset_AllowRJScripts() bool {
-	return ruleset.AllowRJScripts()
+func (c *Client) Ruleset_AllowRJScripts() bool {
+	return c.ruleset.AllowRJScripts()
 }
 
-func Ruleset_AllowTimeRefresh() bool {
-	return ruleset.AllowTimeRefresh()
+func (c *Client) Ruleset_AllowTimeRefresh() bool {
+	return c.ruleset.AllowTimeRefresh()
 }
 
-func Ruleset_AllowPacketCmd() bool {
-	return ruleset.AllowPacketCmd()
+func (c *Client) Ruleset_AllowPacketCmd() bool {
+	return c.ruleset.AllowPacketCmd()
 }
 
-func Ruleset_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
-	return ruleset.ValidateCvarChange(cvar, newstringvalue, newfloatvalue)
+func (c *Client) Ruleset_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+	return c.ruleset.ValidateCvarChange(cvar, newstringvalue, newfloatvalue)
 }
 
-func Ruleset_AllowFTrigger(triggername string) bool {
-	return ruleset.AllowFTrigger(triggername)
+func (c *Client) Ruleset_AllowFTrigger(triggername string) bool {
+	return c.ruleset.AllowFTrigger(triggername)
 }
 
-func Ruleset_AllowMsgTriggers() bool {
-	return ruleset.AllowMsgTriggers()
+func (c *Client) Ruleset_AllowMsgTriggers() bool {
+	return c.ruleset.AllowMsgTriggers()
 }
 
-func Ruleset_AllowMovementScripts() bool {
-	return ruleset.AllowMovementScripts()
+func (c *Client) Ruleset_AllowMovementScripts() bool {
+	return c.ruleset.AllowMovementScripts()
 }
 
 /* --- */
@@ -195,12 +193,12 @@ func cl_ruleset_callback(v *cvar.Var, str string) bool {
 
 var cl_ruleset = cvar.Var{Name: "cl_ruleset", Default: "eql"}
 
-func Ruleset_Activate() {
-	ruleset = &ruleset_default
+func (c *Client) Ruleset_Activate() {
+	c.ruleset = &ruleset_default
 	for _, r := range rulesets {
 		if r.name == cl_ruleset.String() {
 			r.Init()
-			ruleset = r
+			c.ruleset = r
 			break
 		}
 	}

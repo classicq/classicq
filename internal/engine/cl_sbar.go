@@ -98,13 +98,13 @@ func Sbar_ShowTeamScores() {
 	}
 
 	sb_showteamscores = true
-	sb_updates = 0
+	client.sb_updates = 0
 }
 
 // Tab key up
 func Sbar_DontShowTeamScores() {
 	sb_showteamscores = false
-	sb_updates = 0
+	client.sb_updates = 0
 }
 
 // Tab key down
@@ -114,17 +114,17 @@ func Sbar_ShowScores() {
 	}
 
 	sb_showscores = true
-	sb_updates = 0
+	client.sb_updates = 0
 }
 
 // Tab key up
 func Sbar_DontShowScores() {
 	sb_showscores = false
-	sb_updates = 0
+	client.sb_updates = 0
 }
 
 func Sbar_Changed() {
-	sb_updates = 0 // update next frame
+	client.sb_updates = 0 // update next frame
 }
 
 /************************************ INIT ************************************/
@@ -757,7 +757,7 @@ func Sbar_DrawInventory() {
 			}
 
 			if flashon > 1 {
-				sb_updates = 0 // force update to remove flash
+				client.sb_updates = 0 // force update to remove flash
 			}
 		}
 	}
@@ -799,13 +799,13 @@ func Sbar_DrawInventory() {
 			time = cl.item_gettime[17+i]
 			if time != 0 && float64(time) > cl.time-2 && flashon != 0 {
 				// flash frame
-				sb_updates = 0
+				client.sb_updates = 0
 			} else {
 				Sbar_DrawPic(192+i*16, -16, sb_items[i], 16, 16)
 			}
 
 			if time != 0 && float64(time) > cl.time-2 {
-				sb_updates = 0
+				client.sb_updates = 0
 			}
 		}
 	}
@@ -816,13 +816,13 @@ func Sbar_DrawInventory() {
 			time = cl.item_gettime[28+i]
 			if time != 0 && float64(time) > cl.time-2 && flashon != 0 {
 				// flash frame
-				sb_updates = 0
+				client.sb_updates = 0
 			} else {
 				Sbar_DrawPic(320-32+i*8, -16, sb_sigil[i], 8, 16)
 			}
 
 			if time != 0 && float64(time) > cl.time-2 {
-				sb_updates = 0
+				client.sb_updates = 0
 			}
 		}
 	}
@@ -964,7 +964,7 @@ func Sbar_DrawFace() {
 
 	if cl.time <= float64(cl.faceanimtime) {
 		anim = 1
-		sb_updates = 0 // make sure the anim gets drawn over
+		client.sb_updates = 0 // make sure the anim gets drawn over
 	} else {
 		anim = 0
 	}
@@ -1130,7 +1130,7 @@ func Sbar_SoloScoreboard() {
 	var time float64
 	var minutes, seconds, tens, units int
 
-	sb_updates = 0 // because time display changes every second
+	client.sb_updates = 0 // because time display changes every second
 
 	Sbar_DrawPic(0, 0, sb_scorebar, 320, 24)
 
@@ -1241,7 +1241,7 @@ func Sbar_DeathmatchOverlay() {
 
 	statswidth = 0
 	stats_team, stats_touches, stats_caps = 0, 0, 0
-	if scr_scoreboard_showfrags.Float() != 0 && Stats_IsActive() {
+	if scr_scoreboard_showfrags.Float() != 0 && client.Stats_IsActive() {
 		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.ConWidth)-16 {
 			statswidth += RANK_WIDTH_BASICSTATS
 			if cl.teamplay != 0 {
@@ -1252,7 +1252,7 @@ func Sbar_DeathmatchOverlay() {
 						stats_team++
 					}
 				}
-				if Stats_IsFlagsParsed() {
+				if client.Stats_IsFlagsParsed() {
 					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.ConWidth)-16 {
 						statswidth += RANK_WIDTH_TCHSTATS
 						stats_touches++
@@ -1464,9 +1464,9 @@ func Sbar_DeathmatchOverlay() {
 			renderer.DrawString(x, y, scorerow)
 
 			if statswidth != 0 {
-				Stats_GetBasicStats(k, playerstats[:])
+				client.Stats_GetBasicStats(k, playerstats[:])
 				if stats_touches != 0 || stats_caps != 0 {
-					Stats_GetFlagStats(k, playerstats[4:])
+					client.Stats_GetFlagStats(k, playerstats[4:])
 				}
 
 				scorerow = ""
@@ -1843,11 +1843,11 @@ func Sbar_Draw() {
 	var st string
 
 	headsup = !(cl_sbar.Float() != 0 || scr_viewsize.Float() < 100)
-	if sb_updates >= renderer.NumPages && !headsup {
+	if client.sb_updates >= renderer.NumPages && !headsup {
 		return
 	}
 
-	sb_updates++
+	client.sb_updates++
 
 	if scr_centerSbar.Float() != 0 {
 		sbar_xofs = int((renderer.ConWidth - 320) >> 1)
@@ -1895,7 +1895,7 @@ func Sbar_Draw() {
 	}
 
 	if sb_showscores || sb_showteamscores || cl.stats[protocol.StatHealth] <= 0 {
-		sb_updates = 0
+		client.sb_updates = 0
 	}
 
 	// clear unused areas in GL

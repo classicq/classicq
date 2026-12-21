@@ -185,7 +185,7 @@ var f_triggers = []f_trigger_t{
 
 var num_f_triggers = len(f_triggers)
 
-func TP_ExecTrigger(trigger string) {
+func (c *Client) TP_ExecTrigger(trigger string) {
 	var i, j, numteammates int
 	var alias *cmd.Alias
 
@@ -222,7 +222,7 @@ func TP_ExecTrigger(trigger string) {
 	}
 
 	if alias = cmd.FindAlias(trigger); alias != nil {
-		if Ruleset_AllowFTrigger(trigger) {
+		if c.Ruleset_AllowFTrigger(trigger) {
 			cmd.MainBuffer.AddText(fmt.Sprintf("%s\n", alias.Value))
 		}
 	}

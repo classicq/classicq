@@ -92,9 +92,7 @@ var CheckedFiles = [...]CheckedFile{
 
 const CHECKEDFILESCOUNT = len(CheckedFiles)
 
-var fmod_warn_time float32
-
-func FMod_CheckModel(name string, buf []byte, len_ int) {
+func (c *Client) FMod_CheckModel(name string, buf []byte, len_ int) {
 	var modified bool
 
 	i := 0
@@ -118,9 +116,9 @@ func FMod_CheckModel(name string, buf []byte, len_ int) {
 	}
 
 	if CheckedFiles[i].checked && !CheckedFiles[i].modified && modified {
-		if fmod_warn_time == 0 || cls.realtime-float64(fmod_warn_time) >= 3 {
+		if c.fmod_warn_time == 0 || cls.realtime-float64(c.fmod_warn_time) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			fmod_warn_time = float32(cls.realtime)
+			c.fmod_warn_time = float32(cls.realtime)
 		}
 	}
 	CheckedFiles[i].modified = modified

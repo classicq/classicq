@@ -872,7 +872,7 @@ func (c *Client) V_UpdateScene() {
 	c.cl_scene.ViewPlayer = cl.viewplayernum
 	c.cl_scene.FullbrightSkins = cl.fbskins
 	c.cl_scene.MinLight = cl.minlight
-	c.cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
+	c.cl_scene.AllowLumas = c.com_serveractive || cl.allow_lumas
 
 	c.V_UpdateViewModel()
 }

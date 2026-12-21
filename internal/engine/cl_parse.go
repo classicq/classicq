@@ -237,7 +237,7 @@ func (c *Client) Model_NextDownload() {
 		}
 	}
 
-	if !com_serveractive {
+	if !c.com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
 		c.renderer.PreMapLoad()
@@ -287,7 +287,7 @@ func (c *Client) Model_NextDownload() {
 	c.renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 	c.TP_NewMap()
 	c.MT_NewMap()
-	Stats_NewMap()
+	c.Stats_NewMap()
 	c.renderer.FlatNewMap(mapname.String())
 
 	if cls.netqw != nil {
@@ -781,7 +781,7 @@ func (c *Client) CL_ParseServerData() {
 		cflag = true
 	}
 
-	if !com_serveractive {
+	if !c.com_serveractive {
 		fs.SetGameDir(str)
 	}
 
@@ -1135,7 +1135,7 @@ func (c *Client) CL_ProcessUserInfo(slot int, player *player_info_t, key string,
 		}
 	}
 
-	sb_updates = 0
+	c.sb_updates = 0
 
 	colourschanged := allkeys || key == "topcolor" || key == "bottomcolor"
 	teamchanged := allkeys || key == "team"
@@ -1171,7 +1171,7 @@ func (c *Client) CL_PlayerEnterSlot(player *player_info_t) {
 	player.ignored = false
 	slot := cl_playerSlot(player)
 	c.oldplayerstates[slot] = player_state_t{}
-	Stats_EnterSlot(slot)
+	c.Stats_EnterSlot(slot)
 }
 
 func CL_PlayerLeaveSlot(player *player_info_t) {
@@ -1359,7 +1359,7 @@ func (c *Client) FlushString(s string, level int, team bool, offset int) {
 	}
 
 	c.TP_SearchForMsgTriggers(s[offset:], level)
-	Stats_ParsePrint(s, level)
+	c.Stats_ParsePrint(s, level)
 }
 
 // Returns the text from the innermost proxy name on, or false when there is
@@ -1439,7 +1439,7 @@ func (c *Client) CL_ParsePrint() {
 
 		c.FChecks_CheckRequest(s)
 
-		if Ignore_Message(s, flags, offset) {
+		if c.Ignore_Message(s, flags, offset) {
 			return
 		}
 
@@ -1451,11 +1451,11 @@ func (c *Client) CL_ParsePrint() {
 			}
 		}
 
-		check_flood := Ignore_Check_Flood(s, flags, offset)
+		check_flood := c.Ignore_Check_Flood(s, flags, offset)
 		if check_flood == IGNORE_NO_ADD {
 			return
 		} else if check_flood == NO_IGNORE_ADD {
-			Ignore_Flood_Add(s)
+			c.Ignore_Flood_Add(s)
 		}
 
 		suppress_talksound := false
@@ -1556,11 +1556,11 @@ func (c *Client) CL_SetStat(stat int, value int) {
 		}
 	}
 
-	sb_updates = 0
+	c.sb_updates = 0
 
 	if stat == protocol.StatItems {
 		// set flash times
-		sb_updates = 0
+		c.sb_updates = 0
 		for j := 0; j < 32; j++ {
 			if value&(1<<j) != 0 && cl.stats[stat]&(1<<j) == 0 {
 				cl.item_gettime[j] = float32(cl.time)
@@ -1780,7 +1780,7 @@ func (c *Client) CL_ParseServerMessage() {
 			c.mixer.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
-			sb_updates = 0
+			c.sb_updates = 0
 			i = c.cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
@@ -1866,7 +1866,7 @@ func (c *Client) CL_ParseServerMessage() {
 				cl.simangles[i] = c.MSG_ReadAngle()
 			}
 			cl.simvel = qmath.Vec3{}
-			TP_ExecTrigger("f_mapend")
+			c.TP_ExecTrigger("f_mapend")
 
 		case protocol.SvcFinale:
 			cl.intermission = 2

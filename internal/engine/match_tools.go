@@ -733,7 +733,7 @@ func (c *Client) MT_StartMatch() {
 	c.CL_AutoRecord_StartMatch(c.matchstate.matchname)
 	c.Log_AutoLogging_StartMatch(c.matchstate.matchname)
 
-	Stats_Reset()
+	c.Stats_Reset()
 }
 
 func (c *Client) MT_ClearClientState() {
@@ -785,7 +785,7 @@ func (c *Client) MT_TempDirectory() string {
 
 func (c *Client) MT_SaveMatch_f() {
 	demo_status := c.CL_AutoRecord_Status()
-	log_status := Log_AutoLogging_Status()
+	log_status := c.Log_AutoLogging_Status()
 
 	if (demo_status&2) != 0 || (log_status&2) != 0 {
 		console.Printf("\x02Saving match...\n")

@@ -216,7 +216,7 @@ func CL_Pause_f() {
 
 // packet <destination> <contents>
 // Contents allows \n escape character
-func CL_Packet_f() {
+func (c *Client) CL_Packet_f() {
 	var adr sys.Addr
 
 	if qtext.Argc() != 3 {
@@ -224,7 +224,7 @@ func CL_Packet_f() {
 		return
 	}
 
-	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !Ruleset_AllowPacketCmd() {
+	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !c.Ruleset_AllowPacketCmd() {
 		console.Printf("Packet commands is disabled during match\n")
 		return
 	}
@@ -543,7 +543,7 @@ func (c *Client) CL_InitCommands() {
 	// general commands
 	cmd.AddCommand("cmd", c.CL_ForwardToServer_f)
 	cmd.AddCommand("download", CL_Download_f)
-	cmd.AddCommand("packet", CL_Packet_f)
+	cmd.AddCommand("packet", c.CL_Packet_f)
 	cmd.AddCommand("pause", CL_Pause_f)
 	cmd.AddCommand("quit", c.CL_Quit_f)
 	cmd.AddCommand("rcon", CL_Rcon_f)
@@ -595,7 +595,7 @@ func (c *Client) CL_Changing_f() {
 	c.mixer.StopAll()
 	cls.state = ca_connected // not active anymore, but not disconnected
 
-	Ignore_PreNewMap()
+	c.Ignore_PreNewMap()
 
 	if cls.netqw != nil {
 		NetQW_SetDeltaPoint(cls.netqw, -1)
