@@ -95,12 +95,12 @@ var cl_fp_persecond = cvar.Var{Name: "cl_fp_persecond", Default: "4"}
 var cl_cmdline = cvar.Var{Name: "cl_cmdline", Default: "", Flags: cvar.ROM}
 var cl_useproxy = cvar.Var{Name: "cl_useproxy", Default: "0"}
 
-var net_maxfps = cvar.Var{Name: "net_maxfps", Default: "0", OnChange: net_maxfps_callback}
-var net_lag = cvar.Var{Name: "net_lag", Default: "0", OnChange: net_lag_callback}
-var net_lag_ezcheat = cvar.Var{Name: "net_lag_ezcheat", Default: "0", OnChange: net_lag_ezcheat_callback}
+var net_maxfps = cvar.Var{Name: "net_maxfps", Default: "0"}
+var net_lag = cvar.Var{Name: "net_lag", Default: "0"}
+var net_lag_ezcheat = cvar.Var{Name: "net_lag_ezcheat", Default: "0"}
 
-var cl_imitate_client = cvar.Var{Name: "cl_imitate_client", Default: "none", OnChange: cl_imitate_client_callback}
-var cl_imitate_os = cvar.Var{Name: "cl_imitate_os", Default: "none", OnChange: cl_imitate_os_callback}
+var cl_imitate_client = cvar.Var{Name: "cl_imitate_client", Default: "none"}
+var cl_imitate_os = cvar.Var{Name: "cl_imitate_os", Default: "none"}
 
 var cl_model_bobbing = cvar.Var{Name: "cl_model_bobbing", Default: "0"}
 var cl_nolerp = cvar.Var{Name: "cl_nolerp", Default: "0"}
@@ -849,6 +849,13 @@ func CL_CvarInit() {
 	cmd.FrameTime = func() float64 { return cls.frametime }
 	cmd.ServerCommand = CL_CheckServerCommand
 	cmd.Forward = Cmd_ForwardToServer
+
+	scr_allowsnap.OnChange = OnChange_scr_allowsnap
+	net_maxfps.OnChange = net_maxfps_callback
+	net_lag.OnChange = net_lag_callback
+	net_lag_ezcheat.OnChange = net_lag_ezcheat_callback
+	cl_imitate_client.OnChange = cl_imitate_client_callback
+	cl_imitate_os.OnChange = cl_imitate_os_callback
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&cl_parseWhiteText)

@@ -95,7 +95,7 @@ func CL_ForwardToServer_f() {
 	}
 }
 
-var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0", OnChange: OnChange_scr_allowsnap}
+var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0"}
 var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 func OnChange_scr_allowsnap(v *cvar.Var, s string) bool {

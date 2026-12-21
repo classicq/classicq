@@ -51,13 +51,13 @@ var v_gamma = cvar.Var{Name: "gl_gamma", Default: "0.85", Flags: cvar.Archive}
 var v_contrast = cvar.Var{Name: "gl_contrast", Default: "1.4", Flags: cvar.Archive}
 
 var (
-	v_iyaw_cycle   = cvar.Var{Name: "v_iyaw_cycle", Default: "2", OnChange: Change_v_idle}
-	v_iroll_cycle  = cvar.Var{Name: "v_iroll_cycle", Default: "0.5", OnChange: Change_v_idle}
-	v_ipitch_cycle = cvar.Var{Name: "v_ipitch_cycle", Default: "1", OnChange: Change_v_idle}
-	v_iyaw_level   = cvar.Var{Name: "v_iyaw_level", Default: "0.3", OnChange: Change_v_idle}
-	v_iroll_level  = cvar.Var{Name: "v_iroll_level", Default: "0.1", OnChange: Change_v_idle}
-	v_ipitch_level = cvar.Var{Name: "v_ipitch_level", Default: "0.3", OnChange: Change_v_idle}
-	v_idlescale    = cvar.Var{Name: "v_idlescale", Default: "0", OnChange: Change_v_idle}
+	v_iyaw_cycle   = cvar.Var{Name: "v_iyaw_cycle", Default: "2"}
+	v_iroll_cycle  = cvar.Var{Name: "v_iroll_cycle", Default: "0.5"}
+	v_ipitch_cycle = cvar.Var{Name: "v_ipitch_cycle", Default: "1"}
+	v_iyaw_level   = cvar.Var{Name: "v_iyaw_level", Default: "0.3"}
+	v_iroll_level  = cvar.Var{Name: "v_iroll_level", Default: "0.1"}
+	v_ipitch_level = cvar.Var{Name: "v_ipitch_level", Default: "0.3"}
+	v_idlescale    = cvar.Var{Name: "v_idlescale", Default: "0"}
 )
 
 var v_contentblend = cvar.Var{Name: "v_contentblend", Default: "0.1"}
@@ -253,6 +253,10 @@ func V_Init() {
 }
 
 func V_CvarInit() {
+	for _, v := range []*cvar.Var{&v_iyaw_cycle, &v_iroll_cycle, &v_ipitch_cycle, &v_iyaw_level, &v_iroll_level, &v_ipitch_level, &v_idlescale} {
+		v.OnChange = Change_v_idle
+	}
+
 	cmd.AddCommand("v_cshift", V_cshift_f)
 	cmd.AddCommand("bf", V_BonusFlash_f)
 

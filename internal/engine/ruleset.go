@@ -193,7 +193,7 @@ func cl_ruleset_callback(v *cvar.Var, str string) bool {
 	return true
 }
 
-var cl_ruleset = cvar.Var{Name: "cl_ruleset", Default: "eql", OnChange: cl_ruleset_callback}
+var cl_ruleset = cvar.Var{Name: "cl_ruleset", Default: "eql"}
 
 func Ruleset_Activate() {
 	ruleset = &ruleset_default
@@ -207,5 +207,6 @@ func Ruleset_Activate() {
 }
 
 func Ruleset_CvarInit() {
+	cl_ruleset.OnChange = cl_ruleset_callback
 	cvar.Register(&cl_ruleset)
 }

@@ -32,7 +32,7 @@ import (
 
 var (
 	movie_fps       = cvar.Var{Name: "demo_capture_fps", Default: "30.0"}
-	movie_dir       = cvar.Var{Name: "demo_capture_dir", Default: "capture", OnChange: OnChange_movie_dir}
+	movie_dir       = cvar.Var{Name: "demo_capture_dir", Default: "capture"}
 	movie_steadycam = cvar.Var{Name: "demo_capture_steadycam", Default: "0"}
 )
 
@@ -101,6 +101,8 @@ func Movie_Demo_Capture_f() {
 }
 
 func Movie_CvarInit() {
+	movie_dir.OnChange = OnChange_movie_dir
+
 	cvar.SetGroup(cvar.GroupDemo)
 	cvar.Register(&movie_fps)
 	cvar.Register(&movie_dir)
