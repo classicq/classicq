@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qerr"
@@ -84,7 +85,30 @@ func Host_Frame(time float64) {
 
 	sys.CurTime += time
 
-	CL_Frame(time) // will also call SV_Frame
+	if !CL_BeginFrame(time) {
+		return
+	}
+
+	focuschanged := renderer.FocusChanged()
+
+	M_PerFramePreRender()
+
+	var key input.Key
+	var down bool
+	for renderer.KeyEvent(&key, &down) {
+		Key_Event(key, down)
+	}
+
+	if focuschanged {
+		Key_ClearStates()
+	}
+
+	CL_Update()
+
+	// update video
+	SCR_UpdateScreen()
+
+	CL_EndFrame()
 }
 
 func Cmd_ParseLegacyCmdLineCmds() {
@@ -219,7 +243,9 @@ func Host_Init(argv []string) {
 	model.Init(modelHost{})
 	SB_Init()
 
+	Key_Init()
 	CL_Init()
+	M_Init()
 
 	if !dedicated {
 		CL_SaveArgv(argv)
@@ -263,6 +289,7 @@ func Host_Shutdown() {
 
 	SB_Quit()
 	QLib_Shutdown()
+	M_Shutdown()
 	CL_Shutdown()
 	if cl_vidinitialised {
 		Host_VideoClose()

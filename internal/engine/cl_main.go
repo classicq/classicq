@@ -1017,7 +1017,6 @@ func CL_Init() {
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
 
-	Key_Init()
 	V_Init()
 
 	renderer.Init(host_basepal)
@@ -1044,7 +1043,6 @@ func CL_Init() {
 	Ignore_Init()
 	Stats_Init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
-	M_Init()
 }
 
 //============================================================================
@@ -1090,17 +1088,16 @@ func CL_MinFrameTime() float64 {
 
 var cl_extratime = 0.001
 
-func CL_Frame(dt float64) {
-	var key input.Key
-	var down bool
-
+// CL_BeginFrame moves the clocks on by dt. A frame that comes too early is
+// slept away instead and the result is false.
+func CL_BeginFrame(dt float64) bool {
 	cl_extratime += dt
 
 	minframetime := CL_MinFrameTime()
 
 	if cl_extratime < minframetime {
 		sys.PreciseSleep(time.Duration((minframetime-cl_extratime)*1e6) * time.Microsecond)
-		return
+		return false
 	}
 
 	cls.trueframetime = minframetime
@@ -1151,18 +1148,12 @@ func CL_Frame(dt float64) {
 		cl.gametime = cls.realactualdemotime - cls.demotimeoffset
 	}
 
-	focuschanged := renderer.FocusChanged()
+	return true
+}
 
-	M_PerFramePreRender()
-
-	for renderer.KeyEvent(&key, &down) {
-		Key_Event(key, down)
-	}
-
-	if focuschanged {
-		Key_ClearStates()
-	}
-
+// CL_Update runs the commands and the network and builds the scene of the
+// frame.
+func CL_Update() {
 	// process console commands
 	cmd.Execute()
 
@@ -1225,10 +1216,11 @@ func CL_Frame(dt float64) {
 	}
 
 	Dump_Frame()
+}
 
-	// update video
-	SCR_UpdateScreen()
-
+// CL_EndFrame is what follows the drawing: lights, sound and the match
+// tools.
+func CL_EndFrame() {
 	CL_DecayLights()
 
 	// update audio
@@ -1253,7 +1245,6 @@ func CL_Frame(dt float64) {
 //============================================================================
 
 func CL_Shutdown() {
-	M_Shutdown()
 	CL_Disconnect()
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
