@@ -92,14 +92,17 @@ const (
 
 // WriteDeltaEntity appends the fields of to that differ in from, the same
 // entity in an earlier update or its baseline. With force the entity is
-// written even if nothing changed.
-func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
+// written even if nothing changed. ext is the FTEX bits of the connection
+// the update is for: they widen the coordinates and make room for entity
+// and model numbers past the stock limits.
+func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool, ext uint32) {
 	if to.Number <= 0 && to.Number >= 512 {
 		sys.Fatalf("MSG_WriteDeltaEntity: Number out of range")
 	}
 
 	// send an update
 	bits := 0
+	more := 0
 
 	for i := 0; i < 3; i++ {
 		miss := to.Origin[i] - from.Origin[i]
@@ -131,7 +134,20 @@ func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
 		bits |= UEffects
 	}
 	if to.ModelIndex != from.ModelIndex {
-		bits |= UModel
+		if to.ModelIndex > 255 && ext&FTEXModelDouble != 0 {
+			more |= FTEU2ModelDbl
+		} else {
+			bits |= UModel
+		}
+	}
+	if to.Number&512 != 0 && ext&FTEXEntityDbl != 0 {
+		more |= FTEU2EntityDbl
+	}
+	if to.Number&1024 != 0 && ext&FTEXEntityDbl2 != 0 {
+		more |= FTEU2EntityDbl2
+	}
+	if more != 0 {
+		bits |= FTEUEvenMore
 	}
 
 	if bits&511 != 0 {
@@ -147,14 +163,23 @@ func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
 		return // nothing to send!
 	}
 
-	i := to.Number | (bits &^ 511)
-	b.WriteInt16(i)
+	number := to.Number
+	if more != 0 {
+		// what is above 511 travels in the extension bits
+		number &= 511
+	}
+	b.WriteInt16(number | (bits &^ 511))
 
 	if bits&UMoreBits != 0 {
 		b.WriteUint8(bits & 255)
 	}
+	if more != 0 {
+		b.WriteUint8(more)
+	}
 	if bits&UModel != 0 {
 		b.WriteUint8(to.ModelIndex)
+	} else if more&FTEU2ModelDbl != 0 {
+		b.WriteInt16(to.ModelIndex)
 	}
 	if bits&UFrame != 0 {
 		b.WriteUint8(to.Frame)
@@ -169,22 +194,39 @@ func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool) {
 		b.WriteUint8(to.Effects)
 	}
 	if bits&UOrigin1 != 0 {
-		b.WriteCoord(to.Origin[0])
+		b.writeEntityCoord(to.Origin[0], ext)
 	}
 	if bits&UAngle1 != 0 {
-		b.WriteAngle(to.Angles[0])
+		b.writeEntityAngle(to.Angles[0], ext)
 	}
 	if bits&UOrigin2 != 0 {
-		b.WriteCoord(to.Origin[1])
+		b.writeEntityCoord(to.Origin[1], ext)
 	}
 	if bits&UAngle2 != 0 {
-		b.WriteAngle(to.Angles[1])
+		b.writeEntityAngle(to.Angles[1], ext)
 	}
 	if bits&UOrigin3 != 0 {
-		b.WriteCoord(to.Origin[2])
+		b.writeEntityCoord(to.Origin[2], ext)
 	}
 	if bits&UAngle3 != 0 {
-		b.WriteAngle(to.Angles[2])
+		b.writeEntityAngle(to.Angles[2], ext)
+	}
+}
+
+func (b *Buffer) writeEntityCoord(f float32, ext uint32) {
+	if ext&FTEXFloatCoords != 0 {
+		b.WriteFloat32(f)
+	} else {
+		b.WriteCoord(f)
+	}
+}
+
+// Angles go out wide together with the coordinates.
+func (b *Buffer) writeEntityAngle(f float32, ext uint32) {
+	if ext&FTEXFloatCoords != 0 {
+		b.WriteAngle16(f)
+	} else {
+		b.WriteAngle(f)
 	}
 }
 
@@ -217,7 +259,7 @@ func (b *Buffer) WritePacketEntities(from *PacketEntities, deltaSequence int, to
 
 		if newNum == oldNum {
 			// delta update from old position
-			b.WriteDeltaEntity(&from.Entities[oldIndex], &to.Entities[newIndex], false)
+			b.WriteDeltaEntity(&from.Entities[oldIndex], &to.Entities[newIndex], false, 0)
 			oldIndex++
 			newIndex++
 			continue
@@ -225,7 +267,7 @@ func (b *Buffer) WritePacketEntities(from *PacketEntities, deltaSequence int, to
 
 		if newNum < oldNum {
 			// this is a new entity, send it from the baseline
-			b.WriteDeltaEntity(baseline(newNum), &to.Entities[newIndex], true)
+			b.WriteDeltaEntity(baseline(newNum), &to.Entities[newIndex], true, 0)
 			newIndex++
 			continue
 		}

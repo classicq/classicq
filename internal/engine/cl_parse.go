@@ -122,6 +122,24 @@ func MSG_ReadAngle() float32 {
 	return float32(float64(cl_net_message.ReadInt8()) * (360.0 / 256))
 }
 
+// MSG_WriteCoord and MSG_WriteAngle write what MSG_ReadCoord and
+// MSG_ReadAngle read back on this connection.
+func MSG_WriteCoord(buf *protocol.Buffer, f float32) {
+	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+		buf.WriteFloat32(f)
+	} else {
+		buf.WriteCoord(f)
+	}
+}
+
+func MSG_WriteAngle(buf *protocol.Buffer, f float32) {
+	if cls.ftexsupported&protocol.FTEXFloatCoords != 0 {
+		buf.WriteAngle16(f)
+	} else {
+		buf.WriteAngle(f)
+	}
+}
+
 var oldparsecountmod int
 var parsecountmod int
 var parsecounttime float64

@@ -198,7 +198,8 @@ func CL_WriteDemoEntities() {
 	pe := &cl.frames[cls.netchan.IncomingSequence&protocol.UpdateMask].packet_entities
 	for ent_index := 0; ent_index < pe.Count; ent_index++ {
 		ent := &pe.Entities[ent_index]
-		cls.demomessage.WriteDeltaEntity(&cl_entities[ent.Number].baseline, ent, true)
+		// the reader finds the baseline by the low bits of the number
+		cls.demomessage.WriteDeltaEntity(&cl_entities[ent.Number&511].baseline, ent, true, cls.ftexsupported)
 	}
 
 	cls.demomessage.WriteInt16(0) // end of packetentities
@@ -332,13 +333,23 @@ func CL_WriteStartupData() {
 		}
 		buf.WriteString(s)
 		if buf.Size > protocol.MaxMsgLen/2 {
+			// anything but 0 says that the list goes on
+			next := n & 255
+			if next == 0 {
+				next = 1
+			}
 			buf.WriteUint8(0)
-			buf.WriteUint8(n)
+			buf.WriteUint8(next)
 			CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
-			buf.WriteUint8(protocol.SvcModelList)
-			buf.WriteUint8(n + 1)
+			if n+1 > 255 {
+				buf.WriteUint8(protocol.SvcFTEModelListShort)
+				buf.WriteInt16(n + 1)
+			} else {
+				buf.WriteUint8(protocol.SvcModelList)
+				buf.WriteUint8(n + 1)
+			}
 		}
 		n++
 	}
@@ -355,8 +366,6 @@ func CL_WriteStartupData() {
 	for sent := cl.first_static; sent != nil; sent = sent.next {
 		ent := &sent.ent
 
-		buf.WriteUint8(protocol.SvcSpawnStatic)
-
 		j := 1
 		for ; j < protocol.MaxModels; j++ {
 			if ent.Model == cl.model_precache[j] {
@@ -364,17 +373,24 @@ func CL_WriteStartupData() {
 			}
 		}
 		if j == protocol.MaxModels {
-			buf.WriteUint8(0)
-		} else {
-			buf.WriteUint8(j)
+			j = 0
 		}
 
-		buf.WriteUint8(ent.Frame)
-		buf.WriteUint8(0)
-		buf.WriteUint8(ent.SkinNum)
-		for j := 0; j < 3; j++ {
-			buf.WriteCoord(ent.Origin[j])
-			buf.WriteAngle(ent.Angles[j])
+		if j > 255 && cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
+			// the stock message has a byte for the model
+			es := protocol.EntityState{ModelIndex: j, Frame: ent.Frame, SkinNum: ent.SkinNum, Origin: ent.Origin, Angles: ent.Angles}
+			buf.WriteUint8(protocol.SvcFTESpawnStatic2)
+			buf.WriteDeltaEntity(&nullentitystate, &es, true, cls.ftexsupported)
+		} else {
+			buf.WriteUint8(protocol.SvcSpawnStatic)
+			buf.WriteUint8(j)
+			buf.WriteUint8(ent.Frame)
+			buf.WriteUint8(0)
+			buf.WriteUint8(ent.SkinNum)
+			for k := 0; k < 3; k++ {
+				MSG_WriteCoord(&buf, ent.Origin[k])
+				MSG_WriteAngle(&buf, ent.Angles[k])
+			}
 		}
 
 		if buf.Size > protocol.MaxMsgLen/2 {
@@ -392,16 +408,23 @@ func CL_WriteStartupData() {
 		es := &cl_entities[i].baseline
 
 		if *es != blankes {
-			buf.WriteUint8(protocol.SvcSpawnBaseline)
-			buf.WriteInt16(i)
+			if es.ModelIndex > 255 && i < 512 && cls.ftexsupported&protocol.FTEXSpawnBaseline2 != 0 {
+				e := *es
+				e.Number = i
+				buf.WriteUint8(protocol.SvcFTESpawnBaseline2)
+				buf.WriteDeltaEntity(&nullentitystate, &e, true, cls.ftexsupported)
+			} else {
+				buf.WriteUint8(protocol.SvcSpawnBaseline)
+				buf.WriteInt16(i)
 
-			buf.WriteUint8(es.ModelIndex)
-			buf.WriteUint8(es.Frame)
-			buf.WriteUint8(es.Colormap)
-			buf.WriteUint8(es.SkinNum)
-			for j := 0; j < 3; j++ {
-				buf.WriteCoord(es.Origin[j])
-				buf.WriteAngle(es.Angles[j])
+				buf.WriteUint8(es.ModelIndex)
+				buf.WriteUint8(es.Frame)
+				buf.WriteUint8(es.Colormap)
+				buf.WriteUint8(es.SkinNum)
+				for j := 0; j < 3; j++ {
+					MSG_WriteCoord(&buf, es.Origin[j])
+					MSG_WriteAngle(&buf, es.Angles[j])
+				}
 			}
 
 			if buf.Size > protocol.MaxMsgLen/2 {
