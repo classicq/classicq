@@ -1524,6 +1524,26 @@ func CL_ParseStufftext() {
 	}
 }
 
+var scr_centerstring string
+var scr_centertime_start float32 // for slow victory printing
+var scr_centertime_off float32
+var scr_center_lines int
+
+// Called for important messages that should stay in the center of the screen for a few moments
+func SCR_CenterPrint(str string) {
+	scr_centerstring = qtext.Truncate(str, 1024)
+	scr_centertime_off = scr_centertime.Float()
+	scr_centertime_start = float32(cl.time)
+
+	// count the number of lines for centering
+	scr_center_lines = 1
+	for i := 0; i < len(str); i++ {
+		if str[i] == '\n' {
+			scr_center_lines++
+		}
+	}
+}
+
 func CL_SetStat(stat int, value int) {
 	if stat < 0 || stat >= protocol.MaxStats {
 		qerr.Errorf("CL_SetStat: %d is invalid", stat)
