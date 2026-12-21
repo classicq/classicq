@@ -363,6 +363,52 @@ type Client struct {
 	mixer    *sound.Mixer
 	mouse    *input.Mouse
 
+	// the connection
+	cls clientPersistent_t
+
+	// frame
+	movementkey       int
+	host_skipframe    bool // used in demo playback
+	fps_count         int
+	cl_vidinitialised bool
+	cl_extratime      float64
+	allowremotecmd    bool
+	imitatedclientnum int
+	imitatedosnum     int
+	com_serveractive  bool
+	// sb_updates counts the frames the status bar was drawn in since it last
+	// changed; past the number of video pages it is left alone.
+	sb_updates int
+
+	// player input
+	cl_preselectedweapon     int
+	in_forward               kbutton_t
+	in_back                  kbutton_t
+	in_moveleft              kbutton_t
+	in_moveright             kbutton_t
+	in_use                   kbutton_t
+	in_jump                  kbutton_t
+	in_attack                kbutton_t
+	in_up                    kbutton_t
+	in_down                  kbutton_t
+	in_impulse               int
+	in_otherimpulse          int
+	idleweaponlist           [8]byte
+	attack_outgoing_sequence uint
+	cl_extramsec             float64
+
+	// movement prediction
+	crouch_oldorigin   qmath.Vec3
+	crouch_oldz        float32
+	crouch_extracrouch float32
+	crouch_crouchspeed float32
+	lerp_last_seq      int
+	lerp_times         [3]float64
+	lerp_origin        [3]qmath.Vec3
+	lerp_nolerp        [2]bool
+	lerp_nolerp_next   bool
+	lerp_latency       float64
+
 	// the spectator camera
 	desired_position qmath.Vec3 // where the camera wants to be
 	cam_locked       bool
@@ -374,14 +420,77 @@ type Client struct {
 	last_lock        float32
 	cam_lastlocktime float32
 
-	// demo capture
-	movie_is_capturing bool
-	movie_first_frame  bool
-	movie_start_time   float64
-	movie_len          float64
-	movie_frame_count  int
-	image_ext          string // 3 chars
-	movie_start_date   time.Time
+	// packet being read
+	cl_net_from    sys.Addr
+	cl_net_message protocol.Buffer
+
+	// server messages and downloads
+	oldparsecountmod        int
+	parsecountmod           int
+	parsecounttime          float64
+	chunked_download_number int // bumped per file header, never reset
+	chunked_size            int
+	chunked_received_bytes  int
+	chunked_first_block     int
+	chunked_block_cycle     int
+	chunked_last_push_time  float64
+	upload_data             []byte
+	upload_pos              int
+	upload_size             int
+	scr_centerstring        string
+	scr_centertime_start    float32 // for slow victory printing
+	scr_centertime_off      float32
+	scr_center_lines        int
+
+	// entities
+	cl_modelnames             [cl_num_modelindices]string
+	cl_modelindices           [cl_num_modelindices]int // model numbers, typed as the enum in C
+	cl_num_projectiles        int
+	cl_num_oldprojectiles     int
+	cl_projectiles_parsecount int
+	mvd_fixangle              int
+	mvd_interpolate_old       float32
+
+	// temporary entities
+	playerbeam_end         qmath.Vec3
+	cl_explosions_headnode explosion_t
+	cl_free_explosions     *explosion_t // the free ones, linked
+	cl_explo_mod           *model.Model
+	cl_bolt1_mod           *model.Model
+	cl_bolt2_mod           *model.Model
+	cl_bolt3_mod           *model.Model
+	cl_sfx_wizhit          *sound.Effect
+	cl_sfx_knighthit       *sound.Effect
+	cl_sfx_tink1           *sound.Effect
+	cl_sfx_ric1            *sound.Effect
+	cl_sfx_ric2            *sound.Effect
+	cl_sfx_ric3            *sound.Effect
+	cl_sfx_r_exp3          *sound.Effect
+
+	// view
+	v_dmg_time   float32
+	v_dmg_roll   float32
+	v_dmg_pitch  float32
+	cshift_empty cshift_t
+	v_blend      [4]float32 // rgba 0.0 - 1.0
+	old_gamma    float32
+	old_contrast float32
+	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
+	// each box
+	rgbmapcounts      []byte
+	rgbmapoffsets     []uint32
+	rgbmapcolours     []byte
+	v_bobtime         float64
+	v_bob             float32
+	v_prev_blend      [4]float32
+	v_old_hwblend     float32
+	v_have_last_ramps bool
+	// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
+	// the entity origin, so any view position inside that will be valid
+	view_frame    *frame_t
+	view_message  *player_state_t
+	host_basepal  []byte
+	host_colormap []byte
 
 	// demo playback and recording
 	olddemotime         float32
@@ -402,139 +511,14 @@ type Client struct {
 	auto_starttime      float32
 	demostarttime       float64
 
-	// entities
-	predicted_players         [protocol.MaxClients]predicted_player
-	cl_modelnames             [cl_num_modelindices]string
-	cl_modelindices           [cl_num_modelindices]int // model numbers, typed as the enum in C
-	cl_projectiles            [MAX_PROJECTILES]projectile_t
-	cl_num_projectiles        int
-	cl_oldprojectiles         [MAX_PROJECTILES]projectile_t
-	cl_num_oldprojectiles     int
-	cl_projectiles_parsecount int
-	oldplayerstates           [protocol.MaxClients]player_state_t
-	mvd_fixangle              int
-	mvd_interpolate_old       float32
-
-	// temporary entities
-	cl_beams       [MAX_BEAMS]beam_t
-	playerbeam_end qmath.Vec3
-	// cl_free_explosions = linear linked list of free explosions
-	cl_explosions          [MAX_EXPLOSIONS]explosion_t
-	cl_explosions_headnode explosion_t
-	cl_free_explosions     *explosion_t
-	cl_explo_mod           *model.Model
-	cl_bolt1_mod           *model.Model
-	cl_bolt2_mod           *model.Model
-	cl_bolt3_mod           *model.Model
-	cl_sfx_wizhit          *sound.Effect
-	cl_sfx_knighthit       *sound.Effect
-	cl_sfx_tink1           *sound.Effect
-	cl_sfx_ric1            *sound.Effect
-	cl_sfx_ric2            *sound.Effect
-	cl_sfx_ric3            *sound.Effect
-	cl_sfx_r_exp3          *sound.Effect
-
-	// player input
-	cl_preselectedweapon     int
-	in_forward               kbutton_t
-	in_back                  kbutton_t
-	in_moveleft              kbutton_t
-	in_moveright             kbutton_t
-	in_use                   kbutton_t
-	in_jump                  kbutton_t
-	in_attack                kbutton_t
-	in_up                    kbutton_t
-	in_down                  kbutton_t
-	in_impulse               int
-	in_otherimpulse          int
-	idleweaponlist           [8]byte
-	attack_outgoing_sequence uint
-	cl_extramsec             float64
-
-	// frame
-	movementkey int
-
-	// movement prediction
-	// The client's one movement state: prediction, the chase camera and the
-	// line traces all run on it.
-	cl_pmove           pmove.State
-	crouch_oldorigin   qmath.Vec3
-	crouch_oldz        float32
-	crouch_extracrouch float32
-	crouch_crouchspeed float32
-	lerp_last_seq      int
-	lerp_times         [3]float64
-	lerp_origin        [3]qmath.Vec3
-	lerp_nolerp        [2]bool
-	lerp_nolerp_next   bool
-	lerp_latency       float64
-
-	// server messages and downloads
-	oldparsecountmod        int
-	parsecountmod           int
-	parsecounttime          float64
-	packet_latency          [NET_TIMINGS]int
-	chunked_download_number int // bumped per file header, never reset
-	chunked_size            int
-	chunked_received_bytes  int
-	chunked_received        [FTEMAXBLOCKS]int
-	chunked_first_block     int
-	chunked_block_cycle     int
-	chunked_last_push_time  float64
-	upload_data             []byte
-	upload_pos              int
-	upload_size             int
-	scr_centerstring        string
-	scr_centertime_start    float32 // for slow victory printing
-	scr_centertime_off      float32
-	scr_center_lines        int
-
-	// packet being read
-	cl_net_from           sys.Addr
-	cl_net_message        protocol.Buffer
-	cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
-
-	// view
-	v_dmg_time   float32
-	v_dmg_roll   float32
-	v_dmg_pitch  float32
-	cshift_empty cshift_t
-	v_blend      [4]float32 // rgba 0.0 - 1.0
-	ramps        [3][256]uint16
-	old_gamma    float32
-	old_contrast float32
-	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
-	// each box
-	rgbmapcounts      []byte
-	rgbmapoffsets     []uint32
-	rgbmapcolours     []byte
-	v_bobtime         float64
-	v_bob             float32
-	v_prev_blend      [4]float32
-	v_old_hwblend     float32
-	v_last_ramps      [3][256]uint16
-	v_have_last_ramps bool
-	// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
-	// the entity origin, so any view position inside that will be valid
-	view_frame   *frame_t
-	view_message *player_state_t
-
-	// scene and palette
-	// cl_scene is what the client has the renderer draw, filled in place from
-	// frame to frame.
-	cl_scene      render.Scene
-	host_basepal  []byte
-	host_colormap []byte
-
-	// match tools
-	mt_matchinfo            matchinfo_t
-	matchstate              mt_matchstate_t
-	mt_tempdir              string
-	scr_autosshot_countdown int
-	auto_matchname          string
-	mapgroups               *mapgroup_t
-	last_system_mapgroup    *mapgroup_t
-	mapgroups_init          bool
+	// demo capture
+	movie_is_capturing bool
+	movie_first_frame  bool
+	movie_start_time   float64
+	movie_len          float64
+	movie_frame_count  int
+	image_ext          string // 3 chars
+	movie_start_date   time.Time
 
 	// teamplay
 	suppress                   bool
@@ -555,24 +539,32 @@ type Client struct {
 	pkflags             int
 	tookflags           int
 	pointflags          int
-	model2item          [protocol.MaxModels]*item_t
 	tp_last_weaponmodel *model.Model
 	filter_strings      [8]string
 	num_filters         int
 
-	// f_ replies
-	f_ruleset_reply_time float32
-	f_mod_reply_time     float32
-	f_version_reply_time float32
-	f_skins_reply_time   float32
-	f_server_reply_time  float32
+	// match tools
+	mt_matchinfo            matchinfo_t
+	matchstate              mt_matchstate_t
+	mt_tempdir              string
+	scr_autosshot_countdown int
+	auto_matchname          string
+	mapgroups               *mapgroup_t
+	last_system_mapgroup    *mapgroup_t
+	mapgroups_init          bool
+
+	// match log
+	logfile            *os.File
+	logwriter          *bufio.Writer // stdio buffering
+	logfilename        string
+	autologging        bool
+	log_auto_matchname string
+	temp_log_ready     bool
+	log_auto_starttime float32
 
 	// frag messages
-	fragdefs           fragdef_t
-	wclasses           [MAX_WEAPON_CLASSES]wclass_t
 	num_wclasses       int
 	fragmsg1_indexes   [26]int
-	fragstats          [protocol.MaxClients]fragstats_t
 	flag_dropped       bool
 	flag_touched       bool
 	flag_captured      bool
@@ -585,42 +577,44 @@ type Client struct {
 	// C pushes each name at the head of a list, so the replay runs newest first
 	ignored_names []string
 
-	// match log
-	logfile            *os.File
-	logwriter          *bufio.Writer // stdio buffering
-	logfilename        string
-	autologging        bool
-	log_auto_matchname string
-	temp_log_ready     bool
-	log_auto_starttime float32
+	// f_ replies and file checks
+	f_ruleset_reply_time float32
+	f_mod_reply_time     float32
+	f_version_reply_time float32
+	f_skins_reply_time   float32
+	f_server_reply_time  float32
+	fmod_warn_time       float32
+	fmod_checks          [CHECKEDFILESCOUNT]fileCheck
 
-	// frame and connection
-	allowremotecmd    bool
-	imitatedclientnum int
-	imitatedosnum     int
-	host_skipframe    bool // used in demo playback
-	fps_count         int
-	cl_vidinitialised bool
-	cl_extratime      float64
-
-	// local server and status bar
-	com_serveractive bool
-	// sb_updates counts the frames the status bar was drawn in since it last
-	// changed; past the number of video pages it is left alone.
-	sb_updates int
-
-	// file checks
-	fmod_checks    [CHECKEDFILESCOUNT]fileCheck
-	fmod_warn_time float32
-
-	// modules
+	ruleset           *ruleset_s
 	registeredModules [qlib_nummodules]registeredModule_t
 
-	// ruleset
-	ruleset *ruleset_s
+	// The large tables come last, so that what the frame reads most sits at
+	// small offsets.
 
-	// the connection, the game and its entities
-	cls         clientPersistent_t
+	// cl_scene is what the client has the renderer draw, filled in place from
+	// frame to frame.
+	cl_scene render.Scene
+	// The client's one movement state: prediction, the chase camera and the
+	// line traces all run on it.
+	cl_pmove              pmove.State
+	predicted_players     [protocol.MaxClients]predicted_player
+	oldplayerstates       [protocol.MaxClients]player_state_t
+	cl_projectiles        [MAX_PROJECTILES]projectile_t
+	cl_oldprojectiles     [MAX_PROJECTILES]projectile_t
+	cl_beams              [MAX_BEAMS]beam_t
+	cl_explosions         [MAX_EXPLOSIONS]explosion_t
+	cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
+	packet_latency        [NET_TIMINGS]int
+	chunked_received      [FTEMAXBLOCKS]int
+	ramps                 [3][256]uint16
+	v_last_ramps          [3][256]uint16
+	model2item            [protocol.MaxModels]*item_t
+	wclasses              [MAX_WEAPON_CLASSES]wclass_t
+	fragdefs              fragdef_t
+	fragstats             [protocol.MaxClients]fragstats_t
+
+	// the game, wiped at every server signon, and its entities
 	cl          clientState_t
 	cl_entities [CL_MAX_EDICTS]centity_t
 }
