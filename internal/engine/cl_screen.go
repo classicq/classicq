@@ -111,9 +111,6 @@ var scr_disabled_time float32
 
 var block_drawing bool
 
-var scr_autosshot_countdown int
-var auto_matchname string
-
 func SCR_NEED_CONSOLE_BACKGROUND() bool {
 	return cls.state < ca_active && cl.intermission == 0
 }
@@ -1540,13 +1537,6 @@ func SCR_CheckAutoScreenshot() {
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {
 		console.Printf("Match scoreboard saved to %s\n", savedname)
-	}
-}
-
-func SCR_AutoScreenshot(matchname string) {
-	if cl.intermission == 1 {
-		scr_autosshot_countdown = renderer.NumPages
-		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }
 

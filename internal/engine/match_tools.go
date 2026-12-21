@@ -858,6 +858,16 @@ func MT_TakeScreenshot() {
 	SCR_AutoScreenshot(matchstate.matchname)
 }
 
+var scr_autosshot_countdown int
+var auto_matchname string
+
+func SCR_AutoScreenshot(matchname string) {
+	if cl.intermission == 1 {
+		scr_autosshot_countdown = renderer.NumPages
+		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
+	}
+}
+
 const MAX_GROUP_MEMBERS = 36
 
 type mapgroup_t struct {
