@@ -46,11 +46,6 @@ import (
 
 // cl_main.c -- client main loop
 
-// The client's one sound mixer.
-var snd sound.Mixer
-
-var mouse = input.Mouse{Motion: renderer.MouseMovement}
-
 var movementkey int
 
 var cfg_legacy_exec = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
@@ -355,7 +350,7 @@ func CL_MakeActive() {
 	}
 
 	if !cls.demoplayback {
-		renderer.SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
+		cl_renderer.SetCaption(fmt.Sprintf("classicQ: %s", cls.servername))
 	}
 
 	console.ClearNotify()
@@ -363,7 +358,7 @@ func CL_MakeActive() {
 	Ignore_PostNewMap()
 
 	if input.KeyDest == input.DestGame {
-		renderer.SetMouseGrab(1)
+		cl_renderer.SetMouseGrab(1)
 	}
 }
 
@@ -393,7 +388,7 @@ func CL_UserinfoChanged(key, str string) {
 func CL_BeginServerConnect() {
 	Ruleset_Activate()
 
-	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, &mouse)
+	cls.netqw = NetQW_Create(cls.servername, cls.userinfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, cl_mouse)
 	if cls.netqw != nil {
 		console.Printf("Connecting to %s...\n", cls.servername)
 		NetQW_SetLag(cls.netqw, uint(net_lag.Float()*1000))
@@ -541,7 +536,7 @@ func CL_DNS_f() {
 }
 
 func CL_ClearState() {
-	snd.StopAll()
+	cl_mixer.StopAll()
 
 	console.DPrintf("Clearing memory\n")
 
@@ -555,7 +550,7 @@ func CL_ClearState() {
 
 	// wipe the entire cl structure
 	cl = clientState_t{}
-	snd.ViewEntity = cl.playernum + 1
+	cl_mixer.ViewEntity = cl.playernum + 1
 
 	cls.netchan.Message.Clear()
 
@@ -567,8 +562,8 @@ func CL_ClearState() {
 	// make sure no centerprint messages are left from previous level
 	scr_centertime_off = 0
 
-	renderer.ClearMap()
-	renderer.ClearEfrags()
+	cl_renderer.ClearMap()
+	cl_renderer.ClearEfrags()
 }
 
 // Sends a disconnect message to the server
@@ -579,10 +574,10 @@ func CL_Disconnect() {
 	cls.fte2supported = 0
 	cls.mvdprotocolextensions1 = 0
 
-	renderer.SetCaption("classicQ")
+	cl_renderer.SetCaption("classicQ")
 
 	// stop sounds (especially looping!)
-	snd.StopAll()
+	cl_mixer.StopAll()
 
 	MT_Disconnect()
 
@@ -603,7 +598,7 @@ func CL_Disconnect() {
 	cls.server_adr = sys.Addr{}
 	cls.state = ca_disconnected
 
-	renderer.SetMouseGrab(0)
+	cl_renderer.SetMouseGrab(0)
 
 	if cls.netqw != nil {
 		NetQW_Delete(cls.netqw)
@@ -643,7 +638,7 @@ func CL_Reconnect_f() {
 		return
 	}
 
-	snd.StopAll()
+	cl_mixer.StopAll()
 
 	if cls.state == ca_connected {
 		console.Printf("reconnecting...\n")
@@ -955,12 +950,12 @@ func CL_CvarInit() {
 
 	CL_InitCommands()
 
-	cmd.AddCommand("r_drawflat", renderer.FlatCommand)
+	cmd.AddCommand("r_drawflat", cl_renderer.FlatCommand)
 	cmd.AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
 	cmd.AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
-	cmd.AddCommand("r_drawflat_set", renderer.FlatSetCommand)
-	cmd.AddCommand("r_drawflat_unset", renderer.FlatUnsetCommand)
-	cmd.AddCommand("r_drawflat_writeconfig", renderer.FlatWriteConfig)
+	cmd.AddCommand("r_drawflat_set", cl_renderer.FlatSetCommand)
+	cmd.AddCommand("r_drawflat_unset", cl_renderer.FlatUnsetCommand)
+	cmd.AddCommand("r_drawflat_writeconfig", cl_renderer.FlatWriteConfig)
 	cmd.AddCommand("disconnect", CL_Disconnect_f)
 	cmd.AddCommand("connect", CL_Connect_f)
 	cmd.AddCommand("join", CL_Join_f)
@@ -999,7 +994,7 @@ func CL_Init() {
 	cls.gamedirfile = fs.GameDirName
 	cls.gamedir = fs.GameDir
 
-	renderer.Wad = wad.Load("gfx.wad")
+	cl_renderer.Wad = wad.Load("gfx.wad")
 
 	FChecks_Init()
 
@@ -1019,15 +1014,15 @@ func CL_Init() {
 
 	V_Init()
 
-	renderer.Init(host_basepal)
+	cl_renderer.Init(host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
-	snd.FileLoaded = func(name string, data []byte) {
+	cl_mixer.FileLoaded = func(name string, data []byte) {
 		FMod_CheckModel(name, data, len(data))
 	}
-	snd.ViewEntity = cl.playernum + 1
-	snd.NoDevice = renderer.NoDisplay // no SDL to open one with
-	snd.Init()
+	cl_mixer.ViewEntity = cl.playernum + 1
+	cl_mixer.NoDevice = cl_renderer.NoDisplay // no SDL to open one with
+	cl_mixer.Init()
 
 	cls.userinfo = protocol.InfoSetStar(cls.userinfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
@@ -1048,7 +1043,7 @@ func CL_Init() {
 //============================================================================
 
 func CL_BeginLocalConnection() {
-	snd.StopAll()
+	cl_mixer.StopAll()
 
 	// make sure we're not connected to an external server,
 	// and demo playback is stopped
@@ -1057,7 +1052,7 @@ func CL_BeginLocalConnection() {
 	}
 
 	cl.worldmodel = nil
-	renderer.ClearMap()
+	cl_renderer.ClearMap()
 
 	if cls.state == ca_active {
 		cls.state = ca_connected
@@ -1168,7 +1163,7 @@ func CL_Update() {
 	cmd.ServerBuffer.Execute()
 
 	if !cls.demoplayback || cls.mvdplayback {
-		cl.viewangles = mouse.Angles()
+		cl.viewangles = cl_mouse.Angles()
 	}
 
 	if cls.netqw != nil {
@@ -1226,10 +1221,10 @@ func CL_EndFrame() {
 	// update audio
 	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
 	if cls.state == ca_active {
-		listener.Origin = renderer.ViewOrigin
-		listener.Right = renderer.ViewRight
+		listener.Origin = cl_renderer.ViewOrigin
+		listener.Right = cl_renderer.ViewRight
 	}
-	snd.Update(&listener)
+	cl_mixer.Update(&listener)
 
 	MT_Frame()
 
@@ -1248,13 +1243,13 @@ func CL_Shutdown() {
 	CL_Disconnect()
 	CL_WriteConfiguration()
 	CL_ShutdownEnts()
-	renderer.ShutdownSkins()
-	snd.Shutdown()
+	cl_renderer.ShutdownSkins()
+	cl_mixer.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
 	host_basepal = nil
 	host_colormap = nil
-	renderer.Wad = nil
+	cl_renderer.Wad = nil
 }
 
 func R_DrawFlatShoot_f() {

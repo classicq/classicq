@@ -541,15 +541,15 @@ func V_UpdatePalette(force_update bool) {
 	}
 
 	if !new_ && !force_update {
-		if v_have_last_ramps && renderer.HWGammaSupported() {
-			renderer.SetGammaRamp(rampsSlice(&v_last_ramps))
+		if v_have_last_ramps && cl_renderer.HWGammaSupported() {
+			cl_renderer.SetGammaRamp(rampsSlice(&v_last_ramps))
 		}
 		return
 	}
 
 	a := v_blend[3]
 
-	if !renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
+	if !cl_renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
 		a = 0
 	}
 
@@ -559,12 +559,12 @@ func V_UpdatePalette(force_update bool) {
 
 	a = 1 - a
 
-	if renderer.Gamma != 1.0 {
-		current_contrast = float32(math.Pow(float64(current_contrast), float64(renderer.Gamma)))
-		current_gamma = current_gamma / renderer.Gamma
+	if cl_renderer.Gamma != 1.0 {
+		current_contrast = float32(math.Pow(float64(current_contrast), float64(cl_renderer.Gamma)))
+		current_gamma = current_gamma / cl_renderer.Gamma
 	}
 
-	if renderer.HWGammaSupported() {
+	if cl_renderer.HWGammaSupported() {
 		for i := 0; i < 256; i++ {
 			for j := 0; j < 3; j++ {
 				// apply blend and contrast
@@ -580,7 +580,7 @@ func V_UpdatePalette(force_update bool) {
 		}
 		v_last_ramps = ramps
 		v_have_last_ramps = true
-		renderer.SetGammaRamp(rampsSlice(&ramps))
+		cl_renderer.SetGammaRamp(rampsSlice(&ramps))
 	}
 }
 
@@ -953,9 +953,9 @@ func V_DrawScene() {
 	V_SetContentsColor(int(leaf.Contents))
 	V_CalcBlend()
 
-	renderer.RenderView(&cl_scene)
+	cl_renderer.RenderView(&cl_scene)
 
-	for _, radius := range renderer.GlowsAroundView() {
+	for _, radius := range cl_renderer.GlowsAroundView() {
 		V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
 	}
 }

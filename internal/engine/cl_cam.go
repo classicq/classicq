@@ -356,7 +356,7 @@ func Cam_Track(cmd *protocol.UserCmd) {
 		}
 	}
 
-	mouse.SetAngles(cl.viewangles)
+	cl_mouse.SetAngles(cl.viewangles)
 
 	if do_tmove && cls.netqw != nil {
 		NetQW_SetTeleport(cls.netqw, desired_position, cls.ftexsupported&protocol.FTEXFloatCoords != 0)

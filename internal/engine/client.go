@@ -21,6 +21,7 @@ import (
 	"os"
 
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
@@ -376,8 +377,13 @@ var com_serveractive = false
 // changed; past the number of video pages it is left alone.
 var sb_updates int
 
-// renderer draws the game and everything on top of it.
-var renderer render.Renderer
+// The renderer, the sound mixer and the mouse belong to the host, which
+// hands them over before the client registers anything.
+var (
+	cl_renderer *render.Renderer
+	cl_mixer    *sound.Mixer
+	cl_mouse    *input.Mouse
+)
 
 // cl_scene is what the client has the renderer draw, filled in place from
 // frame to frame.

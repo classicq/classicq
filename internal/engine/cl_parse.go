@@ -246,7 +246,7 @@ func Model_NextDownload() {
 	if !com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
-		renderer.PreMapLoad()
+		cl_renderer.PreMapLoad()
 	}
 
 	for i := 1; i < protocol.MaxModels; i++ {
@@ -290,11 +290,11 @@ func Model_NextDownload() {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	renderer.NewMap(cl.worldmodel, cl.model_precache[:])
+	cl_renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()
-	renderer.FlatNewMap(mapname.String())
+	cl_renderer.FlatNewMap(mapname.String())
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
@@ -323,7 +323,7 @@ func Sound_NextDownload() {
 		if cl.sound_name[i] == "" {
 			break
 		}
-		cl.sound_precache[i] = snd.Precache(cl.sound_name[i])
+		cl.sound_precache[i] = cl_mixer.Precache(cl.sound_name[i])
 	}
 
 	// done with sounds, request models now
@@ -855,7 +855,7 @@ func CL_ParseServerData() {
 			cl.playernum &^= 128
 		}
 	}
-	snd.ViewEntity = cl.playernum + 1
+	cl_mixer.ViewEntity = cl.playernum + 1
 
 	// get the full level name
 	str = cl_net_message.ReadString()
@@ -1022,7 +1022,7 @@ func CL_ParseStatic() bool {
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
 
-	renderer.AddEfrags(ent)
+	cl_renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 
@@ -1040,7 +1040,7 @@ func CL_ParseStaticSound() {
 	atten := cl_net_message.ReadUint8()
 
 	if cl_staticsounds.Float() != 0 {
-		snd.StartStatic(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
+		cl_mixer.StartStatic(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
 	}
 }
 
@@ -1085,7 +1085,7 @@ func CL_ParseStartSoundPacket() {
 		}
 	}
 
-	snd.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
+	cl_mixer.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == cl.playernum+1 {
 		TP_CheckPickupSound(cl.sound_name[sound_num], pos)
@@ -1490,7 +1490,7 @@ func CL_ParsePrint() {
 		}
 
 		if !suppress_talksound {
-			snd.StartLocal("misc/talk.wav")
+			cl_mixer.StartLocal("misc/talk.wav")
 		}
 
 		if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
@@ -1670,7 +1670,7 @@ func CL_ParseFTESpawnStatic2() {
 	ent.SkinNum = es.SkinNum
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
-	renderer.AddEfrags(ent)
+	cl_renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 }
@@ -1769,7 +1769,7 @@ func CL_ParseServerMessage() {
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			CL_ParseServerData()
-			renderer.RecalcView = 1 // leave full screen intermission
+			cl_renderer.RecalcView = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
@@ -1785,7 +1785,7 @@ func CL_ParseServerMessage() {
 				for i = 0; i < 3; i++ {
 					cl.viewangles[i] = MSG_ReadAngle()
 				}
-				mouse.SetAngles(cl.viewangles)
+				cl_mouse.SetAngles(cl.viewangles)
 			}
 
 		case protocol.SvcLightStyle:
@@ -1801,7 +1801,7 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcStopSound:
 			i = cl_net_message.ReadInt16()
-			snd.Stop(i>>3, i&7)
+			cl_mixer.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
 			sb_updates = 0
@@ -1882,7 +1882,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.RecalcView = 1 // go to full screen
+			cl_renderer.RecalcView = 1 // go to full screen
 			for i = 0; i < 3; i++ {
 				cl.simorg[i] = MSG_ReadCoord()
 			}
@@ -1900,7 +1900,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			renderer.RecalcView = 1 // go to full screen
+			cl_renderer.RecalcView = 1 // go to full screen
 			SCR_CenterPrint(cl_net_message.ReadString())
 
 		case protocol.SvcSellScreen:

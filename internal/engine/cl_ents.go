@@ -699,16 +699,16 @@ func CL_LinkPacketEntities() {
 			}
 		}
 
-		if renderer.QMBLoaded {
+		if cl_renderer.QMBLoaded {
 			if state.ModelIndex == cl_modelindices[mi_explod1] || state.ModelIndex == cl_modelindices[mi_explod2] {
 				if render.PartInferno.Float() != 0 {
-					renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
+					cl_renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
 					continue
 				}
 			}
 
 			if state.ModelIndex == cl_modelindices[mi_bubble] {
-				renderer.StaticBubble(cl.time, &ent)
+				cl_renderer.StaticBubble(cl.time, &ent)
 				continue
 			}
 		}
@@ -727,21 +727,21 @@ func CL_LinkPacketEntities() {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 					case 4:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 					case 5:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 					case 6:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 					case 7:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 					case 8:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 					case 3:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailAltRocket)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailAltRocket)
 					default:
-						renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailRocket)
+						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailRocket)
 					}
 				} else {
 					cent.trail_origin = ent.Origin
@@ -754,20 +754,20 @@ func CL_LinkPacketEntities() {
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if r_grenadetrail.Float() != 0 {
-					renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
+					cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 				} else {
 					cent.trail_origin = ent.Origin
 				}
 			} else if mod.Flags&model.FlagGib != 0 {
-				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
+				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 			} else if mod.Flags&model.FlagZomGib != 0 {
-				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
+				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 			} else if mod.Flags&model.FlagTracer != 0 {
-				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
+				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 			} else if mod.Flags&model.FlagTracer2 != 0 {
-				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
+				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 			} else if mod.Flags&model.FlagTracer3 != 0 {
-				renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
+				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 			}
 		}
 

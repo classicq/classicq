@@ -1286,7 +1286,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				// clean up the message
 				b = append(b[:j], b[i:]...)
 
-				if !snd.Registered() {
+				if !cl_mixer.Registered() {
 					return string(b), false
 				}
 
@@ -1298,7 +1298,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				}
 
 				// now play the sound
-				snd.StartLocal(soundname)
+				cl_mixer.StartLocal(soundname)
 				return string(b), true
 			}
 			if b[j] == '\\' {

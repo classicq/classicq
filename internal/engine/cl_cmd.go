@@ -135,11 +135,11 @@ func SCR_RSShot_f() {
 	filename := "classicq/temp/__rsshot__"
 
 	width, height := 400, 300
-	base := make([]byte, renderer.FrameWidth*renderer.FrameHeight*3)
+	base := make([]byte, cl_renderer.FrameWidth*cl_renderer.FrameHeight*3)
 	pixels := make([]byte, width*height*3)
 
-	renderer.ReadPixels(base, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
-	image.Resample(base, renderer.FrameWidth, renderer.FrameHeight, pixels, width, height, 3, false)
+	cl_renderer.ReadPixels(base, uint32(cl_renderer.FrameWidth), uint32(cl_renderer.FrameHeight))
+	image.Resample(base, cl_renderer.FrameWidth, cl_renderer.FrameHeight, pixels, width, height, 3, false)
 	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
 		success = SSHOT_SUCCESS
 	} else {
@@ -535,7 +535,7 @@ func Skin_Skins_f() {
 			}
 		}
 	} else {
-		renderer.FreeSkins()
+		cl_renderer.FreeSkins()
 	}
 }
 
@@ -597,7 +597,7 @@ func CL_Changing_f() {
 		return
 	}
 
-	snd.StopAll()
+	cl_mixer.StopAll()
 	cls.state = ca_connected // not active anymore, but not disconnected
 
 	Ignore_PreNewMap()

@@ -40,6 +40,14 @@ import (
 
 const dedicated = false
 
+// renderer draws the game and everything on top of it.
+var renderer render.Renderer
+
+// snd is the one sound mixer.
+var snd sound.Mixer
+
+var mouse = input.Mouse{Motion: renderer.MouseMovement}
+
 var host_inerror = false
 
 // This shuts down both the client and server
@@ -173,6 +181,7 @@ func Host_Init(argv []string) {
 	SCR_CvarInit()
 	if !dedicated {
 		cl_host = engineHost{}
+		cl_renderer, cl_mixer, cl_mouse = &renderer, &snd, &mouse
 		CL_CvarInit()
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
 		CL_CvarInitInput()
