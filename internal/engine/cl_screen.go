@@ -48,11 +48,8 @@ var scr_con_cursorspeed float32 = 4
 var scr_clearnotifylines uint
 
 var oldscreensize, oldfov, oldsbar float32
-var scr_viewsize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
-var scr_fov = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
 var scr_consize = cvar.Var{Name: "scr_consize", Default: "0.6"}
 var scr_conspeed = cvar.Var{Name: "scr_conspeed", Default: "999999999"}
-var scr_centertime = cvar.Var{Name: "scr_centertime", Default: "2"}
 var scr_showram = cvar.Var{Name: "showram", Default: "1"}
 var scr_showturtle = cvar.Var{Name: "showturtle", Default: "0"}
 var scr_showpause = cvar.Var{Name: "showpause", Default: "1"}

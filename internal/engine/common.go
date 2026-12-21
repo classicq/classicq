@@ -22,12 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 )
 
-var (
-	registered = cvar.Var{Name: "registered", Default: "0"}
-	mapname    = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
-)
-
-var com_serveractive = false
+var registered = cvar.Var{Name: "registered", Default: "0"}
 
 func COM_CheckRegistered() {
 	if fs.Exists("gfx/pop.lmp") {

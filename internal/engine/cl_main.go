@@ -53,6 +53,8 @@ var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
 var movementkey int
 
+var cfg_legacy_exec = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
+var cfg_legacy_write = cvar.Var{Name: "cfg_legacy_write", Default: "0"}
 var rcon_password = cvar.Var{Name: "rcon_password", Default: ""}
 var rcon_address = cvar.Var{Name: "rcon_address", Default: ""}
 

@@ -40,8 +40,6 @@ import (
 
 var cfg_save_unchanged = cvar.Var{Name: "cfg_save_unchanged", Default: "0"}
 var cfg_save_userinfo = cvar.Var{Name: "cfg_save_userinfo", Default: "2"}
-var cfg_legacy_exec = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
-var cfg_legacy_write = cvar.Var{Name: "cfg_legacy_write", Default: "0"}
 var cfg_save_cvars = cvar.Var{Name: "cfg_save_cvars", Default: "1"}
 var cfg_save_aliases = cvar.Var{Name: "cfg_save_aliases", Default: "1"}
 var cfg_save_cmds = cvar.Var{Name: "cfg_save_cmds", Default: "1"}

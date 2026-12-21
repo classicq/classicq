@@ -33,6 +33,9 @@ import (
 
 // cl_view.c
 
+var scr_viewsize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
+var scr_fov = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
+var scr_centertime = cvar.Var{Name: "scr_centertime", Default: "2"}
 var cl_rollspeed = cvar.Var{Name: "cl_rollspeed", Default: "200"}
 var cl_rollangle = cvar.Var{Name: "cl_rollangle", Default: "0"}
 

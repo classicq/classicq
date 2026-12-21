@@ -20,6 +20,7 @@ package engine
 import (
 	"os"
 
+	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
@@ -355,6 +356,10 @@ type clientState_t struct {
 }
 
 var cl clientState_t
+
+var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
+
+var com_serveractive = false
 
 // renderer draws the game and everything on top of it.
 var renderer render.Renderer
