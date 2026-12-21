@@ -35,8 +35,6 @@ import (
 
 var sb_inited int
 
-var sb_updates int // if >= vid.numpages, no update needed
-
 const STAT_MINUS = 10 // num frame for '-' stats digit
 var sb_nums [2][11]*render.Picture
 var sb_colon, sb_slash *render.Picture

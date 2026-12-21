@@ -120,7 +120,7 @@ func Cam_Unlock() {
 
 	autocam = CAM_NONE
 	cam_locked = false
-	Sbar_Changed()
+	sb_updates = 0
 }
 
 func Cam_Lock(playernum int) {
@@ -140,7 +140,7 @@ func Cam_Lock(playernum int) {
 
 	spec_track = playernum
 	cam_locked = false
-	Sbar_Changed()
+	sb_updates = 0
 }
 
 func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
@@ -490,7 +490,7 @@ func Cam_TryLock() {
 	}
 
 	if autocam != old_autocam || spec_track != old_spec_track {
-		Sbar_Changed()
+		sb_updates = 0
 	}
 }
 

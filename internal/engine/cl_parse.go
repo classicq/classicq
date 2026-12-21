@@ -1133,7 +1133,7 @@ func CL_ProcessUserInfo(slot int, player *player_info_t, key string, allkeys boo
 		}
 	}
 
-	Sbar_Changed()
+	sb_updates = 0
 
 	colourschanged := allkeys || key == "topcolor" || key == "bottomcolor"
 	teamchanged := allkeys || key == "team"
@@ -1539,11 +1539,11 @@ func CL_SetStat(stat int, value int) {
 		}
 	}
 
-	Sbar_Changed()
+	sb_updates = 0
 
 	if stat == protocol.StatItems {
 		// set flash times
-		Sbar_Changed()
+		sb_updates = 0
 		for j := 0; j < 32; j++ {
 			if value&(1<<j) != 0 && cl.stats[stat]&(1<<j) == 0 {
 				cl.item_gettime[j] = float32(cl.time)
@@ -1763,7 +1763,7 @@ func CL_ParseServerMessage() {
 			snd.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
-			Sbar_Changed()
+			sb_updates = 0
 			i = cl_net_message.ReadUint8()
 			if i >= protocol.MaxClients {
 				qerr.Errorf("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")

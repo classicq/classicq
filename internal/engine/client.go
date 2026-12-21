@@ -361,6 +361,10 @@ var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 var com_serveractive = false
 
+// sb_updates counts the frames the status bar was drawn in since it last
+// changed; past the number of video pages it is left alone.
+var sb_updates int
+
 // renderer draws the game and everything on top of it.
 var renderer render.Renderer
 
