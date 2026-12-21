@@ -328,7 +328,8 @@ func CL_UpdateBeams() {
 				var forward, v, org, ang qmath.Vec3
 				var destangles qmath.Vec3
 
-				if cl_trueLightning.Float() == 2 {
+				// a demo has no connection to take the frame time from
+				if cl_trueLightning.Float() == 2 && cls.netqw != nil {
 					frametime := NetQW_GetFrameTime(cls.netqw)
 					if uint(cls.netchan.OutgoingSequence) > attack_outgoing_sequence {
 						mytime := uint64(uint(cls.netchan.OutgoingSequence-1)-attack_outgoing_sequence) * frametime
