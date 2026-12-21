@@ -35,7 +35,7 @@ func (modelHost) MapName() string {
 
 func (modelHost) MapGroup(mapname string) (string, bool) {
 	var system bool
-	group := TP_GetMapGroupName(mapname, &system)
+	group := client.TP_GetMapGroupName(mapname, &system)
 	return group, system
 }
 

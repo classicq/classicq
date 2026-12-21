@@ -528,6 +528,40 @@ type Client struct {
 	cl_scene      render.Scene
 	host_basepal  []byte
 	host_colormap []byte
+
+	// match tools
+	mt_matchinfo            matchinfo_t
+	matchstate              mt_matchstate_t
+	mt_tempdir              string
+	scr_autosshot_countdown int
+	auto_matchname          string
+	mapgroups               *mapgroup_t
+	last_system_mapgroup    *mapgroup_t
+	mapgroups_init          bool
+
+	// teamplay
+	suppress                   bool
+	vars                       tvars_t
+	macro_buf                  string
+	countnearby_lastframecount int
+	ourlastplayernum           int
+	cl_teamtopcolor            int
+	cl_teambottomcolor         int
+	cl_enemytopcolor           int
+	cl_enemybottomcolor        int
+	locdata                    *locdata_t
+	tp_locationname_recursive  bool
+
+	// teamplay items and triggers
+	msg_triggers        *msg_trigger_t
+	tp_last_map         string
+	pkflags             int
+	tookflags           int
+	pointflags          int
+	model2item          [protocol.MaxModels]*item_t
+	tp_last_weaponmodel *model.Model
+	filter_strings      [8]string
+	num_filters         int
 }
 
 // Setup hands the client what the host owns and puts the state that does
@@ -541,6 +575,13 @@ func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.
 	c.crouch_crouchspeed = 100
 	c.lerp_latency = 0.01
 	c.cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
+	c.countnearby_lastframecount = -1
+	c.ourlastplayernum = -1
+	c.cl_teamtopcolor = -1
+	c.cl_enemytopcolor = -1
+	c.pkflags = default_pkflags
+	c.tookflags = default_tookflags
+	c.pointflags = default_pointflags
 }
 
 // clientHost is what the client asks of the layers above it.

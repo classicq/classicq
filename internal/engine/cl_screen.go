@@ -1078,7 +1078,7 @@ func SCR_DrawElements() {
 			}
 		}
 
-		if scr_autosshot_countdown == 0 {
+		if client.scr_autosshot_countdown == 0 {
 			SCR_DrawConsole()
 			M_Draw()
 		}
@@ -1448,11 +1448,11 @@ func SCR_ScreenShot_f() {
 func SCR_CheckAutoScreenshot() {
 	exts := []string{"pcx", "tga", "png", "jpg"}
 
-	if scr_autosshot_countdown == 0 {
+	if client.scr_autosshot_countdown == 0 {
 		return
 	}
-	scr_autosshot_countdown--
-	if scr_autosshot_countdown != 0 {
+	client.scr_autosshot_countdown--
+	if client.scr_autosshot_countdown != 0 {
 		return
 	}
 
@@ -1460,7 +1460,7 @@ func SCR_CheckAutoScreenshot() {
 		return
 	}
 
-	filename := auto_matchname
+	filename := client.auto_matchname
 	for len(filename) > 0 && (filename[0] == '/' || filename[0] == '\\') {
 		filename = filename[1:]
 	}
@@ -1471,14 +1471,14 @@ func SCR_CheckAutoScreenshot() {
 	}
 	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
 
-	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, auto_matchname)
+	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, client.auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
 
-	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d%s", auto_matchname, num, ext), 2*qtext.MaxOSPath)
+	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d%s", client.auto_matchname, num, ext), 2*qtext.MaxOSPath)
 	fullsavedname = fmt.Sprintf("%s/%s", sshot_dir, savedname)
 
 	if SCR_Screenshot(fullsavedname) == SSHOT_SUCCESS {

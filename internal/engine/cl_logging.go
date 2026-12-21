@@ -102,7 +102,7 @@ func logOpen(fullname string) (*os.File, error) {
 	return templog, err
 }
 
-func Log_log_f() {
+func (c *Client) Log_log_f() {
 	switch qtext.Argc() {
 	case 1:
 		if autologging {
@@ -117,7 +117,7 @@ func Log_log_f() {
 	case 2:
 		if qtext.CompareFold(qtext.Argv(1), "stop") == 0 {
 			if autologging {
-				Log_AutoLogging_StopMatch()
+				c.Log_AutoLogging_StopMatch()
 			} else {
 				if Log_IsLogging() {
 					Log_Stop()
@@ -169,14 +169,14 @@ func Log_log_f() {
 	}
 }
 
-func Log_CvarInit() {
+func (c *Client) Log_CvarInit() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&log_dir)
 	cvar.Register(&log_readable)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("log", Log_log_f)
+	cmd.AddCommand("log", c.Log_log_f)
 }
 
 func Log_Shutdown() {
@@ -197,7 +197,7 @@ var (
 
 const TEMP_LOG_NAME = "_!_temp_!_.log"
 
-func Log_AutoLogging_StopMatch() {
+func (c *Client) Log_AutoLogging_StopMatch() {
 	if !autologging {
 		return
 	}
@@ -207,13 +207,13 @@ func Log_AutoLogging_StopMatch() {
 	temp_log_ready = true
 
 	if match_auto_logconsole.Float() == 2 {
-		Log_AutoLogging_SaveMatch()
+		c.Log_AutoLogging_SaveMatch()
 	} else {
 		console.Printf("Auto console logging completed\n")
 	}
 }
 
-func Log_AutoLogging_CancelMatch() {
+func (c *Client) Log_AutoLogging_CancelMatch() {
 	if !autologging {
 		return
 	}
@@ -224,7 +224,7 @@ func Log_AutoLogging_CancelMatch() {
 
 	if match_auto_logconsole.Float() == 2 {
 		if cls.realtime-float64(log_auto_starttime) > float64(match_auto_minlength.Float()) {
-			Log_AutoLogging_SaveMatch()
+			c.Log_AutoLogging_SaveMatch()
 		} else {
 			console.Printf("Auto console logging cancelled\n")
 		}
@@ -233,7 +233,7 @@ func Log_AutoLogging_CancelMatch() {
 	}
 }
 
-func Log_AutoLogging_StartMatch(logname string) {
+func (c *Client) Log_AutoLogging_StartMatch(logname string) {
 	temp_log_ready = false
 
 	if match_auto_logconsole.Float() == 0 {
@@ -253,7 +253,7 @@ func Log_AutoLogging_StartMatch(logname string) {
 	log_auto_matchname = qtext.Truncate(logname, 2*qtext.MaxOSPath)
 
 	extendedname := qtext.ForceExt(qtext.Truncate(TEMP_LOG_NAME, qtext.MaxOSPath*2), ".log")
-	fullname := fmt.Sprintf("%s/%s", MT_TempDirectory(), extendedname)
+	fullname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), extendedname)
 
 	templog, err := logOpen(fullname)
 	if err != nil {
@@ -280,7 +280,7 @@ func Log_AutoLogging_Status() int {
 	return 0
 }
 
-func Log_AutoLogging_SaveMatch() {
+func (c *Client) Log_AutoLogging_SaveMatch() {
 	exts := []string{"log"}
 
 	if !temp_log_ready {
@@ -290,7 +290,7 @@ func Log_AutoLogging_SaveMatch() {
 	temp_log_ready = false
 
 	dir := Log_LogDirectory()
-	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_LOG_NAME)
+	tempname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), TEMP_LOG_NAME)
 
 	fullsavedname := fmt.Sprintf("%s/%s", dir, log_auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)

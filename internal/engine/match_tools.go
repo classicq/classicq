@@ -379,13 +379,11 @@ func MT_GetMatchType(matchinfo *matchinfo_t) matchtype_t {
 	}
 }
 
-var mt_matchinfo matchinfo_t
-
-func MT_GetMatchInfo() *matchinfo_t {
+func (c *Client) MT_GetMatchInfo() *matchinfo_t {
 	var teamnames [protocol.MaxClients]string
 
-	mt_matchinfo = matchinfo_t{}
-	matchinfo := &mt_matchinfo
+	c.mt_matchinfo = matchinfo_t{}
+	matchinfo := &c.mt_matchinfo
 	numteams := MT_GetTeamNames(&teamnames, protocol.MaxClients)
 
 	matchinfo.spectator = cl.spectator != 0
@@ -643,15 +641,15 @@ func MT_NameForMatchInfo(matchinfo *matchinfo_t) string {
 	return MT_CleanString(MT_ParseFormat(format, matchinfo), true)
 }
 
-func Macro_MatchName() string {
+func (c *Client) Macro_MatchName() string {
 	if cls.state < ca_active {
 		return "No match in progress"
 	}
-	return MT_NameForMatchInfo(MT_GetMatchInfo())
+	return MT_NameForMatchInfo(c.MT_GetMatchInfo())
 }
 
-func MT_MatchName() string {
-	return qtext.Truncate(Macro_MatchName(), MAX_STATIC_STRING)
+func (c *Client) MT_MatchName() string {
+	return qtext.Truncate(c.Macro_MatchName(), MAX_STATIC_STRING)
 }
 
 const MT_SCOREBOARD_SHOWIME = 4
@@ -674,78 +672,76 @@ type mt_matchstate_t struct {
 	matchtype    matchtype_t
 }
 
-var matchstate mt_matchstate_t
-
 func (c *Client) MT_Delayed_EndMatch() {
-	matchstate.endtime = 0
+	c.matchstate.endtime = 0
 
-	Log_AutoLogging_StopMatch()
+	c.Log_AutoLogging_StopMatch()
 	c.CL_AutoRecord_StopMatch()
 }
 
 func (c *Client) MT_EndMatch() {
 	c.MT_TakeScreenshot()
 
-	if matchstate.status == 0 {
+	if c.matchstate.status == 0 {
 		return
 	}
 
-	matchstate.starttime = 0
-	matchstate.status = 0
-	matchstate.endtime = float32(cls.realtime)
+	c.matchstate.starttime = 0
+	c.matchstate.status = 0
+	c.matchstate.endtime = float32(cls.realtime)
 }
 
 func (c *Client) MT_CancelMatch() {
-	if matchstate.endtime != 0 {
+	if c.matchstate.endtime != 0 {
 		c.MT_Delayed_EndMatch()
 	}
 
-	if matchstate.status == 0 {
+	if c.matchstate.status == 0 {
 		return
 	}
 
-	matchstate.starttime = 0
-	matchstate.status = 0
-	matchstate.endtime = 0
+	c.matchstate.starttime = 0
+	c.matchstate.status = 0
+	c.matchstate.endtime = 0
 
-	Log_AutoLogging_CancelMatch()
+	c.Log_AutoLogging_CancelMatch()
 	c.CL_AutoRecord_CancelMatch()
 }
 
 func (c *Client) MT_StartMatch() {
-	if matchstate.endtime != 0 {
+	if c.matchstate.endtime != 0 {
 		c.MT_Delayed_EndMatch()
 	}
 
-	if matchstate.status != 0 {
+	if c.matchstate.status != 0 {
 		c.MT_CancelMatch()
 	}
 
-	matchstate.status = 1
-	matchstate.starttime = float32(cls.realtime)
-	matchstate.endtime = 0
+	c.matchstate.status = 1
+	c.matchstate.starttime = float32(cls.realtime)
+	c.matchstate.endtime = 0
 
 	if cls.state < ca_active {
-		matchstate.matchtype = mt_empty
-		matchstate.matchname = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
+		c.matchstate.matchtype = mt_empty
+		c.matchstate.matchname = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
 	} else {
-		matchinfo := MT_GetMatchInfo()
-		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
+		matchinfo := c.MT_GetMatchInfo()
+		c.matchstate.matchtype = matchinfo.matchtype
+		c.matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
 	}
 
-	c.CL_AutoRecord_StartMatch(matchstate.matchname)
-	Log_AutoLogging_StartMatch(matchstate.matchname)
+	c.CL_AutoRecord_StartMatch(c.matchstate.matchname)
+	c.Log_AutoLogging_StartMatch(c.matchstate.matchname)
 
 	Stats_Reset()
 }
 
-func MT_ClearClientState() {
-	matchstate = mt_matchstate_t{}
+func (c *Client) MT_ClearClientState() {
+	c.matchstate = mt_matchstate_t{}
 }
 
 func (c *Client) MT_Frame() {
-	if matchstate.endtime != 0 && cls.realtime >= float64(matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
+	if c.matchstate.endtime != 0 && cls.realtime >= float64(c.matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
 		c.MT_Delayed_EndMatch()
 	}
 
@@ -753,40 +749,38 @@ func (c *Client) MT_Frame() {
 		return
 	}
 
-	if matchstate.standby && !cl.standby && cl.intermission == 0 {
+	if c.matchstate.standby && !cl.standby && cl.intermission == 0 {
 		if cl.spectator == 0 || match_auto_spectating.Float() != 0 {
 			c.MT_StartMatch()
 		}
 	}
 
-	if matchstate.intermission == 0 && cl.intermission != 0 {
+	if c.matchstate.intermission == 0 && cl.intermission != 0 {
 		c.MT_EndMatch()
-	} else if matchstate.status != 0 && !matchstate.standby && cl.standby {
+	} else if c.matchstate.status != 0 && !c.matchstate.standby && cl.standby {
 		c.MT_CancelMatch()
 	}
 
-	matchstate.standby = cl.standby
-	matchstate.intermission = cl.intermission
+	c.matchstate.standby = cl.standby
+	c.matchstate.intermission = cl.intermission
 }
 
 func (c *Client) MT_NewMap() {
 	c.MT_CancelMatch()
-	MT_ClearClientState()
+	c.MT_ClearClientState()
 }
 
 func (c *Client) MT_Disconnect() {
 	c.MT_CancelMatch()
-	MT_ClearClientState()
+	c.MT_ClearClientState()
 }
 
-var mt_tempdir string
-
-func MT_TempDirectory() string {
-	if mt_tempdir == "" {
-		mt_tempdir = qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.BaseDir)
+func (c *Client) MT_TempDirectory() string {
+	if c.mt_tempdir == "" {
+		c.mt_tempdir = qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.BaseDir)
 	}
 
-	return mt_tempdir
+	return c.mt_tempdir
 }
 
 func (c *Client) MT_SaveMatch_f() {
@@ -796,7 +790,7 @@ func (c *Client) MT_SaveMatch_f() {
 	if (demo_status&2) != 0 || (log_status&2) != 0 {
 		console.Printf("\x02Saving match...\n")
 		c.CL_AutoRecord_SaveMatch()
-		Log_AutoLogging_SaveMatch()
+		c.Log_AutoLogging_SaveMatch()
 	} else {
 		if (demo_status&1) != 0 || (log_status&1) != 0 {
 			if (demo_status&1) != 0 && (log_status&1) != 0 {
@@ -831,7 +825,7 @@ func (c *Client) MT_TakeScreenshot() {
 	}
 
 	// don't bother screen-shotting solo games etc
-	if !matchcvars[matchstate.matchtype].autosshot {
+	if !matchcvars[c.matchstate.matchtype].autosshot {
 		return
 	}
 
@@ -850,21 +844,18 @@ func (c *Client) MT_TakeScreenshot() {
 		return
 	}
 
-	if matchstate.status == 0 {
-		matchinfo := MT_GetMatchInfo()
-		matchstate.matchtype = matchinfo.matchtype
-		matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
+	if c.matchstate.status == 0 {
+		matchinfo := c.MT_GetMatchInfo()
+		c.matchstate.matchtype = matchinfo.matchtype
+		c.matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
 	}
-	c.SCR_AutoScreenshot(matchstate.matchname)
+	c.SCR_AutoScreenshot(c.matchstate.matchname)
 }
-
-var scr_autosshot_countdown int
-var auto_matchname string
 
 func (c *Client) SCR_AutoScreenshot(matchname string) {
 	if cl.intermission == 1 {
-		scr_autosshot_countdown = c.renderer.NumPages
-		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
+		c.scr_autosshot_countdown = c.renderer.NumPages
+		c.auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }
 
@@ -878,21 +869,15 @@ type mapgroup_t struct {
 	nummembers int
 }
 
-var (
-	mapgroups            *mapgroup_t
-	last_system_mapgroup *mapgroup_t
-	mapgroups_init       = false
-)
-
-func FIRSTUSERGROUP() *mapgroup_t {
-	if last_system_mapgroup != nil {
-		return last_system_mapgroup.next
+func (c *Client) FIRSTUSERGROUP() *mapgroup_t {
+	if c.last_system_mapgroup != nil {
+		return c.last_system_mapgroup.next
 	}
-	return mapgroups
+	return c.mapgroups
 }
 
-func GetGroupWithName(groupname string) *mapgroup_t {
-	for node := mapgroups; node != nil; node = node.next {
+func (c *Client) GetGroupWithName(groupname string) *mapgroup_t {
+	for node := c.mapgroups; node != nil; node = node.next {
 		if qtext.CompareFold(node.groupname, groupname) == 0 {
 			return node
 		}
@@ -900,8 +885,8 @@ func GetGroupWithName(groupname string) *mapgroup_t {
 	return nil
 }
 
-func GetGroupWithMember(member string) *mapgroup_t {
-	for node := mapgroups; node != nil; node = node.next {
+func (c *Client) GetGroupWithMember(member string) *mapgroup_t {
+	for node := c.mapgroups; node != nil; node = node.next {
 		for j := 0; j < node.nummembers; j++ {
 			if qtext.CompareFold(node.members[j], member) == 0 {
 				return node
@@ -911,7 +896,7 @@ func GetGroupWithMember(member string) *mapgroup_t {
 	return nil
 }
 
-func DeleteMapGroup(group *mapgroup_t) {
+func (c *Client) DeleteMapGroup(group *mapgroup_t) {
 	if group == nil {
 		return
 	}
@@ -923,13 +908,13 @@ func DeleteMapGroup(group *mapgroup_t) {
 		group.next.prev = group.prev
 	}
 
-	if group == mapgroups {
-		mapgroups = mapgroups.next
-		if group == last_system_mapgroup {
-			last_system_mapgroup = nil
+	if group == c.mapgroups {
+		c.mapgroups = c.mapgroups.next
+		if group == c.last_system_mapgroup {
+			c.last_system_mapgroup = nil
 		}
-	} else if group == last_system_mapgroup {
-		last_system_mapgroup = last_system_mapgroup.prev
+	} else if group == c.last_system_mapgroup {
+		c.last_system_mapgroup = c.last_system_mapgroup.prev
 	}
 }
 
@@ -983,15 +968,15 @@ func AddGroupMember(group *mapgroup_t, member string) {
 	group.nummembers++
 }
 
-func MT_MapGroup_f() {
+func (c *Client) MT_MapGroup_f() {
 	removeflag := false
 
 	argc := qtext.Argc()
 	if argc == 1 {
-		if FIRSTUSERGROUP() == nil {
+		if c.FIRSTUSERGROUP() == nil {
 			console.Printf("No map groups defined\n")
 		} else {
-			for node := FIRSTUSERGROUP(); node != nil; node = node.next {
+			for node := c.FIRSTUSERGROUP(); node != nil; node = node.next {
 				console.Printf("\x02%s: ", node.groupname)
 				for j := 0; j < node.nummembers; j++ {
 					console.Printf("%s ", node.members[j])
@@ -1006,9 +991,9 @@ func MT_MapGroup_f() {
 
 	if argc == 2 && qtext.CompareFold(groupname, "clear") == 0 {
 		var tempnode *mapgroup_t
-		for node := FIRSTUSERGROUP(); node != nil; node = tempnode {
+		for node := c.FIRSTUSERGROUP(); node != nil; node = tempnode {
 			tempnode = node.next
-			DeleteMapGroup(node)
+			c.DeleteMapGroup(node)
 		}
 		return
 	}
@@ -1018,7 +1003,7 @@ func MT_MapGroup_f() {
 		return
 	}
 
-	group := GetGroupWithName(groupname)
+	group := c.GetGroupWithName(groupname)
 
 	if argc == 2 {
 		if group == nil {
@@ -1042,7 +1027,7 @@ func MT_MapGroup_f() {
 		if group == nil {
 			console.Printf("\"%s\" is not a map group name\n", groupname)
 		} else {
-			DeleteMapGroup(group)
+			c.DeleteMapGroup(group)
 		}
 		return
 	}
@@ -1050,15 +1035,15 @@ func MT_MapGroup_f() {
 	if group == nil {
 		group = &mapgroup_t{}
 		group.groupname = qtext.Truncate(groupname, qtext.MaxQPath)
-		group.system = !mapgroups_init
-		if mapgroups != nil {
-			tempnode := mapgroups
+		group.system = !c.mapgroups_init
+		if c.mapgroups != nil {
+			tempnode := c.mapgroups
 			for ; tempnode.next != nil; tempnode = tempnode.next {
 			}
 			tempnode.next = group
 			group.prev = tempnode
 		} else {
-			mapgroups = group
+			c.mapgroups = group
 		}
 	} else {
 		member := qtext.Argv(2)
@@ -1078,7 +1063,7 @@ func MT_MapGroup_f() {
 		}
 
 		if !removeflag {
-			if tempnode := GetGroupWithMember(member); tempnode != nil && tempnode != group {
+			if tempnode := c.GetGroupWithMember(member); tempnode != nil && tempnode != group {
 				if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
 					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempnode.groupname)
 				}
@@ -1094,25 +1079,25 @@ func MT_MapGroup_f() {
 	}
 
 	if group.nummembers == 0 {
-		DeleteMapGroup(group)
+		c.DeleteMapGroup(group)
 	}
 }
 
-func MT_AddMapGroups() {
+func (c *Client) MT_AddMapGroups() {
 	qtext.Tokenize("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
-	MT_MapGroup_f()
+	c.MT_MapGroup_f()
 
-	tempnode := mapgroups
+	tempnode := c.mapgroups
 	for ; tempnode.next != nil; tempnode = tempnode.next {
 	}
-	last_system_mapgroup = tempnode
+	c.last_system_mapgroup = tempnode
 
-	mapgroups_init = true
+	c.mapgroups_init = true
 }
 
 // "" stands for the NULL of C
-func MT_GetMapGroupName(mapname string, system *bool) string {
-	group := GetGroupWithMember(mapname)
+func (c *Client) MT_GetMapGroupName(mapname string, system *bool) string {
+	group := c.GetGroupWithMember(mapname)
 	if group != nil && mapname != group.groupname {
 		if system != nil {
 			*system = group.system
@@ -1122,12 +1107,12 @@ func MT_GetMapGroupName(mapname string, system *bool) string {
 	return ""
 }
 
-func DumpMapGroups(f io.Writer) {
-	if FIRSTUSERGROUP() == nil {
+func (c *Client) DumpMapGroups(f io.Writer) {
+	if c.FIRSTUSERGROUP() == nil {
 		fmt.Fprintf(f, "mapgroup clear\n")
 		return
 	}
-	for node := FIRSTUSERGROUP(); node != nil; node = node.next {
+	for node := c.FIRSTUSERGROUP(); node != nil; node = node.next {
 		fmt.Fprintf(f, "mapgroup %s ", node.groupname)
 		for j := 0; j < node.nummembers; j++ {
 			fmt.Fprintf(f, "%s ", node.members[j])
@@ -1136,24 +1121,24 @@ func DumpMapGroups(f io.Writer) {
 	}
 }
 
-func Macro_MatchType() string {
+func (c *Client) Macro_MatchType() string {
 	if cls.state < ca_active {
 		return "No match in progress"
 	}
 
-	matchinfo := MT_GetMatchInfo()
+	matchinfo := c.MT_GetMatchInfo()
 
 	return matchcvars[matchinfo.matchtype].nickname
 }
 
 func (c *Client) MT_CvarInit() {
-	cmd.AddMacro("matchname", Macro_MatchName)
-	cmd.AddMacro("matchtype", Macro_MatchType)
+	cmd.AddMacro("matchname", c.Macro_MatchName)
+	cmd.AddMacro("matchtype", c.Macro_MatchType)
 
 	cmd.AddCommand("match_format_macrolist", MT_Macrolist_f)
 	cmd.AddCommand("match_forcestart", c.MT_Match_ForceStart_f)
 	cmd.AddCommand("match_save", c.MT_SaveMatch_f)
-	cmd.AddCommand("mapgroup", MT_MapGroup_f)
+	cmd.AddCommand("mapgroup", c.MT_MapGroup_f)
 
 	cvar.SetGroup(cvar.GroupMatchTools)
 	cvar.Register(&match_format_solo)
@@ -1186,10 +1171,10 @@ func (c *Client) MT_CvarInit() {
 	cvar.ResetGroup()
 }
 
-func MT_Init() {
+func (c *Client) MT_Init() {
 	sys.Mkdir(fmt.Sprintf("%s/classicq/temp", fs.BaseDir))
 
-	MT_ClearClientState()
+	c.MT_ClearClientState()
 
-	MT_AddMapGroups()
+	c.MT_AddMapGroups()
 }

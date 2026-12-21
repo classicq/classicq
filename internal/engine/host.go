@@ -200,7 +200,7 @@ func Host_Init(argv []string) {
 	client.TP_CvarInit()
 	Ignore_CvarInit()
 	client.V_CvarInit()
-	Log_CvarInit()
+	client.Log_CvarInit()
 	netchan.RegisterVars()
 	Stats_CvarInit()
 	render.RegisterDraw()

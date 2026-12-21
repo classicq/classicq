@@ -1037,7 +1037,7 @@ func (c *Client) CL_Init() {
 	}
 	c.CL_InitTEnts()
 
-	MT_Init()
+	c.MT_Init()
 	c.CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
@@ -1249,7 +1249,7 @@ func (c *Client) CL_Shutdown() {
 	c.CL_ShutdownEnts()
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
-	TP_Shutdown()
+	c.TP_Shutdown()
 	Log_Shutdown()
 	c.host_basepal = nil
 	c.host_colormap = nil

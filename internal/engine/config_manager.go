@@ -383,18 +383,18 @@ func DumpColorForcing(f io.Writer, name string, topcolor, bottomcolor int) {
 }
 
 func DumpTeamplay(f io.Writer) {
-	DumpColorForcing(f, "teamcolor", cl_teamtopcolor, cl_teambottomcolor)
-	DumpColorForcing(f, "enemycolor", cl_enemytopcolor, cl_enemybottomcolor)
+	DumpColorForcing(f, "teamcolor", client.cl_teamtopcolor, client.cl_teambottomcolor)
+	DumpColorForcing(f, "enemycolor", client.cl_enemytopcolor, client.cl_enemybottomcolor)
 	fmt.Fprintf(f, "\n")
-	DumpFlagCommands(f)
+	client.DumpFlagCommands(f)
 	fmt.Fprintf(f, "\n")
-	TP_DumpMsgFilters(f)
+	client.TP_DumpMsgFilters(f)
 	fmt.Fprintf(f, "\n")
-	TP_DumpTriggers(f)
+	client.TP_DumpTriggers(f)
 }
 
 func DumpMisc(f io.Writer) {
-	DumpMapGroups(f)
+	client.DumpMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
 	if cl.teamfortress {
@@ -472,7 +472,7 @@ func ResetPlusCommands() {
 func ResetTeamplayCommands() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
-	TP_ResetAllTriggers()
+	client.TP_ResetAllTriggers()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 

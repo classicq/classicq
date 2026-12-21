@@ -285,7 +285,7 @@ func (c *Client) Model_NextDownload() {
 	}
 
 	c.renderer.NewMap(cl.worldmodel, cl.model_precache[:])
-	TP_NewMap()
+	c.TP_NewMap()
 	c.MT_NewMap()
 	Stats_NewMap()
 	c.renderer.FlatNewMap(mapname.String())
@@ -1069,7 +1069,7 @@ func (c *Client) CL_ParseStartSoundPacket() {
 	c.mixer.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == cl.playernum+1 {
-		TP_CheckPickupSound(cl.sound_name[sound_num], pos)
+		c.TP_CheckPickupSound(cl.sound_name[sound_num], pos)
 	}
 }
 
@@ -1343,7 +1343,7 @@ func (c *Client) CL_ParseServerInfoChange() {
 }
 
 // for CL_ParsePrint
-func FlushString(s string, level int, team bool, offset int) {
+func (c *Client) FlushString(s string, level int, team bool, offset int) {
 	if level == protocol.PrintChat {
 		console.Printf("%s", TP_ParseWhiteText(s, team, offset))
 	} else {
@@ -1358,7 +1358,7 @@ func FlushString(s string, level int, team bool, offset int) {
 		level = 4
 	}
 
-	TP_SearchForMsgTriggers(s[offset:], level)
+	c.TP_SearchForMsgTriggers(s[offset:], level)
 	Stats_ParsePrint(s, level)
 }
 
@@ -1444,7 +1444,7 @@ func (c *Client) CL_ParsePrint() {
 		}
 
 		if flags == 2 {
-			tail, ok := TP_FilterMessage(s[offset:])
+			tail, ok := c.TP_FilterMessage(s[offset:])
 			s = s[:offset] + tail
 			if !ok {
 				return
@@ -1486,12 +1486,12 @@ func (c *Client) CL_ParsePrint() {
 	}
 
 	if cl.sprint_buf != "" && (level != cl.sprint_level || qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2) {
-		FlushString(cl.sprint_buf, cl.sprint_level, false, 0)
+		c.FlushString(cl.sprint_buf, cl.sprint_level, false, 0)
 		cl.sprint_buf = ""
 	}
 
 	if qtext.At(s, 0) == 1 || qtext.At(s, 0) == 2 {
-		FlushString(s, level, flags == 2, offset)
+		c.FlushString(s, level, flags == 2, offset)
 		return
 	}
 
@@ -1501,7 +1501,7 @@ func (c *Client) CL_ParsePrint() {
 	if p := strings.LastIndexByte(cl.sprint_buf, '\n'); p >= 0 {
 		str := cl.sprint_buf[:p+1]
 		cl.sprint_buf = cl.sprint_buf[p+1:]
-		FlushString(str, level, flags == 2, offset)
+		c.FlushString(str, level, flags == 2, offset)
 	}
 }
 

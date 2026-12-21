@@ -888,7 +888,7 @@ func (c *Client) CL_EasyRecord_f() {
 
 	switch qtext.Argc() {
 	case 1:
-		name = MT_MatchName()
+		name = c.MT_MatchName()
 	case 2:
 		name = qtext.Argv(1)
 	default:
@@ -960,7 +960,7 @@ func (c *Client) CL_AutoRecord_StartMatch(demoname string) {
 
 	c.demo_auto_matchname = qtext.Truncate(demoname, 2*qtext.MaxOSPath)
 
-	if !c.CL_RecordDemo(MT_TempDirectory(), TEMP_DEMO_NAME, true) {
+	if !c.CL_RecordDemo(c.MT_TempDirectory(), TEMP_DEMO_NAME, true) {
 		console.Printf("Auto demo recording failed to start!\n")
 		return
 	}
@@ -990,7 +990,7 @@ func (c *Client) CL_AutoRecord_SaveMatch() {
 	c.temp_demo_ready = false
 
 	dir := CL_DemoDirectory()
-	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
+	tempname := fmt.Sprintf("%s/%s", c.MT_TempDirectory(), TEMP_DEMO_NAME)
 	fullsavedname := fmt.Sprintf("%s/%s", dir, c.demo_auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
