@@ -638,7 +638,7 @@ func SCR_DrawDemoClock() {
 	if scr_democlock.Float() == 2 {
 		str = qtext.HourString(int(cls.demotime))
 	} else {
-		str = qtext.HourString(int(cls.demotime - demostarttime))
+		str = qtext.HourString(int(cls.demotime - client.demostarttime))
 	}
 
 	x := elementX(&scr_democlock_x, str)

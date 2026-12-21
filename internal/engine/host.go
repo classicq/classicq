@@ -96,7 +96,7 @@ func Host_Frame(time float64) {
 
 	sys.CurTime += time
 
-	if !CL_BeginFrame(time) {
+	if !client.CL_BeginFrame(time) {
 		return
 	}
 
@@ -194,8 +194,8 @@ func Host_Init(argv []string) {
 	}
 	mouse.Register()
 	ConfigManager_CvarInit()
-	Movie_CvarInit()
-	MT_CvarInit()
+	client.Movie_CvarInit()
+	client.MT_CvarInit()
 	Sbar_CvarInit()
 	client.TP_CvarInit()
 	Ignore_CvarInit()

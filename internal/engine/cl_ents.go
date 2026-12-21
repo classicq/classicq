@@ -206,7 +206,7 @@ func CL_DecayLights() {
 	}
 }
 
-func CL_SetupPacketEntity(number int, state *protocol.EntityState, changed bool) {
+func (c *Client) CL_SetupPacketEntity(number int, state *protocol.EntityState, changed bool) {
 	cent := &cl_entities[number]
 
 	if cl.oldvalidsequence == 0 || cl.oldvalidsequence != cent.sequence ||
@@ -230,7 +230,7 @@ func CL_SetupPacketEntity(number int, state *protocol.EntityState, changed bool)
 				cent.old_origin = cent.current.Origin
 				cent.old_angles = cent.current.Angles
 				if cls.mvdplayback {
-					cent.deltalerp = float64(nextdemotime - olddemotime)
+					cent.deltalerp = float64(c.nextdemotime - c.olddemotime)
 					cent.startlerp = cls.demotime
 				} else {
 					cent.deltalerp = cl.time - cent.startlerp
@@ -482,7 +482,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 					qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 				}
 				newp.Entities[newindex] = oldp.Entities[oldindex]
-				CL_SetupPacketEntity(newp.Entities[newindex].Number, &newp.Entities[newindex], false)
+				c.CL_SetupPacketEntity(newp.Entities[newindex].Number, &newp.Entities[newindex], false)
 				newindex++
 				oldindex++
 			}
@@ -508,7 +508,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
 			newp.Entities[newindex] = oldp.Entities[oldindex]
-			CL_SetupPacketEntity(oldnum, &newp.Entities[newindex], word > 511)
+			c.CL_SetupPacketEntity(oldnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			oldindex++
 			oldnum = 9999
@@ -533,7 +533,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
 			CL_ParseDelta(&cl_entities[newnum].baseline, &newp.Entities[newindex], word)
-			CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
+			c.CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			continue
 		}
@@ -550,7 +550,7 @@ func (c *Client) CL_ParsePacketEntities(delta bool) {
 				continue
 			}
 			CL_ParseDelta(&oldp.Entities[oldindex], &newp.Entities[newindex], word)
-			CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
+			c.CL_SetupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
 			newindex++
 			oldindex++
 		}
@@ -868,7 +868,7 @@ func CL_LinkProjectiles() {
 	}
 }
 
-func SetupPlayerEntity(num int, state *player_state_t) {
+func (c *Client) SetupPlayerEntity(num int, state *player_state_t) {
 	cent := &cl_entities[num]
 
 	if cl.oldparsecount == 0 || cl.oldparsecount != cent.sequence ||
@@ -887,7 +887,7 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 			cent.old_origin = cent.current.Origin
 			cent.old_angles = cent.current.Angles
 			if cls.mvdplayback {
-				cent.deltalerp = float64(nextdemotime - olddemotime)
+				cent.deltalerp = float64(c.nextdemotime - c.olddemotime)
 				cent.startlerp = cls.demotime
 			} else {
 				cent.deltalerp = cl.time - cent.startlerp
@@ -1075,7 +1075,7 @@ func (c *Client) CL_ParsePlayerinfo() {
 
 	oldplayerstates[num] = *state
 
-	SetupPlayerEntity(num+1, state)
+	c.SetupPlayerEntity(num+1, state)
 }
 
 // Called when the CTF flags are set
@@ -1462,7 +1462,7 @@ func (c *Client) MVD_InitInterpolation() {
 		return
 	}
 
-	if nextdemotime <= olddemotime {
+	if c.nextdemotime <= c.olddemotime {
 		return
 	}
 
@@ -1520,7 +1520,7 @@ func (c *Client) MVD_InitInterpolation() {
 			continue
 		}
 
-		pplayer.oldv = qmath.Scale(dist, 1/(nextdemotime-olddemotime))
+		pplayer.oldv = qmath.Scale(dist, 1/(c.nextdemotime-c.olddemotime))
 		pplayer.oldo = state.origin
 		pplayer.olda = state.command.Angles
 
@@ -1550,8 +1550,8 @@ func (c *Client) MVD_Interpolate() {
 	self.velocity = oldself.velocity
 	self.viewangles = oldself.viewangles
 
-	if mvd_interpolate_old != nextdemotime {
-		mvd_interpolate_old = nextdemotime
+	if mvd_interpolate_old != c.nextdemotime {
+		mvd_interpolate_old = c.nextdemotime
 		c.MVD_InitInterpolation()
 	}
 
@@ -1563,14 +1563,14 @@ func (c *Client) MVD_Interpolate() {
 		return
 	}
 
-	if nextdemotime <= olddemotime {
+	if c.nextdemotime <= c.olddemotime {
 		return
 	}
 
 	frame := &cl.frames[cl.parsecount&protocol.UpdateMask]
 	oldframe := &cl.frames[cl.oldparsecount&protocol.UpdateMask]
 
-	f := float32(qtext.Bound(0.0, (cls.demotime-float64(olddemotime))/float64(nextdemotime-olddemotime), 1.0))
+	f := float32(qtext.Bound(0.0, (cls.demotime-float64(c.olddemotime))/float64(c.nextdemotime-c.olddemotime), 1.0))
 
 	// interpolate nails
 	for i := 0; i < cl_num_projectiles; i++ {

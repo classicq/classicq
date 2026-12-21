@@ -39,12 +39,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var olddemotime, nextdemotime float32
-
-var td_lastframe float32 // to meter out one message a frame
-var td_startframe int    // cls.framecount at start
-var td_starttime float32 // realtime at second frame of timedemo
-
 // .qwz playback through qizmo.exe is not supported; the flags keep the
 // control flow.
 var qwz_unpacking = false
@@ -102,13 +96,9 @@ func usercmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 //								DEMO WRITING
 //=============================================================================
 
-var recordfile *os.File
-
-var playback_recordtime float32
-
-func DEMORECORDTIME() float32 {
+func (c *Client) DEMORECORDTIME() float32 {
 	if cls.demoplayback {
-		return playback_recordtime
+		return c.playback_recordtime
 	}
 	return float32(cls.realtime)
 }
@@ -118,49 +108,46 @@ const (
 	DEMOCACHE_FLUSHSIZE = 1024 * 1024
 )
 
-var democache protocol.Buffer
-var democache_available = false
-
-func CL_Demo_Open(name string) bool {
-	if democache_available {
-		democache.Clear()
+func (c *Client) CL_Demo_Open(name string) bool {
+	if c.democache_available {
+		c.democache.Clear()
 	}
 	f, err := os.Create(name)
 	if err != nil {
 		return false
 	}
-	recordfile = f
+	c.recordfile = f
 	return true
 }
 
-func CL_Demo_Close() {
-	if democache_available {
-		recordfile.Write(democache.Data[:democache.Size])
+func (c *Client) CL_Demo_Close() {
+	if c.democache_available {
+		c.recordfile.Write(c.democache.Data[:c.democache.Size])
 	}
-	recordfile.Close()
-	recordfile = nil
+	c.recordfile.Close()
+	c.recordfile = nil
 }
 
-func CL_Demo_Write(data []byte) {
+func (c *Client) CL_Demo_Write(data []byte) {
 	size := len(data)
-	if democache_available {
-		if size > democache.MaxSize {
+	if c.democache_available {
+		if size > c.democache.MaxSize {
 			sys.Fatalf("CL_Demo_Write: size > democache.maxsize")
-		} else if size > democache.MaxSize-democache.Size {
+		} else if size > c.democache.MaxSize-c.democache.Size {
 			console.Printf("Warning: democache overflow...flushing\n")
-			overflow := size - (democache.MaxSize - democache.Size)
+			overflow := size - (c.democache.MaxSize - c.democache.Size)
 			if overflow <= DEMOCACHE_FLUSHSIZE {
-				overflow = min(DEMOCACHE_FLUSHSIZE, democache.Size)
+				overflow = min(DEMOCACHE_FLUSHSIZE, c.democache.Size)
 			}
-			recordfile.Write(democache.Data[:overflow])
-			copy(democache.Data, democache.Data[overflow:democache.Size])
-			democache.Size -= overflow
-			democache.Write(data)
+			c.recordfile.Write(c.democache.Data[:overflow])
+			copy(c.democache.Data, c.democache.Data[overflow:c.democache.Size])
+			c.democache.Size -= overflow
+			c.democache.Write(data)
 		} else {
-			democache.Write(data)
+			c.democache.Write(data)
 		}
 	} else {
-		recordfile.Write(data)
+		c.recordfile.Write(data)
 	}
 }
 
@@ -169,26 +156,26 @@ func CL_Demo_Flush() {
 }
 
 // Writes the current user cmd
-func CL_WriteDemoCmd(pcmd *protocol.UserCmd) {
-	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.DemCmd})
+func (c *Client) CL_WriteDemoCmd(pcmd *protocol.UserCmd) {
+	c.CL_Demo_Write(f32le(c.DEMORECORDTIME()))
+	c.CL_Demo_Write([]byte{protocol.DemCmd})
 
-	CL_Demo_Write(usercmdBytes(pcmd))
+	c.CL_Demo_Write(usercmdBytes(pcmd))
 
 	var t [12]byte
 	for i := 0; i < 3; i++ {
 		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(cl.viewangles[i]))
 	}
-	CL_Demo_Write(t[:])
+	c.CL_Demo_Write(t[:])
 	CL_Demo_Flush()
 }
 
 // Dumps the current net message, prefixed by the length and view angles
-func CL_WriteDemoMessage(msg *protocol.Buffer) {
-	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.DemRead})
-	CL_Demo_Write(i32le(int32(msg.Size)))
-	CL_Demo_Write(msg.Data[:msg.Size])
+func (c *Client) CL_WriteDemoMessage(msg *protocol.Buffer) {
+	c.CL_Demo_Write(f32le(c.DEMORECORDTIME()))
+	c.CL_Demo_Write([]byte{protocol.DemRead})
+	c.CL_Demo_Write(i32le(int32(msg.Size)))
+	c.CL_Demo_Write(msg.Data[:msg.Size])
 	CL_Demo_Flush()
 }
 
@@ -205,34 +192,34 @@ func CL_WriteDemoEntities() {
 	cls.demomessage.WriteInt16(0) // end of packetentities
 }
 
-func CL_WriteStartupDemoMessage(msg *protocol.Buffer, seq int) {
+func (c *Client) CL_WriteStartupDemoMessage(msg *protocol.Buffer, seq int) {
 	if !cls.demorecording {
 		return
 	}
 
-	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.DemRead})
-	CL_Demo_Write(i32le(int32(msg.Size + 8)))
-	CL_Demo_Write(i32le(int32(seq)))
-	CL_Demo_Write(i32le(int32(seq)))
-	CL_Demo_Write(msg.Data[:msg.Size])
+	c.CL_Demo_Write(f32le(c.DEMORECORDTIME()))
+	c.CL_Demo_Write([]byte{protocol.DemRead})
+	c.CL_Demo_Write(i32le(int32(msg.Size + 8)))
+	c.CL_Demo_Write(i32le(int32(seq)))
+	c.CL_Demo_Write(i32le(int32(seq)))
+	c.CL_Demo_Write(msg.Data[:msg.Size])
 	CL_Demo_Flush()
 }
 
-func CL_WriteSetDemoMessage() {
+func (c *Client) CL_WriteSetDemoMessage() {
 	if !cls.demorecording {
 		return
 	}
 
-	CL_Demo_Write(f32le(DEMORECORDTIME()))
-	CL_Demo_Write([]byte{protocol.DemSet})
-	CL_Demo_Write(i32le(int32(cls.netchan.OutgoingSequence)))
-	CL_Demo_Write(i32le(int32(cls.netchan.IncomingSequence)))
+	c.CL_Demo_Write(f32le(c.DEMORECORDTIME()))
+	c.CL_Demo_Write([]byte{protocol.DemSet})
+	c.CL_Demo_Write(i32le(int32(cls.netchan.OutgoingSequence)))
+	c.CL_Demo_Write(i32le(int32(cls.netchan.IncomingSequence)))
 	CL_Demo_Flush()
 }
 
 // write startup data to demo (called when demo started and cls.state == ca_active)
-func CL_WriteStartupData() {
+func (c *Client) CL_WriteStartupData() {
 	var buf protocol.Buffer
 	var buf_data [protocol.MaxMsgLen * 2]byte
 	seq := 1
@@ -289,7 +276,7 @@ func CL_WriteStartupData() {
 	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", cl.serverinfo))
 
 	// flush packet
-	CL_WriteStartupDemoMessage(&buf, seq)
+	c.CL_WriteStartupDemoMessage(&buf, seq)
 	seq++
 	buf.Clear()
 
@@ -303,7 +290,7 @@ func CL_WriteStartupData() {
 		if buf.Size > protocol.MaxMsgLen/2 {
 			buf.WriteUint8(0)
 			buf.WriteUint8(n)
-			CL_WriteStartupDemoMessage(&buf, seq)
+			c.CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
 			buf.WriteUint8(protocol.SvcSoundList)
@@ -315,7 +302,7 @@ func CL_WriteStartupData() {
 	if buf.Size != 0 {
 		buf.WriteUint8(0)
 		buf.WriteUint8(0)
-		CL_WriteStartupDemoMessage(&buf, seq)
+		c.CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
@@ -340,7 +327,7 @@ func CL_WriteStartupData() {
 			}
 			buf.WriteUint8(0)
 			buf.WriteUint8(next)
-			CL_WriteStartupDemoMessage(&buf, seq)
+			c.CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
 			if n+1 > 255 {
@@ -357,7 +344,7 @@ func CL_WriteStartupData() {
 	if buf.Size != 0 {
 		buf.WriteUint8(0)
 		buf.WriteUint8(0)
-		CL_WriteStartupDemoMessage(&buf, seq)
+		c.CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
@@ -394,7 +381,7 @@ func CL_WriteStartupData() {
 		}
 
 		if buf.Size > protocol.MaxMsgLen/2 {
-			CL_WriteStartupDemoMessage(&buf, seq)
+			c.CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -428,7 +415,7 @@ func CL_WriteStartupData() {
 			}
 
 			if buf.Size > protocol.MaxMsgLen/2 {
-				CL_WriteStartupDemoMessage(&buf, seq)
+				c.CL_WriteStartupDemoMessage(&buf, seq)
 				seq++
 				buf.Clear()
 			}
@@ -439,7 +426,7 @@ func CL_WriteStartupData() {
 	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", cl.servercount))
 
 	if buf.Size != 0 {
-		CL_WriteStartupDemoMessage(&buf, seq)
+		c.CL_WriteStartupDemoMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
@@ -470,7 +457,7 @@ func CL_WriteStartupData() {
 		buf.WriteString(player.userinfo)
 
 		if buf.Size > protocol.MaxMsgLen/2 {
-			CL_WriteStartupDemoMessage(&buf, seq)
+			c.CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -500,7 +487,7 @@ func CL_WriteStartupData() {
 			buf.WriteInt32(cl.stats[i])
 		}
 		if buf.Size > protocol.MaxMsgLen/2 {
-			CL_WriteStartupDemoMessage(&buf, seq)
+			c.CL_WriteStartupDemoMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -511,24 +498,20 @@ func CL_WriteStartupData() {
 	buf.WriteUint8(protocol.SvcStuffText)
 	buf.WriteString("skins\n")
 
-	CL_WriteStartupDemoMessage(&buf, seq)
+	c.CL_WriteStartupDemoMessage(&buf, seq)
 
-	CL_WriteSetDemoMessage()
+	c.CL_WriteSetDemoMessage()
 }
 
 //=============================================================================
 //								DEMO READING
 //=============================================================================
 
-var playbackfile *os.File
-
-func CL_Demo_Read(buf []byte) {
-	if _, err := io.ReadFull(playbackfile, buf); err != nil {
+func (c *Client) CL_Demo_Read(buf []byte) {
+	if _, err := io.ReadFull(c.playbackfile, buf); err != nil {
 		qerr.Errorf("Unexpected end of demo")
 	}
 }
-
-var demo_prevtime float32
 
 // When a demo is playing back, all NET_SendMessages are skipped, and
 // NET_GetMessages are read from the demo file. Whenever cl.time gets past
@@ -547,11 +530,11 @@ func (c *Client) CL_GetDemoMessage() bool {
 	}
 
 	if cls.mvdplayback {
-		if demo_prevtime < nextdemotime {
-			demo_prevtime = nextdemotime
+		if c.demo_prevtime < c.nextdemotime {
+			c.demo_prevtime = c.nextdemotime
 		}
-		if cls.demotime+1.0 < float64(nextdemotime) {
-			cls.demotime = float64(nextdemotime) - 1.0
+		if cls.demotime+1.0 < float64(c.nextdemotime) {
+			cls.demotime = float64(c.nextdemotime) - 1.0
 		}
 	}
 
@@ -560,19 +543,19 @@ func (c *Client) CL_GetDemoMessage() bool {
 		sizeofDemotime := int64(4)
 		if cls.mvdplayback {
 			sizeofDemotime = 1
-			CL_Demo_Read(b1[:])
+			c.CL_Demo_Read(b1[:])
 			newtime := b1[0]
-			demotime = float32(float64(demo_prevtime) + float64(newtime)*0.001)
-			if cls.demotime-float64(nextdemotime) > 0.0001 && nextdemotime != demotime {
-				olddemotime = nextdemotime
+			demotime = float32(float64(c.demo_prevtime) + float64(newtime)*0.001)
+			if cls.demotime-float64(c.nextdemotime) > 0.0001 && c.nextdemotime != demotime {
+				c.olddemotime = c.nextdemotime
 				cls.netchan.IncomingSequence++
 				cls.netchan.IncomingAcknowledged++
 				cls.netchan.FrameLatency = 0
 				cls.netchan.LastReceived = float32(cls.demotime) // just to happy timeout check
-				nextdemotime = demotime
+				c.nextdemotime = demotime
 			}
 		} else {
-			CL_Demo_Read(b4[:])
+			c.CL_Demo_Read(b4[:])
 			demotime = lef32(b4[:])
 		}
 
@@ -582,35 +565,35 @@ func (c *Client) CL_GetDemoMessage() bool {
 
 		cls.realactualdemotime = float64(demotime) - cls.realactualfirstdemotimestamp
 
-		playback_recordtime = demotime
+		c.playback_recordtime = demotime
 
 		// decide if it is time to grab the next message
 		if cls.timedemo {
-			if td_lastframe < 0 {
-				td_lastframe = demotime
-			} else if demotime > td_lastframe {
-				td_lastframe = demotime
-				playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-				return false                                       // already read this frame's message
+			if c.td_lastframe < 0 {
+				c.td_lastframe = demotime
+			} else if demotime > c.td_lastframe {
+				c.td_lastframe = demotime
+				c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+				return false                                         // already read this frame's message
 			}
-			if td_starttime == 0 && cls.state == ca_active {
-				td_starttime = float32(sys.Seconds())
-				td_startframe = cls.framecount
+			if c.td_starttime == 0 && cls.state == ca_active {
+				c.td_starttime = float32(sys.Seconds())
+				c.td_startframe = cls.framecount
 			}
 			cls.demotime = float64(demotime) // warp
 		} else if cl.paused&PAUSED_SERVER == 0 && cls.state == ca_active { // always grab until fully connected
 			if cls.mvdplayback {
-				if nextdemotime < demotime {
-					playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                       // don't need another message yet
+				if c.nextdemotime < demotime {
+					c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false                                         // don't need another message yet
 				}
 			} else {
 				if cls.demotime < float64(demotime) {
 					if cls.demotime+1.0 < float64(demotime) {
 						cls.demotime = float64(demotime) - 1.0 // too far back
 					}
-					playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                       // don't need another message yet
+					c.playbackfile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false                                         // don't need another message yet
 				}
 			}
 		} else {
@@ -618,10 +601,10 @@ func (c *Client) CL_GetDemoMessage() bool {
 		}
 
 		if cls.mvdplayback {
-			demo_prevtime = demotime
+			c.demo_prevtime = demotime
 		}
 
-		CL_Demo_Read(b1[:]) // get the msg type
+		c.CL_Demo_Read(b1[:]) // get the msg type
 		kind := b1[0]
 
 		readit := false
@@ -631,13 +614,13 @@ func (c *Client) CL_GetDemoMessage() bool {
 			i := cls.netchan.OutgoingSequence & protocol.UpdateMask
 			pcmd := &cl.frames[i].cmd
 			var raw [sizeof_usercmd_t]byte
-			CL_Demo_Read(raw[:])
+			c.CL_Demo_Read(raw[:])
 			usercmdFromBytes(raw[:], pcmd)
 			cl.frames[i].senttime = cls.realtime
 			cl.frames[i].receivedtime = -1 // we haven't gotten a reply yet
 			cls.netchan.OutgoingSequence++
 			var angles [12]byte
-			CL_Demo_Read(angles[:])
+			c.CL_Demo_Read(angles[:])
 			for j := 0; j < 3; j++ {
 				cl.viewangles[j] = lef32(angles[4*j:])
 			}
@@ -645,7 +628,7 @@ func (c *Client) CL_GetDemoMessage() bool {
 				c.Cam_TryLock()
 			}
 			if cls.demorecording {
-				CL_WriteDemoCmd(pcmd)
+				c.CL_WriteDemoCmd(pcmd)
 			}
 			continue
 
@@ -653,9 +636,9 @@ func (c *Client) CL_GetDemoMessage() bool {
 			readit = true
 
 		case protocol.DemSet:
-			CL_Demo_Read(b4[:])
+			c.CL_Demo_Read(b4[:])
 			cls.netchan.OutgoingSequence = int(lei32(b4[:]))
-			CL_Demo_Read(b4[:])
+			c.CL_Demo_Read(b4[:])
 			cls.netchan.IncomingSequence = int(lei32(b4[:]))
 			if cls.mvdplayback {
 				cls.netchan.IncomingAcknowledged = cls.netchan.IncomingSequence
@@ -663,7 +646,7 @@ func (c *Client) CL_GetDemoMessage() bool {
 			continue
 
 		case protocol.DemMultiple:
-			CL_Demo_Read(b4[:])
+			c.CL_Demo_Read(b4[:])
 			cls.lastto = int(lei32(b4[:]))
 			cls.lasttype = protocol.DemMultiple
 			readit = true
@@ -690,7 +673,7 @@ func (c *Client) CL_GetDemoMessage() bool {
 
 		if readit {
 			// get the next message
-			CL_Demo_Read(b4[:])
+			c.CL_Demo_Read(b4[:])
 			cl_net_message.Size = int(lei32(b4[:]))
 			if cl_net_message.Size > cl_net_message.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
@@ -703,7 +686,7 @@ func (c *Client) CL_GetDemoMessage() bool {
 			if cl_net_message.Size == 0 {
 				continue
 			}
-			CL_Demo_Read(cl_net_message.Data[:cl_net_message.Size])
+			c.CL_Demo_Read(cl_net_message.Data[:cl_net_message.Size])
 
 			if cls.mvdplayback {
 				switch cls.lasttype {
@@ -727,9 +710,6 @@ func (c *Client) CL_GetDemoMessage() bool {
 //=============================================================================
 //								DEMO RECORDING
 //=============================================================================
-
-var demoname string
-var autorecording = false
 
 func OnChange_demo_dir(v *cvar.Var, str string) bool {
 	if str == "" {
@@ -755,7 +735,7 @@ func OnChange_demo_dir(v *cvar.Var, str string) bool {
 }
 
 // stop recording a demo
-func CL_StopRecording() {
+func (c *Client) CL_StopRecording() {
 	if !cls.demorecording {
 		return
 	}
@@ -765,22 +745,22 @@ func CL_StopRecording() {
 	cl_net_message.WriteInt32(-1) // -1 sequence means out of band
 	cl_net_message.WriteUint8(protocol.SvcDisconnect)
 	cl_net_message.WriteString("EndOfDemo")
-	CL_WriteDemoMessage(&cl_net_message)
+	c.CL_WriteDemoMessage(&cl_net_message)
 
 	// finish up
-	CL_Demo_Close()
+	c.CL_Demo_Close()
 	cls.demorecording = false
 }
 
-func CL_Stop_f() {
+func (c *Client) CL_Stop_f() {
 	if !cls.demorecording {
 		console.Printf("Not recording a demo\n")
 		return
 	}
-	if autorecording {
-		CL_AutoRecord_StopMatch()
+	if c.autorecording {
+		c.CL_AutoRecord_StopMatch()
 	} else {
-		CL_StopRecording()
+		c.CL_StopRecording()
 		console.Printf("Completed demo\n")
 	}
 }
@@ -792,13 +772,13 @@ func CL_DemoDirectory() string {
 	return qtext.Truncate(cls.gamedir, qtext.MaxOSPath*2)
 }
 
-func CL_Record_f() {
+func (c *Client) CL_Record_f() {
 	switch qtext.Argc() {
 	case 1:
-		if autorecording {
+		if c.autorecording {
 			console.Printf("Auto demo recording is in progress\n")
 		} else if cls.demorecording {
-			console.Printf("Recording to %s\n", demoname)
+			console.Printf("Recording to %s\n", c.demoname)
 		} else {
 			console.Printf("Not recording\n")
 		}
@@ -811,12 +791,12 @@ func CL_Record_f() {
 			console.Printf("Cannot record whilst connecting\n")
 			return
 		}
-		if autorecording {
+		if c.autorecording {
 			console.Printf("Auto demo recording must be stopped first!\n")
 			return
 		}
 		if cls.demorecording {
-			CL_Stop_f()
+			c.CL_Stop_f()
 		}
 		if !qtext.ValidFileName(qtext.Argv(1)) {
 			console.Printf("%s", qtext.InvalidFileNameMsg(qtext.Argv(1)))
@@ -827,22 +807,22 @@ func CL_Record_f() {
 		nameext := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
 		nameext = qtext.ForceExt(nameext, ".qwd")
 		name := qtext.Truncate(cls.gamedir+"/"+nameext, qtext.MaxOSPath*2)
-		if !CL_Demo_Open(name) {
+		if !c.CL_Demo_Open(name) {
 			console.Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
 		}
 		cls.demorecording = true
 		if cls.state == ca_active {
-			CL_WriteStartupData()
+			c.CL_WriteStartupData()
 		}
-		demoname = qtext.Truncate(nameext, 2*qtext.MaxOSPath)
+		c.demoname = qtext.Truncate(nameext, 2*qtext.MaxOSPath)
 		console.Printf("Recording to %s\n", nameext)
 	default:
 		console.Printf("Usage: %s [demoname]\n", qtext.Argv(0))
 	}
 }
 
-func CL_RecordDemo(dir, name string, autorecord bool) bool {
+func (c *Client) CL_RecordDemo(dir, name string, autorecord bool) bool {
 	exts := []string{"qwd", "qwz"}
 
 	if cls.state != ca_active {
@@ -853,12 +833,12 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 		console.Printf("Cannot record during mvd playback\n")
 		return false
 	}
-	if autorecording {
+	if c.autorecording {
 		console.Printf("Auto demo recording must be stopped first!\n")
 		return false
 	}
 	if cls.demorecording {
-		CL_Stop_f()
+		c.CL_Stop_f()
 	}
 	if !qtext.ValidFileName(name) {
 		console.Printf("%s", qtext.InvalidFileNameMsg(name))
@@ -884,26 +864,26 @@ func CL_RecordDemo(dir, name string, autorecord bool) bool {
 	fullname := fmt.Sprintf("%s/%s", dir, extendedname)
 
 	// open the demo file
-	if !CL_Demo_Open(fullname) {
+	if !c.CL_Demo_Open(fullname) {
 		fs.CreatePath(fullname)
-		if !CL_Demo_Open(fullname) {
+		if !c.CL_Demo_Open(fullname) {
 			console.Printf("Error: Couldn't open %s\n", fullname)
 			return false
 		}
 	}
 
 	cls.demorecording = true
-	CL_WriteStartupData()
+	c.CL_WriteStartupData()
 
 	if !autorecord {
 		console.Printf("Recording to %s\n", extendedname)
-		demoname = qtext.Truncate(extendedname, 2*qtext.MaxOSPath)
+		c.demoname = qtext.Truncate(extendedname, 2*qtext.MaxOSPath)
 	}
 
 	return true
 }
 
-func CL_EasyRecord_f() {
+func (c *Client) CL_EasyRecord_f() {
 	var name string
 
 	switch qtext.Argc() {
@@ -916,47 +896,43 @@ func CL_EasyRecord_f() {
 		return
 	}
 
-	CL_RecordDemo(CL_DemoDirectory(), name, false)
+	c.CL_RecordDemo(CL_DemoDirectory(), name, false)
 }
 
 //=============================================================================
 //							DEMO AUTO RECORDING
 //=============================================================================
 
-var temp_demo_ready = false
-var demo_auto_matchname string // cl_screen.c has its own auto_matchname
-var auto_starttime float32
-
 const TEMP_DEMO_NAME = "_!_temp_!_.qwd"
 
-func CL_AutoRecord_StopMatch() {
-	if !autorecording {
+func (c *Client) CL_AutoRecord_StopMatch() {
+	if !c.autorecording {
 		return
 	}
 
-	autorecording = false
-	CL_StopRecording()
-	temp_demo_ready = true
+	c.autorecording = false
+	c.CL_StopRecording()
+	c.temp_demo_ready = true
 
 	if match_auto_record.Float() == 2 {
-		CL_AutoRecord_SaveMatch()
+		c.CL_AutoRecord_SaveMatch()
 	} else {
 		console.Printf("Auto demo recording completed\n")
 	}
 }
 
-func CL_AutoRecord_CancelMatch() {
-	if !autorecording {
+func (c *Client) CL_AutoRecord_CancelMatch() {
+	if !c.autorecording {
 		return
 	}
 
-	autorecording = false
-	CL_StopRecording()
-	temp_demo_ready = true
+	c.autorecording = false
+	c.CL_StopRecording()
+	c.temp_demo_ready = true
 
 	if match_auto_record.Float() == 2 {
-		if float32(cls.realtime)-auto_starttime > match_auto_minlength.Float() {
-			CL_AutoRecord_SaveMatch()
+		if float32(cls.realtime)-c.auto_starttime > match_auto_minlength.Float() {
+			c.CL_AutoRecord_SaveMatch()
 		} else {
 			console.Printf("Auto demo recording cancelled\n")
 		}
@@ -965,63 +941,63 @@ func CL_AutoRecord_CancelMatch() {
 	}
 }
 
-func CL_AutoRecord_StartMatch(demoname string) {
-	temp_demo_ready = false
+func (c *Client) CL_AutoRecord_StartMatch(demoname string) {
+	c.temp_demo_ready = false
 
 	if match_auto_record.Float() == 0 {
 		return
 	}
 
 	if cls.demorecording {
-		if autorecording {
-			autorecording = false
-			CL_StopRecording()
+		if c.autorecording {
+			c.autorecording = false
+			c.CL_StopRecording()
 		} else {
 			console.Printf("Auto demo recording skipped (already recording)\n")
 			return
 		}
 	}
 
-	demo_auto_matchname = qtext.Truncate(demoname, 2*qtext.MaxOSPath)
+	c.demo_auto_matchname = qtext.Truncate(demoname, 2*qtext.MaxOSPath)
 
-	if !CL_RecordDemo(MT_TempDirectory(), TEMP_DEMO_NAME, true) {
+	if !c.CL_RecordDemo(MT_TempDirectory(), TEMP_DEMO_NAME, true) {
 		console.Printf("Auto demo recording failed to start!\n")
 		return
 	}
 
-	autorecording = true
-	auto_starttime = float32(cls.realtime)
+	c.autorecording = true
+	c.auto_starttime = float32(cls.realtime)
 	console.Printf("Auto demo recording commenced\n")
 }
 
-func CL_AutoRecord_Status() int {
-	if temp_demo_ready {
+func (c *Client) CL_AutoRecord_Status() int {
+	if c.temp_demo_ready {
 		return 2
 	}
-	if autorecording {
+	if c.autorecording {
 		return 1
 	}
 	return 0
 }
 
-func CL_AutoRecord_SaveMatch() {
+func (c *Client) CL_AutoRecord_SaveMatch() {
 	exts := []string{"qwd", "qwz"}
 
-	if !temp_demo_ready {
+	if !c.temp_demo_ready {
 		return
 	}
 
-	temp_demo_ready = false
+	c.temp_demo_ready = false
 
 	dir := CL_DemoDirectory()
 	tempname := fmt.Sprintf("%s/%s", MT_TempDirectory(), TEMP_DEMO_NAME)
-	fullsavedname := fmt.Sprintf("%s/%s", dir, demo_auto_matchname)
+	fullsavedname := fmt.Sprintf("%s/%s", dir, c.demo_auto_matchname)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", demo_auto_matchname, num), 2*qtext.MaxOSPath)
+	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.demo_auto_matchname, num), 2*qtext.MaxOSPath)
 	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
 
 	f, err := os.Open(tempname)
@@ -1055,21 +1031,19 @@ func PlayQWZDemo() {
 //							DEMO PLAYBACK
 //=============================================================================
 
-var demostarttime float64
-
-func CL_StopPlayback() {
+func (c *Client) CL_StopPlayback() {
 	if !cls.demoplayback {
 		return
 	}
 
-	if Movie_IsCapturing() {
-		Movie_Stop()
+	if c.Movie_IsCapturing() {
+		c.Movie_Stop()
 	}
 
-	if playbackfile != nil {
-		playbackfile.Close()
+	if c.playbackfile != nil {
+		c.playbackfile.Close()
 	}
-	playbackfile = nil
+	c.playbackfile = nil
 	cls.mvdplayback = false
 	cls.demoplayback = false
 	cl.paused &^= PAUSED_DEMO
@@ -1079,8 +1053,8 @@ func CL_StopPlayback() {
 	if cls.timedemo {
 		cls.timedemo = false
 
-		frames := cls.framecount - td_startframe - 1
-		time := float32(sys.Seconds()) - td_starttime
+		frames := cls.framecount - c.td_startframe - 1
+		time := float32(sys.Seconds()) - c.td_starttime
 		if time <= 0 {
 			time = 1
 		}
@@ -1101,27 +1075,27 @@ func (c *Client) CL_Play_f() {
 	name := qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 	if runtime.GOOS == "windows" && len(name) > 4 && qtext.CompareFold(name[len(name)-4:], ".qwz") == 0 {
 		PlayQWZDemo()
-		if playbackfile == nil && !qwz_playback {
+		if c.playbackfile == nil && !qwz_playback {
 			return
 		}
 	} else {
 		for _, e := range ext {
-			if playbackfile != nil {
+			if c.playbackfile != nil {
 				break
 			}
 			name = qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 			name = qtext.DefaultExt(name, e, 2*qtext.MaxOSPath)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
-				if playbackfile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
-					playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
+				c.playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
+				if c.playbackfile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+					c.playbackfile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
 				}
 			} else {
-				playbackfile, _ = fs.Open(name)
+				c.playbackfile, _ = fs.Open(name)
 			}
 		}
 
-		if playbackfile == nil {
+		if c.playbackfile == nil {
 			console.Printf("Error: Couldn't open %s\n", qtext.Argv(1))
 			return
 		}
@@ -1136,18 +1110,18 @@ func (c *Client) CL_Play_f() {
 	cls.state = ca_demostart
 	cls.netchan.Setup(netchan.ClientSide, cl_net_from, 0)
 	cls.demotime = 0
-	demostarttime = -1.0
+	c.demostarttime = -1.0
 	cls.realactualfirstdemotimestamp = -1
 	cls.realactualdemotime = 0
-	olddemotime = 0
-	nextdemotime = 0
+	c.olddemotime = 0
+	c.nextdemotime = 0
 	cls.findtrack = true
 	cls.lastto = 0
 	cls.lasttype = 0
 	CL_ClearPredict()
 
 	if cls.mvdplayback && cls.demorecording {
-		CL_Stop_f()
+		c.CL_Stop_f()
 	}
 }
 
@@ -1166,9 +1140,9 @@ func (c *Client) CL_TimeDemo_f() {
 	// td_starttime will be grabbed at the second frame of the demo, so all
 	// the loading time doesn't get counted
 	cls.timedemo = true
-	td_starttime = 0
-	td_startframe = cls.framecount
-	td_lastframe = -1 // get a new message this frame
+	c.td_starttime = 0
+	c.td_startframe = cls.framecount
+	c.td_lastframe = -1 // get a new message this frame
 	cls.realactualfirstdemotimestamp = -1
 	cls.realactualdemotime = 0
 }
@@ -1185,7 +1159,7 @@ func CL_Demo_SetSpeed_f() {
 	cl_demospeed.SetFloat(float32(qtext.Atof(qtext.Argv(1)) / 100.0))
 }
 
-func CL_Demo_Jump_f() {
+func (c *Client) CL_Demo_Jump_f() {
 	const usage_message = "Usage: %s [+|-][m:]<s> (seconds)\n"
 	seconds := 0
 	relative := 0
@@ -1241,7 +1215,7 @@ func CL_Demo_Jump_f() {
 	if relative != 0 {
 		newdemotime = cls.demotime + float64(relative*seconds)
 	} else {
-		newdemotime = demostarttime + float64(seconds)
+		newdemotime = c.demostarttime + float64(seconds)
 	}
 
 	if newdemotime < cls.demotime {
@@ -1253,26 +1227,26 @@ func CL_Demo_Jump_f() {
 }
 
 func (c *Client) CL_CvarDemoInit() {
-	cmd.AddCommand("record", CL_Record_f)
-	cmd.AddCommand("stop", CL_Stop_f)
+	cmd.AddCommand("record", c.CL_Record_f)
+	cmd.AddCommand("stop", c.CL_Stop_f)
 	cmd.AddCommand("playdemo", c.CL_Play_f)
 	cmd.AddCommand("timedemo", c.CL_TimeDemo_f)
-	cmd.AddCommand("easyrecord", CL_EasyRecord_f)
+	cmd.AddCommand("easyrecord", c.CL_EasyRecord_f)
 	cmd.AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
-	cmd.AddCommand("demo_jump", CL_Demo_Jump_f)
+	cmd.AddCommand("demo_jump", c.CL_Demo_Jump_f)
 
 	cvar.SetGroup(cvar.GroupDemo)
 	cvar.Register(&demo_dir)
 	cvar.ResetGroup()
 }
 
-func CL_Demo_Init() {
-	democache_available = false
+func (c *Client) CL_Demo_Init() {
+	c.democache_available = false
 	if parm := sys.Param("-democache"); parm != 0 && parm+1 < len(sys.Args()) {
 		democache_size := qtext.ParseInt(sys.Args()[parm+1]) * 1024
 		democache_size = max(democache_size, DEMOCACHE_MINSIZE)
 		console.Printf("Democache initialized (%.1fMB)\n", float32(democache_size)/(1024*1024))
-		democache.Init(make([]byte, democache_size))
-		democache_available = true
+		c.democache.Init(make([]byte, democache_size))
+		c.democache_available = true
 	}
 }

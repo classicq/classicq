@@ -518,10 +518,10 @@ func MakeShort(i int) int16 {
 
 var cl_extramsec float64
 
-func CL_FinishMove(cmd *protocol.UserCmd) {
+func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 	var frametime float32
 
-	if Movie_IsCapturing() && movie_steadycam.Float() != 0 {
+	if c.Movie_IsCapturing() && movie_steadycam.Float() != 0 {
 		if movie_fps.Float() > 0 {
 			frametime = float32(1.0 / float64(movie_fps.Float()))
 		} else {

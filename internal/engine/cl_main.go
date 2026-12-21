@@ -346,7 +346,7 @@ func (c *Client) CL_MakeActive() {
 	cls.state = ca_active
 	if cls.demoplayback {
 		host_skipframe = true
-		demostarttime = cls.demotime
+		c.demostarttime = cls.demotime
 	}
 
 	if !cls.demoplayback {
@@ -574,14 +574,14 @@ func (c *Client) CL_Disconnect() {
 	// stop sounds (especially looping!)
 	c.mixer.StopAll()
 
-	MT_Disconnect()
+	c.MT_Disconnect()
 
 	if cls.demorecording && cls.state != ca_disconnected {
-		CL_Stop_f()
+		c.CL_Stop_f()
 	}
 
 	if cls.demoplayback {
-		CL_StopPlayback()
+		c.CL_StopPlayback()
 	} else if cls.state != ca_disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
 		cls.netchan.Transmit(final)
@@ -731,7 +731,7 @@ func (c *Client) CL_DoNetQWStuff() {
 		c.Cam_FinishMove(&cl.frames[startframe].cmd)
 
 		if cls.demorecording {
-			CL_WriteDemoCmd(&cl.frames[startframe].cmd)
+			c.CL_WriteDemoCmd(&cl.frames[startframe].cmd)
 		}
 
 		startframe++
@@ -1042,7 +1042,7 @@ func (c *Client) CL_Init() {
 	c.CL_InitTEnts()
 
 	MT_Init()
-	CL_Demo_Init()
+	c.CL_Demo_Init()
 	Ignore_Init()
 	Stats_Init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
@@ -1067,10 +1067,10 @@ func (c *Client) CL_BeginLocalConnection() {
 	}
 }
 
-func CL_MinFrameTime() float64 {
+func (c *Client) CL_MinFrameTime() float64 {
 	var fps float64
 
-	if cls.timedemo || Movie_IsCapturing() {
+	if cls.timedemo || c.Movie_IsCapturing() {
 		return 0
 	}
 
@@ -1093,10 +1093,10 @@ var cl_extratime = 0.001
 
 // CL_BeginFrame moves the clocks on by dt. A frame that comes too early is
 // slept away instead and the result is false.
-func CL_BeginFrame(dt float64) bool {
+func (c *Client) CL_BeginFrame(dt float64) bool {
 	cl_extratime += dt
 
-	minframetime := CL_MinFrameTime()
+	minframetime := c.CL_MinFrameTime()
 
 	if cl_extratime < minframetime {
 		sys.PreciseSleep(time.Duration((minframetime-cl_extratime)*1e6) * time.Microsecond)
@@ -1115,7 +1115,7 @@ func CL_BeginFrame(dt float64) bool {
 	// Ugliest hack ever
 	movementkey = sys.Rand()
 
-	if Movie_IsCapturing() {
+	if c.Movie_IsCapturing() {
 		cls.frametime = Movie_StartFrame()
 	} else {
 		cls.frametime = min(0.2, cls.trueframetime)
@@ -1194,7 +1194,7 @@ func (c *Client) CL_Update() {
 			c.Cam_Track(cmd)
 		}
 
-		CL_FinishMove(cmd)
+		c.CL_FinishMove(cmd)
 		c.Cam_FinishMove(cmd)
 
 		cls.netchan.OutgoingSequence++
@@ -1236,7 +1236,7 @@ func (c *Client) CL_EndFrame() {
 
 	c.MT_Frame()
 
-	if Movie_IsCapturing() {
+	if c.Movie_IsCapturing() {
 		c.Movie_FinishFrame()
 	}
 

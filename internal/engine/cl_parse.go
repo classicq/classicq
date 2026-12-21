@@ -292,7 +292,7 @@ func (c *Client) Model_NextDownload() {
 
 	c.renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 	TP_NewMap()
-	MT_NewMap()
+	c.MT_NewMap()
 	Stats_NewMap()
 	c.renderer.FlatNewMap(mapname.String())
 
@@ -840,9 +840,9 @@ func (c *Client) CL_ParseServerData() {
 
 	// parse player slot, high bit means spectator
 	if cls.mvdplayback {
-		olddemotime = cl_net_message.ReadFloat32()
-		nextdemotime = olddemotime
-		cls.netchan.LastReceived = olddemotime
+		c.olddemotime = cl_net_message.ReadFloat32()
+		c.nextdemotime = c.olddemotime
+		cls.netchan.LastReceived = c.olddemotime
 		cl.playernum = protocol.MaxClients - 1
 		cl.spectator = 1
 		for i := 0; i < protocol.UpdateBackup; i++ {
@@ -2032,7 +2032,7 @@ func (c *Client) CL_ParseServerMessage() {
 
 	if cls.demorecording {
 		if cls.demomessage.Size != 0 {
-			CL_WriteDemoMessage(&cls.demomessage)
+			c.CL_WriteDemoMessage(&cls.demomessage)
 		}
 	}
 

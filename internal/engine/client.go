@@ -19,6 +19,7 @@ package engine
 
 import (
 	"os"
+	"time"
 
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
@@ -377,6 +378,34 @@ type Client struct {
 	ideal_track      int
 	last_lock        float32
 	cam_lastlocktime float32
+
+	// demo capture
+	movie_is_capturing bool
+	movie_first_frame  bool
+	movie_start_time   float64
+	movie_len          float64
+	movie_frame_count  int
+	image_ext          string // 3 chars
+	movie_start_date   time.Time
+
+	// demo playback and recording
+	olddemotime         float32
+	nextdemotime        float32
+	td_lastframe        float32 // to meter out one message a frame
+	td_startframe       int     // cls.framecount at start
+	td_starttime        float32 // realtime at second frame of timedemo
+	recordfile          *os.File
+	playback_recordtime float32
+	democache           protocol.Buffer
+	democache_available bool
+	playbackfile        *os.File
+	demo_prevtime       float32
+	demoname            string
+	autorecording       bool
+	temp_demo_ready     bool
+	demo_auto_matchname string // cl_screen.c has its own auto_matchname
+	auto_starttime      float32
+	demostarttime       float64
 }
 
 // Setup hands the client what the host owns. It comes before any other

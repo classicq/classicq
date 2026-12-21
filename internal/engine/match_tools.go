@@ -676,11 +676,11 @@ type mt_matchstate_t struct {
 
 var matchstate mt_matchstate_t
 
-func MT_Delayed_EndMatch() {
+func (c *Client) MT_Delayed_EndMatch() {
 	matchstate.endtime = 0
 
 	Log_AutoLogging_StopMatch()
-	CL_AutoRecord_StopMatch()
+	c.CL_AutoRecord_StopMatch()
 }
 
 func (c *Client) MT_EndMatch() {
@@ -695,9 +695,9 @@ func (c *Client) MT_EndMatch() {
 	matchstate.endtime = float32(cls.realtime)
 }
 
-func MT_CancelMatch() {
+func (c *Client) MT_CancelMatch() {
 	if matchstate.endtime != 0 {
-		MT_Delayed_EndMatch()
+		c.MT_Delayed_EndMatch()
 	}
 
 	if matchstate.status == 0 {
@@ -709,16 +709,16 @@ func MT_CancelMatch() {
 	matchstate.endtime = 0
 
 	Log_AutoLogging_CancelMatch()
-	CL_AutoRecord_CancelMatch()
+	c.CL_AutoRecord_CancelMatch()
 }
 
-func MT_StartMatch() {
+func (c *Client) MT_StartMatch() {
 	if matchstate.endtime != 0 {
-		MT_Delayed_EndMatch()
+		c.MT_Delayed_EndMatch()
 	}
 
 	if matchstate.status != 0 {
-		MT_CancelMatch()
+		c.MT_CancelMatch()
 	}
 
 	matchstate.status = 1
@@ -734,7 +734,7 @@ func MT_StartMatch() {
 		matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
 	}
 
-	CL_AutoRecord_StartMatch(matchstate.matchname)
+	c.CL_AutoRecord_StartMatch(matchstate.matchname)
 	Log_AutoLogging_StartMatch(matchstate.matchname)
 
 	Stats_Reset()
@@ -746,7 +746,7 @@ func MT_ClearClientState() {
 
 func (c *Client) MT_Frame() {
 	if matchstate.endtime != 0 && cls.realtime >= float64(matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
-		MT_Delayed_EndMatch()
+		c.MT_Delayed_EndMatch()
 	}
 
 	if cls.state != ca_active || cls.demoplayback {
@@ -755,27 +755,27 @@ func (c *Client) MT_Frame() {
 
 	if matchstate.standby && !cl.standby && cl.intermission == 0 {
 		if cl.spectator == 0 || match_auto_spectating.Float() != 0 {
-			MT_StartMatch()
+			c.MT_StartMatch()
 		}
 	}
 
 	if matchstate.intermission == 0 && cl.intermission != 0 {
 		c.MT_EndMatch()
 	} else if matchstate.status != 0 && !matchstate.standby && cl.standby {
-		MT_CancelMatch()
+		c.MT_CancelMatch()
 	}
 
 	matchstate.standby = cl.standby
 	matchstate.intermission = cl.intermission
 }
 
-func MT_NewMap() {
-	MT_CancelMatch()
+func (c *Client) MT_NewMap() {
+	c.MT_CancelMatch()
 	MT_ClearClientState()
 }
 
-func MT_Disconnect() {
-	MT_CancelMatch()
+func (c *Client) MT_Disconnect() {
+	c.MT_CancelMatch()
 	MT_ClearClientState()
 }
 
@@ -789,13 +789,13 @@ func MT_TempDirectory() string {
 	return mt_tempdir
 }
 
-func MT_SaveMatch_f() {
-	demo_status := CL_AutoRecord_Status()
+func (c *Client) MT_SaveMatch_f() {
+	demo_status := c.CL_AutoRecord_Status()
 	log_status := Log_AutoLogging_Status()
 
 	if (demo_status&2) != 0 || (log_status&2) != 0 {
 		console.Printf("\x02Saving match...\n")
-		CL_AutoRecord_SaveMatch()
+		c.CL_AutoRecord_SaveMatch()
 		Log_AutoLogging_SaveMatch()
 	} else {
 		if (demo_status&1) != 0 || (log_status&1) != 0 {
@@ -812,14 +812,14 @@ func MT_SaveMatch_f() {
 	}
 }
 
-func MT_Match_ForceStart_f() {
+func (c *Client) MT_Match_ForceStart_f() {
 	switch qtext.Argc() {
 	case 1:
 		if cls.state != ca_active || cls.demoplayback {
 			console.Printf("You must be connected to a server before using \"%s\"\n", qtext.Argv(0))
 			return
 		}
-		MT_StartMatch()
+		c.MT_StartMatch()
 	default:
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 	}
@@ -1146,13 +1146,13 @@ func Macro_MatchType() string {
 	return matchcvars[matchinfo.matchtype].nickname
 }
 
-func MT_CvarInit() {
+func (c *Client) MT_CvarInit() {
 	cmd.AddMacro("matchname", Macro_MatchName)
 	cmd.AddMacro("matchtype", Macro_MatchType)
 
 	cmd.AddCommand("match_format_macrolist", MT_Macrolist_f)
-	cmd.AddCommand("match_forcestart", MT_Match_ForceStart_f)
-	cmd.AddCommand("match_save", MT_SaveMatch_f)
+	cmd.AddCommand("match_forcestart", c.MT_Match_ForceStart_f)
+	cmd.AddCommand("match_save", c.MT_SaveMatch_f)
 	cmd.AddCommand("mapgroup", MT_MapGroup_f)
 
 	cvar.SetGroup(cvar.GroupMatchTools)
