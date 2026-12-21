@@ -366,6 +366,17 @@ type Client struct {
 	renderer *render.Renderer
 	mixer    *sound.Mixer
 	mouse    *input.Mouse
+
+	// the spectator camera
+	desired_position qmath.Vec3 // where the camera wants to be
+	cam_locked       bool
+	oldbuttons       int
+	cam_lastviewtime float64
+	spec_track       int // player# of who we are tracking
+	autocam          int
+	ideal_track      int
+	last_lock        float32
+	cam_lastlocktime float32
 }
 
 // Setup hands the client what the host owns. It comes before any other

@@ -642,7 +642,7 @@ func (c *Client) CL_GetDemoMessage() bool {
 				cl.viewangles[j] = lef32(angles[4*j:])
 			}
 			if cl.spectator != 0 {
-				Cam_TryLock()
+				c.Cam_TryLock()
 			}
 			if cls.demorecording {
 				CL_WriteDemoCmd(pcmd)
@@ -708,13 +708,13 @@ func (c *Client) CL_GetDemoMessage() bool {
 			if cls.mvdplayback {
 				switch cls.lasttype {
 				case protocol.DemMultiple:
-					tracknum := Cam_TrackNum()
+					tracknum := c.Cam_TrackNum()
 					if tracknum == -1 || cls.lastto&(1<<uint(tracknum)) == 0 {
 						continue
 					}
 				case protocol.DemSingle:
-					tracknum := Cam_TrackNum()
-					if tracknum == -1 || cls.lastto != spec_track {
+					tracknum := c.Cam_TrackNum()
+					if tracknum == -1 || cls.lastto != c.spec_track {
 						continue
 					}
 				}

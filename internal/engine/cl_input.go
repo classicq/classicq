@@ -410,7 +410,7 @@ func IN_WeaponUp() {
 	WeaponFallback()
 }
 
-func IN_JumpDown() {
+func (c *Client) IN_JumpDown() {
 	condition := cls.state == ca_active && cl_smartjump.Float() != 0
 
 	if condition && cl.stats[protocol.StatHealth] > 0 &&
@@ -418,7 +418,7 @@ func IN_JumpDown() {
 		cl.waterlevel >= 2 &&
 		(!cl.teamfortress || in_forward.state&1 == 0) {
 		IN_UpDown()
-	} else if condition && cl.spectator != 0 && Cam_TrackNum() == -1 {
+	} else if condition && cl.spectator != 0 && c.Cam_TrackNum() == -1 {
 		IN_UpDown()
 	} else {
 		if cls.netqw != nil {
@@ -593,7 +593,7 @@ func (c *Client) CL_CvarInitInput() {
 	cmd.AddCommand("-attack", IN_AttackUp)
 	cmd.AddCommand("+use", IN_UseDown)
 	cmd.AddCommand("-use", IN_UseUp)
-	cmd.AddCommand("+jump", IN_JumpDown)
+	cmd.AddCommand("+jump", c.IN_JumpDown)
 	cmd.AddCommand("-jump", IN_JumpUp)
 	cmd.AddCommand("impulse", IN_Impulse)
 	cmd.AddCommand("+weapon", IN_WeaponDown)

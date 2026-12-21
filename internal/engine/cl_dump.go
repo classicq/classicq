@@ -56,14 +56,14 @@ func dump_visents(name string, list []render.Entity) {
 }
 
 // after CL_EmitEntities in CL_Frame, while the client is active
-func Dump_Frame() {
+func (c *Client) Dump_Frame() {
 	if dump.Writer == nil || cls.state != ca_active {
 		return
 	}
 	w := dump.Writer
 
 	fmt.Fprintf(w, "F %d rt=%s dt=%s ct=%s pc=%d vs=%d tr=%d ac=%d\n",
-		cls.framecount, dump.Float64Hex(cls.realtime), dump.Float64Hex(cls.demotime), dump.Float64Hex(cl.time), cl.parsecount, cl.validsequence, spec_track, autocam)
+		cls.framecount, dump.Float64Hex(cls.realtime), dump.Float64Hex(cls.demotime), dump.Float64Hex(cl.time), cl.parsecount, cl.validsequence, c.spec_track, c.autocam)
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(cl.simorg), hv(cl.simvel), hv(cl.simangles), hv(cl.viewangles))
 
 	fmt.Fprintf(w, "S")

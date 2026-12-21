@@ -905,7 +905,7 @@ func SetupPlayerEntity(num int, state *player_state_t) {
 
 var oldplayerstates [protocol.MaxClients]player_state_t
 
-func CL_ParsePlayerinfo() {
+func (c *Client) CL_ParsePlayerinfo() {
 	var dummy player_state_t
 
 	num := cl_net_message.ReadUint8()
@@ -928,9 +928,9 @@ func CL_ParsePlayerinfo() {
 		*state = *prevstate
 
 		if cls.findtrack && info.stats[protocol.StatHealth] > 0 {
-			autocam = CAM_TRACK
-			Cam_Lock(num)
-			ideal_track = num
+			c.autocam = CAM_TRACK
+			c.Cam_Lock(num)
+			c.ideal_track = num
 			cls.findtrack = false
 		}
 
@@ -1071,7 +1071,7 @@ func CL_ParsePlayerinfo() {
 
 	state.viewangles = state.command.Angles
 
-	TP_ParsePlayerInfo(&oldplayerstates[num], state, info)
+	c.TP_ParsePlayerInfo(&oldplayerstates[num], state, info)
 
 	oldplayerstates[num] = *state
 
@@ -1149,7 +1149,7 @@ func CL_AddFlagModels(ent *render.Entity, team int) {
 }
 
 // Create visible entities in the correct position for all current players
-func CL_LinkPlayers() {
+func (c *Client) CL_LinkPlayers() {
 	var ent render.Entity
 	var exact player_state_t
 
@@ -1203,7 +1203,7 @@ func CL_LinkPlayers() {
 		}
 
 		// the player object never gets added
-		if j == cl.playernum || !Cam_DrawPlayer(j) {
+		if j == cl.playernum || !c.Cam_DrawPlayer(j) {
 			continue
 		}
 
@@ -1412,7 +1412,7 @@ func (c *Client) CL_EmitEntities() {
 
 	CL_ClearScene()
 
-	CL_LinkPlayers()
+	c.CL_LinkPlayers()
 	c.CL_LinkPacketEntities()
 	CL_LinkProjectiles()
 	CL_UpdateTEnts()
@@ -1455,7 +1455,7 @@ func MVD_AdjustAngle(current, ideal, fraction float32) float32 {
 	return current + fraction*move
 }
 
-func MVD_InitInterpolation() {
+func (c *Client) MVD_InitInterpolation() {
 	var dist qmath.Vec3
 
 	if cl.validsequence == 0 {
@@ -1483,7 +1483,7 @@ func MVD_InitInterpolation() {
 
 		pplayer.predict = false
 
-		tracknum := Cam_TrackNum()
+		tracknum := c.Cam_TrackNum()
 		if mvd_fixangle&(1<<uint(i)) != 0 {
 			if i == tracknum {
 				state.command.Angles = cl.viewangles
@@ -1540,7 +1540,7 @@ func MVD_InitInterpolation() {
 
 var mvd_interpolate_old float32
 
-func MVD_Interpolate() {
+func (c *Client) MVD_Interpolate() {
 	self := &cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[cl.playernum]
 	oldself := &cl.frames[(cls.netchan.OutgoingSequence-1)&protocol.UpdateMask].playerstate[cl.playernum]
 
@@ -1552,7 +1552,7 @@ func MVD_Interpolate() {
 
 	if mvd_interpolate_old != nextdemotime {
 		mvd_interpolate_old = nextdemotime
-		MVD_InitInterpolation()
+		c.MVD_InitInterpolation()
 	}
 
 	CL_ParseClientdata()

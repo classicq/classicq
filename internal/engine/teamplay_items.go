@@ -271,14 +271,14 @@ returns a combination of these values:
 Note that sometimes we can't be sure who really sent the message,  e.g. when there's a
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
-func TP_CategorizeMessage(s string, offset *int) int {
+func (c *Client) TP_CategorizeMessage(s string, offset *int) int {
 	var i, msglen, len_, flags, tracknum int
 	var player *player_info_t
 	var name, team string
 
 	tracknum = -1
 	if cl.spectator != 0 {
-		tracknum = Cam_TrackNum()
+		tracknum = c.Cam_TrackNum()
 	}
 	if cl.spectator != 0 && tracknum != -1 {
 		team = cl.players[tracknum].team
@@ -727,9 +727,9 @@ func playerSlot(info *player_info_t) int {
 	return -1
 }
 
-func TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
+func (c *Client) TP_ParsePlayerInfo(oldstate, state *player_state_t, info *player_info_t) {
 	if state.effects&(EF_BLUE|EF_RED) != oldstate.effects&(EF_BLUE|EF_RED) {
-		TP_CalculateSkinForPlayer(uint(playerSlot(info)))
+		c.TP_CalculateSkinForPlayer(uint(playerSlot(info)))
 	}
 
 	if cl.spectator == 0 && cl.teamplay != 0 && info.team != TP_PlayerTeam() {
@@ -1170,8 +1170,8 @@ func TP_ISEYESMODEL(x int) bool {
 
 var tp_last_weaponmodel *model.Model
 
-func TP_ParseWeaponModel(mod *model.Model) {
-	if cl.teamfortress && (cl.spectator == 0 || Cam_TrackNum() != -1) {
+func (c *Client) TP_ParseWeaponModel(mod *model.Model) {
+	if cl.teamfortress && (cl.spectator == 0 || c.Cam_TrackNum() != -1) {
 		if mod != nil && tp_last_weaponmodel == nil {
 			TP_ExecTrigger("f_reloadend")
 		} else if mod == nil && tp_last_weaponmodel != nil {
@@ -1423,10 +1423,10 @@ func TP_DumpMsgFilters(f io.Writer) {
 
 /************************************ INIT ************************************/
 
-func TP_CvarInit() {
+func (c *Client) TP_CvarInit() {
 	// the callback reads these variables back, which their literals cannot name
 	for _, v := range []*cvar.Var{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
-		v.PostChange = OnChangeSkinForcing
+		v.PostChange = c.OnChangeSkinForcing
 	}
 
 	TP_AddMacros()
@@ -1524,8 +1524,8 @@ func TP_CvarInit() {
 	cmd.AddCommand("loadloc", TP_LoadLocFile_f)
 	cmd.AddCommand("filter", TP_MsgFilter_f)
 	cmd.AddCommand("msg_trigger", TP_MsgTrigger_f)
-	cmd.AddCommand("teamcolor", TP_TeamColor_f)
-	cmd.AddCommand("enemycolor", TP_EnemyColor_f)
+	cmd.AddCommand("teamcolor", c.TP_TeamColor_f)
+	cmd.AddCommand("enemycolor", c.TP_EnemyColor_f)
 	cmd.AddCommand("tp_took", TP_Took_f)
 	cmd.AddCommand("tp_pickup", TP_Pickup_f)
 	cmd.AddCommand("tp_point", TP_Point_f)

@@ -438,7 +438,7 @@ func Sbar_PlayerNum() int {
 	mynum := -1
 
 	if cl.spectator != 0 {
-		mynum = Cam_TrackNum()
+		mynum = client.Cam_TrackNum()
 	}
 	if cl.spectator == 0 || mynum == -1 {
 		mynum = cl.playernum
@@ -1857,7 +1857,7 @@ func Sbar_Draw() {
 
 	// top line
 	if sb_lines > 24 {
-		if cl.spectator == 0 || autocam == CAM_TRACK {
+		if cl.spectator == 0 || client.autocam == CAM_TRACK {
 			Sbar_DrawInventory()
 		}
 
@@ -1869,14 +1869,14 @@ func Sbar_Draw() {
 	// main area
 	if sb_lines > 0 {
 		if cl.spectator != 0 {
-			if autocam != CAM_TRACK {
+			if client.autocam != CAM_TRACK {
 				Sbar_DrawPic(0, 0, sb_scorebar, 320, 24)
 				Sbar_DrawString(160-7*8, 4, "SPECTATOR MODE")
 				Sbar_DrawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
 			} else {
 				sbarDrawMainArea()
 
-				st = fmt.Sprintf("Tracking %-.13s", cl.players[spec_track].name)
+				st = fmt.Sprintf("Tracking %-.13s", cl.players[client.spec_track].name)
 				if !cls.demoplayback {
 					st = qtext.Append(st, ", [JUMP] for next", 64)
 				}
@@ -1906,7 +1906,7 @@ func Sbar_Draw() {
 
 		renderer.TileClear(320+sbar_xofs, int(renderer.ConHeight)-sb_lines, int(renderer.ConWidth)-(320+sbar_xofs), sb_lines) // right
 	}
-	if !headsup && cl.spectator != 0 && autocam != CAM_TRACK && sb_lines > SBAR_HEIGHT {
+	if !headsup && cl.spectator != 0 && client.autocam != CAM_TRACK && sb_lines > SBAR_HEIGHT {
 		renderer.TileClear(sbar_xofs, int(renderer.ConHeight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 

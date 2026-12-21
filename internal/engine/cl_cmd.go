@@ -366,7 +366,7 @@ func CL_Users_f() {
 	console.Printf("%d total users\n", count)
 }
 
-func CL_Color_f() {
+func (c *Client) CL_Color_f() {
 	var top, bottom int
 
 	if qtext.Argc() == 1 {
@@ -396,7 +396,7 @@ func CL_Color_f() {
 	cl.players[cl.playernum].real_topcolor = byte(top)
 	cl.players[cl.playernum].real_bottomcolor = byte(bottom)
 
-	TP_CalculateColoursForPlayer(uint(cl.playernum))
+	c.TP_CalculateColoursForPlayer(uint(cl.playernum))
 }
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc
@@ -557,7 +557,7 @@ func (c *Client) CL_InitCommands() {
 	cmd.AddCommand("writeconfig", CL_WriteConfig_f)
 
 	// client info setting
-	cmd.AddCommand("color", CL_Color_f)
+	cmd.AddCommand("color", c.CL_Color_f)
 	cmd.AddCommand("fullinfo", CL_FullInfo_f)
 	cmd.AddCommand("setinfo", CL_SetInfo_f)
 	cmd.AddCommand("userinfo", CL_UserInfo_f)
@@ -605,7 +605,7 @@ func (c *Client) CL_Changing_f() {
 }
 
 // Sent by server when serverinfo changes
-func CL_FullServerinfo_f() {
+func (c *Client) CL_FullServerinfo_f() {
 	if qtext.Argc() != 2 {
 		return
 	}
@@ -616,7 +616,7 @@ func CL_FullServerinfo_f() {
 		console.Printf("== Cheats are enabled ==\n")
 	}
 
-	CL_ProcessServerInfo()
+	c.CL_ProcessServerInfo()
 }
 
 func CL_Fov_f() {
@@ -650,7 +650,7 @@ func (c *Client) CL_CheckServerCommand() bool {
 	case "changing":
 		c.CL_Changing_f()
 	case "fullserverinfo":
-		CL_FullServerinfo_f()
+		c.CL_FullServerinfo_f()
 	case "nextul":
 		CL_NextUpload()
 	case "stopul":

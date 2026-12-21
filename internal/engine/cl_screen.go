@@ -521,7 +521,7 @@ func SCR_DrawSpeed() {
 
 	if cl.spectator == 0 {
 		mynum = cl.playernum
-	} else if mynum = Cam_TrackNum(); mynum == -1 {
+	} else if mynum = client.Cam_TrackNum(); mynum == -1 {
 		mynum = cl.playernum
 	}
 
@@ -959,7 +959,7 @@ func SCR_SetupAutoID() {
 	}
 
 	if cl.spectator != 0 {
-		tracknum = Cam_TrackNum()
+		tracknum = client.Cam_TrackNum()
 	}
 
 	visitem.forward = renderer.ViewForward

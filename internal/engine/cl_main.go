@@ -600,7 +600,7 @@ func (c *Client) CL_Disconnect() {
 		cls.netqw = nil
 	}
 
-	Cam_Reset()
+	c.Cam_Reset()
 
 	CL_CleanupActiveDownload(false)
 	cls.downloadtype = dl_none
@@ -721,14 +721,14 @@ func (c *Client) CL_ConnectionlessPacket() {
 	}
 }
 
-func CL_DoNetQWStuff() {
+func (c *Client) CL_DoNetQWStuff() {
 	var startframe, numframes uint
 
 	NetQW_GenerateFrames(cls.netqw)
 	NetQW_CopyFrames(cls.netqw, &cl.frames, &cls.netchan.OutgoingSequence, &startframe, &numframes)
 
 	for numframes != 0 {
-		Cam_FinishMove(&cl.frames[startframe].cmd)
+		c.Cam_FinishMove(&cl.frames[startframe].cmd)
 
 		if cls.demorecording {
 			CL_WriteDemoCmd(&cl.frames[startframe].cmd)
@@ -774,7 +774,7 @@ func (c *Client) CL_GetMessage() bool {
 				cls.state = ca_connected
 			}
 
-			CL_DoNetQWStuff()
+			c.CL_DoNetQWStuff()
 
 			return true
 		}
@@ -1164,7 +1164,7 @@ func (c *Client) CL_Update() {
 	c.CL_ReadPackets()
 
 	if cls.mvdplayback {
-		MVD_Interpolate()
+		c.MVD_Interpolate()
 	}
 
 	// process stuffed commands
@@ -1175,7 +1175,7 @@ func (c *Client) CL_Update() {
 	}
 
 	if cls.netqw != nil {
-		CL_DoNetQWStuff()
+		c.CL_DoNetQWStuff()
 		c.CL_SendChunkedDownloadRequests()
 		if cl.spectator != 0 {
 			var cmd protocol.UserCmd
@@ -1195,15 +1195,15 @@ func (c *Client) CL_Update() {
 		}
 
 		CL_FinishMove(cmd)
-		Cam_FinishMove(cmd)
+		c.Cam_FinishMove(cmd)
 
 		cls.netchan.OutgoingSequence++
 	}
 
-	TP_Frame()
+	c.TP_Frame()
 
 	if cls.state >= ca_onserver { // !!! Tonik
-		Cam_SetViewPlayer()
+		c.Cam_SetViewPlayer()
 
 		// Set up prediction for other players
 		CL_SetUpPlayerPrediction(false)
@@ -1218,7 +1218,7 @@ func (c *Client) CL_Update() {
 		c.CL_EmitEntities()
 	}
 
-	Dump_Frame()
+	c.Dump_Frame()
 }
 
 // CL_EndFrame is what follows the drawing: lights, sound and the match

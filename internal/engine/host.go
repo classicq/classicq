@@ -189,7 +189,7 @@ func Host_Init(argv []string) {
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
 		client.CL_CvarInitInput()
 		CL_CvarInitPrediction()
-		CL_CvarInitCam()
+		client.CL_CvarInitCam()
 		client.CL_CvarDemoInit()
 	}
 	mouse.Register()
@@ -197,7 +197,7 @@ func Host_Init(argv []string) {
 	Movie_CvarInit()
 	MT_CvarInit()
 	Sbar_CvarInit()
-	TP_CvarInit()
+	client.TP_CvarInit()
 	Ignore_CvarInit()
 	V_CvarInit()
 	Log_CvarInit()

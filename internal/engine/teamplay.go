@@ -949,7 +949,7 @@ func (c *Client) TP_PrintHiddenMessage(buf *string) {
 		msg = qtext.Snprintf(4096, "%s: %s\n", name, TP_ParseFunChars(string(dest), true))
 	}
 
-	flags = TP_CategorizeMessage(msg, &offset)
+	flags = c.TP_CategorizeMessage(msg, &offset)
 
 	if flags == 2 {
 		tail, ok := TP_FilterMessage(msg[offset:])
@@ -1401,7 +1401,7 @@ func TP_ParseFunChars(s string, chat bool) string {
 
 var ourlastplayernum = -1
 
-func TP_CalculateSkinForPlayer(slot uint) {
+func (c *Client) TP_CalculateSkinForPlayer(slot uint) {
 	var ourplayernum int
 	var isteam bool
 	var skin string
@@ -1411,7 +1411,7 @@ func TP_CalculateSkinForPlayer(slot uint) {
 	skin = protocol.InfoValue(cl.players[slot].userinfo, "skin")
 
 	if cl.spectator != 0 {
-		ourplayernum = Cam_TrackNum()
+		ourplayernum = c.Cam_TrackNum()
 	} else {
 		ourplayernum = cl.playernum
 	}
@@ -1464,12 +1464,12 @@ func TP_CalculateSkinForPlayer(slot uint) {
 	cl.players[slot].Skin = qtext.Truncate(skin, 64)
 }
 
-func TP_CalculateColoursForPlayer(slot uint) {
+func (c *Client) TP_CalculateColoursForPlayer(slot uint) {
 	var ourplayernum int
 	var isteam bool
 
 	if cl.spectator != 0 {
-		ourplayernum = Cam_TrackNum()
+		ourplayernum = c.Cam_TrackNum()
 	} else {
 		ourplayernum = cl.playernum
 	}
@@ -1505,38 +1505,38 @@ func TP_CalculateColoursForPlayer(slot uint) {
 	}
 }
 
-func TP_RecalculateSkins() {
+func (c *Client) TP_RecalculateSkins() {
 	var i uint
 
 	for i = 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
-			TP_CalculateSkinForPlayer(i)
+			c.TP_CalculateSkinForPlayer(i)
 		}
 	}
 }
 
-func TP_RecalculateColours() {
+func (c *Client) TP_RecalculateColours() {
 	var i uint
 
 	for i = 0; i < protocol.MaxClients; i++ {
 		if cl.players[i].name != "" && cl.players[i].spectator == 0 {
-			TP_CalculateColoursForPlayer(i)
+			c.TP_CalculateColoursForPlayer(i)
 		}
 	}
 }
 
-func OnChangeSkinForcing(v *cvar.Var) {
-	TP_RecalculateSkins()
+func (c *Client) OnChangeSkinForcing(v *cvar.Var) {
+	c.TP_RecalculateSkins()
 }
 
-func TP_Frame() {
+func (c *Client) TP_Frame() {
 	var num int
 
 	if cl.spectator != 0 {
-		num = Cam_TrackNum()
+		num = c.Cam_TrackNum()
 		if num != -1 && num != ourlastplayernum {
-			TP_RecalculateSkins()
-			TP_RecalculateColours()
+			c.TP_RecalculateSkins()
+			c.TP_RecalculateColours()
 		}
 	}
 }
@@ -1546,7 +1546,7 @@ var cl_teambottomcolor int
 var cl_enemytopcolor = -1
 var cl_enemybottomcolor int
 
-func TP_ColorForcing(topcolor, bottomcolor *int) {
+func (c *Client) TP_ColorForcing(topcolor, bottomcolor *int) {
 	var top, bottom int
 
 	if qtext.Argc() == 1 {
@@ -1561,7 +1561,7 @@ func TP_ColorForcing(topcolor, bottomcolor *int) {
 	if qtext.CompareFold(qtext.Argv(1), "off") == 0 {
 		*topcolor = -1
 
-		TP_RecalculateColours()
+		c.TP_RecalculateColours()
 		return
 	}
 
@@ -1581,15 +1581,15 @@ func TP_ColorForcing(topcolor, bottomcolor *int) {
 	*topcolor = top
 	*bottomcolor = bottom
 
-	TP_RecalculateColours()
+	c.TP_RecalculateColours()
 }
 
-func TP_TeamColor_f() {
-	TP_ColorForcing(&cl_teamtopcolor, &cl_teambottomcolor)
+func (c *Client) TP_TeamColor_f() {
+	c.TP_ColorForcing(&cl_teamtopcolor, &cl_teambottomcolor)
 }
 
-func TP_EnemyColor_f() {
-	TP_ColorForcing(&cl_enemytopcolor, &cl_enemybottomcolor)
+func (c *Client) TP_EnemyColor_f() {
+	c.TP_ColorForcing(&cl_enemytopcolor, &cl_enemybottomcolor)
 }
 
 /********************************* .LOC FILES *********************************/

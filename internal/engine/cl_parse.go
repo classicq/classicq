@@ -1079,7 +1079,7 @@ func (c *Client) CL_ParseStartSoundPacket() {
 	}
 
 	if cls.mvdplayback {
-		tracknum := Cam_TrackNum()
+		tracknum := c.Cam_TrackNum()
 		if cl.spectator != 0 && tracknum != -1 && ent == tracknum+1 {
 			ent = cl.playernum + 1
 		}
@@ -1129,7 +1129,7 @@ func CL_ParseClientdata() {
 }
 
 // allkeys stands for the NULL key of C: everything changed
-func CL_ProcessUserInfo(slot int, player *player_info_t, key string, allkeys bool) {
+func (c *Client) CL_ProcessUserInfo(slot int, player *player_info_t, key string, allkeys bool) {
 	player.name = qtext.Truncate(protocol.InfoValue(player.userinfo, "name"), MAX_SCOREBOARDNAME)
 
 	if player.name == "" && player.userid != 0 && len(player.userinfo) >= protocol.MaxInfoString-17 {
@@ -1162,17 +1162,17 @@ func CL_ProcessUserInfo(slot int, player *player_info_t, key string, allkeys boo
 	update_skin := allkeys ||
 		(player.spectator == 0 && (key == "skin" || colourschanged || teamchanged))
 
-	if (cl.spectator != 0 && Cam_TrackNum() == slot) || cl.playernum == -1 || slot == cl.playernum {
+	if (cl.spectator != 0 && c.Cam_TrackNum() == slot) || cl.playernum == -1 || slot == cl.playernum {
 		if teamchanged {
-			TP_RecalculateSkins()
-			TP_RecalculateColours()
+			c.TP_RecalculateSkins()
+			c.TP_RecalculateColours()
 		}
 	} else {
 		if update_skin {
-			TP_CalculateSkinForPlayer(uint(slot))
+			c.TP_CalculateSkinForPlayer(uint(slot))
 		}
 		if colourschanged || teamchanged {
-			TP_CalculateColoursForPlayer(uint(slot))
+			c.TP_CalculateColoursForPlayer(uint(slot))
 		}
 	}
 }
@@ -1196,7 +1196,7 @@ func CL_PlayerEnterSlot(player *player_info_t) {
 func CL_PlayerLeaveSlot(player *player_info_t) {
 }
 
-func CL_UpdateUserinfo() {
+func (c *Client) CL_UpdateUserinfo() {
 	slot := cl_net_message.ReadUint8()
 	if slot >= protocol.MaxClients {
 		qerr.Errorf("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
@@ -1209,7 +1209,7 @@ func CL_UpdateUserinfo() {
 	player.userid = cl_net_message.ReadInt32()
 	player.userinfo = qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 
-	CL_ProcessUserInfo(slot, player, "", true)
+	c.CL_ProcessUserInfo(slot, player, "", true)
 
 	if player.name != "" && was_empty_slot {
 		CL_PlayerEnterSlot(player)
@@ -1218,7 +1218,7 @@ func CL_UpdateUserinfo() {
 	}
 }
 
-func CL_SetInfo() {
+func (c *Client) CL_SetInfo() {
 	slot := cl_net_message.ReadUint8()
 	if slot >= protocol.MaxClients {
 		qerr.Errorf("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
@@ -1235,11 +1235,11 @@ func CL_SetInfo() {
 
 	player.userinfo = protocol.InfoSetStar(player.userinfo, key, value, protocol.MaxInfoString)
 
-	CL_ProcessUserInfo(slot, player, key, false)
+	c.CL_ProcessUserInfo(slot, player, key, false)
 }
 
 // Called by CL_FullServerinfo_f and CL_ParseServerInfoChange
-func CL_ProcessServerInfo() {
+func (c *Client) CL_ProcessServerInfo() {
 	var fpd int
 
 	// game type (sbar code checks it) (GAME_DEATHMATCH default)
@@ -1345,12 +1345,12 @@ func CL_ProcessServerInfo() {
 	cl.teamplay = teamplay
 	cl.fpd = fpd
 	if skin_refresh {
-		TP_RecalculateColours()
-		TP_RecalculateSkins()
+		c.TP_RecalculateColours()
+		c.TP_RecalculateSkins()
 	}
 }
 
-func CL_ParseServerInfoChange() {
+func (c *Client) CL_ParseServerInfoChange() {
 	key := qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 	value := qtext.Truncate(cl_net_message.ReadString(), protocol.MaxInfoString)
 
@@ -1358,7 +1358,7 @@ func CL_ParseServerInfoChange() {
 
 	cl.serverinfo = protocol.InfoSet(cl.serverinfo, key, value, protocol.MaxServerInfoString)
 
-	CL_ProcessServerInfo()
+	c.CL_ProcessServerInfo()
 }
 
 // for CL_ParsePrint
@@ -1454,9 +1454,9 @@ func (c *Client) CL_ParsePrint() {
 			return
 		}
 
-		flags = TP_CategorizeMessage(s, &offset)
+		flags = c.TP_CategorizeMessage(s, &offset)
 
-		FChecks_CheckRequest(s)
+		c.FChecks_CheckRequest(s)
 
 		if Ignore_Message(s, flags, offset) {
 			return
@@ -1565,7 +1565,7 @@ func SCR_CenterPrint(str string) {
 	}
 }
 
-func CL_SetStat(stat int, value int) {
+func (c *Client) CL_SetStat(stat int, value int) {
 	if stat < 0 || stat >= protocol.MaxStats {
 		qerr.Errorf("CL_SetStat: %d is invalid", stat)
 	}
@@ -1575,7 +1575,7 @@ func CL_SetStat(stat int, value int) {
 		if cls.lastto >= 0 && cls.lastto < protocol.MaxClients {
 			cl.players[cls.lastto].stats[stat] = value
 		}
-		if Cam_TrackNum() != cls.lastto {
+		if c.Cam_TrackNum() != cls.lastto {
 			return
 		}
 	}
@@ -1775,13 +1775,13 @@ func (c *Client) CL_ParseServerMessage() {
 			if cls.mvdplayback {
 				j = cl_net_message.ReadUint8()
 				mvd_fixangle |= 1 << uint(j)
-				if j != Cam_TrackNum() {
+				if j != c.Cam_TrackNum() {
 					for i = 0; i < 3; i++ {
 						MSG_ReadAngle()
 					}
 				}
 			}
-			if !cls.mvdplayback || (cls.mvdplayback && j == Cam_TrackNum()) {
+			if !cls.mvdplayback || (cls.mvdplayback && j == c.Cam_TrackNum()) {
 				for i = 0; i < 3; i++ {
 					cl.viewangles[i] = MSG_ReadAngle()
 				}
@@ -1861,12 +1861,12 @@ func (c *Client) CL_ParseServerMessage() {
 		case protocol.SvcUpdateStat:
 			i = cl_net_message.ReadUint8()
 			j = cl_net_message.ReadUint8()
-			CL_SetStat(i, j)
+			c.CL_SetStat(i, j)
 
 		case protocol.SvcUpdateStatLong:
 			i = cl_net_message.ReadUint8()
 			j = cl_net_message.ReadInt32()
-			CL_SetStat(i, j)
+			c.CL_SetStat(i, j)
 
 		case protocol.SvcSpawnStaticSound:
 			c.CL_ParseStaticSound()
@@ -1916,19 +1916,19 @@ func (c *Client) CL_ParseServerMessage() {
 			CL_MuzzleFlash()
 
 		case protocol.SvcUpdateUserInfo:
-			CL_UpdateUserinfo()
+			c.CL_UpdateUserinfo()
 
 		case protocol.SvcSetInfo:
-			CL_SetInfo()
+			c.CL_SetInfo()
 
 		case protocol.SvcServerInfo:
-			CL_ParseServerInfoChange()
+			c.CL_ParseServerInfoChange()
 
 		case protocol.SvcDownload:
 			c.CL_ParseDownload()
 
 		case protocol.SvcPlayerInfo:
-			CL_ParsePlayerinfo()
+			c.CL_ParsePlayerinfo()
 
 		case protocol.SvcNails:
 			CL_ParseProjectiles(false)
@@ -2009,7 +2009,7 @@ func (c *Client) CL_ParseServerMessage() {
 			}
 			i = cl_net_message.ReadUint8()
 			f := cl_net_message.ReadFloat32()
-			CL_SetStat(i, int(f))
+			c.CL_SetStat(i, int(f))
 
 		case protocol.SvcQizmoVoice:
 			CL_ParseQizmoVoice()

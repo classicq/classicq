@@ -745,16 +745,16 @@ func V_CalcViewRoll() {
 	}
 }
 
-func V_AddViewWeapon(bob float32) {
+func (c *Client) V_AddViewWeapon(bob float32) {
 	var forward qmath.Vec3
 	var weapon int
 
 	cent := &cl.viewent
-	TP_ParseWeaponModel(cl.model_precache[cl.stats[protocol.StatWeapon]])
+	c.TP_ParseWeaponModel(cl.model_precache[cl.stats[protocol.StatWeapon]])
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && scr_fov.Float() > 90) ||
 		(view_message.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
-		cl.stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || cl.stats[protocol.StatHealth] <= 0 || !Cam_DrawViewModel() {
+		cl.stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || cl.stats[protocol.StatHealth] <= 0 || !c.Cam_DrawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
 	}
@@ -811,7 +811,7 @@ func V_CalcIntermissionRefdef() {
 	v_idlescale.SetFloatRaw(old)
 }
 
-func V_CalcRefdef() {
+func (c *Client) V_CalcRefdef() {
 	var forward qmath.Vec3
 	var height_adjustment float32
 
@@ -863,7 +863,7 @@ func V_CalcRefdef() {
 		cl_scene.View.Angles[qmath.Roll] = 80 // dead view angle
 	}
 
-	V_AddViewWeapon(height_adjustment)
+	c.V_AddViewWeapon(height_adjustment)
 }
 
 func DropPunchAngle() {
@@ -979,7 +979,7 @@ func (c *Client) V_RenderView() {
 	if cl.intermission != 0 { // intermission / finale rendering
 		V_CalcIntermissionRefdef()
 	} else {
-		V_CalcRefdef()
+		c.V_CalcRefdef()
 	}
 
 	c.V_DrawScene()

@@ -247,10 +247,10 @@ func Player_GetSlot(arg string) int {
 	return PLAYER_NUM_NOMATCH
 }
 
-func Util_F_Match(_msg, f_request string) bool {
+func (c *Client) Util_F_Match(_msg, f_request string) bool {
 	var offset int
 
-	flags := TP_CategorizeMessage(_msg, &offset)
+	flags := c.TP_CategorizeMessage(_msg, &offset)
 
 	if flags != 1 && flags != 4 {
 		return false
