@@ -1012,10 +1012,6 @@ func CL_InitClientVersionInfo() {
 }
 
 func CL_Init() {
-	if dedicated {
-		return
-	}
-
 	cl_net_message.Init(cl_net_message_buffer[:])
 
 	cls.state = ca_disconnected
