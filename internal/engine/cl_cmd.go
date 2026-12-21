@@ -26,6 +26,8 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/protocol"
@@ -96,6 +98,61 @@ func CL_ForwardToServer_f() {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
 	}
+}
+
+var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0", OnChange: OnChange_scr_allowsnap}
+var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
+
+func OnChange_scr_allowsnap(v *cvar.Var, s string) bool {
+	return cls.state >= ca_connected && cmd.CurrentBuffer == cmd.ServerBuffer
+}
+
+const (
+	SSHOT_FAILED       = -1
+	SSHOT_FAILED_QUIET = -2 // failed but don't print an error message
+	SSHOT_SUCCESS      = 0
+)
+
+func SCR_RSShot_f() {
+	success := SSHOT_FAILED
+
+	if CL_IsUploading() {
+		return // already one pending
+	}
+
+	if cls.state < ca_onserver {
+		return // gotta be connected
+	}
+
+	if scr_allowsnap.Float() == 0 {
+		cls.netchan.Message.WriteUint8(protocol.ClcStringCmd)
+		cls.netchan.Message.Print("snap\n")
+		console.Printf("Refusing remote screen shot request.\n")
+		return
+	}
+
+	console.Printf("Remote screenshot requested.\n")
+
+	filename := "classicq/temp/__rsshot__"
+
+	width, height := 400, 300
+	base := make([]byte, renderer.FrameWidth*renderer.FrameHeight*3)
+	pixels := make([]byte, width*height*3)
+
+	renderer.ReadPixels(base, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
+	image.Resample(base, renderer.FrameWidth, renderer.FrameHeight, pixels, width, height, 3, false)
+	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
+		success = SSHOT_SUCCESS
+	} else {
+		success = SSHOT_FAILED
+	}
+
+	if success == SSHOT_SUCCESS {
+		console.Printf("Sending screenshot to server...\n")
+		CL_StartUpload(filename)
+	}
+
+	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
 }
 
 // Handles both say and say_team

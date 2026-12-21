@@ -55,7 +55,6 @@ var scr_showram = cvar.Var{Name: "showram", Default: "1"}
 var scr_showturtle = cvar.Var{Name: "showturtle", Default: "0"}
 var scr_showpause = cvar.Var{Name: "showpause", Default: "1"}
 var scr_printspeed = cvar.Var{Name: "scr_printspeed", Default: "8"}
-var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0", OnChange: OnChange_scr_allowsnap}
 
 var scr_clock = cvar.Var{Name: "cl_clock", Default: "2"}
 var scr_clock_x = cvar.Var{Name: "cl_clock_x", Default: "-1"}
@@ -83,7 +82,6 @@ var show_framestddev_y = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
 
 var scr_sshot_format = cvar.Var{Name: "sshot_format", Default: DEFAULT_SSHOT_FORMAT}
 var scr_sshot_dir = cvar.Var{Name: "sshot_dir", Default: ""}
-var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
@@ -113,10 +111,6 @@ var block_drawing bool
 
 func SCR_NEED_CONSOLE_BACKGROUND() bool {
 	return cls.state < ca_active && cl.intermission == 0
-}
-
-func OnChange_scr_allowsnap(v *cvar.Var, s string) bool {
-	return cls.state >= ca_connected && cmd.CurrentBuffer == cmd.ServerBuffer
 }
 
 /**************************** CENTER PRINTING ********************************/
@@ -1259,12 +1253,6 @@ func SCR_UpdateWholeScreen() {
 
 /******************************** SCREENSHOTS ********************************/
 
-const (
-	SSHOT_FAILED       = -1
-	SSHOT_FAILED_QUIET = -2 // failed but don't print an error message
-	SSHOT_SUCCESS      = 0
-)
-
 type image_format_t int
 
 const (
@@ -1455,48 +1443,6 @@ func SCR_ScreenShot_f() {
 		}
 		console.Printf("%s %s\n", verb, name)
 	}
-}
-
-func SCR_RSShot_f() {
-	success := SSHOT_FAILED
-
-	if CL_IsUploading() {
-		return // already one pending
-	}
-
-	if cls.state < ca_onserver {
-		return // gotta be connected
-	}
-
-	if scr_allowsnap.Float() == 0 {
-		cls.netchan.Message.WriteUint8(protocol.ClcStringCmd)
-		cls.netchan.Message.Print("snap\n")
-		console.Printf("Refusing remote screen shot request.\n")
-		return
-	}
-
-	console.Printf("Remote screenshot requested.\n")
-
-	filename := "classicq/temp/__rsshot__"
-
-	width, height := 400, 300
-	base := make([]byte, renderer.FrameWidth*renderer.FrameHeight*3)
-	pixels := make([]byte, width*height*3)
-
-	renderer.ReadPixels(base, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
-	image.Resample(base, renderer.FrameWidth, renderer.FrameHeight, pixels, width, height, 3, false)
-	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
-		success = SSHOT_SUCCESS
-	} else {
-		success = SSHOT_FAILED
-	}
-
-	if success == SSHOT_SUCCESS {
-		console.Printf("Sending screenshot to server...\n")
-		CL_StartUpload(filename)
-	}
-
-	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
 }
 
 func SCR_CheckAutoScreenshot() {
