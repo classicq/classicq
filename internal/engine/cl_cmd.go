@@ -644,32 +644,25 @@ func InterceptServerRateSet() {
 	}
 }
 
-type svcmd_t struct {
-	name     string
-	function func()
-}
-
-var svcmds = []svcmd_t{
-	{"changing", CL_Changing_f},
-	{"fullserverinfo", CL_FullServerinfo_f},
-	{"nextul", CL_NextUpload},
-	{"stopul", CL_StopUpload},
-	{"fov", CL_Fov_f},
-	{"r_drawviewmodel", CL_R_DrawViewModel_f},
-	{"rate", InterceptServerRateSet},
-}
-
 // Called by Cmd_ExecuteString if cbuf_current == cbuf_svc
 func CL_CheckServerCommand() bool {
-	s := qtext.Argv(0)
-	for i := range svcmds {
-		cmd := &svcmds[i]
-		if s == cmd.name {
-			if cmd.function != nil {
-				cmd.function()
-			}
-			return true
-		}
+	switch qtext.Argv(0) {
+	case "changing":
+		CL_Changing_f()
+	case "fullserverinfo":
+		CL_FullServerinfo_f()
+	case "nextul":
+		CL_NextUpload()
+	case "stopul":
+		CL_StopUpload()
+	case "fov":
+		CL_Fov_f()
+	case "r_drawviewmodel":
+		CL_R_DrawViewModel_f()
+	case "rate":
+		InterceptServerRateSet()
+	default:
+		return false
 	}
-	return false
+	return true
 }
