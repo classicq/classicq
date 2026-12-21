@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/render"
@@ -438,15 +439,53 @@ type Client struct {
 	cl_sfx_ric2            *sound.Effect
 	cl_sfx_ric3            *sound.Effect
 	cl_sfx_r_exp3          *sound.Effect
+
+	// player input
+	cl_preselectedweapon     int
+	in_forward               kbutton_t
+	in_back                  kbutton_t
+	in_moveleft              kbutton_t
+	in_moveright             kbutton_t
+	in_use                   kbutton_t
+	in_jump                  kbutton_t
+	in_attack                kbutton_t
+	in_up                    kbutton_t
+	in_down                  kbutton_t
+	in_impulse               int
+	in_otherimpulse          int
+	idleweaponlist           [8]byte
+	attack_outgoing_sequence uint
+	cl_extramsec             float64
+
+	// frame
+	movementkey int
+
+	// movement prediction
+	// The client's one movement state: prediction, the chase camera and the
+	// line traces all run on it.
+	cl_pmove           pmove.State
+	crouch_oldorigin   qmath.Vec3
+	crouch_oldz        float32
+	crouch_extracrouch float32
+	crouch_crouchspeed float32
+	lerp_last_seq      int
+	lerp_times         [3]float64
+	lerp_origin        [3]qmath.Vec3
+	lerp_nolerp        [2]bool
+	lerp_nolerp_next   bool
+	lerp_latency       float64
 }
 
-// Setup hands the client what the host owns. It comes before any other
-// call.
+// Setup hands the client what the host owns and puts the state that does
+// not start at zero in place. It comes before any other call.
 func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.Mixer, mouse *input.Mouse) {
 	c.host = host
 	c.renderer = renderer
 	c.mixer = mixer
 	c.mouse = mouse
+
+	c.crouch_crouchspeed = 100
+	c.lerp_latency = 0.01
 }
 
 // clientHost is what the client asks of the layers above it.

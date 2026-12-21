@@ -74,7 +74,7 @@ func Host_VideoRestart() {
 		cl.worldmodel = cl.model_precache[1]
 		renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 		renderer.FlatNewMap(mapname.String())
-		CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
+		client.CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 
 	client.CL_ClearTEnts() /* Not the prettiest, but the safest for now... */

@@ -132,23 +132,23 @@ func (c *Client) Cam_Lock(playernum int) {
 	sb_updates = 0
 }
 
-func Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
-	cl_pmove.Origin = vec1
-	return cl_pmove.PlayerTrace(&cl_pmove.Origin, &vec2)
+func (c *Client) Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
+	c.cl_pmove.Origin = vec1
+	return c.cl_pmove.PlayerTrace(&c.cl_pmove.Origin, &vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) float32 {
+func (c *Client) Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) float32 {
 	var v qmath.Vec3
 
 	vectoangles(*vec, &v)
-	cl_pmove.Angles = v
+	c.cl_pmove.Angles = v
 	vec.NormalizeFast()
 	v = qmath.MA(player.origin, 800, *vec)
 	// v is endpos
 	// fake a player move
-	trace := Cam_DoTrace(player.origin, v)
+	trace := c.Cam_DoTrace(player.origin, v)
 	if trace.InWater {
 		return 9999
 	}
@@ -162,7 +162,7 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) 
 		v = qmath.Sub(trace.EndPos, self.origin)
 		length = v.Length()
 
-		trace = Cam_DoTrace(self.origin, *vec)
+		trace = c.Cam_DoTrace(self.origin, *vec)
 		if trace.Fraction != 1 || trace.InWater {
 			return 9999
 		}
@@ -171,10 +171,10 @@ func Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) 
 }
 
 // Is player visible?
-func Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
+func (c *Client) Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
 	var v qmath.Vec3
 
-	trace := Cam_DoTrace(player.origin, vec)
+	trace := c.Cam_DoTrace(player.origin, vec)
 	if trace.Fraction != 1 || trace.InWater {
 		return false
 	}
@@ -194,7 +194,7 @@ func (c *Client) InitFlyby(self, player *player_state_t, checkvis bool) bool {
 	var max float32 = 1000
 
 	try := func() {
-		if f := Cam_TryFlyby(self, player, &vec2, checkvis); f < max {
+		if f := c.Cam_TryFlyby(self, player, &vec2, checkvis); f < max {
 			max = f
 			vec = vec2
 		}
@@ -294,7 +294,7 @@ func (c *Client) Cam_Track(cmd *protocol.UserCmd) {
 	player := &frame.playerstate[c.spec_track]
 	self := &frame.playerstate[cl.playernum]
 
-	if !c.cam_locked || !Cam_IsVisible(player, c.desired_position) {
+	if !c.cam_locked || !c.Cam_IsVisible(player, c.desired_position) {
 		if !c.cam_locked || cls.realtime-c.cam_lastviewtime > 0.1 {
 			if !c.InitFlyby(self, player, true) {
 				c.InitFlyby(self, player, false)

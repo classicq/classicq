@@ -990,7 +990,7 @@ func SCR_SetupAutoID() {
 		visitem.dist = qmath.Dot(&visitem.dir, &visitem.forward)
 		visitem.radius = 25
 
-		if !TP_IsItemVisible(&visitem) {
+		if !client.TP_IsItemVisible(&visitem) {
 			continue
 		}
 

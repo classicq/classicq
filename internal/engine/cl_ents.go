@@ -1245,10 +1245,10 @@ func (c *Client) CL_LinkPlayers() {
 			}
 			state.command.Msec = byte(msec)
 
-			oldphysent := cl_pmove.NumPhysEnts
+			oldphysent := c.cl_pmove.NumPhysEnts
 			c.CL_SetSolidPlayers(j)
-			CL_PredictUsercmd(state, &exact, &state.command)
-			cl_pmove.NumPhysEnts = oldphysent
+			c.CL_PredictUsercmd(state, &exact, &state.command)
+			c.cl_pmove.NumPhysEnts = oldphysent
 			ent.Origin = exact.origin
 		}
 
@@ -1262,11 +1262,11 @@ func (c *Client) CL_LinkPlayers() {
 }
 
 // Builds all the pmove physents for the current frame
-func CL_SetSolidEntities() {
-	cl_pmove.PhysEnts[0].Model = cl.worldmodel
-	cl_pmove.PhysEnts[0].Origin = qmath.Vec3{}
-	cl_pmove.PhysEnts[0].Info = 0
-	cl_pmove.NumPhysEnts = 1
+func (c *Client) CL_SetSolidEntities() {
+	c.cl_pmove.PhysEnts[0].Model = cl.worldmodel
+	c.cl_pmove.PhysEnts[0].Origin = qmath.Vec3{}
+	c.cl_pmove.PhysEnts[0].Info = 0
+	c.cl_pmove.NumPhysEnts = 1
 
 	frame := &cl.frames[parsecountmod]
 	pak := &frame.packet_entities
@@ -1274,7 +1274,7 @@ func CL_SetSolidEntities() {
 	for i := 0; i < pak.Count; i++ {
 		state := &pak.Entities[i]
 
-		if cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
+		if c.cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
 			break
 		}
 
@@ -1285,9 +1285,9 @@ func CL_SetSolidEntities() {
 			continue
 		}
 		if cl.model_precache[state.ModelIndex].Hulls[1].FirstClipNode != 0 {
-			cl_pmove.PhysEnts[cl_pmove.NumPhysEnts].Model = cl.model_precache[state.ModelIndex]
-			cl_pmove.PhysEnts[cl_pmove.NumPhysEnts].Origin = state.Origin
-			cl_pmove.NumPhysEnts++
+			c.cl_pmove.PhysEnts[c.cl_pmove.NumPhysEnts].Model = cl.model_precache[state.ModelIndex]
+			c.cl_pmove.PhysEnts[c.cl_pmove.NumPhysEnts].Origin = state.Origin
+			c.cl_pmove.NumPhysEnts++
 		}
 	}
 }
@@ -1340,7 +1340,7 @@ func (c *Client) CL_SetUpPlayerPrediction(dopred bool) {
 				}
 				state.command.Msec = byte(msec)
 
-				CL_PredictUsercmd(state, &exact, &state.command)
+				c.CL_PredictUsercmd(state, &exact, &state.command)
 				pplayer.origin = exact.origin
 			}
 		}
@@ -1359,7 +1359,7 @@ func (c *Client) CL_SetSolidPlayers(playernum int) {
 	for j := 0; j < protocol.MaxClients; j++ {
 		pplayer := &c.predicted_players[j]
 
-		if cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
+		if c.cl_pmove.NumPhysEnts == pmove.MaxPhysEnts {
 			break
 		}
 
@@ -1376,12 +1376,12 @@ func (c *Client) CL_SetSolidPlayers(playernum int) {
 			continue // dead players aren't solid
 		}
 
-		pent := &cl_pmove.PhysEnts[cl_pmove.NumPhysEnts]
+		pent := &c.cl_pmove.PhysEnts[c.cl_pmove.NumPhysEnts]
 		pent.Model = nil
 		pent.Origin = pplayer.origin
 		pent.Mins = pmove.PlayerMins
 		pent.Maxs = pmove.PlayerMaxs
-		cl_pmove.NumPhysEnts++
+		c.cl_pmove.NumPhysEnts++
 	}
 }
 

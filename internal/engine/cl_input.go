@@ -36,7 +36,6 @@ type kbutton_t struct {
 
 var cl_weaponfire = cvar.Var{Name: "cl_weaponfire", Default: "1"}
 var cl_weaponswitch = cvar.Var{Name: "cl_weaponswitch", Default: "2 1"}
-var cl_preselectedweapon int
 
 var cl_nodelta = cvar.Var{Name: "cl_nodelta", Default: "0"}
 var cl_c2spps = cvar.Var{Name: "cl_c2spps", Default: "0"}
@@ -66,21 +65,13 @@ state bit 1 is edge triggered on the up to down transition
 ===============================================================================
 */
 
-var in_forward, in_back kbutton_t
-var in_moveleft, in_moveright kbutton_t
-var in_use, in_jump, in_attack kbutton_t
-var in_up, in_down kbutton_t
-
-var in_impulse int
-var in_otherimpulse int
-
-func checkmovementruleset() bool {
+func (c *Client) checkmovementruleset() bool {
 	// Ugliest hack in the world
 	if Ruleset_AllowMovementScripts() {
 		return true
 	}
 
-	if qtext.Atoi(qtext.Argv(2)) != movementkey {
+	if qtext.Atoi(qtext.Argv(2)) != c.movementkey {
 		console.Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
@@ -155,89 +146,87 @@ func CL_KeyState(key *kbutton_t) float32 {
 	return val
 }
 
-func UpdateNetQWForwardSpeed() {
+func (c *Client) UpdateNetQWForwardSpeed() {
 	if cls.netqw != nil {
-		speed := cl_forwardspeed.Float()*CL_KeyState(&in_forward) - cl_backspeed.Float()*CL_KeyState(&in_back)
+		speed := cl_forwardspeed.Float()*CL_KeyState(&c.in_forward) - cl_backspeed.Float()*CL_KeyState(&c.in_back)
 		NetQW_SetForwardSpeed(cls.netqw, speed)
 	}
 }
 
-func UpdateNetQWSideSpeed() {
+func (c *Client) UpdateNetQWSideSpeed() {
 	if cls.netqw != nil {
-		speed := cl_sidespeed.Float()*CL_KeyState(&in_moveright) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft)
+		speed := cl_sidespeed.Float()*CL_KeyState(&c.in_moveright) - cl_sidespeed.Float()*CL_KeyState(&c.in_moveleft)
 		NetQW_SetSideSpeed(cls.netqw, speed)
 	}
 }
 
-func UpdateNetQWUpSpeed() {
+func (c *Client) UpdateNetQWUpSpeed() {
 	if cls.netqw != nil {
-		speed := cl_upspeed.Float()*CL_KeyState(&in_up) - cl_upspeed.Float()*CL_KeyState(&in_down)
+		speed := cl_upspeed.Float()*CL_KeyState(&c.in_up) - cl_upspeed.Float()*CL_KeyState(&c.in_down)
 		NetQW_SetUpSpeed(cls.netqw, speed)
 	}
 }
 
-func IN_UpDown()   { KeyDown(&in_up); UpdateNetQWUpSpeed() }
-func IN_UpUp()     { KeyUp(&in_up); UpdateNetQWUpSpeed() }
-func IN_DownDown() { KeyDown(&in_down); UpdateNetQWUpSpeed() }
-func IN_DownUp()   { KeyUp(&in_down); UpdateNetQWUpSpeed() }
+func (c *Client) IN_UpDown()   { KeyDown(&c.in_up); c.UpdateNetQWUpSpeed() }
+func (c *Client) IN_UpUp()     { KeyUp(&c.in_up); c.UpdateNetQWUpSpeed() }
+func (c *Client) IN_DownDown() { KeyDown(&c.in_down); c.UpdateNetQWUpSpeed() }
+func (c *Client) IN_DownUp()   { KeyUp(&c.in_down); c.UpdateNetQWUpSpeed() }
 
-func IN_ForwardDown() {
-	if checkmovementruleset() {
-		KeyDown(&in_forward)
-		UpdateNetQWForwardSpeed()
+func (c *Client) IN_ForwardDown() {
+	if c.checkmovementruleset() {
+		KeyDown(&c.in_forward)
+		c.UpdateNetQWForwardSpeed()
 	}
 }
 
-func IN_ForwardUp() {
-	if checkmovementruleset() {
-		KeyUp(&in_forward)
-		UpdateNetQWForwardSpeed()
+func (c *Client) IN_ForwardUp() {
+	if c.checkmovementruleset() {
+		KeyUp(&c.in_forward)
+		c.UpdateNetQWForwardSpeed()
 	}
 }
 
-func IN_BackDown() {
-	if checkmovementruleset() {
-		KeyDown(&in_back)
-		UpdateNetQWForwardSpeed()
+func (c *Client) IN_BackDown() {
+	if c.checkmovementruleset() {
+		KeyDown(&c.in_back)
+		c.UpdateNetQWForwardSpeed()
 	}
 }
 
-func IN_BackUp() {
-	if checkmovementruleset() {
-		KeyUp(&in_back)
-		UpdateNetQWForwardSpeed()
+func (c *Client) IN_BackUp() {
+	if c.checkmovementruleset() {
+		KeyUp(&c.in_back)
+		c.UpdateNetQWForwardSpeed()
 	}
 }
 
-func IN_MoveleftDown() {
-	if checkmovementruleset() {
-		KeyDown(&in_moveleft)
-		UpdateNetQWSideSpeed()
+func (c *Client) IN_MoveleftDown() {
+	if c.checkmovementruleset() {
+		KeyDown(&c.in_moveleft)
+		c.UpdateNetQWSideSpeed()
 	}
 }
 
-func IN_MoveleftUp() {
-	if checkmovementruleset() {
-		KeyUp(&in_moveleft)
-		UpdateNetQWSideSpeed()
+func (c *Client) IN_MoveleftUp() {
+	if c.checkmovementruleset() {
+		KeyUp(&c.in_moveleft)
+		c.UpdateNetQWSideSpeed()
 	}
 }
 
-func IN_MoverightDown() {
-	if checkmovementruleset() {
-		KeyDown(&in_moveright)
-		UpdateNetQWSideSpeed()
+func (c *Client) IN_MoverightDown() {
+	if c.checkmovementruleset() {
+		KeyDown(&c.in_moveright)
+		c.UpdateNetQWSideSpeed()
 	}
 }
 
-func IN_MoverightUp() {
-	if checkmovementruleset() {
-		KeyUp(&in_moveright)
-		UpdateNetQWSideSpeed()
+func (c *Client) IN_MoverightUp() {
+	if c.checkmovementruleset() {
+		KeyUp(&c.in_moveright)
+		c.UpdateNetQWSideSpeed()
 	}
 }
-
-var idleweaponlist [8]byte
 
 var weaponindex = [8]uint16{
 	protocol.ItemAxe,
@@ -278,11 +267,11 @@ func CheckWeaponAvailable(index int) bool {
 	return false
 }
 
-func WeaponFallback() {
+func (c *Client) WeaponFallback() {
 	weapon := 0
-	for i := 0; i < len(idleweaponlist) && idleweaponlist[i] != 0; i++ {
-		if CheckWeaponAvailable(int(idleweaponlist[i])) {
-			weapon = int(idleweaponlist[i])
+	for i := 0; i < len(c.idleweaponlist) && c.idleweaponlist[i] != 0; i++ {
+		if CheckWeaponAvailable(int(c.idleweaponlist[i])) {
+			weapon = int(c.idleweaponlist[i])
 			break
 		}
 	}
@@ -291,32 +280,30 @@ func WeaponFallback() {
 		if cls.netqw != nil {
 			NetQW_SetImpulse(cls.netqw, weapon)
 		} else {
-			in_otherimpulse = weapon
+			c.in_otherimpulse = weapon
 		}
 	}
 }
 
-var attack_outgoing_sequence uint
-
-func IN_AttackDown() {
-	if cl_preselectedweapon != 0 {
-		in_impulse = cl_preselectedweapon
+func (c *Client) IN_AttackDown() {
+	if c.cl_preselectedweapon != 0 {
+		c.in_impulse = c.cl_preselectedweapon
 	}
 
-	KeyDown(&in_attack)
+	KeyDown(&c.in_attack)
 
 	if cls.netqw != nil {
-		attack_outgoing_sequence = NetQW_ButtonDown(cls.netqw, 0, cl_preselectedweapon)
+		c.attack_outgoing_sequence = NetQW_ButtonDown(cls.netqw, 0, c.cl_preselectedweapon)
 	} else {
-		attack_outgoing_sequence = uint(cls.netchan.OutgoingSequence)
+		c.attack_outgoing_sequence = uint(cls.netchan.OutgoingSequence)
 	}
 }
 
-func IN_AttackUp() {
-	KeyUp(&in_attack)
+func (c *Client) IN_AttackUp() {
+	KeyUp(&c.in_attack)
 
-	if cl_preselectedweapon != 0 {
-		WeaponFallback()
+	if c.cl_preselectedweapon != 0 {
+		c.WeaponFallback()
 	}
 
 	if cls.netqw != nil {
@@ -324,23 +311,23 @@ func IN_AttackUp() {
 	}
 }
 
-func IN_UseDown() {
-	KeyDown(&in_use)
+func (c *Client) IN_UseDown() {
+	KeyDown(&c.in_use)
 
 	if cls.netqw != nil {
 		NetQW_ButtonDown(cls.netqw, 2, 0)
 	}
 }
 
-func IN_UseUp() {
-	KeyUp(&in_use)
+func (c *Client) IN_UseUp() {
+	KeyUp(&c.in_use)
 
 	if cls.netqw != nil {
 		NetQW_ButtonUp(cls.netqw, 2)
 	}
 }
 
-func IN_WeaponDown() {
+func (c *Client) IN_WeaponDown() {
 	if qtext.Argc() < 2 {
 		console.Printf("Usage: +weapon <weapon preference list>\n")
 		return
@@ -352,8 +339,8 @@ func IN_WeaponDown() {
 	for index, max := 1, qtext.Argc(); index < max; index++ {
 		num := qtext.ParseInt(qtext.Argv(index))
 		if num < 0 {
-			if idleindex < len(idleweaponlist) {
-				idleweaponlist[idleindex] = byte(-num)
+			if idleindex < len(c.idleweaponlist) {
+				c.idleweaponlist[idleindex] = byte(-num)
 				idleindex++
 			}
 		} else {
@@ -373,41 +360,41 @@ func IN_WeaponDown() {
 		qtext.Tokenize(cl_weaponswitch.String())
 		for index, max := 0, qtext.Argc(); index < max; index++ {
 			num := qtext.ParseInt(qtext.Argv(index))
-			if idleindex < len(idleweaponlist) {
-				idleweaponlist[idleindex] = byte(num)
+			if idleindex < len(c.idleweaponlist) {
+				c.idleweaponlist[idleindex] = byte(num)
 				idleindex++
 			}
 		}
 	}
 
-	if idleindex < len(idleweaponlist) {
-		idleweaponlist[idleindex] = 0
+	if idleindex < len(c.idleweaponlist) {
+		c.idleweaponlist[idleindex] = 0
 	}
 
 	if cl_weaponfire.Float() != 0 {
-		KeyDown(&in_attack)
+		KeyDown(&c.in_attack)
 		if cls.netqw != nil {
 			NetQW_ButtonDown(cls.netqw, 0, weapon)
 		} else {
-			in_impulse = weapon
+			c.in_impulse = weapon
 		}
 	} else {
-		cl_preselectedweapon = weapon
+		c.cl_preselectedweapon = weapon
 	}
 }
 
-func IN_WeaponUp() {
+func (c *Client) IN_WeaponUp() {
 	if cl_weaponfire.Float() == 0 {
 		return
 	}
 
-	KeyUp(&in_attack)
+	KeyUp(&c.in_attack)
 
 	if cls.netqw != nil {
 		NetQW_ButtonUp(cls.netqw, 0)
 	}
 
-	WeaponFallback()
+	c.WeaponFallback()
 }
 
 func (c *Client) IN_JumpDown() {
@@ -416,24 +403,24 @@ func (c *Client) IN_JumpDown() {
 	if condition && cl.stats[protocol.StatHealth] > 0 &&
 		!cls.demoplayback && cl.spectator == 0 &&
 		cl.waterlevel >= 2 &&
-		(!cl.teamfortress || in_forward.state&1 == 0) {
-		IN_UpDown()
+		(!cl.teamfortress || c.in_forward.state&1 == 0) {
+		c.IN_UpDown()
 	} else if condition && cl.spectator != 0 && c.Cam_TrackNum() == -1 {
-		IN_UpDown()
+		c.IN_UpDown()
 	} else {
 		if cls.netqw != nil {
 			NetQW_ButtonDown(cls.netqw, 1, 0)
 		}
-		KeyDown(&in_jump)
+		KeyDown(&c.in_jump)
 	}
 }
 
-func IN_JumpUp() {
+func (c *Client) IN_JumpUp() {
 	if cl_smartjump.Float() != 0 {
-		IN_UpUp()
+		c.IN_UpUp()
 	}
 
-	KeyUp(&in_jump)
+	KeyUp(&c.in_jump)
 
 	if cls.netqw != nil {
 		NetQW_ButtonUp(cls.netqw, 1)
@@ -441,11 +428,11 @@ func IN_JumpUp() {
 }
 
 // Tonik -->
-func IN_Impulse() {
+func (c *Client) IN_Impulse() {
 	best := qtext.ParseInt(qtext.Argv(1))
 
 	if best >= 1 && best <= 8 {
-		cl_preselectedweapon = 0
+		c.cl_preselectedweapon = 0
 	}
 
 	if qtext.Argc() > 2 {
@@ -462,7 +449,7 @@ func IN_Impulse() {
 		if cls.netqw != nil {
 			NetQW_SetImpulse(cls.netqw, best)
 		} else {
-			in_impulse = best
+			c.in_impulse = best
 		}
 	}
 }
@@ -491,19 +478,19 @@ func (c *Client) CL_Rotate_f() {
 }
 
 // Send the intended movement message to the server
-func CL_BaseMove(cmd *protocol.UserCmd) {
+func (c *Client) CL_BaseMove(cmd *protocol.UserCmd) {
 	*cmd = protocol.UserCmd{}
 
 	cmd.Angles = cl.viewangles
 
-	cmd.SideMove = int16(float32(cmd.SideMove) + cl_sidespeed.Float()*CL_KeyState(&in_moveright))
-	cmd.SideMove = int16(float32(cmd.SideMove) - cl_sidespeed.Float()*CL_KeyState(&in_moveleft))
+	cmd.SideMove = int16(float32(cmd.SideMove) + cl_sidespeed.Float()*CL_KeyState(&c.in_moveright))
+	cmd.SideMove = int16(float32(cmd.SideMove) - cl_sidespeed.Float()*CL_KeyState(&c.in_moveleft))
 
-	cmd.UpMove = int16(float32(cmd.UpMove) + cl_upspeed.Float()*CL_KeyState(&in_up))
-	cmd.UpMove = int16(float32(cmd.UpMove) - cl_upspeed.Float()*CL_KeyState(&in_down))
+	cmd.UpMove = int16(float32(cmd.UpMove) + cl_upspeed.Float()*CL_KeyState(&c.in_up))
+	cmd.UpMove = int16(float32(cmd.UpMove) - cl_upspeed.Float()*CL_KeyState(&c.in_down))
 
-	cmd.ForwardMove = int16(float32(cmd.ForwardMove) + cl_forwardspeed.Float()*CL_KeyState(&in_forward))
-	cmd.ForwardMove = int16(float32(cmd.ForwardMove) - cl_backspeed.Float()*CL_KeyState(&in_back))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) + cl_forwardspeed.Float()*CL_KeyState(&c.in_forward))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) - cl_backspeed.Float()*CL_KeyState(&c.in_back))
 }
 
 func MakeShort(i int) int16 {
@@ -515,8 +502,6 @@ func MakeShort(i int) int16 {
 	}
 	return int16(i)
 }
-
-var cl_extramsec float64
 
 func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 	var frametime float32
@@ -532,25 +517,25 @@ func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 	}
 
 	// figure button bits
-	if in_attack.state&3 != 0 {
+	if c.in_attack.state&3 != 0 {
 		cmd.Buttons |= 1
 	}
-	in_attack.state &^= 2
+	c.in_attack.state &^= 2
 
-	if in_jump.state&3 != 0 {
+	if c.in_jump.state&3 != 0 {
 		cmd.Buttons |= 2
 	}
-	in_jump.state &^= 2
+	c.in_jump.state &^= 2
 
-	if in_use.state&3 != 0 {
+	if c.in_use.state&3 != 0 {
 		cmd.Buttons |= 4
 	}
-	in_use.state &^= 2
+	c.in_use.state &^= 2
 
 	// send milliseconds of time to apply the move
-	cl_extramsec += float64(frametime * 1000)
-	ms := int(cl_extramsec)
-	cl_extramsec -= float64(ms)
+	c.cl_extramsec += float64(frametime * 1000)
+	ms := int(c.cl_extramsec)
+	c.cl_extramsec -= float64(ms)
 	if ms > 250 {
 		ms = 100 // time was unreasonable
 	}
@@ -558,12 +543,12 @@ func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 
 	cmd.Angles = cl.viewangles
 
-	if in_impulse != 0 {
-		cmd.Impulse = byte(in_impulse)
-		in_impulse = 0
-	} else if in_otherimpulse != 0 {
-		cmd.Impulse = byte(in_otherimpulse)
-		in_otherimpulse = 0
+	if c.in_impulse != 0 {
+		cmd.Impulse = byte(c.in_impulse)
+		c.in_impulse = 0
+	} else if c.in_otherimpulse != 0 {
+		cmd.Impulse = byte(c.in_otherimpulse)
+		c.in_otherimpulse = 0
 	}
 
 	// chop down so no extra bits are kept that the server wouldn't get
@@ -577,27 +562,27 @@ func (c *Client) CL_FinishMove(cmd *protocol.UserCmd) {
 }
 
 func (c *Client) CL_CvarInitInput() {
-	cmd.AddCommand("+moveup", IN_UpDown)
-	cmd.AddCommand("-moveup", IN_UpUp)
-	cmd.AddCommand("+movedown", IN_DownDown)
-	cmd.AddCommand("-movedown", IN_DownUp)
-	cmd.AddCommand("+forward", IN_ForwardDown)
-	cmd.AddCommand("-forward", IN_ForwardUp)
-	cmd.AddCommand("+back", IN_BackDown)
-	cmd.AddCommand("-back", IN_BackUp)
-	cmd.AddCommand("+moveleft", IN_MoveleftDown)
-	cmd.AddCommand("-moveleft", IN_MoveleftUp)
-	cmd.AddCommand("+moveright", IN_MoverightDown)
-	cmd.AddCommand("-moveright", IN_MoverightUp)
-	cmd.AddCommand("+attack", IN_AttackDown)
-	cmd.AddCommand("-attack", IN_AttackUp)
-	cmd.AddCommand("+use", IN_UseDown)
-	cmd.AddCommand("-use", IN_UseUp)
+	cmd.AddCommand("+moveup", c.IN_UpDown)
+	cmd.AddCommand("-moveup", c.IN_UpUp)
+	cmd.AddCommand("+movedown", c.IN_DownDown)
+	cmd.AddCommand("-movedown", c.IN_DownUp)
+	cmd.AddCommand("+forward", c.IN_ForwardDown)
+	cmd.AddCommand("-forward", c.IN_ForwardUp)
+	cmd.AddCommand("+back", c.IN_BackDown)
+	cmd.AddCommand("-back", c.IN_BackUp)
+	cmd.AddCommand("+moveleft", c.IN_MoveleftDown)
+	cmd.AddCommand("-moveleft", c.IN_MoveleftUp)
+	cmd.AddCommand("+moveright", c.IN_MoverightDown)
+	cmd.AddCommand("-moveright", c.IN_MoverightUp)
+	cmd.AddCommand("+attack", c.IN_AttackDown)
+	cmd.AddCommand("-attack", c.IN_AttackUp)
+	cmd.AddCommand("+use", c.IN_UseDown)
+	cmd.AddCommand("-use", c.IN_UseUp)
 	cmd.AddCommand("+jump", c.IN_JumpDown)
-	cmd.AddCommand("-jump", IN_JumpUp)
-	cmd.AddCommand("impulse", IN_Impulse)
-	cmd.AddCommand("+weapon", IN_WeaponDown)
-	cmd.AddCommand("-weapon", IN_WeaponUp)
+	cmd.AddCommand("-jump", c.IN_JumpUp)
+	cmd.AddCommand("impulse", c.IN_Impulse)
+	cmd.AddCommand("+weapon", c.IN_WeaponDown)
+	cmd.AddCommand("-weapon", c.IN_WeaponUp)
 	cmd.AddCommand("rotate", c.CL_Rotate_f)
 
 	cvar.SetGroup(cvar.GroupInputKeyboard)

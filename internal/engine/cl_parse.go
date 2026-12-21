@@ -862,15 +862,15 @@ func (c *Client) CL_ParseServerData() {
 	cl.levelname = qtext.Truncate(str, 40)
 
 	// get the movevars
-	cl_pmove.Vars.Gravity = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.StopSpeed = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.Gravity = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.StopSpeed = cl_net_message.ReadFloat32()
 	cl.maxspeed = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.SpectatorMaxSpeed = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.Accelerate = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.AirAccelerate = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.WaterAccelerate = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.Friction = cl_net_message.ReadFloat32()
-	cl_pmove.Vars.WaterFriction = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.SpectatorMaxSpeed = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.Accelerate = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.AirAccelerate = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.WaterAccelerate = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.Friction = cl_net_message.ReadFloat32()
+	c.cl_pmove.Vars.WaterFriction = cl_net_message.ReadFloat32()
 	cl.entgravity = cl_net_message.ReadFloat32()
 
 	// separate the printfs so the server message can have a color
@@ -1326,14 +1326,14 @@ func (c *Client) CL_ProcessServerInfo() {
 
 	// movement vars for prediction
 	cl.bunnyspeedcap = qtext.ParseFloat(protocol.InfoValue(cl.serverinfo, "pm_bunnyspeedcap"))
-	cl_pmove.Vars.SlideFix = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_slidefix"))
-	cl_pmove.Vars.AirStep = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_airstep"))
+	c.cl_pmove.Vars.SlideFix = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_slidefix"))
+	c.cl_pmove.Vars.AirStep = qtext.ParseInt(protocol.InfoValue(cl.serverinfo, "pm_airstep"))
 	if p := protocol.InfoValue(cl.serverinfo, "pm_ktjump"); p != "" {
-		cl_pmove.Vars.KTJump = qtext.ParseFloat(p)
+		c.cl_pmove.Vars.KTJump = qtext.ParseFloat(p)
 	} else if cl.teamfortress {
-		cl_pmove.Vars.KTJump = 0
+		c.cl_pmove.Vars.KTJump = 0
 	} else {
-		cl_pmove.Vars.KTJump = 0.5
+		c.cl_pmove.Vars.KTJump = 0.5
 	}
 
 	// deathmatch and teamplay
@@ -2036,5 +2036,5 @@ func (c *Client) CL_ParseServerMessage() {
 		}
 	}
 
-	CL_SetSolidEntities()
+	c.CL_SetSolidEntities()
 }

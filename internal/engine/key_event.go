@@ -121,7 +121,7 @@ func Key_Event(key input.Key, down bool) {
 	// These will occur even in console mode, to keep the character from continuing an action started before a
 	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
 	if !down {
-		input.Release(key, movementkey)
+		input.Release(key, client.movementkey)
 		return
 	}
 
@@ -129,7 +129,7 @@ func Key_Event(key input.Key, down bool) {
 	if (input.KeyDest == input.DestMenu && menubound[key]) ||
 		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
 		(input.KeyDest == input.DestGame && (cls.state == ca_active || !consolekeys[key])) {
-		input.Press(key, movementkey)
+		input.Press(key, client.movementkey)
 		return
 	}
 

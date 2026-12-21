@@ -778,8 +778,8 @@ func (c *Client) V_AddViewWeapon(bob float32) {
 		cent.current.Origin[2] += 0.5
 	}
 
-	if cl_preselectedweapon != 0 && cl_preselectedweapon >= 1 && cl_preselectedweapon <= 8 && cl.weapon_to_model_index[cl_preselectedweapon-1] != 0 {
-		weapon = cl.weapon_to_model_index[cl_preselectedweapon-1]
+	if c.cl_preselectedweapon != 0 && c.cl_preselectedweapon >= 1 && c.cl_preselectedweapon <= 8 && cl.weapon_to_model_index[c.cl_preselectedweapon-1] != 0 {
+		weapon = cl.weapon_to_model_index[c.cl_preselectedweapon-1]
 	} else {
 		weapon = cl.stats[protocol.StatWeapon]
 	}
@@ -897,7 +897,7 @@ func (c *Client) V_UpdateScene() {
 	cl_scene.Time = cl.time
 	cl_scene.FrameTime = cls.frametime
 	cl_scene.Paused = cl.paused != 0
-	cl_scene.Gravity = cl_pmove.Vars.Gravity
+	cl_scene.Gravity = c.cl_pmove.Vars.Gravity
 
 	cl_scene.ViewPlayer = cl.viewplayernum
 	cl_scene.FullbrightSkins = cl.fbskins

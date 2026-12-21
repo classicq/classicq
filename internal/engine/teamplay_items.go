@@ -852,7 +852,7 @@ type item_vis_t struct {
 	dist    float32
 }
 
-func TP_IsItemVisible(visitem *item_vis_t) bool {
+func (c *Client) TP_IsItemVisible(visitem *item_vis_t) bool {
 	var end, v qmath.Vec3
 
 	if visitem.dist <= visitem.radius {
@@ -862,7 +862,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Neg(visitem.dir)
 	v.NormalizeFast()
 	end = qmath.MA(visitem.entorg, visitem.radius, v)
-	trace := cl_pmove.TraceLine(&visitem.vieworg, &end)
+	trace := c.cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -871,7 +871,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
+	trace = c.cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -880,7 +880,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
+	trace = c.cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -889,7 +889,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
+	trace = c.cl_pmove.TraceLine(&visitem.vieworg, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
@@ -899,7 +899,7 @@ func TP_IsItemVisible(visitem *item_vis_t) bool {
 	v = qmath.Sub(visitem.vieworg, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.radius, v)
-	trace = cl_pmove.TraceLine(&visitem.vieworg, &end)
+	trace = c.cl_pmove.TraceLine(&visitem.vieworg, &end)
 	return trace.Fraction == 1
 }
 
@@ -1011,7 +1011,7 @@ func (c *Client) TP_FindPoint() {
 		}
 
 		// check if we can actually see the object
-		if (rank < best || best < 0) && TP_IsItemVisible(&visitem) {
+		if (rank < best || best < 0) && c.TP_IsItemVisible(&visitem) {
 			best = rank
 			bestent = ent
 			bestitem = item
@@ -1045,7 +1045,7 @@ func (c *Client) TP_FindPoint() {
 		}
 
 		// check if we can actually see the object
-		if (rank < best || best < 0) && TP_IsItemVisible(&visitem) {
+		if (rank < best || best < 0) && c.TP_IsItemVisible(&visitem) {
 			if TP_ISEYESMODEL(state.modelindex) {
 				if pointflags_dmm&it_eyes == 0 {
 					continue

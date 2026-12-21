@@ -347,15 +347,15 @@ func DumpPlusCommand(f io.Writer, b *kbutton_t, name string) {
 }
 
 func DumpPlusCommands(f io.Writer) {
-	DumpPlusCommand(f, &in_up, "moveup")
-	DumpPlusCommand(f, &in_down, "movedown")
-	DumpPlusCommand(f, &in_forward, "forward")
-	DumpPlusCommand(f, &in_back, "back")
-	DumpPlusCommand(f, &in_moveleft, "moveleft")
-	DumpPlusCommand(f, &in_moveright, "moveright")
-	DumpPlusCommand(f, &in_attack, "attack")
-	DumpPlusCommand(f, &in_use, "use")
-	DumpPlusCommand(f, &in_jump, "jump")
+	DumpPlusCommand(f, &client.in_up, "moveup")
+	DumpPlusCommand(f, &client.in_down, "movedown")
+	DumpPlusCommand(f, &client.in_forward, "forward")
+	DumpPlusCommand(f, &client.in_back, "back")
+	DumpPlusCommand(f, &client.in_moveleft, "moveleft")
+	DumpPlusCommand(f, &client.in_moveright, "moveright")
+	DumpPlusCommand(f, &client.in_attack, "attack")
+	DumpPlusCommand(f, &client.in_use, "use")
+	DumpPlusCommand(f, &client.in_jump, "jump")
 	if sb_showscores {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {

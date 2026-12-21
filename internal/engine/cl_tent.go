@@ -317,10 +317,10 @@ func (c *Client) CL_UpdateBeams() {
 				// a demo has no connection to take the frame time from
 				if cl_trueLightning.Float() == 2 && cls.netqw != nil {
 					frametime := NetQW_GetFrameTime(cls.netqw)
-					if uint(cls.netchan.OutgoingSequence) > attack_outgoing_sequence {
-						mytime := uint64(uint(cls.netchan.OutgoingSequence-1)-attack_outgoing_sequence) * frametime
+					if uint(cls.netchan.OutgoingSequence) > c.attack_outgoing_sequence {
+						mytime := uint64(uint(cls.netchan.OutgoingSequence-1)-c.attack_outgoing_sequence) * frametime
 						mytime = mytime - (mytime % 100000) + (frametime - 1)
-						myseqnum := attack_outgoing_sequence + uint(mytime/frametime)
+						myseqnum := c.attack_outgoing_sequence + uint(mytime/frametime)
 						destangles = cl.frames[myseqnum&protocol.UpdateMask].cmd.Angles
 					} else {
 						destangles = cl.frames[(cls.netchan.OutgoingSequence-1)&protocol.UpdateMask].cmd.Angles
@@ -357,7 +357,7 @@ func (c *Client) CL_UpdateBeams() {
 				org[2] += 16
 				b.end = qmath.Add(org, forward)
 
-				trace := cl_pmove.TraceLine(&org, &b.end)
+				trace := c.cl_pmove.TraceLine(&org, &b.end)
 				if trace.Fraction < 1 {
 					b.end = trace.EndPos
 				}

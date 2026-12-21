@@ -46,8 +46,6 @@ import (
 
 // cl_main.c -- client main loop
 
-var movementkey int
-
 var cfg_legacy_exec = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
 var cfg_legacy_write = cvar.Var{Name: "cfg_legacy_write", Default: "0"}
 var rcon_password = cvar.Var{Name: "rcon_password", Default: ""}
@@ -959,8 +957,8 @@ func (c *Client) CL_CvarInit() {
 	c.CL_InitCommands()
 
 	cmd.AddCommand("r_drawflat", c.renderer.FlatCommand)
-	cmd.AddCommand("r_drawflat_shoot", R_DrawFlatShoot_f)
-	cmd.AddCommand("r_drawflat_shoot_unset", R_DrawFlatShootUnset_f)
+	cmd.AddCommand("r_drawflat_shoot", c.R_DrawFlatShoot_f)
+	cmd.AddCommand("r_drawflat_shoot_unset", c.R_DrawFlatShootUnset_f)
 	cmd.AddCommand("r_drawflat_set", c.renderer.FlatSetCommand)
 	cmd.AddCommand("r_drawflat_unset", c.renderer.FlatUnsetCommand)
 	cmd.AddCommand("r_drawflat_writeconfig", c.renderer.FlatWriteConfig)
@@ -1113,7 +1111,7 @@ func (c *Client) CL_BeginFrame(dt float64) bool {
 	cls.framedev = cl_extratime
 
 	// Ugliest hack ever
-	movementkey = sys.Rand()
+	c.movementkey = sys.Rand()
 
 	if c.Movie_IsCapturing() {
 		cls.frametime = Movie_StartFrame()
@@ -1187,7 +1185,7 @@ func (c *Client) CL_Update() {
 		frame.senttime = cls.realtime
 		frame.receivedtime = -1
 
-		CL_BaseMove(cmd)
+		c.CL_BaseMove(cmd)
 
 		// if we are spectator, try autocam
 		if cl.spectator != 0 {
@@ -1260,7 +1258,7 @@ func (c *Client) CL_Shutdown() {
 	c.renderer.Wad = nil
 }
 
-func R_DrawFlatShoot_f() {
+func (c *Client) R_DrawFlatShoot_f() {
 	var vec, vec1 qmath.Vec3
 	var color [3]float32
 
@@ -1283,7 +1281,7 @@ func R_DrawFlatShoot_f() {
 
 	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
+	trace := c.cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
@@ -1295,7 +1293,7 @@ func R_DrawFlatShoot_f() {
 	})
 }
 
-func R_DrawFlatShootUnset_f() {
+func (c *Client) R_DrawFlatShootUnset_f() {
 	var vec, vec1 qmath.Vec3
 
 	if cl.worldmodel == nil {
@@ -1308,7 +1306,7 @@ func R_DrawFlatShootUnset_f() {
 
 	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
+	trace := c.cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0

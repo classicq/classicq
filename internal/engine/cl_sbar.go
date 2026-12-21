@@ -727,7 +727,7 @@ func Sbar_DrawInventory() {
 				flashon = 0
 			}
 			if flashon >= 10 {
-				if cl_preselectedweapon == i+2 || (cl_preselectedweapon == 0 && cl.stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
+				if client.cl_preselectedweapon == i+2 || (client.cl_preselectedweapon == 0 && cl.stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
 					flashon = 1
 				} else {
 					flashon = 0
@@ -1049,9 +1049,9 @@ func Sbar_DrawCompact() {
 	}
 	for i = 0; i < 7; i++ {
 		if cl.stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
-			if cl_preselectedweapon == i+2 {
+			if client.cl_preselectedweapon == i+2 {
 				Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
-			} else if cl_preselectedweapon == 0 && cl.stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
+			} else if client.cl_preselectedweapon == 0 && cl.stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
 				Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
 			} else {
 				Sbar_DrawString(166+5*4*i, 14, sbar_compact_weapons[i])
