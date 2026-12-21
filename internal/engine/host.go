@@ -39,13 +39,6 @@ import (
 
 const dedicated = false
 
-func Host_EndGame() {
-	CL_Disconnect()
-
-	// clear disconnect messages from loopback
-	netchan.ClearLoopback()
-}
-
 var host_inerror = false
 
 // This shuts down both the client and server

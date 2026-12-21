@@ -43,8 +43,19 @@ func DumpActive() bool       { return dump.Active() }
 func DumpFrameTime() float64 { return dump.FrameTime() }
 func DemoPlaying() bool      { return cls.demoplayback }
 
-// DumpMain runs the fixed clock loop of -dump and quits.
-func DumpMain() { Dump_Main() }
+// DumpMain runs the fixed clock loop of -dump and quits: one frame to start
+// the demo from the command line, then fixed steps until it ends.
+func DumpMain() {
+	dt := dump.FrameTime()
+
+	Host_Frame(dt)
+	for frames := 0; cls.demoplayback && frames < 1000000; frames++ {
+		Host_Frame(dt)
+	}
+
+	dump.Close()
+	Host_Quit()
+}
 
 // SysDoubleTime is the wall clock the main loop feeds to HostFrame.
 func SysDoubleTime() float64 { return sys.Seconds() }

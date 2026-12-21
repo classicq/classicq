@@ -95,17 +95,3 @@ func Dump_Frame() {
 	dump_visents("vis", cl_scene.Entities)
 	dump_visents("alpha", cl_scene.Alpha)
 }
-
-// replaces the wall clock main loop: one frame to start the demo from the
-// command line, then fixed steps until it ends
-func Dump_Main() {
-	dt := dump.FrameTime()
-
-	Host_Frame(dt)
-	for frames := 0; cls.demoplayback && frames < 1000000; frames++ {
-		Host_Frame(dt)
-	}
-
-	dump.Close()
-	Host_Quit()
-}

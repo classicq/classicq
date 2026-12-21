@@ -623,6 +623,13 @@ func CL_Disconnect() {
 	}
 }
 
+func Host_EndGame() {
+	CL_Disconnect()
+
+	// clear disconnect messages from loopback
+	netchan.ClearLoopback()
+}
+
 func CL_Disconnect_f() {
 	cl.intermission = 0
 	Host_EndGame()
