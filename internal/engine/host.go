@@ -199,7 +199,7 @@ func Host_Init(argv []string) {
 	Sbar_CvarInit()
 	client.TP_CvarInit()
 	Ignore_CvarInit()
-	V_CvarInit()
+	client.V_CvarInit()
 	Log_CvarInit()
 	netchan.RegisterVars()
 	Stats_CvarInit()

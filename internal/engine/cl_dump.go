@@ -91,7 +91,7 @@ func (c *Client) Dump_Frame() {
 			hv(s.origin), hv(s.velocity), hv(s.viewangles))
 	}
 
-	dump_visents("first", cl_scene.FirstPass)
-	dump_visents("vis", cl_scene.Entities)
-	dump_visents("alpha", cl_scene.Alpha)
+	dump_visents("first", c.cl_scene.FirstPass)
+	dump_visents("vis", c.cl_scene.Entities)
+	dump_visents("alpha", c.cl_scene.Alpha)
 }

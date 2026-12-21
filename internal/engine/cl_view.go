@@ -69,10 +69,6 @@ var v_pentcshift = cvar.Var{Name: "v_pentcshift", Default: "0.3"}
 
 var v_bonusflash = cvar.Var{Name: "cl_bonusflash", Default: "0"}
 
-var v_dmg_time, v_dmg_roll, v_dmg_pitch float32
-
-var cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
-
 func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 	var right qmath.Vec3
 
@@ -152,18 +148,16 @@ func (c *Client) V_ParseDamage() {
 	qmath.AngleVectors(cl.simangles, &forward, &right, nil)
 
 	side := qmath.Dot(&from, &right)
-	v_dmg_roll = count * side * v_kickroll.Float()
+	c.v_dmg_roll = count * side * v_kickroll.Float()
 
 	side = qmath.Dot(&from, &forward)
-	v_dmg_pitch = count * side * v_kickpitch.Float()
+	c.v_dmg_pitch = count * side * v_kickpitch.Float()
 
-	v_dmg_time = v_kicktime.Float()
+	c.v_dmg_time = v_kicktime.Float()
 }
 
 var gl_cshiftpercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
-var v_blend [4]float32 // rgba 0.0 - 1.0
 var vid_hwgammacontrol = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
-var ramps [3][256]uint16
 
 func V_SoftGammaActive() bool {
 	// SDL3 has no gamma ramps, shader gamma is the only path
@@ -176,19 +170,16 @@ var cl_bobup = cvar.Var{Name: "cl_bobup", Default: "0"}
 var v_gunkick = cvar.Var{Name: "v_gunkick", Default: "0"}
 var v_dlightcshift = cvar.Var{Name: "v_dlightcshift", Default: "1"}
 
-var old_gamma float32
-var old_contrast float32
-
-func V_cshift_f() {
+func (c *Client) V_cshift_f() {
 	// don't allow cheating in TF
 	if cls.state >= ca_connected && cl.teamfortress && cmd.CurrentBuffer != cmd.ServerBuffer {
 		return
 	}
 
-	cshift_empty.destcolor[0] = qtext.Atoi(qtext.Argv(1))
-	cshift_empty.destcolor[1] = qtext.Atoi(qtext.Argv(2))
-	cshift_empty.destcolor[2] = qtext.Atoi(qtext.Argv(3))
-	cshift_empty.percent = qtext.Atoi(qtext.Argv(4))
+	c.cshift_empty.destcolor[0] = qtext.Atoi(qtext.Argv(1))
+	c.cshift_empty.destcolor[1] = qtext.Atoi(qtext.Argv(2))
+	c.cshift_empty.destcolor[2] = qtext.Atoi(qtext.Argv(3))
+	c.cshift_empty.percent = qtext.Atoi(qtext.Argv(4))
 }
 
 func V_BonusFlash_f() {
@@ -202,13 +193,7 @@ func V_BonusFlash_f() {
 	cl.cshifts[CSHIFT_BONUS].percent = 50
 }
 
-// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
-// each box
-var rgbmapcounts []byte
-var rgbmapoffsets []uint32
-var rgbmapcolours []byte
-
-func setuprgbmap(rgbmap []byte, size uint) {
+func (c *Client) setuprgbmap(rgbmap []byte, size uint) {
 	if size >= 768+1 {
 		uc := rgbmap[768:]
 
@@ -224,40 +209,40 @@ func setuprgbmap(rgbmap []byte, size uint) {
 			}
 
 			if size >= 768+1+numboxes+counts {
-				rgbmapcounts = make([]byte, numboxes)
-				rgbmapoffsets = make([]uint32, numboxes)
-				rgbmapcolours = make([]byte, counts)
+				c.rgbmapcounts = make([]byte, numboxes)
+				c.rgbmapoffsets = make([]uint32, numboxes)
+				c.rgbmapcolours = make([]byte, counts)
 
 				counts = 0
 
 				for i := uint(0); i < numboxes; i++ {
-					rgbmapoffsets[i] = uint32(counts)
+					c.rgbmapoffsets[i] = uint32(counts)
 					counts += uint(uc[i])
 				}
 
-				copy(rgbmapcounts, rgbmap[768+1:768+1+numboxes])
-				copy(rgbmapcolours, rgbmap[768+1+numboxes:768+1+numboxes+counts])
+				copy(c.rgbmapcounts, rgbmap[768+1:768+1+numboxes])
+				copy(c.rgbmapcolours, rgbmap[768+1+numboxes:768+1+numboxes+counts])
 			}
 		}
 	}
 }
 
-func V_Init() {
-	old_gamma = 42.42
-	old_contrast = 42.42
+func (c *Client) V_Init() {
+	c.old_gamma = 42.42
+	c.old_contrast = 42.42
 
 	rgbmap := fs.Load("gfx/rgbmap")
 	if rgbmap != nil {
-		setuprgbmap(rgbmap, uint(fs.FileSize))
+		c.setuprgbmap(rgbmap, uint(fs.FileSize))
 	}
 }
 
-func V_CvarInit() {
+func (c *Client) V_CvarInit() {
 	for _, v := range []*cvar.Var{&v_iyaw_cycle, &v_iroll_cycle, &v_ipitch_cycle, &v_iyaw_level, &v_iroll_level, &v_ipitch_level, &v_idlescale} {
 		v.OnChange = Change_v_idle
 	}
 
-	cmd.AddCommand("v_cshift", V_cshift_f)
+	cmd.AddCommand("v_cshift", c.V_cshift_f)
 	cmd.AddCommand("bf", V_BonusFlash_f)
 
 	cvar.SetGroup(cvar.GroupView)
@@ -320,24 +305,21 @@ func V_CvarInit() {
 	cmd.AddLegacy("contrast", v_contrast.Name)
 }
 
-var v_bobtime float64
-var v_bob float32
-
-func V_CalcBob() float32 {
+func (c *Client) V_CalcBob() float32 {
 	if cl.spectator != 0 {
 		return 0
 	}
 
 	if !cl.onground {
-		return v_bob // just use old value
+		return c.v_bob // just use old value
 	}
 
 	if cl_bobcycle.Float() <= 0 {
 		return 0
 	}
 
-	v_bobtime += cls.frametime
-	cycle := float32(v_bobtime - float64(int(v_bobtime/float64(cl_bobcycle.Float())))*float64(cl_bobcycle.Float()))
+	c.v_bobtime += cls.frametime
+	cycle := float32(c.v_bobtime - float64(int(c.v_bobtime/float64(cl_bobcycle.Float())))*float64(cl_bobcycle.Float()))
 	cycle /= cl_bobcycle.Float()
 	if cycle < cl_bobup.Float() {
 		cycle = float32(math.Pi * float64(cycle) / float64(cl_bobup.Float()))
@@ -347,26 +329,26 @@ func V_CalcBob() float32 {
 
 	// bob is proportional to simulated velocity in the xy plane
 	// (don't count Z, or jumping messes it up)
-	v_bob = float32(math.Sqrt(float64(cl.simvel[0]*cl.simvel[0]+cl.simvel[1]*cl.simvel[1])) * float64(cl_bob.Float()))
-	v_bob = float32(float64(v_bob)*0.3 + float64(v_bob)*0.7*math.Sin(float64(cycle)))
-	v_bob = qtext.Bound(float32(-7), v_bob, 4)
-	return v_bob
+	c.v_bob = float32(math.Sqrt(float64(cl.simvel[0]*cl.simvel[0]+cl.simvel[1]*cl.simvel[1])) * float64(cl_bob.Float()))
+	c.v_bob = float32(float64(c.v_bob)*0.3 + float64(c.v_bob)*0.7*math.Sin(float64(cycle)))
+	c.v_bob = qtext.Bound(float32(-7), c.v_bob, 4)
+	return c.v_bob
 }
 
 var cshift_water = cshift_t{destcolor: [3]int{130, 80, 50}, percent: 128}
 var cshift_slime = cshift_t{destcolor: [3]int{0, 25, 5}, percent: 150}
 var cshift_lava = cshift_t{destcolor: [3]int{255, 80, 0}, percent: 150}
 
-func V_SetContentsColor(contents int) {
+func (c *Client) V_SetContentsColor(contents int) {
 	if v_contentblend.Float() == 0 {
-		cl.cshifts[CSHIFT_CONTENTS] = cshift_empty
+		cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
 		cl.cshifts[CSHIFT_CONTENTS].percent *= 100
 		return
 	}
 
 	switch contents {
 	case model.ContentsEmpty:
-		cl.cshifts[CSHIFT_CONTENTS] = cshift_empty
+		cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
 	case model.ContentsLava:
 		cl.cshifts[CSHIFT_CONTENTS] = cshift_lava
 	case model.ContentsSolid, model.ContentsSlime:
@@ -428,11 +410,11 @@ func V_CalcPowerupCshift() {
 	}
 }
 
-func V_CalcBlend() {
+func (c *Client) V_CalcBlend() {
 	var r, g, b, a, a2 float32
 
 	if cls.state != ca_active {
-		cl.cshifts[CSHIFT_CONTENTS] = cshift_empty
+		cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
 		cl.cshifts[CSHIFT_POWERUP].percent = 0
 	} else {
 		V_CalcPowerupCshift()
@@ -472,22 +454,22 @@ func V_CalcBlend() {
 		b = b*(1-a2) + float32(cl.cshifts[j].destcolor[2])*a2
 	}
 
-	v_blend[0] = float32(float64(r) / 255.0)
-	v_blend[1] = float32(float64(g) / 255.0)
-	v_blend[2] = float32(float64(b) / 255.0)
-	v_blend[3] = a
-	v_blend[3] = qtext.Bound(float32(0), v_blend[3], 1)
+	c.v_blend[0] = float32(float64(r) / 255.0)
+	c.v_blend[1] = float32(float64(g) / 255.0)
+	c.v_blend[2] = float32(float64(b) / 255.0)
+	c.v_blend[3] = a
+	c.v_blend[3] = qtext.Bound(float32(0), c.v_blend[3], 1)
 }
 
-func V_AddLightBlend(r, g, b, a2 float32) {
+func (c *Client) V_AddLightBlend(r, g, b, a2 float32) {
 	if render.PolyBlend.Float() == 0 || gl_cshiftpercent.Float() == 0 || v_dlightcshift.Float() == 0 {
 		return
 	}
 
 	a2 = float32(float64(a2*qtext.Bound(float32(0), v_dlightcshift.Float(), 1)*gl_cshiftpercent.Float()) / 100.0)
 
-	a := v_blend[3] + a2*(1-v_blend[3])
-	v_blend[3] = a
+	a := c.v_blend[3] + a2*(1-c.v_blend[3])
+	c.v_blend[3] = a
 
 	if a == 0 {
 		return
@@ -495,17 +477,10 @@ func V_AddLightBlend(r, g, b, a2 float32) {
 
 	a2 = a2 / a
 
-	v_blend[0] = v_blend[0]*(1-a2) + r*a2
-	v_blend[1] = v_blend[1]*(1-a2) + g*a2
-	v_blend[2] = v_blend[2]*(1-a2) + b*a2
+	c.v_blend[0] = c.v_blend[0]*(1-a2) + r*a2
+	c.v_blend[1] = c.v_blend[1]*(1-a2) + g*a2
+	c.v_blend[2] = c.v_blend[2]*(1-a2) + b*a2
 }
-
-var (
-	v_prev_blend      [4]float32
-	v_old_hwblend     float32
-	v_last_ramps      [3][256]uint16
-	v_have_last_ramps bool
-)
 
 func rampsSlice(r *[3][256]uint16) []uint16 {
 	return unsafe.Slice(&r[0][0], 3*256)
@@ -521,45 +496,45 @@ func (c *Client) V_UpdatePalette(force_update bool) {
 	new_ := false
 
 	for i := 0; i < 4; i++ {
-		if v_blend[i] != v_prev_blend[i] {
+		if c.v_blend[i] != c.v_prev_blend[i] {
 			new_ = true
-			v_prev_blend[i] = v_blend[i]
+			c.v_prev_blend[i] = c.v_blend[i]
 		}
 	}
 
 	current_gamma := float32(qtext.Bound(0.3, float64(v_gamma.Float()), 3))
-	if current_gamma != old_gamma {
-		old_gamma = current_gamma
+	if current_gamma != c.old_gamma {
+		c.old_gamma = current_gamma
 		new_ = true
 	}
 
 	current_contrast := qtext.Bound(float32(1), v_contrast.Float(), 3)
-	if current_contrast != old_contrast {
-		old_contrast = current_contrast
+	if current_contrast != c.old_contrast {
+		c.old_contrast = current_contrast
 		new_ = true
 	}
 
-	if gl_hwblend.Float() != v_old_hwblend {
+	if gl_hwblend.Float() != c.v_old_hwblend {
 		new_ = true
-		v_old_hwblend = gl_hwblend.Float()
+		c.v_old_hwblend = gl_hwblend.Float()
 	}
 
 	if !new_ && !force_update {
-		if v_have_last_ramps && c.renderer.HWGammaSupported() {
-			c.renderer.SetGammaRamp(rampsSlice(&v_last_ramps))
+		if c.v_have_last_ramps && c.renderer.HWGammaSupported() {
+			c.renderer.SetGammaRamp(rampsSlice(&c.v_last_ramps))
 		}
 		return
 	}
 
-	a := v_blend[3]
+	a := c.v_blend[3]
 
 	if !c.renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
 		a = 0
 	}
 
-	rgb[0] = 255 * v_blend[0] * a
-	rgb[1] = 255 * v_blend[1] * a
-	rgb[2] = 255 * v_blend[2] * a
+	rgb[0] = 255 * c.v_blend[0] * a
+	rgb[1] = 255 * c.v_blend[1] * a
+	rgb[2] = 255 * c.v_blend[2] * a
 
 	a = 1 - a
 
@@ -579,31 +554,31 @@ func (c *Client) V_UpdatePalette(force_update bool) {
 				// apply gamma
 				level = int(255*math.Pow((float64(level)+0.5)/255.5, float64(current_gamma)) + 0.5)
 				level = qtext.Bound(0, level, 255)
-				ramps[j][i] = uint16(level << 8)
+				c.ramps[j][i] = uint16(level << 8)
 			}
 		}
-		v_last_ramps = ramps
-		v_have_last_ramps = true
-		c.renderer.SetGammaRamp(rampsSlice(&ramps))
+		c.v_last_ramps = c.ramps
+		c.v_have_last_ramps = true
+		c.renderer.SetGammaRamp(rampsSlice(&c.ramps))
 	}
 }
 
-func v_palDistance(r, g, b int, p uint) float64 {
-	return math.Sqrt(math.Pow(float64(r-int(host_basepal[p*3+0])), 2) + math.Pow(float64(g-int(host_basepal[p*3+1])), 2) + math.Pow(float64(b-int(host_basepal[p*3+2])), 2))
+func (c *Client) v_palDistance(r, g, b int, p uint) float64 {
+	return math.Sqrt(math.Pow(float64(r-int(c.host_basepal[p*3+0])), 2) + math.Pow(float64(g-int(c.host_basepal[p*3+1])), 2) + math.Pow(float64(b-int(c.host_basepal[p*3+2])), 2))
 }
 
-func V_LookUpColourInternal_RGBMap(r, g, b int) byte {
+func (c *Client) V_LookUpColourInternal_RGBMap(r, g, b int) byte {
 	bestdistance := float64(256 * 256 * 256)
 	bestfit := uint(0)
 
 	box := uint(((r >> 5) << 6) + ((g >> 5) << 3) + ((b >> 5) << 0))
 
-	count := uint(rgbmapcounts[box])
-	offset := uint(rgbmapoffsets[box])
+	count := uint(c.rgbmapcounts[box])
+	offset := uint(c.rgbmapoffsets[box])
 
 	for i := uint(0); i < count; i++ {
-		p := uint(rgbmapcolours[offset+i])
-		distance := v_palDistance(r, g, b, p)
+		p := uint(c.rgbmapcolours[offset+i])
+		distance := c.v_palDistance(r, g, b, p)
 		if distance < bestdistance {
 			bestfit = p
 			bestdistance = distance
@@ -613,7 +588,7 @@ func V_LookUpColourInternal_RGBMap(r, g, b int) byte {
 	return byte(bestfit)
 }
 
-func V_LookUpColourInternal_RGBMap_NoFullBright(r, g, b int) byte {
+func (c *Client) V_LookUpColourInternal_RGBMap_NoFullBright(r, g, b int) byte {
 	bestdistance := float64(256 * 256 * 256)
 	bestfit := uint(0)
 
@@ -621,12 +596,12 @@ func V_LookUpColourInternal_RGBMap_NoFullBright(r, g, b int) byte {
 
 	box += 8 * 8 * 8
 
-	count := uint(rgbmapcounts[box])
-	offset := uint(rgbmapoffsets[box])
+	count := uint(c.rgbmapcounts[box])
+	offset := uint(c.rgbmapoffsets[box])
 
 	for i := uint(0); i < count; i++ {
-		p := uint(rgbmapcolours[offset+i])
-		distance := v_palDistance(r, g, b, p)
+		p := uint(c.rgbmapcolours[offset+i])
+		distance := c.v_palDistance(r, g, b, p)
 		if distance < bestdistance {
 			bestfit = p
 			bestdistance = distance
@@ -636,12 +611,12 @@ func V_LookUpColourInternal_RGBMap_NoFullBright(r, g, b int) byte {
 	return byte(bestfit)
 }
 
-func V_LookUpColourInternal_Brute(r, g, b int, maxindex uint) byte {
+func (c *Client) V_LookUpColourInternal_Brute(r, g, b int, maxindex uint) byte {
 	bestdistance := float64(256 * 256 * 256)
 	bestfit := uint(0)
 
 	for i := uint(0); i < maxindex; i++ {
-		distance := v_palDistance(r, g, b, i)
+		distance := c.v_palDistance(r, g, b, i)
 		if distance < bestdistance {
 			bestfit = i
 			bestdistance = distance
@@ -651,78 +626,78 @@ func V_LookUpColourInternal_Brute(r, g, b int, maxindex uint) byte {
 	return byte(bestfit)
 }
 
-func V_LookUpColourInt(r, g, b uint) byte {
-	if rgbmapcounts != nil {
-		return V_LookUpColourInternal_RGBMap(int(r), int(g), int(b))
+func (c *Client) V_LookUpColourInt(r, g, b uint) byte {
+	if c.rgbmapcounts != nil {
+		return c.V_LookUpColourInternal_RGBMap(int(r), int(g), int(b))
 	}
-	return V_LookUpColourInternal_Brute(int(r), int(g), int(b), 256)
+	return c.V_LookUpColourInternal_Brute(int(r), int(g), int(b), 256)
 }
 
-func V_LookUpColourIntNoFullbright(r, g, b uint) byte {
-	if rgbmapcounts != nil {
-		return V_LookUpColourInternal_RGBMap_NoFullBright(int(r), int(g), int(b))
+func (c *Client) V_LookUpColourIntNoFullbright(r, g, b uint) byte {
+	if c.rgbmapcounts != nil {
+		return c.V_LookUpColourInternal_RGBMap_NoFullBright(int(r), int(g), int(b))
 	}
-	return V_LookUpColourInternal_Brute(int(r), int(g), int(b), 224)
+	return c.V_LookUpColourInternal_Brute(int(r), int(g), int(b), 224)
 }
 
-func V_LookUpColour(r, g, b float32) byte {
+func (c *Client) V_LookUpColour(r, g, b float32) byte {
 	r = qtext.Bound(float32(0), r, 1)
 	g = qtext.Bound(float32(0), g, 1)
 	b = qtext.Bound(float32(0), b, 1)
 
-	if rgbmapcounts != nil {
-		return V_LookUpColourInternal_RGBMap(int(r*255), int(g*255), int(b*255))
+	if c.rgbmapcounts != nil {
+		return c.V_LookUpColourInternal_RGBMap(int(r*255), int(g*255), int(b*255))
 	}
-	return V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 256)
+	return c.V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 256)
 }
 
-func V_LookUpColourNoFullbright(r, g, b float32) byte {
+func (c *Client) V_LookUpColourNoFullbright(r, g, b float32) byte {
 	r = qtext.Bound(float32(0), r, 1)
 	g = qtext.Bound(float32(0), g, 1)
 	b = qtext.Bound(float32(0), b, 1)
 
-	if rgbmapcounts != nil {
-		return V_LookUpColourInternal_RGBMap_NoFullBright(int(r*255), int(g*255), int(b*255))
+	if c.rgbmapcounts != nil {
+		return c.V_LookUpColourInternal_RGBMap_NoFullBright(int(r*255), int(g*255), int(b*255))
 	}
-	return V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 224)
+	return c.V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 224)
 }
 
-func V_BoundOffsets() {
+func (c *Client) V_BoundOffsets() {
 	// absolutely bound refresh relative to entity clipping hull
 	// so the view can never be inside a solid wall
 
-	if cl_scene.View.Origin[0] < cl.simorg[0]-14 {
-		cl_scene.View.Origin[0] = cl.simorg[0] - 14
-	} else if cl_scene.View.Origin[0] > cl.simorg[0]+14 {
-		cl_scene.View.Origin[0] = cl.simorg[0] + 14
+	if c.cl_scene.View.Origin[0] < cl.simorg[0]-14 {
+		c.cl_scene.View.Origin[0] = cl.simorg[0] - 14
+	} else if c.cl_scene.View.Origin[0] > cl.simorg[0]+14 {
+		c.cl_scene.View.Origin[0] = cl.simorg[0] + 14
 	}
 
-	if cl_scene.View.Origin[1] < cl.simorg[1]-14 {
-		cl_scene.View.Origin[1] = cl.simorg[1] - 14
-	} else if cl_scene.View.Origin[1] > cl.simorg[1]+14 {
-		cl_scene.View.Origin[1] = cl.simorg[1] + 14
+	if c.cl_scene.View.Origin[1] < cl.simorg[1]-14 {
+		c.cl_scene.View.Origin[1] = cl.simorg[1] - 14
+	} else if c.cl_scene.View.Origin[1] > cl.simorg[1]+14 {
+		c.cl_scene.View.Origin[1] = cl.simorg[1] + 14
 	}
 
-	if cl_scene.View.Origin[2] < cl.simorg[2]-22 {
-		cl_scene.View.Origin[2] = cl.simorg[2] - 22
-	} else if cl_scene.View.Origin[2] > cl.simorg[2]+30 {
-		cl_scene.View.Origin[2] = cl.simorg[2] + 30
+	if c.cl_scene.View.Origin[2] < cl.simorg[2]-22 {
+		c.cl_scene.View.Origin[2] = cl.simorg[2] - 22
+	} else if c.cl_scene.View.Origin[2] > cl.simorg[2]+30 {
+		c.cl_scene.View.Origin[2] = cl.simorg[2] + 30
 	}
 }
 
 // Idle swaying
-func V_AddIdle() {
+func (c *Client) V_AddIdle() {
 	if v_idlescale.Float() == 0 {
 		return
 	}
 
-	cl_scene.View.Angles[qmath.Roll] = float32(float64(cl_scene.View.Angles[qmath.Roll]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iroll_cycle.Float()))*float64(v_iroll_level.Float()))
-	cl_scene.View.Angles[qmath.Pitch] = float32(float64(cl_scene.View.Angles[qmath.Pitch]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_ipitch_cycle.Float()))*float64(v_ipitch_level.Float()))
-	cl_scene.View.Angles[qmath.Yaw] = float32(float64(cl_scene.View.Angles[qmath.Yaw]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iyaw_cycle.Float()))*float64(v_iyaw_level.Float()))
+	c.cl_scene.View.Angles[qmath.Roll] = float32(float64(c.cl_scene.View.Angles[qmath.Roll]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iroll_cycle.Float()))*float64(v_iroll_level.Float()))
+	c.cl_scene.View.Angles[qmath.Pitch] = float32(float64(c.cl_scene.View.Angles[qmath.Pitch]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_ipitch_cycle.Float()))*float64(v_ipitch_level.Float()))
+	c.cl_scene.View.Angles[qmath.Yaw] = float32(float64(c.cl_scene.View.Angles[qmath.Yaw]) + float64(v_idlescale.Float())*math.Sin(cl.time*float64(v_iyaw_cycle.Float()))*float64(v_iyaw_level.Float()))
 }
 
 // Roll is induced by movement and damage
-func V_CalcViewRoll() {
+func (c *Client) V_CalcViewRoll() {
 	side := V_CalcRoll(cl.simangles, cl.simvel)
 	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(cl_rollangle.Float())), 45))
 	if side > cl.rollangle {
@@ -736,12 +711,12 @@ func V_CalcViewRoll() {
 			cl.rollangle = side
 		}
 	}
-	cl_scene.View.Angles[qmath.Roll] += cl.rollangle
+	c.cl_scene.View.Angles[qmath.Roll] += cl.rollangle
 
-	if v_dmg_time > 0 {
-		cl_scene.View.Angles[qmath.Roll] += v_dmg_time / v_kicktime.Float() * v_dmg_roll
-		cl_scene.View.Angles[qmath.Pitch] += v_dmg_time / v_kicktime.Float() * v_dmg_pitch
-		v_dmg_time = float32(float64(v_dmg_time) - cls.frametime)
+	if c.v_dmg_time > 0 {
+		c.cl_scene.View.Angles[qmath.Roll] += c.v_dmg_time / v_kicktime.Float() * c.v_dmg_roll
+		c.cl_scene.View.Angles[qmath.Pitch] += c.v_dmg_time / v_kicktime.Float() * c.v_dmg_pitch
+		c.v_dmg_time = float32(float64(c.v_dmg_time) - cls.frametime)
 	}
 }
 
@@ -753,19 +728,19 @@ func (c *Client) V_AddViewWeapon(bob float32) {
 	c.TP_ParseWeaponModel(cl.model_precache[cl.stats[protocol.StatWeapon]])
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && scr_fov.Float() > 90) ||
-		(view_message.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
+		(c.view_message.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
 		cl.stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || cl.stats[protocol.StatHealth] <= 0 || !c.Cam_DrawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
 	}
 
 	// angles
-	cent.current.Angles[qmath.Yaw] = cl_scene.View.Angles[qmath.Yaw]
-	cent.current.Angles[qmath.Pitch] = -cl_scene.View.Angles[qmath.Pitch]
-	cent.current.Angles[qmath.Roll] = cl_scene.View.Angles[qmath.Roll]
+	cent.current.Angles[qmath.Yaw] = c.cl_scene.View.Angles[qmath.Yaw]
+	cent.current.Angles[qmath.Pitch] = -c.cl_scene.View.Angles[qmath.Pitch]
+	cent.current.Angles[qmath.Roll] = c.cl_scene.View.Angles[qmath.Roll]
 	// origin
-	qmath.AngleVectors(cl_scene.View.Angles, &forward, nil, nil)
-	cent.current.Origin = cl_scene.View.Origin
+	qmath.AngleVectors(c.cl_scene.View.Angles, &forward, nil, nil)
+	cent.current.Origin = c.cl_scene.View.Origin
 	cent.current.Origin = qmath.MA(cent.current.Origin, float32(float64(bob)*0.4), forward)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
 	if scr_viewsize.Float() == 110 {
@@ -787,19 +762,19 @@ func (c *Client) V_AddViewWeapon(bob float32) {
 	if cent.current.ModelIndex != weapon {
 		cl.viewent.frametime = -1
 	} else {
-		if cent.current.Frame != view_message.weaponframe {
+		if cent.current.Frame != c.view_message.weaponframe {
 			cent.frametime = cl.time
 			cent.oldframe = cent.current.Frame
 		}
 	}
 
 	cent.current.ModelIndex = weapon
-	cent.current.Frame = view_message.weaponframe
+	cent.current.Frame = c.view_message.weaponframe
 }
 
-func V_CalcIntermissionRefdef() {
-	cl_scene.View.Origin = cl.simorg
-	cl_scene.View.Angles = cl.simangles
+func (c *Client) V_CalcIntermissionRefdef() {
+	c.cl_scene.View.Origin = cl.simorg
+	c.cl_scene.View.Angles = cl.simangles
 
 	// we don't draw weapon in intermission
 	cl.viewent.current.ModelIndex = 0
@@ -807,7 +782,7 @@ func V_CalcIntermissionRefdef() {
 	// always idle in intermission
 	old := v_idlescale.Float()
 	v_idlescale.SetFloatRaw(1)
-	V_AddIdle()
+	c.V_AddIdle()
 	v_idlescale.SetFloatRaw(old)
 }
 
@@ -818,49 +793,49 @@ func (c *Client) V_CalcRefdef() {
 	if v_viewheight.Float() != 0 {
 		height_adjustment = qtext.Bound(float32(-7), v_viewheight.Float(), 4)
 	} else {
-		height_adjustment = V_CalcBob()
+		height_adjustment = c.V_CalcBob()
 	}
 
 	// set up the refresh position
-	cl_scene.View.Origin = cl.simorg
+	c.cl_scene.View.Origin = cl.simorg
 
 	// never let it sit exactly on a node line, because a water plane can
 	// dissapear when viewed with the eye exactly on it.
 	// the server protocol only specifies to 1/8 pixel, so add 1/16 in each axis
-	cl_scene.View.Origin[0] = float32(float64(cl_scene.View.Origin[0]) + 1.0/16)
-	cl_scene.View.Origin[1] = float32(float64(cl_scene.View.Origin[1]) + 1.0/16)
-	cl_scene.View.Origin[2] = float32(float64(cl_scene.View.Origin[2]) + 1.0/16)
+	c.cl_scene.View.Origin[0] = float32(float64(c.cl_scene.View.Origin[0]) + 1.0/16)
+	c.cl_scene.View.Origin[1] = float32(float64(c.cl_scene.View.Origin[1]) + 1.0/16)
+	c.cl_scene.View.Origin[2] = float32(float64(c.cl_scene.View.Origin[2]) + 1.0/16)
 
 	// add view height
-	if view_message.flags&protocol.PFGib != 0 {
-		cl_scene.View.Origin[2] += 8 // gib view height
-	} else if view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
-		cl_scene.View.Origin[2] -= 16 // corpse view height
+	if c.view_message.flags&protocol.PFGib != 0 {
+		c.cl_scene.View.Origin[2] += 8 // gib view height
+	} else if c.view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
+		c.cl_scene.View.Origin[2] -= 16 // corpse view height
 	} else {
-		cl_scene.View.Origin[2] += 22 // normal view height
+		c.cl_scene.View.Origin[2] += 22 // normal view height
 
-		cl_scene.View.Origin[2] += height_adjustment
+		c.cl_scene.View.Origin[2] += height_adjustment
 
 		// smooth out stair step ups
-		cl_scene.View.Origin[2] += cl.crouch
+		c.cl_scene.View.Origin[2] += cl.crouch
 	}
 
 	// set up refresh view angles
-	cl_scene.View.Angles = cl.simangles
-	V_CalcViewRoll()
-	V_AddIdle()
+	c.cl_scene.View.Angles = cl.simangles
+	c.V_CalcViewRoll()
+	c.V_AddIdle()
 
 	if v_gunkick.Float() != 0 {
 		// add weapon kick offset
-		qmath.AngleVectors(cl_scene.View.Angles, &forward, nil, nil)
-		cl_scene.View.Origin = qmath.MA(cl_scene.View.Origin, cl.punchangle, forward)
+		qmath.AngleVectors(c.cl_scene.View.Angles, &forward, nil, nil)
+		c.cl_scene.View.Origin = qmath.MA(c.cl_scene.View.Origin, cl.punchangle, forward)
 
 		// add weapon kick angle
-		cl_scene.View.Angles[qmath.Pitch] = float32(float64(cl_scene.View.Angles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
+		c.cl_scene.View.Angles[qmath.Pitch] = float32(float64(c.cl_scene.View.Angles[qmath.Pitch]) + float64(cl.punchangle)*0.5)
 	}
 
-	if view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
-		cl_scene.View.Angles[qmath.Roll] = 80 // dead view angle
+	if c.view_message.flags&protocol.PFDead != 0 && cl.stats[protocol.StatHealth] <= 0 {
+		c.cl_scene.View.Angles[qmath.Roll] = 80 // dead view angle
 	}
 
 	c.V_AddViewWeapon(height_adjustment)
@@ -886,23 +861,18 @@ func DropPunchAngle() {
 	}
 }
 
-// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
-// the entity origin, so any view position inside that will be valid
-var view_frame *frame_t
-var view_message *player_state_t
-
 // V_UpdateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
 func (c *Client) V_UpdateScene() {
-	cl_scene.Time = cl.time
-	cl_scene.FrameTime = cls.frametime
-	cl_scene.Paused = cl.paused != 0
-	cl_scene.Gravity = c.cl_pmove.Vars.Gravity
+	c.cl_scene.Time = cl.time
+	c.cl_scene.FrameTime = cls.frametime
+	c.cl_scene.Paused = cl.paused != 0
+	c.cl_scene.Gravity = c.cl_pmove.Vars.Gravity
 
-	cl_scene.ViewPlayer = cl.viewplayernum
-	cl_scene.FullbrightSkins = cl.fbskins
-	cl_scene.MinLight = cl.minlight
-	cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
+	c.cl_scene.ViewPlayer = cl.viewplayernum
+	c.cl_scene.FullbrightSkins = cl.fbskins
+	c.cl_scene.MinLight = cl.minlight
+	c.cl_scene.AllowLumas = com_serveractive || cl.allow_lumas
 
 	c.V_UpdateViewModel()
 }
@@ -910,7 +880,7 @@ func (c *Client) V_UpdateScene() {
 // V_UpdateViewModel builds the entity of the weapon in hand from the view
 // entity.
 func (c *Client) V_UpdateViewModel() {
-	gun := &cl_scene.ViewModel
+	gun := &c.cl_scene.ViewModel
 	*gun = render.Entity{}
 
 	// the weapon index can be stale during a map change
@@ -953,14 +923,14 @@ func (c *Client) V_UpdateViewModel() {
 func (c *Client) V_DrawScene() {
 	c.V_UpdateScene()
 
-	leaf := cl.worldmodel.PointInLeaf(cl_scene.View.Origin)
-	V_SetContentsColor(int(leaf.Contents))
-	V_CalcBlend()
+	leaf := cl.worldmodel.PointInLeaf(c.cl_scene.View.Origin)
+	c.V_SetContentsColor(int(leaf.Contents))
+	c.V_CalcBlend()
 
-	c.renderer.RenderView(&cl_scene)
+	c.renderer.RenderView(&c.cl_scene)
 
 	for _, radius := range c.renderer.GlowsAroundView() {
-		V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
+		c.V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
 	}
 }
 
@@ -968,16 +938,16 @@ func (c *Client) V_RenderView() {
 	cl.simangles[qmath.Roll] = 0 // FIXME @@@
 
 	if cls.state != ca_active {
-		V_CalcBlend()
+		c.V_CalcBlend()
 		return
 	}
 
-	view_frame = &cl.frames[cl.validsequence&protocol.UpdateMask]
-	view_message = &view_frame.playerstate[cl.viewplayernum]
+	c.view_frame = &cl.frames[cl.validsequence&protocol.UpdateMask]
+	c.view_message = &c.view_frame.playerstate[cl.viewplayernum]
 
 	DropPunchAngle()
 	if cl.intermission != 0 { // intermission / finale rendering
-		V_CalcIntermissionRefdef()
+		c.V_CalcIntermissionRefdef()
 	} else {
 		c.V_CalcRefdef()
 	}
@@ -985,10 +955,10 @@ func (c *Client) V_RenderView() {
 	c.V_DrawScene()
 }
 
-func V_Shutdown() {
-	rgbmapcounts = nil
-	rgbmapoffsets = nil
-	rgbmapcolours = nil
+func (c *Client) V_Shutdown() {
+	c.rgbmapcounts = nil
+	c.rgbmapoffsets = nil
+	c.rgbmapcolours = nil
 }
 
 func Change_v_idle(v *cvar.Var, value string) bool {

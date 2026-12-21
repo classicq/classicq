@@ -536,7 +536,7 @@ func (c *Client) CL_ClearState() {
 	cls.downloadnumber = 0
 
 	c.CL_ClearTEnts()
-	CL_ClearScene()
+	c.CL_ClearScene()
 	CL_FreeStatics()
 
 	// wipe the entire cl structure
@@ -546,8 +546,8 @@ func (c *Client) CL_ClearState() {
 	cls.netchan.Message.Clear()
 
 	// clear other arrays
-	cl_scene.ActiveLights = [render.MaxLights / 32]uint32{}
-	cl_scene.LightStyles = [protocol.MaxLightStyles]render.LightStyle{}
+	c.cl_scene.ActiveLights = [render.MaxLights / 32]uint32{}
+	c.cl_scene.LightStyles = [protocol.MaxLightStyles]render.LightStyle{}
 	cl_entities = [CL_MAX_EDICTS]centity_t{}
 
 	// make sure no centerprint messages are left from previous level
@@ -1002,23 +1002,23 @@ func (c *Client) CL_Init() {
 
 	FChecks_Init()
 
-	host_basepal = fs.Load("gfx/palette.lmp")
-	if host_basepal == nil {
+	c.host_basepal = fs.Load("gfx/palette.lmp")
+	if c.host_basepal == nil {
 		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}
-	FMod_CheckModel("gfx/palette.lmp", host_basepal, fs.FileSize)
-	host_colormap = fs.Load("gfx/colormap.lmp")
-	if host_colormap == nil {
+	FMod_CheckModel("gfx/palette.lmp", c.host_basepal, fs.FileSize)
+	c.host_colormap = fs.Load("gfx/colormap.lmp")
+	if c.host_colormap == nil {
 		sys.Fatalf("Couldn't load gfx/colormap.lmp")
 	}
-	FMod_CheckModel("gfx/colormap.lmp", host_colormap, fs.FileSize)
+	FMod_CheckModel("gfx/colormap.lmp", c.host_colormap, fs.FileSize)
 
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
 
-	V_Init()
+	c.V_Init()
 
-	c.renderer.Init(host_basepal)
+	c.renderer.Init(c.host_basepal)
 	cl_vidinitialised = true
 	Image_Init()
 	c.mixer.FileLoaded = func(name string, data []byte) {
@@ -1220,7 +1220,7 @@ func (c *Client) CL_Update() {
 // CL_EndFrame is what follows the drawing: lights, sound and the match
 // tools.
 func (c *Client) CL_EndFrame() {
-	CL_DecayLights()
+	c.CL_DecayLights()
 
 	// update audio
 	listener := sound.Listener{World: cl.worldmodel, FrameTime: cls.frametime}
@@ -1246,13 +1246,13 @@ func (c *Client) CL_EndFrame() {
 func (c *Client) CL_Shutdown() {
 	c.CL_Disconnect()
 	CL_WriteConfiguration()
-	CL_ShutdownEnts()
+	c.CL_ShutdownEnts()
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
 	TP_Shutdown()
 	Log_Shutdown()
-	host_basepal = nil
-	host_colormap = nil
+	c.host_basepal = nil
+	c.host_colormap = nil
 	c.renderer.Wad = nil
 }
 
@@ -1275,11 +1275,11 @@ func (c *Client) R_DrawFlatShoot_f() {
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.Angles, &vec1, nil, nil)
+	qmath.AngleVectors(c.cl_scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
+	vec = qmath.MA(c.cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := c.cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
+	trace := c.cl_pmove.TraceLine(&c.cl_scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 1
@@ -1300,11 +1300,11 @@ func (c *Client) R_DrawFlatShootUnset_f() {
 	}
 
 	mod := cl.worldmodel
-	qmath.AngleVectors(cl_scene.View.Angles, &vec1, nil, nil)
+	qmath.AngleVectors(c.cl_scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(cl_scene.View.Origin, 10000.0, vec1)
+	vec = qmath.MA(c.cl_scene.View.Origin, 10000.0, vec1)
 
-	trace := c.cl_pmove.TraceLine(&cl_scene.View.Origin, &vec)
+	trace := c.cl_pmove.TraceLine(&c.cl_scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
 		surface.IsDrawFlat = 0

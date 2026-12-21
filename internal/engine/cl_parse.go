@@ -723,7 +723,7 @@ func (c *Client) CL_ParseServerData() {
 	// wipe the clientState_t struct
 	c.CL_ClearState()
 
-	cshift_empty = cshift_t{} // Tonik
+	c.cshift_empty = cshift_t{} // Tonik
 
 	// parse protocol version number
 	// allow 2.2 and 2.29 demos to play
@@ -1575,7 +1575,7 @@ func (c *Client) CL_SetStat(stat int, value int) {
 		cl.servertime = float64(cl.stats[protocol.StatTime]) * 0.001
 	}
 
-	TP_StatChanged(stat, value)
+	c.TP_StatChanged(stat, value)
 }
 
 func (c *Client) CL_MuzzleFlash() {
@@ -1597,7 +1597,7 @@ func (c *Client) CL_MuzzleFlash() {
 		for j := 0; j < num_ent; j++ {
 			ent := &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities.Entities[j]
 			if ent.Number == i {
-				dl := CL_AllocDlight(-i)
+				dl := c.CL_AllocDlight(-i)
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
 				dl.Origin = qmath.MA(ent.Origin, 18, forward)
 				dl.Radius = float32(200 + (sys.Rand() & 31))
@@ -1614,7 +1614,7 @@ func (c *Client) CL_MuzzleFlash() {
 		return
 	}
 
-	dl := CL_AllocDlight(-i)
+	dl := c.CL_AllocDlight(-i)
 	mod := c.parsecountmod
 	if cls.mvdplayback {
 		mod = c.oldparsecountmod
@@ -1769,8 +1769,8 @@ func (c *Client) CL_ParseServerMessage() {
 			if i >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
-			cl_scene.LightStyles[i].Map = qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map)
+			c.cl_scene.LightStyles[i].Map = qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxStyleString)
+			c.cl_scene.LightStyles[i].Length = len(c.cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcSound:
 			c.CL_ParseStartSoundPacket()
@@ -1964,8 +1964,8 @@ func (c *Client) CL_ParseServerMessage() {
 				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
 			}
 			c.cl_net_message.ReadUint8() // Discard the colour
-			cl_scene.LightStyles[i].Map = qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxStyleString)
-			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map)
+			c.cl_scene.LightStyles[i].Map = qtext.Truncate(c.cl_net_message.ReadString(), protocol.MaxStyleString)
+			c.cl_scene.LightStyles[i].Length = len(c.cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcFTESpawnStatic2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {

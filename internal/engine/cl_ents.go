@@ -91,25 +91,25 @@ func (c *Client) CL_InitEnts() bool {
 		}
 	}
 
-	cl_scene.FirstPass = make([]render.Entity, 0, 64)
-	cl_scene.Entities = make([]render.Entity, 0, 256)
-	cl_scene.Alpha = make([]render.Entity, 0, 64)
+	c.cl_scene.FirstPass = make([]render.Entity, 0, 64)
+	c.cl_scene.Entities = make([]render.Entity, 0, 256)
+	c.cl_scene.Alpha = make([]render.Entity, 0, 64)
 
-	CL_ClearScene()
+	c.CL_ClearScene()
 
 	return true
 }
 
-func CL_ShutdownEnts() {
-	cl_scene.FirstPass = nil
-	cl_scene.Entities = nil
-	cl_scene.Alpha = nil
+func (c *Client) CL_ShutdownEnts() {
+	c.cl_scene.FirstPass = nil
+	c.cl_scene.Entities = nil
+	c.cl_scene.Alpha = nil
 }
 
-func CL_ClearScene() {
-	cl_scene.FirstPass = cl_scene.FirstPass[:0]
-	cl_scene.Entities = cl_scene.Entities[:0]
-	cl_scene.Alpha = cl_scene.Alpha[:0]
+func (c *Client) CL_ClearScene() {
+	c.cl_scene.FirstPass = c.cl_scene.FirstPass[:0]
+	c.cl_scene.Entities = c.cl_scene.Entities[:0]
+	c.cl_scene.Alpha = c.cl_scene.Alpha[:0]
 }
 
 func dlightColor(f float32, def render.LightType, random bool) render.LightType {
@@ -132,15 +132,15 @@ func dlightColor(f float32, def render.LightType, random bool) render.LightType 
 	return def
 }
 
-func CL_AllocDlight(key int) *render.Light {
+func (c *Client) CL_AllocDlight(key int) *render.Light {
 	// first look for an exact key match
 	if key != 0 {
 		for i := 0; i < render.MaxLights; i++ {
-			dl := &cl_scene.Lights[i]
+			dl := &c.cl_scene.Lights[i]
 			if dl.Key == key {
 				*dl = render.Light{}
 				dl.Key = key
-				cl_scene.ActiveLights[i/32] |= 1 << uint(i%32)
+				c.cl_scene.ActiveLights[i/32] |= 1 << uint(i%32)
 				return dl
 			}
 		}
@@ -148,28 +148,28 @@ func CL_AllocDlight(key int) *render.Light {
 
 	// then look for anything else
 	for i := 0; i < render.MaxLights/32; i++ {
-		if cl_scene.ActiveLights[i] != 0xffffffff {
+		if c.cl_scene.ActiveLights[i] != 0xffffffff {
 			for j := 0; j < 32; j++ {
-				if cl_scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
-					dl := &cl_scene.Lights[i*32+j]
+				if c.cl_scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
+					dl := &c.cl_scene.Lights[i*32+j]
 					*dl = render.Light{}
 					dl.Key = key
-					cl_scene.ActiveLights[i] |= 1 << uint(j)
+					c.cl_scene.ActiveLights[i] |= 1 << uint(j)
 					return dl
 				}
 			}
 		}
 	}
 
-	dl := &cl_scene.Lights[0]
+	dl := &c.cl_scene.Lights[0]
 	*dl = render.Light{}
 	dl.Key = key
-	cl_scene.ActiveLights[0] |= 1
+	c.cl_scene.ActiveLights[0] |= 1
 	return dl
 }
 
-func CL_NewDlight(key int, origin qmath.Vec3, radius float32, time float32, type_ int, bubble int) {
-	dl := CL_AllocDlight(key)
+func (c *Client) CL_NewDlight(key int, origin qmath.Vec3, radius float32, time float32, type_ int, bubble int) {
+	dl := c.CL_AllocDlight(key)
 	dl.Origin = origin
 	dl.Radius = radius
 	dl.Die = float32(cl.time + float64(time))
@@ -177,22 +177,22 @@ func CL_NewDlight(key int, origin qmath.Vec3, radius float32, time float32, type
 	dl.Bubble = bubble
 }
 
-func CL_DecayLights() {
+func (c *Client) CL_DecayLights() {
 	if cls.state < ca_active {
 		return
 	}
 
 	for i := 0; i < render.MaxLights/32; i++ {
-		if cl_scene.ActiveLights[i] != 0 {
+		if c.cl_scene.ActiveLights[i] != 0 {
 			for j := 0; j < 32; j++ {
-				if cl_scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < render.MaxLights {
-					dl := &cl_scene.Lights[i*32+j]
+				if c.cl_scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < render.MaxLights {
+					dl := &c.cl_scene.Lights[i*32+j]
 					dl.Radius = float32(float64(dl.Radius) - cls.frametime*float64(dl.Decay))
 					if dl.Radius < 0 {
 						dl.Radius = 0
 					}
 					if float64(dl.Die) < cl.time || dl.Radius == 0 {
-						cl_scene.ActiveLights[i] &^= 1 << uint(j)
+						c.cl_scene.ActiveLights[i] &^= 1 << uint(j)
 						continue
 					}
 				}
@@ -588,15 +588,15 @@ func (c *Client) CL_LinkPacketEntities() {
 			}
 			// spawn light flashes, even ones coming from invisible objects
 			if state.Effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
+				c.CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
 			} else if state.Effects&EF_BLUE != 0 {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightBlue), 0)
+				c.CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightBlue), 0)
 			} else if state.Effects&EF_RED != 0 {
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRed), 0)
+				c.CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRed), 0)
 			} else if state.Effects&EF_BRIGHTLIGHT != 0 {
 				tmp := state.Origin
 				tmp[2] += 16
-				CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
+				c.CL_NewDlight(state.Number, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
 			} else if state.Effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor render.LightType
 				if cl.teamfortress && (state.ModelIndex == c.cl_modelindices[mi_tf_flag] || state.ModelIndex == c.cl_modelindices[mi_tf_stan]) {
@@ -606,7 +606,7 @@ func (c *Client) CL_LinkPacketEntities() {
 				} else {
 					dimlightcolor = render.LightDefault
 				}
-				CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
+				c.CL_NewDlight(state.Number, state.Origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
 			}
 		}
 
@@ -745,7 +745,7 @@ func (c *Client) CL_LinkPacketEntities() {
 				if r_rocketlight.Float() != 0 {
 					rocketlightcolor := dlightColor(r_rocketlightcolor.Float(), render.LightRocket, false)
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), r_rocketlight.Float(), float32(1))))
-					CL_NewDlight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
+					c.CL_NewDlight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if r_grenadetrail.Float() != 0 {
@@ -767,7 +767,7 @@ func (c *Client) CL_LinkPacketEntities() {
 		}
 
 		cent.lerp_origin = ent.Origin
-		cl_scene.Add(&ent)
+		c.cl_scene.Add(&ent)
 	}
 }
 
@@ -851,7 +851,7 @@ func (c *Client) CL_LinkProjectiles() {
 		ent.Model = cl.model_precache[pr.modelindex]
 		ent.Origin = pr.origin
 		ent.Angles = pr.angles
-		cl_scene.Add(&ent)
+		c.cl_scene.Add(&ent)
 	}
 }
 
@@ -1130,7 +1130,7 @@ func (c *Client) CL_AddFlagModels(ent *render.Entity, team int) {
 	newent.Angles = ent.Angles
 	newent.Angles[2] -= 45
 
-	cl_scene.Add(&newent)
+	c.cl_scene.Add(&newent)
 }
 
 // Create visible entities in the correct position for all current players
@@ -1165,15 +1165,15 @@ func (c *Client) CL_LinkPlayers() {
 				flicker = sys.Rand() & 31
 			}
 			if state.effects&(EF_BLUE|EF_RED) == (EF_BLUE | EF_RED) {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
+				c.CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
 			} else if state.effects&EF_BLUE != 0 {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightBlue), 0)
+				c.CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightBlue), 0)
 			} else if state.effects&EF_RED != 0 {
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRed), 0)
+				c.CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(render.LightRed), 0)
 			} else if state.effects&EF_BRIGHTLIGHT != 0 {
 				tmp := org
 				tmp[2] += 16
-				CL_NewDlight(j+1, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
+				c.CL_NewDlight(j+1, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
 			} else if state.effects&EF_DIMLIGHT != 0 {
 				var dimlightcolor render.LightType
 				if cl.teamfortress {
@@ -1183,7 +1183,7 @@ func (c *Client) CL_LinkPlayers() {
 				} else {
 					dimlightcolor = render.LightDefault
 				}
-				CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(dimlightcolor), 0)
+				c.CL_NewDlight(j+1, org, float32(200+flicker), 0.1, int(dimlightcolor), 0)
 			}
 		}
 
@@ -1257,7 +1257,7 @@ func (c *Client) CL_LinkPlayers() {
 		}
 
 		cent.lerp_origin = ent.Origin
-		cl_scene.Add(&ent)
+		c.cl_scene.Add(&ent)
 	}
 }
 
@@ -1395,7 +1395,7 @@ func (c *Client) CL_EmitEntities() {
 		return
 	}
 
-	CL_ClearScene()
+	c.CL_ClearScene()
 
 	c.CL_LinkPlayers()
 	c.CL_LinkPacketEntities()

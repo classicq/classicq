@@ -1181,7 +1181,7 @@ func (c *Client) TP_ParseWeaponModel(mod *model.Model) {
 	tp_last_weaponmodel = mod
 }
 
-func TP_StatChanged(stat, value int) {
+func (c *Client) TP_StatChanged(stat, value int) {
 	effects := cl.frames[cl.parsecount&protocol.UpdateMask].playerstate[cl.playernum].effects
 
 	switch stat {
@@ -1189,7 +1189,7 @@ func TP_StatChanged(stat, value int) {
 		if value > 0 {
 			if vars.health <= 0 {
 				if cl.teamfortress {
-					cshift_empty = cshift_t{}
+					c.cshift_empty = cshift_t{}
 				}
 				if CheckTrigger() {
 					TP_ExecTrigger("f_respawn")

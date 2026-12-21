@@ -496,6 +496,38 @@ type Client struct {
 	cl_net_from           sys.Addr
 	cl_net_message        protocol.Buffer
 	cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
+
+	// view
+	v_dmg_time   float32
+	v_dmg_roll   float32
+	v_dmg_pitch  float32
+	cshift_empty cshift_t
+	v_blend      [4]float32 // rgba 0.0 - 1.0
+	ramps        [3][256]uint16
+	old_gamma    float32
+	old_contrast float32
+	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
+	// each box
+	rgbmapcounts      []byte
+	rgbmapoffsets     []uint32
+	rgbmapcolours     []byte
+	v_bobtime         float64
+	v_bob             float32
+	v_prev_blend      [4]float32
+	v_old_hwblend     float32
+	v_last_ramps      [3][256]uint16
+	v_have_last_ramps bool
+	// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
+	// the entity origin, so any view position inside that will be valid
+	view_frame   *frame_t
+	view_message *player_state_t
+
+	// scene and palette
+	// cl_scene is what the client has the renderer draw, filled in place from
+	// frame to frame.
+	cl_scene      render.Scene
+	host_basepal  []byte
+	host_colormap []byte
 }
 
 // Setup hands the client what the host owns and puts the state that does
@@ -508,6 +540,7 @@ func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.
 
 	c.crouch_crouchspeed = 100
 	c.lerp_latency = 0.01
+	c.cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
 }
 
 // clientHost is what the client asks of the layers above it.
@@ -527,16 +560,9 @@ var com_serveractive = false
 // changed; past the number of video pages it is left alone.
 var sb_updates int
 
-// cl_scene is what the client has the renderer draw, filled in place from
-// frame to frame.
-var cl_scene render.Scene
-
 const CL_MAX_EDICTS = 2048
 
 var cl_entities [CL_MAX_EDICTS]centity_t
-
-var host_basepal []byte
-var host_colormap []byte
 
 // cl_parse.c
 const (

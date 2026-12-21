@@ -322,30 +322,30 @@ func SCR_CalcRefdef() {
 		h = int(renderer.ConHeight) - sb_lines
 	}
 
-	cl_scene.View.Rect.Width = int(float32(renderer.ConWidth) * size)
-	if cl_scene.View.Rect.Width < 96 {
-		size = float32(96.0 / float64(cl_scene.View.Rect.Width))
-		cl_scene.View.Rect.Width = 96 // min for icons
+	client.cl_scene.View.Rect.Width = int(float32(renderer.ConWidth) * size)
+	if client.cl_scene.View.Rect.Width < 96 {
+		size = float32(96.0 / float64(client.cl_scene.View.Rect.Width))
+		client.cl_scene.View.Rect.Width = 96 // min for icons
 	}
 
-	cl_scene.View.Rect.Height = int(float32(renderer.ConHeight) * size)
+	client.cl_scene.View.Rect.Height = int(float32(renderer.ConHeight) * size)
 	if cl_sbar.Float() != 0 || !full {
-		if cl_scene.View.Rect.Height > int(renderer.ConHeight)-sb_lines {
-			cl_scene.View.Rect.Height = int(renderer.ConHeight) - sb_lines
+		if client.cl_scene.View.Rect.Height > int(renderer.ConHeight)-sb_lines {
+			client.cl_scene.View.Rect.Height = int(renderer.ConHeight) - sb_lines
 		}
-	} else if cl_scene.View.Rect.Height > int(renderer.ConHeight) {
-		cl_scene.View.Rect.Height = int(renderer.ConHeight)
+	} else if client.cl_scene.View.Rect.Height > int(renderer.ConHeight) {
+		client.cl_scene.View.Rect.Height = int(renderer.ConHeight)
 	}
-	cl_scene.View.Rect.X = (int(renderer.ConWidth) - cl_scene.View.Rect.Width) / 2
+	client.cl_scene.View.Rect.X = (int(renderer.ConWidth) - client.cl_scene.View.Rect.Width) / 2
 	if full {
-		cl_scene.View.Rect.Y = 0
+		client.cl_scene.View.Rect.Y = 0
 	} else {
-		cl_scene.View.Rect.Y = (h - cl_scene.View.Rect.Height) / 2
+		client.cl_scene.View.Rect.Y = (h - client.cl_scene.View.Rect.Height) / 2
 	}
 
-	CalcFov(scr_fov.Float(), &cl_scene.View.FovX, &cl_scene.View.FovY, float32(cl_scene.View.Rect.Width), float32(cl_scene.View.Rect.Height))
+	CalcFov(scr_fov.Float(), &client.cl_scene.View.FovX, &client.cl_scene.View.FovY, float32(client.cl_scene.View.Rect.Width), float32(client.cl_scene.View.Rect.Height))
 
-	scr_vrect = cl_scene.View.Rect
+	scr_vrect = client.cl_scene.View.Rect
 
 	renderer.ViewRectChanged(scr_vrect)
 }
@@ -1023,23 +1023,23 @@ func SCR_TileClear() {
 		return
 	}
 
-	if cl_scene.View.Rect.X > 0 {
+	if client.cl_scene.View.Rect.X > 0 {
 		// left
-		renderer.TileClear(0, 0, cl_scene.View.Rect.X, int(renderer.ConHeight)-sb_lines)
+		renderer.TileClear(0, 0, client.cl_scene.View.Rect.X, int(renderer.ConHeight)-sb_lines)
 		// right
-		renderer.TileClear(cl_scene.View.Rect.X+cl_scene.View.Rect.Width, 0,
-			int(renderer.ConWidth)-(cl_scene.View.Rect.X+cl_scene.View.Rect.Width), int(renderer.ConHeight)-sb_lines)
+		renderer.TileClear(client.cl_scene.View.Rect.X+client.cl_scene.View.Rect.Width, 0,
+			int(renderer.ConWidth)-(client.cl_scene.View.Rect.X+client.cl_scene.View.Rect.Width), int(renderer.ConHeight)-sb_lines)
 	}
-	if cl_scene.View.Rect.Y > 0 {
+	if client.cl_scene.View.Rect.Y > 0 {
 		// top
-		renderer.TileClear(cl_scene.View.Rect.X, 0, cl_scene.View.Rect.Width, cl_scene.View.Rect.Y)
+		renderer.TileClear(client.cl_scene.View.Rect.X, 0, client.cl_scene.View.Rect.Width, client.cl_scene.View.Rect.Y)
 	}
-	if cl_scene.View.Rect.Y+cl_scene.View.Rect.Height < int(renderer.ConHeight)-sb_lines {
+	if client.cl_scene.View.Rect.Y+client.cl_scene.View.Rect.Height < int(renderer.ConHeight)-sb_lines {
 		// bottom
-		renderer.TileClear(cl_scene.View.Rect.X,
-			cl_scene.View.Rect.Y+cl_scene.View.Rect.Height,
-			cl_scene.View.Rect.Width,
-			int(renderer.ConHeight)-sb_lines-(cl_scene.View.Rect.Height+cl_scene.View.Rect.Y))
+		renderer.TileClear(client.cl_scene.View.Rect.X,
+			client.cl_scene.View.Rect.Y+client.cl_scene.View.Rect.Height,
+			client.cl_scene.View.Rect.Width,
+			int(renderer.ConHeight)-sb_lines-(client.cl_scene.View.Rect.Height+client.cl_scene.View.Rect.Y))
 	}
 }
 
@@ -1161,7 +1161,7 @@ func SCR_UpdateScreen() {
 	SCR_CheckAutoScreenshot()
 
 	if soft_gamma {
-		renderer.SetPost(v_gamma.Float(), v_contrast.Float(), v_blend[:])
+		renderer.SetPost(v_gamma.Float(), v_contrast.Float(), client.v_blend[:])
 	}
 
 	if renderer.EndFrame(nil) {
@@ -1238,7 +1238,7 @@ func SCR_TimeRefresh_f() {
 
 	start := float32(sys.Seconds())
 	for i := 0; i < 128; i++ {
-		cl_scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
+		client.cl_scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
 		SCR_UpdateScreen()
 	}
 
@@ -1297,8 +1297,8 @@ func SShot_FormatForName(name string) image_format_t {
 func applySoftGammaToBuffer(buffer []byte, size int) {
 	g := v_gamma.Float() * renderer.CRTGamma()
 	ct := v_contrast.Float()
-	ba := v_blend[3]
-	br, bgv, bb := v_blend[0], v_blend[1], v_blend[2]
+	ba := client.v_blend[3]
+	br, bgv, bb := client.v_blend[0], client.v_blend[1], client.v_blend[2]
 
 	powf := func(x, y float32) float32 { return float32(math.Pow(float64(x), float64(y))) }
 
@@ -1342,9 +1342,9 @@ func applyHWGamma(buffer []byte, size int) {
 
 	if renderer.HWGammaSupported() {
 		for i := 0; i < size; i += 3 {
-			buffer[i+0] = byte(ramps[0][buffer[i+0]] >> 8)
-			buffer[i+1] = byte(ramps[1][buffer[i+1]] >> 8)
-			buffer[i+2] = byte(ramps[2][buffer[i+2]] >> 8)
+			buffer[i+0] = byte(client.ramps[0][buffer[i+0]] >> 8)
+			buffer[i+1] = byte(client.ramps[1][buffer[i+1]] >> 8)
+			buffer[i+2] = byte(client.ramps[2][buffer[i+2]] >> 8)
 		}
 	}
 }

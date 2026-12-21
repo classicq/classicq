@@ -233,7 +233,7 @@ func (c *Client) CL_ParseTEnt() {
 		}
 
 		if r_explosionlight.Float() != 0 {
-			dl := CL_AllocDlight(0)
+			dl := c.CL_AllocDlight(0)
 			dl.Origin = pos
 			dl.Radius = 150 + 200*qtext.Bound(float32(0), r_explosionlight.Float(), float32(1))
 			dl.Die = float32(cl.time + 0.5)
@@ -398,7 +398,7 @@ func (c *Client) CL_UpdateBeams() {
 			ent.Angles[1] = yaw
 			ent.Angles[2] = float32(sys.Rand() % 360)
 
-			cl_scene.Add(&ent)
+			c.cl_scene.Add(&ent)
 
 			org = qmath.Add(org, dist)
 		}
@@ -422,7 +422,7 @@ func (c *Client) CL_UpdateExplosions() {
 		ent.Model = ex.model
 		ent.Frame = f
 
-		cl_scene.Add(&ent)
+		c.cl_scene.Add(&ent)
 		ex = next
 	}
 }
