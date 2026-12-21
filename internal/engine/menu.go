@@ -124,12 +124,12 @@ func M_DrawTextBox(x, y int, width, lines int) {
 func M_ToggleMenu_f() {
 	m_entersound = true
 
-	if key_dest == key_menu {
+	if input.KeyDest == input.DestMenu {
 		if m_state != m_main {
 			M_Menu_Main_f()
 			return
 		}
-		key_dest = key_game
+		input.KeyDest = input.DestGame
 		m_state = m_none
 		renderer.SetMouseGrab(1)
 		return
@@ -140,7 +140,7 @@ func M_ToggleMenu_f() {
 }
 
 func M_EnterMenu(state menustates) {
-	if key_dest != key_menu {
+	if input.KeyDest != input.DestMenu {
 		m_topmenu = state
 		console.ClearNotify()
 		// hide the console
@@ -150,7 +150,7 @@ func M_EnterMenu(state menustates) {
 		m_topmenu = m_none
 	}
 
-	key_dest = key_menu
+	input.KeyDest = input.DestMenu
 	m_state = state
 	m_entersound = true
 }
@@ -158,7 +158,7 @@ func M_EnterMenu(state menustates) {
 func M_LeaveMenu(parent menustates) {
 	if m_topmenu == m_state {
 		m_state = m_none
-		key_dest = key_game
+		input.KeyDest = input.DestGame
 		renderer.SetMouseGrab(1)
 	} else {
 		m_state = parent
@@ -820,7 +820,7 @@ func M_Main_Draw() {
 func M_Main_Key(key int) {
 	switch key {
 	case int(input.KeyEscape):
-		key_dest = key_game
+		input.KeyDest = input.DestGame
 		m_state = m_none
 		renderer.SetMouseGrab(1)
 
@@ -874,7 +874,7 @@ func M_Menu_Options_f() {
 
 func M_Options_GoToConsole() {
 	m_state = m_none
-	key_dest = key_console
+	input.KeyDest = input.DestConsole
 }
 
 func M_Options_ResetToDefaults() {
@@ -1702,7 +1702,7 @@ func M_Menu_Quit_f() {
 		if m_state == m_quit {
 			return
 		}
-		wasInMenus = (key_dest == key_menu)
+		wasInMenus = (input.KeyDest == input.DestMenu)
 		m_quit_prevstate = m_state
 		sys.Rand() // keeps the rand() sequence of C, which picks a quit message here
 		M_EnterMenu(m_quit)
@@ -1718,13 +1718,13 @@ func M_Quit_Key(key int) {
 			m_state = m_quit_prevstate
 			m_entersound = true
 		} else {
-			key_dest = key_game
+			input.KeyDest = input.DestGame
 			m_state = m_none
 			renderer.SetMouseGrab(1)
 		}
 
 	case int(input.KeyEnter), 'Y', 'y':
-		key_dest = key_console
+		input.KeyDest = input.DestConsole
 		Host_Quit()
 
 	default:

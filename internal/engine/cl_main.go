@@ -362,7 +362,7 @@ func CL_MakeActive() {
 	TP_ExecTrigger("f_spawn")
 	Ignore_PostNewMap()
 
-	if key_dest == key_game {
+	if input.KeyDest == input.DestGame {
 		renderer.SetMouseGrab(1)
 	}
 }
@@ -828,13 +828,13 @@ func CL_ReadPackets() {
 func ToggleConsole_f() {
 	Key_ClearTyping()
 
-	if key_dest == key_console {
+	if input.KeyDest == input.DestConsole {
 		if !SCR_NEED_CONSOLE_BACKGROUND() {
-			key_dest = key_game
+			input.KeyDest = input.DestGame
 			renderer.SetMouseGrab(1)
 		}
 	} else {
-		key_dest = key_console
+		input.KeyDest = input.DestConsole
 		renderer.SetMouseGrab(0)
 	}
 

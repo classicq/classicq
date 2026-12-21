@@ -76,7 +76,7 @@ func M_Menu_MultiPlayer_f() {
 }
 
 func M_MultiPlayer_ServerBrowser() {
-	key_dest = key_game
+	input.KeyDest = input.DestGame
 	m_state = m_none
 	renderer.SetMouseGrab(1)
 	SB_Activate_f()
@@ -528,7 +528,7 @@ func M_Demos_Key(key int) {
 			demo_cursor = 0
 			Demo_ReadDirectory()
 		} else {
-			key_dest = key_game
+			input.KeyDest = input.DestGame
 			m_state = m_none
 			renderer.SetMouseGrab(1)
 			if input.Down(input.KeyCtrl) {
@@ -835,7 +835,7 @@ func M_Draw() {
 	var oldconwidth int
 	var oldconheight int
 
-	if m_state == m_none || key_dest != key_menu {
+	if m_state == m_none || input.KeyDest != input.DestMenu {
 		return
 	}
 

@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/image"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -209,7 +210,7 @@ func SCR_CheckDrawCenterString() {
 	if scr_centertime_off <= 0 && cl.intermission == 0 {
 		return
 	}
-	if key_dest != key_game {
+	if input.KeyDest != input.DestGame {
 		return
 	}
 
@@ -706,7 +707,7 @@ func SCR_BeginLoadingPlaque() {
 		return
 	}
 
-	if key_dest == key_console {
+	if input.KeyDest == input.DestConsole {
 		return
 	}
 
@@ -737,7 +738,7 @@ func SCR_SetUpToDrawConsole() {
 	if SCR_NEED_CONSOLE_BACKGROUND() {
 		scr_conlines = float32(renderer.ConHeight) // full screen
 		scr_con_current = scr_conlines
-	} else if key_dest == key_console {
+	} else if input.KeyDest == input.DestConsole {
 		scr_conlines = float32(renderer.ConHeight) * scr_consize.Float()
 		scr_conlines = qtext.Bound(float32(30), scr_conlines, float32(renderer.ConHeight))
 	} else {
@@ -879,10 +880,10 @@ func SCR_DrawConsole() {
 			SCR_DrawDownload(uint(scr_con_current))
 		}
 	} else {
-		if key_dest == key_game || key_dest == key_message {
+		if input.KeyDest == input.DestGame || input.KeyDest == input.DestMessage {
 			lines := uint(Con_DrawNotify()) // only draw notify in game
 
-			if key_dest == key_message {
+			if input.KeyDest == input.DestMessage {
 				SCR_DrawMessageMode(lines * 8)
 				lines++
 			}
@@ -904,7 +905,7 @@ func SCR_BeginChat(is_chat_team bool) {
 	}
 
 	chat_team = is_chat_team
-	key_dest = key_message
+	input.KeyDest = input.DestMessage
 	chat_buffer[0] = 0
 	chat_linepos = 0
 }
@@ -1091,7 +1092,7 @@ func SCR_DrawElements() {
 			SCR_DrawPause()
 			SCR_DrawAutoID()
 			if cl.intermission == 0 {
-				if key_dest != key_menu {
+				if input.KeyDest != input.DestMenu {
 					renderer.DrawCrosshair()
 				}
 				SCR_CheckDrawCenterString()

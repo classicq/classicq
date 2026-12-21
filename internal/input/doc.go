@@ -18,7 +18,7 @@
 // Package input holds the keyboard and mouse state of the client: the key
 // numbers and their names, the commands bound to keys, which keys are down,
 // the mouse that turns movement into view angles, and the queue that
-// translates SDL events into key events. Where a key press goes (console,
-// menu or game) is up to the caller. From keys.c, mouse.c and the event
-// loop of vid_sdl.c.
+// translates SDL events into key events. Where key presses go (console, menu
+// or game) is kept here as well; acting on it is up to the callers. From
+// keys.c, mouse.c and the event loop of vid_sdl.c.
 package input

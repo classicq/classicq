@@ -604,13 +604,13 @@ func Key_Message(key int) {
 			cmd.AddText(qtext.CString(chat_buffer[:]))
 			cmd.AddText("\"\n")
 		}
-		key_dest = key_game
+		input.KeyDest = input.DestGame
 		chat_linepos = 0
 		chat_buffer[0] = 0
 		return
 
 	case input.KeyEscape:
-		key_dest = key_game
+		input.KeyDest = input.DestGame
 		chat_buffer[0] = 0
 		chat_linepos = 0
 		return

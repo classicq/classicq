@@ -22,21 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/input"
 )
 
-type keydest_t int
-
-const (
-	key_game keydest_t = iota
-	key_console
-	key_message
-	key_menu
-	key_serverbrowser
-)
-
 // keys.c
-
-// key up events are sent even if in console mode
-
-var key_dest keydest_t
 
 var consolekeys [256]bool // if true, can't be rebound while in console
 var menubound [256]bool   // if true, can't be rebound while in menu
@@ -95,7 +81,7 @@ func Key_Event(key input.Key, down bool) {
 			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
 			key != input.KeyUpArrow && key != input.KeyDownArrow &&
 			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
-			(key_dest == key_game && cls.state == ca_active) {
+			(input.KeyDest == input.DestGame && cls.state == ca_active) {
 			return // ignore most autorepeats
 		}
 	}
@@ -106,24 +92,24 @@ func Key_Event(key input.Key, down bool) {
 			return
 		}
 
-		switch key_dest {
-		case key_message:
+		switch input.KeyDest {
+		case input.DestMessage:
 			Key_Message(int(key))
 
-		case key_menu:
+		case input.DestMenu:
 			M_Keydown(int(key))
 
-		case key_game:
+		case input.DestGame:
 			M_ToggleMenu_f()
 
-		case key_console:
+		case input.DestConsole:
 			if !SCR_NEED_CONSOLE_BACKGROUND() {
 				ToggleConsole_f()
 			} else {
 				M_ToggleMenu_f()
 			}
 
-		case key_serverbrowser:
+		case input.DestBrowser:
 			SB_Key(int(key))
 		}
 
@@ -139,9 +125,9 @@ func Key_Event(key input.Key, down bool) {
 	}
 
 	// if not a consolekey, send to the interpreter no matter what mode is
-	if (key_dest == key_menu && menubound[key]) ||
-		((key_dest == key_console || key_dest == key_message) && !consolekeys[key]) ||
-		(key_dest == key_game && (cls.state == ca_active || !consolekeys[key])) {
+	if (input.KeyDest == input.DestMenu && menubound[key]) ||
+		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
+		(input.KeyDest == input.DestGame && (cls.state == ca_active || !consolekeys[key])) {
 		input.Press(key, movementkey)
 		return
 	}
@@ -154,17 +140,17 @@ func Key_Event(key input.Key, down bool) {
 		key = key.Shifted()
 	}
 
-	switch key_dest {
-	case key_message:
+	switch input.KeyDest {
+	case input.DestMessage:
 		Key_Message(int(key))
 
-	case key_menu:
+	case input.DestMenu:
 		M_Keydown(int(key))
 
-	case key_game, key_console:
+	case input.DestGame, input.DestConsole:
 		Key_Console(int(key))
 
-	case key_serverbrowser:
+	case input.DestBrowser:
 		SB_Key(int(key))
 	}
 }

@@ -284,7 +284,7 @@ var filter_types = [SB_FILTER_TYPE_MAX]filter_type_t{
 	{0, "ping", "ping to the server", filter_ping_check},
 }
 
-var old_keydest keydest_t
+var old_keydest input.Dest
 
 func SB_Proxy_Connect(server *QWServer) {
 	if qtvr != nil {
@@ -795,7 +795,7 @@ func SB_Help_Handler(key int) {
 }
 
 func SB_Close() {
-	key_dest = old_keydest
+	input.KeyDest = old_keydest
 	sb_open = false
 }
 
@@ -1140,8 +1140,8 @@ func SB_Activate_f() {
 		return
 	}
 
-	old_keydest = key_dest
-	key_dest = key_serverbrowser
+	old_keydest = input.KeyDest
+	input.KeyDest = input.DestBrowser
 	sb_open = true
 	sb_ctrlr_count_in_session = 0
 
@@ -1772,7 +1772,7 @@ func SB_Frame() {
 		}
 	}
 
-	if key_dest != key_serverbrowser {
+	if input.KeyDest != input.DestBrowser {
 		sb_open = false
 	}
 
