@@ -894,7 +894,7 @@ func TP_SuppressMessage(buf *string) bool {
 
 // strips the quotes and the hidden-text markers from buf and prints the
 // visible part locally
-func TP_PrintHiddenMessage(buf *string) {
+func (c *Client) TP_PrintHiddenMessage(buf *string) {
 	var team, hide bool
 	var dest []byte
 	var length, offset, flags int
@@ -960,7 +960,7 @@ func TP_PrintHiddenMessage(buf *string) {
 	}
 
 	if cl_chatsound.Float() != 0 {
-		cl_mixer.StartLocal("misc/talk.wav")
+		c.mixer.StartLocal("misc/talk.wav")
 	}
 
 	if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
@@ -1130,7 +1130,7 @@ func TP_ParseWhiteText(s string, team bool, offset int) string {
 }
 
 // Parses %a-like expressions
-func TP_ParseMacroString(s string) string {
+func (c *Client) TP_ParseMacroString(s string) string {
 	var buf []byte
 	var macro_string string
 	var mbuf string
@@ -1271,7 +1271,7 @@ func TP_ParseMacroString(s string) string {
 		quotes := false
 
 		str := string(buf)
-		TP_PrintHiddenMessage(&str)
+		c.TP_PrintHiddenMessage(&str)
 		if len(str) > 0 && str[len(str)-1] == '"' {
 			str = str[:len(str)-1]
 			quotes = true

@@ -72,14 +72,14 @@ func Cmd_ForwardToServer() {
 }
 
 // don't forward the first argument
-func CL_ForwardToServer_f() {
+func (c *Client) CL_ForwardToServer_f() {
 	if cls.state == ca_disconnected || cls.netqw == nil {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
 
 	if qtext.CompareFold(qtext.Argv(1), "snap") == 0 {
-		SCR_RSShot_f()
+		c.SCR_RSShot_f()
 		return
 	}
 
@@ -108,7 +108,7 @@ const (
 	SSHOT_SUCCESS      = 0
 )
 
-func SCR_RSShot_f() {
+func (c *Client) SCR_RSShot_f() {
 	success := SSHOT_FAILED
 
 	if CL_IsUploading() {
@@ -130,11 +130,11 @@ func SCR_RSShot_f() {
 	filename := "classicq/temp/__rsshot__"
 
 	width, height := 400, 300
-	base := make([]byte, cl_renderer.FrameWidth*cl_renderer.FrameHeight*3)
+	base := make([]byte, c.renderer.FrameWidth*c.renderer.FrameHeight*3)
 	pixels := make([]byte, width*height*3)
 
-	cl_renderer.ReadPixels(base, uint32(cl_renderer.FrameWidth), uint32(cl_renderer.FrameHeight))
-	image.Resample(base, cl_renderer.FrameWidth, cl_renderer.FrameHeight, pixels, width, height, 3, false)
+	c.renderer.ReadPixels(base, uint32(c.renderer.FrameWidth), uint32(c.renderer.FrameHeight))
+	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, width, height, 3, false)
 	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
 		success = SSHOT_SUCCESS
 	} else {
@@ -150,7 +150,7 @@ func SCR_RSShot_f() {
 }
 
 // Handles both say and say_team
-func CL_Say_f() {
+func (c *Client) CL_Say_f() {
 	qizmo := false
 
 	if qtext.Argc() < 2 {
@@ -184,7 +184,7 @@ func CL_Say_f() {
 		}
 	}
 
-	s := TP_ParseMacroString(qtext.Args())
+	s := c.TP_ParseMacroString(qtext.Args())
 	s = TP_ParseFunChars(s, true)
 
 	var buf string
@@ -470,8 +470,8 @@ func CL_UserInfo_f() {
 	protocol.InfoPrint(cls.userinfo)
 }
 
-func CL_Quit_f() {
-	cl_host.Quit()
+func (c *Client) CL_Quit_f() {
+	c.host.Quit()
 }
 
 func CL_Serverinfo_f() {
@@ -521,7 +521,7 @@ func CL_WriteConfig_f() {
 	CL_WriteConfig(name)
 }
 
-func Skin_Skins_f() {
+func (c *Client) Skin_Skins_f() {
 	if cls.state == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
 		if cls.netqw != nil {
 			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, cl.servercount)
@@ -530,7 +530,7 @@ func Skin_Skins_f() {
 			}
 		}
 	} else {
-		cl_renderer.FreeSkins()
+		c.renderer.FreeSkins()
 	}
 }
 
@@ -539,18 +539,18 @@ func CL_Version_f() {
 	console.Printf("Exe: %s\n", version.BuildTime())
 }
 
-func CL_InitCommands() {
+func (c *Client) CL_InitCommands() {
 	// general commands
-	cmd.AddCommand("cmd", CL_ForwardToServer_f)
+	cmd.AddCommand("cmd", c.CL_ForwardToServer_f)
 	cmd.AddCommand("download", CL_Download_f)
 	cmd.AddCommand("packet", CL_Packet_f)
 	cmd.AddCommand("pause", CL_Pause_f)
-	cmd.AddCommand("quit", CL_Quit_f)
+	cmd.AddCommand("quit", c.CL_Quit_f)
 	cmd.AddCommand("rcon", CL_Rcon_f)
-	cmd.AddCommand("say", CL_Say_f)
-	cmd.AddCommand("say_team", CL_Say_f)
+	cmd.AddCommand("say", c.CL_Say_f)
+	cmd.AddCommand("say_team", c.CL_Say_f)
 	cmd.AddCommand("serverinfo", CL_Serverinfo_f)
-	cmd.AddCommand("skins", Skin_Skins_f)
+	cmd.AddCommand("skins", c.Skin_Skins_f)
 	cmd.AddCommand("user", CL_User_f)
 	cmd.AddCommand("users", CL_Users_f)
 	cmd.AddCommand("version", CL_Version_f)
@@ -585,14 +585,14 @@ changing, fullserverinfo, nextul, stopul
 */
 
 // Just sent as a hint to the client that they should drop to full console
-func CL_Changing_f() {
+func (c *Client) CL_Changing_f() {
 	cl.intermission = 0
 
 	if cls.download != nil { // don't change when downloading
 		return
 	}
 
-	cl_mixer.StopAll()
+	c.mixer.StopAll()
 	cls.state = ca_connected // not active anymore, but not disconnected
 
 	Ignore_PreNewMap()
@@ -645,10 +645,10 @@ func InterceptServerRateSet() {
 }
 
 // Called by Cmd_ExecuteString if cbuf_current == cbuf_svc
-func CL_CheckServerCommand() bool {
+func (c *Client) CL_CheckServerCommand() bool {
 	switch qtext.Argv(0) {
 	case "changing":
-		CL_Changing_f()
+		c.CL_Changing_f()
 	case "fullserverinfo":
 		CL_FullServerinfo_f()
 	case "nextul":

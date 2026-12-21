@@ -511,7 +511,7 @@ func rampsSlice(r *[3][256]uint16) []uint16 {
 	return unsafe.Slice(&r[0][0], 3*256)
 }
 
-func V_UpdatePalette(force_update bool) {
+func (c *Client) V_UpdatePalette(force_update bool) {
 	var rgb [3]float32
 
 	if V_SoftGammaActive() {
@@ -545,15 +545,15 @@ func V_UpdatePalette(force_update bool) {
 	}
 
 	if !new_ && !force_update {
-		if v_have_last_ramps && cl_renderer.HWGammaSupported() {
-			cl_renderer.SetGammaRamp(rampsSlice(&v_last_ramps))
+		if v_have_last_ramps && c.renderer.HWGammaSupported() {
+			c.renderer.SetGammaRamp(rampsSlice(&v_last_ramps))
 		}
 		return
 	}
 
 	a := v_blend[3]
 
-	if !cl_renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
+	if !c.renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || cl.teamfortress {
 		a = 0
 	}
 
@@ -563,12 +563,12 @@ func V_UpdatePalette(force_update bool) {
 
 	a = 1 - a
 
-	if cl_renderer.Gamma != 1.0 {
-		current_contrast = float32(math.Pow(float64(current_contrast), float64(cl_renderer.Gamma)))
-		current_gamma = current_gamma / cl_renderer.Gamma
+	if c.renderer.Gamma != 1.0 {
+		current_contrast = float32(math.Pow(float64(current_contrast), float64(c.renderer.Gamma)))
+		current_gamma = current_gamma / c.renderer.Gamma
 	}
 
-	if cl_renderer.HWGammaSupported() {
+	if c.renderer.HWGammaSupported() {
 		for i := 0; i < 256; i++ {
 			for j := 0; j < 3; j++ {
 				// apply blend and contrast
@@ -584,7 +584,7 @@ func V_UpdatePalette(force_update bool) {
 		}
 		v_last_ramps = ramps
 		v_have_last_ramps = true
-		cl_renderer.SetGammaRamp(rampsSlice(&ramps))
+		c.renderer.SetGammaRamp(rampsSlice(&ramps))
 	}
 }
 
@@ -950,21 +950,21 @@ func V_UpdateViewModel() {
 
 // V_DrawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
-func V_DrawScene() {
+func (c *Client) V_DrawScene() {
 	V_UpdateScene()
 
 	leaf := cl.worldmodel.PointInLeaf(cl_scene.View.Origin)
 	V_SetContentsColor(int(leaf.Contents))
 	V_CalcBlend()
 
-	cl_renderer.RenderView(&cl_scene)
+	c.renderer.RenderView(&cl_scene)
 
-	for _, radius := range cl_renderer.GlowsAroundView() {
+	for _, radius := range c.renderer.GlowsAroundView() {
 		V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
 	}
 }
 
-func V_RenderView() {
+func (c *Client) V_RenderView() {
 	cl.simangles[qmath.Roll] = 0 // FIXME @@@
 
 	if cls.state != ca_active {
@@ -982,7 +982,7 @@ func V_RenderView() {
 		V_CalcRefdef()
 	}
 
-	V_DrawScene()
+	c.V_DrawScene()
 }
 
 func V_Shutdown() {

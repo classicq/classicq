@@ -264,7 +264,7 @@ func InitFlyby(self, player *player_state_t, checkvis bool) bool {
 
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
-func Cam_Track(cmd *protocol.UserCmd) {
+func (c *Client) Cam_Track(cmd *protocol.UserCmd) {
 	var vec qmath.Vec3
 
 	if cl.spectator == 0 {
@@ -356,7 +356,7 @@ func Cam_Track(cmd *protocol.UserCmd) {
 		}
 	}
 
-	cl_mouse.SetAngles(cl.viewangles)
+	c.mouse.SetAngles(cl.viewangles)
 
 	if do_tmove && cls.netqw != nil {
 		NetQW_SetTeleport(cls.netqw, desired_position, cls.ftexsupported&protocol.FTEXFloatCoords != 0)

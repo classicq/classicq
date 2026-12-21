@@ -121,7 +121,7 @@ func Movie_StartFrame() float64 {
 	return qtext.Bound(1.0/1000, time_, 1.0)
 }
 
-func Movie_FinishFrame() {
+func (c *Client) Movie_FinishFrame() {
 	if !Movie_IsCapturing() {
 		return
 	}
@@ -142,7 +142,7 @@ func Movie_FinishFrame() {
 	fname := qtext.Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
 		movie_dir.String(), day, month, year,
 		movie_start_date.Hour(), movie_start_date.Minute(), movie_start_date.Second(), movie_frame_count, image_ext)
-	cl_host.Screenshot(fname)
+	c.host.Screenshot(fname)
 	movie_frame_count++
 	// movie_len is demo time; the wall clock runs slower than the demo while writing frames
 	if float64(movie_frame_count)*Movie_StartFrame() >= movie_len {

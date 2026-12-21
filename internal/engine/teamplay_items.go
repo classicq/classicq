@@ -1243,7 +1243,7 @@ func TP_StatChanged(stat, value int) {
 // Find and execute sound triggers. A sound trigger must be terminated by either a CR or LF.
 // Returns true if a sound was found and played. The trigger is cut out of the
 // message, which comes back as the first result.
-func TP_CheckSoundTrigger(str string) (string, bool) {
+func (c *Client) TP_CheckSoundTrigger(str string) (string, bool) {
 	var i, j, start, length int
 	var soundname string
 
@@ -1286,7 +1286,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				// clean up the message
 				b = append(b[:j], b[i:]...)
 
-				if !cl_mixer.Registered() {
+				if !c.mixer.Registered() {
 					return string(b), false
 				}
 
@@ -1298,7 +1298,7 @@ func TP_CheckSoundTrigger(str string) (string, bool) {
 				}
 
 				// now play the sound
-				cl_mixer.StartLocal(soundname)
+				c.mixer.StartLocal(soundname)
 				return string(b), true
 			}
 			if b[j] == '\\' {

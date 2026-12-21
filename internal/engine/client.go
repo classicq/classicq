@@ -358,6 +358,25 @@ type clientState_t struct {
 
 var cl clientState_t
 
+// Client is the game as this program sees it: the connection, what the
+// server last said and what is made of that for the screen.
+type Client struct {
+	// the host and what it owns
+	host     clientHost
+	renderer *render.Renderer
+	mixer    *sound.Mixer
+	mouse    *input.Mouse
+}
+
+// Setup hands the client what the host owns. It comes before any other
+// call.
+func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.Mixer, mouse *input.Mouse) {
+	c.host = host
+	c.renderer = renderer
+	c.mixer = mixer
+	c.mouse = mouse
+}
+
 // clientHost is what the client asks of the layers above it.
 type clientHost interface {
 	// Quit ends the program, after a question from the menu when the user
@@ -367,8 +386,6 @@ type clientHost interface {
 	Screenshot(name string) int
 }
 
-var cl_host clientHost
-
 var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 var com_serveractive = false
@@ -376,14 +393,6 @@ var com_serveractive = false
 // sb_updates counts the frames the status bar was drawn in since it last
 // changed; past the number of video pages it is left alone.
 var sb_updates int
-
-// The renderer, the sound mixer and the mouse belong to the host, which
-// hands them over before the client registers anything.
-var (
-	cl_renderer *render.Renderer
-	cl_mixer    *sound.Mixer
-	cl_mouse    *input.Mouse
-)
 
 // cl_scene is what the client has the renderer draw, filled in place from
 // frame to frame.

@@ -26,7 +26,7 @@ import (
 // Host_VideoOpen opens the display and has everything that draws load its
 // pictures.
 func Host_VideoOpen() {
-	V_UpdatePalette(true)
+	client.V_UpdatePalette(true)
 	if gamma, ok := renderer.Open(); ok {
 		v_gamma.SetDefault(gamma)
 	}
@@ -65,7 +65,7 @@ func Host_VideoRestart() {
 		cl.model_precache[i] = model.ForName(cl.model_name[i], false)
 		if cl.model_precache[i] == nil {
 			console.Printf("Unable to reload model '%s'.\n", cl.model_name[i])
-			Host_EndGame()
+			client.Host_EndGame()
 			return
 		}
 	}

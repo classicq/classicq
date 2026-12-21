@@ -471,7 +471,7 @@ func IN_Impulse() {
 
 //==========================================================================
 
-func CL_Rotate_f() {
+func (c *Client) CL_Rotate_f() {
 	var angles qmath.Vec3
 
 	if qtext.Argc() != 2 {
@@ -487,7 +487,7 @@ func CL_Rotate_f() {
 	angles[qmath.Roll] = 0
 	angles[qmath.Yaw] = float32(qtext.Atof(qtext.Argv(1)))
 
-	cl_mouse.AddAngles(angles)
+	c.mouse.AddAngles(angles)
 }
 
 // Send the intended movement message to the server
@@ -576,7 +576,7 @@ func CL_FinishMove(cmd *protocol.UserCmd) {
 	}
 }
 
-func CL_CvarInitInput() {
+func (c *Client) CL_CvarInitInput() {
 	cmd.AddCommand("+moveup", IN_UpDown)
 	cmd.AddCommand("-moveup", IN_UpUp)
 	cmd.AddCommand("+movedown", IN_DownDown)
@@ -598,7 +598,7 @@ func CL_CvarInitInput() {
 	cmd.AddCommand("impulse", IN_Impulse)
 	cmd.AddCommand("+weapon", IN_WeaponDown)
 	cmd.AddCommand("-weapon", IN_WeaponUp)
-	cmd.AddCommand("rotate", CL_Rotate_f)
+	cmd.AddCommand("rotate", c.CL_Rotate_f)
 
 	cvar.SetGroup(cvar.GroupInputKeyboard)
 	cvar.Register(&cl_weaponswitch)

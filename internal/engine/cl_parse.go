@@ -227,7 +227,7 @@ func CL_CheckOrDownloadFile(filename string) bool {
 	return true
 }
 
-func Model_NextDownload() {
+func (c *Client) Model_NextDownload() {
 	if cls.downloadnumber == 0 {
 		console.Printf("Checking models...\n")
 		cls.downloadnumber = 1
@@ -246,7 +246,7 @@ func Model_NextDownload() {
 	if !com_serveractive {
 		mapnamestr := qtext.TruncateStripExt(qtext.FileName(cl.model_name[1]), qtext.MaxQPath)
 		mapname.ForceSet(mapnamestr)
-		cl_renderer.PreMapLoad()
+		c.renderer.PreMapLoad()
 	}
 
 	for i := 1; i < protocol.MaxModels; i++ {
@@ -279,7 +279,7 @@ func Model_NextDownload() {
 
 		if cl.model_precache[i] == nil {
 			console.Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", cl.model_name[i])
-			Host_EndGame()
+			c.Host_EndGame()
 			return
 		}
 	}
@@ -290,11 +290,11 @@ func Model_NextDownload() {
 		qerr.Errorf("Model_NextDownload: NULL worldmodel")
 	}
 
-	cl_renderer.NewMap(cl.worldmodel, cl.model_precache[:])
+	c.renderer.NewMap(cl.worldmodel, cl.model_precache[:])
 	TP_NewMap()
 	MT_NewMap()
 	Stats_NewMap()
-	cl_renderer.FlatNewMap(mapname.String())
+	c.renderer.FlatNewMap(mapname.String())
 
 	if cls.netqw != nil {
 		// done with modellist, request first of static signon messages
@@ -305,7 +305,7 @@ func Model_NextDownload() {
 	}
 }
 
-func Sound_NextDownload() {
+func (c *Client) Sound_NextDownload() {
 	if cls.downloadnumber == 0 {
 		console.Printf("Checking sounds...\n")
 		cls.downloadnumber = 1
@@ -323,7 +323,7 @@ func Sound_NextDownload() {
 		if cl.sound_name[i] == "" {
 			break
 		}
-		cl.sound_precache[i] = cl_mixer.Precache(cl.sound_name[i])
+		cl.sound_precache[i] = c.mixer.Precache(cl.sound_name[i])
 	}
 
 	// done with sounds, request models now
@@ -340,13 +340,13 @@ func Sound_NextDownload() {
 	}
 }
 
-func CL_RequestNextDownload() {
+func (c *Client) CL_RequestNextDownload() {
 	switch cls.downloadtype {
 	case dl_single:
 	case dl_model:
-		Model_NextDownload()
+		c.Model_NextDownload()
 	case dl_sound:
-		Sound_NextDownload()
+		c.Sound_NextDownload()
 	default:
 		console.DPrintf("Unknown download type.\n")
 	}
@@ -394,9 +394,9 @@ func CL_CleanupActiveDownload(completed bool) {
 	cls.downloadpercent = 0
 }
 
-func CL_FinishDownloadFile() {
+func (c *Client) CL_FinishDownloadFile() {
 	CL_CleanupActiveDownload(true)
-	CL_RequestNextDownload()
+	c.CL_RequestNextDownload()
 }
 
 const (
@@ -442,7 +442,7 @@ func CL_SendChunkRequest(chunknum int) {
 
 var chunked_last_push_time float64
 
-func CL_SendChunkedDownloadRequests() {
+func (c *Client) CL_SendChunkedDownloadRequests() {
 	const chunks_per_tick = 30 // matches mvdsv sv_downloadchunksperframe cap
 
 	if cls.download == nil {
@@ -466,14 +466,14 @@ func CL_SendChunkedDownloadRequests() {
 		if i < 0 {
 			CL_SendChunkRequest(-1)
 			cls.downloadpercent = 100
-			CL_FinishDownloadFile()
+			c.CL_FinishDownloadFile()
 			return
 		}
 		CL_SendChunkRequest(i)
 	}
 }
 
-func CL_ChunkedDownloadHeader(filesize int, filename string) {
+func (c *Client) CL_ChunkedDownloadHeader(filesize int, filename string) {
 	if cls.download != nil {
 		if filesize != -3 {
 			console.Printf("cls.download shouldn't have been set\n")
@@ -496,12 +496,12 @@ func CL_ChunkedDownloadHeader(filesize int, filename string) {
 		default:
 			console.Printf("\"%s\" not found on server\n", filename)
 		}
-		CL_RequestNextDownload()
+		c.CL_RequestNextDownload()
 		return
 	}
 
 	if !CL_OpenDownloadFile() {
-		CL_RequestNextDownload()
+		c.CL_RequestNextDownload()
 		return
 	}
 
@@ -559,19 +559,19 @@ func CL_ChunkedDownloadData(chunknum int) {
 	}
 }
 
-func CL_ParseFTEChunkedDownload() {
+func (c *Client) CL_ParseFTEChunkedDownload() {
 	chunknum := cl_net_message.ReadInt32()
 	if chunknum < 0 {
 		filesize := cl_net_message.ReadInt32()
 		filename := cl_net_message.ReadString()
-		CL_ChunkedDownloadHeader(filesize, filename)
+		c.CL_ChunkedDownloadHeader(filesize, filename)
 		return
 	}
 	CL_ChunkedDownloadData(chunknum)
 }
 
 // OOB chunks (mvdsv burst format)
-func CL_ParseChunkedDownloadOOB() {
+func (c *Client) CL_ParseChunkedDownloadOOB() {
 	if cl_net_message.ReadPos+4 > cl_net_message.Size {
 		return
 	}
@@ -586,10 +586,10 @@ func CL_ParseChunkedDownloadOOB() {
 	if cl_net_message.ReadUint8() != protocol.SvcDownload {
 		return
 	}
-	CL_ParseFTEChunkedDownload()
+	c.CL_ParseFTEChunkedDownload()
 }
 
-func CL_ParseQWDownload() {
+func (c *Client) CL_ParseQWDownload() {
 	// read the data
 	size := cl_net_message.ReadInt16()
 	percent := cl_net_message.ReadUint8()
@@ -608,7 +608,7 @@ func CL_ParseQWDownload() {
 			cls.download.Close()
 			cls.download = nil
 		}
-		CL_RequestNextDownload()
+		c.CL_RequestNextDownload()
 		return
 	}
 
@@ -617,7 +617,7 @@ func CL_ParseQWDownload() {
 		if !CL_OpenDownloadFile() {
 			cl_net_message.ReadPos += size
 			console.Printf("Failed to open %s\n", cls.downloadtempname)
-			CL_RequestNextDownload()
+			c.CL_RequestNextDownload()
 			return
 		}
 	}
@@ -639,15 +639,15 @@ func CL_ParseQWDownload() {
 			NetQW_AppendReliableBuffer(cls.netqw, append([]byte(buf), 0))
 		}
 	} else {
-		CL_FinishDownloadFile()
+		c.CL_FinishDownloadFile()
 	}
 }
 
-func CL_ParseDownload() {
+func (c *Client) CL_ParseDownload() {
 	if cls.ftexsupported&protocol.FTEXChunkedDownloads != 0 {
-		CL_ParseFTEChunkedDownload()
+		c.CL_ParseFTEChunkedDownload()
 	} else {
-		CL_ParseQWDownload()
+		c.CL_ParseQWDownload()
 	}
 }
 
@@ -734,13 +734,13 @@ func CL_StartUpload(filename string) {
 =====================================================================
 */
 
-func CL_ParseServerData() {
+func (c *Client) CL_ParseServerData() {
 	cflag := false
 
 	console.DPrintf("Serverdata packet received.\n")
 
 	// wipe the clientState_t struct
-	CL_ClearState()
+	c.CL_ClearState()
 
 	cshift_empty = cshift_t{} // Tonik
 
@@ -855,7 +855,7 @@ func CL_ParseServerData() {
 			cl.playernum &^= 128
 		}
 	}
-	cl_mixer.ViewEntity = cl.playernum + 1
+	c.mixer.ViewEntity = cl.playernum + 1
 
 	// get the full level name
 	str = cl_net_message.ReadString()
@@ -890,7 +890,7 @@ func CL_ParseServerData() {
 	cls.state = ca_onserver
 }
 
-func CL_ParseSoundlist() {
+func (c *Client) CL_ParseSoundlist() {
 	// precache sounds
 	numsounds := cl_net_message.ReadUint8()
 
@@ -920,10 +920,10 @@ func CL_ParseSoundlist() {
 
 	cls.downloadnumber = 0
 	cls.downloadtype = dl_sound
-	Sound_NextDownload()
+	c.Sound_NextDownload()
 }
 
-func CL_ParseModellist(extended int) {
+func (c *Client) CL_ParseModellist(extended int) {
 	// precache models and note certain default indexes
 	var nummodels int
 	if extended != 0 {
@@ -975,7 +975,7 @@ func CL_ParseModellist(extended int) {
 
 	cls.downloadnumber = 0
 	cls.downloadtype = dl_model
-	Model_NextDownload()
+	c.Model_NextDownload()
 }
 
 func CL_ParseBaseline(es *protocol.EntityState) {
@@ -1005,7 +1005,7 @@ func cl_linkStatic(sent *static_entity) {
 }
 
 // Static entities are non-interactive world objects like torches
-func CL_ParseStatic() bool {
+func (c *Client) CL_ParseStatic() bool {
 	var es protocol.EntityState
 
 	sent := &static_entity{}
@@ -1022,14 +1022,14 @@ func CL_ParseStatic() bool {
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
 
-	cl_renderer.AddEfrags(ent)
+	c.renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 
 	return true
 }
 
-func CL_ParseStaticSound() {
+func (c *Client) CL_ParseStaticSound() {
 	var org qmath.Vec3
 
 	for i := 0; i < 3; i++ {
@@ -1040,7 +1040,7 @@ func CL_ParseStaticSound() {
 	atten := cl_net_message.ReadUint8()
 
 	if cl_staticsounds.Float() != 0 {
-		cl_mixer.StartStatic(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
+		c.mixer.StartStatic(cl.sound_precache[sound_num], org, float32(vol), float32(atten))
 	}
 }
 
@@ -1050,7 +1050,7 @@ ACTION MESSAGES
 =====================================================================
 */
 
-func CL_ParseStartSoundPacket() {
+func (c *Client) CL_ParseStartSoundPacket() {
 	var pos qmath.Vec3
 
 	channel := cl_net_message.ReadInt16()
@@ -1085,7 +1085,7 @@ func CL_ParseStartSoundPacket() {
 		}
 	}
 
-	cl_mixer.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
+	c.mixer.Start(ent, channel, cl.sound_precache[sound_num], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == cl.playernum+1 {
 		TP_CheckPickupSound(cl.sound_name[sound_num], pos)
@@ -1423,7 +1423,7 @@ func SkipQTVLeadingProxies(s string) (string, bool) {
 	return last, found
 }
 
-func CL_ParsePrint() {
+func (c *Client) CL_ParsePrint() {
 	flags := 0
 	offset := 0
 
@@ -1480,7 +1480,7 @@ func CL_ParsePrint() {
 		suppress_talksound := false
 		if flags == 2 {
 			var tail string
-			tail, suppress_talksound = TP_CheckSoundTrigger(s[offset:])
+			tail, suppress_talksound = c.TP_CheckSoundTrigger(s[offset:])
 			s = s[:offset] + tail
 		}
 
@@ -1490,7 +1490,7 @@ func CL_ParsePrint() {
 		}
 
 		if !suppress_talksound {
-			cl_mixer.StartLocal("misc/talk.wav")
+			c.mixer.StartLocal("misc/talk.wav")
 		}
 
 		if cl_nofake.Float() == 1 || (cl_nofake.Float() == 2 && flags != 2) {
@@ -1658,7 +1658,7 @@ func CL_ParseFTESpawnBaseLine2() {
 	CL_ParseDelta(&nullentitystate, &cl_entities[bits&511].baseline, int(bits))
 }
 
-func CL_ParseFTESpawnStatic2() {
+func (c *Client) CL_ParseFTESpawnStatic2() {
 	bits := uint16(cl_net_message.ReadInt16())
 	es := nullentitystate
 	CL_ParseDelta(&nullentitystate, &es, int(bits))
@@ -1670,7 +1670,7 @@ func CL_ParseFTESpawnStatic2() {
 	ent.SkinNum = es.SkinNum
 	ent.Origin = es.Origin
 	ent.Angles = es.Angles
-	cl_renderer.AddEfrags(ent)
+	c.renderer.AddEfrags(ent)
 
 	cl_linkStatic(sent)
 }
@@ -1692,7 +1692,7 @@ func SHOWNET(x string) {
 	}
 }
 
-func CL_ParseServerMessage() {
+func (c *Client) CL_ParseServerMessage() {
 	var i, j int
 
 	prevcmd := -1
@@ -1747,7 +1747,7 @@ func CL_ParseServerMessage() {
 					"Server version may not be compatible")
 			} else {
 				console.DPrintf("Server disconnected\n")
-				Host_EndGame() // the server will be killed if it tries to kick the local player
+				c.Host_EndGame() // the server will be killed if it tries to kick the local player
 				panic(qerr.Abort{})
 			}
 
@@ -1755,7 +1755,7 @@ func CL_ParseServerMessage() {
 			cl_net_message.ReadFloat32()
 
 		case protocol.SvcPrint:
-			CL_ParsePrint()
+			c.CL_ParsePrint()
 
 		case protocol.SvcCenterPrint:
 			SCR_CenterPrint(cl_net_message.ReadString())
@@ -1768,8 +1768,8 @@ func CL_ParseServerMessage() {
 
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
-			CL_ParseServerData()
-			cl_renderer.RecalcView = 1 // leave full screen intermission
+			c.CL_ParseServerData()
+			c.renderer.RecalcView = 1 // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if cls.mvdplayback {
@@ -1785,7 +1785,7 @@ func CL_ParseServerMessage() {
 				for i = 0; i < 3; i++ {
 					cl.viewangles[i] = MSG_ReadAngle()
 				}
-				cl_mouse.SetAngles(cl.viewangles)
+				c.mouse.SetAngles(cl.viewangles)
 			}
 
 		case protocol.SvcLightStyle:
@@ -1797,11 +1797,11 @@ func CL_ParseServerMessage() {
 			cl_scene.LightStyles[i].Length = len(cl_scene.LightStyles[i].Map)
 
 		case protocol.SvcSound:
-			CL_ParseStartSoundPacket()
+			c.CL_ParseStartSoundPacket()
 
 		case protocol.SvcStopSound:
 			i = cl_net_message.ReadInt16()
-			cl_mixer.Stop(i>>3, i&7)
+			c.mixer.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
 			sb_updates = 0
@@ -1845,12 +1845,12 @@ func CL_ParseServerMessage() {
 			CL_ParseBaseline(&cl_entities[i].baseline)
 
 		case protocol.SvcSpawnStatic:
-			if !CL_ParseStatic() {
+			if !c.CL_ParseStatic() {
 				qerr.Errorf("CL_ParseServerMessage: CL_ParseStatic() failed")
 			}
 
 		case protocol.SvcTempEntity:
-			CL_ParseTEnt()
+			c.CL_ParseTEnt()
 
 		case protocol.SvcKilledMonster:
 			cl.stats[protocol.StatMonsters]++
@@ -1869,7 +1869,7 @@ func CL_ParseServerMessage() {
 			CL_SetStat(i, j)
 
 		case protocol.SvcSpawnStaticSound:
-			CL_ParseStaticSound()
+			c.CL_ParseStaticSound()
 
 		case protocol.SvcCDTrack:
 			cl.cdtrack = cl_net_message.ReadUint8()
@@ -1882,7 +1882,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			cl_renderer.RecalcView = 1 // go to full screen
+			c.renderer.RecalcView = 1 // go to full screen
 			for i = 0; i < 3; i++ {
 				cl.simorg[i] = MSG_ReadCoord()
 			}
@@ -1900,7 +1900,7 @@ func CL_ParseServerMessage() {
 				cl.completed_time = int(cls.realtime)
 			}
 			cl.solo_completed_time = int(cl.servertime)
-			cl_renderer.RecalcView = 1 // go to full screen
+			c.renderer.RecalcView = 1 // go to full screen
 			SCR_CenterPrint(cl_net_message.ReadString())
 
 		case protocol.SvcSellScreen:
@@ -1925,7 +1925,7 @@ func CL_ParseServerMessage() {
 			CL_ParseServerInfoChange()
 
 		case protocol.SvcDownload:
-			CL_ParseDownload()
+			c.CL_ParseDownload()
 
 		case protocol.SvcPlayerInfo:
 			CL_ParsePlayerinfo()
@@ -1949,22 +1949,22 @@ func CL_ParseServerMessage() {
 			}
 
 		case protocol.SvcModelList:
-			CL_ParseModellist(0)
+			c.CL_ParseModellist(0)
 
 		case protocol.SvcFTEModelListShort:
 			if cls.ftexsupported&protocol.FTEXModelDouble == 0 {
 				qerr.Errorf("Got unexpected svcfte_modellistshort")
 			}
-			CL_ParseModellist(1)
+			c.CL_ParseModellist(1)
 
 		case protocol.SvcSoundList:
-			CL_ParseSoundlist()
+			c.CL_ParseSoundlist()
 
 		case protocol.SvcPacketEntities:
-			CL_ParsePacketEntities(false)
+			c.CL_ParsePacketEntities(false)
 
 		case protocol.SvcDeltaPacketEntities:
-			CL_ParsePacketEntities(true)
+			c.CL_ParsePacketEntities(true)
 
 		case protocol.SvcMaxSpeed:
 			cl.maxspeed = cl_net_message.ReadFloat32()
@@ -1995,7 +1995,7 @@ func CL_ParseServerMessage() {
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {
 				qerr.Errorf("Got unexpected svcfte_spawnstatic2")
 			}
-			CL_ParseFTESpawnStatic2()
+			c.CL_ParseFTESpawnStatic2()
 
 		case protocol.SvcFTESpawnBaseline2:
 			if cls.ftexsupported&protocol.FTEXSpawnBaseline2 == 0 {

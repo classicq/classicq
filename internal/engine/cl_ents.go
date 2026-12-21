@@ -405,7 +405,7 @@ func FlushEntityPacket() {
 }
 
 // An svc_packetentities has just been parsed, deal with the rest of the data stream.
-func CL_ParsePacketEntities(delta bool) {
+func (c *Client) CL_ParsePacketEntities(delta bool) {
 	var oldp *protocol.PacketEntities
 	var dummy protocol.PacketEntities
 	var full bool
@@ -570,11 +570,11 @@ func CL_ParsePacketEntities(delta bool) {
 	}
 
 	if cls.state == ca_onserver { // we can now render a frame
-		CL_MakeActive()
+		c.CL_MakeActive()
 	}
 }
 
-func CL_LinkPacketEntities() {
+func (c *Client) CL_LinkPacketEntities() {
 	var ent render.Entity
 
 	pack := &cl.frames[cl.validsequence&protocol.UpdateMask].packet_entities
@@ -699,16 +699,16 @@ func CL_LinkPacketEntities() {
 			}
 		}
 
-		if cl_renderer.QMBLoaded {
+		if c.renderer.QMBLoaded {
 			if state.ModelIndex == cl_modelindices[mi_explod1] || state.ModelIndex == cl_modelindices[mi_explod2] {
 				if render.PartInferno.Float() != 0 {
-					cl_renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
+					c.renderer.InfernoFlame(cl.time, cls.frametime, ent.Origin)
 					continue
 				}
 			}
 
 			if state.ModelIndex == cl_modelindices[mi_bubble] {
-				cl_renderer.StaticBubble(cl.time, &ent)
+				c.renderer.StaticBubble(cl.time, &ent)
 				continue
 			}
 		}
@@ -727,21 +727,21 @@ func CL_LinkPacketEntities() {
 				if r_rockettrail.Float() != 0 {
 					switch r_rockettrail.Float() {
 					case 2:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 					case 4:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 					case 5:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 					case 6:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 					case 7:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 					case 8:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 					case 3:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailAltRocket)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailAltRocket)
 					default:
-						cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailRocket)
+						c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailRocket)
 					}
 				} else {
 					cent.trail_origin = ent.Origin
@@ -754,20 +754,20 @@ func CL_LinkPacketEntities() {
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if r_grenadetrail.Float() != 0 {
-					cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
+					c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailGrenade)
 				} else {
 					cent.trail_origin = ent.Origin
 				}
 			} else if mod.Flags&model.FlagGib != 0 {
-				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
+				c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBlood)
 			} else if mod.Flags&model.FlagZomGib != 0 {
-				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
+				c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailBigBlood)
 			} else if mod.Flags&model.FlagTracer != 0 {
-				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
+				c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer1)
 			} else if mod.Flags&model.FlagTracer2 != 0 {
-				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
+				c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailTracer2)
 			} else if mod.Flags&model.FlagTracer3 != 0 {
-				cl_renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
+				c.renderer.ParticleTrail(cl.time, old_origin, ent.Origin, &cent.trail_origin, render.TrailVoor)
 			}
 		}
 
@@ -1402,7 +1402,7 @@ func CL_SetSolidPlayers(playernum int) {
 
 // Builds the visedicts array for cl.time
 // Made up of: clients, packet_entities, nails, and tents
-func CL_EmitEntities() {
+func (c *Client) CL_EmitEntities() {
 	if cls.state != ca_active {
 		return
 	}
@@ -1413,7 +1413,7 @@ func CL_EmitEntities() {
 	CL_ClearScene()
 
 	CL_LinkPlayers()
-	CL_LinkPacketEntities()
+	c.CL_LinkPacketEntities()
 	CL_LinkProjectiles()
 	CL_UpdateTEnts()
 }

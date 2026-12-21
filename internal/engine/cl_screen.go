@@ -1140,7 +1140,7 @@ func SCR_UpdateScreen() {
 
 	SCR_SetUpToDrawConsole()
 
-	V_RenderView()
+	client.V_RenderView()
 
 	SCR_SetupAutoID()
 
@@ -1156,7 +1156,7 @@ func SCR_UpdateScreen() {
 
 	SB_Frame()
 
-	V_UpdatePalette(false)
+	client.V_UpdatePalette(false)
 
 	SCR_CheckAutoScreenshot()
 

@@ -40,6 +40,9 @@ import (
 
 const dedicated = false
 
+// client is the one client.
+var client Client
+
 // renderer draws the game and everything on top of it.
 var renderer render.Renderer
 
@@ -63,7 +66,7 @@ func hostError(msg string) {
 	console.Printf("Host_Error: %s\n", str)
 	console.Printf("===========================\n\n")
 
-	CL_Disconnect()
+	client.CL_Disconnect()
 
 	if !cvar.HostInitialized {
 		sys.Fatalf("Host_Error: %s", str)
@@ -111,12 +114,12 @@ func Host_Frame(time float64) {
 		Key_ClearStates()
 	}
 
-	CL_Update()
+	client.CL_Update()
 
 	// update video
 	SCR_UpdateScreen()
 
-	CL_EndFrame()
+	client.CL_EndFrame()
 }
 
 func Cmd_ParseLegacyCmdLineCmds() {
@@ -165,6 +168,8 @@ func Host_Init(argv []string) {
 
 	Host_InitMemory()
 
+	client.Setup(engineHost{}, &renderer, &snd, &mouse)
+
 	cmd.InitBuffers()
 	cmd.Init()
 	cvar.Init()
@@ -180,14 +185,12 @@ func Host_Init(argv []string) {
 	Con_CvarInit()
 	SCR_CvarInit()
 	if !dedicated {
-		cl_host = engineHost{}
-		cl_renderer, cl_mixer, cl_mouse = &renderer, &snd, &mouse
-		CL_CvarInit()
+		client.CL_CvarInit()
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
-		CL_CvarInitInput()
+		client.CL_CvarInitInput()
 		CL_CvarInitPrediction()
 		CL_CvarInitCam()
-		CL_CvarDemoInit()
+		client.CL_CvarDemoInit()
 	}
 	mouse.Register()
 	ConfigManager_CvarInit()
@@ -254,7 +257,7 @@ func Host_Init(argv []string) {
 	SB_Init()
 
 	Key_Init()
-	CL_Init()
+	client.CL_Init()
 	M_Init()
 
 	if !dedicated {
@@ -300,7 +303,7 @@ func Host_Shutdown() {
 	SB_Quit()
 	QLib_Shutdown()
 	M_Shutdown()
-	CL_Shutdown()
+	client.CL_Shutdown()
 	if cl_vidinitialised {
 		Host_VideoClose()
 		renderer.Shutdown()

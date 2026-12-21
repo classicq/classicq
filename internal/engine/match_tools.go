@@ -683,8 +683,8 @@ func MT_Delayed_EndMatch() {
 	CL_AutoRecord_StopMatch()
 }
 
-func MT_EndMatch() {
-	MT_TakeScreenshot()
+func (c *Client) MT_EndMatch() {
+	c.MT_TakeScreenshot()
 
 	if matchstate.status == 0 {
 		return
@@ -744,7 +744,7 @@ func MT_ClearClientState() {
 	matchstate = mt_matchstate_t{}
 }
 
-func MT_Frame() {
+func (c *Client) MT_Frame() {
 	if matchstate.endtime != 0 && cls.realtime >= float64(matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
 		MT_Delayed_EndMatch()
 	}
@@ -760,7 +760,7 @@ func MT_Frame() {
 	}
 
 	if matchstate.intermission == 0 && cl.intermission != 0 {
-		MT_EndMatch()
+		c.MT_EndMatch()
 	} else if matchstate.status != 0 && !matchstate.standby && cl.standby {
 		MT_CancelMatch()
 	}
@@ -825,7 +825,7 @@ func MT_Match_ForceStart_f() {
 	}
 }
 
-func MT_TakeScreenshot() {
+func (c *Client) MT_TakeScreenshot() {
 	if match_auto_sshot.Float() == 0 || (cl.spectator != 0 && match_auto_spectating.Float() == 0) {
 		return
 	}
@@ -855,15 +855,15 @@ func MT_TakeScreenshot() {
 		matchstate.matchtype = matchinfo.matchtype
 		matchstate.matchname = qtext.Truncate(MT_NameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
 	}
-	SCR_AutoScreenshot(matchstate.matchname)
+	c.SCR_AutoScreenshot(matchstate.matchname)
 }
 
 var scr_autosshot_countdown int
 var auto_matchname string
 
-func SCR_AutoScreenshot(matchname string) {
+func (c *Client) SCR_AutoScreenshot(matchname string) {
 	if cl.intermission == 1 {
-		scr_autosshot_countdown = cl_renderer.NumPages
+		scr_autosshot_countdown = c.renderer.NumPages
 		auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }

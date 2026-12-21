@@ -533,7 +533,7 @@ var demo_prevtime float32
 // When a demo is playing back, all NET_SendMessages are skipped, and
 // NET_GetMessages are read from the demo file. Whenever cl.time gets past
 // the last received message, another message is read from the demo file.
-func CL_GetDemoMessage() bool {
+func (c *Client) CL_GetDemoMessage() bool {
 	var demotime float32
 	var b4 [4]byte
 	var b1 [1]byte
@@ -694,7 +694,7 @@ func CL_GetDemoMessage() bool {
 			cl_net_message.Size = int(lei32(b4[:]))
 			if cl_net_message.Size > cl_net_message.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
-				Host_EndGame()
+				c.Host_EndGame()
 				panic(qerr.Abort{})
 			}
 			if cl_net_message.Size < 0 {
@@ -1088,7 +1088,7 @@ func CL_StopPlayback() {
 	}
 }
 
-func CL_Play_f() {
+func (c *Client) CL_Play_f() {
 	ext := []string{".qwd", ".mvd"}
 
 	if qtext.Argc() != 2 {
@@ -1096,7 +1096,7 @@ func CL_Play_f() {
 		return
 	}
 
-	Host_EndGame()
+	c.Host_EndGame()
 
 	name := qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 	if runtime.GOOS == "windows" && len(name) > 4 && qtext.CompareFold(name[len(name)-4:], ".qwz") == 0 {
@@ -1151,13 +1151,13 @@ func CL_Play_f() {
 	}
 }
 
-func CL_TimeDemo_f() {
+func (c *Client) CL_TimeDemo_f() {
 	if qtext.Argc() != 2 {
 		console.Printf("timedemo <demoname> : gets demo speeds\n")
 		return
 	}
 
-	CL_Play_f()
+	c.CL_Play_f()
 
 	if cls.state != ca_demostart {
 		return
@@ -1252,11 +1252,11 @@ func CL_Demo_Jump_f() {
 	cls.demotime = newdemotime
 }
 
-func CL_CvarDemoInit() {
+func (c *Client) CL_CvarDemoInit() {
 	cmd.AddCommand("record", CL_Record_f)
 	cmd.AddCommand("stop", CL_Stop_f)
-	cmd.AddCommand("playdemo", CL_Play_f)
-	cmd.AddCommand("timedemo", CL_TimeDemo_f)
+	cmd.AddCommand("playdemo", c.CL_Play_f)
+	cmd.AddCommand("timedemo", c.CL_TimeDemo_f)
 	cmd.AddCommand("easyrecord", CL_EasyRecord_f)
 	cmd.AddCommand("demo_setspeed", CL_Demo_SetSpeed_f)
 	cmd.AddCommand("demo_jump", CL_Demo_Jump_f)
