@@ -36,7 +36,12 @@ import (
 var f_ruleset_reply_time, f_mod_reply_time, f_version_reply_time, f_skins_reply_time, f_server_reply_time float32
 
 func FChecks_VersionResponse() {
-	cmd.AddText(fmt.Sprintf("say %s %s:"+version.Arch+"\n", fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum]))
+	reply := fmt.Sprintf("%s %s:"+version.Arch, fversion_clientnames[imitatedclientnum], fversion_osnames[imitatedosnum])
+	if imitatedclientnum == CLIENT_CLASSICQ {
+		// braces make the text white in the chat of the clients that parse them
+		reply = "{" + reply + "}"
+	}
+	cmd.AddText("say " + reply + "\n")
 }
 
 func FChecks_FServerResponse() {
