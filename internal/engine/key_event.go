@@ -30,7 +30,6 @@ const (
 	key_message
 	key_menu
 	key_serverbrowser
-	key_lua
 )
 
 // keys.c
@@ -126,8 +125,6 @@ func Key_Event(key input.Key, down bool) {
 
 		case key_serverbrowser:
 			SB_Key(int(key))
-
-		case key_lua:
 		}
 
 		return
@@ -169,8 +166,6 @@ func Key_Event(key input.Key, down bool) {
 
 	case key_serverbrowser:
 		SB_Key(int(key))
-
-	case key_lua:
 	}
 }
 
