@@ -54,13 +54,6 @@ var cl_enemypentskin = cvar.Var{Name: "enemypentskin", Default: ""}
 var cl_teambothskin = cvar.Var{Name: "teambothskin", Default: ""}
 var cl_enemybothskin = cvar.Var{Name: "enemybothskin", Default: ""}
 
-// the callback reads these cvars back, which Go rejects as an initialisation cycle in the literals
-func init() {
-	for _, v := range []*cvar.Var{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
-		v.PostChange = OnChangeSkinForcing
-	}
-}
-
 var tp_soundtrigger = cvar.Var{Name: "tp_soundtrigger", Default: "~"}
 
 var tp_name_axe = cvar.Var{Name: "tp_name_axe", Default: "axe"}

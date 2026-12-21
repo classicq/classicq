@@ -1424,6 +1424,11 @@ func TP_DumpMsgFilters(f io.Writer) {
 /************************************ INIT ************************************/
 
 func TP_CvarInit() {
+	// the callback reads these variables back, which their literals cannot name
+	for _, v := range []*cvar.Var{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
+		v.PostChange = OnChangeSkinForcing
+	}
+
 	TP_AddMacros()
 
 	cvar.SetGroup(cvar.GroupChat)

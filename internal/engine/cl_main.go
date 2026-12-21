@@ -363,11 +363,6 @@ func CL_MakeActive() {
 }
 
 // Cvar system calls this when a CVAR_USERINFO cvar changes
-func init() {
-	cvar.OnUserinfo = CL_UserinfoChanged
-	cmd.FrameTime = func() float64 { return cls.frametime }
-}
-
 func CL_UserinfoChanged(key, str string) {
 	s := TP_ParseFunChars(str, false)
 
@@ -849,6 +844,12 @@ func CL_SaveArgv(argv []string) {
 }
 
 func CL_CvarInit() {
+	cvar.OnUserinfo = CL_UserinfoChanged
+	cvar.Validate = Ruleset_ValidateCvarChange
+	cmd.FrameTime = func() float64 { return cls.frametime }
+	cmd.ServerCommand = CL_CheckServerCommand
+	cmd.Forward = Cmd_ForwardToServer
+
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&cl_parseWhiteText)
 	cvar.Register(&cl_chatsound)
