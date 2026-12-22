@@ -286,7 +286,7 @@ var filter_types = [SB_FILTER_TYPE_MAX]filter_type_t{
 
 var old_keydest input.Dest
 
-func SB_Proxy_Connect(server *QWServer) {
+func SB_Proxy_Connect(server *QWServer, now float64) {
 	if qtvr != nil {
 		QTVR_Destroy(qtvr)
 	}
@@ -299,7 +299,7 @@ func SB_Proxy_Connect(server *QWServer) {
 
 	console.Printf("Retrieving proxy for %s\n", server.addr.String())
 	qtv_connect_pending = true
-	qtv_connect_time = cl.Session.RealTime
+	qtv_connect_time = now
 }
 
 func Filter_Type_String(type_ int) string {
@@ -814,7 +814,7 @@ func sb_selected_server(tab *tab_t) *QWServer {
 	return sb_qw_server[i]
 }
 
-func SB_Key(key int) {
+func SB_Key(key int, now float64) {
 	if key >= int(input.KeyF1) && key <= int(input.KeyF12) {
 		if kb, ok := input.Binding(input.Key(key)); ok {
 			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
@@ -1034,7 +1034,7 @@ func SB_Key(key int) {
 			}
 
 			if input.Down(input.KeyShift) {
-				SB_Proxy_Connect(server)
+				SB_Proxy_Connect(server, now)
 				SB_Close()
 				return
 			}
@@ -1071,14 +1071,14 @@ func SB_Key(key int) {
 				return
 			}
 
-			if cl.Session.RealTime-sb_last_rescan_time < 0.5 {
+			if now-sb_last_rescan_time < 0.5 {
 				return
 			}
 
 			if sb_qw_server != nil {
 				if server := sb_selected_server(tab); server != nil {
 					ServerScanner_RescanServer(serverscanner, server)
-					sb_last_rescan_time = cl.Session.RealTime
+					sb_last_rescan_time = now
 				}
 			}
 		}
@@ -1433,7 +1433,7 @@ func appendPadInt(b []byte, v int64, width int) []byte {
 	return append(b, d...)
 }
 
-func SB_Draw_Server() {
+func SB_Draw_Server(now float64) {
 	var k, i, x, y, z int
 	var offset int
 	var hostname, map_ string
@@ -1499,22 +1499,22 @@ func SB_Draw_Server() {
 		}
 
 		if sb_player_filter && !sb_text_filter {
-			if sb_player_filter_blink_time < cl.Session.RealTime {
+			if sb_player_filter_blink_time < now {
 				renderer.DrawCharacter(8+i*8+sb_player_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_player_filter_blink_time+float64(float32(0.2)) < cl.Session.RealTime {
-				sb_player_filter_blink_time = cl.Session.RealTime + float64(float32(0.2))
+			if sb_player_filter_blink_time+float64(float32(0.2)) < now {
+				sb_player_filter_blink_time = now + float64(float32(0.2))
 			}
 		}
 
 		if sb_text_filter {
-			if sb_text_filter_blink_time < cl.Session.RealTime {
+			if sb_text_filter_blink_time < now {
 				renderer.DrawCharacter(8+i*8+sb_text_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_text_filter_blink_time+float64(float32(0.2)) < cl.Session.RealTime {
-				sb_text_filter_blink_time = cl.Session.RealTime + float64(float32(0.2))
+			if sb_text_filter_blink_time+float64(float32(0.2)) < now {
+				sb_text_filter_blink_time = now + float64(float32(0.2))
 			}
 		}
 	} else {
@@ -1747,7 +1747,7 @@ func SB_Draw_Help() {
 	}
 }
 
-func SB_Frame() {
+func SB_Frame(now float64) {
 	if qtv_connect_pending {
 		if !QTVR_Waiting(qtvr) {
 			proxy_stream, ok := QTVR_Get_Retval(qtvr)
@@ -1764,7 +1764,7 @@ func SB_Frame() {
 
 		// C destroys the retriever a second time when the reply and the
 		// timeout fall in the same frame
-		if qtvr != nil && float64(sb_qtv_connect_timeout.Float())+qtv_connect_time < cl.Session.RealTime {
+		if qtvr != nil && float64(sb_qtv_connect_timeout.Float())+qtv_connect_time < now {
 			console.Printf("Sorry qtv lookup timed out.\n")
 			qtv_connect_pending = false
 			QTVR_Destroy(qtvr)
@@ -1824,7 +1824,7 @@ func SB_Frame() {
 
 	SB_Draw_Background()
 	if sb_active_window == SB_SERVER && serverscanner != nil {
-		SB_Draw_Server()
+		SB_Draw_Server(now)
 	}
 	if sb_active_window == SB_FILTER {
 		SB_Draw_Filter()

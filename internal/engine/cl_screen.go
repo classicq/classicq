@@ -1175,7 +1175,7 @@ func SCR_UpdateScreen() {
 
 	SCR_DrawElements()
 
-	SB_Frame()
+	SB_Frame(cl.Session.RealTime)
 
 	SCR_CheckAutoScreenshot()
 
