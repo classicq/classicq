@@ -218,10 +218,12 @@ const (
 	PrintChat   = 3 // chat messages
 )
 
-// game types sent by serverinfo
+// GameType is the kind of game a server runs; its deathmatch key tells.
+type GameType int
+
 const (
-	GameCoop       = 0
-	GameDeathmatch = 1
+	GameCoop GameType = iota
+	GameDeathmatch
 )
 
 // ZQuake protocol extensions (*z_ext serverinfo key)

@@ -1221,7 +1221,7 @@ func (c *Client) setInfo() {
 func (c *Client) processServerInfo() {
 	var fpd int
 
-	// game type (sbar code checks it) (GAME_DEATHMATCH default)
+	// the status bar checks the game type; deathmatch unless the key says no
 	if p := protocol.InfoValue(c.Game.ServerInfo, "deathmatch"); p != "" {
 		if qtext.Atoi(p) != 0 {
 			c.Game.GameType = protocol.GameDeathmatch

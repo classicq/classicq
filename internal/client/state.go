@@ -247,7 +247,7 @@ type Game struct {
 	// some important serverinfo keys are mirrored here:
 	deathmatch   int
 	Teamplay     int
-	GameType     int  // GAME_COOP or GAME_DEATHMATCH
+	GameType     protocol.GameType
 	TeamFortress bool // true if gamedir is "fortress"
 	fpd          int  // FAQ proxy flags
 	zExt         int  // ZQuake protocol extensions flags
