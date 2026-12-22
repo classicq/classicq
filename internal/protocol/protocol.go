@@ -221,6 +221,7 @@ const (
 // GameType is the kind of game a server runs; its deathmatch key tells.
 type GameType int
 
+// The game types.
 const (
 	GameCoop GameType = iota
 	GameDeathmatch
