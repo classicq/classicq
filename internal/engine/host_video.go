@@ -28,7 +28,7 @@ import (
 func Host_VideoOpen() {
 	cl.V_UpdatePalette(true)
 	if gamma, ok := renderer.Open(); ok {
-		v_gamma.SetDefault(gamma)
+		V_gamma.SetDefault(gamma)
 	}
 
 	M_VidInit()
@@ -58,22 +58,22 @@ func Host_VideoRestart() {
 	Host_VideoOpen()
 
 	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.cl.model_name[i] == "" {
+		if cl.Cl.Model_name[i] == "" {
 			break
 		}
 
-		cl.cl.model_precache[i] = model.ForName(cl.cl.model_name[i], false)
-		if cl.cl.model_precache[i] == nil {
-			console.Printf("Unable to reload model '%s'.\n", cl.cl.model_name[i])
+		cl.Cl.Model_precache[i] = model.ForName(cl.Cl.Model_name[i], false)
+		if cl.Cl.Model_precache[i] == nil {
+			console.Printf("Unable to reload model '%s'.\n", cl.Cl.Model_name[i])
 			cl.Host_EndGame()
 			return
 		}
 	}
 
-	if cl.cl.model_precache[1] != nil {
-		cl.cl.worldmodel = cl.cl.model_precache[1]
-		renderer.NewMap(cl.cl.worldmodel, cl.cl.model_precache[:])
-		renderer.FlatNewMap(mapname.String())
+	if cl.Cl.Model_precache[1] != nil {
+		cl.Cl.Worldmodel = cl.Cl.Model_precache[1]
+		renderer.NewMap(cl.Cl.Worldmodel, cl.Cl.Model_precache[:])
+		renderer.FlatNewMap(Mapname.String())
 		cl.CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 

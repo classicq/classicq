@@ -1229,17 +1229,17 @@ var powerupglowvalues = []string{
 
 func M_Fps_FastMode() {
 	render.ExplosionType.SetFloat(1)
-	r_explosionlight.SetFloat(0)
-	cl_muzzleflash.SetFloat(0)
-	cl_gibfilter.SetFloat(1)
-	cl_deadbodyfilter.SetFloat(1)
-	r_rocketlight.SetFloat(0)
-	r_powerupglow.SetFloat(0)
+	R_explosionlight.SetFloat(0)
+	Cl_muzzleflash.SetFloat(0)
+	Cl_gibfilter.SetFloat(1)
+	Cl_deadbodyfilter.SetFloat(1)
+	R_rocketlight.SetFloat(0)
+	R_powerupglow.SetFloat(0)
 	render.DrawFlame.SetFloat(0)
 	render.FastSky.SetFloat(1)
-	r_rockettrail.SetFloat(1)
-	v_damagecshift.SetFloat(0)
-	v_bonusflash.SetFloat(0)
+	R_rockettrail.SetFloat(1)
+	V_damagecshift.SetFloat(0)
+	V_bonusflash.SetFloat(0)
 	render.FlashBlend.SetFloat(1)
 	render.DynamicLights.SetFloat(0)
 	render.PartExplosions.SetFloat(0)
@@ -1255,17 +1255,17 @@ func M_Fps_FastMode() {
 
 func M_Fps_HighQuality() {
 	render.ExplosionType.SetFloat(0)
-	r_explosionlight.SetFloat(1)
-	cl_muzzleflash.SetFloat(1)
-	cl_gibfilter.SetFloat(0)
-	cl_deadbodyfilter.SetFloat(0)
-	r_rocketlight.SetFloat(1)
-	r_powerupglow.SetFloat(2)
+	R_explosionlight.SetFloat(1)
+	Cl_muzzleflash.SetFloat(1)
+	Cl_gibfilter.SetFloat(0)
+	Cl_deadbodyfilter.SetFloat(0)
+	R_rocketlight.SetFloat(1)
+	R_powerupglow.SetFloat(2)
 	render.DrawFlame.SetFloat(1)
 	render.FastSky.SetFloat(0)
-	r_rockettrail.SetFloat(1)
-	v_damagecshift.SetFloat(1)
-	v_bonusflash.SetFloat(1)
+	R_rockettrail.SetFloat(1)
+	V_damagecshift.SetFloat(1)
+	V_bonusflash.SetFloat(1)
 	render.FlashBlend.SetFloat(0)
 	render.DynamicLights.SetFloat(1)
 	render.PartExplosions.SetFloat(1)
@@ -1698,7 +1698,7 @@ var m_quit_prevstate menustates
 var wasInMenus bool
 
 func M_Menu_Quit_f() {
-	if cl_confirmquit.Float() != 0 {
+	if Cl_confirmquit.Float() != 0 {
 		if m_state == m_quit {
 			return
 		}

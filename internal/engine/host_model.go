@@ -30,7 +30,7 @@ func (modelHost) FileLoaded(name string, data []byte) {
 }
 
 func (modelHost) MapName() string {
-	return mapname.String()
+	return Mapname.String()
 }
 
 func (modelHost) MapGroup(mapname string) (string, bool) {

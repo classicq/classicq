@@ -43,19 +43,19 @@ func (c *Client) Utils_TF_ColorToTeam_Failsafe(color int) string {
 	var teams [protocol.MaxClients]string
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
-		if int(c.cl.players[i].real_bottomcolor) != color {
+		if int(c.Cl.Players[i].Real_bottomcolor) != color {
 			continue
 		}
 		for j = 0; j < numteamsseen; j++ {
-			if c.cl.players[i].team == teams[j] {
+			if c.Cl.Players[i].Team == teams[j] {
 				break
 			}
 		}
 		if j == numteamsseen {
-			teams[numteamsseen] = c.cl.players[i].team
+			teams[numteamsseen] = c.Cl.Players[i].Team
 			teamcounts[numteamsseen] = 1
 			numteamsseen++
 		} else {
@@ -78,31 +78,31 @@ func (c *Client) Utils_TF_ColorToTeam(color int) string {
 
 	switch color {
 	case 13:
-		if s = protocol.InfoValue(c.cl.serverinfo, "team1"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "team1"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.cl.serverinfo, "t1"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "t1"); s != "" {
 			return s
 		}
 	case 4:
-		if s = protocol.InfoValue(c.cl.serverinfo, "team2"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "team2"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.cl.serverinfo, "t2"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "t2"); s != "" {
 			return s
 		}
 	case 12:
-		if s = protocol.InfoValue(c.cl.serverinfo, "team3"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "team3"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.cl.serverinfo, "t3"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "t3"); s != "" {
 			return s
 		}
 	case 11:
-		if s = protocol.InfoValue(c.cl.serverinfo, "team4"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "team4"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.cl.serverinfo, "t4"); s != "" {
+		if s = protocol.InfoValue(c.Cl.Serverinfo, "t4"); s != "" {
 			return s
 		}
 	}
@@ -131,21 +131,21 @@ func (c *Client) Utils_TF_TeamToColor(team string) int {
 // qsort comparator over player pointers; the pointer difference is the slot
 // difference
 func (c *Client) Player_Compare(p1, p2 int) int {
-	player1 := &c.cl.players[p1]
-	player2 := &c.cl.players[p2]
+	player1 := &c.Cl.Players[p1]
+	player2 := &c.Cl.Players[p2]
 
-	if player1.spectator != 0 {
-		if player2.spectator != 0 {
+	if player1.Spectator != 0 {
+		if player2.Spectator != 0 {
 			return p1 - p2
 		}
 		return 1
 	}
-	if player2.spectator != 0 {
+	if player2.Spectator != 0 {
 		return -1
 	}
 
-	if c.cl.teamplay != 0 {
-		if team_comp := strings.Compare(player1.team, player2.team); team_comp != 0 {
+	if c.Cl.Teamplay != 0 {
+		if team_comp := strings.Compare(player1.Team, player2.Team); team_comp != 0 {
 			return team_comp
 		}
 	}
@@ -156,7 +156,7 @@ func (c *Client) Player_Compare(p1, p2 int) int {
 func (c *Client) Player_NumtoSlot(num int) int {
 	players := make([]int, 0, protocol.MaxClients)
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" {
+		if c.Cl.Players[i].Name != "" {
 			players = append(players, i)
 		}
 	}
@@ -172,7 +172,7 @@ func (c *Client) Player_NumtoSlot(num int) int {
 
 func (c *Client) Player_IdtoSlot(id int) int {
 	for j := 0; j < protocol.MaxClients; j++ {
-		if c.cl.players[j].name != "" && c.cl.players[j].userid == id {
+		if c.Cl.Players[j].Name != "" && c.Cl.Players[j].userid == id {
 			return j
 		}
 	}
@@ -181,7 +181,7 @@ func (c *Client) Player_IdtoSlot(id int) int {
 
 func (c *Client) Player_StringtoSlot(arg string) int {
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" && qtext.EqualN(arg, c.cl.players[i].name, MAX_SCOREBOARDNAME-1) {
+		if c.Cl.Players[i].Name != "" && qtext.EqualN(arg, c.Cl.Players[i].Name, MAX_SCOREBOARDNAME-1) {
 			return i
 		}
 	}
@@ -203,7 +203,7 @@ func (c *Client) Player_StringtoSlot(arg string) int {
 
 func (c *Client) Player_NametoSlot(name string) int {
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" && qtext.EqualN(protocol.InfoValue(c.cl.players[i].userinfo, "name"), name, 31) {
+		if c.Cl.Players[i].Name != "" && qtext.EqualN(protocol.InfoValue(c.Cl.Players[i].userinfo, "name"), name, 31) {
 			return i
 		}
 	}
@@ -211,17 +211,17 @@ func (c *Client) Player_NametoSlot(name string) int {
 }
 
 func (c *Client) Player_SlottoId(slot int) int {
-	if slot >= 0 && slot < protocol.MaxClients && c.cl.players[slot].name != "" {
-		return c.cl.players[slot].userid
+	if slot >= 0 && slot < protocol.MaxClients && c.Cl.Players[slot].Name != "" {
+		return c.Cl.Players[slot].userid
 	}
 	return -1
 }
 
 func (c *Client) Player_MyName() string {
-	if c.cls.demoplayback {
-		return protocol.InfoValue(c.cls.userinfo, "name")
+	if c.Cls.Demoplayback {
+		return protocol.InfoValue(c.Cls.Userinfo, "name")
 	}
-	return protocol.InfoValue(c.cl.players[c.cl.playernum].userinfo, "name")
+	return protocol.InfoValue(c.Cl.Players[c.Cl.Playernum].userinfo, "name")
 }
 
 func (c *Client) Player_GetSlot(arg string) int {

@@ -106,8 +106,8 @@ func (c *Client) MT_EnemyName() string {
 	myname := c.MT_PlayerName()
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" && c.cl.players[i].spectator == 0 {
-			name := protocol.InfoValue(c.cl.players[i].userinfo, "name")
+		if c.Cl.Players[i].Name != "" && c.Cl.Players[i].Spectator == 0 {
+			name := protocol.InfoValue(c.Cl.Players[i].userinfo, "name")
 			if name != myname {
 				return name
 			}
@@ -121,8 +121,8 @@ func (c *Client) MT_EnemyTeam() string {
 	myteam := c.MT_PlayerTeam()
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" && c.cl.players[i].spectator == 0 {
-			team := c.cl.players[i].team
+		if c.Cl.Players[i].Name != "" && c.Cl.Players[i].Spectator == 0 {
+			team := c.Cl.Players[i].Team
 			if team != "" && team != myteam {
 				return team
 			}
@@ -140,10 +140,10 @@ func (c *Client) MT_CountTeamMembers(team string) int {
 	count := 0
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
-		if c.cl.players[i].team == team {
+		if c.Cl.Players[i].Team == team {
 			count++
 		}
 	}
@@ -155,16 +155,16 @@ func (c *Client) MT_NameAndClean_TeamMembers(team string) string {
 	namebuf := ""
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
 
-		if c.cl.players[i].team == team {
+		if c.Cl.Players[i].Team == team {
 			if namebuf != "" {
 				namebuf = qtext.Append(namebuf, match_name_and.String(), MAX_STATIC_STRING)
 			}
 
-			namebuf = qtext.Append(namebuf, MT_CleanString(c.cl.players[i].name, false), MAX_STATIC_STRING)
+			namebuf = qtext.Append(namebuf, MT_CleanString(c.Cl.Players[i].Name, false), MAX_STATIC_STRING)
 		}
 	}
 
@@ -179,14 +179,14 @@ func (c *Client) MT_GetPlayerNames() (name1, name2 string) {
 	var s1, s2 *string
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
 
 		if s1 == nil {
-			s1 = &c.cl.players[i].name
+			s1 = &c.Cl.Players[i].Name
 		} else {
-			s2 = &c.cl.players[i].name
+			s2 = &c.Cl.Players[i].Name
 			break
 		}
 	}
@@ -209,22 +209,22 @@ func (c *Client) MT_GetTeamNames(teams *[protocol.MaxClients]string, max int) in
 	*teams = [protocol.MaxClients]string{}
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
 
 		j := 0
 		for ; j < i; j++ {
-			if c.cl.players[j].name == "" || c.cl.players[j].spectator != 0 {
+			if c.Cl.Players[j].Name == "" || c.Cl.Players[j].Spectator != 0 {
 				continue
 			}
 
-			if c.cl.players[i].team == c.cl.players[j].team {
+			if c.Cl.Players[i].Team == c.Cl.Players[j].Team {
 				break
 			}
 		}
 		if j == i {
-			teams[count] = c.cl.players[i].team
+			teams[count] = c.Cl.Players[i].Team
 			count++
 		}
 		if count == max {
@@ -235,7 +235,7 @@ func (c *Client) MT_GetTeamNames(teams *[protocol.MaxClients]string, max int) in
 }
 
 func (c *Client) MT_Serverinfo_Race() string {
-	return qtext.Truncate(protocol.InfoValue(c.cl.serverinfo, "race"), qtext.MaxOSPath)
+	return qtext.Truncate(protocol.InfoValue(c.Cl.Serverinfo, "race"), qtext.MaxOSPath)
 }
 
 type matchtype_t int
@@ -331,7 +331,7 @@ func (c *Client) MT_GetMatchType(matchinfo *matchinfo_t) matchtype_t {
 		return mt_solo
 	}
 
-	if c.cl.teamfortress {
+	if c.Cl.Teamfortress {
 		if matchinfo.numplayers == 2 {
 			return mt_tf_duel
 		}
@@ -386,10 +386,10 @@ func (c *Client) MT_GetMatchInfo() *matchinfo_t {
 	matchinfo := &c.mt_matchinfo
 	numteams := c.MT_GetTeamNames(&teamnames, protocol.MaxClients)
 
-	matchinfo.spectator = c.cl.spectator != 0
+	matchinfo.spectator = c.Cl.Spectator != 0
 	matchinfo.myname = qtext.Truncate(c.MT_PlayerName(), protocol.MaxInfoString)
 
-	if c.cl.spectator != 0 {
+	if c.Cl.Spectator != 0 {
 		matchinfo.player1, matchinfo.player2 = c.MT_GetPlayerNames()
 		matchinfo.team1 = qtext.Truncate(teamnames[0], protocol.MaxInfoString)
 		matchinfo.team2 = qtext.Truncate(teamnames[1], protocol.MaxInfoString)
@@ -434,13 +434,13 @@ func (c *Client) MT_GetMatchInfo() *matchinfo_t {
 
 	matchinfo.numplayers = c.MT_CountPlayers()
 
-	matchinfo.timelimit = qtext.ParseInt(protocol.InfoValue(c.cl.serverinfo, "timelimit"))
-	matchinfo.fraglimit = qtext.ParseInt(protocol.InfoValue(c.cl.serverinfo, "fraglimit"))
-	matchinfo.teamplay = qtext.ParseInt(protocol.InfoValue(c.cl.serverinfo, "teamplay"))
-	matchinfo.deathmatch = c.cl.deathmatch
+	matchinfo.timelimit = qtext.ParseInt(protocol.InfoValue(c.Cl.Serverinfo, "timelimit"))
+	matchinfo.fraglimit = qtext.ParseInt(protocol.InfoValue(c.Cl.Serverinfo, "fraglimit"))
+	matchinfo.teamplay = qtext.ParseInt(protocol.InfoValue(c.Cl.Serverinfo, "teamplay"))
+	matchinfo.deathmatch = c.Cl.deathmatch
 
 	matchinfo.mapname = qtext.Truncate(MT_MapName(), qtext.MaxOSPath)
-	matchinfo.gamedir = qtext.Truncate(c.cls.gamedirfile, qtext.MaxOSPath)
+	matchinfo.gamedir = qtext.Truncate(c.Cls.Gamedirfile, qtext.MaxOSPath)
 
 	matchinfo.matchtype = c.MT_GetMatchType(matchinfo)
 
@@ -542,7 +542,7 @@ func (c *Client) MT_ParseFormat(format string, matchinfo *matchinfo_t) string {
 				} else {
 					temp = matchinfo.myname
 				}
-				if c.cl.spectator != 0 {
+				if c.Cl.Spectator != 0 {
 					temp = fmt.Sprintf("%s%s", temp, match_name_spec.String())
 				}
 			case 'p':
@@ -642,7 +642,7 @@ func (c *Client) MT_NameForMatchInfo(matchinfo *matchinfo_t) string {
 }
 
 func (c *Client) Macro_MatchName() string {
-	if c.cls.state < ca_active {
+	if c.Cls.State < Ca_active {
 		return "No match in progress"
 	}
 	return c.MT_NameForMatchInfo(c.MT_GetMatchInfo())
@@ -688,7 +688,7 @@ func (c *Client) MT_EndMatch() {
 
 	c.matchstate.starttime = 0
 	c.matchstate.status = 0
-	c.matchstate.endtime = float32(c.cls.realtime)
+	c.matchstate.endtime = float32(c.Cls.Realtime)
 }
 
 func (c *Client) MT_CancelMatch() {
@@ -718,10 +718,10 @@ func (c *Client) MT_StartMatch() {
 	}
 
 	c.matchstate.status = 1
-	c.matchstate.starttime = float32(c.cls.realtime)
+	c.matchstate.starttime = float32(c.Cls.Realtime)
 	c.matchstate.endtime = 0
 
-	if c.cls.state < ca_active {
+	if c.Cls.State < Ca_active {
 		c.matchstate.matchtype = mt_empty
 		c.matchstate.matchname = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
 	} else {
@@ -741,28 +741,28 @@ func (c *Client) MT_ClearClientState() {
 }
 
 func (c *Client) MT_Frame() {
-	if c.matchstate.endtime != 0 && c.cls.realtime >= float64(c.matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
+	if c.matchstate.endtime != 0 && c.Cls.Realtime >= float64(c.matchstate.endtime+MT_SCOREBOARD_SHOWIME) {
 		c.MT_Delayed_EndMatch()
 	}
 
-	if c.cls.state != ca_active || c.cls.demoplayback {
+	if c.Cls.State != Ca_active || c.Cls.Demoplayback {
 		return
 	}
 
-	if c.matchstate.standby && !c.cl.standby && c.cl.intermission == 0 {
-		if c.cl.spectator == 0 || match_auto_spectating.Float() != 0 {
+	if c.matchstate.standby && !c.Cl.Standby && c.Cl.Intermission == 0 {
+		if c.Cl.Spectator == 0 || match_auto_spectating.Float() != 0 {
 			c.MT_StartMatch()
 		}
 	}
 
-	if c.matchstate.intermission == 0 && c.cl.intermission != 0 {
+	if c.matchstate.intermission == 0 && c.Cl.Intermission != 0 {
 		c.MT_EndMatch()
-	} else if c.matchstate.status != 0 && !c.matchstate.standby && c.cl.standby {
+	} else if c.matchstate.status != 0 && !c.matchstate.standby && c.Cl.Standby {
 		c.MT_CancelMatch()
 	}
 
-	c.matchstate.standby = c.cl.standby
-	c.matchstate.intermission = c.cl.intermission
+	c.matchstate.standby = c.Cl.Standby
+	c.matchstate.intermission = c.Cl.Intermission
 }
 
 func (c *Client) MT_NewMap() {
@@ -809,7 +809,7 @@ func (c *Client) MT_SaveMatch_f() {
 func (c *Client) MT_Match_ForceStart_f() {
 	switch qtext.Argc() {
 	case 1:
-		if c.cls.state != ca_active || c.cls.demoplayback {
+		if c.Cls.State != Ca_active || c.Cls.Demoplayback {
 			console.Printf("You must be connected to a server before using \"%s\"\n", qtext.Argv(0))
 			return
 		}
@@ -820,7 +820,7 @@ func (c *Client) MT_Match_ForceStart_f() {
 }
 
 func (c *Client) MT_TakeScreenshot() {
-	if match_auto_sshot.Float() == 0 || (c.cl.spectator != 0 && match_auto_spectating.Float() == 0) {
+	if match_auto_sshot.Float() == 0 || (c.Cl.Spectator != 0 && match_auto_spectating.Float() == 0) {
 		return
 	}
 
@@ -832,10 +832,10 @@ func (c *Client) MT_TakeScreenshot() {
 	// make sure there are actually some frags on the board, and somebody besides us
 	have_opponent := false
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
-		if i != c.cl.playernum {
+		if i != c.Cl.Playernum {
 			have_opponent = true
 		}
 	}
@@ -853,9 +853,9 @@ func (c *Client) MT_TakeScreenshot() {
 }
 
 func (c *Client) SCR_AutoScreenshot(matchname string) {
-	if c.cl.intermission == 1 {
-		c.scr_autosshot_countdown = c.renderer.NumPages
-		c.auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
+	if c.Cl.Intermission == 1 {
+		c.Scr_autosshot_countdown = c.renderer.NumPages
+		c.Auto_matchname = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
 	}
 }
 
@@ -1122,7 +1122,7 @@ func (c *Client) DumpMapGroups(f io.Writer) {
 }
 
 func (c *Client) Macro_MatchType() string {
-	if c.cls.state < ca_active {
+	if c.Cls.State < Ca_active {
 		return "No match in progress"
 	}
 

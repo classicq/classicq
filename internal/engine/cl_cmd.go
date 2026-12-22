@@ -51,7 +51,7 @@ func asciiLower(s string) string {
 // things like kill, say, etc, are commands directed to the server,
 // so when they are typed in at the console, they will need to be forwarded.
 func (c *Client) Cmd_ForwardToServer() {
-	if c.cls.state == ca_disconnected || c.cls.netqw == nil {
+	if c.Cls.State == Ca_disconnected || c.Cls.Netqw == nil {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
@@ -67,13 +67,13 @@ func (c *Client) Cmd_ForwardToServer() {
 	}
 
 	if len(buf) < 1500 {
-		NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+		NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(buf), 0))
 	}
 }
 
 // don't forward the first argument
 func (c *Client) CL_ForwardToServer_f() {
-	if c.cls.state == ca_disconnected || c.cls.netqw == nil {
+	if c.Cls.State == Ca_disconnected || c.Cls.Netqw == nil {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
@@ -83,23 +83,23 @@ func (c *Client) CL_ForwardToServer_f() {
 		return
 	}
 
-	if c.cls.demoplayback {
+	if c.Cls.Demoplayback {
 		return // not really connected
 	}
 
 	if qtext.Argc() > 1 {
 		buf := fmt.Sprintf("%c%s", protocol.ClcStringCmd, qtext.Args())
 		if len(buf) < 1500 {
-			NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+			NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(buf), 0))
 		}
 	}
 }
 
-var scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0"}
-var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
+var Scr_allowsnap = cvar.Var{Name: "scr_allowsnap", Default: "0"}
+var Image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 func (c *Client) OnChange_scr_allowsnap(v *cvar.Var, s string) bool {
-	return c.cls.state >= ca_connected && cmd.CurrentBuffer == cmd.ServerBuffer
+	return c.Cls.State >= Ca_connected && cmd.CurrentBuffer == cmd.ServerBuffer
 }
 
 const (
@@ -115,12 +115,12 @@ func (c *Client) SCR_RSShot_f() {
 		return // already one pending
 	}
 
-	if c.cls.state < ca_onserver {
+	if c.Cls.State < ca_onserver {
 		return // gotta be connected
 	}
 
-	if scr_allowsnap.Float() == 0 {
-		NetQW_AppendReliableBuffer(c.cls.netqw, []byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
+	if Scr_allowsnap.Float() == 0 {
+		NetQW_AppendReliableBuffer(c.Cls.Netqw, []byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
 		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}
@@ -135,7 +135,7 @@ func (c *Client) SCR_RSShot_f() {
 
 	c.renderer.ReadPixels(base, uint32(c.renderer.FrameWidth), uint32(c.renderer.FrameHeight))
 	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, width, height, 3, false)
-	if image.WritePNG(filename, int(image_png_compression_level.Float()), pixels, width, height) {
+	if image.WritePNG(filename, int(Image_png_compression_level.Float()), pixels, width, height) {
 		success = SSHOT_SUCCESS
 	} else {
 		success = SSHOT_FAILED
@@ -157,7 +157,7 @@ func (c *Client) CL_Say_f() {
 		return
 	}
 
-	if c.cls.state == ca_disconnected || c.cls.netqw == nil {
+	if c.Cls.State == Ca_disconnected || c.Cls.Netqw == nil {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 		return
 	}
@@ -174,11 +174,11 @@ func (c *Client) CL_Say_f() {
 	}
 
 	if !qizmo && cl_floodprot.Float() != 0 && cl_fp_messages.Float() > 0 && cl_fp_persecond.Float() > 0 {
-		tmp := c.cl.whensaidhead - int(min(cl_fp_messages.Float(), 10)) + 1
+		tmp := c.Cl.whensaidhead - int(min(cl_fp_messages.Float(), 10)) + 1
 		if tmp < 0 {
 			tmp += 10
 		}
-		if c.cl.whensaid[tmp] != 0 && (c.cls.realtime-c.cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Float()) {
+		if c.Cl.whensaid[tmp] != 0 && (c.Cls.Realtime-c.Cl.whensaid[tmp]) < 1.02*float64(cl_fp_persecond.Float()) {
 			console.Printf("Flood Protection\n")
 			return
 		}
@@ -194,21 +194,21 @@ func (c *Client) CL_Say_f() {
 		buf = fmt.Sprintf("%c%s %s", protocol.ClcStringCmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
-		NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+		NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(buf), 0))
 	}
 
 	if !qizmo {
-		c.cl.whensaidhead++
-		if c.cl.whensaidhead > 9 {
-			c.cl.whensaidhead = 0
+		c.Cl.whensaidhead++
+		if c.Cl.whensaidhead > 9 {
+			c.Cl.whensaidhead = 0
 		}
-		c.cl.whensaid[c.cl.whensaidhead] = c.cls.realtime
+		c.Cl.whensaid[c.Cl.whensaidhead] = c.Cls.Realtime
 	}
 }
 
 func (c *Client) CL_Pause_f() {
-	if c.cls.demoplayback {
-		c.cl.paused ^= PAUSED_DEMO
+	if c.Cls.Demoplayback {
+		c.Cl.Paused ^= PAUSED_DEMO
 	} else {
 		c.Cmd_ForwardToServer()
 	}
@@ -285,8 +285,8 @@ func (c *Client) CL_Rcon_f() {
 		message = qtext.Append(message, " ", 1024)
 	}
 
-	if c.cls.state >= ca_connected {
-		to = c.cls.server_adr
+	if c.Cls.State >= Ca_connected {
+		to = c.Cls.server_adr
 	} else {
 		if rcon_address.String() == "" {
 			console.Printf("You must either be connected or set 'rcon_address' to issue rcon commands\n")
@@ -304,7 +304,7 @@ func (c *Client) CL_Rcon_f() {
 }
 
 func (c *Client) CL_Download_f() {
-	if c.cls.state == ca_disconnected || c.cls.netqw == nil {
+	if c.Cls.State == Ca_disconnected || c.Cls.Netqw == nil {
 		console.Printf("Must be connected.\n")
 		return
 	}
@@ -314,21 +314,21 @@ func (c *Client) CL_Download_f() {
 		return
 	}
 
-	c.cls.downloadname = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	c.Cls.Downloadname = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	for p := 0; ; {
-		q := strings.IndexByte(c.cls.downloadname[p:], '/')
+		q := strings.IndexByte(c.Cls.Downloadname[p:], '/')
 		if q < 0 {
 			break
 		}
-		sys.Mkdir(c.cls.downloadname[:p+q])
+		sys.Mkdir(c.Cls.Downloadname[:p+q])
 		p += q + 1
 	}
-	c.cls.downloadtempname = c.cls.downloadname
-	c.cls.downloadtype = dl_single
+	c.Cls.downloadtempname = c.Cls.Downloadname
+	c.Cls.downloadtype = dl_single
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
-		NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+		NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(buf), 0))
 	}
 }
 
@@ -341,11 +341,11 @@ func (c *Client) CL_User_f() {
 	uid := qtext.Atoi(qtext.Argv(1))
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" {
+		if c.Cl.Players[i].Name == "" {
 			continue
 		}
-		if c.cl.players[i].userid == uid || c.cl.players[i].name == qtext.Argv(1) {
-			protocol.InfoPrint(c.cl.players[i].userinfo)
+		if c.Cl.Players[i].userid == uid || c.Cl.Players[i].Name == qtext.Argv(1) {
+			protocol.InfoPrint(c.Cl.Players[i].userinfo)
 			return
 		}
 	}
@@ -357,8 +357,8 @@ func (c *Client) CL_Users_f() {
 	console.Printf("userid frags name\n")
 	console.Printf("------ ----- ----\n")
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name != "" {
-			console.Printf("%6d %4d %s\n", c.cl.players[i].userid, c.cl.players[i].frags, c.cl.players[i].name)
+		if c.Cl.Players[i].Name != "" {
+			console.Printf("%6d %4d %s\n", c.Cl.Players[i].userid, c.Cl.Players[i].Frags, c.Cl.Players[i].Name)
 			count++
 		}
 	}
@@ -371,8 +371,8 @@ func (c *Client) CL_Color_f() {
 
 	if qtext.Argc() == 1 {
 		console.Printf("\"color\" is \"%s %s\"\n",
-			protocol.InfoValue(c.cls.userinfo, "topcolor"),
-			protocol.InfoValue(c.cls.userinfo, "bottomcolor"))
+			protocol.InfoValue(c.Cls.Userinfo, "topcolor"),
+			protocol.InfoValue(c.Cls.Userinfo, "bottomcolor"))
 		console.Printf("color <0-13> [0-13]\n")
 		return
 	}
@@ -390,13 +390,13 @@ func (c *Client) CL_Color_f() {
 	bottom &= 15
 	bottom = min(bottom, 13)
 
-	topcolor.SetFloat(float32(top))
-	bottomcolor.SetFloat(float32(bottom))
+	Topcolor.SetFloat(float32(top))
+	Bottomcolor.SetFloat(float32(bottom))
 
-	c.cl.players[c.cl.playernum].real_topcolor = byte(top)
-	c.cl.players[c.cl.playernum].real_bottomcolor = byte(bottom)
+	c.Cl.Players[c.Cl.Playernum].Real_topcolor = byte(top)
+	c.Cl.Players[c.Cl.Playernum].Real_bottomcolor = byte(bottom)
 
-	c.TP_CalculateColoursForPlayer(uint(c.cl.playernum))
+	c.TP_CalculateColoursForPlayer(uint(c.Cl.Playernum))
 }
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc
@@ -438,14 +438,14 @@ func (c *Client) CL_FullInfo_f() {
 			continue
 		}
 
-		c.cls.userinfo = protocol.InfoSet(c.cls.userinfo, key, value, protocol.MaxInfoString)
+		c.Cls.Userinfo = protocol.InfoSet(c.Cls.Userinfo, key, value, protocol.MaxInfoString)
 	}
 }
 
 // Allow clients to change userinfo
 func (c *Client) CL_SetInfo_f() {
 	if qtext.Argc() == 1 {
-		protocol.InfoPrint(c.cls.userinfo)
+		protocol.InfoPrint(c.Cls.Userinfo)
 		return
 	}
 	if qtext.Argc() != 3 {
@@ -456,8 +456,8 @@ func (c *Client) CL_SetInfo_f() {
 		return
 	}
 
-	c.cls.userinfo = protocol.InfoSet(c.cls.userinfo, qtext.Argv(1), qtext.Argv(2), protocol.MaxInfoString)
-	if c.cls.state >= ca_connected {
+	c.Cls.Userinfo = protocol.InfoSet(c.Cls.Userinfo, qtext.Argv(1), qtext.Argv(2), protocol.MaxInfoString)
+	if c.Cls.State >= Ca_connected {
 		c.Cmd_ForwardToServer()
 	}
 }
@@ -467,7 +467,7 @@ func (c *Client) CL_UserInfo_f() {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
-	protocol.InfoPrint(c.cls.userinfo)
+	protocol.InfoPrint(c.Cls.Userinfo)
 }
 
 func (c *Client) CL_Quit_f() {
@@ -475,8 +475,8 @@ func (c *Client) CL_Quit_f() {
 }
 
 func (c *Client) CL_Serverinfo_f() {
-	if c.cls.state >= ca_onserver {
-		protocol.InfoPrint(c.cl.serverinfo)
+	if c.Cls.State >= ca_onserver {
+		protocol.InfoPrint(c.Cl.Serverinfo)
 	} else {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 	}
@@ -485,7 +485,7 @@ func (c *Client) CL_Serverinfo_f() {
 //============================================================================
 
 func (c *Client) CL_WriteConfig(name string) {
-	f, err := os.Create(fmt.Sprintf("%s/%s", c.cls.gamedir, name))
+	f, err := os.Create(fmt.Sprintf("%s/%s", c.Cls.gamedir, name))
 	if err != nil {
 		console.Printf("Couldn't write %s.\n", name)
 		return
@@ -503,7 +503,7 @@ func (c *Client) CL_WriteConfig(name string) {
 
 // Writes key bindings and archived cvars to config.cfg
 func (c *Client) CL_WriteConfiguration() {
-	if cvar.HostInitialized && cfg_legacy_write.Float() != 0 {
+	if cvar.HostInitialized && Cfg_legacy_write.Float() != 0 {
 		c.CL_WriteConfig("config.cfg")
 	}
 }
@@ -522,11 +522,11 @@ func (c *Client) CL_WriteConfig_f() {
 }
 
 func (c *Client) Skin_Skins_f() {
-	if c.cls.state == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
-		if c.cls.netqw != nil {
-			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, c.cl.servercount)
+	if c.Cls.State == ca_onserver && cmd.CurrentBuffer != cmd.MainBuffer { // only download when connecting
+		if c.Cls.Netqw != nil {
+			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, c.Cl.servercount)
 			if len(buf) < 128 {
-				NetQW_AppendReliableBuffer(c.cls.netqw, append([]byte(buf), 0))
+				NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(buf), 0))
 			}
 		}
 	} else {
@@ -586,19 +586,19 @@ changing, fullserverinfo, nextul, stopul
 
 // Just sent as a hint to the client that they should drop to full console
 func (c *Client) CL_Changing_f() {
-	c.cl.intermission = 0
+	c.Cl.Intermission = 0
 
-	if c.cls.download != nil { // don't change when downloading
+	if c.Cls.Download != nil { // don't change when downloading
 		return
 	}
 
 	c.mixer.StopAll()
-	c.cls.state = ca_connected // not active anymore, but not disconnected
+	c.Cls.State = Ca_connected // not active anymore, but not disconnected
 
 	c.Ignore_PreNewMap()
 
-	if c.cls.netqw != nil {
-		NetQW_SetDeltaPoint(c.cls.netqw, -1)
+	if c.Cls.Netqw != nil {
+		NetQW_SetDeltaPoint(c.Cls.Netqw, -1)
 	}
 
 	console.Printf("\nChanging map...\n")
@@ -610,9 +610,9 @@ func (c *Client) CL_FullServerinfo_f() {
 		return
 	}
 
-	c.cl.serverinfo = qtext.Truncate(qtext.Argv(1), protocol.MaxServerInfoString)
+	c.Cl.Serverinfo = qtext.Truncate(qtext.Argv(1), protocol.MaxServerInfoString)
 
-	if protocol.InfoValue(c.cl.serverinfo, "*cheats") != "" {
+	if protocol.InfoValue(c.Cl.Serverinfo, "*cheats") != "" {
 		console.Printf("== Cheats are enabled ==\n")
 	}
 
@@ -621,13 +621,13 @@ func (c *Client) CL_FullServerinfo_f() {
 
 func CL_Fov_f() {
 	if qtext.Argc() == 1 {
-		console.Printf("\"fov\" is \"%s\"\n", scr_fov.String())
+		console.Printf("\"fov\" is \"%s\"\n", Scr_fov.String())
 		return
 	}
 	if qtext.ParseFloat(qtext.Argv(1)) == 90.0 && default_fov.Float() != 0 {
-		scr_fov.SetFloat(default_fov.Float())
+		Scr_fov.SetFloat(default_fov.Float())
 	} else {
-		scr_fov.Set(qtext.Argv(1))
+		Scr_fov.Set(qtext.Argv(1))
 	}
 }
 

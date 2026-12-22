@@ -274,10 +274,10 @@ func Host_Init(argv []string) {
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
-		if !cl.com_serveractive {
+		if !cl.Com_serveractive {
 			cmd.ExecuteString("map start")
 		}
-		if !cl.com_serveractive {
+		if !cl.Com_serveractive {
 			qerr.Errorf("Couldn't spawn a server")
 		}
 	} else {
@@ -305,7 +305,7 @@ func Host_Shutdown() {
 	cl.QLib_Shutdown()
 	M_Shutdown()
 	cl.CL_Shutdown()
-	if cl.cl_vidinitialised {
+	if cl.Cl_vidinitialised {
 		Host_VideoClose()
 		renderer.Shutdown()
 	}

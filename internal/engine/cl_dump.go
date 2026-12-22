@@ -38,8 +38,8 @@ func (c *Client) dump_modelIndex(m *model.Model) int {
 	if m == nil {
 		return -1
 	}
-	for i := range c.cl.model_precache {
-		if c.cl.model_precache[i] == m {
+	for i := range c.Cl.Model_precache {
+		if c.Cl.Model_precache[i] == m {
 			return i
 		}
 	}
@@ -57,22 +57,22 @@ func (c *Client) dump_visents(name string, list []render.Entity) {
 
 // after CL_EmitEntities in CL_Frame, while the client is active
 func (c *Client) Dump_Frame() {
-	if dump.Writer == nil || c.cls.state != ca_active {
+	if dump.Writer == nil || c.Cls.State != Ca_active {
 		return
 	}
 	w := dump.Writer
 
 	fmt.Fprintf(w, "F %d rt=%s dt=%s ct=%s pc=%d vs=%d tr=%d ac=%d\n",
-		c.cls.framecount, dump.Float64Hex(c.cls.realtime), dump.Float64Hex(c.cls.demotime), dump.Float64Hex(c.cl.time), c.cl.parsecount, c.cl.validsequence, c.spec_track, c.autocam)
-	fmt.Fprintf(w, "V %s %s %s %s\n", hv(c.cl.simorg), hv(c.cl.simvel), hv(c.cl.simangles), hv(c.cl.viewangles))
+		c.Cls.Framecount, dump.Float64Hex(c.Cls.Realtime), dump.Float64Hex(c.Cls.Demotime), dump.Float64Hex(c.Cl.Time), c.Cl.Parsecount, c.Cl.Validsequence, c.Spec_track, c.Autocam)
+	fmt.Fprintf(w, "V %s %s %s %s\n", hv(c.Cl.simorg), hv(c.Cl.Simvel), hv(c.Cl.simangles), hv(c.Cl.viewangles))
 
 	fmt.Fprintf(w, "S")
 	for i := 0; i < protocol.MaxStats; i++ {
-		fmt.Fprintf(w, " %d", c.cl.stats[i])
+		fmt.Fprintf(w, " %d", c.Cl.Stats[i])
 	}
 	fmt.Fprintf(w, "\n")
 
-	pe := &c.cl.frames[c.cl.validsequence&protocol.UpdateMask].packet_entities
+	pe := &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].packet_entities
 	fmt.Fprintf(w, "E %d\n", pe.Count)
 	for i := 0; i < pe.Count; i++ {
 		s := &pe.Entities[i]
@@ -80,18 +80,18 @@ func (c *Client) Dump_Frame() {
 			s.Number, s.ModelIndex, s.Frame, s.SkinNum, s.Colormap, s.Effects, hv(s.Origin), hv(s.Angles))
 	}
 
-	frame := &c.cl.frames[c.cl.parsecount&protocol.UpdateMask]
+	frame := &c.Cl.Frames[c.Cl.Parsecount&protocol.UpdateMask]
 	for i := 0; i < protocol.MaxClients; i++ {
-		s := &frame.playerstate[i]
-		if s.messagenum != c.cl.parsecount {
+		s := &frame.Playerstate[i]
+		if s.Messagenum != c.Cl.Parsecount {
 			continue
 		}
 		fmt.Fprintf(w, "P %d %d %d %d %d %d %d %d %d %s %s %s\n",
-			i, s.messagenum, s.modelindex, s.frame, s.skinnum, s.effects, s.flags, s.weaponframe, s.pm_type,
-			hv(s.origin), hv(s.velocity), hv(s.viewangles))
+			i, s.Messagenum, s.Modelindex, s.Frame, s.skinnum, s.effects, s.flags, s.weaponframe, s.pm_type,
+			hv(s.Origin), hv(s.Velocity), hv(s.viewangles))
 	}
 
-	c.dump_visents("first", c.cl_scene.FirstPass)
-	c.dump_visents("vis", c.cl_scene.Entities)
-	c.dump_visents("alpha", c.cl_scene.Alpha)
+	c.dump_visents("first", c.Cl_scene.FirstPass)
+	c.dump_visents("vis", c.Cl_scene.Entities)
+	c.dump_visents("alpha", c.Cl_scene.Alpha)
 }

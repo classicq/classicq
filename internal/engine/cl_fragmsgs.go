@@ -487,11 +487,11 @@ type fragstats_t struct {
 func (c *Client) Stats_ParsePrintLine(s string) {
 	var start_search, end_Search, i, j, k, p1len, msg1len, msg2len, p2len, killer, victim int
 	var fragmsg *fragmsg_t
-	var player1, player2 *player_info_t
+	var player1, player2 *Player_info_t
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		player1 = &c.cl.players[i]
-		if player1.name == "" || player1.spectator != 0 {
+		player1 = &c.Cl.Players[i]
+		if player1.Name == "" || player1.Spectator != 0 {
 			continue
 		}
 		name1 := protocol.InfoValue(player1.userinfo, "name")
@@ -528,8 +528,8 @@ func (c *Client) Stats_ParsePrintLine(s string) {
 						fragmsg.type_ == mt_tkills || fragmsg.type_ == mt_tkilled {
 						for k = 0; k < protocol.MaxClients; k++ {
 							start := p1len + msg1len
-							player2 = &c.cl.players[k]
-							if player2.name == "" || player2.spectator != 0 {
+							player2 = &c.Cl.Players[k]
+							if player2.Name == "" || player2.Spectator != 0 {
 								continue
 							}
 							name2 := protocol.InfoValue(player2.userinfo, "name")
@@ -653,9 +653,9 @@ func (c *Client) Stats_Reset() {
 }
 
 func (c *Client) Stats_NewMap() {
-	if c.stats_last_gamedir == "" || qtext.CompareFold(c.stats_last_gamedir, c.cls.gamedirfile) != 0 {
+	if c.stats_last_gamedir == "" || qtext.CompareFold(c.stats_last_gamedir, c.Cls.Gamedirfile) != 0 {
 		if cl_loadFragfiles.Float() != 0 {
-			c.stats_last_gamedir = qtext.Truncate(c.cls.gamedirfile, qtext.MaxOSPath)
+			c.stats_last_gamedir = qtext.Truncate(c.Cls.Gamedirfile, qtext.MaxOSPath)
 			c.LoadFragFile("fragfile", true)
 		} else {
 			c.InitFragDefs()
@@ -673,7 +673,7 @@ func (c *Client) Stats_EnterSlot(num int) {
 	c.fragstats[num] = fragstats_t{}
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.cl.players[i].name == "" || c.cl.players[i].spectator != 0 {
+		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 {
 			continue
 		}
 		if i == num {

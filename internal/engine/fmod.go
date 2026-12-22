@@ -120,9 +120,9 @@ func (c *Client) FMod_CheckModel(name string, buf []byte, len_ int) {
 	}
 
 	if c.fmod_checks[i].checked && !c.fmod_checks[i].modified && modified {
-		if c.fmod_warn_time == 0 || c.cls.realtime-float64(c.fmod_warn_time) >= 3 {
+		if c.fmod_warn_time == 0 || c.Cls.Realtime-float64(c.fmod_warn_time) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			c.fmod_warn_time = float32(c.cls.realtime)
+			c.fmod_warn_time = float32(c.Cls.Realtime)
 		}
 	}
 	c.fmod_checks[i].modified = modified
@@ -154,7 +154,7 @@ func (c *Client) FMod_Response() {
 	}
 
 	verb := "say"
-	if c.cls.state == ca_disconnected {
+	if c.Cls.State == Ca_disconnected {
 		verb = "echo"
 	}
 	cmd.AddText(fmt.Sprintf("%s %s\n", verb, buf))

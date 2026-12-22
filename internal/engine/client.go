@@ -41,19 +41,19 @@ const MAX_PROJECTILES = 32
 // player_state_t is the information needed by a player entity
 // to do move prediction and to generate a drawable entity
 type player_state_t struct {
-	messagenum int // all players won't be updated each frame
+	Messagenum int // all players won't be updated each frame
 
 	state_time float64          // not the same as the packet time, because player commands come asyncronously
 	command    protocol.UserCmd // last command for prediction
 
-	origin     qmath.Vec3
+	Origin     qmath.Vec3
 	viewangles qmath.Vec3 // only for demos, not from server
-	velocity   qmath.Vec3
+	Velocity   qmath.Vec3
 
 	weaponframe int
 
-	modelindex int
-	frame      int
+	Modelindex int
+	Frame      int
 	skinnum    int
 	effects    int
 
@@ -68,28 +68,28 @@ type player_state_t struct {
 
 const MAX_SCOREBOARDNAME = 16
 
-type player_info_t struct {
+type Player_info_t struct {
 	userid int
 
 	// scoreboard information
-	name      string
-	entertime float32
-	frags     int
-	ping      int
-	pl        byte
-	spectator byte
+	Name      string
+	Entertime float32
+	Frags     int
+	Ping      int
+	Pl        byte
+	Spectator byte
 
 	// skin information
 	render.PlayerSkin
-	real_topcolor    byte
-	real_bottomcolor byte
+	Real_topcolor    byte
+	Real_bottomcolor byte
 
 	ignored bool // for ignore
 
 	stats [protocol.MaxStats]int
 
 	userinfo string
-	team     string
+	Team     string
 }
 
 type interpolate_t struct {
@@ -106,7 +106,7 @@ type frame_t struct {
 
 	// received from server
 	receivedtime    float64                             // time message was received, or -1
-	playerstate     [protocol.MaxClients]player_state_t // message received that reflects performing the usercmd
+	Playerstate     [protocol.MaxClients]player_state_t // message received that reflects performing the usercmd
 	packet_entities protocol.PacketEntities
 	invalid         bool // true if the packet_entities delta was invalid
 }
@@ -152,14 +152,14 @@ const (
 	MAX_DEMONAME = 16
 )
 
-type cactive_t int
+type Cactive_t int
 
 const (
-	ca_disconnected cactive_t = iota // full screen console with no connection
+	Ca_disconnected Cactive_t = iota // full screen console with no connection
 	ca_demostart                     // starting up a demo
-	ca_connected                     // netchan_t established, waiting for svc_serverdata
+	Ca_connected                     // netchan_t established, waiting for svc_serverdata
 	ca_onserver                      // processing data lists, donwloading, etc
-	ca_active                        // everything is in, so frames can be rendered
+	Ca_active                        // everything is in, so frames can be rendered
 )
 
 type dltype_t int // download type
@@ -175,47 +175,47 @@ const (
 // of server connections
 type clientPersistent_t struct {
 	// connection information
-	state cactive_t
+	State Cactive_t
 
-	framecount     int     // incremented every frame, never reset
-	realtime       float64 // scaled by cl_demospeed
-	demotime       float64 // scaled by cl_demospeed, reset when starting a demo
+	Framecount     int     // incremented every frame, never reset
+	Realtime       float64 // scaled by cl_demospeed
+	Demotime       float64 // scaled by cl_demospeed, reset when starting a demo
 	demotimeoffset float64 // demotime-demotimeoffset=gametime
-	trueframetime  float64 // time since last frame
-	frametime      float64 // time since last frame, scaled by cl_demospeed
-	framedev       float64
+	Trueframetime  float64 // time since last frame
+	Frametime      float64 // time since last frame, scaled by cl_demospeed
+	Framedev       float64
 
 	// Let's clear the air with unpolluted, although more, time variables
 	realactualfirstdemotimestamp float64 // the first timestamp present in the demo file. -1 before the first frame has been parsed.
 	realactualdemotime           float64 // the time in the demo we have most recently read from. 0 is the first frame of the demo.
 
 	// network stuff
-	netchan    netchan.Chan
+	Netchan    netchan.Chan
 	servername string // name of server from original connect
 	server_adr sys.Addr
 
-	netqw *NetQW
+	Netqw *NetQW
 
 	// private userinfo for sending to masterless servers
-	userinfo string
+	Userinfo string
 
 	// on a local server these may differ from com_gamedirfile and com_gamedir
-	gamedirfile string
+	Gamedirfile string
 	gamedir     string
 
-	download          *os.File // file transfer from server
+	Download          *os.File // file transfer from server
 	downloadtempname  string
-	downloadname      string
+	Downloadname      string
 	downloadnumber    int
 	downloadtype      dltype_t
-	downloadpercent   int
-	downloadrate      int // KB/s, average since downloadstarttime
+	Downloadpercent   int
+	Downloadrate      int // KB/s, average since downloadstarttime
 	downloadstarttime float64
 
 	// demo recording info must be here, because record is started before
 	// entering a map (and clearing clientState_t)
 	demorecording    bool
-	demoplayback     bool
+	Demoplayback     bool
 	timedemo         bool
 	demomessage_data [protocol.MaxMsgLen * 2]byte
 	demomessage      protocol.Buffer
@@ -227,7 +227,7 @@ type clientPersistent_t struct {
 	lasttype    int
 	findtrack   bool
 
-	ftexsupported          uint32
+	Ftexsupported          uint32
 	fte2supported          uint32
 	mvdprotocolextensions1 uint32
 	extensionsqueried      bool
@@ -243,33 +243,33 @@ const (
 type clientState_t struct {
 	servercount int // server identification for prespawns
 
-	serverinfo string
+	Serverinfo string
 
 	// some important serverinfo keys are mirrored here:
 	deathmatch   int
-	teamplay     int
-	gametype     int  // GAME_COOP or GAME_DEATHMATCH
-	teamfortress bool // true if gamedir is "fortress"
+	Teamplay     int
+	Gametype     int  // GAME_COOP or GAME_DEATHMATCH
+	Teamfortress bool // true if gamedir is "fortress"
 	fpd          int  // FAQ proxy flags
 	z_ext        int  // ZQuake protocol extensions flags
 	maxfps       float32
 
-	parsecount       int // server message counter
+	Parsecount       int // server message counter
 	oldparsecount    int
-	validsequence    int // this is the sequence number of the last good packetentity_t we got. If this is 0, we can't render a frame yet
+	Validsequence    int // this is the sequence number of the last good packetentity_t we got. If this is 0, we can't render a frame yet
 	oldvalidsequence int
 
-	spectator int
+	Spectator int
 
-	last_ping_request float64 // while showing scoreboard
+	Last_ping_request float64 // while showing scoreboard
 
 	// sentcmds[cl.netchan.outgoing_sequence & UPDATE_MASK] = cmd
-	frames [protocol.UpdateBackup]frame_t
+	Frames [protocol.UpdateBackup]frame_t
 
 	// information for local display
-	stats        [protocol.MaxStats]int // health, etc
-	item_gettime [32]float32            // cl.time of acquiring item, for blinking
-	faceanimtime float32                // use anim frame if cl.time < this
+	Stats        [protocol.MaxStats]int // health, etc
+	Item_gettime [32]float32            // cl.time of acquiring item, for blinking
+	Faceanimtime float32                // use anim frame if cl.time < this
 
 	cshifts [NUM_CSHIFTS]cshift_t // color shifts for damage, powerups and content types
 
@@ -279,12 +279,12 @@ type clientState_t struct {
 	viewangles qmath.Vec3
 
 	// the client simulates or interpolates movement to get these values
-	time             float64 // this is the time value that the client is rendering at. always <= realtime
-	servertime       float64
-	servertime_works bool
-	gametime         float64
+	Time             float64 // this is the time value that the client is rendering at. always <= realtime
+	Servertime       float64
+	Servertime_works bool
+	Gametime         float64
 	simorg           qmath.Vec3
-	simvel           qmath.Vec3
+	Simvel           qmath.Vec3
 	simangles        qmath.Vec3
 
 	// pitch drifting vars
@@ -292,28 +292,28 @@ type clientState_t struct {
 	onground bool
 	crouch   float32 // local amount for smoothing stepups
 
-	paused int // a combination of PAUSED_SERVER and PAUSED_DEMO flags
+	Paused int // a combination of PAUSED_SERVER and PAUSED_DEMO flags
 
 	ideal_punchangle float32 // temporary view kick from weapon firing
 	punchangle       float32 // drifts towards ideal_punchangle
 	rollangle        float32 // smooth out rollangle changes when strafing
 
-	intermission        int // don't change view angle, full screen, etc
-	completed_time      int // latched from time at intermission start
-	solo_completed_time int // to draw on intermission screen
+	Intermission        int // don't change view angle, full screen, etc
+	Completed_time      int // latched from time at intermission start
+	Solo_completed_time int // to draw on intermission screen
 
 	// information that is static for the entire time connected to a server
-	model_name     [protocol.MaxModels]string
+	Model_name     [protocol.MaxModels]string
 	sound_name     [protocol.MaxSounds]string
-	model_precache [protocol.MaxModels]*model.Model
+	Model_precache [protocol.MaxModels]*model.Model
 	sound_precache [protocol.MaxSounds]*sound.Effect
 
-	levelname     string // for display on solo scoreboard
-	playernum     int
+	Levelname     string // for display on solo scoreboard
+	Playernum     int
 	viewplayernum int // either playernum or spec_track (in chase camera mode)
 
 	// refresh related state
-	worldmodel   *model.Model // cl_entitites[0].model
+	Worldmodel   *model.Model // cl_entitites[0].model
 	first_static *static_entity
 	last_static  *static_entity
 
@@ -322,7 +322,7 @@ type clientState_t struct {
 	viewent centity_t // weapon model
 
 	// all player information
-	players [protocol.MaxClients]player_info_t
+	Players [protocol.MaxClients]Player_info_t
 
 	// sprint buffer
 	sprint_level int
@@ -338,8 +338,8 @@ type clientState_t struct {
 	whensaid     [10]float64 // For floodprots
 	whensaidhead int         // Head value for floodprots
 
-	standby   bool
-	countdown bool
+	Standby   bool
+	Countdown bool
 
 	fbskins       float32
 	truelightning float32
@@ -364,33 +364,33 @@ type Client struct {
 	mouse    *input.Mouse
 
 	// the connection
-	cls clientPersistent_t
+	Cls clientPersistent_t
 
 	// frame
-	movementkey       int
+	Movementkey       int
 	host_skipframe    bool // used in demo playback
-	fps_count         int
-	cl_vidinitialised bool
+	Fps_count         int
+	Cl_vidinitialised bool
 	cl_extratime      float64
 	allowremotecmd    bool
 	imitatedclientnum int
 	imitatedosnum     int
-	com_serveractive  bool
+	Com_serveractive  bool
 	// sb_updates counts the frames the status bar was drawn in since it last
 	// changed; past the number of video pages it is left alone.
-	sb_updates int
+	Sb_updates int
 
 	// player input
-	cl_preselectedweapon     int
-	in_forward               kbutton_t
-	in_back                  kbutton_t
-	in_moveleft              kbutton_t
-	in_moveright             kbutton_t
-	in_use                   kbutton_t
-	in_jump                  kbutton_t
-	in_attack                kbutton_t
-	in_up                    kbutton_t
-	in_down                  kbutton_t
+	Cl_preselectedweapon     int
+	In_forward               Kbutton_t
+	In_back                  Kbutton_t
+	In_moveleft              Kbutton_t
+	In_moveright             Kbutton_t
+	In_use                   Kbutton_t
+	In_jump                  Kbutton_t
+	In_attack                Kbutton_t
+	In_up                    Kbutton_t
+	In_down                  Kbutton_t
 	in_impulse               int
 	in_otherimpulse          int
 	idleweaponlist           [8]byte
@@ -414,8 +414,8 @@ type Client struct {
 	cam_locked       bool
 	oldbuttons       int
 	cam_lastviewtime float64
-	spec_track       int // player# of who we are tracking
-	autocam          int
+	Spec_track       int // player# of who we are tracking
+	Autocam          int
 	ideal_track      int
 	last_lock        float32
 	cam_lastlocktime float32
@@ -437,14 +437,14 @@ type Client struct {
 	upload_data             []byte
 	upload_pos              int
 	upload_size             int
-	scr_centerstring        string
-	scr_centertime_start    float32 // for slow victory printing
-	scr_centertime_off      float32
-	scr_center_lines        int
+	Scr_centerstring        string
+	Scr_centertime_start    float32 // for slow victory printing
+	Scr_centertime_off      float32
+	Scr_center_lines        int
 
 	// entities
 	cl_modelnames             [cl_num_modelindices]string
-	cl_modelindices           [cl_num_modelindices]int // model numbers, typed as the enum in C
+	Cl_modelindices           [cl_num_modelindices]int // model numbers, typed as the enum in C
 	cl_num_projectiles        int
 	cl_num_oldprojectiles     int
 	cl_projectiles_parsecount int
@@ -472,7 +472,7 @@ type Client struct {
 	v_dmg_roll   float32
 	v_dmg_pitch  float32
 	cshift_empty cshift_t
-	v_blend      [4]float32 // rgba 0.0 - 1.0
+	V_blend      [4]float32 // rgba 0.0 - 1.0
 	old_gamma    float32
 	old_contrast float32
 	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
@@ -509,7 +509,7 @@ type Client struct {
 	temp_demo_ready     bool
 	demo_auto_matchname string // cl_screen.c has its own auto_matchname
 	auto_starttime      float32
-	demostarttime       float64
+	Demostarttime       float64
 
 	// demo capture
 	movie_is_capturing bool
@@ -526,10 +526,10 @@ type Client struct {
 	macro_buf                  string
 	countnearby_lastframecount int
 	ourlastplayernum           int
-	cl_teamtopcolor            int
-	cl_teambottomcolor         int
-	cl_enemytopcolor           int
-	cl_enemybottomcolor        int
+	Cl_teamtopcolor            int
+	Cl_teambottomcolor         int
+	Cl_enemytopcolor           int
+	Cl_enemybottomcolor        int
 	locdata                    *locdata_t
 	tp_locationname_recursive  bool
 
@@ -547,8 +547,8 @@ type Client struct {
 	mt_matchinfo            matchinfo_t
 	matchstate              mt_matchstate_t
 	mt_tempdir              string
-	scr_autosshot_countdown int
-	auto_matchname          string
+	Scr_autosshot_countdown int
+	Auto_matchname          string
 	mapgroups               *mapgroup_t
 	last_system_mapgroup    *mapgroup_t
 	mapgroups_init          bool
@@ -594,7 +594,7 @@ type Client struct {
 
 	// cl_scene is what the client has the renderer draw, filled in place from
 	// frame to frame.
-	cl_scene render.Scene
+	Cl_scene render.Scene
 	// The client's one movement state: prediction, the chase camera and the
 	// line traces all run on it.
 	cl_pmove              pmove.State
@@ -605,9 +605,9 @@ type Client struct {
 	cl_beams              [MAX_BEAMS]beam_t
 	cl_explosions         [MAX_EXPLOSIONS]explosion_t
 	cl_net_message_buffer [protocol.MaxMsgLen * 2]byte
-	packet_latency        [NET_TIMINGS]int
+	Packet_latency        [NET_TIMINGS]int
 	chunked_received      [FTEMAXBLOCKS]int
-	ramps                 [3][256]uint16
+	Ramps                 [3][256]uint16
 	v_last_ramps          [3][256]uint16
 	model2item            [protocol.MaxModels]*item_t
 	wclasses              [MAX_WEAPON_CLASSES]wclass_t
@@ -615,7 +615,7 @@ type Client struct {
 	fragstats             [protocol.MaxClients]fragstats_t
 
 	// the game, wiped at every server signon, and its entities
-	cl          clientState_t
+	Cl          clientState_t
 	cl_entities [CL_MAX_EDICTS]centity_t
 }
 
@@ -632,8 +632,8 @@ func (c *Client) Setup(host clientHost, renderer *render.Renderer, mixer *sound.
 	c.cshift_empty = cshift_t{destcolor: [3]int{130, 80, 50}}
 	c.countnearby_lastframecount = -1
 	c.ourlastplayernum = -1
-	c.cl_teamtopcolor = -1
-	c.cl_enemytopcolor = -1
+	c.Cl_teamtopcolor = -1
+	c.Cl_enemytopcolor = -1
 	c.pkflags = default_pkflags
 	c.tookflags = default_tookflags
 	c.pointflags = default_pointflags
@@ -651,7 +651,7 @@ type clientHost interface {
 	Screenshot(name string) int
 }
 
-var mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
+var Mapname = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 const CL_MAX_EDICTS = 2048
 
@@ -666,13 +666,13 @@ type cl_modelindex_t int
 
 const (
 	mi_spike cl_modelindex_t = iota
-	mi_player
+	Mi_player
 	mi_flag
 	mi_tf_flag
 	mi_tf_stan
 	mi_explod1
 	mi_explod2
-	mi_h_player
+	Mi_h_player
 	mi_gib1
 	mi_gib2
 	mi_gib3

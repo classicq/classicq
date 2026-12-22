@@ -50,11 +50,11 @@ func (c *Client) CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd
 		return
 	}
 
-	c.cl_pmove.Origin = from.origin
+	c.cl_pmove.Origin = from.Origin
 	c.cl_pmove.Angles = u.Angles
-	c.cl_pmove.Velocity = from.velocity
+	c.cl_pmove.Velocity = from.Velocity
 
-	if c.cl.z_ext&protocol.ZExtPMType != 0 {
+	if c.Cl.z_ext&protocol.ZExtPMType != 0 {
 		c.cl_pmove.JumpMsec = 0
 	} else {
 		c.cl_pmove.JumpMsec = from.jump_msec
@@ -66,9 +66,9 @@ func (c *Client) CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd
 
 	c.cl_pmove.Cmd = *u
 
-	c.cl_pmove.Vars.EntGravity = c.cl.entgravity
-	c.cl_pmove.Vars.MaxSpeed = c.cl.maxspeed
-	c.cl_pmove.Vars.BunnySpeedCap = c.cl.bunnyspeedcap
+	c.cl_pmove.Vars.EntGravity = c.Cl.entgravity
+	c.cl_pmove.Vars.MaxSpeed = c.Cl.maxspeed
+	c.cl_pmove.Vars.BunnySpeedCap = c.Cl.bunnyspeedcap
 
 	c.cl_pmove.Move()
 
@@ -77,9 +77,9 @@ func (c *Client) CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd
 	to.jump_msec = c.cl_pmove.JumpMsec
 	c.cl_pmove.JumpMsec = 0
 
-	to.origin = c.cl_pmove.Origin
+	to.Origin = c.cl_pmove.Origin
 	to.viewangles = c.cl_pmove.Angles
-	to.velocity = c.cl_pmove.Velocity
+	to.Velocity = c.cl_pmove.Velocity
 	to.onground = c.cl_pmove.OnGround
 
 	to.weaponframe = from.weaponframe
@@ -88,61 +88,61 @@ func (c *Client) CL_PredictUsercmd(from, to *player_state_t, u *protocol.UserCmd
 
 // Used when cl_nopred is 1 to determine whether we are on ground, otherwise stepup smoothing code produces ugly jump physics
 func (c *Client) CL_CategorizePosition() {
-	if c.cl.spectator != 0 && c.cl.playernum == c.cl.viewplayernum {
-		c.cl.onground = false // in air
+	if c.Cl.Spectator != 0 && c.Cl.Playernum == c.Cl.viewplayernum {
+		c.Cl.onground = false // in air
 		return
 	}
 	c.cl_pmove.Velocity = qmath.Vec3{}
-	c.cl_pmove.Origin = c.cl.simorg
+	c.cl_pmove.Origin = c.Cl.simorg
 	c.cl_pmove.NumTouch = 0
 	c.cl_pmove.CategorizePosition()
-	c.cl.onground = c.cl_pmove.OnGround
+	c.Cl.onground = c.cl_pmove.OnGround
 }
 
 // Smooth out stair step ups.
 // Called before CL_EmitEntities so that the player's lightning model origin is updated properly
 func (c *Client) CL_CalcCrouch() {
-	teleported := !qmath.L2Compare(c.cl.simorg, c.crouch_oldorigin, 48)
-	c.crouch_oldorigin = c.cl.simorg
+	teleported := !qmath.L2Compare(c.Cl.simorg, c.crouch_oldorigin, 48)
+	c.crouch_oldorigin = c.Cl.simorg
 
 	if teleported {
 		// possibly teleported or respawned
-		c.crouch_oldz = c.cl.simorg[2]
+		c.crouch_oldz = c.Cl.simorg[2]
 		c.crouch_extracrouch = 0
 		c.crouch_crouchspeed = 100
-		c.cl.crouch = 0
-		c.crouch_oldorigin = c.cl.simorg
+		c.Cl.crouch = 0
+		c.crouch_oldorigin = c.Cl.simorg
 		return
 	}
 
-	if c.cl.onground && c.cl.simorg[2]-c.crouch_oldz > 0 {
-		if c.cl.simorg[2]-c.crouch_oldz > 20 {
+	if c.Cl.onground && c.Cl.simorg[2]-c.crouch_oldz > 0 {
+		if c.Cl.simorg[2]-c.crouch_oldz > 20 {
 			// if on steep stairs, increase speed
 			if c.crouch_crouchspeed < 160 {
-				c.crouch_extracrouch = float32(float64(c.cl.simorg[2]-c.crouch_oldz) - c.cls.frametime*200 - 15)
+				c.crouch_extracrouch = float32(float64(c.Cl.simorg[2]-c.crouch_oldz) - c.Cls.Frametime*200 - 15)
 				c.crouch_extracrouch = min(c.crouch_extracrouch, 5)
 			}
 			c.crouch_crouchspeed = 160
 		}
 
-		c.crouch_oldz = float32(float64(c.crouch_oldz) + c.cls.frametime*float64(c.crouch_crouchspeed))
-		if c.crouch_oldz > c.cl.simorg[2] {
-			c.crouch_oldz = c.cl.simorg[2]
+		c.crouch_oldz = float32(float64(c.crouch_oldz) + c.Cls.Frametime*float64(c.crouch_crouchspeed))
+		if c.crouch_oldz > c.Cl.simorg[2] {
+			c.crouch_oldz = c.Cl.simorg[2]
 		}
 
-		if c.cl.simorg[2]-c.crouch_oldz > 15+c.crouch_extracrouch {
-			c.crouch_oldz = c.cl.simorg[2] - 15 - c.crouch_extracrouch
+		if c.Cl.simorg[2]-c.crouch_oldz > 15+c.crouch_extracrouch {
+			c.crouch_oldz = c.Cl.simorg[2] - 15 - c.crouch_extracrouch
 		}
-		c.crouch_extracrouch = float32(float64(c.crouch_extracrouch) - c.cls.frametime*200)
+		c.crouch_extracrouch = float32(float64(c.crouch_extracrouch) - c.Cls.Frametime*200)
 		c.crouch_extracrouch = max(c.crouch_extracrouch, 0)
 
-		c.cl.crouch = c.crouch_oldz - c.cl.simorg[2]
+		c.Cl.crouch = c.crouch_oldz - c.Cl.simorg[2]
 	} else {
 		// in air or moving down
-		c.crouch_oldz = c.cl.simorg[2]
-		c.cl.crouch = float32(float64(c.cl.crouch) + c.cls.frametime*150)
-		if c.cl.crouch > 0 {
-			c.cl.crouch = 0
+		c.crouch_oldz = c.Cl.simorg[2]
+		c.Cl.crouch = float32(float64(c.Cl.crouch) + c.Cls.Frametime*150)
+		if c.Cl.crouch > 0 {
+			c.Cl.crouch = 0
 		}
 		c.crouch_crouchspeed = 100
 		c.crouch_extracrouch = 0
@@ -154,7 +154,7 @@ func (c *Client) CL_CalcCrouch() {
 func (c *Client) CL_LerpMove() {
 	var from, to int
 
-	seq := c.cls.netchan.OutgoingSequence
+	seq := c.Cls.Netchan.OutgoingSequence
 	physframe := seq != c.lerp_last_seq
 
 	if seq < c.lerp_last_seq || seq-c.lerp_last_seq > protocol.UpdateBackup/2 {
@@ -174,11 +174,11 @@ func (c *Client) CL_LerpMove() {
 
 		c.lerp_times[2] = c.lerp_times[1]
 		c.lerp_times[1] = c.lerp_times[0]
-		c.lerp_times[0] = c.cl.frames[(seq-1)&protocol.UpdateMask].senttime
+		c.lerp_times[0] = c.Cl.Frames[(seq-1)&protocol.UpdateMask].senttime
 
 		c.lerp_origin[2] = c.lerp_origin[1]
 		c.lerp_origin[1] = c.lerp_origin[0]
-		c.lerp_origin[0] = c.cl.simorg
+		c.lerp_origin[0] = c.Cl.simorg
 
 		c.lerp_nolerp[1] = c.lerp_nolerp[0]
 		c.lerp_nolerp[0] = c.lerp_nolerp_next
@@ -196,12 +196,12 @@ func (c *Client) CL_LerpMove() {
 		return
 	}
 
-	simtime := c.cls.realtime - c.lerp_latency
+	simtime := c.Cls.Realtime - c.lerp_latency
 
 	if simtime > c.lerp_times[0] {
-		c.lerp_latency = c.cls.realtime - c.lerp_times[0]
+		c.lerp_latency = c.Cls.Realtime - c.lerp_times[0]
 	} else if simtime < c.lerp_times[2] {
-		c.lerp_latency = c.cls.realtime - c.lerp_times[2]
+		c.lerp_latency = c.Cls.Realtime - c.lerp_times[2]
 	} else if physframe {
 		c.lerp_latency -= min((c.lerp_times[0]-c.lerp_times[1])*0.005, 0.001)
 	}
@@ -224,75 +224,75 @@ func (c *Client) CL_LerpMove() {
 	}
 
 	for i := 0; i < 3; i++ {
-		c.cl.simorg[i] = float32(float64(c.lerp_origin[from][i]) +
+		c.Cl.simorg[i] = float32(float64(c.lerp_origin[from][i]) +
 			float64(c.lerp_origin[to][i]-c.lerp_origin[from][i])*qtext.Bound(0.0, (simtime-c.lerp_times[from])/span, 1.0))
 	}
 }
 
 func (c *Client) cl_predictMoveOut() {
 	c.CL_CalcCrouch()
-	c.cl.waterlevel = c.cl_pmove.WaterLevel
+	c.Cl.waterlevel = c.cl_pmove.WaterLevel
 }
 
 func (c *Client) CL_PredictMove() {
-	if c.cl.paused != 0 {
+	if c.Cl.Paused != 0 {
 		return
 	}
 
-	if c.cl.intermission != 0 {
-		c.cl.crouch = 0
+	if c.Cl.Intermission != 0 {
+		c.Cl.crouch = 0
 		return
 	}
 
-	if c.cl.validsequence == 0 {
+	if c.Cl.Validsequence == 0 {
 		return
 	}
 
-	if c.cls.netchan.OutgoingSequence-c.cl.validsequence >= protocol.UpdateBackup-1 {
+	if c.Cls.Netchan.OutgoingSequence-c.Cl.Validsequence >= protocol.UpdateBackup-1 {
 		return
 	}
 
-	c.cl.simangles = c.cl.viewangles
+	c.Cl.simangles = c.Cl.viewangles
 
 	// this is the last valid frame received from the server
-	to := &c.cl.frames[c.cl.validsequence&protocol.UpdateMask]
+	to := &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask]
 
 	// FIXME...
-	if c.cls.demoplayback && c.cl.spectator != 0 && c.cl.viewplayernum != c.cl.playernum {
-		c.cl.simvel = to.playerstate[c.cl.viewplayernum].velocity
-		c.cl.simorg = to.playerstate[c.cl.viewplayernum].origin
-		c.cl.simangles = to.playerstate[c.cl.viewplayernum].viewangles
+	if c.Cls.Demoplayback && c.Cl.Spectator != 0 && c.Cl.viewplayernum != c.Cl.Playernum {
+		c.Cl.Simvel = to.Playerstate[c.Cl.viewplayernum].Velocity
+		c.Cl.simorg = to.Playerstate[c.Cl.viewplayernum].Origin
+		c.Cl.simangles = to.Playerstate[c.Cl.viewplayernum].viewangles
 		c.CL_CategorizePosition()
 		c.cl_predictMoveOut()
 		return
 	}
 
-	if cl_nopred.Float() != 0 && !c.cls.mvdplayback {
-		c.cl.simvel = to.playerstate[c.cl.playernum].velocity
-		c.cl.simorg = to.playerstate[c.cl.playernum].origin
+	if cl_nopred.Float() != 0 && !c.Cls.mvdplayback {
+		c.Cl.Simvel = to.Playerstate[c.Cl.Playernum].Velocity
+		c.Cl.simorg = to.Playerstate[c.Cl.Playernum].Origin
 		c.CL_CategorizePosition()
 		c.cl_predictMoveOut()
 		return
 	}
 
 	oldphysent := c.cl_pmove.NumPhysEnts
-	c.CL_SetSolidPlayers(c.cl.playernum)
+	c.CL_SetSolidPlayers(c.Cl.Playernum)
 
 	// run frames until to->senttime >= playertime
 
-	if c.cl.validsequence >= 0 {
-		for i := c.cl.validsequence; i < c.cls.netchan.OutgoingSequence-1; i++ {
-			from := &c.cl.frames[i&protocol.UpdateMask]
-			to = &c.cl.frames[(i+1)&protocol.UpdateMask]
-			c.CL_PredictUsercmd(&from.playerstate[c.cl.playernum], &to.playerstate[c.cl.playernum], &to.cmd)
+	if c.Cl.Validsequence >= 0 {
+		for i := c.Cl.Validsequence; i < c.Cls.Netchan.OutgoingSequence-1; i++ {
+			from := &c.Cl.Frames[i&protocol.UpdateMask]
+			to = &c.Cl.Frames[(i+1)&protocol.UpdateMask]
+			c.CL_PredictUsercmd(&from.Playerstate[c.Cl.Playernum], &to.Playerstate[c.Cl.Playernum], &to.cmd)
 		}
 	}
 
-	to = &c.cl.frames[(c.cls.netchan.OutgoingSequence-1)&protocol.UpdateMask]
+	to = &c.Cl.Frames[(c.Cls.Netchan.OutgoingSequence-1)&protocol.UpdateMask]
 	c.cl_pmove.NumPhysEnts = oldphysent
-	c.cl.simorg = to.playerstate[c.cl.playernum].origin
-	c.cl.simvel = to.playerstate[c.cl.playernum].velocity
-	c.cl.onground = c.cl_pmove.OnGround
+	c.Cl.simorg = to.Playerstate[c.Cl.Playernum].Origin
+	c.Cl.Simvel = to.Playerstate[c.Cl.Playernum].Velocity
+	c.Cl.onground = c.cl_pmove.OnGround
 	c.CL_LerpMove()
 	c.cl_predictMoveOut()
 }

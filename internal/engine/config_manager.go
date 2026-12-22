@@ -338,8 +338,8 @@ func DumpAliases(f io.Writer) {
 	}
 }
 
-func DumpPlusCommand(f io.Writer, b *kbutton_t, name string) {
-	if b.state&1 != 0 && b.down[0] < 0 {
+func DumpPlusCommand(f io.Writer, b *Kbutton_t, name string) {
+	if b.State&1 != 0 && b.Down[0] < 0 {
 		fmt.Fprintf(f, "+%s\n", name)
 	} else {
 		fmt.Fprintf(f, "-%s\n", name)
@@ -347,15 +347,15 @@ func DumpPlusCommand(f io.Writer, b *kbutton_t, name string) {
 }
 
 func DumpPlusCommands(f io.Writer) {
-	DumpPlusCommand(f, &cl.in_up, "moveup")
-	DumpPlusCommand(f, &cl.in_down, "movedown")
-	DumpPlusCommand(f, &cl.in_forward, "forward")
-	DumpPlusCommand(f, &cl.in_back, "back")
-	DumpPlusCommand(f, &cl.in_moveleft, "moveleft")
-	DumpPlusCommand(f, &cl.in_moveright, "moveright")
-	DumpPlusCommand(f, &cl.in_attack, "attack")
-	DumpPlusCommand(f, &cl.in_use, "use")
-	DumpPlusCommand(f, &cl.in_jump, "jump")
+	DumpPlusCommand(f, &cl.In_up, "moveup")
+	DumpPlusCommand(f, &cl.In_down, "movedown")
+	DumpPlusCommand(f, &cl.In_forward, "forward")
+	DumpPlusCommand(f, &cl.In_back, "back")
+	DumpPlusCommand(f, &cl.In_moveleft, "moveleft")
+	DumpPlusCommand(f, &cl.In_moveright, "moveright")
+	DumpPlusCommand(f, &cl.In_attack, "attack")
+	DumpPlusCommand(f, &cl.In_use, "use")
+	DumpPlusCommand(f, &cl.In_jump, "jump")
 	if sb_showscores {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {
@@ -383,8 +383,8 @@ func DumpColorForcing(f io.Writer, name string, topcolor, bottomcolor int) {
 }
 
 func DumpTeamplay(f io.Writer) {
-	DumpColorForcing(f, "teamcolor", cl.cl_teamtopcolor, cl.cl_teambottomcolor)
-	DumpColorForcing(f, "enemycolor", cl.cl_enemytopcolor, cl.cl_enemybottomcolor)
+	DumpColorForcing(f, "teamcolor", cl.Cl_teamtopcolor, cl.Cl_teambottomcolor)
+	DumpColorForcing(f, "enemycolor", cl.Cl_enemytopcolor, cl.Cl_enemybottomcolor)
 	fmt.Fprintf(f, "\n")
 	cl.DumpFlagCommands(f)
 	fmt.Fprintf(f, "\n")
@@ -397,20 +397,20 @@ func DumpMisc(f io.Writer) {
 	cl.DumpMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
-	if cl.cl.teamfortress {
-		if qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "ec"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "exec_class"), "on") == 0 {
+	if cl.Cl.Teamfortress {
+		if qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "ec"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "em"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "em"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
 }
 
 func DumpCmdLine(f io.Writer) {
-	fmt.Fprintf(f, "// %s\n", cl_cmdline.String())
+	fmt.Fprintf(f, "// %s\n", Cl_cmdline.String())
 }
 
 /************************************ RESET FUNCTIONS ************************************/
@@ -478,10 +478,10 @@ func ResetTeamplayCommands() {
 
 func ResetMiscCommands() {
 	cmd.AddText("mapgroup clear\n")
-	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "ec")
-	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "exec_class")
-	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "em")
-	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "exec_map")
+	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "ec")
+	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "exec_class")
+	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "em")
+	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "exec_map")
 }
 
 /************************************ PRINTING FUNCTIONS ************************************/
@@ -718,8 +718,8 @@ func ConfigManager_CvarInit() {
 	cvar.SetGroup(cvar.GroupConfig)
 	cvar.Register(&cfg_save_unchanged)
 	cvar.Register(&cfg_save_userinfo)
-	cvar.Register(&cfg_legacy_exec)
-	cvar.Register(&cfg_legacy_write)
+	cvar.Register(&Cfg_legacy_exec)
+	cvar.Register(&Cfg_legacy_write)
 	cvar.Register(&cfg_save_cvars)
 	cvar.Register(&cfg_save_aliases)
 	cvar.Register(&cfg_save_cmds)

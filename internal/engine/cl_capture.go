@@ -37,14 +37,14 @@ var (
 )
 
 func (c *Client) Movie_IsCapturing() bool {
-	return c.cls.demoplayback && !c.cls.timedemo && c.movie_is_capturing
+	return c.Cls.Demoplayback && !c.Cls.timedemo && c.movie_is_capturing
 }
 
 func (c *Client) Movie_Start(_time float64) {
 	c.movie_start_date = time.Now()
 	c.movie_first_frame, c.movie_is_capturing = true, true
 	c.movie_len = _time
-	c.movie_start_time = c.cls.realtime
+	c.movie_start_time = c.Cls.Realtime
 
 	c.movie_frame_count = 0
 	c.image_ext = "tga"
@@ -52,7 +52,7 @@ func (c *Client) Movie_Start(_time float64) {
 
 func (c *Client) Movie_Stop() {
 	c.movie_is_capturing = false
-	console.Printf("Captured %d frames (%.2fs).\n", c.movie_frame_count, float32(c.cls.realtime-c.movie_start_time))
+	console.Printf("Captured %d frames (%.2fs).\n", c.movie_frame_count, float32(c.Cls.Realtime-c.movie_start_time))
 }
 
 func (c *Client) Movie_Demo_Capture_f() {
@@ -79,7 +79,7 @@ func (c *Client) Movie_Demo_Capture_f() {
 		console.Printf("%s : Already capturing\n", qtext.Argv(0))
 		return
 	}
-	if !c.cls.demoplayback || c.cls.timedemo {
+	if !c.Cls.Demoplayback || c.Cls.timedemo {
 		console.Printf("%s : Must be playing a demo to capture\n", qtext.Argv(0))
 		return
 	}
@@ -119,7 +119,7 @@ func (c *Client) Movie_FinishFrame() {
 
 	// latch here, cls.realtime is not valid yet when capture starts from the command line
 	if c.movie_first_frame {
-		c.movie_start_time = c.cls.realtime
+		c.movie_start_time = c.Cls.Realtime
 		c.movie_first_frame = false
 	}
 

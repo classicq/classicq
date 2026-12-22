@@ -47,7 +47,7 @@ func (c *Client) Log_LogDirectory() string {
 	if log_dir.String() != "" {
 		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, log_dir.String()), LOG_FILENAME_MAXSIZE)
 	}
-	return qtext.Truncate(c.cls.gamedir, LOG_FILENAME_MAXSIZE)
+	return qtext.Truncate(c.Cls.gamedir, LOG_FILENAME_MAXSIZE)
 }
 
 func (c *Client) Log_Stop() {
@@ -209,7 +209,7 @@ func (c *Client) Log_AutoLogging_CancelMatch() {
 	c.temp_log_ready = true
 
 	if match_auto_logconsole.Float() == 2 {
-		if c.cls.realtime-float64(c.log_auto_starttime) > float64(match_auto_minlength.Float()) {
+		if c.Cls.Realtime-float64(c.log_auto_starttime) > float64(match_auto_minlength.Float()) {
 			c.Log_AutoLogging_SaveMatch()
 		} else {
 			console.Printf("Auto console logging cancelled\n")
@@ -253,7 +253,7 @@ func (c *Client) Log_AutoLogging_StartMatch(logname string) {
 	c.logwriter = bufio.NewWriter(templog)
 	console.Log = c.logwriter
 	c.autologging = true
-	c.log_auto_starttime = float32(c.cls.realtime)
+	c.log_auto_starttime = float32(c.Cls.Realtime)
 }
 
 func (c *Client) Log_AutoLogging_Status() int {
