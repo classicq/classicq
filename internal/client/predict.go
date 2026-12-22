@@ -101,7 +101,7 @@ func (c *Client) categorizePosition() {
 // Smooth out stair step ups.
 // Called before emitEntities so that the player's lightning model origin is updated properly
 func (c *Client) calcCrouch() {
-	teleported := !qmath.L2Compare(c.Game.simOrigin, c.crouchOldOrigin, 48)
+	teleported := !qmath.L2Compare(&c.Game.simOrigin, &c.crouchOldOrigin, 48)
 	c.crouchOldOrigin = c.Game.simOrigin
 
 	if teleported {

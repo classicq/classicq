@@ -208,7 +208,7 @@ func (c *Client) setupPacketEntity(number int, state *protocol.EntityState, chan
 
 	if c.Game.oldValidSequence == 0 || c.Game.oldValidSequence != cent.sequence ||
 		state.ModelIndex != cent.current.ModelIndex ||
-		!qmath.L2Compare(state.Origin, cent.current.Origin, 200) {
+		!qmath.L2Compare(&state.Origin, &cent.current.Origin, 200) {
 		cent.startLerp = c.Game.Time
 		cent.deltaLerp = -1
 		cent.frameTime = -1
@@ -677,7 +677,7 @@ func (c *Client) linkPacketEntities() {
 			}
 			lerp = float32((time - cent.startLerp) / cent.deltaLerp)
 			lerp = min(lerp, 1)
-			ent.Origin = qmath.Lerp(cent.oldOrigin, lerp, cent.current.Origin)
+			ent.Origin.SetLerp(&cent.oldOrigin, lerp, &cent.current.Origin)
 		}
 
 		if ent.Model.Flags&model.FlagRotate != 0 {
@@ -689,7 +689,7 @@ func (c *Client) linkPacketEntities() {
 			}
 		} else {
 			if lerp != -1 {
-				ent.Angles = qmath.AngleLerp(cent.oldAngles, lerp, cent.current.Angles)
+				ent.Angles.SetAngleLerp(&cent.oldAngles, lerp, &cent.current.Angles)
 			} else {
 				ent.Angles = cent.current.Angles
 			}
@@ -712,7 +712,7 @@ func (c *Client) linkPacketEntities() {
 		// add trails
 		if mod.Flags&^model.FlagRotate != 0 {
 			var oldOrigin qmath.Vec3
-			if cent.flags&entityTrailDrawn == 0 || !qmath.L2Compare(cent.trailOrigin, ent.Origin, 140) {
+			if cent.flags&entityTrailDrawn == 0 || !qmath.L2Compare(&cent.trailOrigin, &ent.Origin, 140) {
 				oldOrigin = ent.Origin // not present last frame or too far away
 				cent.flags |= entityTrailDrawn
 			} else {
@@ -861,7 +861,7 @@ func (c *Client) setupPlayerEntity(num int, state *PlayerState) {
 
 	if c.Game.oldParseCount == 0 || c.Game.oldParseCount != cent.sequence ||
 		state.ModelIndex != cent.current.ModelIndex ||
-		!qmath.L2Compare(state.Origin, cent.current.Origin, 200) {
+		!qmath.L2Compare(&state.Origin, &cent.current.Origin, 200) {
 		cent.startLerp = c.Game.Time
 		cent.deltaLerp = -1
 		cent.frameTime = -1
@@ -1496,12 +1496,12 @@ func (c *Client) mvdInitInterpolation() {
 			continue
 		}
 
-		dist = qmath.Sub(state.Origin, oldstate.Origin)
+		dist.SetSub(&state.Origin, &oldstate.Origin)
 		if qmath.Dot(&dist, &dist) > 22500 {
 			continue
 		}
 
-		pplayer.oldVelocity = qmath.Scale(dist, 1/(c.nextDemoTime-c.oldDemoTime))
+		pplayer.oldVelocity.SetScale(&dist, 1/(c.nextDemoTime-c.oldDemoTime))
 		pplayer.oldOrigin = state.Origin
 		pplayer.oldAngles = state.command.Angles
 

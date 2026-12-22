@@ -364,7 +364,7 @@ func (c *Client) updateBeams() {
 		}
 
 		// calculate pitch and yaw
-		dist = qmath.Sub(b.end, b.start)
+		dist.SetSub(&b.end, &b.start)
 
 		if dist[1] == 0 && dist[0] == 0 {
 			yaw = 0
@@ -389,7 +389,7 @@ func (c *Client) updateBeams() {
 		// add new entities for the lightning
 		org = b.start
 		d := dist.Normalize()
-		dist = qmath.Scale(dist, 30)
+		dist.SetScale(&dist, 30)
 		for ; d > 0; d -= 30 {
 			ent.Origin = org
 			ent.Model = b.model
@@ -399,7 +399,7 @@ func (c *Client) updateBeams() {
 
 			c.Scene.Add(&ent)
 
-			org = qmath.Add(org, dist)
+			org.SetAdd(&org, &dist)
 		}
 	}
 }

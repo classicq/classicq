@@ -88,6 +88,26 @@ func (v *Vec3) SetScale(a *Vec3, s float32) {
 	v[2] = a[2] * s
 }
 
+// SetLerp sets v to a + frac*(b-a), per component.
+func (v *Vec3) SetLerp(a *Vec3, frac float32, b *Vec3) {
+	v[0] = a[0] + frac*(b[0]-a[0])
+	v[1] = a[1] + frac*(b[1]-a[1])
+	v[2] = a[2] + frac*(b[2]-a[2])
+}
+
+// SetAngleLerp is SetLerp over angles in degrees, the short way round.
+func (v *Vec3) SetAngleLerp(a *Vec3, frac float32, b *Vec3) {
+	for i := range v {
+		d := b[i] - a[i]
+		if d > 180 {
+			d -= 360
+		} else if d < -180 {
+			d += 360
+		}
+		v[i] = a[i] + frac*d
+	}
+}
+
 // Sub returns a - b.
 func Sub(a, b Vec3) Vec3 {
 	return Vec3{a[0] - b[0], a[1] - b[1], a[2] - b[2]}
@@ -120,7 +140,7 @@ func SupCompare(v, w *Vec3, m float32) bool {
 }
 
 // L2Compare reports whether v and w are closer than m.
-func L2Compare(v, w Vec3, m float32) bool {
+func L2Compare(v, w *Vec3, m float32) bool {
 	return (v[0]-w[0])*(v[0]-w[0])+
 		(v[1]-w[1])*(v[1]-w[1])+
 		(v[2]-w[2])*(v[2]-w[2]) < m*m
@@ -169,26 +189,6 @@ func (p *Plane) BoxSide(mins, maxs *Vec3) int {
 		return 3
 	}
 	return boxOnPlaneSide(mins, maxs, p)
-}
-
-// Lerp returns a + frac*(b-a), per component.
-func Lerp(a Vec3, frac float32, b Vec3) Vec3 {
-	return Vec3{a[0] + frac*(b[0]-a[0]), a[1] + frac*(b[1]-a[1]), a[2] + frac*(b[2]-a[2])}
-}
-
-// AngleLerp is Lerp over angles in degrees, the short way round.
-func AngleLerp(a Vec3, frac float32, b Vec3) Vec3 {
-	d := Sub(b, a)
-
-	for i := 0; i < 3; i++ {
-		if d[i] > 180 {
-			d[i] -= 360
-		} else if d[i] < -180 {
-			d[i] += 360
-		}
-	}
-
-	return Vec3{a[0] + frac*d[0], a[1] + frac*d[1], a[2] + frac*d[2]}
 }
 
 // Diff is the signed distance of point from the plane.
