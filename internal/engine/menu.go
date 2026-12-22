@@ -52,6 +52,18 @@ var p_multipic *render.Picture
 var bigboxpic *render.Picture
 var menuplyrpic *render.Picture
 
+// menuHost is what the menu asks of the layers above it.
+type menuHost interface {
+	// Quit ends the program.
+	Quit()
+	// RestartVideo reopens the display with the current video settings.
+	RestartVideo()
+	// HideConsole takes the console off the screen at once.
+	HideConsole()
+}
+
+var m_host menuHost
+
 type menustates int
 
 const (
@@ -143,9 +155,7 @@ func M_EnterMenu(state menustates) {
 	if input.KeyDest != input.DestMenu {
 		m_topmenu = state
 		console.ClearNotify()
-		// hide the console
-		scr_conlines = 0
-		scr_con_current = 0
+		m_host.HideConsole()
 	} else {
 		m_topmenu = m_none
 	}
@@ -1308,7 +1318,7 @@ func M_Menu_Video_Verify_Revert() {
 	render.VideoHeight.SetFloat(float32(video_verify_oldactive_height))
 	render.VideoFullscreen.SetFloat(float32(qmath.Btoi(video_verify_oldactive_fullscreen)))
 	render.VideoMode.Set(video_verify_oldactive_mode)
-	Host_VideoRestart()
+	m_host.RestartVideo()
 	render.VideoWidth.Set(video_verify_oldcvar_width)
 	render.VideoHeight.Set(video_verify_oldcvar_height)
 	render.VideoFullscreen.Set(video_verify_oldcvar_fullscreen)
@@ -1336,7 +1346,7 @@ func M_Menu_Video_Verify_f() {
 
 	render.VideoMode.Set(video_selectedmodeline)
 	render.VideoFullscreen.SetFloat(1)
-	Host_VideoRestart()
+	m_host.RestartVideo()
 
 	video_verify_fail_time = sys.CurTime + 15
 
@@ -1707,7 +1717,7 @@ func M_Menu_Quit_f() {
 		sys.Rand() // keeps the rand() sequence of C, which picks a quit message here
 		M_EnterMenu(m_quit)
 	} else {
-		Host_Quit()
+		m_host.Quit()
 	}
 }
 
@@ -1725,7 +1735,7 @@ func M_Quit_Key(key int) {
 
 	case int(input.KeyEnter), 'Y', 'y':
 		input.KeyDest = input.DestConsole
-		Host_Quit()
+		m_host.Quit()
 
 	default:
 	}

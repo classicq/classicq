@@ -704,6 +704,12 @@ func SCR_EndLoadingPlaque() {
 
 /********************************** CONSOLE **********************************/
 
+// SCR_HideConsole takes the console off the screen without the slide.
+func SCR_HideConsole() {
+	scr_conlines = 0
+	scr_con_current = 0
+}
+
 func SCR_SetUpToDrawConsole() {
 	console.Resize(renderer.ConWidth)
 
