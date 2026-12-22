@@ -1798,7 +1798,9 @@ func Sbar_IntermissionOverlay() {
 	dig = int(time / 60)
 	dig = max(dig, 0)
 	Sbar_IntermissionNumber(xofs+152, 64, dig, 3, 0, true)
-	num = int(time - float32(dig*60))
+	// both times come from the server, and it can send an enter time past
+	// the end of the level
+	num = max(int(time-float32(dig*60)), 0)
 	renderer.DrawPicture(sb_colon, xofs+224, 64, 24, 24)
 	renderer.DrawPicture(sb_nums[0][num/10], xofs+248, 64, 24, 24)
 	renderer.DrawPicture(sb_nums[0][num%10], xofs+272, 64, 24, 24)
