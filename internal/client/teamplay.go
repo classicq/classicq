@@ -639,7 +639,7 @@ func (c *Client) skinToTFSkin(myskin string) string {
 }
 
 func (c *Client) macroTFSkin() string {
-	return c.skinToTFSkin(protocol.InfoValue(c.Game.Players[c.Game.PlayerNum].userInfo, "skin"))
+	return c.skinToTFSkin(c.Game.Players[c.Game.PlayerNum].userInfo.Value("skin"))
 }
 
 func (c *Client) macroLastDrop() string {
@@ -932,7 +932,7 @@ func (c *Client) printHiddenMessage(buf *string) {
 		return
 	}
 
-	name = protocol.InfoValue(c.Game.Players[c.Game.PlayerNum].userInfo, "name")
+	name = c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
 	if len(name) >= 32 {
 		name = name[:31]
 	}
@@ -1399,7 +1399,7 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 	var state *PlayerState
 	var effects uint
 
-	skin = protocol.InfoValue(c.Game.Players[slot].userInfo, "skin")
+	skin = c.Game.Players[slot].userInfo.Value("skin")
 
 	if c.Game.Spectator != 0 {
 		ourplayernum = c.TrackNum()

@@ -31,9 +31,13 @@ const (
 	MaxLocalInfoString  = 32768
 )
 
-// InfoValue returns the value of key in an info string, a run of \key\value
-// pairs, or "" when the key is not there.
-func InfoValue(s, key string) string {
+// Info is a run of \key\value pairs, the form userinfo and serverinfo are
+// sent in.
+type Info string
+
+// Value returns the value of key, or "" when the key is not there.
+func (info Info) Value(key string) string {
+	s := string(info)
 	i := 0
 	if qtext.At(s, i) == '\\' {
 		i++
@@ -66,13 +70,14 @@ func InfoValue(s, key string) string {
 	}
 }
 
-// InfoRemove returns s without key.
-func InfoRemove(s, key string) string {
+// Remove returns the info without key.
+func (info Info) Remove(key string) Info {
 	if strings.Contains(key, "\\") {
 		console.Printf("Can't use a key with a \\\n")
-		return s
+		return info
 	}
 
+	s := string(info)
 	i := 0
 	for {
 		start := i
@@ -82,7 +87,7 @@ func InfoRemove(s, key string) string {
 		keyStart := i
 		for qtext.At(s, i) != '\\' {
 			if qtext.At(s, i) == 0 {
-				return s
+				return info
 			}
 			i++
 		}
@@ -94,18 +99,18 @@ func InfoRemove(s, key string) string {
 		}
 
 		if key == k {
-			return s[:start] + s[i:]
+			return Info(s[:start] + s[i:])
 		}
 
 		if qtext.At(s, i) == 0 {
-			return s
+			return info
 		}
 	}
 }
 
-// InfoRemovePrefixed returns s without the keys that start with prefix.
-func InfoRemovePrefixed(start string, prefix byte) string {
-	s := start
+// RemovePrefixed returns the info without the keys that start with prefix.
+func (info Info) RemovePrefixed(prefix byte) Info {
+	s := string(info)
 	i := 0
 	for {
 		if qtext.At(s, i) == '\\' {
@@ -114,7 +119,7 @@ func InfoRemovePrefixed(start string, prefix byte) string {
 		keyStart := i
 		for qtext.At(s, i) != '\\' {
 			if qtext.At(s, i) == 0 {
-				return s
+				return Info(s)
 			}
 			i++
 		}
@@ -126,45 +131,45 @@ func InfoRemovePrefixed(start string, prefix byte) string {
 		}
 
 		if qtext.At(k, 0) == prefix {
-			s = InfoRemove(s, k)
+			s = string(Info(s).Remove(k))
 			i = 0
 		}
 
 		if qtext.At(s, i) == 0 {
-			return s
+			return Info(s)
 		}
 	}
 }
 
-// InfoSetStar returns s with key set to value, or without key when value is
-// empty. A pair that is not allowed or does not fit in maxSize is reported on
-// the console and s comes back unchanged.
-func InfoSetStar(s, key, value string, maxSize int) string {
+// SetStar returns the info with key set to value, or without key when value
+// is empty. A pair that is not allowed or does not fit in maxSize is reported
+// on the console and nothing is set.
+func (info Info) SetStar(key, value string, maxSize int) Info {
 	if strings.Contains(key, "\\") || strings.Contains(value, "\\") {
 		console.Printf("Can't use keys or values with a \\\n")
-		return s
+		return info
 	}
 
 	if strings.Contains(key, "\"") || strings.Contains(value, "\"") {
 		console.Printf("Can't use keys or values with a \"\n")
-		return s
+		return info
 	}
 
 	if len(key) > 63 || len(value) > 63 {
 		console.Printf("Keys and values must be < 64 characters.\n")
-		return s
+		return info
 	}
 
-	if v := InfoValue(s, key); v != "" {
+	if v := info.Value(key); v != "" {
 		// key exists, make sure we have enough room for new value, if we
 		// don't, don't change it!
-		if len(value)-len(v)+len(s) >= maxSize {
+		if len(value)-len(v)+len(info) >= maxSize {
 			console.Printf("Info string length exceeded\n")
-			return s
+			return info
 		}
 	}
 
-	s = InfoRemove(s, key)
+	s := info.Remove(key)
 	if value == "" {
 		return s
 	}
@@ -183,23 +188,24 @@ func InfoSetStar(s, key, value string, maxSize int) string {
 			out = append(out, pair[i])
 		}
 	}
-	return string(out)
+	return Info(out)
 }
 
-// InfoSet is InfoSetStar for keys the user may set: the * keys belong to the
-// server and are refused.
-func InfoSet(s, key, value string, maxSize int) string {
+// Set is SetStar for keys the user may set: the * keys belong to the server
+// and are refused.
+func (info Info) Set(key, value string, maxSize int) Info {
 	if qtext.At(key, 0) == '*' {
 		console.Printf("Can't set * keys\n")
-		return s
+		return info
 	}
-	return InfoSetStar(s, key, value, maxSize)
+	return info.SetStar(key, value, maxSize)
 }
 
 const infoKeyWidth = 20
 
-// InfoPrint prints the pairs of s on the console, one to a line.
-func InfoPrint(s string) {
+// Print prints the pairs on the console, one to a line.
+func (info Info) Print() {
+	s := string(info)
 	i := 0
 	if qtext.At(s, i) == '\\' {
 		i++

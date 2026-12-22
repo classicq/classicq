@@ -33,7 +33,6 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -399,12 +398,12 @@ func DumpMisc(f io.Writer) {
 	fmt.Fprintf(f, "\n")
 
 	if cl.Game.TeamFortress {
-		if qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "ec"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "exec_class"), "on") == 0 {
+		if qtext.CompareFold(cl.Session.UserInfo.Value("ec"), "on") == 0 ||
+			qtext.CompareFold(cl.Session.UserInfo.Value("exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "em"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(cl.Session.UserInfo.Value("em"), "on") == 0 ||
+			qtext.CompareFold(cl.Session.UserInfo.Value("exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
@@ -479,10 +478,10 @@ func ResetTeamplayCommands() {
 
 func ResetMiscCommands() {
 	cmd.AddText("mapgroup clear\n")
-	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "ec")
-	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "exec_class")
-	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "em")
-	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "exec_map")
+	cl.Session.UserInfo = cl.Session.UserInfo.Remove("ec")
+	cl.Session.UserInfo = cl.Session.UserInfo.Remove("exec_class")
+	cl.Session.UserInfo = cl.Session.UserInfo.Remove("em")
+	cl.Session.UserInfo = cl.Session.UserInfo.Remove("exec_map")
 }
 
 /************************************ PRINTING FUNCTIONS ************************************/

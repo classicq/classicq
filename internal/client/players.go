@@ -76,31 +76,31 @@ func (c *Client) TFColorToTeam(color int) string {
 
 	switch color {
 	case 13:
-		if s = protocol.InfoValue(c.Game.ServerInfo, "team1"); s != "" {
+		if s = c.Game.ServerInfo.Value("team1"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.Game.ServerInfo, "t1"); s != "" {
+		if s = c.Game.ServerInfo.Value("t1"); s != "" {
 			return s
 		}
 	case 4:
-		if s = protocol.InfoValue(c.Game.ServerInfo, "team2"); s != "" {
+		if s = c.Game.ServerInfo.Value("team2"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.Game.ServerInfo, "t2"); s != "" {
+		if s = c.Game.ServerInfo.Value("t2"); s != "" {
 			return s
 		}
 	case 12:
-		if s = protocol.InfoValue(c.Game.ServerInfo, "team3"); s != "" {
+		if s = c.Game.ServerInfo.Value("team3"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.Game.ServerInfo, "t3"); s != "" {
+		if s = c.Game.ServerInfo.Value("t3"); s != "" {
 			return s
 		}
 	case 11:
-		if s = protocol.InfoValue(c.Game.ServerInfo, "team4"); s != "" {
+		if s = c.Game.ServerInfo.Value("team4"); s != "" {
 			return s
 		}
-		if s = protocol.InfoValue(c.Game.ServerInfo, "t4"); s != "" {
+		if s = c.Game.ServerInfo.Value("t4"); s != "" {
 			return s
 		}
 	}
@@ -202,7 +202,7 @@ func (c *Client) playerStringToSlot(arg string) int {
 
 func (c *Client) playerNameToSlot(name string) int {
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.Game.Players[i].Name != "" && qtext.EqualN(protocol.InfoValue(c.Game.Players[i].userInfo, "name"), name, 31) {
+		if c.Game.Players[i].Name != "" && qtext.EqualN(c.Game.Players[i].userInfo.Value("name"), name, 31) {
 			return i
 		}
 	}
@@ -211,9 +211,9 @@ func (c *Client) playerNameToSlot(name string) int {
 
 func (c *Client) myName() string {
 	if c.Session.DemoPlayback {
-		return protocol.InfoValue(c.Session.UserInfo, "name")
+		return c.Session.UserInfo.Value("name")
 	}
-	return protocol.InfoValue(c.Game.Players[c.Game.PlayerNum].userInfo, "name")
+	return c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
 }
 
 func (c *Client) playerArgSlot(arg string) int {

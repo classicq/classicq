@@ -202,7 +202,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 /************************* BASIC MATCH INFO FUNCTIONS *************************/
 
 func (c *Client) playerName() string {
-	return protocol.InfoValue(c.Game.Players[c.Game.PlayerNum].userInfo, "name")
+	return c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
 }
 
 func (c *Client) playerTeam() string {
@@ -297,7 +297,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 		if player.Name == "" {
 			continue
 		}
-		name = protocol.InfoValue(player.userInfo, "name")
+		name = player.userInfo.Value("name")
 		length = qtext.Bound(0, len(name), 31)
 		// check messagemode1
 		if length+2 <= msglen && s[length] == ':' && s[length+1] == ' ' && name[:length] == s[:length] {
@@ -1094,7 +1094,7 @@ func (c *Client) findPoint() {
 				if name != "" {
 					sep = " "
 				}
-				name = fmt.Sprintf("%s%s%s", name, sep, c.skinToTFSkin(protocol.InfoValue(bestinfo.userInfo, "skin")))
+				name = fmt.Sprintf("%s%s%s", name, sep, c.skinToTFSkin(bestinfo.userInfo.Value("skin")))
 			}
 		} else {
 			teammate = (c.Game.Teamplay != 0 && bestinfo.Team == c.playerTeam())

@@ -104,7 +104,7 @@ func (c *Client) enemyName() string {
 
 	for i := 0; i < protocol.MaxClients; i++ {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
-			name := protocol.InfoValue(c.Game.Players[i].userInfo, "name")
+			name := c.Game.Players[i].userInfo.Value("name")
 			if name != myname {
 				return name
 			}
@@ -232,7 +232,7 @@ func (c *Client) teamNames(teams *[protocol.MaxClients]string, max int) int {
 }
 
 func (c *Client) serverInfoRace() string {
-	return qtext.Truncate(protocol.InfoValue(c.Game.ServerInfo, "race"), qtext.MaxOSPath)
+	return qtext.Truncate(c.Game.ServerInfo.Value("race"), qtext.MaxOSPath)
 }
 
 type matchType int
@@ -431,9 +431,9 @@ func (c *Client) readMatchInfo() *matchInfo {
 
 	matchinfo.numPlayers = c.matchCountPlayers()
 
-	matchinfo.timeLimit = qtext.ParseInt(protocol.InfoValue(c.Game.ServerInfo, "timelimit"))
-	matchinfo.fragLimit = qtext.ParseInt(protocol.InfoValue(c.Game.ServerInfo, "fraglimit"))
-	matchinfo.teamplay = qtext.ParseInt(protocol.InfoValue(c.Game.ServerInfo, "teamplay"))
+	matchinfo.timeLimit = qtext.ParseInt(c.Game.ServerInfo.Value("timelimit"))
+	matchinfo.fragLimit = qtext.ParseInt(c.Game.ServerInfo.Value("fraglimit"))
+	matchinfo.teamplay = qtext.ParseInt(c.Game.ServerInfo.Value("teamplay"))
 	matchinfo.deathmatch = c.Game.deathmatch
 
 	matchinfo.mapName = qtext.Truncate(matchMapName(), qtext.MaxOSPath)

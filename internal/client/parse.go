@@ -1109,18 +1109,18 @@ func (c *Client) parseClientData() {
 
 // allkeys stands for the NULL key of C: everything changed
 func (c *Client) processUserInfo(slot int, player *Player, key string, allkeys bool) {
-	player.Name = qtext.Truncate(protocol.InfoValue(player.userInfo, "name"), MaxScoreboardName)
+	player.Name = qtext.Truncate(player.userInfo.Value("name"), MaxScoreboardName)
 
 	if player.Name == "" && player.userID != 0 && len(player.userInfo) >= protocol.MaxInfoString-17 {
 		// somebody's trying to hide himself by overloading userinfo
 		player.Name = " "
 	}
 
-	player.RealTopColor = byte(qtext.Atoi(protocol.InfoValue(player.userInfo, "topcolor")))
-	player.RealBottomColor = byte(qtext.Atoi(protocol.InfoValue(player.userInfo, "bottomcolor")))
-	player.Team = protocol.InfoValue(player.userInfo, "team")
+	player.RealTopColor = byte(qtext.Atoi(player.userInfo.Value("topcolor")))
+	player.RealBottomColor = byte(qtext.Atoi(player.userInfo.Value("bottomcolor")))
+	player.Team = player.userInfo.Value("team")
 
-	if protocol.InfoValue(player.userInfo, "*spectator") != "" {
+	if player.userInfo.Value("*spectator") != "" {
 		player.Spectator = 1
 	} else {
 		player.Spectator = 0
@@ -1186,7 +1186,7 @@ func (c *Client) updateUserInfo() {
 	wasEmptySlot := player.Name == ""
 
 	player.userID = c.netMessage.ReadInt32()
-	player.userInfo = qtext.Truncate(c.netMessage.ReadString(), protocol.MaxInfoString)
+	player.userInfo = protocol.Info(qtext.Truncate(c.netMessage.ReadString(), protocol.MaxInfoString))
 
 	c.processUserInfo(slot, player, "", true)
 
@@ -1212,7 +1212,7 @@ func (c *Client) setInfo() {
 		console.DPrintf("SETINFO %s: %s=%s\n", player.Name, key, value)
 	}
 
-	player.userInfo = protocol.InfoSetStar(player.userInfo, key, value, protocol.MaxInfoString)
+	player.userInfo = player.userInfo.SetStar(key, value, protocol.MaxInfoString)
 
 	c.processUserInfo(slot, player, key, false)
 }
@@ -1222,7 +1222,7 @@ func (c *Client) processServerInfo() {
 	var fpd int
 
 	// the status bar checks the game type; deathmatch unless the key says no
-	if p := protocol.InfoValue(c.Game.ServerInfo, "deathmatch"); p != "" {
+	if p := c.Game.ServerInfo.Value("deathmatch"); p != "" {
 		if qtext.Atoi(p) != 0 {
 			c.Game.GameType = protocol.GameDeathmatch
 		} else {
@@ -1233,7 +1233,7 @@ func (c *Client) processServerInfo() {
 	}
 
 	// server side fps restriction
-	c.Game.maxFPS = qtext.ParseFloat(protocol.InfoValue(c.Game.ServerInfo, "maxfps"))
+	c.Game.maxFPS = qtext.ParseFloat(c.Game.ServerInfo.Value("maxfps"))
 	maxfps := c.Game.maxFPS
 	if maxfps == 0 {
 		maxfps = 72
@@ -1255,34 +1255,34 @@ func (c *Client) processServerInfo() {
 		c.Game.trueLightning = 1
 		fpd = 0
 	} else if c.Game.Spectator != 0 {
-		c.Game.waterVis = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "watervis")) != 0
+		c.Game.waterVis = qtext.Atoi(c.Game.ServerInfo.Value("watervis")) != 0
 		c.Game.allowLumas = true
 		c.Game.fullbrightSkins = 1
 		c.Game.trueLightning = 1
-		fpd = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "fpd"))
+		fpd = qtext.Atoi(c.Game.ServerInfo.Value("fpd"))
 	} else {
-		c.Game.waterVis = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "watervis")) != 0
-		c.Game.allowLumas = protocol.InfoValue(c.Game.ServerInfo, "24bit_fbs") == "1"
-		if fbskins := protocol.InfoValue(c.Game.ServerInfo, "fbskins"); fbskins != "" {
+		c.Game.waterVis = qtext.Atoi(c.Game.ServerInfo.Value("watervis")) != 0
+		c.Game.allowLumas = c.Game.ServerInfo.Value("24bit_fbs") == "1"
+		if fbskins := c.Game.ServerInfo.Value("fbskins"); fbskins != "" {
 			c.Game.fullbrightSkins = qtext.Bound(float32(0), qtext.ParseFloat(fbskins), float32(1))
 		} else if c.Game.TeamFortress {
 			c.Game.fullbrightSkins = 0
 		} else {
 			c.Game.fullbrightSkins = 1
 		}
-		truelightning := protocol.InfoValue(c.Game.ServerInfo, "fakeshaft")
+		truelightning := c.Game.ServerInfo.Value("fakeshaft")
 		if truelightning == "" {
-			truelightning = protocol.InfoValue(c.Game.ServerInfo, "truelightning")
+			truelightning = c.Game.ServerInfo.Value("truelightning")
 		}
 		if truelightning != "" {
 			c.Game.trueLightning = qtext.Bound(float32(0), qtext.ParseFloat(truelightning), float32(1))
 		} else {
 			c.Game.trueLightning = 1
 		}
-		fpd = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "fpd"))
+		fpd = qtext.Atoi(c.Game.ServerInfo.Value("fpd"))
 	}
 
-	p := protocol.InfoValue(c.Game.ServerInfo, "status")
+	p := c.Game.ServerInfo.Value("status")
 	standby := qtext.CompareFold(p, "standby") == 0
 	countdown := qtext.CompareFold(p, "countdown") == 0
 
@@ -1294,20 +1294,20 @@ func (c *Client) processServerInfo() {
 	c.Game.Standby = standby
 	c.Game.Countdown = countdown
 
-	if minlight := protocol.InfoValue(c.Game.ServerInfo, "minlight"); minlight != "" {
+	if minlight := c.Game.ServerInfo.Value("minlight"); minlight != "" {
 		c.Game.minLight = qtext.Bound(0, qtext.ParseInt(minlight), 255)
 	} else {
 		c.Game.minLight = 4
 	}
 
 	// ZQuake extension bits
-	c.Game.zExt = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "*z_ext"))
+	c.Game.zExt = qtext.Atoi(c.Game.ServerInfo.Value("*z_ext"))
 
 	// movement vars for prediction
-	c.Game.bunnySpeedCap = qtext.ParseFloat(protocol.InfoValue(c.Game.ServerInfo, "pm_bunnyspeedcap"))
-	c.moveState.Vars.SlideFix = qtext.ParseInt(protocol.InfoValue(c.Game.ServerInfo, "pm_slidefix"))
-	c.moveState.Vars.AirStep = qtext.ParseInt(protocol.InfoValue(c.Game.ServerInfo, "pm_airstep"))
-	if p := protocol.InfoValue(c.Game.ServerInfo, "pm_ktjump"); p != "" {
+	c.Game.bunnySpeedCap = qtext.ParseFloat(c.Game.ServerInfo.Value("pm_bunnyspeedcap"))
+	c.moveState.Vars.SlideFix = qtext.ParseInt(c.Game.ServerInfo.Value("pm_slidefix"))
+	c.moveState.Vars.AirStep = qtext.ParseInt(c.Game.ServerInfo.Value("pm_airstep"))
+	if p := c.Game.ServerInfo.Value("pm_ktjump"); p != "" {
 		c.moveState.Vars.KTJump = qtext.ParseFloat(p)
 	} else if c.Game.TeamFortress {
 		c.moveState.Vars.KTJump = 0
@@ -1316,8 +1316,8 @@ func (c *Client) processServerInfo() {
 	}
 
 	// deathmatch and teamplay
-	c.Game.deathmatch = qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "deathmatch"))
-	teamplay := qtext.Atoi(protocol.InfoValue(c.Game.ServerInfo, "teamplay"))
+	c.Game.deathmatch = qtext.Atoi(c.Game.ServerInfo.Value("deathmatch"))
+	teamplay := qtext.Atoi(c.Game.ServerInfo.Value("teamplay"))
 
 	// update skins if needed
 	skinRefresh := (teamplay == 0) != (c.Game.Teamplay == 0) || ((fpd^c.Game.fpd)&(fpdNoForceColor|fpdNoForceSkin)) != 0
@@ -1335,7 +1335,7 @@ func (c *Client) parseServerInfoChange() {
 
 	console.DPrintf("SERVERINFO: %s=%s\n", key, value)
 
-	c.Game.ServerInfo = protocol.InfoSet(c.Game.ServerInfo, key, value, protocol.MaxServerInfoString)
+	c.Game.ServerInfo = c.Game.ServerInfo.Set(key, value, protocol.MaxServerInfoString)
 
 	c.processServerInfo()
 }

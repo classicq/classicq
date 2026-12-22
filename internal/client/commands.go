@@ -350,7 +350,7 @@ func (c *Client) userCommand() {
 			continue
 		}
 		if c.Game.Players[i].userID == uid || c.Game.Players[i].Name == qtext.Argv(1) {
-			protocol.InfoPrint(c.Game.Players[i].userInfo)
+			c.Game.Players[i].userInfo.Print()
 			return
 		}
 	}
@@ -376,8 +376,8 @@ func (c *Client) colorCommand() {
 
 	if qtext.Argc() == 1 {
 		console.Printf("\"color\" is \"%s %s\"\n",
-			protocol.InfoValue(c.Session.UserInfo, "topcolor"),
-			protocol.InfoValue(c.Session.UserInfo, "bottomcolor"))
+			c.Session.UserInfo.Value("topcolor"),
+			c.Session.UserInfo.Value("bottomcolor"))
 		console.Printf("color <0-13> [0-13]\n")
 		return
 	}
@@ -443,14 +443,14 @@ func (c *Client) fullInfoCommand() {
 			continue
 		}
 
-		c.Session.UserInfo = protocol.InfoSet(c.Session.UserInfo, key, value, protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.Set(key, value, protocol.MaxInfoString)
 	}
 }
 
 // Allow clients to change userinfo
 func (c *Client) setInfoCommand() {
 	if qtext.Argc() == 1 {
-		protocol.InfoPrint(c.Session.UserInfo)
+		c.Session.UserInfo.Print()
 		return
 	}
 	if qtext.Argc() != 3 {
@@ -461,7 +461,7 @@ func (c *Client) setInfoCommand() {
 		return
 	}
 
-	c.Session.UserInfo = protocol.InfoSet(c.Session.UserInfo, qtext.Argv(1), qtext.Argv(2), protocol.MaxInfoString)
+	c.Session.UserInfo = c.Session.UserInfo.Set(qtext.Argv(1), qtext.Argv(2), protocol.MaxInfoString)
 	if c.Session.State >= Connected {
 		c.forwardToServer()
 	}
@@ -472,7 +472,7 @@ func (c *Client) userInfoCommand() {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
-	protocol.InfoPrint(c.Session.UserInfo)
+	c.Session.UserInfo.Print()
 }
 
 func (c *Client) quitCommand() {
@@ -481,7 +481,7 @@ func (c *Client) quitCommand() {
 
 func (c *Client) serverInfoCommand() {
 	if c.Session.State >= onServer {
-		protocol.InfoPrint(c.Game.ServerInfo)
+		c.Game.ServerInfo.Print()
 	} else {
 		console.Printf("Can't \"%s\", not connected\n", qtext.Argv(0))
 	}
@@ -613,9 +613,9 @@ func (c *Client) fullServerInfoCommand() {
 		return
 	}
 
-	c.Game.ServerInfo = qtext.Truncate(qtext.Argv(1), protocol.MaxServerInfoString)
+	c.Game.ServerInfo = protocol.Info(qtext.Truncate(qtext.Argv(1), protocol.MaxServerInfoString))
 
-	if protocol.InfoValue(c.Game.ServerInfo, "*cheats") != "" {
+	if c.Game.ServerInfo.Value("*cheats") != "" {
 		console.Printf("== Cheats are enabled ==\n")
 	}
 

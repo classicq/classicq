@@ -88,7 +88,7 @@ type Player struct {
 
 	stats [protocol.MaxStats]int
 
-	userInfo string
+	userInfo protocol.Info
 	Team     string
 }
 
@@ -195,7 +195,7 @@ type Session struct {
 	Conn *Conn
 
 	// private userinfo for sending to masterless servers
-	UserInfo string
+	UserInfo protocol.Info
 
 	// on a local server these may differ from com_gamedirfile and com_gamedir
 	GameDirFile string
@@ -242,7 +242,7 @@ const (
 type Game struct {
 	serverCount int // server identification for prespawns
 
-	ServerInfo string
+	ServerInfo protocol.Info
 
 	// some important serverinfo keys are mirrored here:
 	deathmatch   int

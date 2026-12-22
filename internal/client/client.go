@@ -274,7 +274,7 @@ func (c *Client) ModelFileLoaded(name string, data []byte) {
 
 	crc := checksum.CRC(data)
 	st := fmt.Sprintf("%d", int(crc))
-	c.Session.UserInfo = protocol.InfoSet(c.Session.UserInfo, key, st, protocol.MaxInfoString)
+	c.Session.UserInfo = c.Session.UserInfo.Set(key, st, protocol.MaxInfoString)
 
 	if c.Session.State >= Connected {
 		if c.Session.Conn != nil {
@@ -347,8 +347,8 @@ func (c *Client) makeActive() {
 func (c *Client) userInfoChanged(key, str string) {
 	s := parseFunChars(str, false)
 
-	if s != protocol.InfoValue(c.Session.UserInfo, key) {
-		c.Session.UserInfo = protocol.InfoSet(c.Session.UserInfo, key, s, protocol.MaxInfoString)
+	if s != c.Session.UserInfo.Value(key) {
+		c.Session.UserInfo = c.Session.UserInfo.Set(key, s, protocol.MaxInfoString)
 
 		if c.Session.State >= Connected {
 			if c.Session.Conn != nil {
@@ -364,7 +364,7 @@ func (c *Client) userInfoChanged(key, str string) {
 func (c *Client) beginServerConnect() {
 	c.activateRuleset()
 
-	c.Session.Conn = newConn(c.Session.serverName, c.Session.UserInfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
+	c.Session.Conn = newConn(c.Session.serverName, string(c.Session.UserInfo), uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
 	if c.Session.Conn != nil {
 		console.Printf("Connecting to %s...\n", c.Session.serverName)
 		c.Session.Conn.setLag(uint(netLag.Float() * 1000))
@@ -591,7 +591,7 @@ func (c *Client) Disconnect() {
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
-	if protocol.InfoValue(c.Session.UserInfo, "rate") != rate.String() {
+	if c.Session.UserInfo.Value("rate") != rate.String() {
 		c.userInfoChanged("rate", rate.String())
 	}
 }
@@ -960,21 +960,21 @@ func (c *Client) Register() {
 }
 
 func (c *Client) initClientVersionInfo() {
-	c.Session.UserInfo = protocol.InfoRemove(c.Session.UserInfo, "*FuhQuake")
-	c.Session.UserInfo = protocol.InfoRemove(c.Session.UserInfo, "*client")
-	c.Session.UserInfo = protocol.InfoRemove(c.Session.UserInfo, "*Fodquake")
-	c.Session.UserInfo = protocol.InfoRemove(c.Session.UserInfo, "*classicQ")
+	c.Session.UserInfo = c.Session.UserInfo.Remove("*FuhQuake")
+	c.Session.UserInfo = c.Session.UserInfo.Remove("*client")
+	c.Session.UserInfo = c.Session.UserInfo.Remove("*Fodquake")
+	c.Session.UserInfo = c.Session.UserInfo.Remove("*classicQ")
 
 	if c.imitatedClientNum == clientEzQuake1144 {
-		c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*client", "ezQuake 1144", protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1144", protocol.MaxInfoString)
 	} else if c.imitatedClientNum == clientEzQuake1517 {
-		c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*client", "ezQuake 1517", protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1517", protocol.MaxInfoString)
 	} else if c.imitatedClientNum == clientEzQuake182 {
-		c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*client", "ezQuake 2029", protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 2029", protocol.MaxInfoString)
 	} else if c.imitatedClientNum == clientFuhQuake031 {
-		c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*FuhQuake", "0.31", protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.SetStar("*FuhQuake", "0.31", protocol.MaxInfoString)
 	} else {
-		c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*classicQ", version.Number, protocol.MaxInfoString)
+		c.Session.UserInfo = c.Session.UserInfo.SetStar("*classicQ", version.Number, protocol.MaxInfoString)
 	}
 }
 
@@ -1016,7 +1016,7 @@ func (c *Client) Init() {
 	c.mixer.NoDevice = c.renderer.NoDisplay // no SDL to open one with
 	c.mixer.Init()
 
-	c.Session.UserInfo = protocol.InfoSetStar(c.Session.UserInfo, "*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
+	c.Session.UserInfo = c.Session.UserInfo.SetStar("*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
 	c.initClientVersionInfo()
 

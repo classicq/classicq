@@ -490,7 +490,7 @@ func (c *Client) statsParsePrintLine(s string) {
 		if player1.Name == "" || player1.Spectator != 0 {
 			continue
 		}
-		name1 := protocol.InfoValue(player1.userInfo, "name")
+		name1 := player1.userInfo.Value("name")
 		p1len = min(len(name1), 31)
 		if qtext.EqualN(s, name1, p1len) {
 			t := p1len
@@ -528,7 +528,7 @@ func (c *Client) statsParsePrintLine(s string) {
 							if player2.Name == "" || player2.Spectator != 0 {
 								continue
 							}
-							name2 := protocol.InfoValue(player2.userInfo, "name")
+							name2 := player2.userInfo.Value("name")
 							p2len = min(len(name2), 31)
 							if qtext.EqualN(s[start:], name2, p2len) {
 								if fragmsg.hasMsg2 {

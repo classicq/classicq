@@ -451,7 +451,7 @@ func (c *Client) writeStartupData() {
 		buf.WriteUint8(protocol.SvcUpdateUserInfo)
 		buf.WriteUint8(i)
 		buf.WriteInt32(player.userID)
-		buf.WriteString(player.userInfo)
+		buf.WriteString(string(player.userInfo))
 
 		if buf.Size > protocol.MaxMsgLen/2 {
 			c.writeStartupDemoMessage(&buf, seq)

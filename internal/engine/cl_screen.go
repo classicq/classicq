@@ -602,7 +602,7 @@ func SCR_DrawGameClock() {
 	}
 
 	if scr_gameclock.Float() == 2 || scr_gameclock.Float() == 4 {
-		timelimit = 60 * qtext.ParseFloat(protocol.InfoValue(cl.Game.ServerInfo, "timelimit"))
+		timelimit = 60 * qtext.ParseFloat(cl.Game.ServerInfo.Value("timelimit"))
 	} else {
 		timelimit = 0
 	}
