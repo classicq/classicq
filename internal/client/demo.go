@@ -506,13 +506,26 @@ func (c *Client) demoRead(buf []byte) {
 	}
 }
 
+func (c *Client) demoReadByte() byte {
+	c.demoRead(c.demoScratch[:1])
+	return c.demoScratch[0]
+}
+
+func (c *Client) demoReadInt32() int {
+	c.demoRead(c.demoScratch[:4])
+	return int(lei32(c.demoScratch[:]))
+}
+
+func (c *Client) demoReadFloat32() float32 {
+	c.demoRead(c.demoScratch[:4])
+	return lef32(c.demoScratch[:])
+}
+
 // When a demo is playing back nothing is sent, and the messages come from
 // the demo file: whenever the game time gets past the last one, another
 // is read.
 func (c *Client) getDemoMessage() bool {
 	var demotime float32
-	var b4 [4]byte
-	var b1 [1]byte
 
 	if qwzUnpacking {
 		return false
@@ -536,8 +549,7 @@ func (c *Client) getDemoMessage() bool {
 		sizeofDemotime := int64(4)
 		if c.Session.mvdPlayback {
 			sizeofDemotime = 1
-			c.demoRead(b1[:])
-			newtime := b1[0]
+			newtime := c.demoReadByte()
 			demotime = float32(float64(c.demoPrevTime) + float64(newtime)*0.001)
 			if c.Session.DemoTime-float64(c.nextDemoTime) > 0.0001 && c.nextDemoTime != demotime {
 				c.oldDemoTime = c.nextDemoTime
@@ -548,8 +560,7 @@ func (c *Client) getDemoMessage() bool {
 				c.nextDemoTime = demotime
 			}
 		} else {
-			c.demoRead(b4[:])
-			demotime = lef32(b4[:])
+			demotime = c.demoReadFloat32()
 		}
 
 		if c.Session.firstDemoStamp == -1 {
@@ -597,8 +608,7 @@ func (c *Client) getDemoMessage() bool {
 			c.demoPrevTime = demotime
 		}
 
-		c.demoRead(b1[:]) // get the msg type
-		kind := b1[0]
+		kind := c.demoReadByte() // get the msg type
 
 		readit := false
 		switch kind & 7 {
@@ -606,14 +616,14 @@ func (c *Client) getDemoMessage() bool {
 			// user sent input
 			i := c.Session.NetChan.OutgoingSequence & protocol.UpdateMask
 			pcmd := &c.Game.Frames[i].cmd
-			var raw [userCmdSize]byte
-			c.demoRead(raw[:])
-			userCmdFromBytes(raw[:], pcmd)
+			raw := c.demoScratch[:userCmdSize]
+			c.demoRead(raw)
+			userCmdFromBytes(raw, pcmd)
 			c.Game.Frames[i].sentTime = c.Session.RealTime
 			c.Game.Frames[i].receivedTime = -1 // we haven't gotten a reply yet
 			c.Session.NetChan.OutgoingSequence++
-			var angles [12]byte
-			c.demoRead(angles[:])
+			angles := c.demoScratch[:12]
+			c.demoRead(angles)
 			for j := 0; j < 3; j++ {
 				c.Game.viewAngles[j] = lef32(angles[4*j:])
 			}
@@ -629,18 +639,15 @@ func (c *Client) getDemoMessage() bool {
 			readit = true
 
 		case protocol.DemSet:
-			c.demoRead(b4[:])
-			c.Session.NetChan.OutgoingSequence = int(lei32(b4[:]))
-			c.demoRead(b4[:])
-			c.Session.NetChan.IncomingSequence = int(lei32(b4[:]))
+			c.Session.NetChan.OutgoingSequence = c.demoReadInt32()
+			c.Session.NetChan.IncomingSequence = c.demoReadInt32()
 			if c.Session.mvdPlayback {
 				c.Session.NetChan.IncomingAcknowledged = c.Session.NetChan.IncomingSequence
 			}
 			continue
 
 		case protocol.DemMultiple:
-			c.demoRead(b4[:])
-			c.Session.lastTo = int(lei32(b4[:]))
+			c.Session.lastTo = c.demoReadInt32()
 			c.Session.lastType = protocol.DemMultiple
 			readit = true
 
@@ -666,8 +673,7 @@ func (c *Client) getDemoMessage() bool {
 
 		if readit {
 			// get the next message
-			c.demoRead(b4[:])
-			c.netMessage.Size = int(lei32(b4[:]))
+			c.netMessage.Size = c.demoReadInt32()
 			if c.netMessage.Size > c.netMessage.MaxSize {
 				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
 				c.EndGame()

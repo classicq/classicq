@@ -501,6 +501,7 @@ type Client struct {
 	demoCache          protocol.Buffer
 	demoCacheAvailable bool
 	playbackFile       *os.File
+	demoScratch        [userCmdSize]byte // a local array would escape through the file
 	demoPrevTime       float32
 	demoName           string
 	autoRecording      bool
