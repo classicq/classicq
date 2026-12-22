@@ -254,7 +254,6 @@ func Host_Init(argv []string) {
 	mouse.Init()
 
 	netchan.Init()
-	cl.InitModules()
 	model.Init(modelHost{})
 	SB_Init()
 
@@ -303,7 +302,6 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	SB_Quit()
-	cl.ShutdownModules()
 	M_Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {

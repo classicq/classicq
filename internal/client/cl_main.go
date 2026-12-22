@@ -323,10 +323,6 @@ func (c *Client) macroServerStatus() string {
 	return qtext.Truncate(s, 16)
 }
 
-func (c *Client) CL_ClientState() int {
-	return int(c.Session.State)
-}
-
 func (c *Client) makeActive() {
 	c.Session.State = Active
 	if c.Session.DemoPlayback {
@@ -1009,7 +1005,6 @@ func (c *Client) Init() {
 
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
-	c.initImages()
 	c.mixer.FileLoaded = func(name string, data []byte) {
 		c.checkModelFile(name, data, len(data))
 	}

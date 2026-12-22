@@ -64,9 +64,8 @@ const (
 )
 
 type weaponClass struct {
-	keyword   string
-	name      string
-	shortName string
+	keyword string
+	name    string
 }
 
 type fragMsg struct {
@@ -694,41 +693,6 @@ func (c *Client) BasicStats(num int, playerstats []int) {
 	playerstats[1] = c.fragStats[num].totalDeaths
 	playerstats[2] = c.fragStats[num].totalTeamKills
 	playerstats[3] = c.fragStats[num].totalSuicides
-}
-
-func (c *Client) Stats_GetWeaponKills(num, count int, weaponstats []int) int {
-	if num < 0 || num >= protocol.MaxClients {
-		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
-	}
-
-	if count < 0 || count > c.numWeaponClasses {
-		return 1
-	}
-
-	for i := 0; i < count; i++ {
-		weaponstats[i] = c.fragStats[num].weaponKills[i]
-	}
-
-	return 0
-}
-
-func (c *Client) Stats_GetWeaponKill(num int, weapon string) int {
-	if num < 0 || num >= protocol.MaxClients {
-		return 0
-	}
-
-	for i := 0; i < c.numWeaponClasses; i++ {
-		if c.weaponClasses[i].shortName != "" {
-			if c.weaponClasses[i].shortName == weapon {
-				return c.fragStats[num].weaponKills[i]
-			}
-		} else {
-			if c.weaponClasses[i].name == weapon {
-				return c.fragStats[num].weaponKills[i]
-			}
-		}
-	}
-	return 0
 }
 
 func (c *Client) FlagStats(num int, playerstats []int) {

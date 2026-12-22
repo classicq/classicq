@@ -147,11 +147,6 @@ type staticEntity struct {
 	entity render.Entity
 }
 
-const (
-	MAX_DEMOS    = 8
-	MAX_DEMONAME = 16
-)
-
 type State int
 
 const (
@@ -586,8 +581,7 @@ type Client struct {
 	fileWarnTime     float32
 	fileChecks       [numCheckedFiles]fileCheck
 
-	ruleset           *ruleset
-	registeredModules [numModules]registeredModule
+	ruleset *ruleset
 
 	// The large tables come last, so that what the frame reads most sits at
 	// small offsets.
@@ -693,9 +687,4 @@ const (
 const (
 	CamNone  = 0
 	CamTrack = 1
-)
-
-const (
-	RSSHOT_WIDTH  = 320
-	RSSHOT_HEIGHT = 200
 )

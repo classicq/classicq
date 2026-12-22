@@ -210,13 +210,6 @@ func (c *Client) playerNameToSlot(name string) int {
 	return playerNameNoMatch
 }
 
-func (c *Client) Player_SlottoId(slot int) int {
-	if slot >= 0 && slot < protocol.MaxClients && c.Game.Players[slot].Name != "" {
-		return c.Game.Players[slot].userID
-	}
-	return -1
-}
-
 func (c *Client) myName() string {
 	if c.Session.DemoPlayback {
 		return protocol.InfoValue(c.Session.UserInfo, "name")
