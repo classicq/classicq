@@ -16,7 +16,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+package client
 
 // teamplay.c, first half: triggers, macros, macro and fun char parsing, skin
 // and colour forcing, loc files. The rest is in teamplay_items.go.

@@ -27,6 +27,7 @@ import (
 	"os"
 	"sort"
 
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
@@ -338,7 +339,7 @@ func DumpAliases(f io.Writer) {
 	}
 }
 
-func DumpPlusCommand(f io.Writer, b *Kbutton_t, name string) {
+func DumpPlusCommand(f io.Writer, b *client.Kbutton_t, name string) {
 	if b.State&1 != 0 && b.Down[0] < 0 {
 		fmt.Fprintf(f, "+%s\n", name)
 	} else {
@@ -410,7 +411,7 @@ func DumpMisc(f io.Writer) {
 }
 
 func DumpCmdLine(f io.Writer) {
-	fmt.Fprintf(f, "// %s\n", Cl_cmdline.String())
+	fmt.Fprintf(f, "// %s\n", client.Cl_cmdline.String())
 }
 
 /************************************ RESET FUNCTIONS ************************************/
@@ -718,8 +719,8 @@ func ConfigManager_CvarInit() {
 	cvar.SetGroup(cvar.GroupConfig)
 	cvar.Register(&cfg_save_unchanged)
 	cvar.Register(&cfg_save_userinfo)
-	cvar.Register(&Cfg_legacy_exec)
-	cvar.Register(&Cfg_legacy_write)
+	cvar.Register(&client.Cfg_legacy_exec)
+	cvar.Register(&client.Cfg_legacy_write)
 	cvar.Register(&cfg_save_cvars)
 	cvar.Register(&cfg_save_aliases)
 	cvar.Register(&cfg_save_cmds)

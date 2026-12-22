@@ -25,6 +25,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/protocol"
@@ -406,7 +407,7 @@ func Sbar_ColorForMap(m int) int {
 }
 
 // scr_scoreboard_forcecolors picks between the forced and the real colours
-func sbarPlayerColors(s *Player_info_t) (top, bottom int) {
+func sbarPlayerColors(s *client.Player_info_t) (top, bottom int) {
 	if scr_scoreboard_forcecolors.Float() != 0 {
 		return int(s.TopColor), int(s.BottomColor)
 	}
@@ -497,7 +498,7 @@ var sbar_sortteams_lastframecount = 0
 func Sbar_SortTeams() {
 	var i, j, k, mynum int
 	var playertoteam [protocol.MaxClients]int
-	var s *Player_info_t
+	var s *client.Player_info_t
 	var t string
 
 	if cl.Cl.Teamplay == 0 {
@@ -619,7 +620,7 @@ func Sbar_SortTeams() {
 func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 	var team_comp, frag_comp int
 	var team_one, team_two string
-	var p1, p2 *Player_info_t
+	var p1, p2 *client.Player_info_t
 
 	p1 = &cl.Cl.Players[a]
 	p2 = &cl.Cl.Players[b]
@@ -711,8 +712,8 @@ func Sbar_DrawInventory() {
 	var time float32
 	var headsup, hudswap bool
 
-	headsup = !(Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100)
-	hudswap = Cl_hudswap.Float() != 0 // Get that nasty float out :)
+	headsup = !(client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100)
+	hudswap = client.Cl_hudswap.Float() != 0 // Get that nasty float out :)
 
 	if !headsup {
 		Sbar_DrawPic(0, -24, sb_ibar, 320, 24)
@@ -853,7 +854,7 @@ func Sbar_DrawFrags_DrawCell(x, y, topcolor, bottomcolor, frags int, brackets bo
 func Sbar_DrawFrags() {
 	var i, k, l, top, bottom, x, y, mynum int
 	myteam := -1
-	var s *Player_info_t
+	var s *client.Player_info_t
 	var tm *team_t
 	drawn_self, drawn_self_team := false, false
 
@@ -972,7 +973,7 @@ func Sbar_DrawFace() {
 }
 
 func Sbar_DrawNormal() {
-	if Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100 {
+	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1017,7 +1018,7 @@ func Sbar_DrawCompact() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100 {
+	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1067,7 +1068,7 @@ func Sbar_DrawCompact_TF() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100 {
+	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1103,7 +1104,7 @@ func Sbar_DrawCompact_TF() {
 func Sbar_DrawCompact_Bare() {
 	var old_sbar_xofs int
 
-	if Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100 {
+	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1180,8 +1181,8 @@ const (
 	RANK_WIDTH_TCHSTATS   = 5 * 8
 	RANK_WIDTH_CAPSTATS   = 5 * 8
 
-	RANK_WIDTH_DM   = -8 + 168 + (MAX_SCOREBOARDNAME * 8)
-	RANK_WIDTH_TEAM = -8 + 208 + (MAX_SCOREBOARDNAME * 8)
+	RANK_WIDTH_DM   = -8 + 168 + (client.MAX_SCOREBOARDNAME * 8)
+	RANK_WIDTH_TEAM = -8 + 208 + (client.MAX_SCOREBOARDNAME * 8)
 )
 
 func SCOREBOARD_ALPHA() float64 {
@@ -1190,14 +1191,14 @@ func SCOREBOARD_ALPHA() float64 {
 func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.Float(), 1) }
 
 // the scoreboard name buffer is MAX_SCOREBOARDNAME, shortened further by leftover pixels
-func sbarScoreboardName(s *Player_info_t, leftover int) string {
-	name := qtext.Truncate(s.Name, MAX_SCOREBOARDNAME)
+func sbarScoreboardName(s *client.Player_info_t, leftover int) string {
+	name := qtext.Truncate(s.Name, client.MAX_SCOREBOARDNAME)
 	if leftover > 0 {
 		truncate := (leftover / 8) + qmath.Btoi(leftover%8 != 0)
 
-		truncate = qtext.Bound(0, truncate, MAX_SCOREBOARDNAME-1)
-		if len(name) > MAX_SCOREBOARDNAME-1-truncate {
-			name = name[:MAX_SCOREBOARDNAME-1-truncate]
+		truncate = qtext.Bound(0, truncate, client.MAX_SCOREBOARDNAME-1)
+		if len(name) > client.MAX_SCOREBOARDNAME-1-truncate {
+			name = name[:client.MAX_SCOREBOARDNAME-1-truncate]
 		}
 	}
 	return name
@@ -1211,7 +1212,7 @@ func Sbar_DeathmatchOverlay() {
 	skip := 10
 	var rank_width, leftover, startx, tempx, mynum int
 	var num, scorerow, team, name string
-	var s *Player_info_t
+	var s *client.Player_info_t
 	var start int
 	var topy int
 	var midy int
@@ -1222,12 +1223,12 @@ func Sbar_DeathmatchOverlay() {
 		start = 0
 	}
 
-	if cl.Cls.State == Ca_active && !cl.Cls.Demoplayback {
+	if cl.Cls.State == client.Ca_active && !cl.Cls.Demoplayback {
 		// request new ping times every two seconds
 		if cl.Cls.Realtime-cl.Cl.Last_ping_request >= 2 {
 			cl.Cl.Last_ping_request = cl.Cls.Realtime
 
-			NetQW_AppendReliableBuffer(cl.Cls.Netqw, append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
+			client.NetQW_AppendReliableBuffer(cl.Cls.Netqw, append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
 		}
 	}
 
@@ -1338,7 +1339,7 @@ func Sbar_DeathmatchOverlay() {
 	startx = xofs + 8
 	x = startx
 
-	tempx = xofs + rank_width - MAX_SCOREBOARDNAME*8 - (48 + statswidth) + leftover
+	tempx = xofs + rank_width - client.MAX_SCOREBOARDNAME*8 - (48 + statswidth) + leftover
 
 	Sbar_SortTeamsAndFrags(true) // scores
 
@@ -1604,7 +1605,7 @@ func Sbar_TeamOverlay() int {
 func Sbar_MiniDeathmatchOverlay() {
 	var i, k, top, bottom, x, y, mynum, numlines int
 	var num, name, team string
-	var s *Player_info_t
+	var s *client.Player_info_t
 	var tm *team_t
 
 	if scr_drawVFrags.Float() == 0 {
@@ -1842,7 +1843,7 @@ func Sbar_Draw() {
 	var headsup bool
 	var st string
 
-	headsup = !(Cl_sbar.Float() != 0 || Scr_viewsize.Float() < 100)
+	headsup = !(client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100)
 	if cl.Sb_updates >= renderer.NumPages && !headsup {
 		return
 	}
@@ -1857,7 +1858,7 @@ func Sbar_Draw() {
 
 	// top line
 	if sb_lines > 24 {
-		if cl.Cl.Spectator == 0 || cl.Autocam == CAM_TRACK {
+		if cl.Cl.Spectator == 0 || cl.Autocam == client.CAM_TRACK {
 			Sbar_DrawInventory()
 		}
 
@@ -1869,7 +1870,7 @@ func Sbar_Draw() {
 	// main area
 	if sb_lines > 0 {
 		if cl.Cl.Spectator != 0 {
-			if cl.Autocam != CAM_TRACK {
+			if cl.Autocam != client.CAM_TRACK {
 				Sbar_DrawPic(0, 0, sb_scorebar, 320, 24)
 				Sbar_DrawString(160-7*8, 4, "SPECTATOR MODE")
 				Sbar_DrawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
@@ -1906,7 +1907,7 @@ func Sbar_Draw() {
 
 		renderer.TileClear(320+sbar_xofs, int(renderer.ConHeight)-sb_lines, int(renderer.ConWidth)-(320+sbar_xofs), sb_lines) // right
 	}
-	if !headsup && cl.Cl.Spectator != 0 && cl.Autocam != CAM_TRACK && sb_lines > SBAR_HEIGHT {
+	if !headsup && cl.Cl.Spectator != 0 && cl.Autocam != client.CAM_TRACK && sb_lines > SBAR_HEIGHT {
 		renderer.TileClear(sbar_xofs, int(renderer.ConHeight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 

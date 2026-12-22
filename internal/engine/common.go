@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
 )
@@ -34,7 +35,7 @@ func COM_Init() int {
 	cvar.SetGroup(cvar.GroupNone)
 	cvar.Register(&cvar.Developer)
 	cvar.Register(&registered)
-	cvar.Register(&Mapname)
+	cvar.Register(&client.Mapname)
 	cvar.ResetGroup()
 	return 1
 }

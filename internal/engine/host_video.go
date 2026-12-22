@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
@@ -28,7 +29,7 @@ import (
 func Host_VideoOpen() {
 	cl.V_UpdatePalette(true)
 	if gamma, ok := renderer.Open(); ok {
-		V_gamma.SetDefault(gamma)
+		client.V_gamma.SetDefault(gamma)
 	}
 
 	M_VidInit()
@@ -73,7 +74,7 @@ func Host_VideoRestart() {
 	if cl.Cl.Model_precache[1] != nil {
 		cl.Cl.Worldmodel = cl.Cl.Model_precache[1]
 		renderer.NewMap(cl.Cl.Worldmodel, cl.Cl.Model_precache[:])
-		renderer.FlatNewMap(Mapname.String())
+		renderer.FlatNewMap(client.Mapname.String())
 		cl.CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 

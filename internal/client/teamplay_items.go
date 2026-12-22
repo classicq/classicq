@@ -16,7 +16,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+package client
 
 // teamplay.c, second half: message triggers, match info, message
 // categorising, item flags and tracking, pointing, stat and sound triggers,

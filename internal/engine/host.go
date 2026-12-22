@@ -20,6 +20,7 @@ package engine
 import (
 	"time"
 
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
@@ -41,7 +42,7 @@ import (
 const dedicated = false
 
 // cl is the one client.
-var cl Client
+var cl client.Client
 
 // renderer draws the game and everything on top of it.
 var renderer render.Renderer
@@ -189,7 +190,7 @@ func Host_Init(argv []string) {
 		cl.CL_CvarInit()
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
 		cl.CL_CvarInitInput()
-		CL_CvarInitPrediction()
+		client.CL_CvarInitPrediction()
 		cl.CL_CvarInitCam()
 		cl.CL_CvarDemoInit()
 	}
@@ -210,7 +211,7 @@ func Host_Init(argv []string) {
 	cl.FMod_CvarInit()
 	cl.FChecks_CvarInit()
 	SB_CvarInit()
-	Ruleset_CvarInit()
+	client.Ruleset_CvarInit()
 
 	cvar.Sealed = true
 
@@ -262,7 +263,7 @@ func Host_Init(argv []string) {
 	M_Init()
 
 	if !dedicated {
-		CL_SaveArgv(argv)
+		client.CL_SaveArgv(argv)
 	}
 
 	cvar.HostInitialized = true

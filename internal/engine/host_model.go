@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/render"
 )
@@ -30,7 +31,7 @@ func (modelHost) FileLoaded(name string, data []byte) {
 }
 
 func (modelHost) MapName() string {
-	return Mapname.String()
+	return client.Mapname.String()
 }
 
 func (modelHost) MapGroup(mapname string) (string, bool) {

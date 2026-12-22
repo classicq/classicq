@@ -20,6 +20,7 @@ package engine
 import (
 	"strings"
 
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
@@ -236,7 +237,7 @@ func FindBestNick(s string) int {
 
 	for i := 0; i < protocol.MaxClients; i++ {
 		if cl.Cl.Players[i].Name != "" {
-			name := qtext.Truncate(cl.Cl.Players[i].Name, MAX_SCOREBOARDNAME)
+			name := qtext.Truncate(cl.Cl.Players[i].Name, client.MAX_SCOREBOARDNAME)
 			name = RemoveColors(name)
 			b := []byte(name)
 			for j := range b {
@@ -303,7 +304,7 @@ func CompleteName() {
 //===================================================================
 
 func AdjustConsoleHeight(delta int) {
-	if cl.Cls.State != Ca_active && cl.Cl.Intermission == 0 {
+	if cl.Cls.State != client.Ca_active && cl.Cl.Intermission == 0 {
 		return
 	}
 	height := int((scr_consize.Float()*float32(renderer.ConHeight) + float32(delta) + 5) / 10)
@@ -328,7 +329,7 @@ func Key_Console(key int) {
 		// backslash text are commands
 		if line[1] == '/' && line[2] == '/' {
 			lf = false
-		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && cl.Cls.State >= Ca_connected {
+		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && cl.Cls.State >= client.Ca_connected {
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText("say_team ")
 			} else {
@@ -339,8 +340,8 @@ func Key_Console(key int) {
 			cmd.AddText(qtext.CString(line[2:])) // skip the ]/
 		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
 			cmd.AddText(qtext.CString(line[1:])) // valid command
-		} else if (cl.Cls.State >= Ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
-			if cl.Cls.State < Ca_connected { // can happen if cl_chatmode is 1
+		} else if (cl.Cls.State >= client.Ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
+			if cl.Cls.State < client.Ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
 				cmd.AddText("say ")
@@ -359,7 +360,7 @@ func Key_Console(key int) {
 		key_lines[edit_line][0] = ']'
 		key_lines[edit_line][1] = 0
 		key_linepos = 1
-		if cl.Cls.State == Ca_disconnected {
+		if cl.Cls.State == client.Ca_disconnected {
 			SCR_UpdateScreen() // force an update, because the command
 			// may take some time
 		}

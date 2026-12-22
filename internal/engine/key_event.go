@@ -18,6 +18,7 @@
 package engine
 
 import (
+	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
@@ -82,7 +83,7 @@ func Key_Event(key input.Key, down bool) {
 			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
 			key != input.KeyUpArrow && key != input.KeyDownArrow &&
 			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
-			(input.KeyDest == input.DestGame && cl.Cls.State == Ca_active) {
+			(input.KeyDest == input.DestGame && cl.Cls.State == client.Ca_active) {
 			return // ignore most autorepeats
 		}
 	}
@@ -128,7 +129,7 @@ func Key_Event(key input.Key, down bool) {
 	// if not a consolekey, send to the interpreter no matter what mode is
 	if (input.KeyDest == input.DestMenu && menubound[key]) ||
 		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
-		(input.KeyDest == input.DestGame && (cl.Cls.State == Ca_active || !consolekeys[key])) {
+		(input.KeyDest == input.DestGame && (cl.Cls.State == client.Ca_active || !consolekeys[key])) {
 		input.Press(key, cl.Movementkey)
 		return
 	}
@@ -169,7 +170,7 @@ func ToggleConsole_f() {
 		renderer.SetMouseGrab(0)
 	}
 
-	if Con_clearnotify.Float() != 0 {
+	if client.Con_clearnotify.Float() != 0 {
 		console.ClearNotify()
 	}
 }
