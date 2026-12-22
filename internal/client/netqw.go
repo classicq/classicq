@@ -925,12 +925,6 @@ func (nq *Conn) close() {
 	nq.internalHead = nil
 }
 
-func (nq *Conn) Receive() {
-}
-
-func (nq *Conn) Send() {
-}
-
 func (nq *Conn) setFPS(fps uint) {
 	if fps != 0 {
 		nq.mu.Lock()
