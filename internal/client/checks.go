@@ -30,9 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-// cl_fchecks.c: answers to the f_version, f_skins, f_modified, f_server and
-// f_ruleset requests in chat
-
 func (c *Client) versionReply() {
 	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitatedClientNum], versionOSNames[c.imitatedOSNum])
 	if c.imitatedClientNum == clientClassicQ {
@@ -138,6 +135,7 @@ func (c *Client) checkRequest(s string) {
 	c.checkRulesetRequest(s)
 }
 
+// RegisterChecks registers what the answers to the f_ requests in chat need.
 func (c *Client) RegisterChecks() {
 	cmd.AddCommand("fuh_version", c.versionReply)
 	cmd.AddCommand("f_server", c.serverReply)

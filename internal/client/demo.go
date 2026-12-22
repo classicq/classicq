@@ -44,6 +44,7 @@ import (
 var qwzUnpacking = false
 var qwzPlayback = false
 
+// DemoDir is the demo_dir variable: where demos are recorded and looked for.
 var DemoDir = cvar.Var{Name: "demo_dir", Default: "qw/demos", OnChange: demoDirChanged}
 
 // little endian scalars as the demo files store them
@@ -91,10 +92,6 @@ func userCmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 	cmd.Buttons = b[22]
 	cmd.Impulse = b[23]
 }
-
-//=============================================================================
-//								DEMO WRITING
-//=============================================================================
 
 func (c *Client) demoRecordTime() float32 {
 	if c.Session.DemoPlayback {
@@ -218,7 +215,7 @@ func (c *Client) writeSetDemoMessage() {
 	demoFlush()
 }
 
-// write startup data to demo (called when demo started and cls.state == ca_active)
+// write startup data to demo (called when recording starts in the middle of a game)
 func (c *Client) writeStartupData() {
 	var buf protocol.Buffer
 	var bufData [protocol.MaxMsgLen * 2]byte
@@ -503,19 +500,15 @@ func (c *Client) writeStartupData() {
 	c.writeSetDemoMessage()
 }
 
-//=============================================================================
-//								DEMO READING
-//=============================================================================
-
 func (c *Client) demoRead(buf []byte) {
 	if _, err := io.ReadFull(c.playbackFile, buf); err != nil {
 		qerr.Errorf("Unexpected end of demo")
 	}
 }
 
-// When a demo is playing back, all NET_SendMessages are skipped, and
-// NET_GetMessages are read from the demo file. Whenever cl.time gets past
-// the last received message, another message is read from the demo file.
+// When a demo is playing back nothing is sent, and the messages come from
+// the demo file: whenever the game time gets past the last one, another
+// is read.
 func (c *Client) getDemoMessage() bool {
 	var demotime float32
 	var b4 [4]byte
@@ -707,17 +700,13 @@ func (c *Client) getDemoMessage() bool {
 	}
 }
 
-//=============================================================================
-//								DEMO RECORDING
-//=============================================================================
-
 func demoDirChanged(v *cvar.Var, str string) bool {
 	if str == "" {
 		return false
 	}
 
 	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Cvar_Set, which skips OnChange, and the original
+	// in through a nested Set, which skips OnChange, and the original
 	// is vetoed.
 	processed := qtext.CleanFileName(str)
 
@@ -899,10 +888,6 @@ func (c *Client) easyRecordCommand() {
 	c.recordDemo(c.demoDirectory(), name, false)
 }
 
-//=============================================================================
-//							DEMO AUTO RECORDING
-//=============================================================================
-
 const tempDemoName = "_!_temp_!_.qwd"
 
 func (c *Client) autoRecordStopMatch() {
@@ -1016,10 +1001,6 @@ func (c *Client) autoRecordSaveMatch() {
 	}
 }
 
-//=============================================================================
-//							QIZMO COMPRESSION
-//=============================================================================
-
 func checkQizmoCompletion() {
 }
 
@@ -1027,10 +1008,7 @@ func playQWZDemo() {
 	console.Printf("Error: .qwz playback through qizmo.exe is not available yet\n")
 }
 
-//=============================================================================
-//							DEMO PLAYBACK
-//=============================================================================
-
+// StopPlayback ends the demo being played.
 func (c *Client) StopPlayback() {
 	if !c.Session.DemoPlayback {
 		return
@@ -1137,7 +1115,7 @@ func (c *Client) timeDemoCommand() {
 		return
 	}
 
-	// td_starttime will be grabbed at the second frame of the demo, so all
+	// timeDemoStartTime will be grabbed at the second frame of the demo, so all
 	// the loading time doesn't get counted
 	c.Session.timeDemo = true
 	c.timeDemoStartTime = 0
@@ -1146,10 +1124,6 @@ func (c *Client) timeDemoCommand() {
 	c.Session.firstDemoStamp = -1
 	c.Session.actualDemoTime = 0
 }
-
-//=============================================================================
-//								DEMO TOOLS
-//=============================================================================
 
 func demoSetSpeedCommand() {
 	if qtext.Argc() != 2 {
@@ -1226,6 +1200,7 @@ func (c *Client) demoJumpCommand() {
 	c.Session.DemoTime = newdemotime
 }
 
+// RegisterDemo registers the variables of recording and playback.
 func (c *Client) RegisterDemo() {
 	cmd.AddCommand("record", c.recordCommand)
 	cmd.AddCommand("stop", c.stopCommand)

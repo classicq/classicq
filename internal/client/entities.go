@@ -46,6 +46,8 @@ const (
 var nullEntityState protocol.EntityState
 var nullCmd protocol.UserCmd // guaranteed to be zero
 
+// IsDead reports whether a frame of the player model is one of its death
+// animations.
 func IsDead(i int) bool {
 	return i >= 41 && i <= 102
 }
@@ -435,7 +437,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 		if c.Session.NetChan.OutgoingSequence-oldpacket >= protocol.UpdateBackup-1 {
 			// we can't use this, it is too old
 			c.flushEntityPacket()
-			// don't clear cl.validsequence, so that frames can still be rendered;
+			// don't clear the valid sequence, so that frames can still be rendered;
 			// it is possible that a fresh packet will be received before
 			// (outgoing_sequence - incoming_sequence) exceeds UPDATE_BACKUP - 1
 			return
@@ -657,8 +659,7 @@ func (c *Client) linkPacketEntities() {
 			ent.FrameLerp = -1
 		}
 
-		// The skin system works differently these days, so entity colour
-		// maps aren't supported anymore.
+		// only players take their colours from a colour map
 		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.Model.Hint == model.HintPlayer {
 			ent.Skin = &c.Game.Players[state.Colormap-1].PlayerSkin
 		} else {
@@ -1261,7 +1262,8 @@ func (c *Client) linkPlayers() {
 	}
 }
 
-// Builds all the pmove physents for the current frame
+// SetSolidEntities builds the list of entities the player's movement collides
+// with in the current frame.
 func (c *Client) SetSolidEntities() {
 	c.moveState.PhysEnts[0].Model = c.Game.WorldModel
 	c.moveState.PhysEnts[0].Origin = qmath.Vec3{}
@@ -1292,11 +1294,8 @@ func (c *Client) SetSolidEntities() {
 	}
 }
 
-// Calculate the new position of players, without other player clipping
-// We do this to set up real player prediction.
-// Players are predicted twice, first without clipping other players,
-// then with clipping against them.
-// This sets up the first phase.
+// Players are predicted twice, first without clipping against other
+// players, then with it. This is the first phase.
 func (c *Client) setUpPlayerPrediction(dopred bool) {
 	var exact PlayerState
 
@@ -1347,10 +1346,9 @@ func (c *Client) setUpPlayerPrediction(dopred bool) {
 	}
 }
 
-// Builds all the pmove physents for the current frame.
-// Note that CL_SetUpPlayerPrediction() must be called first!
-// pmove must be setup with world and solid entity hulls before calling
-// (via CL_PredictMove)
+// Adds the players to the pmove physents of the current frame.
+// setUpPlayerPrediction must be called first, and pmove must hold the world
+// and the solid entities already (predictMove sees to that).
 func (c *Client) setSolidPlayers(playernum int) {
 	if solidPlayers.Float() == 0 {
 		return
@@ -1385,8 +1383,8 @@ func (c *Client) setSolidPlayers(playernum int) {
 	}
 }
 
-// Builds the visedicts array for cl.time
-// Made up of: clients, packet_entities, nails, and tents
+// Builds the entity lists of the scene for the game time
+// Made up of: clients, packetEntities, nails, and tents
 func (c *Client) emitEntities() {
 	if c.Session.State != Active {
 		return

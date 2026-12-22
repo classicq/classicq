@@ -44,86 +44,88 @@ import (
 	"github.com/classicq/classicq/internal/wad"
 )
 
-// cl_main.c -- client main loop
+// The variables of the connection, the chat, the effects and the player's
+// own settings. The exported ones are read by the layers above the client.
+var (
+	LegacyExec   = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
+	LegacyWrite  = cvar.Var{Name: "cfg_legacy_write", Default: "0"}
+	rconPassword = cvar.Var{Name: "rcon_password", Default: ""}
+	rconAddress  = cvar.Var{Name: "rcon_address", Default: ""}
 
-var LegacyExec = cvar.Var{Name: "cfg_legacy_exec", Default: "1"}
-var LegacyWrite = cvar.Var{Name: "cfg_legacy_write", Default: "0"}
-var rconPassword = cvar.Var{Name: "rcon_password", Default: ""}
-var rconAddress = cvar.Var{Name: "rcon_address", Default: ""}
+	ClearNotify = cvar.Var{Name: "con_clearnotify", Default: "1"}
 
-var ClearNotify = cvar.Var{Name: "con_clearnotify", Default: "1"}
+	serverTimeout = cvar.Var{Name: "cl_timeout", Default: "60"}
 
-var serverTimeout = cvar.Var{Name: "cl_timeout", Default: "60"}
+	showNet = cvar.Var{Name: "cl_shownet", Default: "0"} // can be 0, 1, or 2
 
-var showNet = cvar.Var{Name: "cl_shownet", Default: "0"} // can be 0, 1, or 2
+	StatusBar = cvar.Var{Name: "cl_sbar", Default: "0", Flags: cvar.Archive}
+	HUDSwap   = cvar.Var{Name: "cl_hudswap", Default: "0", Flags: cvar.Archive}
+	MaxFPS    = cvar.Var{Name: "cl_maxfps", Default: "616", Flags: cvar.Archive}
 
-var StatusBar = cvar.Var{Name: "cl_sbar", Default: "0", Flags: cvar.Archive}
-var HUDSwap = cvar.Var{Name: "cl_hudswap", Default: "0", Flags: cvar.Archive}
-var MaxFPS = cvar.Var{Name: "cl_maxfps", Default: "616", Flags: cvar.Archive}
+	predictPlayers = cvar.Var{Name: "cl_predictPlayers", Default: "1"}
+	solidPlayers   = cvar.Var{Name: "cl_solidPlayers", Default: "1"}
 
-var predictPlayers = cvar.Var{Name: "cl_predictPlayers", Default: "1"}
-var solidPlayers = cvar.Var{Name: "cl_solidPlayers", Default: "1"}
+	localID = cvar.Var{Name: "localid", Default: ""}
 
-var localID = cvar.Var{Name: "localid", Default: ""}
+	DeadBodyFilter      = cvar.Var{Name: "cl_deadbodyFilter", Default: "0"}
+	GibFilter           = cvar.Var{Name: "cl_gibFilter", Default: "0"}
+	MuzzleFlash         = cvar.Var{Name: "cl_muzzleflash", Default: "1"}
+	RocketToGrenade     = cvar.Var{Name: "cl_r2g", Default: "1"}
+	demoSpeed           = cvar.Var{Name: "cl_demospeed", Default: "1"}
+	staticSounds        = cvar.Var{Name: "cl_staticSounds", Default: "1"}
+	trueLightning       = cvar.Var{Name: "cl_trueLightning", Default: "1"}
+	whiteText           = cvar.Var{Name: "cl_parseWhiteText", Default: "1"}
+	filterDrawViewModel = cvar.Var{Name: "cl_filterdrawviewmodel", Default: "0"}
+	oldPL               = cvar.Var{Name: "cl_oldPL", Default: "0"}
+	demoPingInterval    = cvar.Var{Name: "cl_demoPingInterval", Default: "5"}
+	chatSound           = cvar.Var{Name: "cl_chatsound", Default: "1"}
+	qtvChatPrefix       = cvar.Var{Name: "qtv_chatprefix", Default: "$[QTV$] "}
+	qtvGameChatPrefix   = cvar.Var{Name: "qtv_gamechatprefix", Default: "$[QTV>game$] "}
+	qtvSkipChained      = cvar.Var{Name: "qtv_skipchained", Default: "1"}
+	ConfirmQuit         = cvar.Var{Name: "cl_confirmquit", Default: "0"}
+	defaultFOV          = cvar.Var{Name: "default_fov", Default: "0"}
+	qizmoDir            = cvar.Var{Name: "qizmo_dir", Default: "qizmo"}
 
-var DeadBodyFilter = cvar.Var{Name: "cl_deadbodyFilter", Default: "0"}
-var GibFilter = cvar.Var{Name: "cl_gibFilter", Default: "0"}
-var MuzzleFlash = cvar.Var{Name: "cl_muzzleflash", Default: "1"}
-var RocketToGrenade = cvar.Var{Name: "cl_r2g", Default: "1"}
-var demoSpeed = cvar.Var{Name: "cl_demospeed", Default: "1"}
-var staticSounds = cvar.Var{Name: "cl_staticSounds", Default: "1"}
-var trueLightning = cvar.Var{Name: "cl_trueLightning", Default: "1"}
-var whiteText = cvar.Var{Name: "cl_parseWhiteText", Default: "1"}
-var filterDrawViewModel = cvar.Var{Name: "cl_filterdrawviewmodel", Default: "0"}
-var oldPL = cvar.Var{Name: "cl_oldPL", Default: "0"}
-var demoPingInterval = cvar.Var{Name: "cl_demoPingInterval", Default: "5"}
-var chatSound = cvar.Var{Name: "cl_chatsound", Default: "1"}
-var qtvChatPrefix = cvar.Var{Name: "qtv_chatprefix", Default: "$[QTV$] "}
-var qtvGameChatPrefix = cvar.Var{Name: "qtv_gamechatprefix", Default: "$[QTV>game$] "}
-var qtvSkipChained = cvar.Var{Name: "qtv_skipchained", Default: "1"}
-var ConfirmQuit = cvar.Var{Name: "cl_confirmquit", Default: "0"}
-var defaultFOV = cvar.Var{Name: "default_fov", Default: "0"}
-var qizmoDir = cvar.Var{Name: "qizmo_dir", Default: "qizmo"}
+	floodProtection = cvar.Var{Name: "cl_floodprot", Default: "0"}
+	floodMessages   = cvar.Var{Name: "cl_fp_messages", Default: "4"}
+	floodPerSecond  = cvar.Var{Name: "cl_fp_persecond", Default: "4"}
+	CmdLine         = cvar.Var{Name: "cl_cmdline", Default: "", Flags: cvar.ROM}
+	useProxy        = cvar.Var{Name: "cl_useproxy", Default: "0"}
 
-var floodProtection = cvar.Var{Name: "cl_floodprot", Default: "0"}
-var floodMessages = cvar.Var{Name: "cl_fp_messages", Default: "4"}
-var floodPerSecond = cvar.Var{Name: "cl_fp_persecond", Default: "4"}
-var CmdLine = cvar.Var{Name: "cl_cmdline", Default: "", Flags: cvar.ROM}
-var useProxy = cvar.Var{Name: "cl_useproxy", Default: "0"}
+	netMaxFPS     = cvar.Var{Name: "net_maxfps", Default: "0"}
+	netLag        = cvar.Var{Name: "net_lag", Default: "0"}
+	netLagEzCheat = cvar.Var{Name: "net_lag_ezcheat", Default: "0"}
 
-var netMaxFPS = cvar.Var{Name: "net_maxfps", Default: "0"}
-var netLag = cvar.Var{Name: "net_lag", Default: "0"}
-var netLagEzCheat = cvar.Var{Name: "net_lag_ezcheat", Default: "0"}
+	imitateClient = cvar.Var{Name: "cl_imitate_client", Default: "none"}
+	imitateOS     = cvar.Var{Name: "cl_imitate_os", Default: "none"}
 
-var imitateClient = cvar.Var{Name: "cl_imitate_client", Default: "none"}
-var imitateOS = cvar.Var{Name: "cl_imitate_os", Default: "none"}
+	modelBobbing = cvar.Var{Name: "cl_model_bobbing", Default: "0"}
+	noLerp       = cvar.Var{Name: "cl_nolerp", Default: "0"}
 
-var modelBobbing = cvar.Var{Name: "cl_model_bobbing", Default: "0"}
-var noLerp = cvar.Var{Name: "cl_nolerp", Default: "0"}
+	RocketLight         = cvar.Var{Name: "r_rocketLight", Default: "1"}
+	rocketLightColor    = cvar.Var{Name: "r_rocketLightColor", Default: "0"}
+	explosionLightColor = cvar.Var{Name: "r_explosionLightColor", Default: "0"}
+	ExplosionLight      = cvar.Var{Name: "r_explosionLight", Default: "1"}
+	flagColor           = cvar.Var{Name: "r_flagColor", Default: "0"}
+	lightFlicker        = cvar.Var{Name: "r_lightflicker", Default: "0"}
+	RocketTrail         = cvar.Var{Name: "r_rocketTrail", Default: "3"}
+	grenadeTrail        = cvar.Var{Name: "r_grenadeTrail", Default: "1"}
+	PowerupGlow         = cvar.Var{Name: "r_powerupGlow", Default: "1"}
 
-var RocketLight = cvar.Var{Name: "r_rocketLight", Default: "1"}
-var rocketLightColor = cvar.Var{Name: "r_rocketLightColor", Default: "0"}
-var explosionLightColor = cvar.Var{Name: "r_explosionLightColor", Default: "0"}
-var ExplosionLight = cvar.Var{Name: "r_explosionLight", Default: "1"}
-var flagColor = cvar.Var{Name: "r_flagColor", Default: "0"}
-var lightFlicker = cvar.Var{Name: "r_lightflicker", Default: "0"}
-var RocketTrail = cvar.Var{Name: "r_rocketTrail", Default: "3"}
-var grenadeTrail = cvar.Var{Name: "r_grenadeTrail", Default: "1"}
-var PowerupGlow = cvar.Var{Name: "r_powerupGlow", Default: "1"}
-
-// info mirrors
-var password = cvar.Var{Name: "password", Default: "", Flags: cvar.UserInfo}
-var spectator = cvar.Var{Name: "spectator", Default: "0", Flags: cvar.UserInfo}
-var Name = cvar.Var{Name: "name", Default: "unnamed", Flags: cvar.Archive | cvar.UserInfo}
-var Team = cvar.Var{Name: "team", Default: "icq", Flags: cvar.Archive | cvar.UserInfo}
-var TopColor = cvar.Var{Name: "topcolor", Default: "1", Flags: cvar.Archive | cvar.UserInfo}
-var BottomColor = cvar.Var{Name: "bottomcolor", Default: "6", Flags: cvar.Archive | cvar.UserInfo}
-var skin = cvar.Var{Name: "skin", Default: "", Flags: cvar.Archive | cvar.UserInfo}
-var rate = cvar.Var{Name: "rate", Default: "50000", Flags: cvar.Archive | cvar.UserInfo}
-var msg = cvar.Var{Name: "msg", Default: "1", Flags: cvar.Archive | cvar.UserInfo}
-var noAim = cvar.Var{Name: "noaim", Default: "0", Flags: cvar.Archive | cvar.UserInfo}
-var wSwitch = cvar.Var{Name: "w_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
-var bSwitch = cvar.Var{Name: "b_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
+	// info mirrors
+	password    = cvar.Var{Name: "password", Default: "", Flags: cvar.UserInfo}
+	spectator   = cvar.Var{Name: "spectator", Default: "0", Flags: cvar.UserInfo}
+	Name        = cvar.Var{Name: "name", Default: "unnamed", Flags: cvar.Archive | cvar.UserInfo}
+	Team        = cvar.Var{Name: "team", Default: "icq", Flags: cvar.Archive | cvar.UserInfo}
+	TopColor    = cvar.Var{Name: "topcolor", Default: "1", Flags: cvar.Archive | cvar.UserInfo}
+	BottomColor = cvar.Var{Name: "bottomcolor", Default: "6", Flags: cvar.Archive | cvar.UserInfo}
+	skin        = cvar.Var{Name: "skin", Default: "", Flags: cvar.Archive | cvar.UserInfo}
+	rate        = cvar.Var{Name: "rate", Default: "50000", Flags: cvar.Archive | cvar.UserInfo}
+	msg         = cvar.Var{Name: "msg", Default: "1", Flags: cvar.Archive | cvar.UserInfo}
+	noAim       = cvar.Var{Name: "noaim", Default: "0", Flags: cvar.Archive | cvar.UserInfo}
+	wSwitch     = cvar.Var{Name: "w_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
+	bSwitch     = cvar.Var{Name: "b_switch", Default: "", Flags: cvar.Archive | cvar.UserInfo}
+)
 
 func (c *Client) netMaxFPSChanged(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
@@ -252,7 +254,7 @@ func (c *Client) imitateOSChanged(v *cvar.Var, str string) bool {
 var eyesModelName = "emodel"
 var playerModelName = "pmodel"
 
-// Called with every model file before it is parsed.
+// ModelFileLoaded sees every model file before it is parsed.
 func (c *Client) ModelFileLoaded(name string, data []byte) {
 	c.checkModelFile(name, data, len(data))
 
@@ -284,8 +286,6 @@ func (c *Client) ModelFileLoaded(name string, data []byte) {
 		}
 	}
 }
-
-//============================================================================
 
 func (c *Client) macroConnectionType() string {
 	var s string
@@ -542,8 +542,8 @@ func (c *Client) clearState() {
 	c.renderer.ClearEfrags()
 }
 
-// Sends a disconnect message to the server
-// This is also called on a host error, so it shouldn't cause any errors
+// Disconnect tells the server goodbye and stops whatever was going on. A
+// host error calls it too, so it must not cause one.
 func (c *Client) Disconnect() {
 	c.Game.TeamFortress = false
 	c.Session.Extensions = 0
@@ -596,6 +596,7 @@ func (c *Client) Disconnect() {
 	}
 }
 
+// EndGame disconnects without an error, as the end of a demo does.
 func (c *Client) EndGame() {
 	c.Disconnect()
 
@@ -796,8 +797,7 @@ func (c *Client) readPackets() {
 	}
 }
 
-//=============================================================================
-
+// SaveArgv keeps the command line for the cl_cmdline variable.
 func SaveArgv(argv []string) {
 	savedArgs := ""
 	totalLength := 0
@@ -824,6 +824,8 @@ func SaveArgv(argv []string) {
 	CmdLine.ForceSet(savedArgs)
 }
 
+// Register registers the variables and commands of the client proper; the
+// other Register methods take care of their own files.
 func (c *Client) Register() {
 	cvar.OnUserinfo = c.userInfoChanged
 	cvar.Validate = c.validateCvarChange
@@ -976,6 +978,8 @@ func (c *Client) initClientVersionInfo() {
 	}
 }
 
+// Init brings the client up once the configuration has run: the palette, the
+// renderer, the mixer and what the effects load from the game files.
 func (c *Client) Init() {
 	c.netMessage.Init(c.netMessageBuffer[:])
 
@@ -1028,8 +1032,7 @@ func (c *Client) Init() {
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 }
 
-//============================================================================
-
+// BeginLocalConnection prepares the client for a server in the same process.
 func (c *Client) BeginLocalConnection() {
 	c.mixer.StopAll()
 
@@ -1069,7 +1072,7 @@ func (c *Client) minFrameTime() float64 {
 	return 1 / fps
 }
 
-// CL_BeginFrame moves the clocks on by dt. A frame that comes too early is
+// BeginFrame moves the clocks on by dt. A frame that comes too early is
 // slept away instead and the result is false.
 func (c *Client) BeginFrame(dt float64) bool {
 	c.extraTime += dt
@@ -1132,7 +1135,7 @@ func (c *Client) BeginFrame(dt float64) bool {
 	return true
 }
 
-// CL_Update runs the commands and the network and builds the scene of the
+// Update runs the commands and the network and builds the scene of the
 // frame.
 func (c *Client) Update() {
 	// process console commands
@@ -1199,7 +1202,7 @@ func (c *Client) Update() {
 	c.dumpFrame()
 }
 
-// CL_EndFrame is what follows the drawing: lights, sound and the match
+// EndFrame is what follows the drawing: lights, sound and the match
 // tools.
 func (c *Client) EndFrame() {
 	c.decayLights()
@@ -1223,8 +1226,7 @@ func (c *Client) EndFrame() {
 	c.FPSCount++
 }
 
-//============================================================================
-
+// Shutdown takes the client down at exit and writes the configuration.
 func (c *Client) Shutdown() {
 	c.Disconnect()
 	c.writeConfiguration()

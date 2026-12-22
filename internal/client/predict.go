@@ -86,7 +86,7 @@ func (c *Client) predictUserCmd(from, to *PlayerState, u *protocol.UserCmd) {
 	to.moveType = from.moveType
 }
 
-// Used when cl_nopred is 1 to determine whether we are on ground, otherwise stepup smoothing code produces ugly jump physics
+// Used when noPredict is 1 to determine whether we are on ground, otherwise stepup smoothing code produces ugly jump physics
 func (c *Client) categorizePosition() {
 	if c.Game.Spectator != 0 && c.Game.PlayerNum == c.Game.viewPlayerNum {
 		c.Game.onGround = false // in air
@@ -100,7 +100,7 @@ func (c *Client) categorizePosition() {
 }
 
 // Smooth out stair step ups.
-// Called before CL_EmitEntities so that the player's lightning model origin is updated properly
+// Called before emitEntities so that the player's lightning model origin is updated properly
 func (c *Client) calcCrouch() {
 	teleported := !qmath.L2Compare(c.Game.simOrigin, c.crouchOldOrigin, 48)
 	c.crouchOldOrigin = c.Game.simOrigin
@@ -297,6 +297,7 @@ func (c *Client) predictMove() {
 	c.predictMoveOut()
 }
 
+// RegisterPrediction registers the variables of movement prediction.
 func RegisterPrediction() {
 	cvar.SetGroup(cvar.GroupNetwork)
 	cvar.Register(&noPredict)

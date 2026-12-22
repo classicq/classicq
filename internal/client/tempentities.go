@@ -30,8 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// cl_tent.c -- client side temporary entities
-
 const maxBeams = 32
 
 type beam struct {
@@ -60,6 +58,7 @@ func (c *Client) initTempEntities() {
 	c.sfxExplosion = c.mixer.Precache("weapons/r_exp3.wav")
 }
 
+// ClearTempEntities forgets the beams and the explosions.
 func (c *Client) ClearTempEntities() {
 	c.explosionModel = nil
 	c.bolt1Model = nil
@@ -126,7 +125,7 @@ func (c *Client) parseBeam(m *model.Model) {
 	end[2] = c.readCoord()
 
 	if ent == c.Game.viewPlayerNum+1 {
-		c.playerBeamEnd = end // for cl_trueLightning
+		c.playerBeamEnd = end // for trueLightning
 	}
 
 	// override any beam with the same entity

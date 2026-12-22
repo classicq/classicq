@@ -28,8 +28,6 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// cl_capture.c: demo capture as a numbered series of screenshots
-
 var (
 	movieFPS       = cvar.Var{Name: "demo_capture_fps", Default: "30.0"}
 	movieDir       = cvar.Var{Name: "demo_capture_dir", Default: "capture"}
@@ -91,6 +89,7 @@ func (c *Client) demoCaptureCommand() {
 	c.movieStart(at)
 }
 
+// RegisterMovie registers the variables and the command of demo capture.
 func (c *Client) RegisterMovie() {
 	movieDir.OnChange = c.movieDirChanged
 
@@ -117,7 +116,7 @@ func (c *Client) movieFinishFrame() {
 		return
 	}
 
-	// latch here, cls.realtime is not valid yet when capture starts from the command line
+	// latch here, the real time is not valid yet when capture starts from the command line
 	if c.movieFirstFrame {
 		c.movieStartTime = c.Session.RealTime
 		c.movieFirstFrame = false
@@ -135,7 +134,7 @@ func (c *Client) movieFinishFrame() {
 		c.movieStartDate.Hour(), c.movieStartDate.Minute(), c.movieStartDate.Second(), c.movieFrameCount, c.imageExt)
 	c.host.Screenshot(fname)
 	c.movieFrameCount++
-	// movie_len is demo time; the wall clock runs slower than the demo while writing frames
+	// movieLen is demo time; the wall clock runs slower than the demo while writing frames
 	if float64(c.movieFrameCount)*movieStartFrame() >= c.movieLen {
 		c.movieStop()
 	}
@@ -151,7 +150,7 @@ func (c *Client) movieDirChanged(v *cvar.Var, str string) bool {
 	}
 
 	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Cvar_Set, which skips OnChange, and the original
+	// in through a nested Set, which skips OnChange, and the original
 	// is vetoed.
 	processed := qtext.CleanFileName(str)
 	if !qtext.ValidFileName(processed) {

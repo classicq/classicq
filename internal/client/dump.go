@@ -55,7 +55,7 @@ func (c *Client) dumpVisibleEntities(name string, list []render.Entity) {
 	}
 }
 
-// after CL_EmitEntities in CL_Frame, while the client is active
+// after emitEntities in Update, while the client is active
 func (c *Client) dumpFrame() {
 	if dump.Writer == nil || c.Session.State != Active {
 		return

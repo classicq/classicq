@@ -18,9 +18,6 @@
 
 package client
 
-// teamplay.c, first half: triggers, macros, macro and fun char parsing, skin
-// and colour forcing, loc files. The rest is in teamplay_items.go.
-
 import (
 	"fmt"
 	"strings"
@@ -43,80 +40,84 @@ var useMsgTriggers = cvar.Var{Name: "tp_msgtriggers", Default: "1"}
 var forceTriggers = cvar.Var{Name: "tp_forceTriggers", Default: "0"}
 var noFake = cvar.Var{Name: "cl_nofake", Default: "0"}
 var loadLocs = cvar.Var{Name: "tp_loadlocs", Default: "1"}
-var NameShort = cvar.Var{Name: "name_short", Default: "unn", Flags: cvar.Archive}
 
-var teamSkin = cvar.Var{Name: "teamskin", Default: ""}
-var enemySkin = cvar.Var{Name: "enemyskin", Default: ""}
-var teamQuadSkin = cvar.Var{Name: "teamquadskin", Default: ""}
-var enemyQuadSkin = cvar.Var{Name: "enemyquadskin", Default: ""}
-var teamPentSkin = cvar.Var{Name: "teampentskin", Default: ""}
-var enemyPentSkin = cvar.Var{Name: "enemypentskin", Default: ""}
-var teamBothSkin = cvar.Var{Name: "teambothskin", Default: ""}
-var enemyBothSkin = cvar.Var{Name: "enemybothskin", Default: ""}
+// The variables of the forced skins and of the names the team messages use.
+var (
+	NameShort = cvar.Var{Name: "name_short", Default: "unn", Flags: cvar.Archive}
 
-var soundTrigger = cvar.Var{Name: "tp_soundtrigger", Default: "~"}
+	teamSkin      = cvar.Var{Name: "teamskin", Default: ""}
+	enemySkin     = cvar.Var{Name: "enemyskin", Default: ""}
+	teamQuadSkin  = cvar.Var{Name: "teamquadskin", Default: ""}
+	enemyQuadSkin = cvar.Var{Name: "enemyquadskin", Default: ""}
+	teamPentSkin  = cvar.Var{Name: "teampentskin", Default: ""}
+	enemyPentSkin = cvar.Var{Name: "enemypentskin", Default: ""}
+	teamBothSkin  = cvar.Var{Name: "teambothskin", Default: ""}
+	enemyBothSkin = cvar.Var{Name: "enemybothskin", Default: ""}
 
-var nameAxe = cvar.Var{Name: "tp_name_axe", Default: "axe"}
-var nameSG = cvar.Var{Name: "tp_name_sg", Default: "sg"}
-var nameSSG = cvar.Var{Name: "tp_name_ssg", Default: "ssg"}
-var nameNG = cvar.Var{Name: "tp_name_ng", Default: "ng"}
-var nameSNG = cvar.Var{Name: "tp_name_sng", Default: "sng"}
-var nameGL = cvar.Var{Name: "tp_name_gl", Default: "gl"}
-var nameRL = cvar.Var{Name: "tp_name_rl", Default: "rl"}
-var nameLG = cvar.Var{Name: "tp_name_lg", Default: "lg"}
-var nameArmorTypeRA = cvar.Var{Name: "tp_name_armortype_ra", Default: "r"}
-var nameArmorTypeYA = cvar.Var{Name: "tp_name_armortype_ya", Default: "y"}
-var nameArmorTypeGA = cvar.Var{Name: "tp_name_armortype_ga", Default: "g"}
-var nameRA = cvar.Var{Name: "tp_name_ra", Default: "ra"}
-var nameYA = cvar.Var{Name: "tp_name_ya", Default: "ya"}
-var nameGA = cvar.Var{Name: "tp_name_ga", Default: "ga"}
-var nameQuad = cvar.Var{Name: "tp_name_quad", Default: "quad"}
-var namePent = cvar.Var{Name: "tp_name_pent", Default: "pent"}
-var nameRing = cvar.Var{Name: "tp_name_ring", Default: "ring"}
-var nameSuit = cvar.Var{Name: "tp_name_suit", Default: "suit"}
-var nameShells = cvar.Var{Name: "tp_name_shells", Default: "shells"}
-var nameNails = cvar.Var{Name: "tp_name_nails", Default: "nails"}
-var nameRockets = cvar.Var{Name: "tp_name_rockets", Default: "rockets"}
-var nameCells = cvar.Var{Name: "tp_name_cells", Default: "cells"}
-var nameMH = cvar.Var{Name: "tp_name_mh", Default: "mega"}
-var nameHealth = cvar.Var{Name: "tp_name_health", Default: "health"}
-var nameArmor = cvar.Var{Name: "tp_name_armor", Default: "armor"}
-var nameWeapon = cvar.Var{Name: "tp_name_weapon", Default: "weapon"}
-var nameBackpack = cvar.Var{Name: "tp_name_backpack", Default: "pack"}
-var nameFlag = cvar.Var{Name: "tp_name_flag", Default: "flag"}
-var nameSentry = cvar.Var{Name: "tp_name_sentry", Default: "sentry gun"}
-var nameDisp = cvar.Var{Name: "tp_name_disp", Default: "dispenser"}
-var nameRune1 = cvar.Var{Name: "tp_name_rune1", Default: "resistance rune"}
-var nameRune2 = cvar.Var{Name: "tp_name_rune2", Default: "strength rune"}
-var nameRune3 = cvar.Var{Name: "tp_name_rune3", Default: "haste rune"}
-var nameRune4 = cvar.Var{Name: "tp_name_rune4", Default: "regeneration rune"}
-var nameTeammate = cvar.Var{Name: "tp_name_teammate", Default: ""}
-var nameEnemy = cvar.Var{Name: "tp_name_enemy", Default: "enemy"}
-var nameEyes = cvar.Var{Name: "tp_name_eyes", Default: "eyes"}
-var nameQuaded = cvar.Var{Name: "tp_name_quaded", Default: "quaded"}
-var namePented = cvar.Var{Name: "tp_name_pented", Default: "pented"}
-var nameNothing = cvar.Var{Name: "tp_name_nothing", Default: "nothing"}
-var nameSomeplace = cvar.Var{Name: "tp_name_someplace", Default: "someplace"}
-var nameAt = cvar.Var{Name: "tp_name_at", Default: "at"}
-var nameNone = cvar.Var{Name: "tp_name_none", Default: ""}
-var nameSeparator = cvar.Var{Name: "tp_name_separator", Default: "/"}
-var weaponOrder = cvar.Var{Name: "tp_weapon_order", Default: "78654321"}
+	soundTrigger = cvar.Var{Name: "tp_soundtrigger", Default: "~"}
 
-var nameStatusGreen = cvar.Var{Name: "tp_name_status_green", Default: "$G"}
-var nameStatusYellow = cvar.Var{Name: "tp_name_status_yellow", Default: "$Y"}
-var nameStatusRed = cvar.Var{Name: "tp_name_status_red", Default: "$R"}
-var nameStatusBlue = cvar.Var{Name: "tp_name_status_blue", Default: "$B"}
+	nameAxe         = cvar.Var{Name: "tp_name_axe", Default: "axe"}
+	nameSG          = cvar.Var{Name: "tp_name_sg", Default: "sg"}
+	nameSSG         = cvar.Var{Name: "tp_name_ssg", Default: "ssg"}
+	nameNG          = cvar.Var{Name: "tp_name_ng", Default: "ng"}
+	nameSNG         = cvar.Var{Name: "tp_name_sng", Default: "sng"}
+	nameGL          = cvar.Var{Name: "tp_name_gl", Default: "gl"}
+	nameRL          = cvar.Var{Name: "tp_name_rl", Default: "rl"}
+	nameLG          = cvar.Var{Name: "tp_name_lg", Default: "lg"}
+	nameArmorTypeRA = cvar.Var{Name: "tp_name_armortype_ra", Default: "r"}
+	nameArmorTypeYA = cvar.Var{Name: "tp_name_armortype_ya", Default: "y"}
+	nameArmorTypeGA = cvar.Var{Name: "tp_name_armortype_ga", Default: "g"}
+	nameRA          = cvar.Var{Name: "tp_name_ra", Default: "ra"}
+	nameYA          = cvar.Var{Name: "tp_name_ya", Default: "ya"}
+	nameGA          = cvar.Var{Name: "tp_name_ga", Default: "ga"}
+	nameQuad        = cvar.Var{Name: "tp_name_quad", Default: "quad"}
+	namePent        = cvar.Var{Name: "tp_name_pent", Default: "pent"}
+	nameRing        = cvar.Var{Name: "tp_name_ring", Default: "ring"}
+	nameSuit        = cvar.Var{Name: "tp_name_suit", Default: "suit"}
+	nameShells      = cvar.Var{Name: "tp_name_shells", Default: "shells"}
+	nameNails       = cvar.Var{Name: "tp_name_nails", Default: "nails"}
+	nameRockets     = cvar.Var{Name: "tp_name_rockets", Default: "rockets"}
+	nameCells       = cvar.Var{Name: "tp_name_cells", Default: "cells"}
+	nameMH          = cvar.Var{Name: "tp_name_mh", Default: "mega"}
+	nameHealth      = cvar.Var{Name: "tp_name_health", Default: "health"}
+	nameArmor       = cvar.Var{Name: "tp_name_armor", Default: "armor"}
+	nameWeapon      = cvar.Var{Name: "tp_name_weapon", Default: "weapon"}
+	nameBackpack    = cvar.Var{Name: "tp_name_backpack", Default: "pack"}
+	nameFlag        = cvar.Var{Name: "tp_name_flag", Default: "flag"}
+	nameSentry      = cvar.Var{Name: "tp_name_sentry", Default: "sentry gun"}
+	nameDisp        = cvar.Var{Name: "tp_name_disp", Default: "dispenser"}
+	nameRune1       = cvar.Var{Name: "tp_name_rune1", Default: "resistance rune"}
+	nameRune2       = cvar.Var{Name: "tp_name_rune2", Default: "strength rune"}
+	nameRune3       = cvar.Var{Name: "tp_name_rune3", Default: "haste rune"}
+	nameRune4       = cvar.Var{Name: "tp_name_rune4", Default: "regeneration rune"}
+	nameTeammate    = cvar.Var{Name: "tp_name_teammate", Default: ""}
+	nameEnemy       = cvar.Var{Name: "tp_name_enemy", Default: "enemy"}
+	nameEyes        = cvar.Var{Name: "tp_name_eyes", Default: "eyes"}
+	nameQuaded      = cvar.Var{Name: "tp_name_quaded", Default: "quaded"}
+	namePented      = cvar.Var{Name: "tp_name_pented", Default: "pented"}
+	nameNothing     = cvar.Var{Name: "tp_name_nothing", Default: "nothing"}
+	nameSomeplace   = cvar.Var{Name: "tp_name_someplace", Default: "someplace"}
+	nameAt          = cvar.Var{Name: "tp_name_at", Default: "at"}
+	nameNone        = cvar.Var{Name: "tp_name_none", Default: ""}
+	nameSeparator   = cvar.Var{Name: "tp_name_separator", Default: "/"}
+	weaponOrder     = cvar.Var{Name: "tp_weapon_order", Default: "78654321"}
 
-var needRA = cvar.Var{Name: "tp_need_ra", Default: "50"}
-var needYA = cvar.Var{Name: "tp_need_ya", Default: "50"}
-var needGA = cvar.Var{Name: "tp_need_ga", Default: "50"}
-var needHealth = cvar.Var{Name: "tp_need_health", Default: "50"}
-var needWeapon = cvar.Var{Name: "tp_need_weapon", Default: "35687"}
-var needRL = cvar.Var{Name: "tp_need_rl", Default: "1"}
-var needRockets = cvar.Var{Name: "tp_need_rockets", Default: "5"}
-var needCells = cvar.Var{Name: "tp_need_cells", Default: "20"}
-var needNails = cvar.Var{Name: "tp_need_nails", Default: "40"}
-var needShells = cvar.Var{Name: "tp_need_shells", Default: "10"}
+	nameStatusGreen  = cvar.Var{Name: "tp_name_status_green", Default: "$G"}
+	nameStatusYellow = cvar.Var{Name: "tp_name_status_yellow", Default: "$Y"}
+	nameStatusRed    = cvar.Var{Name: "tp_name_status_red", Default: "$R"}
+	nameStatusBlue   = cvar.Var{Name: "tp_name_status_blue", Default: "$B"}
+
+	needRA      = cvar.Var{Name: "tp_need_ra", Default: "50"}
+	needYA      = cvar.Var{Name: "tp_need_ya", Default: "50"}
+	needGA      = cvar.Var{Name: "tp_need_ga", Default: "50"}
+	needHealth  = cvar.Var{Name: "tp_need_health", Default: "50"}
+	needWeapon  = cvar.Var{Name: "tp_need_weapon", Default: "35687"}
+	needRL      = cvar.Var{Name: "tp_need_rl", Default: "1"}
+	needRockets = cvar.Var{Name: "tp_need_rockets", Default: "5"}
+	needCells   = cvar.Var{Name: "tp_need_cells", Default: "20"}
+	needNails   = cvar.Var{Name: "tp_need_nails", Default: "40"}
+	needShells  = cvar.Var{Name: "tp_need_shells", Default: "10"}
+)
 
 const (
 	pointItem     = 1
@@ -138,18 +139,18 @@ type teamVars struct {
 	activeWeapon     int
 	statFrameCounts  [protocol.MaxStats]int
 	deathTriggerTime float64
-	lastDeathLoc     string // MAX_LOC_NAME
+	lastDeathLoc     string // maxLocName
 	tookName         string // 32
-	tookLoc          string // MAX_LOC_NAME
+	tookLoc          string // maxLocName
 	tookTime         float64
-	pointTime        float64 // cls.realtime for which pointitem & pointloc are valid
+	pointTime        float64 // real time for which the point item and loc are valid
 	pointName        string  // 32
-	pointLoc         string  // MAX_LOC_NAME
+	pointLoc         string  // maxLocName
 	pointType        int
-	nearestItemLoc   string // MAX_LOC_NAME
-	lastReportedLoc  string // MAX_LOC_NAME
+	nearestItemLoc   string // maxLocName
+	lastReportedLoc  string // maxLocName
 	lastDropTime     float64
-	lastDropLoc      string // MAX_LOC_NAME
+	lastDropLoc      string // maxLocName
 	lastTriggerMatch string // 256
 
 	numEnemies        int
@@ -788,7 +789,7 @@ func (c *Client) macroPointLED() string {
 		return nameStatusGreen.String()
 	} else if c.teamVars.pointType == pointPowerup {
 		return nameStatusYellow.String()
-	} else { // POINT_TYPE_ITEM
+	} else { // pointItem
 		return nameStatusBlue.String()
 	}
 }
@@ -1278,7 +1279,7 @@ func (c *Client) parseMacroString(s string) string {
 	return string(buf)
 }
 
-// Doesn't check for overflows, so strlen(s) should be < MAX_MACRO_STRING
+// Doesn't check for overflows, so strlen(s) should be < maxMacroString
 func parseFunChars(s string, chat bool) string {
 	var out []byte
 	var c byte

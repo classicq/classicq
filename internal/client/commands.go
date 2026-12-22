@@ -95,13 +95,18 @@ func (c *Client) forwardToServerCommand() {
 	}
 }
 
-var AllowSnap = cvar.Var{Name: "scr_allowsnap", Default: "0"}
-var PNGCompressionLevel = cvar.Var{Name: "image_png_compression_level", Default: "1"}
+// The variables of the screenshot a server may ask for; the screen registers
+// them.
+var (
+	AllowSnap           = cvar.Var{Name: "scr_allowsnap", Default: "0"}
+	PNGCompressionLevel = cvar.Var{Name: "image_png_compression_level", Default: "1"}
+)
 
 func (c *Client) allowSnapChanged(v *cvar.Var, s string) bool {
 	return c.Session.State >= Connected && cmd.CurrentBuffer == cmd.ServerBuffer
 }
 
+// What an attempt at a screenshot answers.
 const (
 	ShotFailed      = -1
 	ShotFailedQuiet = -2 // failed but don't print an error message
@@ -482,8 +487,6 @@ func (c *Client) serverInfoCommand() {
 	}
 }
 
-//============================================================================
-
 func (c *Client) writeConfig(name string) {
 	f, err := os.Create(fmt.Sprintf("%s/%s", c.Session.gameDir, name))
 	if err != nil {
@@ -644,7 +647,7 @@ func (c *Client) interceptServerRateSet() {
 	}
 }
 
-// Called by Cmd_ExecuteString if cbuf_current == cbuf_svc
+// Called for every command that came from the server.
 func (c *Client) checkServerCommand() bool {
 	switch qtext.Argv(0) {
 	case "changing":

@@ -34,8 +34,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// client.h
-
 const maxProjectiles = 32
 
 // PlayerState is the information needed by a player entity
@@ -66,8 +64,10 @@ type PlayerState struct {
 	jumpMsec      int // fix bunny-hop flickering
 }
 
+// MaxScoreboardName is the length a player name is cut to.
 const MaxScoreboardName = 16
 
+// Player is one slot of the scoreboard.
 type Player struct {
 	userID int
 
@@ -98,6 +98,8 @@ type projectileLerp struct {
 	oldIndex    int
 }
 
+// Frame is what the client knows about one packet sequence: the command it
+// sent and the update the server answered with.
 type Frame struct {
 	// generated on client side
 	cmd           protocol.UserCmd // cmd that generated the frame
@@ -108,7 +110,7 @@ type Frame struct {
 	receivedTime   float64                          // time message was received, or -1
 	Players        [protocol.MaxClients]PlayerState // message received that reflects performing the usercmd
 	packetEntities protocol.PacketEntities
-	invalid        bool // true if the packet_entities delta was invalid
+	invalid        bool // true if the packetEntities delta was invalid
 }
 
 type entity struct {
@@ -147,6 +149,7 @@ type staticEntity struct {
 	entity render.Entity
 }
 
+// State is how far the connection has got.
 type State int
 
 const (
@@ -166,18 +169,18 @@ const (
 	downloadSingle
 )
 
-// the clientPersistent_t structure is persistent through an arbitrary number
-// of server connections
+// Session is what lasts through any number of connections: the connection
+// itself, the clocks, the download and the demo in progress.
 type Session struct {
 	// connection information
 	State State
 
 	FrameCount     int     // incremented every frame, never reset
-	RealTime       float64 // scaled by cl_demospeed
-	DemoTime       float64 // scaled by cl_demospeed, reset when starting a demo
+	RealTime       float64 // scaled by demoSpeed
+	DemoTime       float64 // scaled by demoSpeed, reset when starting a demo
 	demoTimeOffset float64 // demotime-demotimeoffset=gametime
 	TrueFrameTime  float64 // time since last frame
-	FrameTime      float64 // time since last frame, scaled by cl_demospeed
+	FrameTime      float64 // time since last frame, scaled by demoSpeed
 	FrameDev       float64
 
 	// Let's clear the air with unpolluted, although more, time variables
@@ -208,7 +211,7 @@ type Session struct {
 	downloadStartTime float64
 
 	// demo recording info must be here, because record is started before
-	// entering a map (and clearing clientState_t)
+	// entering a map (and clearing Game)
 	demoRecording   bool
 	DemoPlayback    bool
 	timeDemo        bool
@@ -228,13 +231,14 @@ type Session struct {
 	extensionsQueried bool
 }
 
-// cl.paused flags
+// flags of Game.Paused
 const (
 	pausedServer = 1
 	pausedDemo   = 2
 )
 
-// the clientState_t structure is wiped completely at every server signon
+// Game is what the client knows about the level being played. It is wiped at
+// every server signon.
 type Game struct {
 	serverCount int // server identification for prespawns
 
@@ -258,13 +262,12 @@ type Game struct {
 
 	LastPingRequest float64 // while showing scoreboard
 
-	// sentcmds[cl.netchan.outgoing_sequence & UPDATE_MASK] = cmd
 	Frames [protocol.UpdateBackup]Frame
 
 	// information for local display
 	Stats        [protocol.MaxStats]int // health, etc
-	ItemGetTime  [32]float32            // cl.time of acquiring item, for blinking
-	FaceAnimTime float32                // use anim frame if cl.time < this
+	ItemGetTime  [32]float32            // game time of acquiring item, for blinking
+	FaceAnimTime float32                // use anim frame if the game time < this
 
 	colorShifts [numShifts]colorShift // color shifts for damage, powerups and content types
 
@@ -287,10 +290,10 @@ type Game struct {
 	onGround bool
 	crouch   float32 // local amount for smoothing stepups
 
-	Paused int // a combination of PAUSED_SERVER and PAUSED_DEMO flags
+	Paused int // a combination of pausedServer and pausedDemo flags
 
 	idealPunchAngle float32 // temporary view kick from weapon firing
-	punchAngle      float32 // drifts towards ideal_punchangle
+	punchAngle      float32 // drifts towards idealPunchAngle
 	rollAngle       float32 // smooth out rollangle changes when strafing
 
 	Intermission      int // don't change view angle, full screen, etc
@@ -308,7 +311,7 @@ type Game struct {
 	viewPlayerNum int // either playernum or spec_track (in chase camera mode)
 
 	// refresh related state
-	WorldModel  *model.Model // cl_entitites[0].model
+	WorldModel  *model.Model // the model of entity 0
 	firstStatic *staticEntity
 	lastStatic  *staticEntity
 
@@ -491,7 +494,7 @@ type Client struct {
 	oldDemoTime        float32
 	nextDemoTime       float32
 	timeDemoLastFrame  float32 // to meter out one message a frame
-	timeDemoStartFrame int     // cls.framecount at start
+	timeDemoStartFrame int     // frame count at start
 	timeDemoStartTime  float32 // realtime at second frame of timedemo
 	recordFile         *os.File
 	playbackRecordTime float32
@@ -502,7 +505,7 @@ type Client struct {
 	demoName           string
 	autoRecording      bool
 	tempDemoReady      bool
-	demoAutoMatchName  string // cl_screen.c has its own auto_matchname
+	demoAutoMatchName  string
 	autoStartTime      float32
 	DemoStartTime      float64
 
@@ -586,7 +589,7 @@ type Client struct {
 	// The large tables come last, so that what the frame reads most sits at
 	// small offsets.
 
-	// cl_scene is what the client has the renderer draw, filled in place from
+	// Scene is what the client has the renderer draw, filled in place from
 	// frame to frame.
 	Scene render.Scene
 	// The client's one movement state: prediction, the chase camera and the
@@ -645,19 +648,20 @@ type Host interface {
 	Screenshot(name string) int
 }
 
+// MapName is the mapname variable: the map being played, without directory
+// or extension.
 var MapName = cvar.Var{Name: "mapname", Default: "", Flags: cvar.ROM}
 
 const maxEntities = 2048
 
-// cl_parse.c
 const (
 	netTimings     = 256
 	netTimingsMask = 255
 )
 
-// cl_ents.c
 type knownModel int
 
+// The models the client treats specially, as indexes of ModelIndices.
 const (
 	modelSpike knownModel = iota
 	ModelPlayer
@@ -683,7 +687,7 @@ const (
 	numKnownModels
 )
 
-// cl_cam.c
+// The modes of the spectator camera, the values of AutoCam.
 const (
 	CamNone  = 0
 	CamTrack = 1

@@ -31,24 +31,25 @@ import (
 	"github.com/classicq/classicq/internal/render"
 )
 
-// cl_view.c
+// The variables of the view: its size, the roll and the kick, gamma.
+var (
+	ViewSize   = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
+	FOV        = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
+	CenterTime = cvar.Var{Name: "scr_centertime", Default: "2"}
+	rollSpeed  = cvar.Var{Name: "cl_rollspeed", Default: "200"}
+	rollAngle  = cvar.Var{Name: "cl_rollangle", Default: "0"}
 
-var ViewSize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
-var FOV = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
-var CenterTime = cvar.Var{Name: "scr_centertime", Default: "2"}
-var rollSpeed = cvar.Var{Name: "cl_rollspeed", Default: "200"}
-var rollAngle = cvar.Var{Name: "cl_rollangle", Default: "0"}
+	kickTime  = cvar.Var{Name: "v_kicktime", Default: "0"}
+	kickRoll  = cvar.Var{Name: "v_kickroll", Default: "0.6"}
+	kickPitch = cvar.Var{Name: "v_kickpitch", Default: "0.6"}
 
-var kickTime = cvar.Var{Name: "v_kicktime", Default: "0"}
-var kickRoll = cvar.Var{Name: "v_kickroll", Default: "0.6"}
-var kickPitch = cvar.Var{Name: "v_kickpitch", Default: "0.6"}
+	viewHeight = cvar.Var{Name: "v_viewheight", Default: "0"}
 
-var viewHeight = cvar.Var{Name: "v_viewheight", Default: "0"}
+	hwBlend = cvar.Var{Name: "gl_hwblend", Default: "1"}
 
-var hwBlend = cvar.Var{Name: "gl_hwblend", Default: "1"}
-
-var Gamma = cvar.Var{Name: "gl_gamma", Default: "0.85", Flags: cvar.Archive}
-var Contrast = cvar.Var{Name: "gl_contrast", Default: "1.4", Flags: cvar.Archive}
+	Gamma    = cvar.Var{Name: "gl_gamma", Default: "0.85", Flags: cvar.Archive}
+	Contrast = cvar.Var{Name: "gl_contrast", Default: "1.4", Flags: cvar.Archive}
+)
 
 var (
 	idleYawCycle   = cvar.Var{Name: "v_iyaw_cycle", Default: "2"}
@@ -60,14 +61,17 @@ var (
 	idleScale      = cvar.Var{Name: "v_idlescale", Default: "0"}
 )
 
-var contentBlend = cvar.Var{Name: "v_contentblend", Default: "0.1"}
-var DamageShift = cvar.Var{Name: "v_damagecshift", Default: "0"}
-var quadShift = cvar.Var{Name: "v_quadcshift", Default: "0.3"}
-var suitShift = cvar.Var{Name: "v_suitcshift", Default: "0.3"}
-var ringShift = cvar.Var{Name: "v_ringcshift", Default: "0.3"}
-var pentShift = cvar.Var{Name: "v_pentcshift", Default: "0.3"}
+// The variables of the screen tints.
+var (
+	contentBlend = cvar.Var{Name: "v_contentblend", Default: "0.1"}
+	DamageShift  = cvar.Var{Name: "v_damagecshift", Default: "0"}
+	quadShift    = cvar.Var{Name: "v_quadcshift", Default: "0.3"}
+	suitShift    = cvar.Var{Name: "v_suitcshift", Default: "0.3"}
+	ringShift    = cvar.Var{Name: "v_ringcshift", Default: "0.3"}
+	pentShift    = cvar.Var{Name: "v_pentcshift", Default: "0.3"}
 
-var BonusFlash = cvar.Var{Name: "cl_bonusflash", Default: "0"}
+	BonusFlash = cvar.Var{Name: "cl_bonusflash", Default: "0"}
+)
 
 func calcRoll(angles, velocity qmath.Vec3) float32 {
 	var right qmath.Vec3
@@ -159,6 +163,8 @@ func (c *Client) parseDamage() {
 var shiftPercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
 var hwGammaControl = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
 
+// SoftGammaActive reports whether gamma is applied by the last pass of the
+// renderer and not by the display.
 func SoftGammaActive() bool {
 	// SDL3 has no gamma ramps, shader gamma is the only path
 	return true
@@ -237,6 +243,7 @@ func (c *Client) initView() {
 	}
 }
 
+// RegisterView registers the variables and commands of the view.
 func (c *Client) RegisterView() {
 	for _, v := range []*cvar.Var{&idleYawCycle, &idleRollCycle, &idlePitchCycle, &idleYawLevel, &idleRollLevel, &idlePitchLevel, &idleScale} {
 		v.OnChange = c.idleChanged
@@ -364,7 +371,7 @@ func (c *Client) setContentsColor(contents int) {
 	if render.PolyBlend.Float() == 0 && !c.Game.TeamFortress {
 		c.Game.colorShifts[shiftContents].percent = 0
 	} else {
-		// ignore gl_cshiftpercent on custom cshifts (set with v_cshift
+		// ignore shiftPercent on custom cshifts (set with v_cshift
 		// command) to avoid cheating in TF
 		if contents != model.ContentsEmpty {
 			if render.PolyBlend.Float() == 0 {
@@ -486,6 +493,8 @@ func rampsSlice(r *[3][256]uint16) []uint16 {
 	return unsafe.Slice(&r[0][0], 3*256)
 }
 
+// UpdatePalette hands the renderer the gamma, the contrast and the screen
+// tint when one of them changed, or always when forced.
 func (c *Client) UpdatePalette(forceUpdate bool) {
 	var rgb [3]float32
 
@@ -739,7 +748,7 @@ func (c *Client) dropPunchAngle() {
 	}
 }
 
-// V_UpdateScene copies the clocks of the client and the server's rules for
+// UpdateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
 func (c *Client) UpdateScene() {
 	c.Scene.Time = c.Game.Time
@@ -755,7 +764,7 @@ func (c *Client) UpdateScene() {
 	c.updateViewModel()
 }
 
-// V_UpdateViewModel builds the entity of the weapon in hand from the view
+// updateViewModel builds the entity of the weapon in hand from the view
 // entity.
 func (c *Client) updateViewModel() {
 	gun := &c.Scene.ViewModel
@@ -796,7 +805,7 @@ func (c *Client) updateViewModel() {
 	}
 }
 
-// V_DrawScene has the renderer draw the scene and works out the screen
+// DrawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
 func (c *Client) DrawScene() {
 	c.UpdateScene()
@@ -812,6 +821,7 @@ func (c *Client) DrawScene() {
 	}
 }
 
+// RenderView works out where the view is and draws the scene from it.
 func (c *Client) RenderView() {
 	c.Game.simAngles[qmath.Roll] = 0 // FIXME @@@
 

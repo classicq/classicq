@@ -32,9 +32,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// match_tools.c: match naming macros, automatic demo/log/screenshot per
-// match and the map groups
-
 const maxStaticString = 1024
 
 var (
@@ -1107,6 +1104,8 @@ func (c *Client) mapGroupName(mapname string, system *bool) string {
 	return ""
 }
 
+// DumpMapGroups writes the map groups of the user as commands, for the
+// configuration file.
 func (c *Client) DumpMapGroups(f io.Writer) {
 	if c.firstUserGroup() == nil {
 		fmt.Fprintf(f, "mapgroup clear\n")
@@ -1131,6 +1130,7 @@ func (c *Client) macroMatchType() string {
 	return matchVars[matchinfo.matchType].nickname
 }
 
+// RegisterMatch registers the variables and commands of the match tools.
 func (c *Client) RegisterMatch() {
 	cmd.AddMacro("matchname", c.macroMatchName)
 	cmd.AddMacro("matchtype", c.macroMatchType)

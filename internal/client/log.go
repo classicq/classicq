@@ -30,8 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// cl_logging.c: console logging to a file, by hand and per match
-
 var (
 	logDir      = cvar.Var{Name: "log_dir", Default: "", OnChange: logDirChanged}
 	logReadable = cvar.Var{Name: "log_readable", Default: "0"}
@@ -68,7 +66,7 @@ func logDirChanged(v *cvar.Var, str string) bool {
 	}
 
 	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Cvar_Set, which skips OnChange, and the original
+	// in through a nested Set, which skips OnChange, and the original
 	// is vetoed.
 	processed := qtext.CleanFileName(str)
 	if !qtext.ValidFileName(processed) {
@@ -161,6 +159,7 @@ func (c *Client) logCommand() {
 	}
 }
 
+// RegisterLog registers the variables and the command of the console log.
 func (c *Client) RegisterLog() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&logDir)
@@ -176,10 +175,6 @@ func (c *Client) logShutdown() {
 		c.logStop()
 	}
 }
-
-//=============================================================================
-//							AUTO CONSOLE LOGGING
-//=============================================================================
 
 const tempLogName = "_!_temp_!_.log"
 

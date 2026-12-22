@@ -122,8 +122,8 @@ func (c *Client) readAngle() float32 {
 	return float32(float64(c.netMessage.ReadInt8()) * (360.0 / 256))
 }
 
-// MSG_WriteCoord and MSG_WriteAngle write what MSG_ReadCoord and
-// MSG_ReadAngle read back on this connection.
+// writeCoord and writeAngle write what readCoord and
+// readAngle read back on this connection.
 func (c *Client) writeCoord(buf *protocol.Buffer, f float32) {
 	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
 		buf.WriteFloat32(f)
@@ -140,8 +140,8 @@ func (c *Client) writeAngle(buf *protocol.Buffer, f float32) {
 	}
 }
 
-//=============================================================================
-
+// CalcNet works out the latency of the last packets for the net graph and
+// returns the packet loss in percent.
 func (c *Client) CalcNet() int {
 	for i := c.Session.NetChan.OutgoingSequence - protocol.UpdateBackup + 1; i <= c.Session.NetChan.OutgoingSequence; i++ {
 		frame := &c.Game.Frames[i&protocol.UpdateMask]
@@ -177,8 +177,6 @@ func (c *Client) CalcNet() int {
 	}
 	return 100
 }
-
-//=============================================================================
 
 // Returns true if the file exists, otherwise it attempts to start a download
 // from the server.
@@ -720,7 +718,7 @@ func (c *Client) parseServerData() {
 
 	console.DPrintf("Serverdata packet received.\n")
 
-	// wipe the clientState_t struct
+	// wipe the Game struct
 	c.clearState()
 
 	c.shiftEmpty = colorShift{} // Tonik
@@ -1219,7 +1217,7 @@ func (c *Client) setInfo() {
 	c.processUserInfo(slot, player, key, false)
 }
 
-// Called by CL_FullServerinfo_f and CL_ParseServerInfoChange
+// Called by fullServerInfoCommand and parseServerInfoChange
 func (c *Client) processServerInfo() {
 	var fpd int
 
@@ -1342,7 +1340,7 @@ func (c *Client) parseServerInfoChange() {
 	c.processServerInfo()
 }
 
-// for CL_ParsePrint
+// for parsePrint
 func (c *Client) flushPrint(s string, level int, team bool, offset int) {
 	if level == protocol.PrintChat {
 		console.Printf("%s", parseWhiteText(s, team, offset))

@@ -25,9 +25,6 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// cl_ignore.c: per-player, per-team, spectator and flood ignoring of chat
-
-// ignore.h
 const (
 	noIgnoreNoAdd = 0
 	noIgnoreAdd   = 1
@@ -422,6 +419,7 @@ func (c *Client) ignoreResetFloodList() {
 	c.floodIndex = 0
 }
 
+// RegisterIgnore registers the variables and commands of the ignore lists.
 func (c *Client) RegisterIgnore() {
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&ignoreFloodDuration)

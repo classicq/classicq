@@ -26,9 +26,6 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// utils.c -- string and filename helpers
-
-// utils.h
 const (
 	playerIDNoMatch   = -1
 	playerNameNoMatch = -2
@@ -73,6 +70,7 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 	return teams[best]
 }
 
+// TFColorToTeam is the Team Fortress team of a bottom colour.
 func (c *Client) TFColorToTeam(color int) string {
 	var s string
 
@@ -110,6 +108,7 @@ func (c *Client) TFColorToTeam(color int) string {
 	return c.tfColorToTeamFailsafe(color)
 }
 
+// TFTeamToColor is the bottom colour of a Team Fortress team.
 func (c *Client) TFTeamToColor(team string) int {
 	if qtext.CompareFold(team, c.TFColorToTeam(13)) == 0 {
 		return 13

@@ -26,9 +26,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// cl_input.c -- builds an intended movement command to send to the server
-
-// input.h
+// Button is a movement or action button: the two keys that may hold it down
+// and its state.
 type Button struct {
 	Down  [2]int // key nums holding it down
 	State int    // low bit is down state
@@ -456,8 +455,6 @@ func (c *Client) impulseCommand() {
 
 // <-- Tonik
 
-//==========================================================================
-
 func (c *Client) rotateCommand() {
 	var angles qmath.Vec3
 
@@ -561,6 +558,7 @@ func (c *Client) finishMove(cmd *protocol.UserCmd) {
 	}
 }
 
+// RegisterInput registers the movement commands and their variables.
 func (c *Client) RegisterInput() {
 	cmd.AddCommand("+moveup", c.upDown)
 	cmd.AddCommand("-moveup", c.upUp)

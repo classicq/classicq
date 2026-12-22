@@ -30,9 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// cl_fragmsgs.c: fragfile parsing and the per-player frag statistics that
-// feed the scoreboard
-
 var (
 	parseFrags    = cvar.Var{Name: "cl_parseFrags", Default: "0"}
 	loadFragFiles = cvar.Var{Name: "cl_loadFragfiles", Default: "0"}
@@ -684,6 +681,7 @@ func (c *Client) statsEnterSlot(num int) {
 	}
 }
 
+// BasicStats fills in the frags, deaths, team kills and suicides of a player.
 func (c *Client) BasicStats(num int, playerstats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
@@ -695,6 +693,7 @@ func (c *Client) BasicStats(num int, playerstats []int) {
 	playerstats[3] = c.fragStats[num].totalSuicides
 }
 
+// FlagStats fills in the flag touches, fumbles and captures of a player.
 func (c *Client) FlagStats(num int, playerstats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
@@ -710,14 +709,18 @@ func (c *Client) FlagStats(num int, playerstats []int) {
 	playerstats[2] = c.fragStats[num].captures
 }
 
+// StatsActive reports whether a fragfile is loaded and frags are counted.
 func (c *Client) StatsActive() bool {
 	return c.fragFile.active && parseFrags.Float() != 0
 }
 
+// FlagStatsParsed reports whether the flags are counted too.
 func (c *Client) FlagStatsParsed() bool {
 	return c.StatsActive() && c.fragFile.flagAlerts
 }
 
+// RegisterStats registers the variables and the command of the frag
+// statistics.
 func (c *Client) RegisterStats() {
 	cvar.Register(&parseFrags)
 	cvar.Register(&loadFragFiles)

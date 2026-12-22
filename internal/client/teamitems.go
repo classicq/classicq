@@ -18,10 +18,6 @@
 
 package client
 
-// teamplay.c, second half: message triggers, match info, message
-// categorising, item flags and tracking, pointing, stat and sound triggers,
-// message filters, init.
-
 import (
 	"fmt"
 	"io"
@@ -53,10 +49,13 @@ type msgTrigger struct {
 	next  *msgTrigger
 }
 
+// ResetTriggers forgets every message trigger.
 func (c *Client) ResetTriggers() {
 	c.msgTriggers = nil
 }
 
+// DumpTriggers writes the message triggers as commands, for the
+// configuration file.
 func (c *Client) DumpTriggers(f io.Writer) {
 	var t *msgTrigger
 
@@ -210,6 +209,7 @@ func (c *Client) playerTeam() string {
 	return c.Game.Players[c.Game.PlayerNum].Team
 }
 
+// CountPlayers is the number of players in the game, spectators aside.
 func (c *Client) CountPlayers() int {
 	var i int
 	count := 0
@@ -226,6 +226,8 @@ func mapName() string {
 	return MapName.String()
 }
 
+// MapGroupName is the group a map belongs to, or "". system tells whether
+// the group is a built-in one.
 func (c *Client) MapGroupName(mapname string, system *bool) string {
 	return c.mapGroupName(mapname, system)
 }
@@ -421,6 +423,8 @@ func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
 	fmt.Fprintf(f, "\n")
 }
 
+// DumpFlagCommands writes the tp_pickup, tp_took and tp_point settings as
+// commands, for the configuration file.
 func (c *Client) DumpFlagCommands(f io.Writer) {
 	dumpFlagCommand(f, "tp_pickup   ", c.pickupFlags, defaultPickupFlags)
 	dumpFlagCommand(f, "tp_took     ", c.tookFlags, defaultTookFlags)
@@ -707,7 +711,7 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 	}
 }
 
-// info - cl.players
+// info is an element of Game.Players
 func (c *Client) playerSlot(info *Player) int {
 	for i := range c.Game.Players {
 		if &c.Game.Players[i] == info {
@@ -831,6 +835,8 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 	}
 }
 
+// ItemVis is a thing looked for from the view: where the eye is, which way it
+// looks and where the thing is.
 type ItemVis struct {
 	ViewOrigin   qmath.Vec3
 	Forward      qmath.Vec3
@@ -842,6 +848,8 @@ type ItemVis struct {
 	Dist         float32
 }
 
+// ItemVisible reports whether the thing is in view with nothing solid in the
+// way.
 func (c *Client) ItemVisible(visitem *ItemVis) bool {
 	var end, v qmath.Vec3
 
@@ -1391,6 +1399,8 @@ func (c *Client) msgFilterCommand() {
 	}
 }
 
+// DumpMsgFilters writes the message filters as a command, for the
+// configuration file.
 func (c *Client) DumpMsgFilters(f io.Writer) {
 	var i int
 
@@ -1408,6 +1418,8 @@ func (c *Client) DumpMsgFilters(f io.Writer) {
 
 /************************************ INIT ************************************/
 
+// RegisterTeamplay registers the variables, commands and macros of the team
+// messages.
 func (c *Client) RegisterTeamplay() {
 	// the callback reads these variables back, which their literals cannot name
 	for _, v := range []*cvar.Var{&teamSkin, &enemySkin, &teamQuadSkin, &enemyQuadSkin, &teamPentSkin, &enemyPentSkin, &teamBothSkin, &enemyBothSkin} {

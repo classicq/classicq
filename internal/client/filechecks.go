@@ -25,7 +25,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// fmod.c: md5 check of the stock models, sounds and lumps for f_modified
+// checkedFile is a stock model, sound or lump with the checksum f_modified
+// expects of it.
 
 type checkedFile struct {
 	name string
@@ -129,6 +130,7 @@ func (c *Client) checkModelFile(name string, buf []byte, length int) {
 	c.fileChecks[i].checked = true
 }
 
+// RegisterFileChecks registers what the f_modified answer needs.
 func (c *Client) RegisterFileChecks() {
 	cmd.AddCommand("f_modified", c.modifiedReply)
 }

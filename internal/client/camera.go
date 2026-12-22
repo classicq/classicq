@@ -30,10 +30,8 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// ZOID: Player camera tracking in Spectator mode
-//
-// This takes over player controls for spectator automatic camera.
-// Player moves as a spectator, but the camera tracks and enemy player
+// The spectator camera: the player moves as a spectator, and the camera
+// takes the controls over to track another player.
 
 var chaseCam = cvar.Var{Name: "cl_chasecam", Default: "1"} // "through the eyes" view
 
@@ -481,6 +479,8 @@ func (c *Client) camTryLock() {
 	}
 }
 
+// RegisterCamera registers the variable and the command of the spectator
+// camera.
 func (c *Client) RegisterCamera() {
 	cvar.SetGroup(cvar.GroupSpectator)
 	cvar.Register(&chaseCam)
@@ -528,6 +528,7 @@ func (c *Client) trackCommand() {
 	}
 }
 
+// TrackNum is the slot of the player the camera follows, or -1.
 func (c *Client) TrackNum() int {
 	if c.AutoCam == 0 {
 		return -1

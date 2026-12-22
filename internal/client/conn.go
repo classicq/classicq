@@ -34,10 +34,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// netqw.c: the connection to the server runs on its own thread, which
-// sends the movement frames at a fixed rate, keeps the reliable stream
-// going and hands received packets to the client.
-
 const packetLossHistory = 200
 
 const clampToIntegerMs = 1
@@ -83,6 +79,9 @@ type connFrame struct {
 	deltaSequence int
 }
 
+// Conn is the connection to a server. Its goroutine sends the movement frames
+// at a fixed rate, keeps the reliable stream going and hands the received
+// packets to the client.
 type Conn struct {
 	failed     int
 	qport      uint16
@@ -947,6 +946,7 @@ func (nq *Conn) frameTime() uint64 {
 	return uint64(nq.frameMicros)
 }
 
+// AppendReliable queues a message for the reliable stream.
 func (nq *Conn) AppendReliable(buffer []byte) int {
 	reliablebuffer := &reliableBuffer{data: append([]byte(nil), buffer...)}
 
@@ -1115,6 +1115,8 @@ func (nq *Conn) setLagEzCheat(enabled int) {
 	nq.lagEzCheat = enabled
 }
 
+// SinceLastServerPacket is the time since the server was last heard, in
+// microseconds.
 func (nq *Conn) SinceLastServerPacket() uint64 {
 	return sys.Micros() - nq.lastServerPacketTime
 }

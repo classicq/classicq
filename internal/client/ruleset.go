@@ -147,6 +147,7 @@ func (c *Client) allowRJScripts() bool {
 	return c.ruleset.allowRJScripts()
 }
 
+// AllowTimeRefresh reports whether the ruleset in effect lets timerefresh run.
 func (c *Client) AllowTimeRefresh() bool {
 	return c.ruleset.allowTimeRefresh()
 }
@@ -204,6 +205,7 @@ func (c *Client) activateRuleset() {
 	}
 }
 
+// RegisterRuleset registers the cl_ruleset variable.
 func RegisterRuleset() {
 	wantedRuleset.OnChange = rulesetChanged
 	cvar.Register(&wantedRuleset)
