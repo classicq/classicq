@@ -118,7 +118,9 @@ func Host_Frame(time float64) {
 	cl.Update()
 
 	// update video
-	SCR_UpdateScreen()
+	if SCR_UpdateScreen() {
+		SCR_AutoShot()
+	}
 
 	cl.EndFrame()
 }

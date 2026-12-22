@@ -1110,21 +1110,22 @@ func SCR_DrawMenu() {
 
 /******************************* UPDATE SCREEN *******************************/
 
-// This is called every frame, and can also be called explicitly to flush text to the screen.
-func SCR_UpdateScreen() {
+// This is called every frame, and can also be called explicitly to flush text
+// to the screen. It reports whether the frame went to the device.
+func SCR_UpdateScreen() bool {
 	if !scr_initialized {
-		return // not initialized yet
+		return false // not initialized yet
 	}
 
 	if scr_skipupdate || block_drawing {
-		return
+		return false
 	}
 
 	if scr_disabled_for_loading {
 		if cl.Session.RealTime-float64(scr_disabled_time) > 20 {
 			scr_disabled_for_loading = false
 		} else {
-			return
+			return false
 		}
 	}
 
@@ -1181,9 +1182,7 @@ func SCR_UpdateScreen() {
 
 	renderer.SetPost(client.Gamma.Float(), client.Contrast.Float(), cl.Blend[:])
 
-	if renderer.EndFrame(nil) {
-		SCR_AutoShot()
-	}
+	return renderer.EndFrame(nil)
 }
 
 var autoshot_frames int
