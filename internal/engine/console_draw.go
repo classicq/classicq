@@ -32,13 +32,7 @@ import (
 
 var con_notifylines = cvar.Var{Name: "con_notifylines", Default: "9"}
 var con_notifytime = cvar.Var{Name: "con_notifytime", Default: "120"}
-var con_parsecolors = cvar.Var{Name: "con_parsecolors", Default: "1"}
-
-// The callback reads con_parsecolors through Con_Relayout, which Go rejects
-// as an initialization cycle in the literal above.
-func init() {
-	con_parsecolors.OnChange = con_parsecolors_callback
-}
+var con_parsecolors = cvar.Var{Name: "con_parsecolors", Default: "1", OnChange: con_parsecolors_callback}
 
 var con_cursorspeed = float32(4)
 

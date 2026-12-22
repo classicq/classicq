@@ -207,6 +207,8 @@ func Host_Init(argv []string) {
 	// first, because a fatal error shuts the client down
 	cl.Setup(engineHost{}, &renderer, &snd, &mouse)
 	m_host = engineMenuHost{}
+	sys.OnShutdown = Host_Shutdown
+	qerr.OnError = hostError
 
 	sys.InitArgs(argv)
 
@@ -344,11 +346,6 @@ func Host_Init(argv []string) {
 	} else {
 		Host_VideoOpen()
 	}
-}
-
-func init() {
-	sys.OnShutdown = Host_Shutdown
-	qerr.OnError = hostError
 }
 
 var host_isdown = false
