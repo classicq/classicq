@@ -95,12 +95,9 @@ func (c *Client) forwardToServerCommand() {
 	}
 }
 
-// The screen registers these: whether a server may ask for a screenshot, and
-// the compression of the PNG screenshots.
-var (
-	AllowSnap           = cvar.Var{Name: "scr_allowsnap", Default: "0"}
-	PNGCompressionLevel = cvar.Var{Name: "image_png_compression_level", Default: "1"}
-)
+// AllowSnap is the scr_allowsnap variable, whether a server may ask for a
+// screenshot. The screen registers it.
+var AllowSnap = cvar.Var{Name: "scr_allowsnap", Default: "0"}
 
 func (c *Client) allowSnapChanged(v *cvar.Var, s string) bool {
 	return c.Session.State >= Connected && cmd.CurrentBuffer == cmd.ServerBuffer

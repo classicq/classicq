@@ -83,6 +83,7 @@ var show_framestddev_y = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
 
 var scr_sshot_format = cvar.Var{Name: "sshot_format", Default: DEFAULT_SSHOT_FORMAT}
 var scr_sshot_dir = cvar.Var{Name: "sshot_dir", Default: ""}
+var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
 var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
@@ -1268,7 +1269,7 @@ func SCR_Screenshot(name string) int {
 
 	if format == IMAGE_PNG {
 		cl.ApplyPost(buffer)
-		if image.WritePNG(name, int(client.PNGCompressionLevel.Float()), buffer, renderer.FrameWidth, renderer.FrameHeight) {
+		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {
 			success = client.ShotFailed
@@ -1394,7 +1395,7 @@ func SCR_CheckAutoScreenshot() {
 func Image_CvarInit() {
 	cvar.SetGroup(cvar.GroupScreenshots)
 
-	cvar.Register(&client.PNGCompressionLevel)
+	cvar.Register(&image_png_compression_level)
 
 	cvar.ResetGroup()
 }
