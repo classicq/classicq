@@ -17,7 +17,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 // Package image reads PCX, TGA and PNG files from the search path into
-// pixel buffers, writes the TGA and PNG files of the screenshots and
-// resamples RGB and RGBA buffers. PNG goes through image/png. From image.c,
-// without JPEG.
+// pixel buffers, writes the TGA, PNG and JPEG files of the screenshots and
+// resamples RGB and RGBA buffers. PNG and JPEG go through the standard
+// library. From image.c.
 package image

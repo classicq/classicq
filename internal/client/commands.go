@@ -95,8 +95,8 @@ func (c *Client) forwardToServerCommand() {
 	}
 }
 
-// The variables of the screenshot a server may ask for; the screen registers
-// them.
+// The screen registers these: whether a server may ask for a screenshot, and
+// the compression of the PNG screenshots.
 var (
 	AllowSnap           = cvar.Var{Name: "scr_allowsnap", Default: "0"}
 	PNGCompressionLevel = cvar.Var{Name: "image_png_compression_level", Default: "1"}
@@ -111,6 +111,14 @@ const (
 	ShotFailed      = -1
 	ShotFailedQuiet = -2 // failed but don't print an error message
 	ShotSuccess     = 0
+)
+
+// The screenshot for a server is a JPEG of the size and quality ezQuake
+// sends, so one admin tool reads both.
+const (
+	snapWidth   = 800
+	snapHeight  = 600
+	snapQuality = 70
 )
 
 func (c *Client) snapCommand() {
@@ -134,13 +142,12 @@ func (c *Client) snapCommand() {
 
 	filename := "classicq/temp/__rsshot__"
 
-	width, height := 400, 300
 	base := make([]byte, c.renderer.FrameWidth*c.renderer.FrameHeight*3)
-	pixels := make([]byte, width*height*3)
+	pixels := make([]byte, snapWidth*snapHeight*3)
 
 	c.renderer.ReadPixels(base, uint32(c.renderer.FrameWidth), uint32(c.renderer.FrameHeight))
-	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, width, height, 3, false)
-	if image.WritePNG(filename, int(PNGCompressionLevel.Float()), pixels, width, height) {
+	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, snapWidth, snapHeight, 3, false)
+	if image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight) {
 		success = ShotSuccess
 	} else {
 		success = ShotFailed
