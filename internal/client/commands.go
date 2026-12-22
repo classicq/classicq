@@ -147,6 +147,7 @@ func (c *Client) snapCommand() {
 
 	c.renderer.ReadPixels(base, uint32(c.renderer.FrameWidth), uint32(c.renderer.FrameHeight))
 	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, snapWidth, snapHeight, 3, false)
+	c.ApplyPost(pixels)
 	if image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight) {
 		success = ShotSuccess
 	} else {
