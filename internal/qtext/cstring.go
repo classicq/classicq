@@ -195,6 +195,17 @@ func Scratchf(size int, format string, a ...any) string {
 	return unsafe.String(unsafe.SliceData(b), len(b))
 }
 
+// AppendPadInt appends v in decimal to b, right-justified in width columns
+// the way %*d prints it.
+func AppendPadInt(b []byte, v int64, width int) []byte {
+	var tmp [20]byte
+	d := strconv.AppendInt(tmp[:0], v, 10)
+	for n := len(d); n < width; n++ {
+		b = append(b, ' ')
+	}
+	return append(b, d...)
+}
+
 // EqualN reports whether the first n bytes of a and b are equal.
 func EqualN(a, b string, n int) bool {
 	if len(a) > n {

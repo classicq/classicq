@@ -1414,23 +1414,13 @@ func sbRowStr(k *int, s string, width int) {
 // "%*d" followed by sep
 func sbRowInt(k *int, v int32, width int, sep byte) {
 	*k += max(sbDigits(v), width) + 1
-	sbRow = append(appendPadInt(sbRow, int64(v), width), sep)
+	sbRow = append(qtext.AppendPadInt(sbRow, int64(v), width), sep)
 	sbRow = sbRow[:min(len(sbRow), 511)]
 }
 
 func sbDigits(v int32) int {
 	var tmp [12]byte
 	return len(strconv.AppendInt(tmp[:0], int64(v), 10))
-}
-
-// "%*d": v right-justified in width, appended to b
-func appendPadInt(b []byte, v int64, width int) []byte {
-	var tmp [20]byte
-	d := strconv.AppendInt(tmp[:0], v, 10)
-	for n := len(d); n < width; n++ {
-		b = append(b, ' ')
-	}
-	return append(b, d...)
 }
 
 func SB_Draw_Server(now float64) {

@@ -549,7 +549,7 @@ func SCR_DrawSpeed() {
 		if show_speed.Float() == 2 {
 			suffix = " SPD"
 		}
-		b := appendPadInt(speed_text[:0], int64(int(speed_display_speed)), 3)
+		b := qtext.AppendPadInt(speed_text[:0], int64(int(speed_display_speed)), 3)
 		b = append(b, suffix...)
 		str := unsafe.String(&b[0], len(b))
 		x := elementX(&show_speed_x, str)
