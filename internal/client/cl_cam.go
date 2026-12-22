@@ -102,9 +102,9 @@ func (c *Client) camUnlock() {
 	if c.Session.Conn != nil {
 		st := fmt.Sprintf("%cptrack", protocol.ClcStringCmd)
 		if len(st) < 40 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(st), 0))
+			c.Session.Conn.AppendReliable(append([]byte(st), 0))
 		}
-		NetQW_UnlockMovement(c.Session.Conn)
+		c.Session.Conn.unlockMovement()
 	}
 
 	c.AutoCam = CamNone
@@ -122,9 +122,9 @@ func (c *Client) camLock(playernum int) {
 	if c.Session.Conn != nil {
 		st := fmt.Sprintf("%cptrack %d", protocol.ClcStringCmd, playernum)
 		if len(st) < 40 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(st), 0))
+			c.Session.Conn.AppendReliable(append([]byte(st), 0))
 		}
-		NetQW_LockMovement(c.Session.Conn)
+		c.Session.Conn.lockMovement()
 	}
 
 	c.SpecTrack = playernum
@@ -348,7 +348,7 @@ func (c *Client) camTrack(cmd *protocol.UserCmd) {
 	c.mouse.SetAngles(c.Game.viewAngles)
 
 	if doTmove && c.Session.Conn != nil {
-		NetQW_SetTeleport(c.Session.Conn, c.desiredPosition, c.Session.Extensions&protocol.FTEXFloatCoords != 0)
+		c.Session.Conn.setTeleport(c.desiredPosition, c.Session.Extensions&protocol.FTEXFloatCoords != 0)
 	}
 }
 

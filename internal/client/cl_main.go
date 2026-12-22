@@ -138,7 +138,7 @@ func (c *Client) netMaxFPSChanged(v *cvar.Var, str string) bool {
 		maxfps = 30
 	}
 	if c.Session.Conn != nil {
-		NetQW_SetFPS(c.Session.Conn, uint(maxfps))
+		c.Session.Conn.setFPS(uint(maxfps))
 	}
 	return false
 }
@@ -146,7 +146,7 @@ func (c *Client) netMaxFPSChanged(v *cvar.Var, str string) bool {
 func (c *Client) netLagChanged(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
 	if c.Session.Conn != nil {
-		NetQW_SetLag(c.Session.Conn, uint(value*1000))
+		c.Session.Conn.setLag(uint(value * 1000))
 	}
 	return false
 }
@@ -154,7 +154,7 @@ func (c *Client) netLagChanged(v *cvar.Var, str string) bool {
 func (c *Client) netLagEzCheatChanged(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
 	if c.Session.Conn != nil {
-		NetQW_SetLagEzcheat(c.Session.Conn, qmath.Btoi(value != 0))
+		c.Session.Conn.setLagEzCheat(qmath.Btoi(value != 0))
 	}
 	return false
 }
@@ -279,7 +279,7 @@ func (c *Client) ModelFileLoaded(name string, data []byte) {
 			st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, key, int(crc))
 
 			if len(st) < 128 {
-				NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(st), 0))
+				c.Session.Conn.AppendReliable(append([]byte(st), 0))
 			}
 		}
 	}
@@ -354,7 +354,7 @@ func (c *Client) userInfoChanged(key, str string) {
 			if c.Session.Conn != nil {
 				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", protocol.ClcStringCmd, key, s)
 				if len(buf) < 1400 {
-					NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+					c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 				}
 			}
 		}
@@ -364,11 +364,11 @@ func (c *Client) userInfoChanged(key, str string) {
 func (c *Client) beginServerConnect() {
 	c.activateRuleset()
 
-	c.Session.Conn = NetQW_Create(c.Session.serverName, c.Session.UserInfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
+	c.Session.Conn = newConn(c.Session.serverName, c.Session.UserInfo, uint16(sys.Rand()&0xffff), protocol.FTEXSupported, c.mouse)
 	if c.Session.Conn != nil {
 		console.Printf("Connecting to %s...\n", c.Session.serverName)
-		NetQW_SetLag(c.Session.Conn, uint(netLag.Float()*1000))
-		NetQW_SetLagEzcheat(c.Session.Conn, qmath.Btoi(netLagEzCheat.Float() != 0))
+		c.Session.Conn.setLag(uint(netLag.Float() * 1000))
+		c.Session.Conn.setLagEzCheat(qmath.Btoi(netLagEzCheat.Float() != 0))
 	} else {
 		console.Printf("Unable to create connection\n")
 	}
@@ -577,7 +577,7 @@ func (c *Client) Disconnect() {
 	c.renderer.SetMouseGrab(0)
 
 	if c.Session.Conn != nil {
-		NetQW_Delete(c.Session.Conn)
+		c.Session.Conn.close()
 		c.Session.Conn = nil
 	}
 
@@ -619,7 +619,7 @@ func (c *Client) reconnectCommand() {
 	if c.Session.State == Connected {
 		console.Printf("reconnecting...\n")
 		if c.Session.Conn != nil {
-			NetQW_AppendReliableBuffer(c.Session.Conn, []byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
+			c.Session.Conn.AppendReliable([]byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
@@ -705,8 +705,8 @@ func (c *Client) connectionlessPacket() {
 func (c *Client) runConnection() {
 	var startframe, numframes uint
 
-	NetQW_GenerateFrames(c.Session.Conn)
-	NetQW_CopyFrames(c.Session.Conn, &c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startframe, &numframes)
+	c.Session.Conn.generateFrames()
+	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startframe, &numframes)
 
 	for numframes != 0 {
 		c.camFinishMove(&c.Game.Frames[startframe].cmd)
@@ -733,20 +733,20 @@ func (c *Client) getMessage() bool {
 
 	if c.Session.Conn != nil {
 		if !c.Session.extensionsQueried {
-			if NetQW_GetExtensions(c.Session.Conn, &c.Session.Extensions) {
+			if c.Session.Conn.negotiatedExtensions(&c.Session.Extensions) {
 				c.Session.extensionsQueried = true
 			}
 		}
 
-		size := NetQW_GetPacketLength(c.Session.Conn)
+		size := c.Session.Conn.packetLength()
 		if size != 0 {
 			if size > uint(len(c.netMessageBuffer)) {
 				size = uint(len(c.netMessageBuffer))
 			}
 
-			p := NetQW_GetPacketData(c.Session.Conn)
+			p := c.Session.Conn.packetData()
 			copy(c.netMessageBuffer[:], p[:size])
-			NetQW_FreePacket(c.Session.Conn)
+			c.Session.Conn.freePacket()
 
 			c.netMessage.Init(c.netMessageBuffer[:])
 			c.netMessage.Size = int(size)

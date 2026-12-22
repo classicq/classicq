@@ -558,9 +558,9 @@ func (c *Client) parsePacketEntities(delta bool) {
 	}
 	if c.Session.Conn != nil {
 		if deltasequence != 0 {
-			NetQW_SetDeltaPoint(c.Session.Conn, int(deltasequence))
+			c.Session.Conn.setDeltaPoint(int(deltasequence))
 		} else {
-			NetQW_SetDeltaPoint(c.Session.Conn, -1)
+			c.Session.Conn.setDeltaPoint(-1)
 		}
 	}
 

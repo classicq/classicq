@@ -1228,7 +1228,7 @@ func Sbar_DeathmatchOverlay() {
 		if cl.Session.RealTime-cl.Game.LastPingRequest >= 2 {
 			cl.Game.LastPingRequest = cl.Session.RealTime
 
-			client.NetQW_AppendReliableBuffer(cl.Session.Conn, append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
+			cl.Session.Conn.AppendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
 		}
 	}
 

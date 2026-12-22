@@ -316,7 +316,7 @@ func (c *Client) updateBeams() {
 
 				// a demo has no connection to take the frame time from
 				if trueLightning.Float() == 2 && c.Session.Conn != nil {
-					frametime := NetQW_GetFrameTime(c.Session.Conn)
+					frametime := c.Session.Conn.frameTime()
 					if uint(c.Session.NetChan.OutgoingSequence) > c.attackOutgoingSequence {
 						mytime := uint64(uint(c.Session.NetChan.OutgoingSequence-1)-c.attackOutgoingSequence) * frametime
 						mytime = mytime - (mytime % 100000) + (frametime - 1)

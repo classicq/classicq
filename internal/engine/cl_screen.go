@@ -406,7 +406,7 @@ func SCR_DrawNet() {
 		return
 	}
 
-	if client.NetQW_GetTimeSinceLastPacketFromServer(cl.Session.Conn) < 500000 {
+	if cl.Session.Conn.SinceLastServerPacket() < 500000 {
 		return
 	}
 

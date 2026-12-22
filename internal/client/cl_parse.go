@@ -214,7 +214,7 @@ func (c *Client) checkOrDownloadFile(filename string) bool {
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, c.Session.DownloadName)
 	if len(buf) < 1500 {
-		NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		c.Session.downloadNumber++
 		return false
 	}
@@ -294,7 +294,7 @@ func (c *Client) nextModelDownload() {
 		// done with modellist, request first of static signon messages
 		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, c.Game.serverCount, int32(c.Game.WorldModel.Checksum2))
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -329,7 +329,7 @@ func (c *Client) nextSoundDownload() {
 	if c.Session.Conn != nil {
 		buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -420,9 +420,9 @@ func (c *Client) sendChunkRequest(chunknum int) {
 	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunknum, c.Session.DownloadPercent, c.chunkedDownloadNumber)
 	if len(buf) < 64 {
 		if chunknum < 0 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		} else {
-			NetQW_AppendUnreliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.appendUnreliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -439,7 +439,7 @@ func (c *Client) sendChunkedDownloadRequests() {
 
 	if c.Session.Conn != nil {
 		now := sys.Seconds()
-		interval := float64(NetQW_GetFrameTime(c.Session.Conn)) / 1000000.0
+		interval := float64(c.Session.Conn.frameTime()) / 1000000.0
 		if now-c.chunkedLastPushTime < interval {
 			return
 		}
@@ -621,7 +621,7 @@ func (c *Client) parseQWDownload() {
 		c.Session.DownloadPercent = percent
 		buf := fmt.Sprintf("%cnextdl", protocol.ClcStringCmd)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
 	} else {
 		c.finishDownloadFile()
@@ -656,7 +656,7 @@ func (c *Client) nextUpload() {
 	msg = binary.LittleEndian.AppendUint16(msg, uint16(r))
 	msg = append(msg, byte(percent))
 	msg = append(msg, buffer...)
-	NetQW_AppendReliableBuffer(c.Session.Conn, msg)
+	c.Session.Conn.AppendReliable(msg)
 
 	console.DPrintf("UPLOAD: %6d: %d written\n", c.uploadPos-r, r)
 
@@ -863,7 +863,7 @@ func (c *Client) parseServerData() {
 		c.Game.soundNames = [protocol.MaxSounds]string{}
 		buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
 	}
 
@@ -893,7 +893,7 @@ func (c *Client) parseSoundList() {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, n)
 			if len(buf) < 128 {
-				NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
@@ -948,7 +948,7 @@ func (c *Client) parseModelList(extended int) {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, nextIndex)
 			if len(buf) < 128 {
-				NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(buf), 0))
+				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
@@ -1131,7 +1131,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allkeys b
 	if slot == c.Game.PlayerNum && player.Name != "" {
 		c.Game.Spectator = int(player.Spectator)
 		if c.Game.Spectator == 0 && c.Session.Conn != nil {
-			NetQW_UnlockMovement(c.Session.Conn)
+			c.Session.Conn.unlockMovement()
 		}
 	}
 
@@ -1247,7 +1247,7 @@ func (c *Client) processServerInfo() {
 		maxfps = 30
 	}
 	if c.Session.Conn != nil {
-		NetQW_SetFPS(c.Session.Conn, uint(maxfps))
+		c.Session.Conn.setFPS(uint(maxfps))
 	}
 
 	if c.Session.DemoPlayback {

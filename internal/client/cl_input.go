@@ -149,21 +149,21 @@ func keyState(key *Button) float32 {
 func (c *Client) updateForwardSpeed() {
 	if c.Session.Conn != nil {
 		speed := forwardSpeed.Float()*keyState(&c.ForwardButton) - backSpeed.Float()*keyState(&c.BackButton)
-		NetQW_SetForwardSpeed(c.Session.Conn, speed)
+		c.Session.Conn.setForwardSpeed(speed)
 	}
 }
 
 func (c *Client) updateSideSpeed() {
 	if c.Session.Conn != nil {
 		speed := sideSpeed.Float()*keyState(&c.MoveRightButton) - sideSpeed.Float()*keyState(&c.MoveLeftButton)
-		NetQW_SetSideSpeed(c.Session.Conn, speed)
+		c.Session.Conn.setSideSpeed(speed)
 	}
 }
 
 func (c *Client) updateUpSpeed() {
 	if c.Session.Conn != nil {
 		speed := upSpeed.Float()*keyState(&c.UpButton) - upSpeed.Float()*keyState(&c.DownButton)
-		NetQW_SetUpSpeed(c.Session.Conn, speed)
+		c.Session.Conn.setUpSpeed(speed)
 	}
 }
 
@@ -278,7 +278,7 @@ func (c *Client) weaponFallback() {
 
 	if weapon != 0 {
 		if c.Session.Conn != nil {
-			NetQW_SetImpulse(c.Session.Conn, weapon)
+			c.Session.Conn.setImpulse(weapon)
 		} else {
 			c.otherImpulse = weapon
 		}
@@ -293,7 +293,7 @@ func (c *Client) attackDown() {
 	keyDown(&c.AttackButton)
 
 	if c.Session.Conn != nil {
-		c.attackOutgoingSequence = NetQW_ButtonDown(c.Session.Conn, 0, c.PreselectedWeapon)
+		c.attackOutgoingSequence = c.Session.Conn.buttonDown(0, c.PreselectedWeapon)
 	} else {
 		c.attackOutgoingSequence = uint(c.Session.NetChan.OutgoingSequence)
 	}
@@ -307,7 +307,7 @@ func (c *Client) attackUp() {
 	}
 
 	if c.Session.Conn != nil {
-		NetQW_ButtonUp(c.Session.Conn, 0)
+		c.Session.Conn.buttonUp(0)
 	}
 }
 
@@ -315,7 +315,7 @@ func (c *Client) useDown() {
 	keyDown(&c.UseButton)
 
 	if c.Session.Conn != nil {
-		NetQW_ButtonDown(c.Session.Conn, 2, 0)
+		c.Session.Conn.buttonDown(2, 0)
 	}
 }
 
@@ -323,7 +323,7 @@ func (c *Client) useUp() {
 	keyUp(&c.UseButton)
 
 	if c.Session.Conn != nil {
-		NetQW_ButtonUp(c.Session.Conn, 2)
+		c.Session.Conn.buttonUp(2)
 	}
 }
 
@@ -374,7 +374,7 @@ func (c *Client) weaponDown() {
 	if weaponFire.Float() != 0 {
 		keyDown(&c.AttackButton)
 		if c.Session.Conn != nil {
-			NetQW_ButtonDown(c.Session.Conn, 0, weapon)
+			c.Session.Conn.buttonDown(0, weapon)
 		} else {
 			c.impulse = weapon
 		}
@@ -391,7 +391,7 @@ func (c *Client) weaponUp() {
 	keyUp(&c.AttackButton)
 
 	if c.Session.Conn != nil {
-		NetQW_ButtonUp(c.Session.Conn, 0)
+		c.Session.Conn.buttonUp(0)
 	}
 
 	c.weaponFallback()
@@ -409,7 +409,7 @@ func (c *Client) jumpDown() {
 		c.upDown()
 	} else {
 		if c.Session.Conn != nil {
-			NetQW_ButtonDown(c.Session.Conn, 1, 0)
+			c.Session.Conn.buttonDown(1, 0)
 		}
 		keyDown(&c.JumpButton)
 	}
@@ -423,7 +423,7 @@ func (c *Client) jumpUp() {
 	keyUp(&c.JumpButton)
 
 	if c.Session.Conn != nil {
-		NetQW_ButtonUp(c.Session.Conn, 1)
+		c.Session.Conn.buttonUp(1)
 	}
 }
 
@@ -447,7 +447,7 @@ func (c *Client) impulseCommand() {
 
 	if best != 0 {
 		if c.Session.Conn != nil {
-			NetQW_SetImpulse(c.Session.Conn, best)
+			c.Session.Conn.setImpulse(best)
 		} else {
 			c.impulse = best
 		}

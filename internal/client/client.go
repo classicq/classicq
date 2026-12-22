@@ -189,7 +189,7 @@ type Session struct {
 	serverName string // name of server from original connect
 	serverAddr sys.Addr
 
-	Conn *NetQW
+	Conn *Conn
 
 	// private userinfo for sending to masterless servers
 	UserInfo string
