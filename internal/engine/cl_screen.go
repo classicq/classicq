@@ -1288,46 +1288,6 @@ func SShot_FormatForName(name string) image_format_t {
 	return IMAGE_PNG
 }
 
-// CPU mirror of post-process shader for screenshots
-func applySoftGammaToBuffer(buffer []byte, size int) {
-	g := client.Gamma.Float() * renderer.CRTGamma()
-	ct := client.Contrast.Float()
-	ba := cl.Blend[3]
-	br, bgv, bb := cl.Blend[0], cl.Blend[1], cl.Blend[2]
-
-	powf := func(x, y float32) float32 { return float32(math.Pow(float64(x), float64(y))) }
-
-	for i := 0; i < size; i += 3 {
-		r := float32(buffer[i+0]) / 255.0
-		gv := float32(buffer[i+1]) / 255.0
-		b := float32(buffer[i+2]) / 255.0
-
-		r = r*(1.0-ba) + br*ba
-		gv = gv*(1.0-ba) + bgv*ba
-		b = b*(1.0-ba) + bb*ba
-
-		r = powf(max(r*ct, 0.0), g)
-		gv = powf(max(gv*ct, 0.0), g)
-		b = powf(max(b*ct, 0.0), g)
-
-		if r > 1.0 {
-			buffer[i+0] = 255
-		} else {
-			buffer[i+0] = byte(r * 255.0)
-		}
-		if gv > 1.0 {
-			buffer[i+1] = 255
-		} else {
-			buffer[i+1] = byte(gv * 255.0)
-		}
-		if b > 1.0 {
-			buffer[i+2] = 255
-		} else {
-			buffer[i+2] = byte(b * 255.0)
-		}
-	}
-}
-
 func SCR_Screenshot(name string) int {
 	success := client.ShotFailed
 
@@ -1343,7 +1303,7 @@ func SCR_Screenshot(name string) int {
 	renderer.ReadPixels(buffer, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
 
 	if format == IMAGE_PNG {
-		applySoftGammaToBuffer(buffer, buffersize)
+		cl.ApplyPost(buffer)
 		if image.WritePNG(name, int(client.PNGCompressionLevel.Float()), buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {
@@ -1356,7 +1316,7 @@ func SCR_Screenshot(name string) int {
 		for i := 0; i < buffersize; i += 3 {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
-		applySoftGammaToBuffer(buffer, buffersize)
+		cl.ApplyPost(buffer)
 		if image.WriteTGA(name, buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {

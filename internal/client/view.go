@@ -478,6 +478,48 @@ func (c *Client) addLightBlend(r, g, b, a2 float32) {
 	c.Blend[2] = c.Blend[2]*(1-a2) + b*a2
 }
 
+// ApplyPost does to RGB pixels read back from a frame what the last pass of
+// the renderer does on the way to the display: the screen tint, the contrast
+// and the gamma.
+func (c *Client) ApplyPost(buffer []byte) {
+	g := Gamma.Float() * c.renderer.CRTGamma()
+	ct := Contrast.Float()
+	ba := c.Blend[3]
+	br, bgv, bb := c.Blend[0], c.Blend[1], c.Blend[2]
+
+	powf := func(x, y float32) float32 { return float32(math.Pow(float64(x), float64(y))) }
+
+	for i := 0; i < len(buffer); i += 3 {
+		r := float32(buffer[i+0]) / 255.0
+		gv := float32(buffer[i+1]) / 255.0
+		b := float32(buffer[i+2]) / 255.0
+
+		r = r*(1.0-ba) + br*ba
+		gv = gv*(1.0-ba) + bgv*ba
+		b = b*(1.0-ba) + bb*ba
+
+		r = powf(max(r*ct, 0.0), g)
+		gv = powf(max(gv*ct, 0.0), g)
+		b = powf(max(b*ct, 0.0), g)
+
+		if r > 1.0 {
+			buffer[i+0] = 255
+		} else {
+			buffer[i+0] = byte(r * 255.0)
+		}
+		if gv > 1.0 {
+			buffer[i+1] = 255
+		} else {
+			buffer[i+1] = byte(gv * 255.0)
+		}
+		if b > 1.0 {
+			buffer[i+2] = 255
+		} else {
+			buffer[i+2] = byte(b * 255.0)
+		}
+	}
+}
+
 // Idle swaying
 func (c *Client) addIdle() {
 	if idleScale.Float() == 0 {
