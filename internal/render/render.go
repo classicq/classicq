@@ -95,7 +95,7 @@ type Light struct {
 	Die      float32 // stop lighting after this time
 	Decay    float32 // drop this each second
 	MinLight float32 // don't add when contributing less
-	Type     int
+	Type     LightType
 	Bubble   int // non zero means no flashblend bubble
 }
 

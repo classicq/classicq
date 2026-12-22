@@ -154,7 +154,7 @@ type lightInfo struct {
 	local    [2]int
 	rad      int
 	minLight int // rad - minlight
-	kind     int
+	kind     LightType
 }
 
 func (r *Renderer) buildLightList(surf *model.Surface) int {

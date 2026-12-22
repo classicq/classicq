@@ -237,7 +237,7 @@ func (c *Client) parseTempEntity() {
 			dl.Radius = 150 + 200*qtext.Bound(float32(0), ExplosionLight.Float(), float32(1))
 			dl.Die = float32(c.Game.Time + 0.5)
 			dl.Decay = 300
-			dl.Type = int(lightColor(explosionLightColor.Float(), render.LightExplosion, true))
+			dl.Type = lightColor(explosionLightColor.Float(), render.LightExplosion, true)
 		}
 		c.mixer.Start(-1, 0, c.sfxExplosion, pos, 1, 1)
 

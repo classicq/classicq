@@ -1601,7 +1601,7 @@ func (c *Client) muzzleFlash() {
 				dl.Radius = float32(200 + (sys.Rand() & 31))
 				dl.MinLight = 32
 				dl.Die = float32(c.Game.Time + 0.1)
-				dl.Type = int(render.LightMuzzleFlash)
+				dl.Type = render.LightMuzzleFlash
 				break
 			}
 		}
@@ -1623,7 +1623,7 @@ func (c *Client) muzzleFlash() {
 	dl.Radius = float32(200 + (sys.Rand() & 31))
 	dl.MinLight = 32
 	dl.Die = float32(c.Game.Time + 0.1)
-	dl.Type = int(render.LightMuzzleFlash)
+	dl.Type = render.LightMuzzleFlash
 }
 
 func (c *Client) parseSpawnBaseline2() {

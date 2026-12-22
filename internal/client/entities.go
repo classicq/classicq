@@ -170,7 +170,7 @@ func (c *Client) allocLight(key int) *render.Light {
 	return dl
 }
 
-func (c *Client) newLight(key int, origin qmath.Vec3, radius float32, time float32, kind int, bubble int) {
+func (c *Client) newLight(key int, origin qmath.Vec3, radius float32, time float32, kind render.LightType, bubble int) {
 	dl := c.allocLight(key)
 	dl.Origin = origin
 	dl.Radius = radius
@@ -590,15 +590,15 @@ func (c *Client) linkPacketEntities() {
 			}
 			// spawn light flashes, even ones coming from invisible objects
 			if state.Effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
-				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
+				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, render.LightRedBlue, 0)
 			} else if state.Effects&effectBlue != 0 {
-				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightBlue), 0)
+				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, render.LightBlue, 0)
 			} else if state.Effects&effectRed != 0 {
-				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, int(render.LightRed), 0)
+				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, render.LightRed, 0)
 			} else if state.Effects&effectBrightLight != 0 {
 				tmp := state.Origin
 				tmp[2] += 16
-				c.newLight(state.Number, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
+				c.newLight(state.Number, tmp, float32(400+flicker), 0.1, render.LightDefault, 0)
 			} else if state.Effects&effectDimLight != 0 {
 				var dimlightcolor render.LightType
 				if c.Game.TeamFortress && (state.ModelIndex == c.ModelIndices[modelTFFlag] || state.ModelIndex == c.ModelIndices[modelTFStan]) {
@@ -608,7 +608,7 @@ func (c *Client) linkPacketEntities() {
 				} else {
 					dimlightcolor = render.LightDefault
 				}
-				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, int(dimlightcolor), 0)
+				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, dimlightcolor, 0)
 			}
 		}
 
@@ -746,7 +746,7 @@ func (c *Client) linkPacketEntities() {
 				if RocketLight.Float() != 0 {
 					rocketlightcolor := lightColor(rocketLightColor.Float(), render.LightRocket, false)
 					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), RocketLight.Float(), float32(1))))
-					c.newLight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, int(rocketlightcolor), 1)
+					c.newLight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, rocketlightcolor, 1)
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if grenadeTrail.Float() != 0 {
@@ -1166,15 +1166,15 @@ func (c *Client) linkPlayers() {
 				flicker = sys.Rand() & 31
 			}
 			if state.effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
-				c.newLight(j+1, org, float32(200+flicker), 0.1, int(render.LightRedBlue), 0)
+				c.newLight(j+1, org, float32(200+flicker), 0.1, render.LightRedBlue, 0)
 			} else if state.effects&effectBlue != 0 {
-				c.newLight(j+1, org, float32(200+flicker), 0.1, int(render.LightBlue), 0)
+				c.newLight(j+1, org, float32(200+flicker), 0.1, render.LightBlue, 0)
 			} else if state.effects&effectRed != 0 {
-				c.newLight(j+1, org, float32(200+flicker), 0.1, int(render.LightRed), 0)
+				c.newLight(j+1, org, float32(200+flicker), 0.1, render.LightRed, 0)
 			} else if state.effects&effectBrightLight != 0 {
 				tmp := org
 				tmp[2] += 16
-				c.newLight(j+1, tmp, float32(400+flicker), 0.1, int(render.LightDefault), 0)
+				c.newLight(j+1, tmp, float32(400+flicker), 0.1, render.LightDefault, 0)
 			} else if state.effects&effectDimLight != 0 {
 				var dimlightcolor render.LightType
 				if c.Game.TeamFortress {
@@ -1184,7 +1184,7 @@ func (c *Client) linkPlayers() {
 				} else {
 					dimlightcolor = render.LightDefault
 				}
-				c.newLight(j+1, org, float32(200+flicker), 0.1, int(dimlightcolor), 0)
+				c.newLight(j+1, org, float32(200+flicker), 0.1, dimlightcolor, 0)
 			}
 		}
 
