@@ -471,8 +471,6 @@ type Client struct {
 	damagePitch float32
 	shiftEmpty  colorShift
 	Blend       [4]float32 // rgba 0.0 - 1.0
-	oldGamma    float32
-	oldContrast float32
 	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
 	// each box
 	rgbMapCounts  []byte
@@ -480,9 +478,6 @@ type Client struct {
 	rgbMapColors  []byte
 	bobTime       float64
 	bob           float32
-	prevBlend     [4]float32
-	oldHWBlend    float32
-	haveLastRamps bool
 	// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
 	// the entity origin, so any view position inside that will be valid
 	viewFrame   *Frame
@@ -605,8 +600,6 @@ type Client struct {
 	netMessageBuffer [protocol.MaxMsgLen * 2]byte
 	PacketLatency    [netTimings]int
 	chunkedReceived  [maxChunks]int
-	Ramps            [3][256]uint16
-	lastRamps        [3][256]uint16
 	modelItems       [protocol.MaxModels]*item
 	weaponClasses    [maxWeaponClasses]weaponClass
 	fragFile         fragFile

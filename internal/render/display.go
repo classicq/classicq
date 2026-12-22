@@ -309,14 +309,6 @@ func (r *Renderer) beginDisplayFrame(display *display) {
 	}
 }
 
-func setDisplayGamma(display *display, ramps []uint16) {
-	// SDL has no gamma ramps; the post pass does the gamma
-}
-
-func displayHWGamma(display *display) bool {
-	return false
-}
-
 // a NUL terminated string owned by SDL
 func cStringFromSDL(p *byte) string {
 	if p == nil {

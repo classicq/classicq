@@ -370,17 +370,6 @@ func (r *Renderer) SetMouseGrab(on int) {
 	r.refreshMouseGrab()
 }
 
-// SetGammaRamp is for a display with gamma ramps. SDL has none and the post
-// pass does the gamma.
-func (r *Renderer) SetGammaRamp(ramps []uint16) {
-	setDisplayGamma(r.display, ramps)
-}
-
-// HWGammaSupported reports whether the display has gamma ramps.
-func (r *Renderer) HWGammaSupported() bool {
-	return displayHWGamma(r.display)
-}
-
 // SetCaption sets the title of the window.
 func (r *Renderer) SetCaption(text string) {
 	if r.display != nil {

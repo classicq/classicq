@@ -19,7 +19,6 @@ package client
 
 import (
 	"math"
-	"unsafe"
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
@@ -163,13 +162,6 @@ func (c *Client) parseDamage() {
 var shiftPercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
 var hwGammaControl = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
 
-// SoftGammaActive reports whether gamma is applied by the last pass of the
-// renderer and not by the display.
-func SoftGammaActive() bool {
-	// SDL3 has no gamma ramps, shader gamma is the only path
-	return true
-}
-
 var bobAmount = cvar.Var{Name: "cl_bob", Default: "0"}
 var bobCycle = cvar.Var{Name: "cl_bobcycle", Default: "0"}
 var bobUp = cvar.Var{Name: "cl_bobup", Default: "0"}
@@ -234,9 +226,6 @@ func (c *Client) setupRGBMap(rgbmap []byte, size uint) {
 }
 
 func (c *Client) initView() {
-	c.oldGamma = 42.42
-	c.oldContrast = 42.42
-
 	rgbmap := fs.Load("gfx/rgbmap")
 	if rgbmap != nil {
 		c.setupRGBMap(rgbmap, uint(fs.FileSize))
@@ -487,89 +476,6 @@ func (c *Client) addLightBlend(r, g, b, a2 float32) {
 	c.Blend[0] = c.Blend[0]*(1-a2) + r*a2
 	c.Blend[1] = c.Blend[1]*(1-a2) + g*a2
 	c.Blend[2] = c.Blend[2]*(1-a2) + b*a2
-}
-
-func rampsSlice(r *[3][256]uint16) []uint16 {
-	return unsafe.Slice(&r[0][0], 3*256)
-}
-
-// UpdatePalette hands the renderer the gamma, the contrast and the screen
-// tint when one of them changed, or always when forced.
-func (c *Client) UpdatePalette(forceUpdate bool) {
-	var rgb [3]float32
-
-	if SoftGammaActive() {
-		return
-	}
-
-	changed := false
-
-	for i := 0; i < 4; i++ {
-		if c.Blend[i] != c.prevBlend[i] {
-			changed = true
-			c.prevBlend[i] = c.Blend[i]
-		}
-	}
-
-	currentGamma := float32(qtext.Bound(0.3, float64(Gamma.Float()), 3))
-	if currentGamma != c.oldGamma {
-		c.oldGamma = currentGamma
-		changed = true
-	}
-
-	currentContrast := qtext.Bound(float32(1), Contrast.Float(), 3)
-	if currentContrast != c.oldContrast {
-		c.oldContrast = currentContrast
-		changed = true
-	}
-
-	if hwBlend.Float() != c.oldHWBlend {
-		changed = true
-		c.oldHWBlend = hwBlend.Float()
-	}
-
-	if !changed && !forceUpdate {
-		if c.haveLastRamps && c.renderer.HWGammaSupported() {
-			c.renderer.SetGammaRamp(rampsSlice(&c.lastRamps))
-		}
-		return
-	}
-
-	a := c.Blend[3]
-
-	if !c.renderer.HWGammaSupported() || hwBlend.Float() == 0 || c.Game.TeamFortress {
-		a = 0
-	}
-
-	rgb[0] = 255 * c.Blend[0] * a
-	rgb[1] = 255 * c.Blend[1] * a
-	rgb[2] = 255 * c.Blend[2] * a
-
-	a = 1 - a
-
-	if c.renderer.Gamma != 1.0 {
-		currentContrast = float32(math.Pow(float64(currentContrast), float64(c.renderer.Gamma)))
-		currentGamma = currentGamma / c.renderer.Gamma
-	}
-
-	if c.renderer.HWGammaSupported() {
-		for i := 0; i < 256; i++ {
-			for j := 0; j < 3; j++ {
-				// apply blend and contrast
-				level := int((float32(i)*a + rgb[j]) * currentContrast)
-				if level > 255 {
-					level = 255
-				}
-				// apply gamma
-				level = int(255*math.Pow((float64(level)+0.5)/255.5, float64(currentGamma)) + 0.5)
-				level = qtext.Bound(0, level, 255)
-				c.Ramps[j][i] = uint16(level << 8)
-			}
-		}
-		c.lastRamps = c.Ramps
-		c.haveLastRamps = true
-		c.renderer.SetGammaRamp(rampsSlice(&c.Ramps))
-	}
 }
 
 // Idle swaying

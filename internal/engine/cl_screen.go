@@ -1130,14 +1130,12 @@ func SCR_UpdateScreen() {
 		SCR_CalcRefdef()
 	}
 
-	if (client.Contrast.Float() > 1 && !renderer.HWGammaSupported()) || render.ClearFrame.Float() != 0 {
+	if client.Contrast.Float() > 1 || render.ClearFrame.Float() != 0 {
 		Sbar_Changed()
 	}
 
 	// do 3D refresh drawing, and then update the screen
 	renderer.BeginFrame()
-
-	soft_gamma := client.SoftGammaActive()
 
 	SCR_SetUpToDrawConsole()
 
@@ -1157,13 +1155,9 @@ func SCR_UpdateScreen() {
 
 	SB_Frame()
 
-	cl.UpdatePalette(false)
-
 	SCR_CheckAutoScreenshot()
 
-	if soft_gamma {
-		renderer.SetPost(client.Gamma.Float(), client.Contrast.Float(), cl.Blend[:])
-	}
+	renderer.SetPost(client.Gamma.Float(), client.Contrast.Float(), cl.Blend[:])
 
 	if renderer.EndFrame(nil) {
 		SCR_AutoShot()
@@ -1334,22 +1328,6 @@ func applySoftGammaToBuffer(buffer []byte, size int) {
 	}
 }
 
-// applies hwgamma (or its soft-mode equivalent) to RGB data
-func applyHWGamma(buffer []byte, size int) {
-	if client.SoftGammaActive() {
-		applySoftGammaToBuffer(buffer, size)
-		return
-	}
-
-	if renderer.HWGammaSupported() {
-		for i := 0; i < size; i += 3 {
-			buffer[i+0] = byte(cl.Ramps[0][buffer[i+0]] >> 8)
-			buffer[i+1] = byte(cl.Ramps[1][buffer[i+1]] >> 8)
-			buffer[i+2] = byte(cl.Ramps[2][buffer[i+2]] >> 8)
-		}
-	}
-}
-
 func SCR_Screenshot(name string) int {
 	success := client.ShotFailed
 
@@ -1365,7 +1343,7 @@ func SCR_Screenshot(name string) int {
 	renderer.ReadPixels(buffer, uint32(renderer.FrameWidth), uint32(renderer.FrameHeight))
 
 	if format == IMAGE_PNG {
-		applyHWGamma(buffer, buffersize)
+		applySoftGammaToBuffer(buffer, buffersize)
 		if image.WritePNG(name, int(client.PNGCompressionLevel.Float()), buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {
@@ -1378,7 +1356,7 @@ func SCR_Screenshot(name string) int {
 		for i := 0; i < buffersize; i += 3 {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
-		applyHWGamma(buffer, buffersize)
+		applySoftGammaToBuffer(buffer, buffersize)
 		if image.WriteTGA(name, buffer, renderer.FrameWidth, renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {

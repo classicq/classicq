@@ -27,7 +27,6 @@ import (
 // Host_VideoOpen opens the display and has everything that draws load its
 // pictures.
 func Host_VideoOpen() {
-	cl.UpdatePalette(true)
 	if gamma, ok := renderer.Open(); ok {
 		client.Gamma.SetDefault(gamma)
 	}
