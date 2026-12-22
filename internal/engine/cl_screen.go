@@ -1081,9 +1081,25 @@ func SCR_DrawElements() {
 
 		if cl.AutoShotCountdown == 0 {
 			SCR_DrawConsole()
-			M_Draw()
+			SCR_DrawMenu()
 		}
 	}
+}
+
+// SCR_DrawMenu draws the menu over the console background while no game is
+// up, and over the dimmed view otherwise.
+func SCR_DrawMenu() {
+	if !menuVisible() {
+		return
+	}
+
+	if SCR_NEED_CONSOLE_BACKGROUND() {
+		renderer.DrawConsoleBackground(int(scr_con_current), true)
+	} else if renderer.FadeScreen() {
+		Sbar_Changed()
+	}
+
+	M_Draw()
 }
 
 /******************************* UPDATE SCREEN *******************************/

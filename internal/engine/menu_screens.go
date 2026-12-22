@@ -832,22 +832,17 @@ func M_CvarInit() {
 	cmd.AddCommand("menu_quit", M_Menu_Quit_f)
 }
 
+// menuVisible reports whether a menu is up and has the keys.
+func menuVisible() bool {
+	return m_state != m_none && input.KeyDest == input.DestMenu
+}
+
 func M_Draw() {
 	var oldconwidth int
 	var oldconheight int
 
-	if m_state == m_none || input.KeyDest != input.DestMenu {
+	if !menuVisible() {
 		return
-	}
-
-	if !m_recursiveDraw {
-		if SCR_NEED_CONSOLE_BACKGROUND() {
-			renderer.DrawConsoleBackground(int(scr_con_current), true)
-		} else if renderer.FadeScreen() {
-			Sbar_Changed()
-		}
-	} else {
-		m_recursiveDraw = false
 	}
 
 	if scr_scaleMenu.Float() != 0 {

@@ -82,8 +82,7 @@ var fpsmenu *Menu
 
 var optionsmenu_usemouse *MenuItem
 
-var m_entersound bool /* play after drawing a frame, so caching won't disrupt the sound */
-var m_recursiveDraw bool
+var m_entersound bool    /* play after drawing a frame, so caching won't disrupt the sound */
 var m_topmenu menustates /* set if a submenu was entered via a menu_* command */
 
 //=============================================================================
