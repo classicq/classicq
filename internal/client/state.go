@@ -57,7 +57,7 @@ type PlayerState struct {
 
 	flags int // dead, gib, etc
 
-	moveType      int
+	moveType      pmove.Type
 	waterJumpTime float32
 	onGround      bool
 	jumpHeld      bool

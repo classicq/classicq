@@ -1028,17 +1028,17 @@ func (c *Client) parsePlayerInfo() {
 			moveCode := (flags >> protocol.PFPMCShift) & protocol.PFPMCMask
 			if moveCode == protocol.PMCNormal || moveCode == protocol.PMCNormalJumpHeld {
 				if flags&protocol.PFDead != 0 {
-					state.moveType = int(pmove.Dead)
+					state.moveType = pmove.Dead
 				} else {
-					state.moveType = int(pmove.Normal)
+					state.moveType = pmove.Normal
 					state.jumpHeld = moveCode == protocol.PMCNormalJumpHeld
 				}
 			} else if moveCode == protocol.PMCOldSpectator {
-				state.moveType = int(pmove.OldSpectator)
+				state.moveType = pmove.OldSpectator
 			} else if c.Game.zExt&protocol.ZExtPMTypeNew != 0 && moveCode == protocol.PMCSpectator {
-				state.moveType = int(pmove.Spectator)
+				state.moveType = pmove.Spectator
 			} else if c.Game.zExt&protocol.ZExtPMTypeNew != 0 && moveCode == protocol.PMCFly {
-				state.moveType = int(pmove.Fly)
+				state.moveType = pmove.Fly
 			} else {
 				// future extension?
 				guessMoveType = true
@@ -1046,11 +1046,11 @@ func (c *Client) parsePlayerInfo() {
 		}
 		if guessMoveType {
 			if c.Game.Players[num].Spectator != 0 {
-				state.moveType = int(pmove.OldSpectator)
+				state.moveType = pmove.OldSpectator
 			} else if flags&protocol.PFDead != 0 {
-				state.moveType = int(pmove.Dead)
+				state.moveType = pmove.Dead
 			} else {
-				state.moveType = int(pmove.Normal)
+				state.moveType = pmove.Normal
 			}
 		}
 	}

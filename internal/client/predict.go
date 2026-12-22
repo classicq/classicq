@@ -21,7 +21,6 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/cvar"
-	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -61,7 +60,7 @@ func (c *Client) predictUserCmd(from, to *PlayerState, u *protocol.UserCmd) {
 	}
 	c.moveState.JumpHeld = from.jumpHeld
 	c.moveState.WaterJumpTime = from.waterJumpTime
-	c.moveState.Type = pmove.Type(from.moveType)
+	c.moveState.Type = from.moveType
 	c.moveState.OnGround = from.onGround
 
 	c.moveState.Cmd = *u

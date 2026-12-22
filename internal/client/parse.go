@@ -825,7 +825,7 @@ func (c *Client) parseServerData() {
 		c.Game.PlayerNum = protocol.MaxClients - 1
 		c.Game.Spectator = 1
 		for i := 0; i < protocol.UpdateBackup; i++ {
-			c.Game.Frames[i].Players[c.Game.PlayerNum].moveType = int(pmove.Spectator)
+			c.Game.Frames[i].Players[c.Game.PlayerNum].moveType = pmove.Spectator
 		}
 	} else {
 		c.Game.PlayerNum = c.netMessage.ReadUint8()
