@@ -235,8 +235,8 @@ func FindBestNick(s string) int {
 	bestplayer, best := -1, -1
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if client.cl.players[i].name != "" {
-			name := qtext.Truncate(client.cl.players[i].name, MAX_SCOREBOARDNAME)
+		if cl.cl.players[i].name != "" {
+			name := qtext.Truncate(cl.cl.players[i].name, MAX_SCOREBOARDNAME)
 			name = RemoveColors(name)
 			b := []byte(name)
 			for j := range b {
@@ -276,7 +276,7 @@ func CompleteName() {
 
 	best := FindBestNick(s)
 	if best >= 0 {
-		t := qtext.Truncate(client.cl.players[best].name, MAXCMDLINE)
+		t := qtext.Truncate(cl.cl.players[best].name, MAXCMDLINE)
 
 		for i := 0; i < len(t); i++ {
 			if (127 & t[i]) == ' ' {
@@ -303,7 +303,7 @@ func CompleteName() {
 //===================================================================
 
 func AdjustConsoleHeight(delta int) {
-	if client.cls.state != ca_active && client.cl.intermission == 0 {
+	if cl.cls.state != ca_active && cl.cl.intermission == 0 {
 		return
 	}
 	height := int((scr_consize.Float()*float32(renderer.ConHeight) + float32(delta) + 5) / 10)
@@ -328,7 +328,7 @@ func Key_Console(key int) {
 		// backslash text are commands
 		if line[1] == '/' && line[2] == '/' {
 			lf = false
-		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && client.cls.state >= ca_connected {
+		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && cl.cls.state >= ca_connected {
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText("say_team ")
 			} else {
@@ -339,8 +339,8 @@ func Key_Console(key int) {
 			cmd.AddText(qtext.CString(line[2:])) // skip the ]/
 		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
 			cmd.AddText(qtext.CString(line[1:])) // valid command
-		} else if (client.cls.state >= ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
-			if client.cls.state < ca_connected { // can happen if cl_chatmode is 1
+		} else if (cl.cls.state >= ca_connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
+			if cl.cls.state < ca_connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
 				cmd.AddText("say ")
@@ -359,7 +359,7 @@ func Key_Console(key int) {
 		key_lines[edit_line][0] = ']'
 		key_lines[edit_line][1] = 0
 		key_linepos = 1
-		if client.cls.state == ca_disconnected {
+		if cl.cls.state == ca_disconnected {
 			SCR_UpdateScreen() // force an update, because the command
 			// may take some time
 		}

@@ -347,15 +347,15 @@ func DumpPlusCommand(f io.Writer, b *kbutton_t, name string) {
 }
 
 func DumpPlusCommands(f io.Writer) {
-	DumpPlusCommand(f, &client.in_up, "moveup")
-	DumpPlusCommand(f, &client.in_down, "movedown")
-	DumpPlusCommand(f, &client.in_forward, "forward")
-	DumpPlusCommand(f, &client.in_back, "back")
-	DumpPlusCommand(f, &client.in_moveleft, "moveleft")
-	DumpPlusCommand(f, &client.in_moveright, "moveright")
-	DumpPlusCommand(f, &client.in_attack, "attack")
-	DumpPlusCommand(f, &client.in_use, "use")
-	DumpPlusCommand(f, &client.in_jump, "jump")
+	DumpPlusCommand(f, &cl.in_up, "moveup")
+	DumpPlusCommand(f, &cl.in_down, "movedown")
+	DumpPlusCommand(f, &cl.in_forward, "forward")
+	DumpPlusCommand(f, &cl.in_back, "back")
+	DumpPlusCommand(f, &cl.in_moveleft, "moveleft")
+	DumpPlusCommand(f, &cl.in_moveright, "moveright")
+	DumpPlusCommand(f, &cl.in_attack, "attack")
+	DumpPlusCommand(f, &cl.in_use, "use")
+	DumpPlusCommand(f, &cl.in_jump, "jump")
 	if sb_showscores {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {
@@ -383,27 +383,27 @@ func DumpColorForcing(f io.Writer, name string, topcolor, bottomcolor int) {
 }
 
 func DumpTeamplay(f io.Writer) {
-	DumpColorForcing(f, "teamcolor", client.cl_teamtopcolor, client.cl_teambottomcolor)
-	DumpColorForcing(f, "enemycolor", client.cl_enemytopcolor, client.cl_enemybottomcolor)
+	DumpColorForcing(f, "teamcolor", cl.cl_teamtopcolor, cl.cl_teambottomcolor)
+	DumpColorForcing(f, "enemycolor", cl.cl_enemytopcolor, cl.cl_enemybottomcolor)
 	fmt.Fprintf(f, "\n")
-	client.DumpFlagCommands(f)
+	cl.DumpFlagCommands(f)
 	fmt.Fprintf(f, "\n")
-	client.TP_DumpMsgFilters(f)
+	cl.TP_DumpMsgFilters(f)
 	fmt.Fprintf(f, "\n")
-	client.TP_DumpTriggers(f)
+	cl.TP_DumpTriggers(f)
 }
 
 func DumpMisc(f io.Writer) {
-	client.DumpMapGroups(f)
+	cl.DumpMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
-	if client.cl.teamfortress {
-		if qtext.CompareFold(protocol.InfoValue(client.cls.userinfo, "ec"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(client.cls.userinfo, "exec_class"), "on") == 0 {
+	if cl.cl.teamfortress {
+		if qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "ec"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.CompareFold(protocol.InfoValue(client.cls.userinfo, "em"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(client.cls.userinfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "em"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.cls.userinfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
@@ -472,16 +472,16 @@ func ResetPlusCommands() {
 func ResetTeamplayCommands() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
-	client.TP_ResetAllTriggers()
+	cl.TP_ResetAllTriggers()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 
 func ResetMiscCommands() {
 	cmd.AddText("mapgroup clear\n")
-	client.cls.userinfo = protocol.InfoRemove(client.cls.userinfo, "ec")
-	client.cls.userinfo = protocol.InfoRemove(client.cls.userinfo, "exec_class")
-	client.cls.userinfo = protocol.InfoRemove(client.cls.userinfo, "em")
-	client.cls.userinfo = protocol.InfoRemove(client.cls.userinfo, "exec_map")
+	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "ec")
+	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "exec_class")
+	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "em")
+	cl.cls.userinfo = protocol.InfoRemove(cl.cls.userinfo, "exec_map")
 }
 
 /************************************ PRINTING FUNCTIONS ************************************/

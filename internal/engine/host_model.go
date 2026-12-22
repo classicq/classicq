@@ -26,7 +26,7 @@ import (
 type modelHost struct{}
 
 func (modelHost) FileLoaded(name string, data []byte) {
-	client.CL_ModelFileLoaded(name, data)
+	cl.CL_ModelFileLoaded(name, data)
 }
 
 func (modelHost) MapName() string {
@@ -35,7 +35,7 @@ func (modelHost) MapName() string {
 
 func (modelHost) MapGroup(mapname string) (string, bool) {
 	var system bool
-	group := client.TP_GetMapGroupName(mapname, &system)
+	group := cl.TP_GetMapGroupName(mapname, &system)
 	return group, system
 }
 
