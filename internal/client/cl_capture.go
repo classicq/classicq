@@ -31,118 +31,118 @@ import (
 // cl_capture.c: demo capture as a numbered series of screenshots
 
 var (
-	movie_fps       = cvar.Var{Name: "demo_capture_fps", Default: "30.0"}
-	movie_dir       = cvar.Var{Name: "demo_capture_dir", Default: "capture"}
-	movie_steadycam = cvar.Var{Name: "demo_capture_steadycam", Default: "0"}
+	movieFPS       = cvar.Var{Name: "demo_capture_fps", Default: "30.0"}
+	movieDir       = cvar.Var{Name: "demo_capture_dir", Default: "capture"}
+	movieSteadyCam = cvar.Var{Name: "demo_capture_steadycam", Default: "0"}
 )
 
-func (c *Client) Movie_IsCapturing() bool {
-	return c.Cls.Demoplayback && !c.Cls.timedemo && c.movie_is_capturing
+func (c *Client) movieCapturing() bool {
+	return c.Session.DemoPlayback && !c.Session.timeDemo && c.capturing
 }
 
-func (c *Client) Movie_Start(_time float64) {
-	c.movie_start_date = time.Now()
-	c.movie_first_frame, c.movie_is_capturing = true, true
-	c.movie_len = _time
-	c.movie_start_time = c.Cls.Realtime
+func (c *Client) movieStart(at float64) {
+	c.movieStartDate = time.Now()
+	c.movieFirstFrame, c.capturing = true, true
+	c.movieLen = at
+	c.movieStartTime = c.Session.RealTime
 
-	c.movie_frame_count = 0
-	c.image_ext = "tga"
+	c.movieFrameCount = 0
+	c.imageExt = "tga"
 }
 
-func (c *Client) Movie_Stop() {
-	c.movie_is_capturing = false
-	console.Printf("Captured %d frames (%.2fs).\n", c.movie_frame_count, float32(c.Cls.Realtime-c.movie_start_time))
+func (c *Client) movieStop() {
+	c.capturing = false
+	console.Printf("Captured %d frames (%.2fs).\n", c.movieFrameCount, float32(c.Session.RealTime-c.movieStartTime))
 }
 
-func (c *Client) Movie_Demo_Capture_f() {
-	error_ := fmt.Sprintf("Usage: %s <start time | stop>\n", qtext.Argv(0))
+func (c *Client) demoCaptureCommand() {
+	usage := fmt.Sprintf("Usage: %s <start time | stop>\n", qtext.Argv(0))
 	argc := qtext.Argc()
 	if argc != 2 && argc != 3 {
-		console.Printf("%s", error_)
+		console.Printf("%s", usage)
 		return
 	}
 	if argc == 2 {
 		if qtext.CompareFoldN("stop", qtext.Argv(1), 4) != 0 {
-			console.Printf("%s", error_)
-		} else if c.Movie_IsCapturing() {
-			c.Movie_Stop()
+			console.Printf("%s", usage)
+		} else if c.movieCapturing() {
+			c.movieStop()
 		} else {
 			console.Printf("%s : Not capturing\n", qtext.Argv(0))
 		}
 		return
 	}
 	if qtext.CompareFoldN("start", qtext.Argv(1), 5) != 0 {
-		console.Printf("%s", error_)
+		console.Printf("%s", usage)
 		return
-	} else if c.Movie_IsCapturing() {
+	} else if c.movieCapturing() {
 		console.Printf("%s : Already capturing\n", qtext.Argv(0))
 		return
 	}
-	if !c.Cls.Demoplayback || c.Cls.timedemo {
+	if !c.Session.DemoPlayback || c.Session.timeDemo {
 		console.Printf("%s : Must be playing a demo to capture\n", qtext.Argv(0))
 		return
 	}
-	time_ := float64(qtext.ParseFloat(qtext.Argv(2)))
-	if time_ <= 0 {
+	at := float64(qtext.ParseFloat(qtext.Argv(2)))
+	if at <= 0 {
 		console.Printf("%s : Time argument must be positive\n", qtext.Argv(0))
 		return
 	}
-	c.Movie_Start(time_)
+	c.movieStart(at)
 }
 
-func (c *Client) Movie_CvarInit() {
-	movie_dir.OnChange = c.OnChange_movie_dir
+func (c *Client) RegisterMovie() {
+	movieDir.OnChange = c.movieDirChanged
 
 	cvar.SetGroup(cvar.GroupDemo)
-	cvar.Register(&movie_fps)
-	cvar.Register(&movie_dir)
-	cvar.Register(&movie_steadycam)
+	cvar.Register(&movieFPS)
+	cvar.Register(&movieDir)
+	cvar.Register(&movieSteadyCam)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("demo_capture", c.Movie_Demo_Capture_f)
+	cmd.AddCommand("demo_capture", c.demoCaptureCommand)
 }
 
-func Movie_StartFrame() float64 {
-	time_ := 1 / 30.0
-	if movie_fps.Float() > 0 {
-		time_ = 1.0 / float64(movie_fps.Float())
+func movieStartFrame() float64 {
+	at := 1 / 30.0
+	if movieFPS.Float() > 0 {
+		at = 1.0 / float64(movieFPS.Float())
 	}
-	return qtext.Bound(1.0/1000, time_, 1.0)
+	return qtext.Bound(1.0/1000, at, 1.0)
 }
 
-func (c *Client) Movie_FinishFrame() {
-	if !c.Movie_IsCapturing() {
+func (c *Client) movieFinishFrame() {
+	if !c.movieCapturing() {
 		return
 	}
 
 	// latch here, cls.realtime is not valid yet when capture starts from the command line
-	if c.movie_first_frame {
-		c.movie_start_time = c.Cls.Realtime
-		c.movie_first_frame = false
+	if c.movieFirstFrame {
+		c.movieStartTime = c.Session.RealTime
+		c.movieFirstFrame = false
 	}
 
 	// Windows prints the calendar date, the others print the raw struct tm
 	// fields: month from 0 and years since 1900
-	day, month, year := c.movie_start_date.Day(), int(c.movie_start_date.Month()), c.movie_start_date.Year()
+	day, month, year := c.movieStartDate.Day(), int(c.movieStartDate.Month()), c.movieStartDate.Year()
 	if runtime.GOOS != "windows" {
 		month--
 		year -= 1900
 	}
 	fname := qtext.Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
-		movie_dir.String(), day, month, year,
-		c.movie_start_date.Hour(), c.movie_start_date.Minute(), c.movie_start_date.Second(), c.movie_frame_count, c.image_ext)
+		movieDir.String(), day, month, year,
+		c.movieStartDate.Hour(), c.movieStartDate.Minute(), c.movieStartDate.Second(), c.movieFrameCount, c.imageExt)
 	c.host.Screenshot(fname)
-	c.movie_frame_count++
+	c.movieFrameCount++
 	// movie_len is demo time; the wall clock runs slower than the demo while writing frames
-	if float64(c.movie_frame_count)*Movie_StartFrame() >= c.movie_len {
-		c.Movie_Stop()
+	if float64(c.movieFrameCount)*movieStartFrame() >= c.movieLen {
+		c.movieStop()
 	}
 }
 
-func (c *Client) OnChange_movie_dir(v *cvar.Var, str string) bool {
-	if c.Movie_IsCapturing() {
+func (c *Client) movieDirChanged(v *cvar.Var, str string) bool {
+	if c.movieCapturing() {
 		console.Printf("Cannot change demo_capture_dir whilst capturing.  Use 'demo_capture stop' to cease capturing first.\n")
 		return true
 	} else if len(str) > 31 {

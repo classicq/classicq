@@ -35,7 +35,7 @@ func COM_Init() int {
 	cvar.SetGroup(cvar.GroupNone)
 	cvar.Register(&cvar.Developer)
 	cvar.Register(&registered)
-	cvar.Register(&client.Mapname)
+	cvar.Register(&client.MapName)
 	cvar.ResetGroup()
 	return 1
 }

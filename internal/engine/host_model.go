@@ -27,16 +27,16 @@ import (
 type modelHost struct{}
 
 func (modelHost) FileLoaded(name string, data []byte) {
-	cl.CL_ModelFileLoaded(name, data)
+	cl.ModelFileLoaded(name, data)
 }
 
 func (modelHost) MapName() string {
-	return client.Mapname.String()
+	return client.MapName.String()
 }
 
 func (modelHost) MapGroup(mapname string) (string, bool) {
 	var system bool
-	group := cl.TP_GetMapGroupName(mapname, &system)
+	group := cl.MapGroupName(mapname, &system)
 	return group, system
 }
 

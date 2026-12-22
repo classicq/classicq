@@ -99,13 +99,13 @@ func Sbar_ShowTeamScores() {
 	}
 
 	sb_showteamscores = true
-	cl.Sb_updates = 0
+	cl.StatusBarUpdates = 0
 }
 
 // Tab key up
 func Sbar_DontShowTeamScores() {
 	sb_showteamscores = false
-	cl.Sb_updates = 0
+	cl.StatusBarUpdates = 0
 }
 
 // Tab key down
@@ -115,17 +115,17 @@ func Sbar_ShowScores() {
 	}
 
 	sb_showscores = true
-	cl.Sb_updates = 0
+	cl.StatusBarUpdates = 0
 }
 
 // Tab key up
 func Sbar_DontShowScores() {
 	sb_showscores = false
-	cl.Sb_updates = 0
+	cl.StatusBarUpdates = 0
 }
 
 func Sbar_Changed() {
-	cl.Sb_updates = 0 // update next frame
+	cl.StatusBarUpdates = 0 // update next frame
 }
 
 /************************************ INIT ************************************/
@@ -407,11 +407,11 @@ func Sbar_ColorForMap(m int) int {
 }
 
 // scr_scoreboard_forcecolors picks between the forced and the real colours
-func sbarPlayerColors(s *client.Player_info_t) (top, bottom int) {
+func sbarPlayerColors(s *client.Player) (top, bottom int) {
 	if scr_scoreboard_forcecolors.Float() != 0 {
 		return int(s.TopColor), int(s.BottomColor)
 	}
-	return int(s.Real_topcolor), int(s.Real_bottomcolor)
+	return int(s.RealTopColor), int(s.RealBottomColor)
 }
 
 /********************************* FRAG SORT *********************************/
@@ -438,21 +438,21 @@ var scoreboardteams int
 func Sbar_PlayerNum() int {
 	mynum := -1
 
-	if cl.Cl.Spectator != 0 {
-		mynum = cl.Cam_TrackNum()
+	if cl.Game.Spectator != 0 {
+		mynum = cl.TrackNum()
 	}
-	if cl.Cl.Spectator == 0 || mynum == -1 {
-		mynum = cl.Cl.Playernum
+	if cl.Game.Spectator == 0 || mynum == -1 {
+		mynum = cl.Game.PlayerNum
 	}
 
 	return mynum
 }
 
 func Sbar_IsSpectator(mynum int) bool {
-	if mynum == cl.Cl.Playernum {
-		return cl.Cl.Spectator != 0
+	if mynum == cl.Game.PlayerNum {
+		return cl.Game.Spectator != 0
 	}
-	return cl.Cl.Players[mynum].Spectator != 0
+	return cl.Game.Players[mynum].Spectator != 0
 }
 
 var sbar_sortfrags_lastframecount = 0
@@ -460,31 +460,31 @@ var sbar_sortfrags_lastframecount = 0
 func Sbar_SortFrags(spec bool) {
 	var i, j, k int
 
-	if !spec && sbar_sortfrags_lastframecount != 0 && sbar_sortfrags_lastframecount == cl.Cls.Framecount {
+	if !spec && sbar_sortfrags_lastframecount != 0 && sbar_sortfrags_lastframecount == cl.Session.FrameCount {
 		return
 	}
 
 	if spec {
 		sbar_sortfrags_lastframecount = 0
 	} else {
-		sbar_sortfrags_lastframecount = cl.Cls.Framecount
+		sbar_sortfrags_lastframecount = cl.Session.FrameCount
 	}
 
 	// sort by frags
 	scoreboardlines = 0
 	for i = 0; i < protocol.MaxClients; i++ {
-		if cl.Cl.Players[i].Name != "" && (spec || cl.Cl.Players[i].Spectator == 0) {
+		if cl.Game.Players[i].Name != "" && (spec || cl.Game.Players[i].Spectator == 0) {
 			fragsort[scoreboardlines] = i
 			scoreboardlines++
-			if cl.Cl.Players[i].Spectator != 0 {
-				cl.Cl.Players[i].Frags = -999
+			if cl.Game.Players[i].Spectator != 0 {
+				cl.Game.Players[i].Frags = -999
 			}
 		}
 	}
 
 	for i = 0; i < scoreboardlines; i++ {
 		for j = 0; j < scoreboardlines-1-i; j++ {
-			if cl.Cl.Players[fragsort[j]].Frags < cl.Cl.Players[fragsort[j+1]].Frags {
+			if cl.Game.Players[fragsort[j]].Frags < cl.Game.Players[fragsort[j+1]].Frags {
 				k = fragsort[j]
 				fragsort[j] = fragsort[j+1]
 				fragsort[j+1] = k
@@ -498,17 +498,17 @@ var sbar_sortteams_lastframecount = 0
 func Sbar_SortTeams() {
 	var i, j, k, mynum int
 	var playertoteam [protocol.MaxClients]int
-	var s *client.Player_info_t
+	var s *client.Player
 	var t string
 
-	if cl.Cl.Teamplay == 0 {
+	if cl.Game.Teamplay == 0 {
 		return
 	}
 
-	if sbar_sortteams_lastframecount != 0 && sbar_sortteams_lastframecount == cl.Cls.Framecount {
+	if sbar_sortteams_lastframecount != 0 && sbar_sortteams_lastframecount == cl.Session.FrameCount {
 		return
 	}
-	sbar_sortteams_lastframecount = cl.Cls.Framecount
+	sbar_sortteams_lastframecount = cl.Session.FrameCount
 
 	scoreboardteams = 0
 
@@ -525,7 +525,7 @@ func Sbar_SortTeams() {
 	mynum = Sbar_PlayerNum()
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		s = &cl.Cl.Players[i]
+		s = &cl.Game.Players[i]
 		if s.Name == "" || s.Spectator != 0 {
 			continue
 		}
@@ -542,7 +542,7 @@ func Sbar_SortTeams() {
 
 				teams[j].frags += s.Frags
 				teams[j].players++
-				if !cl.Cl.Teamfortress && i == mynum {
+				if !cl.Game.TeamFortress && i == mynum {
 					teams[j].topcolor, teams[j].bottomcolor = sbarPlayerColors(s)
 				}
 				break
@@ -555,8 +555,8 @@ func Sbar_SortTeams() {
 
 			teams[j].frags = s.Frags
 			teams[j].players = 1
-			if cl.Cl.Teamfortress {
-				teams[j].topcolor = cl.Utils_TF_TeamToColor(t)
+			if cl.Game.TeamFortress {
+				teams[j].topcolor = cl.TFTeamToColor(t)
 				teams[j].bottomcolor = teams[j].topcolor
 			} else {
 				teams[j].topcolor, teams[j].bottomcolor = sbarPlayerColors(s)
@@ -564,7 +564,7 @@ func Sbar_SortTeams() {
 			teams[j].team = qtext.Truncate(t, SCR_TEAM_T_MAXTEAMSIZE)
 
 			// strncmp over sizeof(t) - 1 characters
-			if !Sbar_IsSpectator(mynum) && qtext.Truncate(cl.Cl.Players[mynum].Team, SCR_TEAM_T_MAXTEAMSIZE) == t {
+			if !Sbar_IsSpectator(mynum) && qtext.Truncate(cl.Game.Players[mynum].Team, SCR_TEAM_T_MAXTEAMSIZE) == t {
 				teams[j].myteam = true
 			} else {
 				teams[j].myteam = false
@@ -591,7 +591,7 @@ func Sbar_SortTeams() {
 		}
 	}
 
-	if cl.Cl.Teamfortress {
+	if cl.Game.TeamFortress {
 		for i = 0; i < scoreboardteams; i++ {
 			frags := float32(teams[i].frags) / float32(teams[i].players)
 
@@ -600,7 +600,7 @@ func Sbar_SortTeams() {
 			}
 
 			for j = 0; j < protocol.MaxClients; j++ {
-				s = &cl.Cl.Players[j]
+				s = &cl.Game.Players[j]
 				if s.Name == "" || s.Spectator != 0 || playertoteam[j] != i {
 					continue
 				}
@@ -620,10 +620,10 @@ func Sbar_SortTeams() {
 func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 	var team_comp, frag_comp int
 	var team_one, team_two string
-	var p1, p2 *client.Player_info_t
+	var p1, p2 *client.Player
 
-	p1 = &cl.Cl.Players[a]
-	p2 = &cl.Cl.Players[b]
+	p1 = &cl.Game.Players[a]
+	p2 = &cl.Game.Players[b]
 
 	if p1.Spectator != 0 {
 		if p2.Spectator != 0 {
@@ -634,9 +634,9 @@ func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 		return -1
 	}
 
-	if cl.Cl.Teamfortress {
-		team_one = cl.Utils_TF_ColorToTeam(int(p1.Real_bottomcolor))
-		team_two = cl.Utils_TF_ColorToTeam(int(p2.Real_bottomcolor))
+	if cl.Game.TeamFortress {
+		team_one = cl.TFColorToTeam(int(p1.RealBottomColor))
+		team_two = cl.TFColorToTeam(int(p2.RealBottomColor))
 	} else {
 		team_one = p1.Team
 		team_two = p2.Team
@@ -673,7 +673,7 @@ func Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 func Sbar_SortTeamsAndFrags(specs bool) {
 	var i, j, k int
 
-	real_teamplay := cl.Cl.Teamplay != 0 && (cl.TP_CountPlayers() > 2)
+	real_teamplay := cl.Game.Teamplay != 0 && (cl.CountPlayers() > 2)
 
 	if !real_teamplay || scr_scoreboard_teamsort.Float() == 0 {
 		Sbar_SortFrags(specs)
@@ -682,11 +682,11 @@ func Sbar_SortTeamsAndFrags(specs bool) {
 
 	scoreboardlines = 0
 	for i = 0; i < protocol.MaxClients; i++ {
-		if cl.Cl.Players[i].Name != "" && (specs || cl.Cl.Players[i].Spectator == 0) {
+		if cl.Game.Players[i].Name != "" && (specs || cl.Game.Players[i].Spectator == 0) {
 			fragsort[scoreboardlines] = i
 			scoreboardlines++
-			if cl.Cl.Players[i].Spectator != 0 {
-				cl.Cl.Players[i].Frags = -999
+			if cl.Game.Players[i].Spectator != 0 {
+				cl.Game.Players[i].Frags = -999
 			}
 		}
 	}
@@ -712,8 +712,8 @@ func Sbar_DrawInventory() {
 	var time float32
 	var headsup, hudswap bool
 
-	headsup = !(client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100)
-	hudswap = client.Cl_hudswap.Float() != 0 // Get that nasty float out :)
+	headsup = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	hudswap = client.HUDSwap.Float() != 0 // Get that nasty float out :)
 
 	if !headsup {
 		Sbar_DrawPic(0, -24, sb_ibar, 320, 24)
@@ -721,14 +721,14 @@ func Sbar_DrawInventory() {
 
 	// weapons
 	for i = 0; i < 7; i++ {
-		if cl.Cl.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
-			time = cl.Cl.Item_gettime[i]
-			flashon = int((cl.Cl.Time - float64(time)) * 10)
+		if cl.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
+			time = cl.Game.ItemGetTime[i]
+			flashon = int((cl.Game.Time - float64(time)) * 10)
 			if flashon < 0 {
 				flashon = 0
 			}
 			if flashon >= 10 {
-				if cl.Cl_preselectedweapon == i+2 || (cl.Cl_preselectedweapon == 0 && cl.Cl.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
+				if cl.PreselectedWeapon == i+2 || (cl.PreselectedWeapon == 0 && cl.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
 					flashon = 1
 				} else {
 					flashon = 0
@@ -758,14 +758,14 @@ func Sbar_DrawInventory() {
 			}
 
 			if flashon > 1 {
-				cl.Sb_updates = 0 // force update to remove flash
+				cl.StatusBarUpdates = 0 // force update to remove flash
 			}
 		}
 	}
 
 	// ammo counts
 	for i = 0; i < 4; i++ {
-		b := qtext.Scratchfb(6, "%3d", cl.Cl.Stats[protocol.StatShells+i])
+		b := qtext.Scratchfb(6, "%3d", cl.Game.Stats[protocol.StatShells+i])
 		if b[0] != ' ' {
 			b[0] = 18 + b[0] - '0'
 		}
@@ -796,34 +796,34 @@ func Sbar_DrawInventory() {
 	flashon = 0
 	// items
 	for i = 0; i < 6; i++ {
-		if cl.Cl.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
-			time = cl.Cl.Item_gettime[17+i]
-			if time != 0 && float64(time) > cl.Cl.Time-2 && flashon != 0 {
+		if cl.Game.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
+			time = cl.Game.ItemGetTime[17+i]
+			if time != 0 && float64(time) > cl.Game.Time-2 && flashon != 0 {
 				// flash frame
-				cl.Sb_updates = 0
+				cl.StatusBarUpdates = 0
 			} else {
 				Sbar_DrawPic(192+i*16, -16, sb_items[i], 16, 16)
 			}
 
-			if time != 0 && float64(time) > cl.Cl.Time-2 {
-				cl.Sb_updates = 0
+			if time != 0 && float64(time) > cl.Game.Time-2 {
+				cl.StatusBarUpdates = 0
 			}
 		}
 	}
 
 	// sigils
 	for i = 0; i < 4; i++ {
-		if cl.Cl.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
-			time = cl.Cl.Item_gettime[28+i]
-			if time != 0 && float64(time) > cl.Cl.Time-2 && flashon != 0 {
+		if cl.Game.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
+			time = cl.Game.ItemGetTime[28+i]
+			if time != 0 && float64(time) > cl.Game.Time-2 && flashon != 0 {
 				// flash frame
-				cl.Sb_updates = 0
+				cl.StatusBarUpdates = 0
 			} else {
 				Sbar_DrawPic(320-32+i*8, -16, sb_sigil[i], 8, 16)
 			}
 
-			if time != 0 && float64(time) > cl.Cl.Time-2 {
-				cl.Sb_updates = 0
+			if time != 0 && float64(time) > cl.Game.Time-2 {
+				cl.StatusBarUpdates = 0
 			}
 		}
 	}
@@ -854,7 +854,7 @@ func Sbar_DrawFrags_DrawCell(x, y, topcolor, bottomcolor, frags int, brackets bo
 func Sbar_DrawFrags() {
 	var i, k, l, top, bottom, x, y, mynum int
 	myteam := -1
-	var s *client.Player_info_t
+	var s *client.Player
 	var tm *team_t
 	drawn_self, drawn_self_team := false, false
 
@@ -867,7 +867,7 @@ func Sbar_DrawFrags() {
 
 	mynum = Sbar_PlayerNum()
 
-	if cl.Cl.Teamplay == 0 || scr_drawHFrags.Float() == 1 {
+	if cl.Game.Teamplay == 0 || scr_drawHFrags.Float() == 1 {
 
 		Sbar_SortFrags(false)
 		l = min(scoreboardlines, 4)
@@ -879,7 +879,7 @@ func Sbar_DrawFrags() {
 				k = fragsort[i]
 			}
 
-			s = &cl.Cl.Players[k]
+			s = &cl.Game.Players[k]
 
 			if s.Name == "" || s.Spectator != 0 {
 				continue
@@ -929,7 +929,7 @@ func Sbar_DrawFrags() {
 
 			x += 4 * (3 - l)
 
-			s = &cl.Cl.Players[mynum]
+			s = &cl.Game.Players[mynum]
 
 			top, bottom = sbarPlayerColors(s)
 			top = qtext.Bound(0, top, 13)
@@ -943,29 +943,29 @@ func Sbar_DrawFrags() {
 func Sbar_DrawFace() {
 	var f, anim int
 
-	if (cl.Cl.Stats[protocol.StatItems] & (protocol.ItemInvisibility | protocol.ItemInvulnerability)) == (protocol.ItemInvisibility | protocol.ItemInvulnerability) {
+	if (cl.Game.Stats[protocol.StatItems] & (protocol.ItemInvisibility | protocol.ItemInvulnerability)) == (protocol.ItemInvisibility | protocol.ItemInvulnerability) {
 		Sbar_DrawPic(112, 0, sb_face_invis_invuln, 24, 24)
 		return
 	}
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
 		Sbar_DrawPic(112, 0, sb_face_quad, 24, 24)
 		return
 	}
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
 		Sbar_DrawPic(112, 0, sb_face_invis, 24, 24)
 		return
 	}
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		Sbar_DrawPic(112, 0, sb_face_invuln, 24, 24)
 		return
 	}
 
-	f = cl.Cl.Stats[protocol.StatHealth] / 20
+	f = cl.Game.Stats[protocol.StatHealth] / 20
 	f = qtext.Bound(0, f, 4)
 
-	if cl.Cl.Time <= float64(cl.Cl.Faceanimtime) {
+	if cl.Game.Time <= float64(cl.Game.FaceAnimTime) {
 		anim = 1
-		cl.Sb_updates = 0 // make sure the anim gets drawn over
+		cl.StatusBarUpdates = 0 // make sure the anim gets drawn over
 	} else {
 		anim = 0
 	}
@@ -973,21 +973,21 @@ func Sbar_DrawFace() {
 }
 
 func Sbar_DrawNormal() {
-	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
+	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
 	// armor
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		Sbar_DrawNum(24, 0, 666, 3, 1)
 		Sbar_DrawPic(0, 0, sb_armor_invuln, 24, 24)
 	} else {
-		Sbar_DrawNum(24, 0, cl.Cl.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatArmor] <= 25))
-		if cl.Cl.Stats[protocol.StatItems]&protocol.ItemArmor3 != 0 {
+		Sbar_DrawNum(24, 0, cl.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Game.Stats[protocol.StatArmor] <= 25))
+		if cl.Game.Stats[protocol.StatItems]&protocol.ItemArmor3 != 0 {
 			Sbar_DrawPic(0, 0, sb_armor[2], 24, 24)
-		} else if cl.Cl.Stats[protocol.StatItems]&protocol.ItemArmor2 != 0 {
+		} else if cl.Game.Stats[protocol.StatItems]&protocol.ItemArmor2 != 0 {
 			Sbar_DrawPic(0, 0, sb_armor[1], 24, 24)
-		} else if cl.Cl.Stats[protocol.StatItems]&protocol.ItemArmor1 != 0 {
+		} else if cl.Game.Stats[protocol.StatItems]&protocol.ItemArmor1 != 0 {
 			Sbar_DrawPic(0, 0, sb_armor[0], 24, 24)
 		}
 	}
@@ -996,20 +996,20 @@ func Sbar_DrawNormal() {
 	Sbar_DrawFace()
 
 	// health
-	Sbar_DrawNum(136, 0, cl.Cl.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatHealth] <= 25))
+	Sbar_DrawNum(136, 0, cl.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Game.Stats[protocol.StatHealth] <= 25))
 
 	// ammo icon
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemShells != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemShells != 0 {
 		Sbar_DrawPic(224, 0, sb_ammo[0], 24, 24)
-	} else if cl.Cl.Stats[protocol.StatItems]&protocol.ItemNails != 0 {
+	} else if cl.Game.Stats[protocol.StatItems]&protocol.ItemNails != 0 {
 		Sbar_DrawPic(224, 0, sb_ammo[1], 24, 24)
-	} else if cl.Cl.Stats[protocol.StatItems]&protocol.ItemRockets != 0 {
+	} else if cl.Game.Stats[protocol.StatItems]&protocol.ItemRockets != 0 {
 		Sbar_DrawPic(224, 0, sb_ammo[2], 24, 24)
-	} else if cl.Cl.Stats[protocol.StatItems]&protocol.ItemCells != 0 {
+	} else if cl.Game.Stats[protocol.StatItems]&protocol.ItemCells != 0 {
 		Sbar_DrawPic(224, 0, sb_ammo[3], 24, 24)
 	}
 
-	Sbar_DrawNum(248, 0, cl.Cl.Stats[protocol.StatAmmo], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatAmmo] <= 10))
+	Sbar_DrawNum(248, 0, cl.Game.Stats[protocol.StatAmmo], 3, qmath.Btoi(cl.Game.Stats[protocol.StatAmmo] <= 10))
 }
 
 var sbar_compact_weapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
@@ -1018,7 +1018,7 @@ func Sbar_DrawCompact() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
+	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1029,30 +1029,30 @@ func Sbar_DrawCompact() {
 		sbar_xofs = 0
 	}
 
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.Cl.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatArmor] <= 25))
+		Sbar_DrawNum(2, 0, cl.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Game.Stats[protocol.StatArmor] <= 25))
 	}
 
-	Sbar_DrawNum(86, 0, cl.Cl.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatHealth] <= 25))
+	Sbar_DrawNum(86, 0, cl.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Game.Stats[protocol.StatHealth] <= 25))
 
 	renderer.BeginText()
 
 	align = qmath.Btoi(scr_compactHudAlign.Float() != 0)
 	for i = 0; i < 4; i++ {
-		str = qtext.Scratchf(4, "%d", cl.Cl.Stats[protocol.StatShells+i])
-		if cl.Cl.Stats[protocol.StatShells+i] < 5 {
+		str = qtext.Scratchf(4, "%d", cl.Game.Stats[protocol.StatShells+i])
+		if cl.Game.Stats[protocol.StatShells+i] < 5 {
 			Sbar_DrawAltString(align*8*(3-len(str))+174+32*i, 3, str)
 		} else {
 			Sbar_DrawString(align*8*(3-len(str))+174+32*i, 3, str)
 		}
 	}
 	for i = 0; i < 7; i++ {
-		if cl.Cl.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
-			if cl.Cl_preselectedweapon == i+2 {
+		if cl.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
+			if cl.PreselectedWeapon == i+2 {
 				Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
-			} else if cl.Cl_preselectedweapon == 0 && cl.Cl.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
+			} else if cl.PreselectedWeapon == 0 && cl.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
 				Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
 			} else {
 				Sbar_DrawString(166+5*4*i, 14, sbar_compact_weapons[i])
@@ -1068,7 +1068,7 @@ func Sbar_DrawCompact_TF() {
 	var i, align, old_sbar_xofs int
 	var str string
 
-	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
+	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1080,19 +1080,19 @@ func Sbar_DrawCompact_TF() {
 	}
 
 	align = qmath.Btoi(scr_compactHudAlign.Float() != 0)
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.Cl.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatArmor] <= 25))
+		Sbar_DrawNum(2, 0, cl.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Game.Stats[protocol.StatArmor] <= 25))
 	}
-	Sbar_DrawNum(86, 0, cl.Cl.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatHealth] <= 25))
+	Sbar_DrawNum(86, 0, cl.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Game.Stats[protocol.StatHealth] <= 25))
 	for i = 0; i < 4; i++ {
-		str = qtext.Scratchf(4, "%d", cl.Cl.Stats[protocol.StatShells+i])
+		str = qtext.Scratchf(4, "%d", cl.Game.Stats[protocol.StatShells+i])
 		y := 3
 		if i >= 2 {
 			y = 14
 		}
-		if cl.Cl.Stats[protocol.StatShells+i] < 5 {
+		if cl.Game.Stats[protocol.StatShells+i] < 5 {
 			Sbar_DrawAltString(align*8*(3-len(str))+166+32*(i%2), y, str)
 		} else {
 			Sbar_DrawString(align*8*(3-len(str))+166+32*(i%2), y, str)
@@ -1104,7 +1104,7 @@ func Sbar_DrawCompact_TF() {
 func Sbar_DrawCompact_Bare() {
 	var old_sbar_xofs int
 
-	if client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100 {
+	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		Sbar_DrawPic(0, 0, sb_sbar, 320, 24)
 	}
 
@@ -1115,12 +1115,12 @@ func Sbar_DrawCompact_Bare() {
 		sbar_xofs = 0
 	}
 
-	if cl.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+	if cl.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		Sbar_DrawNum(2, 0, 666, 3, 1)
 	} else {
-		Sbar_DrawNum(2, 0, cl.Cl.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatArmor] <= 25))
+		Sbar_DrawNum(2, 0, cl.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(cl.Game.Stats[protocol.StatArmor] <= 25))
 	}
-	Sbar_DrawNum(86, 0, cl.Cl.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Cl.Stats[protocol.StatHealth] <= 25))
+	Sbar_DrawNum(86, 0, cl.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(cl.Game.Stats[protocol.StatHealth] <= 25))
 	sbar_xofs = old_sbar_xofs
 }
 
@@ -1131,29 +1131,29 @@ func Sbar_SoloScoreboard() {
 	var time float64
 	var minutes, seconds, tens, units int
 
-	cl.Sb_updates = 0 // because time display changes every second
+	cl.StatusBarUpdates = 0 // because time display changes every second
 
 	Sbar_DrawPic(0, 0, sb_scorebar, 320, 24)
 
-	if cl.Cl.Gametype == protocol.GameCoop {
-		str = fmt.Sprintf("Monsters:%3d /%3d", cl.Cl.Stats[protocol.StatMonsters], cl.Cl.Stats[protocol.StatTotalMonsters])
+	if cl.Game.GameType == protocol.GameCoop {
+		str = fmt.Sprintf("Monsters:%3d /%3d", cl.Game.Stats[protocol.StatMonsters], cl.Game.Stats[protocol.StatTotalMonsters])
 		Sbar_DrawString(8, 4, str)
 
-		str = fmt.Sprintf("Secrets :%3d /%3d", cl.Cl.Stats[protocol.StatSecrets], cl.Cl.Stats[protocol.StatTotalSecrets])
+		str = fmt.Sprintf("Secrets :%3d /%3d", cl.Game.Stats[protocol.StatSecrets], cl.Game.Stats[protocol.StatTotalSecrets])
 		Sbar_DrawString(8, 12, str)
 	}
 
 	// time
-	if cl.Cl.Servertime_works {
-		time = cl.Cl.Servertime // good, we know real time spent on level
+	if cl.Game.ServerTimeWorks {
+		time = cl.Game.ServerTime // good, we know real time spent on level
 	} else {
-		if cl.Cls.Demoplayback {
-			time = cl.Cls.Demotime
+		if cl.Session.DemoPlayback {
+			time = cl.Session.DemoTime
 		} else {
-			time = cl.Cls.Realtime
+			time = cl.Session.RealTime
 		}
-		if cl.Cl.Gametype == protocol.GameCoop {
-			time -= float64(cl.Cl.Players[cl.Cl.Playernum].Entertime)
+		if cl.Game.GameType == protocol.GameCoop {
+			time -= float64(cl.Game.Players[cl.Game.PlayerNum].EnterTime)
 		}
 	}
 
@@ -1164,11 +1164,11 @@ func Sbar_SoloScoreboard() {
 	str = fmt.Sprintf("Time :%3d:%d%d", minutes, tens, units)
 	Sbar_DrawString(184, 4, str)
 
-	if cl.Cl.Gametype == protocol.GameCoop {
+	if cl.Game.GameType == protocol.GameCoop {
 		// draw level name
-		l := len(cl.Cl.Levelname)
-		if l < 22 && !strings.Contains(cl.Cl.Levelname, "\n") {
-			Sbar_DrawString(232-l*4, 12, cl.Cl.Levelname)
+		l := len(cl.Game.LevelName)
+		if l < 22 && !strings.Contains(cl.Game.LevelName, "\n") {
+			Sbar_DrawString(232-l*4, 12, cl.Game.LevelName)
 		}
 	}
 }
@@ -1181,8 +1181,8 @@ const (
 	RANK_WIDTH_TCHSTATS   = 5 * 8
 	RANK_WIDTH_CAPSTATS   = 5 * 8
 
-	RANK_WIDTH_DM   = -8 + 168 + (client.MAX_SCOREBOARDNAME * 8)
-	RANK_WIDTH_TEAM = -8 + 208 + (client.MAX_SCOREBOARDNAME * 8)
+	RANK_WIDTH_DM   = -8 + 168 + (client.MaxScoreboardName * 8)
+	RANK_WIDTH_TEAM = -8 + 208 + (client.MaxScoreboardName * 8)
 )
 
 func SCOREBOARD_ALPHA() float64 {
@@ -1191,14 +1191,14 @@ func SCOREBOARD_ALPHA() float64 {
 func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.Float(), 1) }
 
 // the scoreboard name buffer is MAX_SCOREBOARDNAME, shortened further by leftover pixels
-func sbarScoreboardName(s *client.Player_info_t, leftover int) string {
-	name := qtext.Truncate(s.Name, client.MAX_SCOREBOARDNAME)
+func sbarScoreboardName(s *client.Player, leftover int) string {
+	name := qtext.Truncate(s.Name, client.MaxScoreboardName)
 	if leftover > 0 {
 		truncate := (leftover / 8) + qmath.Btoi(leftover%8 != 0)
 
-		truncate = qtext.Bound(0, truncate, client.MAX_SCOREBOARDNAME-1)
-		if len(name) > client.MAX_SCOREBOARDNAME-1-truncate {
-			name = name[:client.MAX_SCOREBOARDNAME-1-truncate]
+		truncate = qtext.Bound(0, truncate, client.MaxScoreboardName-1)
+		if len(name) > client.MaxScoreboardName-1-truncate {
+			name = name[:client.MaxScoreboardName-1-truncate]
 		}
 	}
 	return name
@@ -1212,29 +1212,29 @@ func Sbar_DeathmatchOverlay() {
 	skip := 10
 	var rank_width, leftover, startx, tempx, mynum int
 	var num, scorerow, team, name string
-	var s *client.Player_info_t
+	var s *client.Player
 	var start int
 	var topy int
 	var midy int
 
-	if cl.Cl.Teamplay != 0 && (sb_showteamscores || cl.Cl.Intermission != 0) {
+	if cl.Game.Teamplay != 0 && (sb_showteamscores || cl.Game.Intermission != 0) {
 		start = Sbar_TeamOverlay()
 	} else {
 		start = 0
 	}
 
-	if cl.Cls.State == client.Ca_active && !cl.Cls.Demoplayback {
+	if cl.Session.State == client.Active && !cl.Session.DemoPlayback {
 		// request new ping times every two seconds
-		if cl.Cls.Realtime-cl.Cl.Last_ping_request >= 2 {
-			cl.Cl.Last_ping_request = cl.Cls.Realtime
+		if cl.Session.RealTime-cl.Game.LastPingRequest >= 2 {
+			cl.Game.LastPingRequest = cl.Session.RealTime
 
-			client.NetQW_AppendReliableBuffer(cl.Cls.Netqw, append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
+			client.NetQW_AppendReliableBuffer(cl.Session.Conn, append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
 		}
 	}
 
 	mynum = Sbar_PlayerNum()
 
-	if cl.Cl.Teamplay != 0 {
+	if cl.Game.Teamplay != 0 {
 		rank_width = RANK_WIDTH_TEAM
 	} else {
 		rank_width = RANK_WIDTH_DM
@@ -1242,18 +1242,18 @@ func Sbar_DeathmatchOverlay() {
 
 	statswidth = 0
 	stats_team, stats_touches, stats_caps = 0, 0, 0
-	if scr_scoreboard_showfrags.Float() != 0 && cl.Stats_IsActive() {
+	if scr_scoreboard_showfrags.Float() != 0 && cl.StatsActive() {
 		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(renderer.ConWidth)-16 {
 			statswidth += RANK_WIDTH_BASICSTATS
-			if cl.Cl.Teamplay != 0 {
+			if cl.Game.Teamplay != 0 {
 				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(renderer.ConWidth)-16 {
-					if (cl.Cl.Teamfortress || cl.Cl.Teamplay != 3) &&
-						(!cl.Cl.Teamfortress || (cl.Cl.Teamplay&21) != 21) {
+					if (cl.Game.TeamFortress || cl.Game.Teamplay != 3) &&
+						(!cl.Game.TeamFortress || (cl.Game.Teamplay&21) != 21) {
 						statswidth += RANK_WIDTH_TEAMSTATS
 						stats_team++
 					}
 				}
-				if cl.Stats_IsFlagsParsed() {
+				if cl.FlagStatsParsed() {
 					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(renderer.ConWidth)-16 {
 						statswidth += RANK_WIDTH_TCHSTATS
 						stats_touches++
@@ -1293,7 +1293,7 @@ func Sbar_DeathmatchOverlay() {
 	}
 	renderer.AlphaFill(xofs, y-8, rank_width, headingheight, 1, SCOREBOARD_HEADINGALPHA()) // Draw heading row
 
-	if cl.Cl.Teamplay != 0 {
+	if cl.Game.Teamplay != 0 {
 		renderer.DrawString(xofs+1, y-8, " ping pl time frags team name")
 	} else {
 		renderer.DrawString(xofs+1, y-8, " ping pl time frags name")
@@ -1314,7 +1314,7 @@ func Sbar_DeathmatchOverlay() {
 			temp += " caps"
 		}
 
-		if cl.Cl.Teamplay != 0 {
+		if cl.Game.Teamplay != 0 {
 			stats_xoffset = 41 * 8
 		} else {
 			stats_xoffset = 36 * 8
@@ -1323,7 +1323,7 @@ func Sbar_DeathmatchOverlay() {
 	}
 
 	if scr_scoreboard_titleseperator.Float() != 0 {
-		if cl.Cl.Teamplay != 0 {
+		if cl.Game.Teamplay != 0 {
 			renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		} else {
 			renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
@@ -1339,14 +1339,14 @@ func Sbar_DeathmatchOverlay() {
 	startx = xofs + 8
 	x = startx
 
-	tempx = xofs + rank_width - client.MAX_SCOREBOARDNAME*8 - (48 + statswidth) + leftover
+	tempx = xofs + rank_width - client.MaxScoreboardName*8 - (48 + statswidth) + leftover
 
 	Sbar_SortTeamsAndFrags(true) // scores
 
 	scoreboardsize = 0
 	for i = 0; i < scoreboardlines; i++ {
 		k = fragsort[i]
-		s = &cl.Cl.Players[k]
+		s = &cl.Game.Players[k]
 
 		if s.Name != "" {
 			scoreboardsize++
@@ -1362,7 +1362,7 @@ func Sbar_DeathmatchOverlay() {
 
 	for i = 0; i < scoreboardlines && y <= SCOREBOARD_LASTROW(); i++ {
 		k = fragsort[i]
-		s = &cl.Cl.Players[k]
+		s = &cl.Game.Players[k]
 
 		if s.Name == "" {
 			continue
@@ -1371,7 +1371,7 @@ func Sbar_DeathmatchOverlay() {
 		// render the main background transparencies behind players row
 		top, bottom = sbarPlayerColors(s)
 
-		if cl.Cl.Teamplay == 0 ||
+		if cl.Game.Teamplay == 0 ||
 			s.Spectator != 0 ||
 			scr_scoreboard_fillcolored.Float() == 0 ||
 			(scr_scoreboard_fillcolored.Float() == 2 && scr_scoreboard_teamsort.Float() == 0) {
@@ -1398,7 +1398,7 @@ func Sbar_DeathmatchOverlay() {
 		x += 32 // move it forward, ready to print next column
 
 		// draw pl
-		p = int(s.Pl)
+		p = int(s.PacketLoss)
 
 		if p > 25 {
 			num = qtext.Scratchf(12, "&cD33%3d", p)
@@ -1413,7 +1413,7 @@ func Sbar_DeathmatchOverlay() {
 		if s.Spectator != 0 {
 			renderer.DrawColoredString(x, y, "&cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr", 0)
 
-			if cl.Cl.Teamplay != 0 { // move across to print the name
+			if cl.Game.Teamplay != 0 { // move across to print the name
 				x += 128
 			} else {
 				x += 88
@@ -1428,19 +1428,19 @@ func Sbar_DeathmatchOverlay() {
 		} else {
 			// draw time
 			var t float64
-			if cl.Cl.Intermission != 0 {
-				t = float64(cl.Cl.Completed_time)
-			} else if cl.Cls.Demoplayback {
-				t = cl.Cls.Demotime
+			if cl.Game.Intermission != 0 {
+				t = float64(cl.Game.CompletedTime)
+			} else if cl.Session.DemoPlayback {
+				t = cl.Session.DemoTime
 			} else {
-				t = cl.Cls.Realtime
+				t = cl.Session.RealTime
 			}
-			total = int(t - float64(s.Entertime))
+			total = int(t - float64(s.EnterTime))
 			minutes = total / 60
 
 			// print the shirt/pants colour bars
 			cx := tempx
-			if cl.Cl.Teamplay != 0 {
+			if cl.Game.Teamplay != 0 {
 				cx = tempx - 40
 			}
 			renderer.Fill(cx, y+4-colors_thickness, 40, colors_thickness, Sbar_ColorForMap(top))
@@ -1455,7 +1455,7 @@ func Sbar_DeathmatchOverlay() {
 			}
 
 			// team
-			if cl.Cl.Teamplay != 0 {
+			if cl.Game.Teamplay != 0 {
 				team = qtext.Truncate(s.Team, 5)
 				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.Frags, br, team, name)
 			} else {
@@ -1465,9 +1465,9 @@ func Sbar_DeathmatchOverlay() {
 			renderer.DrawString(x, y, scorerow)
 
 			if statswidth != 0 {
-				cl.Stats_GetBasicStats(k, playerstats[:])
+				cl.BasicStats(k, playerstats[:])
 				if stats_touches != 0 || stats_caps != 0 {
-					cl.Stats_GetFlagStats(k, playerstats[4:])
+					cl.FlagStats(k, playerstats[4:])
 				}
 
 				scorerow = ""
@@ -1510,7 +1510,7 @@ func Sbar_TeamOverlay() int {
 	var tm *team_t
 	var topy int
 
-	if cl.Cl.Teamplay != 0 {
+	if cl.Game.Teamplay != 0 {
 		rank_width = RANK_WIDTH_TEAM
 	} else {
 		rank_width = RANK_WIDTH_DM
@@ -1605,7 +1605,7 @@ func Sbar_TeamOverlay() int {
 func Sbar_MiniDeathmatchOverlay() {
 	var i, k, top, bottom, x, y, mynum, numlines int
 	var num, name, team string
-	var s *client.Player_info_t
+	var s *client.Player
 	var tm *team_t
 
 	if scr_drawVFrags.Float() == 0 {
@@ -1621,7 +1621,7 @@ func Sbar_MiniDeathmatchOverlay() {
 	x = 324
 
 	// C jumps straight to the team list here
-	if !(renderer.ConWidth < 640 && cl.Cl.Teamplay != 0 && scr_drawVFrags.Float() == 2) {
+	if !(renderer.ConWidth < 640 && cl.Game.Teamplay != 0 && scr_drawVFrags.Float() == 2) {
 		// scores
 		Sbar_SortFrags(false)
 
@@ -1653,7 +1653,7 @@ func Sbar_MiniDeathmatchOverlay() {
 
 		for ; i < scoreboardlines && y < int(renderer.ConHeight)-8+1; i++ {
 			k = fragsort[i]
-			s = &cl.Cl.Players[k]
+			s = &cl.Game.Players[k]
 
 			if s.Name == "" {
 				continue
@@ -1674,14 +1674,14 @@ func Sbar_MiniDeathmatchOverlay() {
 			renderer.DrawString(x, y, num)
 
 			// team
-			if cl.Cl.Teamplay != 0 {
+			if cl.Game.Teamplay != 0 {
 				team = qtext.Truncate(s.Team, 4+1)
 				renderer.DrawString(x+48, y, team)
 			}
 
 			// draw name
 			name = qtext.Truncate(s.Name, 16+1)
-			if cl.Cl.Teamplay != 0 {
+			if cl.Game.Teamplay != 0 {
 				renderer.DrawString(x+48+40, y, name)
 			} else {
 				renderer.DrawString(x+48, y, name)
@@ -1691,7 +1691,7 @@ func Sbar_MiniDeathmatchOverlay() {
 		}
 
 		// draw teams if room
-		if renderer.ConWidth < 640 || cl.Cl.Teamplay == 0 {
+		if renderer.ConWidth < 640 || cl.Game.Teamplay == 0 {
 			return
 		}
 
@@ -1768,7 +1768,7 @@ func Sbar_IntermissionOverlay() {
 	var time float32
 	var dig, num, xofs int
 
-	if cl.Cl.Gametype == protocol.GameDeathmatch {
+	if cl.Game.GameType == protocol.GameDeathmatch {
 		Sbar_DeathmatchOverlay()
 
 		return
@@ -1788,10 +1788,10 @@ func Sbar_IntermissionOverlay() {
 
 	renderer.DrawPicture(interpic, xofs, 56, 160, 144)
 
-	if cl.Cl.Servertime_works {
-		time = float32(cl.Cl.Solo_completed_time) // we know the exact time
+	if cl.Game.ServerTimeWorks {
+		time = float32(cl.Game.SoloCompletedTime) // we know the exact time
 	} else {
-		time = float32(cl.Cl.Completed_time) - cl.Cl.Players[cl.Cl.Playernum].Entertime // use an estimate
+		time = float32(cl.Game.CompletedTime) - cl.Game.Players[cl.Game.PlayerNum].EnterTime // use an estimate
 	}
 
 	// time
@@ -1804,14 +1804,14 @@ func Sbar_IntermissionOverlay() {
 	renderer.DrawPicture(sb_nums[0][num%10], xofs+272, 64, 24, 24)
 
 	// secrets
-	Sbar_IntermissionNumber(xofs+152, 104, cl.Cl.Stats[protocol.StatSecrets], 3, 0, true)
+	Sbar_IntermissionNumber(xofs+152, 104, cl.Game.Stats[protocol.StatSecrets], 3, 0, true)
 	renderer.DrawPicture(sb_slash, xofs+224, 104, 24, 24)
-	Sbar_IntermissionNumber(xofs+248, 104, cl.Cl.Stats[protocol.StatTotalSecrets], 3, 0, false)
+	Sbar_IntermissionNumber(xofs+248, 104, cl.Game.Stats[protocol.StatTotalSecrets], 3, 0, false)
 
 	// monsters
-	Sbar_IntermissionNumber(xofs+152, 144, cl.Cl.Stats[protocol.StatMonsters], 3, 0, true)
+	Sbar_IntermissionNumber(xofs+152, 144, cl.Game.Stats[protocol.StatMonsters], 3, 0, true)
 	renderer.DrawPicture(sb_slash, xofs+224, 144, 24, 24)
-	Sbar_IntermissionNumber(xofs+248, 144, cl.Cl.Stats[protocol.StatTotalMonsters], 3, 0, false)
+	Sbar_IntermissionNumber(xofs+248, 144, cl.Game.Stats[protocol.StatTotalMonsters], 3, 0, false)
 }
 
 func Sbar_FinaleOverlay() {
@@ -1826,7 +1826,7 @@ func Sbar_FinaleOverlay() {
 
 // the main area, drawn the same way for players and for tracked spectators
 func sbarDrawMainArea() {
-	if sb_showscores || sb_showteamscores || cl.Cl.Stats[protocol.StatHealth] <= 0 {
+	if sb_showscores || sb_showteamscores || cl.Game.Stats[protocol.StatHealth] <= 0 {
 		Sbar_SoloScoreboard()
 	} else if scr_compactHud.Float() == 3 {
 		Sbar_DrawCompact_Bare()
@@ -1843,12 +1843,12 @@ func Sbar_Draw() {
 	var headsup bool
 	var st string
 
-	headsup = !(client.Cl_sbar.Float() != 0 || client.Scr_viewsize.Float() < 100)
-	if cl.Sb_updates >= renderer.NumPages && !headsup {
+	headsup = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	if cl.StatusBarUpdates >= renderer.NumPages && !headsup {
 		return
 	}
 
-	cl.Sb_updates++
+	cl.StatusBarUpdates++
 
 	if scr_centerSbar.Float() != 0 {
 		sbar_xofs = int((renderer.ConWidth - 320) >> 1)
@@ -1858,27 +1858,27 @@ func Sbar_Draw() {
 
 	// top line
 	if sb_lines > 24 {
-		if cl.Cl.Spectator == 0 || cl.Autocam == client.CAM_TRACK {
+		if cl.Game.Spectator == 0 || cl.AutoCam == client.CamTrack {
 			Sbar_DrawInventory()
 		}
 
-		if cl.Cl.Gametype == protocol.GameDeathmatch && (!headsup || renderer.ConWidth < 512) {
+		if cl.Game.GameType == protocol.GameDeathmatch && (!headsup || renderer.ConWidth < 512) {
 			Sbar_DrawFrags()
 		}
 	}
 
 	// main area
 	if sb_lines > 0 {
-		if cl.Cl.Spectator != 0 {
-			if cl.Autocam != client.CAM_TRACK {
+		if cl.Game.Spectator != 0 {
+			if cl.AutoCam != client.CamTrack {
 				Sbar_DrawPic(0, 0, sb_scorebar, 320, 24)
 				Sbar_DrawString(160-7*8, 4, "SPECTATOR MODE")
 				Sbar_DrawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
 			} else {
 				sbarDrawMainArea()
 
-				st = fmt.Sprintf("Tracking %-.13s", cl.Cl.Players[cl.Spec_track].Name)
-				if !cl.Cls.Demoplayback {
+				st = fmt.Sprintf("Tracking %-.13s", cl.Game.Players[cl.SpecTrack].Name)
+				if !cl.Session.DemoPlayback {
 					st = qtext.Append(st, ", [JUMP] for next", 64)
 				}
 
@@ -1891,12 +1891,12 @@ func Sbar_Draw() {
 
 	// main screen deathmatch rankings
 	// if we're dead show team scores in team games
-	if (cl.Cl.Stats[protocol.StatHealth] <= 0 && cl.Cl.Spectator == 0) || sb_showscores || sb_showteamscores {
+	if (cl.Game.Stats[protocol.StatHealth] <= 0 && cl.Game.Spectator == 0) || sb_showscores || sb_showteamscores {
 		Sbar_DeathmatchOverlay()
 	}
 
-	if sb_showscores || sb_showteamscores || cl.Cl.Stats[protocol.StatHealth] <= 0 {
-		cl.Sb_updates = 0
+	if sb_showscores || sb_showteamscores || cl.Game.Stats[protocol.StatHealth] <= 0 {
+		cl.StatusBarUpdates = 0
 	}
 
 	// clear unused areas in GL
@@ -1907,11 +1907,11 @@ func Sbar_Draw() {
 
 		renderer.TileClear(320+sbar_xofs, int(renderer.ConHeight)-sb_lines, int(renderer.ConWidth)-(320+sbar_xofs), sb_lines) // right
 	}
-	if !headsup && cl.Cl.Spectator != 0 && cl.Autocam != client.CAM_TRACK && sb_lines > SBAR_HEIGHT {
+	if !headsup && cl.Game.Spectator != 0 && cl.AutoCam != client.CamTrack && sb_lines > SBAR_HEIGHT {
 		renderer.TileClear(sbar_xofs, int(renderer.ConHeight)-sb_lines, 320, sb_lines-SBAR_HEIGHT)
 	}
 
-	if renderer.ConWidth >= 512 && sb_lines > 0 && cl.Cl.Gametype == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
+	if renderer.ConWidth >= 512 && sb_lines > 0 && cl.Game.GameType == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
 		Sbar_MiniDeathmatchOverlay()
 	}
 }

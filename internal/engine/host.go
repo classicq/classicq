@@ -67,7 +67,7 @@ func hostError(msg string) {
 	console.Printf("Host_Error: %s\n", str)
 	console.Printf("===========================\n\n")
 
-	cl.CL_Disconnect()
+	cl.Disconnect()
 
 	if !cvar.HostInitialized {
 		sys.Fatalf("Host_Error: %s", str)
@@ -97,7 +97,7 @@ func Host_Frame(time float64) {
 
 	sys.CurTime += time
 
-	if !cl.CL_BeginFrame(time) {
+	if !cl.BeginFrame(time) {
 		return
 	}
 
@@ -115,12 +115,12 @@ func Host_Frame(time float64) {
 		Key_ClearStates()
 	}
 
-	cl.CL_Update()
+	cl.Update()
 
 	// update video
 	SCR_UpdateScreen()
 
-	cl.CL_EndFrame()
+	cl.EndFrame()
 }
 
 func Cmd_ParseLegacyCmdLineCmds() {
@@ -187,31 +187,31 @@ func Host_Init(argv []string) {
 	Con_CvarInit()
 	SCR_CvarInit()
 	if !dedicated {
-		cl.CL_CvarInit()
+		cl.Register()
 		cmd.AddCommand("toggleconsole", ToggleConsole_f)
-		cl.CL_CvarInitInput()
-		client.CL_CvarInitPrediction()
-		cl.CL_CvarInitCam()
-		cl.CL_CvarDemoInit()
+		cl.RegisterInput()
+		client.RegisterPrediction()
+		cl.RegisterCamera()
+		cl.RegisterDemo()
 	}
 	mouse.Register()
 	ConfigManager_CvarInit()
-	cl.Movie_CvarInit()
-	cl.MT_CvarInit()
+	cl.RegisterMovie()
+	cl.RegisterMatch()
 	Sbar_CvarInit()
-	cl.TP_CvarInit()
-	cl.Ignore_CvarInit()
-	cl.V_CvarInit()
-	cl.Log_CvarInit()
+	cl.RegisterTeamplay()
+	cl.RegisterIgnore()
+	cl.RegisterView()
+	cl.RegisterLog()
 	netchan.RegisterVars()
-	cl.Stats_CvarInit()
+	cl.RegisterStats()
 	render.RegisterDraw()
 	Key_CvarInit()
 	M_CvarInit()
-	cl.FMod_CvarInit()
-	cl.FChecks_CvarInit()
+	cl.RegisterFileChecks()
+	cl.RegisterChecks()
 	SB_CvarInit()
-	client.Ruleset_CvarInit()
+	client.RegisterRuleset()
 
 	cvar.Sealed = true
 
@@ -254,16 +254,16 @@ func Host_Init(argv []string) {
 	mouse.Init()
 
 	netchan.Init()
-	cl.QLib_Init()
+	cl.InitModules()
 	model.Init(modelHost{})
 	SB_Init()
 
 	Key_Init()
-	cl.CL_Init()
+	cl.Init()
 	M_Init()
 
 	if !dedicated {
-		client.CL_SaveArgv(argv)
+		client.SaveArgv(argv)
 	}
 
 	cvar.HostInitialized = true
@@ -275,10 +275,10 @@ func Host_Init(argv []string) {
 
 	if dedicated {
 		// if a map wasn't specified on the command line, spawn start map
-		if !cl.Com_serveractive {
+		if !cl.ServerActive {
 			cmd.ExecuteString("map start")
 		}
-		if !cl.Com_serveractive {
+		if !cl.ServerActive {
 			qerr.Errorf("Couldn't spawn a server")
 		}
 	} else {
@@ -303,10 +303,10 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	SB_Quit()
-	cl.QLib_Shutdown()
+	cl.ShutdownModules()
 	M_Shutdown()
-	cl.CL_Shutdown()
-	if cl.Cl_vidinitialised {
+	cl.Shutdown()
+	if cl.VideoInitialized {
 		Host_VideoClose()
 		renderer.Shutdown()
 	}

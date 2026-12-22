@@ -33,43 +33,43 @@ import (
 
 // cl_view.c
 
-var Scr_viewsize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
-var Scr_fov = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
-var Scr_centertime = cvar.Var{Name: "scr_centertime", Default: "2"}
-var cl_rollspeed = cvar.Var{Name: "cl_rollspeed", Default: "200"}
-var cl_rollangle = cvar.Var{Name: "cl_rollangle", Default: "0"}
+var ViewSize = cvar.Var{Name: "viewsize", Default: "100", Flags: cvar.Archive}
+var FOV = cvar.Var{Name: "fov", Default: "115", Flags: cvar.Archive} // 10 - 140
+var CenterTime = cvar.Var{Name: "scr_centertime", Default: "2"}
+var rollSpeed = cvar.Var{Name: "cl_rollspeed", Default: "200"}
+var rollAngle = cvar.Var{Name: "cl_rollangle", Default: "0"}
 
-var v_kicktime = cvar.Var{Name: "v_kicktime", Default: "0"}
-var v_kickroll = cvar.Var{Name: "v_kickroll", Default: "0.6"}
-var v_kickpitch = cvar.Var{Name: "v_kickpitch", Default: "0.6"}
+var kickTime = cvar.Var{Name: "v_kicktime", Default: "0"}
+var kickRoll = cvar.Var{Name: "v_kickroll", Default: "0.6"}
+var kickPitch = cvar.Var{Name: "v_kickpitch", Default: "0.6"}
 
-var v_viewheight = cvar.Var{Name: "v_viewheight", Default: "0"}
+var viewHeight = cvar.Var{Name: "v_viewheight", Default: "0"}
 
-var gl_hwblend = cvar.Var{Name: "gl_hwblend", Default: "1"}
+var hwBlend = cvar.Var{Name: "gl_hwblend", Default: "1"}
 
-var V_gamma = cvar.Var{Name: "gl_gamma", Default: "0.85", Flags: cvar.Archive}
-var V_contrast = cvar.Var{Name: "gl_contrast", Default: "1.4", Flags: cvar.Archive}
+var Gamma = cvar.Var{Name: "gl_gamma", Default: "0.85", Flags: cvar.Archive}
+var Contrast = cvar.Var{Name: "gl_contrast", Default: "1.4", Flags: cvar.Archive}
 
 var (
-	v_iyaw_cycle   = cvar.Var{Name: "v_iyaw_cycle", Default: "2"}
-	v_iroll_cycle  = cvar.Var{Name: "v_iroll_cycle", Default: "0.5"}
-	v_ipitch_cycle = cvar.Var{Name: "v_ipitch_cycle", Default: "1"}
-	v_iyaw_level   = cvar.Var{Name: "v_iyaw_level", Default: "0.3"}
-	v_iroll_level  = cvar.Var{Name: "v_iroll_level", Default: "0.1"}
-	v_ipitch_level = cvar.Var{Name: "v_ipitch_level", Default: "0.3"}
-	v_idlescale    = cvar.Var{Name: "v_idlescale", Default: "0"}
+	idleYawCycle   = cvar.Var{Name: "v_iyaw_cycle", Default: "2"}
+	idleRollCycle  = cvar.Var{Name: "v_iroll_cycle", Default: "0.5"}
+	idlePitchCycle = cvar.Var{Name: "v_ipitch_cycle", Default: "1"}
+	idleYawLevel   = cvar.Var{Name: "v_iyaw_level", Default: "0.3"}
+	idleRollLevel  = cvar.Var{Name: "v_iroll_level", Default: "0.1"}
+	idlePitchLevel = cvar.Var{Name: "v_ipitch_level", Default: "0.3"}
+	idleScale      = cvar.Var{Name: "v_idlescale", Default: "0"}
 )
 
-var v_contentblend = cvar.Var{Name: "v_contentblend", Default: "0.1"}
-var V_damagecshift = cvar.Var{Name: "v_damagecshift", Default: "0"}
-var v_quadcshift = cvar.Var{Name: "v_quadcshift", Default: "0.3"}
-var v_suitcshift = cvar.Var{Name: "v_suitcshift", Default: "0.3"}
-var v_ringcshift = cvar.Var{Name: "v_ringcshift", Default: "0.3"}
-var v_pentcshift = cvar.Var{Name: "v_pentcshift", Default: "0.3"}
+var contentBlend = cvar.Var{Name: "v_contentblend", Default: "0.1"}
+var DamageShift = cvar.Var{Name: "v_damagecshift", Default: "0"}
+var quadShift = cvar.Var{Name: "v_quadcshift", Default: "0.3"}
+var suitShift = cvar.Var{Name: "v_suitcshift", Default: "0.3"}
+var ringShift = cvar.Var{Name: "v_ringcshift", Default: "0.3"}
+var pentShift = cvar.Var{Name: "v_pentcshift", Default: "0.3"}
 
-var V_bonusflash = cvar.Var{Name: "cl_bonusflash", Default: "0"}
+var BonusFlash = cvar.Var{Name: "cl_bonusflash", Default: "0"}
 
-func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
+func calcRoll(angles, velocity qmath.Vec3) float32 {
 	var right qmath.Vec3
 
 	qmath.AngleVectors(angles, nil, &right, nil)
@@ -80,10 +80,10 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 	}
 	side = float32(math.Abs(float64(side)))
 
-	if side < cl_rollspeed.Float() {
-		side = side * cl_rollangle.Float() / cl_rollspeed.Float()
+	if side < rollSpeed.Float() {
+		side = side * rollAngle.Float() / rollSpeed.Float()
 	} else {
-		side = cl_rollangle.Float()
+		side = rollAngle.Float()
 	}
 
 	if side > 45 {
@@ -93,13 +93,13 @@ func V_CalcRoll(angles, velocity qmath.Vec3) float32 {
 	return side * sign
 }
 
-func (c *Client) V_ParseDamage() {
+func (c *Client) parseDamage() {
 	var from, forward, right qmath.Vec3
 
-	armor := c.cl_net_message.ReadUint8()
-	blood := c.cl_net_message.ReadUint8()
+	armor := c.netMessage.ReadUint8()
+	blood := c.netMessage.ReadUint8()
 	for i := 0; i < 3; i++ {
-		from[i] = c.MSG_ReadCoord()
+		from[i] = c.readCoord()
 	}
 
 	count := float32(float64(blood)*0.5 + float64(armor)*0.5)
@@ -107,9 +107,9 @@ func (c *Client) V_ParseDamage() {
 		count = 10
 	}
 
-	c.Cl.Faceanimtime = float32(c.Cl.Time + 0.2) // but sbar face into pain frame
+	c.Game.FaceAnimTime = float32(c.Game.Time + 0.2) // but sbar face into pain frame
 
-	dmg := &c.Cl.cshifts[CSHIFT_DAMAGE]
+	dmg := &c.Game.colorShifts[shiftDamage]
 	dmg.percent = int(float32(dmg.percent) + 3*count)
 	if dmg.percent < 0 {
 		dmg.percent = 0
@@ -118,7 +118,7 @@ func (c *Client) V_ParseDamage() {
 		dmg.percent = 150
 	}
 
-	fraction := V_damagecshift.Float()
+	fraction := DamageShift.Float()
 	if fraction < 0 {
 		fraction = 0
 	}
@@ -128,72 +128,72 @@ func (c *Client) V_ParseDamage() {
 	dmg.percent = int(float32(dmg.percent) * fraction)
 
 	if armor > blood {
-		dmg.destcolor[0] = 200
-		dmg.destcolor[1] = 100
-		dmg.destcolor[2] = 100
+		dmg.destColor[0] = 200
+		dmg.destColor[1] = 100
+		dmg.destColor[2] = 100
 	} else if armor != 0 {
-		dmg.destcolor[0] = 220
-		dmg.destcolor[1] = 50
-		dmg.destcolor[2] = 50
+		dmg.destColor[0] = 220
+		dmg.destColor[1] = 50
+		dmg.destColor[2] = 50
 	} else {
-		dmg.destcolor[0] = 255
-		dmg.destcolor[1] = 0
-		dmg.destcolor[2] = 0
+		dmg.destColor[0] = 255
+		dmg.destColor[1] = 0
+		dmg.destColor[2] = 0
 	}
 
 	// calculate view angle kicks
-	from = qmath.Sub(from, c.Cl.simorg)
+	from = qmath.Sub(from, c.Game.simOrigin)
 	from.NormalizeFast()
 
-	qmath.AngleVectors(c.Cl.simangles, &forward, &right, nil)
+	qmath.AngleVectors(c.Game.simAngles, &forward, &right, nil)
 
 	side := qmath.Dot(&from, &right)
-	c.v_dmg_roll = count * side * v_kickroll.Float()
+	c.damageRoll = count * side * kickRoll.Float()
 
 	side = qmath.Dot(&from, &forward)
-	c.v_dmg_pitch = count * side * v_kickpitch.Float()
+	c.damagePitch = count * side * kickPitch.Float()
 
-	c.v_dmg_time = v_kicktime.Float()
+	c.damageTime = kickTime.Float()
 }
 
-var gl_cshiftpercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
-var vid_hwgammacontrol = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
+var shiftPercent = cvar.Var{Name: "gl_cshiftpercent", Default: "100"}
+var hwGammaControl = cvar.Var{Name: "vid_hwgammacontrol", Default: "0", Flags: cvar.Archive}
 
-func V_SoftGammaActive() bool {
+func SoftGammaActive() bool {
 	// SDL3 has no gamma ramps, shader gamma is the only path
 	return true
 }
 
-var cl_bob = cvar.Var{Name: "cl_bob", Default: "0"}
-var cl_bobcycle = cvar.Var{Name: "cl_bobcycle", Default: "0"}
-var cl_bobup = cvar.Var{Name: "cl_bobup", Default: "0"}
-var v_gunkick = cvar.Var{Name: "v_gunkick", Default: "0"}
-var v_dlightcshift = cvar.Var{Name: "v_dlightcshift", Default: "1"}
+var bobAmount = cvar.Var{Name: "cl_bob", Default: "0"}
+var bobCycle = cvar.Var{Name: "cl_bobcycle", Default: "0"}
+var bobUp = cvar.Var{Name: "cl_bobup", Default: "0"}
+var gunKick = cvar.Var{Name: "v_gunkick", Default: "0"}
+var lightShift = cvar.Var{Name: "v_dlightcshift", Default: "1"}
 
-func (c *Client) V_cshift_f() {
+func (c *Client) shiftCommand() {
 	// don't allow cheating in TF
-	if c.Cls.State >= Ca_connected && c.Cl.Teamfortress && cmd.CurrentBuffer != cmd.ServerBuffer {
+	if c.Session.State >= Connected && c.Game.TeamFortress && cmd.CurrentBuffer != cmd.ServerBuffer {
 		return
 	}
 
-	c.cshift_empty.destcolor[0] = qtext.Atoi(qtext.Argv(1))
-	c.cshift_empty.destcolor[1] = qtext.Atoi(qtext.Argv(2))
-	c.cshift_empty.destcolor[2] = qtext.Atoi(qtext.Argv(3))
-	c.cshift_empty.percent = qtext.Atoi(qtext.Argv(4))
+	c.shiftEmpty.destColor[0] = qtext.Atoi(qtext.Argv(1))
+	c.shiftEmpty.destColor[1] = qtext.Atoi(qtext.Argv(2))
+	c.shiftEmpty.destColor[2] = qtext.Atoi(qtext.Argv(3))
+	c.shiftEmpty.percent = qtext.Atoi(qtext.Argv(4))
 }
 
-func (c *Client) V_BonusFlash_f() {
-	if V_bonusflash.Float() == 0 && cmd.CurrentBuffer == cmd.ServerBuffer {
+func (c *Client) bonusFlashCommand() {
+	if BonusFlash.Float() == 0 && cmd.CurrentBuffer == cmd.ServerBuffer {
 		return
 	}
 
-	c.Cl.cshifts[CSHIFT_BONUS].destcolor[0] = 215
-	c.Cl.cshifts[CSHIFT_BONUS].destcolor[1] = 186
-	c.Cl.cshifts[CSHIFT_BONUS].destcolor[2] = 69
-	c.Cl.cshifts[CSHIFT_BONUS].percent = 50
+	c.Game.colorShifts[shiftBonus].destColor[0] = 215
+	c.Game.colorShifts[shiftBonus].destColor[1] = 186
+	c.Game.colorShifts[shiftBonus].destColor[2] = 69
+	c.Game.colorShifts[shiftBonus].percent = 50
 }
 
-func (c *Client) setuprgbmap(rgbmap []byte, size uint) {
+func (c *Client) setupRGBMap(rgbmap []byte, size uint) {
 	if size >= 768+1 {
 		uc := rgbmap[768:]
 
@@ -209,53 +209,53 @@ func (c *Client) setuprgbmap(rgbmap []byte, size uint) {
 			}
 
 			if size >= 768+1+numboxes+counts {
-				c.rgbmapcounts = make([]byte, numboxes)
-				c.rgbmapoffsets = make([]uint32, numboxes)
-				c.rgbmapcolours = make([]byte, counts)
+				c.rgbMapCounts = make([]byte, numboxes)
+				c.rgbMapOffsets = make([]uint32, numboxes)
+				c.rgbMapColors = make([]byte, counts)
 
 				counts = 0
 
 				for i := uint(0); i < numboxes; i++ {
-					c.rgbmapoffsets[i] = uint32(counts)
+					c.rgbMapOffsets[i] = uint32(counts)
 					counts += uint(uc[i])
 				}
 
-				copy(c.rgbmapcounts, rgbmap[768+1:768+1+numboxes])
-				copy(c.rgbmapcolours, rgbmap[768+1+numboxes:768+1+numboxes+counts])
+				copy(c.rgbMapCounts, rgbmap[768+1:768+1+numboxes])
+				copy(c.rgbMapColors, rgbmap[768+1+numboxes:768+1+numboxes+counts])
 			}
 		}
 	}
 }
 
-func (c *Client) V_Init() {
-	c.old_gamma = 42.42
-	c.old_contrast = 42.42
+func (c *Client) initView() {
+	c.oldGamma = 42.42
+	c.oldContrast = 42.42
 
 	rgbmap := fs.Load("gfx/rgbmap")
 	if rgbmap != nil {
-		c.setuprgbmap(rgbmap, uint(fs.FileSize))
+		c.setupRGBMap(rgbmap, uint(fs.FileSize))
 	}
 }
 
-func (c *Client) V_CvarInit() {
-	for _, v := range []*cvar.Var{&v_iyaw_cycle, &v_iroll_cycle, &v_ipitch_cycle, &v_iyaw_level, &v_iroll_level, &v_ipitch_level, &v_idlescale} {
-		v.OnChange = c.Change_v_idle
+func (c *Client) RegisterView() {
+	for _, v := range []*cvar.Var{&idleYawCycle, &idleRollCycle, &idlePitchCycle, &idleYawLevel, &idleRollLevel, &idlePitchLevel, &idleScale} {
+		v.OnChange = c.idleChanged
 	}
 
-	cmd.AddCommand("v_cshift", c.V_cshift_f)
-	cmd.AddCommand("bf", c.V_BonusFlash_f)
+	cmd.AddCommand("v_cshift", c.shiftCommand)
+	cmd.AddCommand("bf", c.bonusFlashCommand)
 
 	cvar.SetGroup(cvar.GroupView)
-	cvar.Register(&cl_rollspeed)
-	cvar.Register(&cl_rollangle)
+	cvar.Register(&rollSpeed)
+	cvar.Register(&rollAngle)
 
-	cvar.Register(&v_idlescale)
-	cvar.Register(&v_iyaw_cycle)
-	cvar.Register(&v_iroll_cycle)
-	cvar.Register(&v_ipitch_cycle)
-	cvar.Register(&v_iyaw_level)
-	cvar.Register(&v_iroll_level)
-	cvar.Register(&v_ipitch_level)
+	cvar.Register(&idleScale)
+	cvar.Register(&idleYawCycle)
+	cvar.Register(&idleRollCycle)
+	cvar.Register(&idlePitchCycle)
+	cvar.Register(&idleYawLevel)
+	cvar.Register(&idleRollLevel)
+	cvar.Register(&idlePitchLevel)
 
 	cvar.SetGroup(cvar.GroupCrosshair)
 	cvar.Register(&render.CrosshairColor)
@@ -265,182 +265,182 @@ func (c *Client) V_CvarInit() {
 	cvar.Register(&render.CrossY)
 
 	cvar.SetGroup(cvar.GroupViewModel)
-	cvar.Register(&cl_bob)
-	cvar.Register(&cl_bobcycle)
-	cvar.Register(&cl_bobup)
+	cvar.Register(&bobAmount)
+	cvar.Register(&bobCycle)
+	cvar.Register(&bobUp)
 
 	cvar.Register(&render.DrawViewModel)
 	cvar.Register(&render.ViewModelSize)
 
 	cvar.SetGroup(cvar.GroupView)
-	cvar.Register(&v_kicktime)
-	cvar.Register(&v_kickroll)
-	cvar.Register(&v_kickpitch)
-	cvar.Register(&v_gunkick)
+	cvar.Register(&kickTime)
+	cvar.Register(&kickRoll)
+	cvar.Register(&kickPitch)
+	cvar.Register(&gunKick)
 
-	cvar.Register(&v_viewheight)
+	cvar.Register(&viewHeight)
 
 	cvar.SetGroup(cvar.GroupBlend)
 
-	cvar.Register(&V_bonusflash)
-	cvar.Register(&v_contentblend)
-	cvar.Register(&V_damagecshift)
-	cvar.Register(&v_quadcshift)
-	cvar.Register(&v_suitcshift)
-	cvar.Register(&v_ringcshift)
-	cvar.Register(&v_pentcshift)
+	cvar.Register(&BonusFlash)
+	cvar.Register(&contentBlend)
+	cvar.Register(&DamageShift)
+	cvar.Register(&quadShift)
+	cvar.Register(&suitShift)
+	cvar.Register(&ringShift)
+	cvar.Register(&pentShift)
 
-	cvar.Register(&v_dlightcshift)
-	cvar.Register(&gl_cshiftpercent)
-	cvar.Register(&gl_hwblend)
+	cvar.Register(&lightShift)
+	cvar.Register(&shiftPercent)
+	cvar.Register(&hwBlend)
 
 	cvar.SetGroup(cvar.GroupScreen)
-	cvar.Register(&V_gamma)
-	cvar.Register(&V_contrast)
-	cvar.Register(&vid_hwgammacontrol)
+	cvar.Register(&Gamma)
+	cvar.Register(&Contrast)
+	cvar.Register(&hwGammaControl)
 
 	cvar.ResetGroup()
 
-	cmd.AddLegacy("gamma", V_gamma.Name)
-	cmd.AddLegacy("contrast", V_contrast.Name)
+	cmd.AddLegacy("gamma", Gamma.Name)
+	cmd.AddLegacy("contrast", Contrast.Name)
 }
 
-func (c *Client) V_CalcBob() float32 {
-	if c.Cl.Spectator != 0 {
+func (c *Client) calcBob() float32 {
+	if c.Game.Spectator != 0 {
 		return 0
 	}
 
-	if !c.Cl.onground {
-		return c.v_bob // just use old value
+	if !c.Game.onGround {
+		return c.bob // just use old value
 	}
 
-	if cl_bobcycle.Float() <= 0 {
+	if bobCycle.Float() <= 0 {
 		return 0
 	}
 
-	c.v_bobtime += c.Cls.Frametime
-	cycle := float32(c.v_bobtime - float64(int(c.v_bobtime/float64(cl_bobcycle.Float())))*float64(cl_bobcycle.Float()))
-	cycle /= cl_bobcycle.Float()
-	if cycle < cl_bobup.Float() {
-		cycle = float32(math.Pi * float64(cycle) / float64(cl_bobup.Float()))
+	c.bobTime += c.Session.FrameTime
+	cycle := float32(c.bobTime - float64(int(c.bobTime/float64(bobCycle.Float())))*float64(bobCycle.Float()))
+	cycle /= bobCycle.Float()
+	if cycle < bobUp.Float() {
+		cycle = float32(math.Pi * float64(cycle) / float64(bobUp.Float()))
 	} else {
-		cycle = float32(math.Pi + math.Pi*float64(cycle-cl_bobup.Float())/(1.0-float64(cl_bobup.Float())))
+		cycle = float32(math.Pi + math.Pi*float64(cycle-bobUp.Float())/(1.0-float64(bobUp.Float())))
 	}
 
 	// bob is proportional to simulated velocity in the xy plane
 	// (don't count Z, or jumping messes it up)
-	c.v_bob = float32(math.Sqrt(float64(c.Cl.Simvel[0]*c.Cl.Simvel[0]+c.Cl.Simvel[1]*c.Cl.Simvel[1])) * float64(cl_bob.Float()))
-	c.v_bob = float32(float64(c.v_bob)*0.3 + float64(c.v_bob)*0.7*math.Sin(float64(cycle)))
-	c.v_bob = qtext.Bound(float32(-7), c.v_bob, 4)
-	return c.v_bob
+	c.bob = float32(math.Sqrt(float64(c.Game.SimVelocity[0]*c.Game.SimVelocity[0]+c.Game.SimVelocity[1]*c.Game.SimVelocity[1])) * float64(bobAmount.Float()))
+	c.bob = float32(float64(c.bob)*0.3 + float64(c.bob)*0.7*math.Sin(float64(cycle)))
+	c.bob = qtext.Bound(float32(-7), c.bob, 4)
+	return c.bob
 }
 
-var cshift_water = cshift_t{destcolor: [3]int{130, 80, 50}, percent: 128}
-var cshift_slime = cshift_t{destcolor: [3]int{0, 25, 5}, percent: 150}
-var cshift_lava = cshift_t{destcolor: [3]int{255, 80, 0}, percent: 150}
+var shiftWater = colorShift{destColor: [3]int{130, 80, 50}, percent: 128}
+var shiftSlime = colorShift{destColor: [3]int{0, 25, 5}, percent: 150}
+var shiftLava = colorShift{destColor: [3]int{255, 80, 0}, percent: 150}
 
-func (c *Client) V_SetContentsColor(contents int) {
-	if v_contentblend.Float() == 0 {
-		c.Cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
-		c.Cl.cshifts[CSHIFT_CONTENTS].percent *= 100
+func (c *Client) setContentsColor(contents int) {
+	if contentBlend.Float() == 0 {
+		c.Game.colorShifts[shiftContents] = c.shiftEmpty
+		c.Game.colorShifts[shiftContents].percent *= 100
 		return
 	}
 
 	switch contents {
 	case model.ContentsEmpty:
-		c.Cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
+		c.Game.colorShifts[shiftContents] = c.shiftEmpty
 	case model.ContentsLava:
-		c.Cl.cshifts[CSHIFT_CONTENTS] = cshift_lava
+		c.Game.colorShifts[shiftContents] = shiftLava
 	case model.ContentsSolid, model.ContentsSlime:
-		c.Cl.cshifts[CSHIFT_CONTENTS] = cshift_slime
+		c.Game.colorShifts[shiftContents] = shiftSlime
 	default:
-		c.Cl.cshifts[CSHIFT_CONTENTS] = cshift_water
+		c.Game.colorShifts[shiftContents] = shiftWater
 	}
 
-	if v_contentblend.Float() > 0 && v_contentblend.Float() < 1 && contents != model.ContentsEmpty {
-		c.Cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(c.Cl.cshifts[CSHIFT_CONTENTS].percent) * v_contentblend.Float())
+	if contentBlend.Float() > 0 && contentBlend.Float() < 1 && contents != model.ContentsEmpty {
+		c.Game.colorShifts[shiftContents].percent = int(float32(c.Game.colorShifts[shiftContents].percent) * contentBlend.Float())
 	}
 
-	if render.PolyBlend.Float() == 0 && !c.Cl.Teamfortress {
-		c.Cl.cshifts[CSHIFT_CONTENTS].percent = 0
+	if render.PolyBlend.Float() == 0 && !c.Game.TeamFortress {
+		c.Game.colorShifts[shiftContents].percent = 0
 	} else {
 		// ignore gl_cshiftpercent on custom cshifts (set with v_cshift
 		// command) to avoid cheating in TF
 		if contents != model.ContentsEmpty {
 			if render.PolyBlend.Float() == 0 {
-				c.Cl.cshifts[CSHIFT_CONTENTS].percent = 0
+				c.Game.colorShifts[shiftContents].percent = 0
 			} else {
-				c.Cl.cshifts[CSHIFT_CONTENTS].percent = int(float32(c.Cl.cshifts[CSHIFT_CONTENTS].percent) * gl_cshiftpercent.Float())
+				c.Game.colorShifts[shiftContents].percent = int(float32(c.Game.colorShifts[shiftContents].percent) * shiftPercent.Float())
 			}
 		} else {
-			c.Cl.cshifts[CSHIFT_CONTENTS].percent *= 100
+			c.Game.colorShifts[shiftContents].percent *= 100
 		}
 	}
 }
 
-func (c *Client) V_CalcPowerupCshift() {
+func (c *Client) calcPowerupShift() {
 	var fraction float32
 
-	if c.Cl.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 0
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 255
-		fraction = qtext.Bound(float32(0), v_quadcshift.Float(), 1)
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
-	} else if c.Cl.Stats[protocol.StatItems]&protocol.ItemSuit != 0 {
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 0
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = qtext.Bound(float32(0), v_suitcshift.Float(), 1)
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = int(20 * fraction)
-	} else if c.Cl.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 100
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 100
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 100
-		fraction = qtext.Bound(float32(0), v_ringcshift.Float(), 1)
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = int(100 * fraction)
-	} else if c.Cl.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[0] = 255
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[1] = 255
-		c.Cl.cshifts[CSHIFT_POWERUP].destcolor[2] = 0
-		fraction = qtext.Bound(float32(0), v_pentcshift.Float(), 1)
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = int(30 * fraction)
+	if c.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
+		c.Game.colorShifts[shiftPowerup].destColor[0] = 0
+		c.Game.colorShifts[shiftPowerup].destColor[1] = 0
+		c.Game.colorShifts[shiftPowerup].destColor[2] = 255
+		fraction = qtext.Bound(float32(0), quadShift.Float(), 1)
+		c.Game.colorShifts[shiftPowerup].percent = int(30 * fraction)
+	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemSuit != 0 {
+		c.Game.colorShifts[shiftPowerup].destColor[0] = 0
+		c.Game.colorShifts[shiftPowerup].destColor[1] = 255
+		c.Game.colorShifts[shiftPowerup].destColor[2] = 0
+		fraction = qtext.Bound(float32(0), suitShift.Float(), 1)
+		c.Game.colorShifts[shiftPowerup].percent = int(20 * fraction)
+	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
+		c.Game.colorShifts[shiftPowerup].destColor[0] = 100
+		c.Game.colorShifts[shiftPowerup].destColor[1] = 100
+		c.Game.colorShifts[shiftPowerup].destColor[2] = 100
+		fraction = qtext.Bound(float32(0), ringShift.Float(), 1)
+		c.Game.colorShifts[shiftPowerup].percent = int(100 * fraction)
+	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
+		c.Game.colorShifts[shiftPowerup].destColor[0] = 255
+		c.Game.colorShifts[shiftPowerup].destColor[1] = 255
+		c.Game.colorShifts[shiftPowerup].destColor[2] = 0
+		fraction = qtext.Bound(float32(0), pentShift.Float(), 1)
+		c.Game.colorShifts[shiftPowerup].percent = int(30 * fraction)
 	} else {
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = 0
+		c.Game.colorShifts[shiftPowerup].percent = 0
 	}
 }
 
-func (c *Client) V_CalcBlend() {
+func (c *Client) calcBlend() {
 	var r, g, b, a, a2 float32
 
-	if c.Cls.State != Ca_active {
-		c.Cl.cshifts[CSHIFT_CONTENTS] = c.cshift_empty
-		c.Cl.cshifts[CSHIFT_POWERUP].percent = 0
+	if c.Session.State != Active {
+		c.Game.colorShifts[shiftContents] = c.shiftEmpty
+		c.Game.colorShifts[shiftPowerup].percent = 0
 	} else {
-		c.V_CalcPowerupCshift()
+		c.calcPowerupShift()
 	}
 
 	// drop the damage value
-	c.Cl.cshifts[CSHIFT_DAMAGE].percent = int(float64(c.Cl.cshifts[CSHIFT_DAMAGE].percent) - c.Cls.Frametime*150)
-	if c.Cl.cshifts[CSHIFT_DAMAGE].percent <= 0 {
-		c.Cl.cshifts[CSHIFT_DAMAGE].percent = 0
+	c.Game.colorShifts[shiftDamage].percent = int(float64(c.Game.colorShifts[shiftDamage].percent) - c.Session.FrameTime*150)
+	if c.Game.colorShifts[shiftDamage].percent <= 0 {
+		c.Game.colorShifts[shiftDamage].percent = 0
 	}
 
 	// drop the bonus value
-	c.Cl.cshifts[CSHIFT_BONUS].percent = int(float64(c.Cl.cshifts[CSHIFT_BONUS].percent) - c.Cls.Frametime*100)
-	if c.Cl.cshifts[CSHIFT_BONUS].percent <= 0 {
-		c.Cl.cshifts[CSHIFT_BONUS].percent = 0
+	c.Game.colorShifts[shiftBonus].percent = int(float64(c.Game.colorShifts[shiftBonus].percent) - c.Session.FrameTime*100)
+	if c.Game.colorShifts[shiftBonus].percent <= 0 {
+		c.Game.colorShifts[shiftBonus].percent = 0
 	}
 
-	for j := 0; j < NUM_CSHIFTS; j++ {
-		if (gl_cshiftpercent.Float() == 0 || render.PolyBlend.Float() == 0) && j != CSHIFT_CONTENTS {
+	for j := 0; j < numShifts; j++ {
+		if (shiftPercent.Float() == 0 || render.PolyBlend.Float() == 0) && j != shiftContents {
 			continue
 		}
 
-		if j == CSHIFT_CONTENTS {
-			a2 = float32(float64(c.Cl.cshifts[j].percent) / 100.0 / 255.0)
+		if j == shiftContents {
+			a2 = float32(float64(c.Game.colorShifts[j].percent) / 100.0 / 255.0)
 		} else {
-			a2 = float32(float64(float32(c.Cl.cshifts[j].percent)*gl_cshiftpercent.Float()) / 100.0 / 255.0)
+			a2 = float32(float64(float32(c.Game.colorShifts[j].percent)*shiftPercent.Float()) / 100.0 / 255.0)
 		}
 
 		if a2 == 0 {
@@ -449,27 +449,27 @@ func (c *Client) V_CalcBlend() {
 		a = a + a2*(1-a)
 
 		a2 = a2 / a
-		r = r*(1-a2) + float32(c.Cl.cshifts[j].destcolor[0])*a2
-		g = g*(1-a2) + float32(c.Cl.cshifts[j].destcolor[1])*a2
-		b = b*(1-a2) + float32(c.Cl.cshifts[j].destcolor[2])*a2
+		r = r*(1-a2) + float32(c.Game.colorShifts[j].destColor[0])*a2
+		g = g*(1-a2) + float32(c.Game.colorShifts[j].destColor[1])*a2
+		b = b*(1-a2) + float32(c.Game.colorShifts[j].destColor[2])*a2
 	}
 
-	c.V_blend[0] = float32(float64(r) / 255.0)
-	c.V_blend[1] = float32(float64(g) / 255.0)
-	c.V_blend[2] = float32(float64(b) / 255.0)
-	c.V_blend[3] = a
-	c.V_blend[3] = qtext.Bound(float32(0), c.V_blend[3], 1)
+	c.Blend[0] = float32(float64(r) / 255.0)
+	c.Blend[1] = float32(float64(g) / 255.0)
+	c.Blend[2] = float32(float64(b) / 255.0)
+	c.Blend[3] = a
+	c.Blend[3] = qtext.Bound(float32(0), c.Blend[3], 1)
 }
 
-func (c *Client) V_AddLightBlend(r, g, b, a2 float32) {
-	if render.PolyBlend.Float() == 0 || gl_cshiftpercent.Float() == 0 || v_dlightcshift.Float() == 0 {
+func (c *Client) addLightBlend(r, g, b, a2 float32) {
+	if render.PolyBlend.Float() == 0 || shiftPercent.Float() == 0 || lightShift.Float() == 0 {
 		return
 	}
 
-	a2 = float32(float64(a2*qtext.Bound(float32(0), v_dlightcshift.Float(), 1)*gl_cshiftpercent.Float()) / 100.0)
+	a2 = float32(float64(a2*qtext.Bound(float32(0), lightShift.Float(), 1)*shiftPercent.Float()) / 100.0)
 
-	a := c.V_blend[3] + a2*(1-c.V_blend[3])
-	c.V_blend[3] = a
+	a := c.Blend[3] + a2*(1-c.Blend[3])
+	c.Blend[3] = a
 
 	if a == 0 {
 		return
@@ -477,94 +477,94 @@ func (c *Client) V_AddLightBlend(r, g, b, a2 float32) {
 
 	a2 = a2 / a
 
-	c.V_blend[0] = c.V_blend[0]*(1-a2) + r*a2
-	c.V_blend[1] = c.V_blend[1]*(1-a2) + g*a2
-	c.V_blend[2] = c.V_blend[2]*(1-a2) + b*a2
+	c.Blend[0] = c.Blend[0]*(1-a2) + r*a2
+	c.Blend[1] = c.Blend[1]*(1-a2) + g*a2
+	c.Blend[2] = c.Blend[2]*(1-a2) + b*a2
 }
 
 func rampsSlice(r *[3][256]uint16) []uint16 {
 	return unsafe.Slice(&r[0][0], 3*256)
 }
 
-func (c *Client) V_UpdatePalette(force_update bool) {
+func (c *Client) UpdatePalette(forceUpdate bool) {
 	var rgb [3]float32
 
-	if V_SoftGammaActive() {
+	if SoftGammaActive() {
 		return
 	}
 
-	new_ := false
+	changed := false
 
 	for i := 0; i < 4; i++ {
-		if c.V_blend[i] != c.v_prev_blend[i] {
-			new_ = true
-			c.v_prev_blend[i] = c.V_blend[i]
+		if c.Blend[i] != c.prevBlend[i] {
+			changed = true
+			c.prevBlend[i] = c.Blend[i]
 		}
 	}
 
-	current_gamma := float32(qtext.Bound(0.3, float64(V_gamma.Float()), 3))
-	if current_gamma != c.old_gamma {
-		c.old_gamma = current_gamma
-		new_ = true
+	currentGamma := float32(qtext.Bound(0.3, float64(Gamma.Float()), 3))
+	if currentGamma != c.oldGamma {
+		c.oldGamma = currentGamma
+		changed = true
 	}
 
-	current_contrast := qtext.Bound(float32(1), V_contrast.Float(), 3)
-	if current_contrast != c.old_contrast {
-		c.old_contrast = current_contrast
-		new_ = true
+	currentContrast := qtext.Bound(float32(1), Contrast.Float(), 3)
+	if currentContrast != c.oldContrast {
+		c.oldContrast = currentContrast
+		changed = true
 	}
 
-	if gl_hwblend.Float() != c.v_old_hwblend {
-		new_ = true
-		c.v_old_hwblend = gl_hwblend.Float()
+	if hwBlend.Float() != c.oldHWBlend {
+		changed = true
+		c.oldHWBlend = hwBlend.Float()
 	}
 
-	if !new_ && !force_update {
-		if c.v_have_last_ramps && c.renderer.HWGammaSupported() {
-			c.renderer.SetGammaRamp(rampsSlice(&c.v_last_ramps))
+	if !changed && !forceUpdate {
+		if c.haveLastRamps && c.renderer.HWGammaSupported() {
+			c.renderer.SetGammaRamp(rampsSlice(&c.lastRamps))
 		}
 		return
 	}
 
-	a := c.V_blend[3]
+	a := c.Blend[3]
 
-	if !c.renderer.HWGammaSupported() || gl_hwblend.Float() == 0 || c.Cl.Teamfortress {
+	if !c.renderer.HWGammaSupported() || hwBlend.Float() == 0 || c.Game.TeamFortress {
 		a = 0
 	}
 
-	rgb[0] = 255 * c.V_blend[0] * a
-	rgb[1] = 255 * c.V_blend[1] * a
-	rgb[2] = 255 * c.V_blend[2] * a
+	rgb[0] = 255 * c.Blend[0] * a
+	rgb[1] = 255 * c.Blend[1] * a
+	rgb[2] = 255 * c.Blend[2] * a
 
 	a = 1 - a
 
 	if c.renderer.Gamma != 1.0 {
-		current_contrast = float32(math.Pow(float64(current_contrast), float64(c.renderer.Gamma)))
-		current_gamma = current_gamma / c.renderer.Gamma
+		currentContrast = float32(math.Pow(float64(currentContrast), float64(c.renderer.Gamma)))
+		currentGamma = currentGamma / c.renderer.Gamma
 	}
 
 	if c.renderer.HWGammaSupported() {
 		for i := 0; i < 256; i++ {
 			for j := 0; j < 3; j++ {
 				// apply blend and contrast
-				level := int((float32(i)*a + rgb[j]) * current_contrast)
+				level := int((float32(i)*a + rgb[j]) * currentContrast)
 				if level > 255 {
 					level = 255
 				}
 				// apply gamma
-				level = int(255*math.Pow((float64(level)+0.5)/255.5, float64(current_gamma)) + 0.5)
+				level = int(255*math.Pow((float64(level)+0.5)/255.5, float64(currentGamma)) + 0.5)
 				level = qtext.Bound(0, level, 255)
 				c.Ramps[j][i] = uint16(level << 8)
 			}
 		}
-		c.v_last_ramps = c.Ramps
-		c.v_have_last_ramps = true
+		c.lastRamps = c.Ramps
+		c.haveLastRamps = true
 		c.renderer.SetGammaRamp(rampsSlice(&c.Ramps))
 	}
 }
 
-func (c *Client) v_palDistance(r, g, b int, p uint) float64 {
-	return math.Sqrt(math.Pow(float64(r-int(c.host_basepal[p*3+0])), 2) + math.Pow(float64(g-int(c.host_basepal[p*3+1])), 2) + math.Pow(float64(b-int(c.host_basepal[p*3+2])), 2))
+func (c *Client) paletteDistance(r, g, b int, p uint) float64 {
+	return math.Sqrt(math.Pow(float64(r-int(c.basePalette[p*3+0])), 2) + math.Pow(float64(g-int(c.basePalette[p*3+1])), 2) + math.Pow(float64(b-int(c.basePalette[p*3+2])), 2))
 }
 
 func (c *Client) V_LookUpColourInternal_RGBMap(r, g, b int) byte {
@@ -573,12 +573,12 @@ func (c *Client) V_LookUpColourInternal_RGBMap(r, g, b int) byte {
 
 	box := uint(((r >> 5) << 6) + ((g >> 5) << 3) + ((b >> 5) << 0))
 
-	count := uint(c.rgbmapcounts[box])
-	offset := uint(c.rgbmapoffsets[box])
+	count := uint(c.rgbMapCounts[box])
+	offset := uint(c.rgbMapOffsets[box])
 
 	for i := uint(0); i < count; i++ {
-		p := uint(c.rgbmapcolours[offset+i])
-		distance := c.v_palDistance(r, g, b, p)
+		p := uint(c.rgbMapColors[offset+i])
+		distance := c.paletteDistance(r, g, b, p)
 		if distance < bestdistance {
 			bestfit = p
 			bestdistance = distance
@@ -596,12 +596,12 @@ func (c *Client) V_LookUpColourInternal_RGBMap_NoFullBright(r, g, b int) byte {
 
 	box += 8 * 8 * 8
 
-	count := uint(c.rgbmapcounts[box])
-	offset := uint(c.rgbmapoffsets[box])
+	count := uint(c.rgbMapCounts[box])
+	offset := uint(c.rgbMapOffsets[box])
 
 	for i := uint(0); i < count; i++ {
-		p := uint(c.rgbmapcolours[offset+i])
-		distance := c.v_palDistance(r, g, b, p)
+		p := uint(c.rgbMapColors[offset+i])
+		distance := c.paletteDistance(r, g, b, p)
 		if distance < bestdistance {
 			bestfit = p
 			bestdistance = distance
@@ -616,7 +616,7 @@ func (c *Client) V_LookUpColourInternal_Brute(r, g, b int, maxindex uint) byte {
 	bestfit := uint(0)
 
 	for i := uint(0); i < maxindex; i++ {
-		distance := c.v_palDistance(r, g, b, i)
+		distance := c.paletteDistance(r, g, b, i)
 		if distance < bestdistance {
 			bestfit = i
 			bestdistance = distance
@@ -627,14 +627,14 @@ func (c *Client) V_LookUpColourInternal_Brute(r, g, b int, maxindex uint) byte {
 }
 
 func (c *Client) V_LookUpColourInt(r, g, b uint) byte {
-	if c.rgbmapcounts != nil {
+	if c.rgbMapCounts != nil {
 		return c.V_LookUpColourInternal_RGBMap(int(r), int(g), int(b))
 	}
 	return c.V_LookUpColourInternal_Brute(int(r), int(g), int(b), 256)
 }
 
 func (c *Client) V_LookUpColourIntNoFullbright(r, g, b uint) byte {
-	if c.rgbmapcounts != nil {
+	if c.rgbMapCounts != nil {
 		return c.V_LookUpColourInternal_RGBMap_NoFullBright(int(r), int(g), int(b))
 	}
 	return c.V_LookUpColourInternal_Brute(int(r), int(g), int(b), 224)
@@ -645,7 +645,7 @@ func (c *Client) V_LookUpColour(r, g, b float32) byte {
 	g = qtext.Bound(float32(0), g, 1)
 	b = qtext.Bound(float32(0), b, 1)
 
-	if c.rgbmapcounts != nil {
+	if c.rgbMapCounts != nil {
 		return c.V_LookUpColourInternal_RGBMap(int(r*255), int(g*255), int(b*255))
 	}
 	return c.V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 256)
@@ -656,7 +656,7 @@ func (c *Client) V_LookUpColourNoFullbright(r, g, b float32) byte {
 	g = qtext.Bound(float32(0), g, 1)
 	b = qtext.Bound(float32(0), b, 1)
 
-	if c.rgbmapcounts != nil {
+	if c.rgbMapCounts != nil {
 		return c.V_LookUpColourInternal_RGBMap_NoFullBright(int(r*255), int(g*255), int(b*255))
 	}
 	return c.V_LookUpColourInternal_Brute(int(r*255), int(g*255), int(b*255), 224)
@@ -666,229 +666,229 @@ func (c *Client) V_BoundOffsets() {
 	// absolutely bound refresh relative to entity clipping hull
 	// so the view can never be inside a solid wall
 
-	if c.Cl_scene.View.Origin[0] < c.Cl.simorg[0]-14 {
-		c.Cl_scene.View.Origin[0] = c.Cl.simorg[0] - 14
-	} else if c.Cl_scene.View.Origin[0] > c.Cl.simorg[0]+14 {
-		c.Cl_scene.View.Origin[0] = c.Cl.simorg[0] + 14
+	if c.Scene.View.Origin[0] < c.Game.simOrigin[0]-14 {
+		c.Scene.View.Origin[0] = c.Game.simOrigin[0] - 14
+	} else if c.Scene.View.Origin[0] > c.Game.simOrigin[0]+14 {
+		c.Scene.View.Origin[0] = c.Game.simOrigin[0] + 14
 	}
 
-	if c.Cl_scene.View.Origin[1] < c.Cl.simorg[1]-14 {
-		c.Cl_scene.View.Origin[1] = c.Cl.simorg[1] - 14
-	} else if c.Cl_scene.View.Origin[1] > c.Cl.simorg[1]+14 {
-		c.Cl_scene.View.Origin[1] = c.Cl.simorg[1] + 14
+	if c.Scene.View.Origin[1] < c.Game.simOrigin[1]-14 {
+		c.Scene.View.Origin[1] = c.Game.simOrigin[1] - 14
+	} else if c.Scene.View.Origin[1] > c.Game.simOrigin[1]+14 {
+		c.Scene.View.Origin[1] = c.Game.simOrigin[1] + 14
 	}
 
-	if c.Cl_scene.View.Origin[2] < c.Cl.simorg[2]-22 {
-		c.Cl_scene.View.Origin[2] = c.Cl.simorg[2] - 22
-	} else if c.Cl_scene.View.Origin[2] > c.Cl.simorg[2]+30 {
-		c.Cl_scene.View.Origin[2] = c.Cl.simorg[2] + 30
+	if c.Scene.View.Origin[2] < c.Game.simOrigin[2]-22 {
+		c.Scene.View.Origin[2] = c.Game.simOrigin[2] - 22
+	} else if c.Scene.View.Origin[2] > c.Game.simOrigin[2]+30 {
+		c.Scene.View.Origin[2] = c.Game.simOrigin[2] + 30
 	}
 }
 
 // Idle swaying
-func (c *Client) V_AddIdle() {
-	if v_idlescale.Float() == 0 {
+func (c *Client) addIdle() {
+	if idleScale.Float() == 0 {
 		return
 	}
 
-	c.Cl_scene.View.Angles[qmath.Roll] = float32(float64(c.Cl_scene.View.Angles[qmath.Roll]) + float64(v_idlescale.Float())*math.Sin(c.Cl.Time*float64(v_iroll_cycle.Float()))*float64(v_iroll_level.Float()))
-	c.Cl_scene.View.Angles[qmath.Pitch] = float32(float64(c.Cl_scene.View.Angles[qmath.Pitch]) + float64(v_idlescale.Float())*math.Sin(c.Cl.Time*float64(v_ipitch_cycle.Float()))*float64(v_ipitch_level.Float()))
-	c.Cl_scene.View.Angles[qmath.Yaw] = float32(float64(c.Cl_scene.View.Angles[qmath.Yaw]) + float64(v_idlescale.Float())*math.Sin(c.Cl.Time*float64(v_iyaw_cycle.Float()))*float64(v_iyaw_level.Float()))
+	c.Scene.View.Angles[qmath.Roll] = float32(float64(c.Scene.View.Angles[qmath.Roll]) + float64(idleScale.Float())*math.Sin(c.Game.Time*float64(idleRollCycle.Float()))*float64(idleRollLevel.Float()))
+	c.Scene.View.Angles[qmath.Pitch] = float32(float64(c.Scene.View.Angles[qmath.Pitch]) + float64(idleScale.Float())*math.Sin(c.Game.Time*float64(idlePitchCycle.Float()))*float64(idlePitchLevel.Float()))
+	c.Scene.View.Angles[qmath.Yaw] = float32(float64(c.Scene.View.Angles[qmath.Yaw]) + float64(idleScale.Float())*math.Sin(c.Game.Time*float64(idleYawCycle.Float()))*float64(idleYawLevel.Float()))
 }
 
 // Roll is induced by movement and damage
-func (c *Client) V_CalcViewRoll() {
-	side := V_CalcRoll(c.Cl.simangles, c.Cl.Simvel)
-	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(cl_rollangle.Float())), 45))
-	if side > c.Cl.rollangle {
-		c.Cl.rollangle = float32(float64(c.Cl.rollangle) + c.Cls.Frametime*float64(adjspeed))
-		if c.Cl.rollangle > side {
-			c.Cl.rollangle = side
+func (c *Client) calcViewRoll() {
+	side := calcRoll(c.Game.simAngles, c.Game.SimVelocity)
+	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(rollAngle.Float())), 45))
+	if side > c.Game.rollAngle {
+		c.Game.rollAngle = float32(float64(c.Game.rollAngle) + c.Session.FrameTime*float64(adjspeed))
+		if c.Game.rollAngle > side {
+			c.Game.rollAngle = side
 		}
-	} else if side < c.Cl.rollangle {
-		c.Cl.rollangle = float32(float64(c.Cl.rollangle) - c.Cls.Frametime*float64(adjspeed))
-		if c.Cl.rollangle < side {
-			c.Cl.rollangle = side
+	} else if side < c.Game.rollAngle {
+		c.Game.rollAngle = float32(float64(c.Game.rollAngle) - c.Session.FrameTime*float64(adjspeed))
+		if c.Game.rollAngle < side {
+			c.Game.rollAngle = side
 		}
 	}
-	c.Cl_scene.View.Angles[qmath.Roll] += c.Cl.rollangle
+	c.Scene.View.Angles[qmath.Roll] += c.Game.rollAngle
 
-	if c.v_dmg_time > 0 {
-		c.Cl_scene.View.Angles[qmath.Roll] += c.v_dmg_time / v_kicktime.Float() * c.v_dmg_roll
-		c.Cl_scene.View.Angles[qmath.Pitch] += c.v_dmg_time / v_kicktime.Float() * c.v_dmg_pitch
-		c.v_dmg_time = float32(float64(c.v_dmg_time) - c.Cls.Frametime)
+	if c.damageTime > 0 {
+		c.Scene.View.Angles[qmath.Roll] += c.damageTime / kickTime.Float() * c.damageRoll
+		c.Scene.View.Angles[qmath.Pitch] += c.damageTime / kickTime.Float() * c.damagePitch
+		c.damageTime = float32(float64(c.damageTime) - c.Session.FrameTime)
 	}
 }
 
-func (c *Client) V_AddViewWeapon(bob float32) {
+func (c *Client) addViewWeapon(bob float32) {
 	var forward qmath.Vec3
 	var weapon int
 
-	cent := &c.Cl.viewent
-	c.TP_ParseWeaponModel(c.Cl.Model_precache[c.Cl.Stats[protocol.StatWeapon]])
+	cent := &c.Game.viewEntity
+	c.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
 
-	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && Scr_fov.Float() > 90) ||
-		(c.view_message.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
-		c.Cl.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Cl.Stats[protocol.StatHealth] <= 0 || !c.Cam_DrawViewModel() {
+	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && FOV.Float() > 90) ||
+		(c.viewMessage.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
+		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.camDrawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
 	}
 
 	// angles
-	cent.current.Angles[qmath.Yaw] = c.Cl_scene.View.Angles[qmath.Yaw]
-	cent.current.Angles[qmath.Pitch] = -c.Cl_scene.View.Angles[qmath.Pitch]
-	cent.current.Angles[qmath.Roll] = c.Cl_scene.View.Angles[qmath.Roll]
+	cent.current.Angles[qmath.Yaw] = c.Scene.View.Angles[qmath.Yaw]
+	cent.current.Angles[qmath.Pitch] = -c.Scene.View.Angles[qmath.Pitch]
+	cent.current.Angles[qmath.Roll] = c.Scene.View.Angles[qmath.Roll]
 	// origin
-	qmath.AngleVectors(c.Cl_scene.View.Angles, &forward, nil, nil)
-	cent.current.Origin = c.Cl_scene.View.Origin
+	qmath.AngleVectors(c.Scene.View.Angles, &forward, nil, nil)
+	cent.current.Origin = c.Scene.View.Origin
 	cent.current.Origin = qmath.MA(cent.current.Origin, float32(float64(bob)*0.4), forward)
 	// fudge position around to keep amount of weapon visible roughly equal with different FOV
-	if Scr_viewsize.Float() == 110 {
+	if ViewSize.Float() == 110 {
 		cent.current.Origin[2] += 1
-	} else if Scr_viewsize.Float() == 100 {
+	} else if ViewSize.Float() == 100 {
 		cent.current.Origin[2] += 2
-	} else if Scr_viewsize.Float() == 90 {
+	} else if ViewSize.Float() == 90 {
 		cent.current.Origin[2] += 1
-	} else if Scr_viewsize.Float() == 80 {
+	} else if ViewSize.Float() == 80 {
 		cent.current.Origin[2] += 0.5
 	}
 
-	if c.Cl_preselectedweapon != 0 && c.Cl_preselectedweapon >= 1 && c.Cl_preselectedweapon <= 8 && c.Cl.weapon_to_model_index[c.Cl_preselectedweapon-1] != 0 {
-		weapon = c.Cl.weapon_to_model_index[c.Cl_preselectedweapon-1]
+	if c.PreselectedWeapon != 0 && c.PreselectedWeapon >= 1 && c.PreselectedWeapon <= 8 && c.Game.weaponModels[c.PreselectedWeapon-1] != 0 {
+		weapon = c.Game.weaponModels[c.PreselectedWeapon-1]
 	} else {
-		weapon = c.Cl.Stats[protocol.StatWeapon]
+		weapon = c.Game.Stats[protocol.StatWeapon]
 	}
 
 	if cent.current.ModelIndex != weapon {
-		c.Cl.viewent.frametime = -1
+		c.Game.viewEntity.frameTime = -1
 	} else {
-		if cent.current.Frame != c.view_message.weaponframe {
-			cent.frametime = c.Cl.Time
-			cent.oldframe = cent.current.Frame
+		if cent.current.Frame != c.viewMessage.weaponFrame {
+			cent.frameTime = c.Game.Time
+			cent.oldFrame = cent.current.Frame
 		}
 	}
 
 	cent.current.ModelIndex = weapon
-	cent.current.Frame = c.view_message.weaponframe
+	cent.current.Frame = c.viewMessage.weaponFrame
 }
 
-func (c *Client) V_CalcIntermissionRefdef() {
-	c.Cl_scene.View.Origin = c.Cl.simorg
-	c.Cl_scene.View.Angles = c.Cl.simangles
+func (c *Client) calcIntermissionView() {
+	c.Scene.View.Origin = c.Game.simOrigin
+	c.Scene.View.Angles = c.Game.simAngles
 
 	// we don't draw weapon in intermission
-	c.Cl.viewent.current.ModelIndex = 0
+	c.Game.viewEntity.current.ModelIndex = 0
 
 	// always idle in intermission
-	old := v_idlescale.Float()
-	v_idlescale.SetFloatRaw(1)
-	c.V_AddIdle()
-	v_idlescale.SetFloatRaw(old)
+	old := idleScale.Float()
+	idleScale.SetFloatRaw(1)
+	c.addIdle()
+	idleScale.SetFloatRaw(old)
 }
 
-func (c *Client) V_CalcRefdef() {
+func (c *Client) calcView() {
 	var forward qmath.Vec3
-	var height_adjustment float32
+	var heightAdjustment float32
 
-	if v_viewheight.Float() != 0 {
-		height_adjustment = qtext.Bound(float32(-7), v_viewheight.Float(), 4)
+	if viewHeight.Float() != 0 {
+		heightAdjustment = qtext.Bound(float32(-7), viewHeight.Float(), 4)
 	} else {
-		height_adjustment = c.V_CalcBob()
+		heightAdjustment = c.calcBob()
 	}
 
 	// set up the refresh position
-	c.Cl_scene.View.Origin = c.Cl.simorg
+	c.Scene.View.Origin = c.Game.simOrigin
 
 	// never let it sit exactly on a node line, because a water plane can
 	// dissapear when viewed with the eye exactly on it.
 	// the server protocol only specifies to 1/8 pixel, so add 1/16 in each axis
-	c.Cl_scene.View.Origin[0] = float32(float64(c.Cl_scene.View.Origin[0]) + 1.0/16)
-	c.Cl_scene.View.Origin[1] = float32(float64(c.Cl_scene.View.Origin[1]) + 1.0/16)
-	c.Cl_scene.View.Origin[2] = float32(float64(c.Cl_scene.View.Origin[2]) + 1.0/16)
+	c.Scene.View.Origin[0] = float32(float64(c.Scene.View.Origin[0]) + 1.0/16)
+	c.Scene.View.Origin[1] = float32(float64(c.Scene.View.Origin[1]) + 1.0/16)
+	c.Scene.View.Origin[2] = float32(float64(c.Scene.View.Origin[2]) + 1.0/16)
 
 	// add view height
-	if c.view_message.flags&protocol.PFGib != 0 {
-		c.Cl_scene.View.Origin[2] += 8 // gib view height
-	} else if c.view_message.flags&protocol.PFDead != 0 && c.Cl.Stats[protocol.StatHealth] <= 0 {
-		c.Cl_scene.View.Origin[2] -= 16 // corpse view height
+	if c.viewMessage.flags&protocol.PFGib != 0 {
+		c.Scene.View.Origin[2] += 8 // gib view height
+	} else if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+		c.Scene.View.Origin[2] -= 16 // corpse view height
 	} else {
-		c.Cl_scene.View.Origin[2] += 22 // normal view height
+		c.Scene.View.Origin[2] += 22 // normal view height
 
-		c.Cl_scene.View.Origin[2] += height_adjustment
+		c.Scene.View.Origin[2] += heightAdjustment
 
 		// smooth out stair step ups
-		c.Cl_scene.View.Origin[2] += c.Cl.crouch
+		c.Scene.View.Origin[2] += c.Game.crouch
 	}
 
 	// set up refresh view angles
-	c.Cl_scene.View.Angles = c.Cl.simangles
-	c.V_CalcViewRoll()
-	c.V_AddIdle()
+	c.Scene.View.Angles = c.Game.simAngles
+	c.calcViewRoll()
+	c.addIdle()
 
-	if v_gunkick.Float() != 0 {
+	if gunKick.Float() != 0 {
 		// add weapon kick offset
-		qmath.AngleVectors(c.Cl_scene.View.Angles, &forward, nil, nil)
-		c.Cl_scene.View.Origin = qmath.MA(c.Cl_scene.View.Origin, c.Cl.punchangle, forward)
+		qmath.AngleVectors(c.Scene.View.Angles, &forward, nil, nil)
+		c.Scene.View.Origin = qmath.MA(c.Scene.View.Origin, c.Game.punchAngle, forward)
 
 		// add weapon kick angle
-		c.Cl_scene.View.Angles[qmath.Pitch] = float32(float64(c.Cl_scene.View.Angles[qmath.Pitch]) + float64(c.Cl.punchangle)*0.5)
+		c.Scene.View.Angles[qmath.Pitch] = float32(float64(c.Scene.View.Angles[qmath.Pitch]) + float64(c.Game.punchAngle)*0.5)
 	}
 
-	if c.view_message.flags&protocol.PFDead != 0 && c.Cl.Stats[protocol.StatHealth] <= 0 {
-		c.Cl_scene.View.Angles[qmath.Roll] = 80 // dead view angle
+	if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+		c.Scene.View.Angles[qmath.Roll] = 80 // dead view angle
 	}
 
-	c.V_AddViewWeapon(height_adjustment)
+	c.addViewWeapon(heightAdjustment)
 }
 
-func (c *Client) DropPunchAngle() {
-	if c.Cl.ideal_punchangle < c.Cl.punchangle {
-		if c.Cl.ideal_punchangle == -2 { // small kick
-			c.Cl.punchangle = float32(float64(c.Cl.punchangle) - 20*c.Cls.Frametime)
+func (c *Client) dropPunchAngle() {
+	if c.Game.idealPunchAngle < c.Game.punchAngle {
+		if c.Game.idealPunchAngle == -2 { // small kick
+			c.Game.punchAngle = float32(float64(c.Game.punchAngle) - 20*c.Session.FrameTime)
 		} else { // big kick
-			c.Cl.punchangle = float32(float64(c.Cl.punchangle) - 40*c.Cls.Frametime)
+			c.Game.punchAngle = float32(float64(c.Game.punchAngle) - 40*c.Session.FrameTime)
 		}
 
-		if c.Cl.punchangle < c.Cl.ideal_punchangle {
-			c.Cl.punchangle = c.Cl.ideal_punchangle
-			c.Cl.ideal_punchangle = 0
+		if c.Game.punchAngle < c.Game.idealPunchAngle {
+			c.Game.punchAngle = c.Game.idealPunchAngle
+			c.Game.idealPunchAngle = 0
 		}
 	} else {
-		c.Cl.punchangle = float32(float64(c.Cl.punchangle) + 20*c.Cls.Frametime)
-		if c.Cl.punchangle > 0 {
-			c.Cl.punchangle = 0
+		c.Game.punchAngle = float32(float64(c.Game.punchAngle) + 20*c.Session.FrameTime)
+		if c.Game.punchAngle > 0 {
+			c.Game.punchAngle = 0
 		}
 	}
 }
 
 // V_UpdateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
-func (c *Client) V_UpdateScene() {
-	c.Cl_scene.Time = c.Cl.Time
-	c.Cl_scene.FrameTime = c.Cls.Frametime
-	c.Cl_scene.Paused = c.Cl.Paused != 0
-	c.Cl_scene.Gravity = c.cl_pmove.Vars.Gravity
+func (c *Client) UpdateScene() {
+	c.Scene.Time = c.Game.Time
+	c.Scene.FrameTime = c.Session.FrameTime
+	c.Scene.Paused = c.Game.Paused != 0
+	c.Scene.Gravity = c.moveState.Vars.Gravity
 
-	c.Cl_scene.ViewPlayer = c.Cl.viewplayernum
-	c.Cl_scene.FullbrightSkins = c.Cl.fbskins
-	c.Cl_scene.MinLight = c.Cl.minlight
-	c.Cl_scene.AllowLumas = c.Com_serveractive || c.Cl.allow_lumas
+	c.Scene.ViewPlayer = c.Game.viewPlayerNum
+	c.Scene.FullbrightSkins = c.Game.fullbrightSkins
+	c.Scene.MinLight = c.Game.minLight
+	c.Scene.AllowLumas = c.ServerActive || c.Game.allowLumas
 
-	c.V_UpdateViewModel()
+	c.updateViewModel()
 }
 
 // V_UpdateViewModel builds the entity of the weapon in hand from the view
 // entity.
-func (c *Client) V_UpdateViewModel() {
-	gun := &c.Cl_scene.ViewModel
+func (c *Client) updateViewModel() {
+	gun := &c.Scene.ViewModel
 	*gun = render.Entity{}
 
 	// the weapon index can be stale during a map change
-	cent := &c.Cl.viewent
+	cent := &c.Game.viewEntity
 	if cent.current.ModelIndex == 0 || cent.current.ModelIndex >= protocol.MaxModels {
 		return
 	}
-	gun.Model = c.Cl.Model_precache[cent.current.ModelIndex]
+	gun.Model = c.Game.Models[cent.current.ModelIndex]
 	if gun.Model == nil {
 		return
 	}
@@ -897,21 +897,21 @@ func (c *Client) V_UpdateViewModel() {
 	gun.Angles = cent.current.Angles
 	gun.Flags = render.FlagWeaponModel | render.FlagNoShadow
 	if render.LerpMuzzleHack.Float() != 0 {
-		if cent.current.ModelIndex != c.Cl_modelindices[mi_vaxe] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vbio] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vgrap] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vknife] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vknife2] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vmedi] &&
-			cent.current.ModelIndex != c.Cl_modelindices[mi_vspan] {
+		if cent.current.ModelIndex != c.ModelIndices[modelVAxe] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVBio] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVGrap] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVKnife] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVKnife2] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVMedi] &&
+			cent.current.ModelIndex != c.ModelIndices[modelVSpan] {
 			gun.Flags |= render.FlagLimitLerp
 		}
 	}
 
 	gun.Frame = cent.current.Frame
-	if cent.frametime >= 0 && cent.frametime <= c.Cl.Time {
-		gun.OldFrame = cent.oldframe
-		gun.FrameLerp = float32((c.Cl.Time - cent.frametime) * 10)
+	if cent.frameTime >= 0 && cent.frameTime <= c.Game.Time {
+		gun.OldFrame = cent.oldFrame
+		gun.FrameLerp = float32((c.Game.Time - cent.frameTime) * 10)
 	} else {
 		gun.OldFrame = gun.Frame
 		gun.FrameLerp = -1
@@ -920,48 +920,48 @@ func (c *Client) V_UpdateViewModel() {
 
 // V_DrawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
-func (c *Client) V_DrawScene() {
-	c.V_UpdateScene()
+func (c *Client) DrawScene() {
+	c.UpdateScene()
 
-	leaf := c.Cl.Worldmodel.PointInLeaf(c.Cl_scene.View.Origin)
-	c.V_SetContentsColor(int(leaf.Contents))
-	c.V_CalcBlend()
+	leaf := c.Game.WorldModel.PointInLeaf(c.Scene.View.Origin)
+	c.setContentsColor(int(leaf.Contents))
+	c.calcBlend()
 
-	c.renderer.RenderView(&c.Cl_scene)
+	c.renderer.RenderView(&c.Scene)
 
 	for _, radius := range c.renderer.GlowsAroundView() {
-		c.V_AddLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
+		c.addLightBlend(1, 0.5, 0, float32(float64(radius)*0.0003))
 	}
 }
 
-func (c *Client) V_RenderView() {
-	c.Cl.simangles[qmath.Roll] = 0 // FIXME @@@
+func (c *Client) RenderView() {
+	c.Game.simAngles[qmath.Roll] = 0 // FIXME @@@
 
-	if c.Cls.State != Ca_active {
-		c.V_CalcBlend()
+	if c.Session.State != Active {
+		c.calcBlend()
 		return
 	}
 
-	c.view_frame = &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask]
-	c.view_message = &c.view_frame.Playerstate[c.Cl.viewplayernum]
+	c.viewFrame = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
+	c.viewMessage = &c.viewFrame.Players[c.Game.viewPlayerNum]
 
-	c.DropPunchAngle()
-	if c.Cl.Intermission != 0 { // intermission / finale rendering
-		c.V_CalcIntermissionRefdef()
+	c.dropPunchAngle()
+	if c.Game.Intermission != 0 { // intermission / finale rendering
+		c.calcIntermissionView()
 	} else {
-		c.V_CalcRefdef()
+		c.calcView()
 	}
 
-	c.V_DrawScene()
+	c.DrawScene()
 }
 
 func (c *Client) V_Shutdown() {
-	c.rgbmapcounts = nil
-	c.rgbmapoffsets = nil
-	c.rgbmapcolours = nil
+	c.rgbMapCounts = nil
+	c.rgbMapOffsets = nil
+	c.rgbMapColors = nil
 }
 
-func (c *Client) Change_v_idle(v *cvar.Var, value string) bool {
+func (c *Client) idleChanged(v *cvar.Var, value string) bool {
 	// Don't allow cheating in TF
-	return c.Cl.Teamfortress && c.Cls.State >= Ca_connected && cmd.CurrentBuffer != cmd.ServerBuffer
+	return c.Game.TeamFortress && c.Session.State >= Connected && cmd.CurrentBuffer != cmd.ServerBuffer
 }

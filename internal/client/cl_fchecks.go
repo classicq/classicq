@@ -33,19 +33,19 @@ import (
 // cl_fchecks.c: answers to the f_version, f_skins, f_modified, f_server and
 // f_ruleset requests in chat
 
-func (c *Client) FChecks_VersionResponse() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, fversion_clientnames[c.imitatedclientnum], fversion_osnames[c.imitatedosnum])
-	if c.imitatedclientnum == CLIENT_CLASSICQ {
+func (c *Client) versionReply() {
+	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitatedClientNum], versionOSNames[c.imitatedOSNum])
+	if c.imitatedClientNum == clientClassicQ {
 		// braces make the text white in the chat of the clients that parse them
 		reply = "{" + reply + "}"
 	}
 	cmd.AddText("say " + reply + "\n")
 }
 
-func (c *Client) FChecks_FServerResponse() {
+func (c *Client) serverReply() {
 	var adr sys.Addr
 
-	if !netchan.ResolveAddr(c.Cls.servername, &adr) {
+	if !netchan.ResolveAddr(c.Session.serverName, &adr) {
 		return
 	}
 
@@ -58,90 +58,90 @@ func (c *Client) FChecks_FServerResponse() {
 	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", adr.String()))
 }
 
-func FChecks_SkinsResponse(fbskins float32) {
+func skinsReply(fbskins float32) {
 	cmd.AddText(fmt.Sprintf("say All skins %d%% fullbright\n", int(fbskins*100)))
 }
 
-func (c *Client) FChecks_VersionRequest(s string) bool {
-	if c.Cl.Spectator != 0 || (c.f_version_reply_time != 0 && c.Cls.Realtime-float64(c.f_version_reply_time) < 20) {
+func (c *Client) versionRequest(s string) bool {
+	if c.Game.Spectator != 0 || (c.versionReplyTime != 0 && c.Session.RealTime-float64(c.versionReplyTime) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_version") || c.Util_F_Match(s, "fuh_version") {
-		c.FChecks_VersionResponse()
-		c.f_version_reply_time = float32(c.Cls.Realtime)
+	if c.fMatch(s, "f_version") || c.fMatch(s, "fuh_version") {
+		c.versionReply()
+		c.versionReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) FChecks_SkinRequest(s string) bool {
-	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Cl.fbskins)
-	if c.Cl.Spectator != 0 || fbskins == 0 || (c.f_skins_reply_time != 0 && c.Cls.Realtime-float64(c.f_skins_reply_time) < 20) {
+func (c *Client) skinsRequest(s string) bool {
+	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Game.fullbrightSkins)
+	if c.Game.Spectator != 0 || fbskins == 0 || (c.skinsReplyTime != 0 && c.Session.RealTime-float64(c.skinsReplyTime) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_skins") {
-		FChecks_SkinsResponse(fbskins)
-		c.f_skins_reply_time = float32(c.Cls.Realtime)
+	if c.fMatch(s, "f_skins") {
+		skinsReply(fbskins)
+		c.skinsReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) FChecks_CheckFModRequest(s string) bool {
-	if c.Cl.Spectator != 0 || (c.f_mod_reply_time != 0 && c.Cls.Realtime-float64(c.f_mod_reply_time) < 20) {
+func (c *Client) checkModRequest(s string) bool {
+	if c.Game.Spectator != 0 || (c.modReplyTime != 0 && c.Session.RealTime-float64(c.modReplyTime) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_modified") {
-		c.FMod_Response()
-		c.f_mod_reply_time = float32(c.Cls.Realtime)
+	if c.fMatch(s, "f_modified") {
+		c.modifiedReply()
+		c.modReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) FChecks_CheckFServerRequest(s string) bool {
+func (c *Client) checkServerRequest(s string) bool {
 	var adr sys.Addr
 
-	if c.Cl.Spectator != 0 || (c.f_server_reply_time != 0 && c.Cls.Realtime-float64(c.f_server_reply_time) < 20) {
+	if c.Game.Spectator != 0 || (c.serverReplyTime != 0 && c.Session.RealTime-float64(c.serverReplyTime) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_server") && netchan.ResolveAddr(c.Cls.servername, &adr) {
-		c.FChecks_FServerResponse()
-		c.f_server_reply_time = float32(c.Cls.Realtime)
+	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &adr) {
+		c.serverReply()
+		c.serverReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) FChecks_CheckFRulesetRequest(s string) bool {
-	if c.Cl.Spectator != 0 || (c.f_ruleset_reply_time != 0 && c.Cls.Realtime-float64(c.f_ruleset_reply_time) < 20) {
+func (c *Client) checkRulesetRequest(s string) bool {
+	if c.Game.Spectator != 0 || (c.rulesetReplyTime != 0 && c.Session.RealTime-float64(c.rulesetReplyTime) < 20) {
 		return false
 	}
 
-	if c.Util_F_Match(s, "f_ruleset") {
-		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.Ruleset_GetName()))
-		c.f_ruleset_reply_time = float32(c.Cls.Realtime)
+	if c.fMatch(s, "f_ruleset") {
+		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.rulesetName()))
+		c.rulesetReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) FChecks_CheckRequest(s string) {
-	c.FChecks_VersionRequest(s)
-	c.FChecks_SkinRequest(s)
-	c.FChecks_CheckFModRequest(s)
-	c.FChecks_CheckFServerRequest(s)
-	c.FChecks_CheckFRulesetRequest(s)
+func (c *Client) checkRequest(s string) {
+	c.versionRequest(s)
+	c.skinsRequest(s)
+	c.checkModRequest(s)
+	c.checkServerRequest(s)
+	c.checkRulesetRequest(s)
 }
 
-func (c *Client) FChecks_CvarInit() {
-	cmd.AddCommand("fuh_version", c.FChecks_VersionResponse)
-	cmd.AddCommand("f_server", c.FChecks_FServerResponse)
+func (c *Client) RegisterChecks() {
+	cmd.AddCommand("fuh_version", c.versionReply)
+	cmd.AddCommand("f_server", c.serverReply)
 }
 
-func FChecks_Init() {
+func initChecks() {
 }

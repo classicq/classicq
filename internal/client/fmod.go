@@ -27,9 +27,9 @@ import (
 
 // fmod.c: md5 check of the stock models, sounds and lumps for f_modified
 
-type CheckedFile struct {
-	name   string
-	md5sum [16]byte
+type checkedFile struct {
+	name string
+	md5  [16]byte
 }
 
 // fileCheck is what the last load of a checked file showed.
@@ -38,7 +38,7 @@ type fileCheck struct {
 	modified bool
 }
 
-var CheckedFiles = [...]CheckedFile{
+var checkedFiles = [...]checkedFile{
 	{"progs/armor.mdl", [16]byte{0xca, 0x06, 0x01, 0x66, 0xd7, 0xe4, 0xe4, 0x68, 0x69, 0x95, 0xf0, 0x56, 0x45, 0xdd, 0xe5, 0x93}},
 	{"progs/backpack.mdl", [16]byte{0x31, 0x5b, 0x4e, 0xf4, 0x2f, 0xb0, 0x35, 0xaa, 0x33, 0x18, 0xe8, 0xd2, 0xd6, 0x19, 0x61, 0xce}},
 	{"progs/bolt2.mdl", [16]byte{0xf5, 0x9c, 0xe0, 0x7c, 0xfb, 0xe0, 0x1f, 0xcf, 0xc5, 0x78, 0x25, 0x8c, 0x57, 0x3d, 0x2c, 0x31}},
@@ -94,53 +94,53 @@ var CheckedFiles = [...]CheckedFile{
 	{"gfx/palette.lmp", [16]byte{0x79, 0xbc, 0x14, 0x9d, 0x4f, 0x2f, 0xb0, 0xbd, 0x68, 0xcd, 0x84, 0x00, 0xa3, 0xfd, 0x87, 0xd4}},
 }
 
-const CHECKEDFILESCOUNT = len(CheckedFiles)
+const numCheckedFiles = len(checkedFiles)
 
-func (c *Client) FMod_CheckModel(name string, buf []byte, len_ int) {
+func (c *Client) checkModelFile(name string, buf []byte, length int) {
 	var modified bool
 
 	i := 0
-	for ; i < CHECKEDFILESCOUNT; i++ {
-		if qtext.CompareFold(name, CheckedFiles[i].name) == 0 {
+	for ; i < numCheckedFiles; i++ {
+		if qtext.CompareFold(name, checkedFiles[i].name) == 0 {
 			break
 		}
 	}
-	if i == CHECKEDFILESCOUNT {
+	if i == numCheckedFiles {
 		return
 	}
 
-	out := md5.Sum(buf[:len_])
+	out := md5.Sum(buf[:length])
 
 	// the same name can be listed with more than one accepted sum
-	for j := i; j < CHECKEDFILESCOUNT && qtext.CompareFold(name, CheckedFiles[j].name) == 0; j++ {
-		modified = out != CheckedFiles[j].md5sum
+	for j := i; j < numCheckedFiles && qtext.CompareFold(name, checkedFiles[j].name) == 0; j++ {
+		modified = out != checkedFiles[j].md5
 		if !modified {
 			break
 		}
 	}
 
-	if c.fmod_checks[i].checked && !c.fmod_checks[i].modified && modified {
-		if c.fmod_warn_time == 0 || c.Cls.Realtime-float64(c.fmod_warn_time) >= 3 {
+	if c.fileChecks[i].checked && !c.fileChecks[i].modified && modified {
+		if c.fileWarnTime == 0 || c.Session.RealTime-float64(c.fileWarnTime) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			c.fmod_warn_time = float32(c.Cls.Realtime)
+			c.fileWarnTime = float32(c.Session.RealTime)
 		}
 	}
-	c.fmod_checks[i].modified = modified
-	c.fmod_checks[i].checked = true
+	c.fileChecks[i].modified = modified
+	c.fileChecks[i].checked = true
 }
 
-func (c *Client) FMod_CvarInit() {
-	cmd.AddCommand("f_modified", c.FMod_Response)
+func (c *Client) RegisterFileChecks() {
+	cmd.AddCommand("f_modified", c.modifiedReply)
 }
 
-func (c *Client) FMod_Response() {
+func (c *Client) modifiedReply() {
 	buf := "modified:"
 
 	count := 0
-	for i := 0; i < CHECKEDFILESCOUNT; i++ {
-		if c.fmod_checks[i].checked && c.fmod_checks[i].modified {
+	for i := 0; i < numCheckedFiles; i++ {
+		if c.fileChecks[i].checked && c.fileChecks[i].modified {
 			if len(buf) < 240 {
-				buf += fmt.Sprintf(" %s", qtext.FileName(CheckedFiles[i].name))
+				buf += fmt.Sprintf(" %s", qtext.FileName(checkedFiles[i].name))
 				count++
 			} else {
 				buf += " & more..."
@@ -154,7 +154,7 @@ func (c *Client) FMod_Response() {
 	}
 
 	verb := "say"
-	if c.Cls.State == Ca_disconnected {
+	if c.Session.State == Disconnected {
 		verb = "echo"
 	}
 	cmd.AddText(fmt.Sprintf("%s %s\n", verb, buf))

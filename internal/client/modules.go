@@ -29,34 +29,34 @@ import (
 
 var QLIB_LIBRARY_EXTENSION = map[bool]string{true: ".dll", false: ".so"}[runtime.GOOS == "windows"]
 
-type qlib_id_t int
+type moduleID int
 
 const (
-	qlib_libpng qlib_id_t = iota
-	qlib_libjpeg
-	qlib_nummodules
+	modulePNG moduleID = iota
+	moduleJPEG
+	numModules
 )
 
-type qlib_shutdown_fn func()
+type moduleShutdown func()
 
 const QLIB_ERROR_MODULE_MISSING_PROC = -2
 
-type registeredModule_t struct {
-	id       qlib_id_t
+type registeredModule struct {
+	id       moduleID
 	loaded   bool
-	shutdown qlib_shutdown_fn
+	shutdown moduleShutdown
 }
 
-func (c *Client) QLib_Init() {
-	for i := qlib_id_t(0); i < qlib_nummodules; i++ {
+func (c *Client) InitModules() {
+	for i := moduleID(0); i < numModules; i++ {
 		c.registeredModules[i].id = i
 		c.registeredModules[i].loaded = false
 		c.registeredModules[i].shutdown = nil
 	}
 }
 
-func (c *Client) QLib_Shutdown() {
-	for i := qlib_id_t(0); i < qlib_nummodules; i++ {
+func (c *Client) ShutdownModules() {
+	for i := moduleID(0); i < numModules; i++ {
 		if c.registeredModules[i].loaded {
 			c.registeredModules[i].shutdown()
 			c.registeredModules[i].loaded = false
@@ -64,8 +64,8 @@ func (c *Client) QLib_Shutdown() {
 	}
 }
 
-func (c *Client) QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn) {
-	if module < 0 || module >= qlib_nummodules {
+func (c *Client) registerModule(module moduleID, shutdown moduleShutdown) {
+	if module < 0 || module >= numModules {
 		sys.Fatalf("QLib_isModuleLoaded: bad module %d", module)
 	}
 
@@ -74,12 +74,12 @@ func (c *Client) QLib_RegisterModule(module qlib_id_t, shutdown qlib_shutdown_fn
 }
 
 // image/png needs no loading, the module is simply registered
-func (c *Client) Image_Init() {
-	c.QLib_RegisterModule(qlib_libpng, func() {})
+func (c *Client) initImages() {
+	c.registerModule(modulePNG, func() {})
 }
 
-func (c *Client) QLib_isModuleLoaded(module qlib_id_t) bool {
-	if module < 0 || module >= qlib_nummodules {
+func (c *Client) QLib_isModuleLoaded(module moduleID) bool {
+	if module < 0 || module >= numModules {
 		sys.Fatalf("QLib_isModuleLoaded: bad module %d", module)
 	}
 

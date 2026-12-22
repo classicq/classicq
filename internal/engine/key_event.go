@@ -83,7 +83,7 @@ func Key_Event(key input.Key, down bool) {
 			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
 			key != input.KeyUpArrow && key != input.KeyDownArrow &&
 			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
-			(input.KeyDest == input.DestGame && cl.Cls.State == client.Ca_active) {
+			(input.KeyDest == input.DestGame && cl.Session.State == client.Active) {
 			return // ignore most autorepeats
 		}
 	}
@@ -122,15 +122,15 @@ func Key_Event(key input.Key, down bool) {
 	// These will occur even in console mode, to keep the character from continuing an action started before a
 	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
 	if !down {
-		input.Release(key, cl.Movementkey)
+		input.Release(key, cl.MovementKey)
 		return
 	}
 
 	// if not a consolekey, send to the interpreter no matter what mode is
 	if (input.KeyDest == input.DestMenu && menubound[key]) ||
 		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
-		(input.KeyDest == input.DestGame && (cl.Cls.State == client.Ca_active || !consolekeys[key])) {
-		input.Press(key, cl.Movementkey)
+		(input.KeyDest == input.DestGame && (cl.Session.State == client.Active || !consolekeys[key])) {
+		input.Press(key, cl.MovementKey)
 		return
 	}
 
@@ -170,7 +170,7 @@ func ToggleConsole_f() {
 		renderer.SetMouseGrab(0)
 	}
 
-	if client.Con_clearnotify.Float() != 0 {
+	if client.ClearNotify.Float() != 0 {
 		console.ClearNotify()
 	}
 }

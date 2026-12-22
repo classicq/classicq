@@ -38,45 +38,45 @@ import (
 )
 
 const (
-	FPD_NO_FORCE_SKIN  = 256
-	FPD_NO_FORCE_COLOR = 512
-	FPD_LIMIT_PITCH    = 1 << 14
-	FPD_LIMIT_YAW      = 1 << 15
+	fpdNoForceSkin  = 256
+	fpdNoForceColor = 512
+	fpdLimitPitch   = 1 << 14
+	fpdLimitYaw     = 1 << 15
 )
 
 /****************************** MESSAGE TRIGGERS ******************************/
 
-type msg_trigger_t struct {
-	name   string // 32
-	string string // 64
-	level  int
-	next   *msg_trigger_t
+type msgTrigger struct {
+	name  string // 32
+	text  string // 64
+	level int
+	next  *msgTrigger
 }
 
-func (c *Client) TP_ResetAllTriggers() {
-	c.msg_triggers = nil
+func (c *Client) ResetTriggers() {
+	c.msgTriggers = nil
 }
 
-func (c *Client) TP_DumpTriggers(f io.Writer) {
-	var t *msg_trigger_t
+func (c *Client) DumpTriggers(f io.Writer) {
+	var t *msgTrigger
 
-	for t = c.msg_triggers; t != nil; t = t.next {
+	for t = c.msgTriggers; t != nil; t = t.next {
 		if t.level == protocol.PrintHigh {
-			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.string)
+			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.text)
 		} else {
 			level := byte('0' + t.level)
 			if t.level == 4 {
 				level = 't'
 			}
-			fmt.Fprintf(f, "msg_trigger  %s \"%s\" -l %c\n", t.name, t.string, level)
+			fmt.Fprintf(f, "msg_trigger  %s \"%s\" -l %c\n", t.name, t.text, level)
 		}
 	}
 }
 
-func (c *Client) TP_FindTrigger(name string) *msg_trigger_t {
-	var t *msg_trigger_t
+func (c *Client) findTrigger(name string) *msgTrigger {
+	var t *msgTrigger
 
-	for t = c.msg_triggers; t != nil; t = t.next {
+	for t = c.msgTriggers; t != nil; t = t.next {
 		if t.name == name {
 			return t
 		}
@@ -85,10 +85,10 @@ func (c *Client) TP_FindTrigger(name string) *msg_trigger_t {
 	return nil
 }
 
-func (c *Client) TP_MsgTrigger_f() {
+func (c *Client) msgTriggerCommand() {
 	var argc int
 	var name string
-	var trig *msg_trigger_t
+	var trig *msgTrigger
 
 	argc = qtext.Argc()
 
@@ -98,11 +98,11 @@ func (c *Client) TP_MsgTrigger_f() {
 	}
 
 	if argc == 1 {
-		if c.msg_triggers == nil {
+		if c.msgTriggers == nil {
 			console.Printf("no triggers defined\n")
 		} else {
-			for trig = c.msg_triggers; trig != nil; trig = trig.next {
-				console.Printf("%s : \"%s\"\n", trig.name, trig.string)
+			for trig = c.msgTriggers; trig != nil; trig = trig.next {
+				console.Printf("%s : \"%s\"\n", trig.name, trig.text)
 			}
 		}
 		return
@@ -115,9 +115,9 @@ func (c *Client) TP_MsgTrigger_f() {
 	}
 
 	if argc == 2 {
-		trig = c.TP_FindTrigger(name)
+		trig = c.findTrigger(name)
 		if trig != nil {
-			console.Printf("%s: \"%s\"\n", trig.name, trig.string)
+			console.Printf("%s: \"%s\"\n", trig.name, trig.text)
 		} else {
 			console.Printf("trigger \"%s\" not found\n", name)
 		}
@@ -130,16 +130,16 @@ func (c *Client) TP_MsgTrigger_f() {
 			return
 		}
 
-		if trig = c.TP_FindTrigger(name); trig == nil {
+		if trig = c.findTrigger(name); trig == nil {
 			// allocate new trigger
-			trig = &msg_trigger_t{}
-			trig.next = c.msg_triggers
-			c.msg_triggers = trig
+			trig = &msgTrigger{}
+			trig.next = c.msgTriggers
+			c.msgTriggers = trig
 			trig.name = name
 			trig.level = protocol.PrintHigh
 		}
 
-		trig.string = qtext.Truncate(qtext.Argv(2), 64)
+		trig.text = qtext.Truncate(qtext.Argv(2), 64)
 		if argc == 5 && qtext.CompareFold(qtext.Argv(3), "-l") == 0 {
 			if qtext.Argv(4) == "t" {
 				trig.level = 4
@@ -154,7 +154,7 @@ func (c *Client) TP_MsgTrigger_f() {
 }
 
 // the source has U+FFFD where the original high-bit Quake characters were
-func TP_IsFlagMessage(message string) bool {
+func isFlagMessage(message string) bool {
 	if strings.Contains(message, " has your key!") ||
 		strings.Contains(message, " has taken your Key") ||
 		strings.Contains(message, " has your flag") ||
@@ -169,29 +169,29 @@ func TP_IsFlagMessage(message string) bool {
 	return false
 }
 
-func (c *Client) TP_SearchForMsgTriggers(s string, level int) {
-	var t *msg_trigger_t
+func (c *Client) searchForMsgTriggers(s string, level int) {
+	var t *msgTrigger
 
-	if c.Cls.Demoplayback {
+	if c.Session.DemoPlayback {
 		return
 	}
-	if tp_msgtriggers.Float() == 0 || !c.Ruleset_AllowMsgTriggers() {
+	if useMsgTriggers.Float() == 0 || !c.allowMsgTriggers() {
 		return
 	}
 
-	for t = c.msg_triggers; t != nil; t = t.next {
-		if (t.level == level || (t.level == 3 && level == 4)) && t.string != "" && strings.Contains(s, t.string) {
+	for t = c.msgTriggers; t != nil; t = t.next {
+		if (t.level == level || (t.level == 3 && level == 4)) && t.text != "" && strings.Contains(s, t.text) {
 			if level == protocol.PrintChat && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
 				strings.Contains(s, "f_server") || strings.Contains(s, "f_speed") || strings.Contains(s, "f_modified")) {
 				continue // don't let llamas fake proxy replies
 			}
 
-			if c.Cl.Teamfortress && level == protocol.PrintHigh && TP_IsFlagMessage(s) {
+			if c.Game.TeamFortress && level == protocol.PrintHigh && isFlagMessage(s) {
 				continue
 			}
 
 			if str, ok := cmd.AliasValue(t.name); ok {
-				c.vars.lasttrigger_match = qtext.Truncate(s, 256)
+				c.teamVars.lastTriggerMatch = qtext.Truncate(s, 256)
 				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
@@ -202,59 +202,59 @@ func (c *Client) TP_SearchForMsgTriggers(s string, level int) {
 
 /************************* BASIC MATCH INFO FUNCTIONS *************************/
 
-func (c *Client) TP_PlayerName() string {
-	return protocol.InfoValue(c.Cl.Players[c.Cl.Playernum].userinfo, "name")
+func (c *Client) playerName() string {
+	return protocol.InfoValue(c.Game.Players[c.Game.PlayerNum].userInfo, "name")
 }
 
-func (c *Client) TP_PlayerTeam() string {
-	return c.Cl.Players[c.Cl.Playernum].Team
+func (c *Client) playerTeam() string {
+	return c.Game.Players[c.Game.PlayerNum].Team
 }
 
-func (c *Client) TP_CountPlayers() int {
+func (c *Client) CountPlayers() int {
 	var i int
 	count := 0
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		if c.Cl.Players[i].Name != "" && c.Cl.Players[i].Spectator == 0 {
+		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			count++
 		}
 	}
 	return count
 }
 
-func TP_MapName() string {
-	return Mapname.String()
+func mapName() string {
+	return MapName.String()
 }
 
-func (c *Client) TP_GetMapGroupName(mapname string, system *bool) string {
-	return c.MT_GetMapGroupName(mapname, system)
+func (c *Client) MapGroupName(mapname string, system *bool) string {
+	return c.mapGroupName(mapname, system)
 }
 
 /****************************** PUBLIC FUNCTIONS ******************************/
 
-func (c *Client) TP_NewMap() {
-	var groupname, mapname_ string
+func (c *Client) teamplayNewMap() {
+	var groupname, level string
 	var system bool
 
-	c.vars = tvars_t{}
-	c.TP_FindModelNumbers()
+	c.teamVars = teamVars{}
+	c.findModelNumbers()
 
-	mapname_ = TP_MapName()
-	if mapname_ != c.tp_last_map { // map name has changed
-		c.TP_ClearLocs() // clear loc file
-		if tp_loadlocs.Float() != 0 && c.Cl.deathmatch != 0 && !c.Cls.Demoplayback {
-			if !c.TP_LoadLocFile(fmt.Sprintf("%s.loc", mapname_), true) {
-				if groupname = c.TP_GetMapGroupName(mapname_, &system); groupname != "" && !system {
-					c.TP_LoadLocFile(fmt.Sprintf("%s.loc", groupname), true)
+	level = mapName()
+	if level != c.lastMap { // map name has changed
+		c.clearLocs() // clear loc file
+		if loadLocs.Float() != 0 && c.Game.deathmatch != 0 && !c.Session.DemoPlayback {
+			if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
+				if groupname = c.MapGroupName(level, &system); groupname != "" && !system {
+					c.loadLocFile(fmt.Sprintf("%s.loc", groupname), true)
 				}
 			}
-			c.tp_last_map = qtext.Truncate(mapname_, qtext.MaxQPath)
+			c.lastMap = qtext.Truncate(level, qtext.MaxQPath)
 		} else {
-			c.tp_last_map = ""
+			c.lastMap = ""
 		}
 	}
-	c.TP_ExecTrigger("f_newmap")
-	c.Ignore_ResetFloodList()
+	c.execTrigger("f_newmap")
+	c.ignoreResetFloodList()
 }
 
 /*
@@ -267,19 +267,19 @@ returns a combination of these values:
 Note that sometimes we can't be sure who really sent the message,  e.g. when there's a
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
-func (c *Client) TP_CategorizeMessage(s string, offset *int) int {
-	var i, msglen, len_, flags, tracknum int
-	var player *Player_info_t
+func (c *Client) categorizeMessage(s string, offset *int) int {
+	var i, msglen, length, flags, tracknum int
+	var player *Player
 	var name, team string
 
 	tracknum = -1
-	if c.Cl.Spectator != 0 {
-		tracknum = c.Cam_TrackNum()
+	if c.Game.Spectator != 0 {
+		tracknum = c.TrackNum()
 	}
-	if c.Cl.Spectator != 0 && tracknum != -1 {
-		team = c.Cl.Players[tracknum].Team
-	} else if c.Cl.Spectator == 0 {
-		team = c.Cl.Players[c.Cl.Playernum].Team
+	if c.Game.Spectator != 0 && tracknum != -1 {
+		team = c.Game.Players[tracknum].Team
+	} else if c.Game.Spectator == 0 {
+		team = c.Game.Players[c.Game.PlayerNum].Team
 	} else {
 		team = ""
 	}
@@ -291,31 +291,31 @@ func (c *Client) TP_CategorizeMessage(s string, offset *int) int {
 	}
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		player = &c.Cl.Players[i]
+		player = &c.Game.Players[i]
 		if player.Name == "" {
 			continue
 		}
-		name = protocol.InfoValue(player.userinfo, "name")
-		len_ = qtext.Bound(0, len(name), 31)
+		name = protocol.InfoValue(player.userInfo, "name")
+		length = qtext.Bound(0, len(name), 31)
 		// check messagemode1
-		if len_+2 <= msglen && s[len_] == ':' && s[len_+1] == ' ' && name[:len_] == s[:len_] {
+		if length+2 <= msglen && s[length] == ':' && s[length+1] == ' ' && name[:length] == s[:length] {
 			if player.Spectator != 0 {
 				flags |= 4
 			} else {
 				flags |= 1
 			}
-			*offset = len_ + 2
-		} else if s[0] == '(' && len_+4 <= msglen && s[len_+1:len_+4] == "): " && name[:len_] == s[1:1+len_] &&
-			(c.Cl.Spectator == 0 || tracknum != -1) { // check messagemode2
+			*offset = length + 2
+		} else if s[0] == '(' && length+4 <= msglen && s[length+1:length+4] == "): " && name[:length] == s[1:1+length] &&
+			(c.Game.Spectator == 0 || tracknum != -1) { // check messagemode2
 			// no team messages in teamplay 0, except for our own
-			if i == c.Cl.Playernum || (c.Cl.Teamplay != 0 && team == player.Team) {
+			if i == c.Game.PlayerNum || (c.Game.Teamplay != 0 && team == player.Team) {
 				flags |= 2
 			}
-			*offset = len_ + 4
-		} else if c.Cl.Spectator != 0 && strings.HasPrefix(s, "[SPEC] ") && player.Spectator != 0 &&
-			len_+9 <= msglen && s[len_+7] == ':' && s[len_+8] == ' ' && name[:len_] == s[7:7+len_] { // check spec mm2
+			*offset = length + 4
+		} else if c.Game.Spectator != 0 && strings.HasPrefix(s, "[SPEC] ") && player.Spectator != 0 &&
+			length+9 <= msglen && s[length+7] == ':' && s[length+8] == ' ' && name[:length] == s[7:7+length] { // check spec mm2
 			flags |= 8
-			*offset = len_ + 9
+			*offset = length + 9
 		}
 	}
 	return flags
@@ -324,60 +324,60 @@ func (c *Client) TP_CategorizeMessage(s string, offset *int) int {
 /****************************** POINTING & TOOK ******************************/
 
 // symbolic names used in tp_took, tp_pickup, tp_point commands
-var pknames = []string{"quad", "pent", "ring", "suit", "ra", "ya", "ga",
+var pickupNames = []string{"quad", "pent", "ring", "suit", "ra", "ya", "ga",
 	"mh", "health", "lg", "rl", "gl", "sng", "ng", "ssg", "pack",
 	"cells", "rockets", "nails", "shells", "flag",
 	"teammate", "enemy", "eyes", "sentry", "disp", "runes"}
 
 const (
-	it_quad     = 1 << 0
-	it_pent     = 1 << 1
-	it_ring     = 1 << 2
-	it_suit     = 1 << 3
-	it_ra       = 1 << 4
-	it_ya       = 1 << 5
-	it_ga       = 1 << 6
-	it_mh       = 1 << 7
-	it_health   = 1 << 8
-	it_lg       = 1 << 9
-	it_rl       = 1 << 10
-	it_gl       = 1 << 11
-	it_sng      = 1 << 12
-	it_ng       = 1 << 13
-	it_ssg      = 1 << 14
-	it_pack     = 1 << 15
-	it_cells    = 1 << 16
-	it_rockets  = 1 << 17
-	it_nails    = 1 << 18
-	it_shells   = 1 << 19
-	it_flag     = 1 << 20
-	it_teammate = 1 << 21
-	it_enemy    = 1 << 22
-	it_eyes     = 1 << 23
-	it_sentry   = 1 << 24
-	it_disp     = 1 << 25
-	it_runes    = 1 << 26
+	itemQuad     = 1 << 0
+	itemPent     = 1 << 1
+	itemRing     = 1 << 2
+	itemSuit     = 1 << 3
+	itemRA       = 1 << 4
+	itemYA       = 1 << 5
+	itemGA       = 1 << 6
+	itemMH       = 1 << 7
+	itemHealth   = 1 << 8
+	itemLG       = 1 << 9
+	itemRL       = 1 << 10
+	itemGL       = 1 << 11
+	itemSNG      = 1 << 12
+	itemNG       = 1 << 13
+	itemSSG      = 1 << 14
+	itemPack     = 1 << 15
+	itemCells    = 1 << 16
+	itemRockets  = 1 << 17
+	itemNails    = 1 << 18
+	itemShells   = 1 << 19
+	itemFlag     = 1 << 20
+	itemTeammate = 1 << 21
+	itemEnemy    = 1 << 22
+	itemEyes     = 1 << 23
+	itemSentry   = 1 << 24
+	itemDisp     = 1 << 25
+	itemRunes    = 1 << 26
 
-	NUM_ITEMFLAGS = 27
+	numItemFlags = 27
 
-	it_powerups = it_quad | it_pent | it_ring
-	it_weapons  = it_lg | it_rl | it_gl | it_sng | it_ng | it_ssg
-	it_armor    = it_ra | it_ya | it_ga
-	it_ammo     = it_cells | it_rockets | it_nails | it_shells
-	it_players  = it_teammate | it_enemy | it_eyes
+	itemPowerups = itemQuad | itemPent | itemRing
+	itemWeapons  = itemLG | itemRL | itemGL | itemSNG | itemNG | itemSSG
+	itemArmor    = itemRA | itemYA | itemGA
+	itemAmmo     = itemCells | itemRockets | itemNails | itemShells
+	itemPlayers  = itemTeammate | itemEnemy | itemEyes
 
-	default_pkflags = it_powerups | it_suit | it_armor | it_weapons | it_mh |
-		it_rockets | it_pack | it_flag
+	defaultPickupFlags = itemPowerups | itemSuit | itemArmor | itemWeapons | itemMH |
+		itemRockets | itemPack | itemFlag
 
-	default_tookflags = it_powerups | it_ra | it_ya | it_lg | it_rl | it_mh | it_flag
+	defaultTookFlags = itemPowerups | itemRA | itemYA | itemLG | itemRL | itemMH | itemFlag
 
-	default_pointflags = it_powerups | it_suit | it_armor | it_mh |
-		it_lg | it_rl | it_gl | it_sng | it_rockets | it_pack | it_flag | it_players
+	defaultPointFlags = itemPowerups | itemSuit | itemArmor | itemMH |
+		itemLG | itemRL | itemGL | itemSNG | itemRockets | itemPack | itemFlag | itemPlayers
 )
 
-func DumpFlagCommand(f io.Writer, name string, flags, default_flags int) {
+func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
 	var i int
-	all_flags := (1 << NUM_ITEMFLAGS) - 1
+	allFlags := (1 << numItemFlags) - 1
 
 	fmt.Fprintf(f, "%s ", name)
 
@@ -385,49 +385,49 @@ func DumpFlagCommand(f io.Writer, name string, flags, default_flags int) {
 		fmt.Fprintf(f, "none\n")
 		return
 	}
-	if flags == all_flags {
+	if flags == allFlags {
 		fmt.Fprintf(f, "all\n")
 		return
-	} else if flags == default_flags {
+	} else if flags == defaultFlags {
 		fmt.Fprintf(f, "default\n")
 		return
 	}
 
-	if flags&it_powerups == it_powerups {
+	if flags&itemPowerups == itemPowerups {
 		fmt.Fprintf(f, "powerups ")
-		flags &^= it_powerups
+		flags &^= itemPowerups
 	}
-	if flags&it_weapons == it_weapons {
+	if flags&itemWeapons == itemWeapons {
 		fmt.Fprintf(f, "weapons ")
-		flags &^= it_weapons
+		flags &^= itemWeapons
 	}
-	if flags&it_armor == it_armor {
+	if flags&itemArmor == itemArmor {
 		fmt.Fprintf(f, "armor ")
-		flags &^= it_armor
+		flags &^= itemArmor
 	}
-	if flags&it_ammo == it_ammo {
+	if flags&itemAmmo == itemAmmo {
 		fmt.Fprintf(f, "ammo ")
-		flags &^= it_ammo
+		flags &^= itemAmmo
 	}
-	if flags&it_players == it_players {
+	if flags&itemPlayers == itemPlayers {
 		fmt.Fprintf(f, "players ")
-		flags &^= it_players
+		flags &^= itemPlayers
 	}
-	for i = 0; i < NUM_ITEMFLAGS; i++ {
+	for i = 0; i < numItemFlags; i++ {
 		if flags&(1<<i) != 0 {
-			fmt.Fprintf(f, "%s ", pknames[i])
+			fmt.Fprintf(f, "%s ", pickupNames[i])
 		}
 	}
 	fmt.Fprintf(f, "\n")
 }
 
 func (c *Client) DumpFlagCommands(f io.Writer) {
-	DumpFlagCommand(f, "tp_pickup   ", c.pkflags, default_pkflags)
-	DumpFlagCommand(f, "tp_took     ", c.tookflags, default_tookflags)
-	DumpFlagCommand(f, "tp_point    ", c.pointflags, default_pointflags)
+	dumpFlagCommand(f, "tp_pickup   ", c.pickupFlags, defaultPickupFlags)
+	dumpFlagCommand(f, "tp_took     ", c.tookFlags, defaultTookFlags)
+	dumpFlagCommand(f, "tp_point    ", c.pointFlags, defaultPointFlags)
 }
 
-func (c *Client) FlagCommand(flags *int, defaultflags int) {
+func (c *Client) flagCommand(flags *int, defaultflags int) {
 	var i, j, argc, flag int
 	var p, str string
 	removeflag := false
@@ -437,12 +437,12 @@ func (c *Client) FlagCommand(flags *int, defaultflags int) {
 		if *flags == 0 {
 			str = "none"
 		}
-		for i = 0; i < NUM_ITEMFLAGS; i++ {
+		for i = 0; i < numItemFlags; i++ {
 			if *flags&(1<<i) != 0 {
 				if str != "" {
 					str = qtext.Append(str, " ", 255)
 				}
-				str = qtext.Append(str, pknames[i], 255)
+				str = qtext.Append(str, pickupNames[i], 255)
 			}
 		}
 		console.Printf("%s\n", str)
@@ -469,8 +469,8 @@ func (c *Client) FlagCommand(flags *int, defaultflags int) {
 		}
 
 		flag = 0
-		for j = 0; j < NUM_ITEMFLAGS; j++ {
-			if qtext.CompareFoldN(p, pknames[j], 3) == 0 {
+		for j = 0; j < numItemFlags; j++ {
+			if qtext.CompareFoldN(p, pickupNames[j], 3) == 0 {
 				flag = 1 << j
 				break
 			}
@@ -478,24 +478,24 @@ func (c *Client) FlagCommand(flags *int, defaultflags int) {
 
 		if flag == 0 {
 			if qtext.CompareFold(p, "armor") == 0 {
-				flag = it_armor
+				flag = itemArmor
 			} else if qtext.CompareFold(p, "weapons") == 0 {
-				flag = it_weapons
+				flag = itemWeapons
 			} else if qtext.CompareFold(p, "powerups") == 0 {
-				flag = it_powerups
+				flag = itemPowerups
 			} else if qtext.CompareFold(p, "ammo") == 0 {
-				flag = it_ammo
+				flag = itemAmmo
 			} else if qtext.CompareFold(p, "players") == 0 {
-				flag = it_players
+				flag = itemPlayers
 			} else if qtext.CompareFold(p, "default") == 0 {
 				flag = defaultflags
 			} else if qtext.CompareFold(p, "all") == 0 {
-				flag = (1 << NUM_ITEMFLAGS) - 1
+				flag = (1 << numItemFlags) - 1
 			}
 		}
 
-		if flags != &c.pointflags {
-			flag &^= it_sentry | it_disp | it_players
+		if flags != &c.pointFlags {
+			flag &^= itemSentry | itemDisp | itemPlayers
 		}
 
 		if removeflag {
@@ -506,83 +506,83 @@ func (c *Client) FlagCommand(flags *int, defaultflags int) {
 	}
 }
 
-func (c *Client) TP_Took_f() {
-	c.FlagCommand(&c.tookflags, default_tookflags)
+func (c *Client) tookCommand() {
+	c.flagCommand(&c.tookFlags, defaultTookFlags)
 }
 
-func (c *Client) TP_Pickup_f() {
-	c.FlagCommand(&c.pkflags, default_pkflags)
+func (c *Client) pickupCommand() {
+	c.flagCommand(&c.pickupFlags, defaultPickupFlags)
 }
 
-func (c *Client) TP_Point_f() {
-	c.FlagCommand(&c.pointflags, default_pointflags)
+func (c *Client) pointCommand() {
+	c.flagCommand(&c.pointFlags, defaultPointFlags)
 }
 
-type item_t struct {
-	itemflag  int
+type item struct {
+	flag      int
 	cvar      *cvar.Var
-	modelname string
+	modelName string
 	offset    qmath.Vec3 // offset of model graphics center
 	radius    float32    // model graphics radius
 	flags     int        // TODO: "NOPICKUP" (disp), "TEAMENEMY" (flag, disp)
 }
 
-var tp_items = []item_t{
-	{it_quad, &tp_name_quad, "progs/quaddama.mdl", qmath.Vec3{0, 0, 24}, 25, 0},
-	{it_pent, &tp_name_pent, "progs/invulner.mdl", qmath.Vec3{0, 0, 22}, 25, 0},
-	{it_ring, &tp_name_ring, "progs/invisibl.mdl", qmath.Vec3{0, 0, 16}, 12, 0},
-	{it_suit, &tp_name_suit, "progs/suit.mdl", qmath.Vec3{0, 0, 24}, 20, 0},
-	{it_lg, &tp_name_lg, "progs/g_light.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_rl, &tp_name_rl, "progs/g_rock2.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_gl, &tp_name_gl, "progs/g_rock.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_sng, &tp_name_sng, "progs/g_nail2.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_ng, &tp_name_ng, "progs/g_nail.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_ssg, &tp_name_ssg, "progs/g_shot.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt0.bsp", qmath.Vec3{16, 16, 24}, 18, 0},
-	{it_cells, &tp_name_cells, "maps/b_batt1.bsp", qmath.Vec3{16, 16, 24}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock0.bsp", qmath.Vec3{8, 8, 20}, 18, 0},
-	{it_rockets, &tp_name_rockets, "maps/b_rock1.bsp", qmath.Vec3{16, 8, 20}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail0.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
-	{it_nails, &tp_name_nails, "maps/b_nail1.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell0.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
-	{it_shells, &tp_name_shells, "maps/b_shell1.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh10.bsp", qmath.Vec3{16, 16, 8}, 18, 0},
-	{it_health, &tp_name_health, "maps/b_bh25.bsp", qmath.Vec3{16, 16, 8}, 18, 0},
-	{it_mh, &tp_name_mh, "maps/b_bh100.bsp", qmath.Vec3{16, 16, 14}, 20, 0},
-	{it_pack, &tp_name_backpack, "progs/backpack.mdl", qmath.Vec3{0, 0, 18}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/tf_flag.mdl", qmath.Vec3{0, 0, 14}, 25, 0},
-	{it_flag, &tp_name_flag, "progs/tf_stan.mdl", qmath.Vec3{0, 0, 45}, 40, 0},
-	{it_flag, &tp_name_flag, "progs/w_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/w_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/m_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/b_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_flag, &tp_name_flag, "progs/flag.mdl", qmath.Vec3{0, 0, 14}, 25, 0},
-	{it_runes, &tp_name_rune1, "progs/end1.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune2, "progs/end2.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune3, "progs/end3.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_runes, &tp_name_rune4, "progs/end4.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
-	{it_ra | it_ya | it_ga, nil, "progs/armor.mdl", qmath.Vec3{0, 0, 24}, 22, 0},
-	{it_sentry, &tp_name_sentry, "progs/turrgun.mdl", qmath.Vec3{0, 0, 23}, 25, 0},
-	{it_disp, &tp_name_disp, "progs/disp.mdl", qmath.Vec3{0, 0, 24}, 25, 0},
+var items = []item{
+	{itemQuad, &nameQuad, "progs/quaddama.mdl", qmath.Vec3{0, 0, 24}, 25, 0},
+	{itemPent, &namePent, "progs/invulner.mdl", qmath.Vec3{0, 0, 22}, 25, 0},
+	{itemRing, &nameRing, "progs/invisibl.mdl", qmath.Vec3{0, 0, 16}, 12, 0},
+	{itemSuit, &nameSuit, "progs/suit.mdl", qmath.Vec3{0, 0, 24}, 20, 0},
+	{itemLG, &nameLG, "progs/g_light.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemRL, &nameRL, "progs/g_rock2.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemGL, &nameGL, "progs/g_rock.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemSNG, &nameSNG, "progs/g_nail2.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemNG, &nameNG, "progs/g_nail.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemSSG, &nameSSG, "progs/g_shot.mdl", qmath.Vec3{0, 0, 30}, 20, 0},
+	{itemCells, &nameCells, "maps/b_batt0.bsp", qmath.Vec3{16, 16, 24}, 18, 0},
+	{itemCells, &nameCells, "maps/b_batt1.bsp", qmath.Vec3{16, 16, 24}, 18, 0},
+	{itemRockets, &nameRockets, "maps/b_rock0.bsp", qmath.Vec3{8, 8, 20}, 18, 0},
+	{itemRockets, &nameRockets, "maps/b_rock1.bsp", qmath.Vec3{16, 8, 20}, 18, 0},
+	{itemNails, &nameNails, "maps/b_nail0.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
+	{itemNails, &nameNails, "maps/b_nail1.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
+	{itemShells, &nameShells, "maps/b_shell0.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
+	{itemShells, &nameShells, "maps/b_shell1.bsp", qmath.Vec3{16, 16, 10}, 18, 0},
+	{itemHealth, &nameHealth, "maps/b_bh10.bsp", qmath.Vec3{16, 16, 8}, 18, 0},
+	{itemHealth, &nameHealth, "maps/b_bh25.bsp", qmath.Vec3{16, 16, 8}, 18, 0},
+	{itemMH, &nameMH, "maps/b_bh100.bsp", qmath.Vec3{16, 16, 14}, 20, 0},
+	{itemPack, &nameBackpack, "progs/backpack.mdl", qmath.Vec3{0, 0, 18}, 18, 0},
+	{itemFlag, &nameFlag, "progs/tf_flag.mdl", qmath.Vec3{0, 0, 14}, 25, 0},
+	{itemFlag, &nameFlag, "progs/tf_stan.mdl", qmath.Vec3{0, 0, 45}, 40, 0},
+	{itemFlag, &nameFlag, "progs/w_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/w_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/m_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/m_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/b_s_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/b_g_key.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemFlag, &nameFlag, "progs/flag.mdl", qmath.Vec3{0, 0, 14}, 25, 0},
+	{itemRunes, &nameRune1, "progs/end1.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemRunes, &nameRune2, "progs/end2.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemRunes, &nameRune3, "progs/end3.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemRunes, &nameRune4, "progs/end4.mdl", qmath.Vec3{0, 0, 20}, 18, 0},
+	{itemRA | itemYA | itemGA, nil, "progs/armor.mdl", qmath.Vec3{0, 0, 24}, 22, 0},
+	{itemSentry, &nameSentry, "progs/turrgun.mdl", qmath.Vec3{0, 0, 23}, 25, 0},
+	{itemDisp, &nameDisp, "progs/disp.mdl", qmath.Vec3{0, 0, 24}, 25, 0},
 }
 
-var NUMITEMS = len(tp_items)
+var numItems = len(items)
 
-func (c *Client) TP_FindModelNumbers() {
+func (c *Client) findModelNumbers() {
 	var i, j int
 	var s string
 
 	for i = 0; i < protocol.MaxModels; i++ {
-		c.model2item[i] = nil
-		s = c.Cl.Model_name[i]
+		c.modelItems[i] = nil
+		s = c.Game.ModelNames[i]
 		if s == "" {
 			continue
 		}
-		for j = 0; j < NUMITEMS; j++ {
-			if s == tp_items[j].modelname {
-				c.model2item[i] = &tp_items[j]
+		for j = 0; j < numItems; j++ {
+			if s == items[j].modelName {
+				c.modelItems[i] = &items[j]
 			}
 		}
 	}
@@ -591,26 +591,26 @@ func (c *Client) TP_FindModelNumbers() {
 // on success, result is non-zero
 // on failure, result is zero
 // for armors, returns skinnum+1 on success
-func (c *Client) FindNearestItem(flags int, pitem **item_t) int {
-	var frame *frame_t
+func (c *Client) findNearestItem(flags int, pitem **item) int {
+	var frame *Frame
 	var pak *protocol.PacketEntities
 	var ent, bestent *protocol.EntityState
 	var i int
 	var bestdist, dist float32
 	var org, v qmath.Vec3
-	var item *item_t
+	var item *item
 
-	org = c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].Playerstate[c.Cl.Playernum].Origin
+	org = c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
 
 	// look in previous frame
-	frame = &c.Cl.Frames[c.Cl.oldvalidsequence&protocol.UpdateMask]
-	pak = &frame.packet_entities
+	frame = &c.Game.Frames[c.Game.oldValidSequence&protocol.UpdateMask]
+	pak = &frame.packetEntities
 	bestdist = 100 * 100
 	*pitem = nil
 	for i = 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = c.model2item[ent.ModelIndex]
-		if item == nil || item.itemflag&flags == 0 {
+		item = c.modelItems[ent.ModelIndex]
+		if item == nil || item.flag&flags == 0 {
 			continue
 		}
 
@@ -626,12 +626,12 @@ func (c *Client) FindNearestItem(flags int, pitem **item_t) int {
 	}
 
 	if bestent != nil {
-		c.vars.nearestitemloc = qtext.Truncate(c.TP_LocationName(bestent.Origin), MAX_LOC_NAME)
+		c.teamVars.nearestItemLoc = qtext.Truncate(c.locationName(bestent.Origin), maxLocName)
 	} else {
-		c.vars.nearestitemloc = ""
+		c.teamVars.nearestItemLoc = ""
 	}
 
-	if bestent != nil && (*pitem).itemflag == it_armor {
+	if bestent != nil && (*pitem).flag == itemArmor {
 		return bestent.SkinNum + 1 // 1 = green, 2 = yellow, 3 = red
 	}
 
@@ -641,40 +641,40 @@ func (c *Client) FindNearestItem(flags int, pitem **item_t) int {
 	return 0
 }
 
-func (c *Client) Macro_LastTookOrPointed() string {
-	if c.vars.tooktime != 0 && c.vars.tooktime > c.vars.pointtime && c.Cls.Realtime-c.vars.tooktime < 5 {
-		return c.Macro_TookAtLoc()
-	} else if c.vars.pointtime != 0 && c.vars.tooktime <= c.vars.pointtime && c.Cls.Realtime-c.vars.pointtime < 5 {
-		return c.Macro_LastPointAtLoc()
+func (c *Client) macroLastTookOrPointed() string {
+	if c.teamVars.tookTime != 0 && c.teamVars.tookTime > c.teamVars.pointTime && c.Session.RealTime-c.teamVars.tookTime < 5 {
+		return c.macroTookAtLoc()
+	} else if c.teamVars.pointTime != 0 && c.teamVars.tookTime <= c.teamVars.pointTime && c.Session.RealTime-c.teamVars.pointTime < 5 {
+		return c.macroLastPointAtLoc()
 	}
 
-	c.macro_buf = qtext.Snprintf(MAX_MACRO_VALUE, "%s %s %s", tp_name_nothing.String(), tp_name_at.String(), tp_name_someplace.String())
+	c.macroBuf = qtext.Snprintf(maxMacroValue, "%s %s %s", nameNothing.String(), nameAt.String(), nameSomeplace.String())
 
-	return c.macro_buf
+	return c.macroBuf
 }
 
-func (c *Client) CheckTrigger() bool {
+func (c *Client) checkTrigger() bool {
 	var i, count int
-	var player *Player_info_t
+	var player *Player
 	var myteam string
 
-	if c.Cl.Spectator != 0 {
+	if c.Game.Spectator != 0 {
 		return false
 	}
 
-	if tp_forceTriggers.Float() != 0 {
+	if forceTriggers.Float() != 0 {
 		return true
 	}
 
-	if c.Cl.Teamplay == 0 {
+	if c.Game.Teamplay == 0 {
 		return false
 	}
 
 	count = 0
-	myteam = c.Cl.Players[c.Cl.Playernum].Team
+	myteam = c.Game.Players[c.Game.PlayerNum].Team
 	for i = 0; i < protocol.MaxClients; i++ {
-		player = &c.Cl.Players[i]
-		if player.Name != "" && player.Spectator == 0 && i != c.Cl.Playernum && player.Team == myteam {
+		player = &c.Game.Players[i]
+		if player.Name != "" && player.Spectator == 0 && i != c.Game.PlayerNum && player.Team == myteam {
 			count++
 		}
 	}
@@ -682,124 +682,124 @@ func (c *Client) CheckTrigger() bool {
 	return count != 0
 }
 
-func (c *Client) ExecTookTrigger(s string, flag int, org qmath.Vec3) {
-	var pkflags_dmm, tookflags_dmm int
+func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
+	var pickupFlagsDMM, tookFlagsDMM int
 
-	pkflags_dmm = c.pkflags
-	tookflags_dmm = c.tookflags
+	pickupFlagsDMM = c.pickupFlags
+	tookFlagsDMM = c.tookFlags
 
-	if !c.Cl.Teamfortress && c.Cl.deathmatch >= 1 && c.Cl.deathmatch <= 4 {
-		if c.Cl.deathmatch == 4 {
-			pkflags_dmm &^= it_ammo | it_weapons
-			tookflags_dmm &^= it_ammo | it_weapons
+	if !c.Game.TeamFortress && c.Game.deathmatch >= 1 && c.Game.deathmatch <= 4 {
+		if c.Game.deathmatch == 4 {
+			pickupFlagsDMM &^= itemAmmo | itemWeapons
+			tookFlagsDMM &^= itemAmmo | itemWeapons
 		}
 	}
-	if (pkflags_dmm|tookflags_dmm)&flag == 0 {
+	if (pickupFlagsDMM|tookFlagsDMM)&flag == 0 {
 		return
 	}
 
-	c.vars.tooktime = c.Cls.Realtime
-	c.vars.tookname = qtext.Truncate(s, 32)
-	c.vars.tookloc = qtext.Truncate(c.TP_LocationName(org), MAX_LOC_NAME)
+	c.teamVars.tookTime = c.Session.RealTime
+	c.teamVars.tookName = qtext.Truncate(s, 32)
+	c.teamVars.tookLoc = qtext.Truncate(c.locationName(org), maxLocName)
 
-	if tookflags_dmm&flag != 0 && c.CheckTrigger() {
-		c.TP_ExecTrigger("f_took")
+	if tookFlagsDMM&flag != 0 && c.checkTrigger() {
+		c.execTrigger("f_took")
 	}
 }
 
 // info - cl.players
-func (c *Client) playerSlot(info *Player_info_t) int {
-	for i := range c.Cl.Players {
-		if &c.Cl.Players[i] == info {
+func (c *Client) playerSlot(info *Player) int {
+	for i := range c.Game.Players {
+		if &c.Game.Players[i] == info {
 			return i
 		}
 	}
 	return -1
 }
 
-func (c *Client) TP_ParsePlayerInfo(oldstate, state *player_state_t, info *Player_info_t) {
-	if state.effects&(EF_BLUE|EF_RED) != oldstate.effects&(EF_BLUE|EF_RED) {
-		c.TP_CalculateSkinForPlayer(uint(c.playerSlot(info)))
+func (c *Client) watchPlayerInfo(oldstate, state *PlayerState, info *Player) {
+	if state.effects&(effectBlue|effectRed) != oldstate.effects&(effectBlue|effectRed) {
+		c.calculateSkinForPlayer(uint(c.playerSlot(info)))
 	}
 
-	if c.Cl.Spectator == 0 && c.Cl.Teamplay != 0 && info.Team != c.TP_PlayerTeam() {
-		eyes := state.Modelindex != 0 && c.Cl.Model_precache[state.Modelindex] != nil && c.Cl.Model_precache[state.Modelindex].Hint == model.HintEyes
+	if c.Game.Spectator == 0 && c.Game.Teamplay != 0 && info.Team != c.playerTeam() {
+		eyes := state.ModelIndex != 0 && c.Game.Models[state.ModelIndex] != nil && c.Game.Models[state.ModelIndex].Hint == model.HintEyes
 
-		if state.effects&(EF_BLUE|EF_RED) != 0 || eyes {
-			c.vars.enemy_powerups = 0
-			c.vars.enemy_powerups_time = c.Cls.Realtime
+		if state.effects&(effectBlue|effectRed) != 0 || eyes {
+			c.teamVars.enemyPowerups = 0
+			c.teamVars.enemyPowerupsTime = c.Session.RealTime
 
-			if state.effects&EF_BLUE != 0 {
-				c.vars.enemy_powerups |= TP_QUAD
+			if state.effects&effectBlue != 0 {
+				c.teamVars.enemyPowerups |= seenQuad
 			}
-			if state.effects&EF_RED != 0 {
-				c.vars.enemy_powerups |= TP_PENT
+			if state.effects&effectRed != 0 {
+				c.teamVars.enemyPowerups |= seenPent
 			}
 			if eyes {
-				c.vars.enemy_powerups |= TP_RING
+				c.teamVars.enemyPowerups |= seenRing
 			}
 		}
 	}
-	if c.Cl.Spectator == 0 && !c.Cl.Teamfortress && c.playerSlot(info) == c.Cl.Playernum {
-		if state.effects&(EF_FLAG1|EF_FLAG2) != 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) == 0 {
-			c.ExecTookTrigger(tp_name_flag.String(), it_flag, c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].Playerstate[c.Cl.Playernum].Origin)
-		} else if state.effects&(EF_FLAG1|EF_FLAG2) == 0 && oldstate.effects&(EF_FLAG1|EF_FLAG2) != 0 {
-			c.vars.lastdrop_time = c.Cls.Realtime
-			c.vars.lastdroploc = c.Macro_Location()
+	if c.Game.Spectator == 0 && !c.Game.TeamFortress && c.playerSlot(info) == c.Game.PlayerNum {
+		if state.effects&(effectFlag1|effectFlag2) != 0 && oldstate.effects&(effectFlag1|effectFlag2) == 0 {
+			c.execTookTrigger(nameFlag.String(), itemFlag, c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin)
+		} else if state.effects&(effectFlag1|effectFlag2) == 0 && oldstate.effects&(effectFlag1|effectFlag2) != 0 {
+			c.teamVars.lastDropTime = c.Session.RealTime
+			c.teamVars.lastDropLoc = c.macroLocation()
 		}
 	}
 }
 
-func (c *Client) TP_CheckPickupSound(s string, org qmath.Vec3) {
-	var item *item_t
+func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
+	var item *item
 
-	if c.Cl.Spectator != 0 {
+	if c.Game.Spectator != 0 {
 		return
 	}
 
 	switch {
 	case s == "items/damage.wav":
-		c.ExecTookTrigger(tp_name_quad.String(), it_quad, org)
+		c.execTookTrigger(nameQuad.String(), itemQuad, org)
 		return
 	case s == "items/protect.wav":
-		c.ExecTookTrigger(tp_name_pent.String(), it_pent, org)
+		c.execTookTrigger(namePent.String(), itemPent, org)
 		return
 	case s == "items/inv1.wav":
-		c.ExecTookTrigger(tp_name_ring.String(), it_ring, org)
+		c.execTookTrigger(nameRing.String(), itemRing, org)
 		return
 	case s == "items/suit.wav":
-		c.ExecTookTrigger(tp_name_suit.String(), it_suit, org)
+		c.execTookTrigger(nameSuit.String(), itemSuit, org)
 		return
 	case s == "items/health1.wav" || s == "items/r_item1.wav":
-		c.ExecTookTrigger(tp_name_health.String(), it_health, org)
+		c.execTookTrigger(nameHealth.String(), itemHealth, org)
 		return
 	case s == "items/r_item2.wav":
-		c.ExecTookTrigger(tp_name_mh.String(), it_mh, org)
+		c.execTookTrigger(nameMH.String(), itemMH, org)
 		return
 	}
 
 	// more:
-	if c.Cl.Validsequence == 0 || c.Cl.oldvalidsequence == 0 {
+	if c.Game.ValidSequence == 0 || c.Game.oldValidSequence == 0 {
 		return
 	}
 
 	// weapons
 	if s == "weapons/pkup.wav" {
-		if c.FindNearestItem(it_weapons, &item) != 0 {
-			c.ExecTookTrigger(item.cvar.String(), item.itemflag, org)
-		} else if c.vars.stat_framecounts[protocol.StatItems] == c.Cls.Framecount {
-			if c.vars.items&^c.vars.olditems&protocol.ItemLightning != 0 {
-				c.ExecTookTrigger(tp_name_lg.String(), it_lg, c.Cl.simorg)
-			} else if c.vars.items&^c.vars.olditems&protocol.ItemRocketLauncher != 0 {
-				c.ExecTookTrigger(tp_name_rl.String(), it_rl, c.Cl.simorg)
-			} else if c.vars.items&^c.vars.olditems&protocol.ItemGrenadeLauncher != 0 {
-				c.ExecTookTrigger(tp_name_gl.String(), it_gl, c.Cl.simorg)
-			} else if c.vars.items&^c.vars.olditems&protocol.ItemSuperNailgun != 0 {
-				c.ExecTookTrigger(tp_name_sng.String(), it_sng, c.Cl.simorg)
-			} else if c.vars.items&^c.vars.olditems&protocol.ItemNailgun != 0 {
-				c.ExecTookTrigger(tp_name_ng.String(), it_ng, c.Cl.simorg)
-			} else if c.vars.items&^c.vars.olditems&protocol.ItemSuperShotgun != 0 {
-				c.ExecTookTrigger(tp_name_ssg.String(), it_ssg, c.Cl.simorg)
+		if c.findNearestItem(itemWeapons, &item) != 0 {
+			c.execTookTrigger(item.cvar.String(), item.flag, org)
+		} else if c.teamVars.statFrameCounts[protocol.StatItems] == c.Session.FrameCount {
+			if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemLightning != 0 {
+				c.execTookTrigger(nameLG.String(), itemLG, c.Game.simOrigin)
+			} else if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemRocketLauncher != 0 {
+				c.execTookTrigger(nameRL.String(), itemRL, c.Game.simOrigin)
+			} else if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemGrenadeLauncher != 0 {
+				c.execTookTrigger(nameGL.String(), itemGL, c.Game.simOrigin)
+			} else if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemSuperNailgun != 0 {
+				c.execTookTrigger(nameSNG.String(), itemSNG, c.Game.simOrigin)
+			} else if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemNailgun != 0 {
+				c.execTookTrigger(nameNG.String(), itemNG, c.Game.simOrigin)
+			} else if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemSuperShotgun != 0 {
+				c.execTookTrigger(nameSSG.String(), itemSSG, c.Game.simOrigin)
 			}
 		}
 		return
@@ -807,42 +807,42 @@ func (c *Client) TP_CheckPickupSound(s string, org qmath.Vec3) {
 
 	// armor
 	if s == "items/armor1.wav" {
-		var armor_updated bool
+		var armorUpdated bool
 		var armortype int
 
-		armor_updated = (c.vars.stat_framecounts[protocol.StatArmor] == c.Cls.Framecount)
-		armortype = c.FindNearestItem(it_armor, &item)
-		if armortype == 1 || (armortype == 0 && armor_updated && c.Cl.Stats[protocol.StatArmor] == 100) {
-			c.ExecTookTrigger(tp_name_ga.String(), it_ga, org)
-		} else if armortype == 2 || (armortype == 0 && armor_updated && c.Cl.Stats[protocol.StatArmor] == 150) {
-			c.ExecTookTrigger(tp_name_ya.String(), it_ya, org)
-		} else if armortype == 3 || (armortype == 0 && armor_updated && c.Cl.Stats[protocol.StatArmor] == 200) {
-			c.ExecTookTrigger(tp_name_ra.String(), it_ra, org)
+		armorUpdated = (c.teamVars.statFrameCounts[protocol.StatArmor] == c.Session.FrameCount)
+		armortype = c.findNearestItem(itemArmor, &item)
+		if armortype == 1 || (armortype == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 100) {
+			c.execTookTrigger(nameGA.String(), itemGA, org)
+		} else if armortype == 2 || (armortype == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 150) {
+			c.execTookTrigger(nameYA.String(), itemYA, org)
+		} else if armortype == 3 || (armortype == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 200) {
+			c.execTookTrigger(nameRA.String(), itemRA, org)
 		}
 		return
 	}
 
 	// backpack, ammo or runes
 	if s == "weapons/lock4.wav" {
-		if c.FindNearestItem(it_ammo|it_pack|it_runes, &item) == 0 {
+		if c.findNearestItem(itemAmmo|itemPack|itemRunes, &item) == 0 {
 			return
 		}
-		c.ExecTookTrigger(item.cvar.String(), item.itemflag, org)
+		c.execTookTrigger(item.cvar.String(), item.flag, org)
 	}
 }
 
-type Item_vis_t struct {
-	Vieworg qmath.Vec3
-	Forward qmath.Vec3
-	Right   qmath.Vec3
-	Up      qmath.Vec3
-	Entorg  qmath.Vec3
-	Radius  float32
-	Dir     qmath.Vec3
-	Dist    float32
+type ItemVis struct {
+	ViewOrigin   qmath.Vec3
+	Forward      qmath.Vec3
+	Right        qmath.Vec3
+	Up           qmath.Vec3
+	EntityOrigin qmath.Vec3
+	Radius       float32
+	Dir          qmath.Vec3
+	Dist         float32
 }
 
-func (c *Client) TP_IsItemVisible(visitem *Item_vis_t) bool {
+func (c *Client) ItemVisible(visitem *ItemVis) bool {
 	var end, v qmath.Vec3
 
 	if visitem.Dist <= visitem.Radius {
@@ -851,49 +851,49 @@ func (c *Client) TP_IsItemVisible(visitem *Item_vis_t) bool {
 
 	v = qmath.Neg(visitem.Dir)
 	v.NormalizeFast()
-	end = qmath.MA(visitem.Entorg, visitem.Radius, v)
-	trace := c.cl_pmove.TraceLine(&visitem.Vieworg, &end)
+	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, v)
+	trace := c.moveState.TraceLine(&visitem.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.Entorg, visitem.Radius, visitem.Right)
-	v = qmath.Sub(visitem.Vieworg, end)
+	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, visitem.Right)
+	v = qmath.Sub(visitem.ViewOrigin, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.cl_pmove.TraceLine(&visitem.Vieworg, &end)
+	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.Entorg, -visitem.Radius, visitem.Right)
-	v = qmath.Sub(visitem.Vieworg, end)
+	end = qmath.MA(visitem.EntityOrigin, -visitem.Radius, visitem.Right)
+	v = qmath.Sub(visitem.ViewOrigin, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.cl_pmove.TraceLine(&visitem.Vieworg, &end)
+	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.Entorg, visitem.Radius, visitem.Up)
-	v = qmath.Sub(visitem.Vieworg, end)
+	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, visitem.Up)
+	v = qmath.Sub(visitem.ViewOrigin, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.cl_pmove.TraceLine(&visitem.Vieworg, &end)
+	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
 	// use half the radius, otherwise it's possible to see through floor in some places
-	end = qmath.MA(visitem.Entorg, -visitem.Radius/2, visitem.Up)
-	v = qmath.Sub(visitem.Vieworg, end)
+	end = qmath.MA(visitem.EntityOrigin, -visitem.Radius/2, visitem.Up)
+	v = qmath.Sub(visitem.ViewOrigin, end)
 	v.NormalizeFast()
 	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.cl_pmove.TraceLine(&visitem.Vieworg, &end)
+	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
 	return trace.Fraction == 1
 }
 
-func TP_RankPoint(visitem *Item_vis_t) float32 {
+func rankPoint(visitem *ItemVis) float32 {
 	var v2, v3 qmath.Vec3
 	var miss float32
 
@@ -917,91 +917,91 @@ func TP_RankPoint(visitem *Item_vis_t) float32 {
 	return miss
 }
 
-func (c *Client) TP_FindPoint() {
+func (c *Client) findPoint() {
 	var pak *protocol.PacketEntities
 	var ent *protocol.EntityState
-	var i, j, pointflags_dmm int
+	var i, j, pointFlagsDMM int
 	var best, rank float32 = -1, 0
 	var bestent *protocol.EntityState
 	var ang qmath.Vec3
-	var item, bestitem *item_t
-	var state, beststate *player_state_t
-	var info, bestinfo *Player_info_t
-	var visitem Item_vis_t
+	var item, bestitem *item
+	var state, beststate *PlayerState
+	var info, bestinfo *Player
+	var visitem ItemVis
 
-	if c.vars.pointtime == c.Cls.Realtime {
+	if c.teamVars.pointTime == c.Session.RealTime {
 		return
 	}
 
 	nothing := func() {
-		c.vars.pointname = qtext.Truncate(tp_name_nothing.String(), 32)
-		c.vars.pointloc = ""
-		c.vars.pointtype = POINT_TYPE_ITEM
+		c.teamVars.pointName = qtext.Truncate(nameNothing.String(), 32)
+		c.teamVars.pointLoc = ""
+		c.teamVars.pointType = pointItem
 	}
 
-	if c.Cl.Validsequence == 0 {
+	if c.Game.ValidSequence == 0 {
 		nothing()
-		c.vars.pointtime = c.Cls.Realtime
+		c.teamVars.pointTime = c.Session.RealTime
 		return
 	}
 
-	ang[0] = c.Cl.viewangles[0]
-	ang[1] = c.Cl.viewangles[1]
+	ang[0] = c.Game.viewAngles[0]
+	ang[1] = c.Game.viewAngles[1]
 	ang[2] = 0
 	qmath.AngleVectors(ang, &visitem.Forward, &visitem.Right, &visitem.Up)
-	visitem.Vieworg = c.Cl.simorg
+	visitem.ViewOrigin = c.Game.simOrigin
 	var viewheight float32
-	if v_viewheight.Float() != 0 {
-		viewheight = qtext.Bound(-7, v_viewheight.Float(), 4)
+	if viewHeight.Float() != 0 {
+		viewheight = qtext.Bound(-7, viewHeight.Float(), 4)
 	}
-	visitem.Vieworg[2] += 22 + viewheight
+	visitem.ViewOrigin[2] += 22 + viewheight
 
-	pointflags_dmm = c.pointflags
-	if !c.Cl.Teamfortress && c.Cl.deathmatch >= 1 && c.Cl.deathmatch <= 4 {
-		if c.Cl.deathmatch == 4 {
-			pointflags_dmm &^= it_ammo
+	pointFlagsDMM = c.pointFlags
+	if !c.Game.TeamFortress && c.Game.deathmatch >= 1 && c.Game.deathmatch <= 4 {
+		if c.Game.deathmatch == 4 {
+			pointFlagsDMM &^= itemAmmo
 		}
-		if c.Cl.deathmatch != 1 {
-			pointflags_dmm &^= it_weapons
+		if c.Game.deathmatch != 1 {
+			pointFlagsDMM &^= itemWeapons
 		}
 	}
 
-	pak = &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].packet_entities
+	pak = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
 	for i = 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = c.model2item[ent.ModelIndex]
-		if item == nil || item.itemflag&pointflags_dmm == 0 {
+		item = c.modelItems[ent.ModelIndex]
+		if item == nil || item.flag&pointFlagsDMM == 0 {
 			continue
 		}
 		// special check for armors; the C switch falls through, so green needs
 		// all three flags and yellow the last two
-		if item.itemflag == (it_ra | it_ya | it_ga) {
-			if ent.SkinNum == 0 && pointflags_dmm&it_ga == 0 {
+		if item.flag == (itemRA | itemYA | itemGA) {
+			if ent.SkinNum == 0 && pointFlagsDMM&itemGA == 0 {
 				continue
 			}
-			if (ent.SkinNum == 0 || ent.SkinNum == 1) && pointflags_dmm&it_ya == 0 {
+			if (ent.SkinNum == 0 || ent.SkinNum == 1) && pointFlagsDMM&itemYA == 0 {
 				continue
 			}
-			if pointflags_dmm&it_ra == 0 {
+			if pointFlagsDMM&itemRA == 0 {
 				continue
 			}
 		}
 
-		visitem.Entorg = qmath.Add(ent.Origin, item.offset)
-		visitem.Dir = qmath.Sub(visitem.Entorg, visitem.Vieworg)
+		visitem.EntityOrigin = qmath.Add(ent.Origin, item.offset)
+		visitem.Dir = qmath.Sub(visitem.EntityOrigin, visitem.ViewOrigin)
 		visitem.Dist = qmath.Dot(&visitem.Dir, &visitem.Forward)
-		if ent.Effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
+		if ent.Effects&(effectBlue|effectRed|effectDimLight|effectBrightLight) != 0 {
 			visitem.Radius = 200
 		} else {
 			visitem.Radius = item.radius
 		}
 
-		if rank = TP_RankPoint(&visitem); rank < 0 {
+		if rank = rankPoint(&visitem); rank < 0 {
 			continue
 		}
 
 		// check if we can actually see the object
-		if (rank < best || best < 0) && c.TP_IsItemVisible(&visitem) {
+		if (rank < best || best < 0) && c.ItemVisible(&visitem) {
 			best = rank
 			bestent = ent
 			bestitem = item
@@ -1009,44 +1009,44 @@ func (c *Client) TP_FindPoint() {
 	}
 
 	for j = 0; j < protocol.MaxClients; j++ {
-		state = &c.Cl.Frames[c.Cl.Parsecount&protocol.UpdateMask].Playerstate[j]
-		info = &c.Cl.Players[j]
-		if state.Messagenum != c.Cl.Parsecount || j == c.Cl.Playernum || info.Spectator != 0 {
+		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[j]
+		info = &c.Game.Players[j]
+		if state.MessageNum != c.Game.ParseCount || j == c.Game.PlayerNum || info.Spectator != 0 {
 			continue
 		}
 
-		if (state.Modelindex == c.Cl_modelindices[Mi_player] && ISDEAD(state.Frame)) ||
-			state.Modelindex == c.Cl_modelindices[Mi_h_player] {
+		if (state.ModelIndex == c.ModelIndices[ModelPlayer] && IsDead(state.Frame)) ||
+			state.ModelIndex == c.ModelIndices[ModelHPlayer] {
 			continue
 		}
 
-		visitem.Entorg = state.Origin
-		visitem.Entorg[2] += 30
-		visitem.Dir = qmath.Sub(visitem.Entorg, visitem.Vieworg)
+		visitem.EntityOrigin = state.Origin
+		visitem.EntityOrigin[2] += 30
+		visitem.Dir = qmath.Sub(visitem.EntityOrigin, visitem.ViewOrigin)
 		visitem.Dist = qmath.Dot(&visitem.Dir, &visitem.Forward)
-		if state.effects&(EF_BLUE|EF_RED|EF_DIMLIGHT|EF_BRIGHTLIGHT) != 0 {
+		if state.effects&(effectBlue|effectRed|effectDimLight|effectBrightLight) != 0 {
 			visitem.Radius = 200
 		} else {
 			visitem.Radius = 27
 		}
 
-		if rank = TP_RankPoint(&visitem); rank < 0 {
+		if rank = rankPoint(&visitem); rank < 0 {
 			continue
 		}
 
 		// check if we can actually see the object
-		if (rank < best || best < 0) && c.TP_IsItemVisible(&visitem) {
-			if c.TP_ISEYESMODEL(state.Modelindex) {
-				if pointflags_dmm&it_eyes == 0 {
+		if (rank < best || best < 0) && c.ItemVisible(&visitem) {
+			if c.isEyesModel(state.ModelIndex) {
+				if pointFlagsDMM&itemEyes == 0 {
 					continue
 				}
 			} else {
-				if c.Cl.Teamplay != 0 && info.Team == c.TP_PlayerTeam() {
-					if pointflags_dmm&it_teammate == 0 {
+				if c.Game.Teamplay != 0 && info.Team == c.playerTeam() {
+					if pointFlagsDMM&itemTeammate == 0 {
 						continue
 					}
 				} else {
-					if pointflags_dmm&it_enemy == 0 {
+					if pointFlagsDMM&itemEnemy == 0 {
 						continue
 					}
 				}
@@ -1062,23 +1062,23 @@ func (c *Client) TP_FindPoint() {
 		var teammate, eyes bool
 		var name, buf string
 
-		eyes = beststate.Modelindex != 0 && c.Cl.Model_precache[beststate.Modelindex] != nil &&
-			c.Cl.Model_precache[beststate.Modelindex].Hint == model.HintEyes
-		if c.Cl.Teamfortress {
-			teammate = c.Utils_TF_ColorToTeam(int(bestinfo.Real_bottomcolor)) == c.TP_PlayerTeam()
+		eyes = beststate.ModelIndex != 0 && c.Game.Models[beststate.ModelIndex] != nil &&
+			c.Game.Models[beststate.ModelIndex].Hint == model.HintEyes
+		if c.Game.TeamFortress {
+			teammate = c.TFColorToTeam(int(bestinfo.RealBottomColor)) == c.playerTeam()
 
 			if eyes {
-				name = tp_name_eyes.String() // duck on 2night2
-			} else if c.Cl.Spectator != 0 {
+				name = nameEyes.String() // duck on 2night2
+			} else if c.Game.Spectator != 0 {
 				name = bestinfo.Name
 			} else if teammate {
-				if tp_name_teammate.String() != "" {
-					name = tp_name_teammate.String()
+				if nameTeammate.String() != "" {
+					name = nameTeammate.String()
 				} else {
 					name = "teammate"
 				}
 			} else {
-				name = tp_name_enemy.String()
+				name = nameEnemy.String()
 			}
 
 			if !eyes {
@@ -1086,43 +1086,43 @@ func (c *Client) TP_FindPoint() {
 				if name != "" {
 					sep = " "
 				}
-				name = fmt.Sprintf("%s%s%s", name, sep, c.Skin_To_TFSkin(protocol.InfoValue(bestinfo.userinfo, "skin")))
+				name = fmt.Sprintf("%s%s%s", name, sep, c.skinToTFSkin(protocol.InfoValue(bestinfo.userInfo, "skin")))
 			}
 		} else {
-			teammate = (c.Cl.Teamplay != 0 && bestinfo.Team == c.TP_PlayerTeam())
+			teammate = (c.Game.Teamplay != 0 && bestinfo.Team == c.playerTeam())
 
 			if eyes {
-				name = tp_name_eyes.String()
-			} else if c.Cl.Spectator != 0 || (teammate && tp_name_teammate.String() == "") {
+				name = nameEyes.String()
+			} else if c.Game.Spectator != 0 || (teammate && nameTeammate.String() == "") {
 				name = bestinfo.Name
 			} else if teammate {
-				name = tp_name_teammate.String()
+				name = nameTeammate.String()
 			} else {
-				name = tp_name_enemy.String()
+				name = nameEnemy.String()
 			}
 		}
-		if beststate.effects&EF_BLUE != 0 {
-			buf = qtext.Append(buf, tp_name_quaded.String(), 256)
+		if beststate.effects&effectBlue != 0 {
+			buf = qtext.Append(buf, nameQuaded.String(), 256)
 		}
-		if beststate.effects&EF_RED != 0 {
+		if beststate.effects&effectRed != 0 {
 			sep := ""
 			if buf != "" {
 				sep = " "
 			}
-			buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, tp_name_pented.String()), 256)
+			buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, namePented.String()), 256)
 		}
 		sep := ""
 		if buf != "" {
 			sep = " "
 		}
 		buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, name), 256)
-		c.vars.pointname = qtext.Truncate(buf, 32)
-		c.vars.pointloc = qtext.Truncate(c.TP_LocationName(beststate.Origin), MAX_LOC_NAME)
+		c.teamVars.pointName = qtext.Truncate(buf, 32)
+		c.teamVars.pointLoc = qtext.Truncate(c.locationName(beststate.Origin), maxLocName)
 
 		if teammate && !eyes {
-			c.vars.pointtype = POINT_TYPE_TEAMMATE
+			c.teamVars.pointType = pointTeammate
 		} else {
-			c.vars.pointtype = POINT_TYPE_ENEMY
+			c.teamVars.pointType = pointEnemy
 		}
 	} else if best >= 0 {
 		var p string
@@ -1131,99 +1131,99 @@ func (c *Client) TP_FindPoint() {
 			// armors are special
 			switch bestent.SkinNum {
 			case 0:
-				p = tp_name_ga.String()
+				p = nameGA.String()
 			case 1:
-				p = tp_name_ya.String()
+				p = nameYA.String()
 			default:
-				p = tp_name_ra.String()
+				p = nameRA.String()
 			}
 		} else {
 			p = bestitem.cvar.String()
 		}
 
-		if bestitem.itemflag&(it_powerups|it_flag) != 0 {
-			c.vars.pointtype = POINT_TYPE_POWERUP
+		if bestitem.flag&(itemPowerups|itemFlag) != 0 {
+			c.teamVars.pointType = pointPowerup
 		} else {
-			c.vars.pointtype = POINT_TYPE_ITEM
+			c.teamVars.pointType = pointItem
 		}
-		c.vars.pointname = qtext.Truncate(p, 32)
-		c.vars.pointloc = qtext.Truncate(c.TP_LocationName(bestent.Origin), MAX_LOC_NAME)
+		c.teamVars.pointName = qtext.Truncate(p, 32)
+		c.teamVars.pointLoc = qtext.Truncate(c.locationName(bestent.Origin), maxLocName)
 	} else {
 		nothing()
 	}
-	c.vars.pointtime = c.Cls.Realtime
+	c.teamVars.pointTime = c.Session.RealTime
 }
 
-func (c *Client) TP_ISEYESMODEL(x int) bool {
-	return x != 0 && c.Cl.Model_precache[x] != nil && c.Cl.Model_precache[x].Hint == model.HintEyes
+func (c *Client) isEyesModel(x int) bool {
+	return x != 0 && c.Game.Models[x] != nil && c.Game.Models[x].Hint == model.HintEyes
 }
 
-func (c *Client) TP_ParseWeaponModel(mod *model.Model) {
-	if c.Cl.Teamfortress && (c.Cl.Spectator == 0 || c.Cam_TrackNum() != -1) {
-		if mod != nil && c.tp_last_weaponmodel == nil {
-			c.TP_ExecTrigger("f_reloadend")
-		} else if mod == nil && c.tp_last_weaponmodel != nil {
-			c.TP_ExecTrigger("f_reloadstart")
+func (c *Client) parseWeaponModel(mod *model.Model) {
+	if c.Game.TeamFortress && (c.Game.Spectator == 0 || c.TrackNum() != -1) {
+		if mod != nil && c.lastWeaponModel == nil {
+			c.execTrigger("f_reloadend")
+		} else if mod == nil && c.lastWeaponModel != nil {
+			c.execTrigger("f_reloadstart")
 		}
 	}
-	c.tp_last_weaponmodel = mod
+	c.lastWeaponModel = mod
 }
 
-func (c *Client) TP_StatChanged(stat, value int) {
-	effects := c.Cl.Frames[c.Cl.Parsecount&protocol.UpdateMask].Playerstate[c.Cl.Playernum].effects
+func (c *Client) statChanged(stat, value int) {
+	effects := c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[c.Game.PlayerNum].effects
 
 	switch stat {
 	case protocol.StatHealth:
 		if value > 0 {
-			if c.vars.health <= 0 {
-				if c.Cl.Teamfortress {
-					c.cshift_empty = cshift_t{}
+			if c.teamVars.health <= 0 {
+				if c.Game.TeamFortress {
+					c.shiftEmpty = colorShift{}
 				}
-				if c.CheckTrigger() {
-					c.TP_ExecTrigger("f_respawn")
+				if c.checkTrigger() {
+					c.execTrigger("f_respawn")
 				}
 			}
-			c.vars.health = value
+			c.teamVars.health = value
 			return
 		}
-		if c.vars.health > 0 { // We have just died
-			c.vars.deathtrigger_time = c.Cls.Realtime
-			c.vars.lastdeathloc = c.Macro_Location()
+		if c.teamVars.health > 0 { // We have just died
+			c.teamVars.deathTriggerTime = c.Session.RealTime
+			c.teamVars.lastDeathLoc = c.macroLocation()
 
-			c.CountNearbyPlayers(true)
-			c.vars.last_numenemies = c.vars.numenemies
-			c.vars.last_numfriendlies = c.vars.numfriendlies
+			c.countNearbyPlayers(true)
+			c.teamVars.lastNumEnemies = c.teamVars.numEnemies
+			c.teamVars.lastNumFriendlies = c.teamVars.numFriendlies
 
-			if c.CheckTrigger() {
-				if c.Cl.Teamfortress && c.Cl.Stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-					c.TP_ExecTrigger("f_flagdeath")
-				} else if effects&(EF_FLAG1|EF_FLAG2) != 0 {
-					c.TP_ExecTrigger("f_flagdeath")
+			if c.checkTrigger() {
+				if c.Game.TeamFortress && c.Game.Stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
+					c.execTrigger("f_flagdeath")
+				} else if effects&(effectFlag1|effectFlag2) != 0 {
+					c.execTrigger("f_flagdeath")
 				} else {
-					c.TP_ExecTrigger("f_death")
+					c.execTrigger("f_death")
 				}
 			}
 		}
-		c.vars.health = value
+		c.teamVars.health = value
 	case protocol.StatItems:
-		if value&^c.vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-			if c.Cl.Teamfortress && c.Cl.Spectator == 0 {
-				c.ExecTookTrigger(tp_name_flag.String(), it_flag, c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].Playerstate[c.Cl.Playernum].Origin)
+		if value&^c.teamVars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
+			if c.Game.TeamFortress && c.Game.Spectator == 0 {
+				c.execTookTrigger(nameFlag.String(), itemFlag, c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin)
 			}
 		}
-		if c.Cl.Spectator == 0 && c.Cl.Teamfortress && ^value&c.vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-			c.vars.lastdrop_time = c.Cls.Realtime
-			c.vars.lastdroploc = c.Macro_Location()
+		if c.Game.Spectator == 0 && c.Game.TeamFortress && ^value&c.teamVars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
+			c.teamVars.lastDropTime = c.Session.RealTime
+			c.teamVars.lastDropLoc = c.macroLocation()
 		}
-		c.vars.olditems = c.vars.items
-		c.vars.items = value
+		c.teamVars.oldItems = c.teamVars.items
+		c.teamVars.items = value
 	case protocol.StatActiveWeapon:
-		if c.Cl.Stats[protocol.StatActiveWeapon] != c.vars.activeweapon {
-			c.TP_ExecTrigger("f_weaponchange")
-			c.vars.activeweapon = c.Cl.Stats[protocol.StatActiveWeapon]
+		if c.Game.Stats[protocol.StatActiveWeapon] != c.teamVars.activeWeapon {
+			c.execTrigger("f_weaponchange")
+			c.teamVars.activeWeapon = c.Game.Stats[protocol.StatActiveWeapon]
 		}
 	}
-	c.vars.stat_framecounts[stat] = c.Cls.Framecount
+	c.teamVars.statFrameCounts[stat] = c.Session.FrameCount
 }
 
 /******************************* SOUND TRIGGERS *******************************/
@@ -1231,11 +1231,11 @@ func (c *Client) TP_StatChanged(stat, value int) {
 // Find and execute sound triggers. A sound trigger must be terminated by either a CR or LF.
 // Returns true if a sound was found and played. The trigger is cut out of the
 // message, which comes back as the first result.
-func (c *Client) TP_CheckSoundTrigger(str string) (string, bool) {
+func (c *Client) checkSoundTrigger(str string) (string, bool) {
 	var i, j, start, length int
 	var soundname string
 
-	if tp_soundtrigger.String() == "" {
+	if soundTrigger.String() == "" {
 		return str, false
 	}
 
@@ -1253,7 +1253,7 @@ func (c *Client) TP_CheckSoundTrigger(str string) (string, bool) {
 				continue // file name or chat
 			}
 
-			if strings.IndexByte(tp_soundtrigger.String(), b[j]) != -1 {
+			if strings.IndexByte(soundTrigger.String(), b[j]) != -1 {
 				// this might be a sound trigger
 
 				start = j + 1
@@ -1303,24 +1303,24 @@ func (c *Client) TP_CheckSoundTrigger(str string) (string, bool) {
 
 /****************************** MESSAGE FILTERS ******************************/
 
-const MAX_FILTER_LENGTH = 4
+const maxFilterLength = 4
 
 // returns false if the message shouldn't be printed.
 // Matching filters are stripped from the message, which comes back as the first result
-func (c *Client) TP_FilterMessage(s string) (string, bool) {
-	var i, j, len_, maxlen int
+func (c *Client) filterMessage(s string) (string, bool) {
+	var i, j, length, maxlen int
 
-	if c.num_filters == 0 {
+	if c.numFilters == 0 {
 		return s, true
 	}
 
-	len_ = len(s)
-	if len_ < 2 || s[len_-1] != '\n' || s[len_-2] == '#' {
+	length = len(s)
+	if length < 2 || s[length-1] != '\n' || s[length-2] == '#' {
 		return s, true
 	}
 
-	maxlen = MAX_FILTER_LENGTH + 1
-	for i = len_ - 2; i >= 0 && maxlen > 0; i, maxlen = i-1, maxlen-1 {
+	maxlen = maxFilterLength + 1
+	for i = length - 2; i >= 0 && maxlen > 0; i, maxlen = i-1, maxlen-1 {
 		if s[i] == ' ' {
 			return s, true
 		}
@@ -1332,8 +1332,8 @@ func (c *Client) TP_FilterMessage(s string) (string, bool) {
 		return s, true // no filter at all
 	}
 
-	for j = 0; j < c.num_filters; j++ {
-		if qtext.CompareFold(s[i+1:len_-1], c.filter_strings[j]) == 0 {
+	for j = 0; j < c.numFilters; j++ {
+		if qtext.CompareFold(s[i+1:length-1], c.filterStrings[j]) == 0 {
 			// strip the filter from message
 			if i != 0 && s[i-1] == ' ' {
 				// there's a space just before the filter, remove it
@@ -1347,32 +1347,32 @@ func (c *Client) TP_FilterMessage(s string) (string, bool) {
 	return s, false // this message is not for us, don't print it
 }
 
-func (c *Client) TP_MsgFilter_f() {
+func (c *Client) msgFilterCommand() {
 	var argc, i int
 	var s string
 
 	if argc = qtext.Argc(); argc == 1 {
-		if c.num_filters == 0 {
+		if c.numFilters == 0 {
 			console.Printf("No filters defined\n")
 			return
 		}
-		for i = 0; i < c.num_filters; i++ {
+		for i = 0; i < c.numFilters; i++ {
 			sep := ""
 			if i != 0 {
 				sep = " "
 			}
-			console.Printf("%s#%s", sep, c.filter_strings[i])
+			console.Printf("%s#%s", sep, c.filterStrings[i])
 		}
 		console.Printf("\n")
 		return
 	}
 
 	if argc == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
-		c.num_filters = 0
+		c.numFilters = 0
 		return
 	}
 
-	c.num_filters = 0
+	c.numFilters = 0
 	for i = 1; i < argc; i++ {
 		s = qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
@@ -1383,24 +1383,24 @@ func (c *Client) TP_MsgFilter_f() {
 			console.Printf("A filter may not contain spaces\n")
 			return
 		}
-		c.filter_strings[c.num_filters] = qtext.Truncate(s[1:], MAX_FILTER_LENGTH+1)
-		c.num_filters++
-		if c.num_filters >= 8 {
+		c.filterStrings[c.numFilters] = qtext.Truncate(s[1:], maxFilterLength+1)
+		c.numFilters++
+		if c.numFilters >= 8 {
 			break
 		}
 	}
 }
 
-func (c *Client) TP_DumpMsgFilters(f io.Writer) {
+func (c *Client) DumpMsgFilters(f io.Writer) {
 	var i int
 
 	fmt.Fprintf(f, "filter       ")
-	if c.num_filters == 0 {
+	if c.numFilters == 0 {
 		fmt.Fprintf(f, "clear")
 	}
 
-	for i = 0; i < c.num_filters; i++ {
-		fmt.Fprintf(f, "#%s ", c.filter_strings[i])
+	for i = 0; i < c.numFilters; i++ {
+		fmt.Fprintf(f, "#%s ", c.filterStrings[i])
 	}
 
 	fmt.Fprintf(f, "\n")
@@ -1408,114 +1408,114 @@ func (c *Client) TP_DumpMsgFilters(f io.Writer) {
 
 /************************************ INIT ************************************/
 
-func (c *Client) TP_CvarInit() {
+func (c *Client) RegisterTeamplay() {
 	// the callback reads these variables back, which their literals cannot name
-	for _, v := range []*cvar.Var{&cl_teamskin, &cl_enemyskin, &cl_teamquadskin, &cl_enemyquadskin, &cl_teampentskin, &cl_enemypentskin, &cl_teambothskin, &cl_enemybothskin} {
-		v.PostChange = c.OnChangeSkinForcing
+	for _, v := range []*cvar.Var{&teamSkin, &enemySkin, &teamQuadSkin, &enemyQuadSkin, &teamPentSkin, &enemyPentSkin, &teamBothSkin, &enemyBothSkin} {
+		v.PostChange = c.skinForcingChanged
 	}
 
-	c.TP_AddMacros()
+	c.addMacros()
 
 	cvar.SetGroup(cvar.GroupChat)
-	cvar.Register(&cl_parseFunChars)
-	cvar.Register(&cl_parseSay)
-	cvar.Register(&cl_nofake)
+	cvar.Register(&funChars)
+	cvar.Register(&parseSay)
+	cvar.Register(&noFake)
 
 	cvar.SetGroup(cvar.GroupSkin)
-	cvar.Register(&cl_enemybothskin)
-	cvar.Register(&cl_teambothskin)
-	cvar.Register(&cl_enemypentskin)
-	cvar.Register(&cl_teampentskin)
-	cvar.Register(&cl_enemyquadskin)
-	cvar.Register(&cl_teamquadskin)
-	cvar.Register(&cl_enemyskin)
-	cvar.Register(&cl_teamskin)
+	cvar.Register(&enemyBothSkin)
+	cvar.Register(&teamBothSkin)
+	cvar.Register(&enemyPentSkin)
+	cvar.Register(&teamPentSkin)
+	cvar.Register(&enemyQuadSkin)
+	cvar.Register(&teamQuadSkin)
+	cvar.Register(&enemySkin)
+	cvar.Register(&teamSkin)
 
 	cvar.SetGroup(cvar.GroupCommunication)
-	cvar.Register(&tp_triggers)
-	cvar.Register(&tp_msgtriggers)
-	cvar.Register(&tp_forceTriggers)
-	cvar.Register(&tp_loadlocs)
-	cvar.Register(&tp_soundtrigger)
-	cvar.Register(&tp_weapon_order)
-	cvar.Register(&Name_short)
+	cvar.Register(&useTriggers)
+	cvar.Register(&useMsgTriggers)
+	cvar.Register(&forceTriggers)
+	cvar.Register(&loadLocs)
+	cvar.Register(&soundTrigger)
+	cvar.Register(&weaponOrder)
+	cvar.Register(&NameShort)
 
 	cvar.SetGroup(cvar.GroupItemNames)
-	cvar.Register(&tp_name_separator)
-	cvar.Register(&tp_name_none)
-	cvar.Register(&tp_name_nothing)
-	cvar.Register(&tp_name_at)
-	cvar.Register(&tp_name_someplace)
+	cvar.Register(&nameSeparator)
+	cvar.Register(&nameNone)
+	cvar.Register(&nameNothing)
+	cvar.Register(&nameAt)
+	cvar.Register(&nameSomeplace)
 
-	cvar.Register(&tp_name_status_blue)
-	cvar.Register(&tp_name_status_red)
-	cvar.Register(&tp_name_status_yellow)
-	cvar.Register(&tp_name_status_green)
+	cvar.Register(&nameStatusBlue)
+	cvar.Register(&nameStatusRed)
+	cvar.Register(&nameStatusYellow)
+	cvar.Register(&nameStatusGreen)
 
-	cvar.Register(&tp_name_pented)
-	cvar.Register(&tp_name_quaded)
-	cvar.Register(&tp_name_eyes)
-	cvar.Register(&tp_name_enemy)
-	cvar.Register(&tp_name_teammate)
-	cvar.Register(&tp_name_disp)
-	cvar.Register(&tp_name_sentry)
-	cvar.Register(&tp_name_rune4)
-	cvar.Register(&tp_name_rune3)
-	cvar.Register(&tp_name_rune2)
-	cvar.Register(&tp_name_rune1)
-	cvar.Register(&tp_name_flag)
-	cvar.Register(&tp_name_backpack)
-	cvar.Register(&tp_name_weapon)
-	cvar.Register(&tp_name_armor)
-	cvar.Register(&tp_name_health)
-	cvar.Register(&tp_name_mh)
-	cvar.Register(&tp_name_suit)
-	cvar.Register(&tp_name_ring)
-	cvar.Register(&tp_name_pent)
-	cvar.Register(&tp_name_quad)
-	cvar.Register(&tp_name_cells)
-	cvar.Register(&tp_name_rockets)
-	cvar.Register(&tp_name_nails)
-	cvar.Register(&tp_name_shells)
-	cvar.Register(&tp_name_armortype_ra)
-	cvar.Register(&tp_name_armortype_ya)
-	cvar.Register(&tp_name_armortype_ga)
-	cvar.Register(&tp_name_ra)
-	cvar.Register(&tp_name_ya)
-	cvar.Register(&tp_name_ga)
-	cvar.Register(&tp_name_lg)
-	cvar.Register(&tp_name_rl)
-	cvar.Register(&tp_name_gl)
-	cvar.Register(&tp_name_sng)
-	cvar.Register(&tp_name_ng)
-	cvar.Register(&tp_name_ssg)
-	cvar.Register(&tp_name_sg)
-	cvar.Register(&tp_name_axe)
+	cvar.Register(&namePented)
+	cvar.Register(&nameQuaded)
+	cvar.Register(&nameEyes)
+	cvar.Register(&nameEnemy)
+	cvar.Register(&nameTeammate)
+	cvar.Register(&nameDisp)
+	cvar.Register(&nameSentry)
+	cvar.Register(&nameRune4)
+	cvar.Register(&nameRune3)
+	cvar.Register(&nameRune2)
+	cvar.Register(&nameRune1)
+	cvar.Register(&nameFlag)
+	cvar.Register(&nameBackpack)
+	cvar.Register(&nameWeapon)
+	cvar.Register(&nameArmor)
+	cvar.Register(&nameHealth)
+	cvar.Register(&nameMH)
+	cvar.Register(&nameSuit)
+	cvar.Register(&nameRing)
+	cvar.Register(&namePent)
+	cvar.Register(&nameQuad)
+	cvar.Register(&nameCells)
+	cvar.Register(&nameRockets)
+	cvar.Register(&nameNails)
+	cvar.Register(&nameShells)
+	cvar.Register(&nameArmorTypeRA)
+	cvar.Register(&nameArmorTypeYA)
+	cvar.Register(&nameArmorTypeGA)
+	cvar.Register(&nameRA)
+	cvar.Register(&nameYA)
+	cvar.Register(&nameGA)
+	cvar.Register(&nameLG)
+	cvar.Register(&nameRL)
+	cvar.Register(&nameGL)
+	cvar.Register(&nameSNG)
+	cvar.Register(&nameNG)
+	cvar.Register(&nameSSG)
+	cvar.Register(&nameSG)
+	cvar.Register(&nameAxe)
 
 	cvar.SetGroup(cvar.GroupItemNeed)
-	cvar.Register(&tp_need_health)
-	cvar.Register(&tp_need_cells)
-	cvar.Register(&tp_need_rockets)
-	cvar.Register(&tp_need_nails)
-	cvar.Register(&tp_need_shells)
-	cvar.Register(&tp_need_ra)
-	cvar.Register(&tp_need_ya)
-	cvar.Register(&tp_need_ga)
-	cvar.Register(&tp_need_weapon)
-	cvar.Register(&tp_need_rl)
+	cvar.Register(&needHealth)
+	cvar.Register(&needCells)
+	cvar.Register(&needRockets)
+	cvar.Register(&needNails)
+	cvar.Register(&needShells)
+	cvar.Register(&needRA)
+	cvar.Register(&needYA)
+	cvar.Register(&needGA)
+	cvar.Register(&needWeapon)
+	cvar.Register(&needRL)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("loadloc", c.TP_LoadLocFile_f)
-	cmd.AddCommand("filter", c.TP_MsgFilter_f)
-	cmd.AddCommand("msg_trigger", c.TP_MsgTrigger_f)
-	cmd.AddCommand("teamcolor", c.TP_TeamColor_f)
-	cmd.AddCommand("enemycolor", c.TP_EnemyColor_f)
-	cmd.AddCommand("tp_took", c.TP_Took_f)
-	cmd.AddCommand("tp_pickup", c.TP_Pickup_f)
-	cmd.AddCommand("tp_point", c.TP_Point_f)
+	cmd.AddCommand("loadloc", c.loadLocFileCommand)
+	cmd.AddCommand("filter", c.msgFilterCommand)
+	cmd.AddCommand("msg_trigger", c.msgTriggerCommand)
+	cmd.AddCommand("teamcolor", c.teamColorCommand)
+	cmd.AddCommand("enemycolor", c.enemyColorCommand)
+	cmd.AddCommand("tp_took", c.tookCommand)
+	cmd.AddCommand("tp_pickup", c.pickupCommand)
+	cmd.AddCommand("tp_point", c.pointCommand)
 }
 
-func (c *Client) TP_Shutdown() {
-	c.TP_ClearLocs()
+func (c *Client) shutdownTeamplay() {
+	c.clearLocs()
 }

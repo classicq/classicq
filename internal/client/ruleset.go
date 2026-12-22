@@ -22,83 +22,83 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 )
 
-type ruleset_s struct {
+type ruleset struct {
 	name                 string
-	Init                 func()
-	AllowRJScripts       func() bool
-	AllowTimeRefresh     func() bool
-	AllowPacketCmd       func() bool
-	ValidateCvarChange   func(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool
-	AllowFTrigger        func(triggername string) bool
-	AllowMsgTriggers     func() bool
-	AllowMovementScripts func() bool
+	init                 func()
+	allowRJScripts       func() bool
+	allowTimeRefresh     func() bool
+	allowPacketCmd       func() bool
+	validateCvarChange   func(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool
+	allowFTrigger        func(triggername string) bool
+	allowMsgTriggers     func() bool
+	allowMovementScripts func() bool
 }
 
 /* --- Default ruleset */
 
-func Ruleset_Default_Init() {
+func defaultInit() {
 }
 
-func Ruleset_Default_AllowRJScripts() bool {
+func defaultAllowRJScripts() bool {
 	return true
 }
 
-func Ruleset_Default_AllowTimeRefresh() bool {
+func defaultAllowTimeRefresh() bool {
 	return true
 }
 
-func Ruleset_Default_AllowPacketCmd() bool {
+func defaultAllowPacketCmd() bool {
 	return true
 }
 
-func Ruleset_Default_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+func defaultValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
 	return true
 }
 
-func Ruleset_Default_AllowFTrigger(triggername string) bool {
+func defaultAllowFTrigger(triggername string) bool {
 	return true
 }
 
-func Ruleset_Default_AllowMsgTriggers() bool {
+func defaultAllowMsgTriggers() bool {
 	return true
 }
 
-func Ruleset_Default_AllowMovementScripts() bool {
+func defaultAllowMovementScripts() bool {
 	return true
 }
 
-var ruleset_default = ruleset_s{
+var rulesetDefault = ruleset{
 	"default",
-	Ruleset_Default_Init,
-	Ruleset_Default_AllowRJScripts,
-	Ruleset_Default_AllowTimeRefresh,
-	Ruleset_Default_AllowPacketCmd,
-	Ruleset_Default_ValidateCvarChange,
-	Ruleset_Default_AllowFTrigger,
-	Ruleset_Default_AllowMsgTriggers,
-	Ruleset_Default_AllowMovementScripts,
+	defaultInit,
+	defaultAllowRJScripts,
+	defaultAllowTimeRefresh,
+	defaultAllowPacketCmd,
+	defaultValidateCvarChange,
+	defaultAllowFTrigger,
+	defaultAllowMsgTriggers,
+	defaultAllowMovementScripts,
 }
 
 /* --- EQL ruleset */
 
-func Ruleset_EQL_Init() {
-	cl_imitate_client.Set("none")
-	cl_imitate_os.Set("none")
+func eqlInit() {
+	imitateClient.Set("none")
+	imitateOS.Set("none")
 }
 
-func Ruleset_EQL_AllowRJScripts() bool {
+func eqlAllowRJScripts() bool {
 	return false
 }
 
-func Ruleset_EQL_AllowTimeRefresh() bool {
+func eqlAllowTimeRefresh() bool {
 	return false
 }
 
-func Ruleset_EQL_AllowPacketCmd() bool {
+func eqlAllowPacketCmd() bool {
 	return false
 }
 
-func Ruleset_EQL_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+func eqlValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
 	if cvar.Name == "r_aliasstats" ||
 		cvar.Name == "cl_imitate_client" ||
 		cvar.Name == "cl_imitate_os" {
@@ -107,7 +107,7 @@ func Ruleset_EQL_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfl
 	return true
 }
 
-func Ruleset_EQL_AllowFTrigger(triggername string) bool {
+func eqlAllowFTrigger(triggername string) bool {
 	if triggername == "f_took" ||
 		triggername == "f_respawn" ||
 		triggername == "f_death" ||
@@ -117,68 +117,68 @@ func Ruleset_EQL_AllowFTrigger(triggername string) bool {
 	return true
 }
 
-func Ruleset_EQL_AllowMsgTriggers() bool {
+func eqlAllowMsgTriggers() bool {
 	return false
 }
 
-func Ruleset_EQL_AllowMovementScripts() bool {
+func eqlAllowMovementScripts() bool {
 	return false
 }
 
-var ruleset_eql = ruleset_s{
+var rulesetEQL = ruleset{
 	"eql",
-	Ruleset_EQL_Init,
-	Ruleset_EQL_AllowRJScripts,
-	Ruleset_EQL_AllowTimeRefresh,
-	Ruleset_EQL_AllowPacketCmd,
-	Ruleset_EQL_ValidateCvarChange,
-	Ruleset_EQL_AllowFTrigger,
-	Ruleset_EQL_AllowMsgTriggers,
-	Ruleset_EQL_AllowMovementScripts,
+	eqlInit,
+	eqlAllowRJScripts,
+	eqlAllowTimeRefresh,
+	eqlAllowPacketCmd,
+	eqlValidateCvarChange,
+	eqlAllowFTrigger,
+	eqlAllowMsgTriggers,
+	eqlAllowMovementScripts,
 }
 
 /* --- */
 
-func (c *Client) Ruleset_GetName() string {
+func (c *Client) rulesetName() string {
 	return c.ruleset.name
 }
 
-func (c *Client) Ruleset_AllowRJScripts() bool {
-	return c.ruleset.AllowRJScripts()
+func (c *Client) allowRJScripts() bool {
+	return c.ruleset.allowRJScripts()
 }
 
-func (c *Client) Ruleset_AllowTimeRefresh() bool {
-	return c.ruleset.AllowTimeRefresh()
+func (c *Client) AllowTimeRefresh() bool {
+	return c.ruleset.allowTimeRefresh()
 }
 
-func (c *Client) Ruleset_AllowPacketCmd() bool {
-	return c.ruleset.AllowPacketCmd()
+func (c *Client) allowPacketCmd() bool {
+	return c.ruleset.allowPacketCmd()
 }
 
-func (c *Client) Ruleset_ValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
-	return c.ruleset.ValidateCvarChange(cvar, newstringvalue, newfloatvalue)
+func (c *Client) validateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+	return c.ruleset.validateCvarChange(cvar, newstringvalue, newfloatvalue)
 }
 
-func (c *Client) Ruleset_AllowFTrigger(triggername string) bool {
-	return c.ruleset.AllowFTrigger(triggername)
+func (c *Client) allowFTrigger(triggername string) bool {
+	return c.ruleset.allowFTrigger(triggername)
 }
 
-func (c *Client) Ruleset_AllowMsgTriggers() bool {
-	return c.ruleset.AllowMsgTriggers()
+func (c *Client) allowMsgTriggers() bool {
+	return c.ruleset.allowMsgTriggers()
 }
 
-func (c *Client) Ruleset_AllowMovementScripts() bool {
-	return c.ruleset.AllowMovementScripts()
+func (c *Client) allowMovementScripts() bool {
+	return c.ruleset.allowMovementScripts()
 }
 
 /* --- */
 
-var rulesets = []*ruleset_s{
-	&ruleset_default,
-	&ruleset_eql,
+var rulesets = []*ruleset{
+	&rulesetDefault,
+	&rulesetEQL,
 }
 
-func cl_ruleset_callback(v *cvar.Var, str string) bool {
+func rulesetChanged(v *cvar.Var, str string) bool {
 	for _, r := range rulesets {
 		if r.name == str {
 			return false
@@ -191,20 +191,20 @@ func cl_ruleset_callback(v *cvar.Var, str string) bool {
 	return true
 }
 
-var cl_ruleset = cvar.Var{Name: "cl_ruleset", Default: "eql"}
+var wantedRuleset = cvar.Var{Name: "cl_ruleset", Default: "eql"}
 
-func (c *Client) Ruleset_Activate() {
-	c.ruleset = &ruleset_default
+func (c *Client) activateRuleset() {
+	c.ruleset = &rulesetDefault
 	for _, r := range rulesets {
-		if r.name == cl_ruleset.String() {
-			r.Init()
+		if r.name == wantedRuleset.String() {
+			r.init()
 			c.ruleset = r
 			break
 		}
 	}
 }
 
-func Ruleset_CvarInit() {
-	cl_ruleset.OnChange = cl_ruleset_callback
-	cvar.Register(&cl_ruleset)
+func RegisterRuleset() {
+	wantedRuleset.OnChange = rulesetChanged
+	cvar.Register(&wantedRuleset)
 }

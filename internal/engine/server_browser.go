@@ -299,7 +299,7 @@ func SB_Proxy_Connect(server *QWServer) {
 
 	console.Printf("Retrieving proxy for %s\n", server.addr.String())
 	qtv_connect_pending = true
-	qtv_connect_time = cl.Cls.Realtime
+	qtv_connect_time = cl.Session.RealTime
 }
 
 func Filter_Type_String(type_ int) string {
@@ -1071,14 +1071,14 @@ func SB_Key(key int) {
 				return
 			}
 
-			if cl.Cls.Realtime-sb_last_rescan_time < 0.5 {
+			if cl.Session.RealTime-sb_last_rescan_time < 0.5 {
 				return
 			}
 
 			if sb_qw_server != nil {
 				if server := sb_selected_server(tab); server != nil {
 					ServerScanner_RescanServer(serverscanner, server)
-					sb_last_rescan_time = cl.Cls.Realtime
+					sb_last_rescan_time = cl.Session.RealTime
 				}
 			}
 		}
@@ -1499,22 +1499,22 @@ func SB_Draw_Server() {
 		}
 
 		if sb_player_filter && !sb_text_filter {
-			if sb_player_filter_blink_time < cl.Cls.Realtime {
+			if sb_player_filter_blink_time < cl.Session.RealTime {
 				renderer.DrawCharacter(8+i*8+sb_player_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_player_filter_blink_time+float64(float32(0.2)) < cl.Cls.Realtime {
-				sb_player_filter_blink_time = cl.Cls.Realtime + float64(float32(0.2))
+			if sb_player_filter_blink_time+float64(float32(0.2)) < cl.Session.RealTime {
+				sb_player_filter_blink_time = cl.Session.RealTime + float64(float32(0.2))
 			}
 		}
 
 		if sb_text_filter {
-			if sb_text_filter_blink_time < cl.Cls.Realtime {
+			if sb_text_filter_blink_time < cl.Session.RealTime {
 				renderer.DrawCharacter(8+i*8+sb_text_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_text_filter_blink_time+float64(float32(0.2)) < cl.Cls.Realtime {
-				sb_text_filter_blink_time = cl.Cls.Realtime + float64(float32(0.2))
+			if sb_text_filter_blink_time+float64(float32(0.2)) < cl.Session.RealTime {
+				sb_text_filter_blink_time = cl.Session.RealTime + float64(float32(0.2))
 			}
 		}
 	} else {
@@ -1764,7 +1764,7 @@ func SB_Frame() {
 
 		// C destroys the retriever a second time when the reply and the
 		// timeout fall in the same frame
-		if qtvr != nil && float64(sb_qtv_connect_timeout.Float())+qtv_connect_time < cl.Cls.Realtime {
+		if qtvr != nil && float64(sb_qtv_connect_timeout.Float())+qtv_connect_time < cl.Session.RealTime {
 			console.Printf("Sorry qtv lookup timed out.\n")
 			qtv_connect_pending = false
 			QTVR_Destroy(qtvr)

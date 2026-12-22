@@ -339,7 +339,7 @@ func DumpAliases(f io.Writer) {
 	}
 }
 
-func DumpPlusCommand(f io.Writer, b *client.Kbutton_t, name string) {
+func DumpPlusCommand(f io.Writer, b *client.Button, name string) {
 	if b.State&1 != 0 && b.Down[0] < 0 {
 		fmt.Fprintf(f, "+%s\n", name)
 	} else {
@@ -348,15 +348,15 @@ func DumpPlusCommand(f io.Writer, b *client.Kbutton_t, name string) {
 }
 
 func DumpPlusCommands(f io.Writer) {
-	DumpPlusCommand(f, &cl.In_up, "moveup")
-	DumpPlusCommand(f, &cl.In_down, "movedown")
-	DumpPlusCommand(f, &cl.In_forward, "forward")
-	DumpPlusCommand(f, &cl.In_back, "back")
-	DumpPlusCommand(f, &cl.In_moveleft, "moveleft")
-	DumpPlusCommand(f, &cl.In_moveright, "moveright")
-	DumpPlusCommand(f, &cl.In_attack, "attack")
-	DumpPlusCommand(f, &cl.In_use, "use")
-	DumpPlusCommand(f, &cl.In_jump, "jump")
+	DumpPlusCommand(f, &cl.UpButton, "moveup")
+	DumpPlusCommand(f, &cl.DownButton, "movedown")
+	DumpPlusCommand(f, &cl.ForwardButton, "forward")
+	DumpPlusCommand(f, &cl.BackButton, "back")
+	DumpPlusCommand(f, &cl.MoveLeftButton, "moveleft")
+	DumpPlusCommand(f, &cl.MoveRightButton, "moveright")
+	DumpPlusCommand(f, &cl.AttackButton, "attack")
+	DumpPlusCommand(f, &cl.UseButton, "use")
+	DumpPlusCommand(f, &cl.JumpButton, "jump")
 	if sb_showscores {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {
@@ -384,34 +384,34 @@ func DumpColorForcing(f io.Writer, name string, topcolor, bottomcolor int) {
 }
 
 func DumpTeamplay(f io.Writer) {
-	DumpColorForcing(f, "teamcolor", cl.Cl_teamtopcolor, cl.Cl_teambottomcolor)
-	DumpColorForcing(f, "enemycolor", cl.Cl_enemytopcolor, cl.Cl_enemybottomcolor)
+	DumpColorForcing(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
+	DumpColorForcing(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
 	fmt.Fprintf(f, "\n")
 	cl.DumpFlagCommands(f)
 	fmt.Fprintf(f, "\n")
-	cl.TP_DumpMsgFilters(f)
+	cl.DumpMsgFilters(f)
 	fmt.Fprintf(f, "\n")
-	cl.TP_DumpTriggers(f)
+	cl.DumpTriggers(f)
 }
 
 func DumpMisc(f io.Writer) {
 	cl.DumpMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
-	if cl.Cl.Teamfortress {
-		if qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "ec"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "exec_class"), "on") == 0 {
+	if cl.Game.TeamFortress {
+		if qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "ec"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "exec_class"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo ec on\n")
 		}
-		if qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "em"), "on") == 0 ||
-			qtext.CompareFold(protocol.InfoValue(cl.Cls.Userinfo, "exec_map"), "on") == 0 {
+		if qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "em"), "on") == 0 ||
+			qtext.CompareFold(protocol.InfoValue(cl.Session.UserInfo, "exec_map"), "on") == 0 {
 			fmt.Fprintf(f, "setinfo em on\n")
 		}
 	}
 }
 
 func DumpCmdLine(f io.Writer) {
-	fmt.Fprintf(f, "// %s\n", client.Cl_cmdline.String())
+	fmt.Fprintf(f, "// %s\n", client.CmdLine.String())
 }
 
 /************************************ RESET FUNCTIONS ************************************/
@@ -473,16 +473,16 @@ func ResetPlusCommands() {
 func ResetTeamplayCommands() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
-	cl.TP_ResetAllTriggers()
+	cl.ResetTriggers()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 
 func ResetMiscCommands() {
 	cmd.AddText("mapgroup clear\n")
-	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "ec")
-	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "exec_class")
-	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "em")
-	cl.Cls.Userinfo = protocol.InfoRemove(cl.Cls.Userinfo, "exec_map")
+	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "ec")
+	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "exec_class")
+	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "em")
+	cl.Session.UserInfo = protocol.InfoRemove(cl.Session.UserInfo, "exec_map")
 }
 
 /************************************ PRINTING FUNCTIONS ************************************/
@@ -719,8 +719,8 @@ func ConfigManager_CvarInit() {
 	cvar.SetGroup(cvar.GroupConfig)
 	cvar.Register(&cfg_save_unchanged)
 	cvar.Register(&cfg_save_userinfo)
-	cvar.Register(&client.Cfg_legacy_exec)
-	cvar.Register(&client.Cfg_legacy_write)
+	cvar.Register(&client.LegacyExec)
+	cvar.Register(&client.LegacyWrite)
 	cvar.Register(&cfg_save_cvars)
 	cvar.Register(&cfg_save_aliases)
 	cvar.Register(&cfg_save_cmds)

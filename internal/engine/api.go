@@ -41,7 +41,7 @@ func ConsoleInput(line string) {
 // step the dump loop runs at, and DemoPlaying tells when it is over.
 func DumpActive() bool       { return dump.Active() }
 func DumpFrameTime() float64 { return dump.FrameTime() }
-func DemoPlaying() bool      { return cl.Cls.Demoplayback }
+func DemoPlaying() bool      { return cl.Session.DemoPlayback }
 
 // DumpMain runs the fixed clock loop of -dump and quits: one frame to start
 // the demo from the command line, then fixed steps until it ends.
@@ -49,7 +49,7 @@ func DumpMain() {
 	dt := dump.FrameTime()
 
 	Host_Frame(dt)
-	for frames := 0; cl.Cls.Demoplayback && frames < 1000000; frames++ {
+	for frames := 0; cl.Session.DemoPlayback && frames < 1000000; frames++ {
 		Host_Frame(dt)
 	}
 

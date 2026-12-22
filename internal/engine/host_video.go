@@ -27,9 +27,9 @@ import (
 // Host_VideoOpen opens the display and has everything that draws load its
 // pictures.
 func Host_VideoOpen() {
-	cl.V_UpdatePalette(true)
+	cl.UpdatePalette(true)
 	if gamma, ok := renderer.Open(); ok {
-		client.V_gamma.SetDefault(gamma)
+		client.Gamma.SetDefault(gamma)
 	}
 
 	M_VidInit()
@@ -59,26 +59,26 @@ func Host_VideoRestart() {
 	Host_VideoOpen()
 
 	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.Cl.Model_name[i] == "" {
+		if cl.Game.ModelNames[i] == "" {
 			break
 		}
 
-		cl.Cl.Model_precache[i] = model.ForName(cl.Cl.Model_name[i], false)
-		if cl.Cl.Model_precache[i] == nil {
-			console.Printf("Unable to reload model '%s'.\n", cl.Cl.Model_name[i])
-			cl.Host_EndGame()
+		cl.Game.Models[i] = model.ForName(cl.Game.ModelNames[i], false)
+		if cl.Game.Models[i] == nil {
+			console.Printf("Unable to reload model '%s'.\n", cl.Game.ModelNames[i])
+			cl.EndGame()
 			return
 		}
 	}
 
-	if cl.Cl.Model_precache[1] != nil {
-		cl.Cl.Worldmodel = cl.Cl.Model_precache[1]
-		renderer.NewMap(cl.Cl.Worldmodel, cl.Cl.Model_precache[:])
-		renderer.FlatNewMap(client.Mapname.String())
-		cl.CL_SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
+	if cl.Game.Models[1] != nil {
+		cl.Game.WorldModel = cl.Game.Models[1]
+		renderer.NewMap(cl.Game.WorldModel, cl.Game.Models[:])
+		renderer.FlatNewMap(client.MapName.String())
+		cl.SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
 	}
 
-	cl.CL_ClearTEnts() /* Not the prettiest, but the safest for now... */
+	cl.ClearTempEntities() /* Not the prettiest, but the safest for now... */
 
 	renderer.Restarted()
 }

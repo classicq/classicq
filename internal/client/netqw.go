@@ -403,19 +403,19 @@ func NetQW_Thread_Disconnect(netqw *NetQW) {
 func NetQW_Thread_HandleReceivedPacket(netqw *NetQW, netpacket *NetPacket) {
 	buf := netpacket.data
 
-	sequence_number := uint32(buf[0])
-	sequence_number |= uint32(buf[1]) << 8
-	sequence_number |= uint32(buf[2]) << 16
-	sequence_number |= uint32(buf[3]&0x7f) << 24
+	sequenceNumber := uint32(buf[0])
+	sequenceNumber |= uint32(buf[1]) << 8
+	sequenceNumber |= uint32(buf[2]) << 16
+	sequenceNumber |= uint32(buf[3]&0x7f) << 24
 
-	netqw.last_incoming_sequence_number = sequence_number
+	netqw.last_incoming_sequence_number = sequenceNumber
 
 	if buf[3]&0x80 != 0 {
 		netqw.outgoing_reliable_xor ^= 1
 	}
 
-	if sequence_number+PLPACKETHISTORYCOUNT > netqw.current_outgoing_sequence_number {
-		netqw.replyreceived[sequence_number%PLPACKETHISTORYCOUNT] = 1
+	if sequenceNumber+PLPACKETHISTORYCOUNT > netqw.current_outgoing_sequence_number {
+		netqw.replyreceived[sequenceNumber%PLPACKETHISTORYCOUNT] = 1
 
 		lostpackets := uint32(0)
 		j := netqw.current_outgoing_sequence_number
@@ -423,10 +423,10 @@ func NetQW_Thread_HandleReceivedPacket(netqw *NetQW, netpacket *NetPacket) {
 			j = PLPACKETHISTORYCOUNT
 		}
 
-		j -= netqw.current_outgoing_sequence_number - sequence_number + 1
+		j -= netqw.current_outgoing_sequence_number - sequenceNumber + 1
 
 		for i := uint32(0); i < j; i++ {
-			if netqw.replyreceived[(sequence_number-i)%PLPACKETHISTORYCOUNT] == 0 {
+			if netqw.replyreceived[(sequenceNumber-i)%PLPACKETHISTORYCOUNT] == 0 {
 				lostpackets++
 			}
 		}
@@ -516,28 +516,28 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					continue
 				}
 
-				len_ := uint(r - 5)
+				length := uint(r - 5)
 
 				p := 5
 				i := uint(0)
-				for buf[p] != 0 && len_ != 0 {
+				for buf[p] != 0 && length != 0 {
 					p++
 					i++
-					len_--
+					length--
 				}
 
 				if i < 16 {
 					// reset wishlist; OR-in per server FTEX advertisement
-					ftex_wishlist := netqw.ftex
+					wishlist := netqw.ftex
 					netqw.ftex = 0
 
 					netqw.challenge = qtext.Atoi(string(buf[5 : 5+i]))
 
-					if len_ != 0 {
+					if length != 0 {
 						p++
-						len_--
+						length--
 
-						for len_ >= 8 {
+						for length >= 8 {
 							extension := uint32(buf[p+3])<<24 | uint32(buf[p+2])<<16 | uint32(buf[p+1])<<8 | uint32(buf[p])
 							value := uint32(buf[p+7])<<24 | uint32(buf[p+6])<<16 | uint32(buf[p+5])<<8 | uint32(buf[p+4])
 
@@ -551,14 +551,14 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 									netqw.huffcrc = value
 								}
 							} else if extension == protocol.ExtFTEX {
-								netqw.ftex |= ftex_wishlist & value
+								netqw.ftex |= wishlist & value
 							} else if extension == protocol.ExtFTE2 || extension == protocol.ExtMVD1 {
 							} else {
 								console.Printf("Unknown protocol extension: %08x\n", extension)
 							}
 
 							p += 8
-							len_ -= 8
+							length -= 8
 						}
 					}
 
@@ -571,11 +571,11 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 				}
 
 				if buf[4] == protocol.A2CPrint {
-					len_ := r - 5
+					length := r - 5
 					p := 5
-					for buf[p] != 0 && len_ != 0 {
+					for buf[p] != 0 && length != 0 {
 						p++
-						len_--
+						length--
 					}
 
 					buf[p] = 0
@@ -610,21 +610,21 @@ func NetQW_Thread_DoReceive(netqw *NetQW) {
 					continue
 				}
 
-				sequence_number := uint32(buf[0])
-				sequence_number |= uint32(buf[1]) << 8
-				sequence_number |= uint32(buf[2]) << 16
-				sequence_number |= uint32(buf[3]&0x7f) << 24
+				sequenceNumber := uint32(buf[0])
+				sequenceNumber |= uint32(buf[1]) << 8
+				sequenceNumber |= uint32(buf[2]) << 16
+				sequenceNumber |= uint32(buf[3]&0x7f) << 24
 
-				if sequence_number <= netqw.last_incoming_sequence_number {
+				if sequenceNumber <= netqw.last_incoming_sequence_number {
 					continue
 				}
 
-				sequence_number = uint32(buf[4])
-				sequence_number |= uint32(buf[5]) << 8
-				sequence_number |= uint32(buf[6]) << 16
-				sequence_number |= uint32(buf[7]&0x7f) << 24
+				sequenceNumber = uint32(buf[4])
+				sequenceNumber |= uint32(buf[5]) << 8
+				sequenceNumber |= uint32(buf[6]) << 16
+				sequenceNumber |= uint32(buf[7]&0x7f) << 24
 
-				if sequence_number >= netqw.current_outgoing_sequence_number {
+				if sequenceNumber >= netqw.current_outgoing_sequence_number {
 					continue
 				}
 
@@ -1034,7 +1034,7 @@ func NetQW_FreePacket(netqw *NetQW) {
 	netqw.mutex.Unlock()
 }
 
-func NetQW_CopyFrames(netqw *NetQW, frames *[protocol.UpdateBackup]frame_t, newseqnr *int, startframe, numframes *uint) {
+func NetQW_CopyFrames(netqw *NetQW, frames *[protocol.UpdateBackup]Frame, newseqnr *int, startframe, numframes *uint) {
 	netqw.mutex.Lock()
 
 	framecount := uint(0)
@@ -1045,8 +1045,8 @@ func NetQW_CopyFrames(netqw *NetQW, frames *[protocol.UpdateBackup]frame_t, news
 	for netqw.framestocopy != 0 {
 		netqw.lastcopiedframe = (netqw.lastcopiedframe + 1) & protocol.UpdateMask
 		frames[netqw.lastcopiedframe].cmd = netqw.frames[netqw.lastcopiedframe].cmd
-		frames[netqw.lastcopiedframe].senttime = netqw.frames[netqw.lastcopiedframe].senttime
-		frames[netqw.lastcopiedframe].delta_sequence = netqw.frames[netqw.lastcopiedframe].delta_sequence
+		frames[netqw.lastcopiedframe].sentTime = netqw.frames[netqw.lastcopiedframe].senttime
+		frames[netqw.lastcopiedframe].deltaSequence = netqw.frames[netqw.lastcopiedframe].delta_sequence
 
 		netqw.framestocopy--
 
@@ -1063,10 +1063,10 @@ func NetQW_CopyFrames(netqw *NetQW, frames *[protocol.UpdateBackup]frame_t, news
 	netqw.mutex.Unlock()
 }
 
-func NetQW_SetDeltaPoint(netqw *NetQW, delta_sequence_number int) {
+func NetQW_SetDeltaPoint(netqw *NetQW, deltaSequenceNumber int) {
 	netqw.mutex.Lock()
 
-	netqw.last_received_entity_update_frame = delta_sequence_number
+	netqw.last_received_entity_update_frame = deltaSequenceNumber
 
 	netqw.mutex.Unlock()
 }

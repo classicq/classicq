@@ -35,9 +35,9 @@ import (
 // This takes over player controls for spectator automatic camera.
 // Player moves as a spectator, but the camera tracks and enemy player
 
-var cl_chasecam = cvar.Var{Name: "cl_chasecam", Default: "1"} // "through the eyes" view
+var chaseCam = cvar.Var{Name: "cl_chasecam", Default: "1"} // "through the eyes" view
 
-func vectoangles(vec qmath.Vec3, ang *qmath.Vec3) {
+func vecToAngles(vec qmath.Vec3, ang *qmath.Vec3) {
 	var yaw, pitch float32
 
 	if vec[1] == 0 && vec[0] == 0 {
@@ -65,90 +65,90 @@ func vectoangles(vec qmath.Vec3, ang *qmath.Vec3) {
 	ang[2] = 0
 }
 
-func (c *Client) Cam_SetViewPlayer() {
-	if c.Cl.Spectator != 0 && c.Autocam != 0 && c.cam_locked && cl_chasecam.Float() != 0 {
-		c.Cl.viewplayernum = c.Spec_track
+func (c *Client) camSetViewPlayer() {
+	if c.Game.Spectator != 0 && c.AutoCam != 0 && c.camLocked && chaseCam.Float() != 0 {
+		c.Game.viewPlayerNum = c.SpecTrack
 	} else {
-		c.Cl.viewplayernum = c.Cl.Playernum
+		c.Game.viewPlayerNum = c.Game.PlayerNum
 	}
 }
 
 // returns true if weapon model should be drawn in camera mode
-func (c *Client) Cam_DrawViewModel() bool {
-	if c.Cl.Spectator == 0 {
+func (c *Client) camDrawViewModel() bool {
+	if c.Game.Spectator == 0 {
 		return true
 	}
 
-	if c.Autocam != 0 && c.cam_locked && cl_chasecam.Float() != 0 {
+	if c.AutoCam != 0 && c.camLocked && chaseCam.Float() != 0 {
 		return true
 	}
 	return false
 }
 
 // returns true if we should draw this player, we don't if we are chase camming
-func (c *Client) Cam_DrawPlayer(playernum int) bool {
-	if c.Cl.Spectator != 0 && c.Autocam != 0 && c.cam_locked && cl_chasecam.Float() != 0 &&
-		c.Spec_track == playernum {
+func (c *Client) camDrawPlayer(playernum int) bool {
+	if c.Game.Spectator != 0 && c.AutoCam != 0 && c.camLocked && chaseCam.Float() != 0 &&
+		c.SpecTrack == playernum {
 		return false
 	}
 	return true
 }
 
-func (c *Client) Cam_Unlock() {
-	if c.Autocam == 0 {
+func (c *Client) camUnlock() {
+	if c.AutoCam == 0 {
 		return
 	}
 
-	if c.Cls.Netqw != nil {
+	if c.Session.Conn != nil {
 		st := fmt.Sprintf("%cptrack", protocol.ClcStringCmd)
 		if len(st) < 40 {
-			NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(st), 0))
+			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(st), 0))
 		}
-		NetQW_UnlockMovement(c.Cls.Netqw)
+		NetQW_UnlockMovement(c.Session.Conn)
 	}
 
-	c.Autocam = CAM_NONE
-	c.cam_locked = false
-	c.Sb_updates = 0
+	c.AutoCam = CamNone
+	c.camLocked = false
+	c.StatusBarUpdates = 0
 }
 
-func (c *Client) Cam_Lock(playernum int) {
-	if c.Cls.mvdplayback {
-		c.Cl.Stats = c.Cl.Players[playernum].stats
-		c.ideal_track = playernum
+func (c *Client) camLock(playernum int) {
+	if c.Session.mvdPlayback {
+		c.Game.Stats = c.Game.Players[playernum].stats
+		c.idealTrack = playernum
 	}
-	c.last_lock = float32(c.Cls.Realtime)
+	c.lastLock = float32(c.Session.RealTime)
 
-	if c.Cls.Netqw != nil {
+	if c.Session.Conn != nil {
 		st := fmt.Sprintf("%cptrack %d", protocol.ClcStringCmd, playernum)
 		if len(st) < 40 {
-			NetQW_AppendReliableBuffer(c.Cls.Netqw, append([]byte(st), 0))
+			NetQW_AppendReliableBuffer(c.Session.Conn, append([]byte(st), 0))
 		}
-		NetQW_LockMovement(c.Cls.Netqw)
+		NetQW_LockMovement(c.Session.Conn)
 	}
 
-	c.Spec_track = playernum
-	c.cam_locked = false
-	c.Sb_updates = 0
+	c.SpecTrack = playernum
+	c.camLocked = false
+	c.StatusBarUpdates = 0
 }
 
-func (c *Client) Cam_DoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
-	c.cl_pmove.Origin = vec1
-	return c.cl_pmove.PlayerTrace(&c.cl_pmove.Origin, &vec2)
+func (c *Client) camDoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
+	c.moveState.Origin = vec1
+	return c.moveState.PlayerTrace(&c.moveState.Origin, &vec2)
 }
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func (c *Client) Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, checkvis bool) float32 {
+func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkvis bool) float32 {
 	var v qmath.Vec3
 
-	vectoangles(*vec, &v)
-	c.cl_pmove.Angles = v
+	vecToAngles(*vec, &v)
+	c.moveState.Angles = v
 	vec.NormalizeFast()
 	v = qmath.MA(player.Origin, 800, *vec)
 	// v is endpos
 	// fake a player move
-	trace := c.Cam_DoTrace(player.Origin, v)
+	trace := c.camDoTrace(player.Origin, v)
 	if trace.InWater {
 		return 9999
 	}
@@ -162,7 +162,7 @@ func (c *Client) Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, che
 		v = qmath.Sub(trace.EndPos, self.Origin)
 		length = v.Length()
 
-		trace = c.Cam_DoTrace(self.Origin, *vec)
+		trace = c.camDoTrace(self.Origin, *vec)
 		if trace.Fraction != 1 || trace.InWater {
 			return 9999
 		}
@@ -171,10 +171,10 @@ func (c *Client) Cam_TryFlyby(self, player *player_state_t, vec *qmath.Vec3, che
 }
 
 // Is player visible?
-func (c *Client) Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
+func (c *Client) camIsVisible(player *PlayerState, vec qmath.Vec3) bool {
 	var v qmath.Vec3
 
-	trace := c.Cam_DoTrace(player.Origin, vec)
+	trace := c.camDoTrace(player.Origin, vec)
 	if trace.Fraction != 1 || trace.InWater {
 		return false
 	}
@@ -183,18 +183,18 @@ func (c *Client) Cam_IsVisible(player *player_state_t, vec qmath.Vec3) bool {
 	return v[0]*v[0]+v[1]*v[1]+v[2]*v[2] >= 256
 }
 
-func (c *Client) InitFlyby(self, player *player_state_t, checkvis bool) bool {
+func (c *Client) initFlyby(self, player *PlayerState, checkvis bool) bool {
 	var vec, vec2 qmath.Vec3
 	var forward, right, up qmath.Vec3
 
-	vec = player.viewangles
+	vec = player.viewAngles
 	vec[0] = 0
 	qmath.AngleVectors(vec, &forward, &right, &up)
 
 	var max float32 = 1000
 
 	try := func() {
-		if f := c.Cam_TryFlyby(self, player, &vec2, checkvis); f < max {
+		if f := c.camTryFlyby(self, player, &vec2, checkvis); f < max {
 			max = f
 			vec = vec2
 		}
@@ -246,165 +246,165 @@ func (c *Client) InitFlyby(self, player *player_state_t, checkvis bool) bool {
 	if max >= 1000 {
 		return false
 	}
-	c.cam_locked = true
-	c.desired_position = vec
+	c.camLocked = true
+	c.desiredPosition = vec
 	return true
 }
 
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
-func (c *Client) Cam_Track(cmd *protocol.UserCmd) {
+func (c *Client) camTrack(cmd *protocol.UserCmd) {
 	var vec qmath.Vec3
 
-	if c.Cl.Spectator == 0 {
+	if c.Game.Spectator == 0 {
 		return
 	}
 
-	if c.Autocam == 0 || c.Cls.State != Ca_active {
+	if c.AutoCam == 0 || c.Session.State != Active {
 		return
 	}
 
-	if c.cam_locked && (c.Cl.Players[c.Spec_track].Name == "" || c.Cl.Players[c.Spec_track].Spectator != 0) {
-		c.cam_locked = false
-		c.Cam_Unlock()
+	if c.camLocked && (c.Game.Players[c.SpecTrack].Name == "" || c.Game.Players[c.SpecTrack].Spectator != 0) {
+		c.camLocked = false
+		c.camUnlock()
 		return
 	}
 
-	frame := &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask]
+	frame := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
 
-	if c.Autocam != 0 && c.Cls.mvdplayback {
-		if c.ideal_track != c.Spec_track && c.Cls.Realtime-float64(c.last_lock) > 0.1 &&
-			frame.Playerstate[c.ideal_track].Messagenum == c.Cl.Parsecount {
-			c.Cam_Lock(c.ideal_track)
+	if c.AutoCam != 0 && c.Session.mvdPlayback {
+		if c.idealTrack != c.SpecTrack && c.Session.RealTime-float64(c.lastLock) > 0.1 &&
+			frame.Players[c.idealTrack].MessageNum == c.Game.ParseCount {
+			c.camLock(c.idealTrack)
 		}
 
-		if frame.Playerstate[c.Spec_track].Messagenum != c.Cl.Parsecount {
+		if frame.Players[c.SpecTrack].MessageNum != c.Game.ParseCount {
 			i := 0
 			for ; i < protocol.MaxClients; i++ {
-				if frame.Playerstate[i].Messagenum == c.Cl.Parsecount {
+				if frame.Players[i].MessageNum == c.Game.ParseCount {
 					break
 				}
 			}
 			if i < protocol.MaxClients {
-				c.Cam_Lock(i)
+				c.camLock(i)
 			}
 		}
 	}
 
-	player := &frame.Playerstate[c.Spec_track]
-	self := &frame.Playerstate[c.Cl.Playernum]
+	player := &frame.Players[c.SpecTrack]
+	self := &frame.Players[c.Game.PlayerNum]
 
-	if !c.cam_locked || !c.Cam_IsVisible(player, c.desired_position) {
-		if !c.cam_locked || c.Cls.Realtime-c.cam_lastviewtime > 0.1 {
-			if !c.InitFlyby(self, player, true) {
-				c.InitFlyby(self, player, false)
+	if !c.camLocked || !c.camIsVisible(player, c.desiredPosition) {
+		if !c.camLocked || c.Session.RealTime-c.camLastViewTime > 0.1 {
+			if !c.initFlyby(self, player, true) {
+				c.initFlyby(self, player, false)
 			}
-			c.cam_lastviewtime = c.Cls.Realtime
+			c.camLastViewTime = c.Session.RealTime
 		}
 	} else {
-		c.cam_lastviewtime = c.Cls.Realtime
+		c.camLastViewTime = c.Session.RealTime
 	}
 
 	// couldn't track for some reason
-	if !c.cam_locked || c.Autocam == 0 {
+	if !c.camLocked || c.AutoCam == 0 {
 		return
 	}
 
-	do_tmove := false
-	if cl_chasecam.Float() != 0 {
+	doTmove := false
+	if chaseCam.Float() != 0 {
 		cmd.ForwardMove = 0
 		cmd.SideMove = 0
 		cmd.UpMove = 0
 
-		c.Cl.viewangles = player.viewangles
-		c.desired_position = player.Origin
-		if c.desired_position != self.Origin {
-			do_tmove = true
+		c.Game.viewAngles = player.viewAngles
+		c.desiredPosition = player.Origin
+		if c.desiredPosition != self.Origin {
+			doTmove = true
 			// move there locally immediately
-			self.Origin = c.desired_position
+			self.Origin = c.desiredPosition
 		}
 	} else {
 		// Ok, move to our desired position and set our angles to view
 		// the player
-		vec = qmath.Sub(c.desired_position, self.Origin)
+		vec = qmath.Sub(c.desiredPosition, self.Origin)
 		cmd.ForwardMove = 0
 		cmd.SideMove = 0
 		cmd.UpMove = 0
 		if vec.Length() > 16 {
 			// close enough?
-			do_tmove = true
+			doTmove = true
 		}
 		// move there locally immediately
-		self.Origin = c.desired_position
+		self.Origin = c.desiredPosition
 
-		vec = qmath.Sub(player.Origin, c.desired_position)
-		vectoangles(vec, &c.Cl.viewangles)
-		c.Cl.viewangles[0] = -c.Cl.viewangles[0]
-		if c.Cl.viewangles[0] < 0 {
-			c.Cl.viewangles[0] += 360
+		vec = qmath.Sub(player.Origin, c.desiredPosition)
+		vecToAngles(vec, &c.Game.viewAngles)
+		c.Game.viewAngles[0] = -c.Game.viewAngles[0]
+		if c.Game.viewAngles[0] < 0 {
+			c.Game.viewAngles[0] += 360
 		}
 	}
 
-	c.mouse.SetAngles(c.Cl.viewangles)
+	c.mouse.SetAngles(c.Game.viewAngles)
 
-	if do_tmove && c.Cls.Netqw != nil {
-		NetQW_SetTeleport(c.Cls.Netqw, c.desired_position, c.Cls.Ftexsupported&protocol.FTEXFloatCoords != 0)
+	if doTmove && c.Session.Conn != nil {
+		NetQW_SetTeleport(c.Session.Conn, c.desiredPosition, c.Session.Extensions&protocol.FTEXFloatCoords != 0)
 	}
 }
 
-func (c *Client) Cam_FinishMove(cmd *protocol.UserCmd) {
-	if c.Cls.State != Ca_active {
+func (c *Client) camFinishMove(cmd *protocol.UserCmd) {
+	if c.Session.State != Active {
 		return
 	}
 
-	if c.Cl.Spectator == 0 { // only in spectator mode
+	if c.Game.Spectator == 0 { // only in spectator mode
 		return
 	}
 
 	if cmd.Buttons&protocol.ButtonAttack != 0 {
-		if c.oldbuttons&protocol.ButtonAttack == 0 {
-			c.oldbuttons |= protocol.ButtonAttack
-			c.Autocam++
+		if c.oldButtons&protocol.ButtonAttack == 0 {
+			c.oldButtons |= protocol.ButtonAttack
+			c.AutoCam++
 
-			if c.Autocam > CAM_TRACK {
-				c.Cam_Unlock()
-				cmd.Angles = c.Cl.viewangles
+			if c.AutoCam > CamTrack {
+				c.camUnlock()
+				cmd.Angles = c.Game.viewAngles
 				return
 			}
 		} else {
 			return
 		}
 	} else {
-		c.oldbuttons &^= protocol.ButtonAttack
-		if c.Autocam == 0 {
+		c.oldButtons &^= protocol.ButtonAttack
+		if c.AutoCam == 0 {
 			return
 		}
 	}
 
-	if c.cam_locked {
-		if cmd.Buttons&protocol.ButtonJump != 0 && c.oldbuttons&protocol.ButtonJump != 0 {
+	if c.camLocked {
+		if cmd.Buttons&protocol.ButtonJump != 0 && c.oldButtons&protocol.ButtonJump != 0 {
 			return // don't pogo stick
 		}
 
 		if cmd.Buttons&protocol.ButtonJump == 0 {
-			c.oldbuttons &^= protocol.ButtonJump
+			c.oldButtons &^= protocol.ButtonJump
 			return
 		}
-		c.oldbuttons |= protocol.ButtonJump // don't jump again until released
+		c.oldButtons |= protocol.ButtonJump // don't jump again until released
 	}
 
 	var end int
-	if c.cam_locked && c.Autocam != 0 {
-		end = (c.ideal_track + 1) % protocol.MaxClients
+	if c.camLocked && c.AutoCam != 0 {
+		end = (c.idealTrack + 1) % protocol.MaxClients
 	} else {
-		end = c.ideal_track
+		end = c.idealTrack
 	}
 	i := end
 	for {
-		s := &c.Cl.Players[i]
+		s := &c.Game.Players[i]
 		if s.Name != "" && s.Spectator == 0 {
-			c.Cam_Lock(i)
-			c.ideal_track = i
+			c.camLock(i)
+			c.idealTrack = i
 			return
 		}
 		i = (i + 1) % protocol.MaxClients
@@ -413,89 +413,89 @@ func (c *Client) Cam_FinishMove(cmd *protocol.UserCmd) {
 		}
 	}
 	// stay on same guy?
-	i = c.ideal_track
-	s := &c.Cl.Players[i]
+	i = c.idealTrack
+	s := &c.Game.Players[i]
 	if s.Name != "" && s.Spectator == 0 {
-		c.Cam_Lock(i)
+		c.camLock(i)
 		return
 	}
 	console.Printf("No target found ...\n")
-	c.Autocam = 0
-	c.cam_locked = false
+	c.AutoCam = 0
+	c.camLocked = false
 }
 
-func (c *Client) Cam_Reset() {
-	c.Autocam = CAM_NONE
-	c.Spec_track = 0
-	c.ideal_track = 0
+func (c *Client) camReset() {
+	c.AutoCam = CamNone
+	c.SpecTrack = 0
+	c.idealTrack = 0
 }
 
 // Fixes spectator chasecam demos
-func (c *Client) Cam_TryLock() {
-	if c.Cl.Validsequence == 0 {
+func (c *Client) camTryLock() {
+	if c.Game.ValidSequence == 0 {
 		return
 	}
 
-	if c.Autocam == 0 {
-		c.cam_lastlocktime = 0
+	if c.AutoCam == 0 {
+		c.camLastLockTime = 0
 	}
 
-	old_autocam := c.Autocam
-	old_spec_track := c.Spec_track
+	oldAutocam := c.AutoCam
+	oldSpecTrack := c.SpecTrack
 
-	state := &c.Cl.Frames[c.Cl.Validsequence&protocol.UpdateMask].Playerstate
+	state := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players
 	for i := 0; i < protocol.MaxClients; i++ {
-		if c.Cl.Players[i].Name == "" || c.Cl.Players[i].Spectator != 0 ||
-			state[i].Messagenum != c.Cl.Parsecount {
+		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 ||
+			state[i].MessageNum != c.Game.ParseCount {
 			continue
 		}
 
-		if math.Abs(float64(state[i].command.Angles[0]-c.Cl.viewangles[0])) < 2 && math.Abs(float64(state[i].command.Angles[1]-c.Cl.viewangles[1])) < 2 {
+		if math.Abs(float64(state[i].command.Angles[0]-c.Game.viewAngles[0])) < 2 && math.Abs(float64(state[i].command.Angles[1]-c.Game.viewAngles[1])) < 2 {
 			j := 0
 			for ; j < 3; j++ {
-				if math.Abs(float64(state[i].Origin[j]-state[c.Cl.Playernum].Origin[j])) > 200 {
+				if math.Abs(float64(state[i].Origin[j]-state[c.Game.PlayerNum].Origin[j])) > 200 {
 					break // too far
 				}
 			}
 			if j < 3 {
 				continue
 			}
-			c.Autocam = CAM_TRACK
-			c.Spec_track = i
-			c.cam_locked = true
-			c.cam_lastlocktime = float32(c.Cls.Realtime)
+			c.AutoCam = CamTrack
+			c.SpecTrack = i
+			c.camLocked = true
+			c.camLastLockTime = float32(c.Session.RealTime)
 			break
 		}
 	}
 
-	if c.Cls.Realtime-float64(c.cam_lastlocktime) > 0.3 {
+	if c.Session.RealTime-float64(c.camLastLockTime) > 0.3 {
 		// Couldn't lock to any player for 0.3 seconds, so assume the
 		// spectator switched to free spectator mode
-		c.Autocam = CAM_NONE
-		c.Spec_track = 0
-		c.cam_locked = false
+		c.AutoCam = CamNone
+		c.SpecTrack = 0
+		c.camLocked = false
 	}
 
-	if c.Autocam != old_autocam || c.Spec_track != old_spec_track {
-		c.Sb_updates = 0
+	if c.AutoCam != oldAutocam || c.SpecTrack != oldSpecTrack {
+		c.StatusBarUpdates = 0
 	}
 }
 
-func (c *Client) CL_CvarInitCam() {
+func (c *Client) RegisterCamera() {
 	cvar.SetGroup(cvar.GroupSpectator)
-	cvar.Register(&cl_chasecam)
+	cvar.Register(&chaseCam)
 	cvar.ResetGroup()
 
-	cmd.AddCommand("track", c.CL_Track_f)
+	cmd.AddCommand("track", c.trackCommand)
 }
 
-func (c *Client) CL_Track_f() {
-	if c.Cls.State < Ca_connected {
+func (c *Client) trackCommand() {
+	if c.Session.State < Connected {
 		console.Printf("You must be connected to track\n")
 		return
 	}
 
-	if c.Cl.Spectator == 0 {
+	if c.Game.Spectator == 0 {
 		console.Printf("You can only track in spectator mode\n")
 		return
 	}
@@ -506,11 +506,11 @@ func (c *Client) CL_Track_f() {
 	}
 
 	arg := qtext.Argv(1)
-	slot := c.Player_GetSlot(arg)
-	if slot == PLAYER_NAME_NOMATCH {
+	slot := c.playerArgSlot(arg)
+	if slot == playerNameNoMatch {
 		console.Printf("%s : no such player %s\n", qtext.Argv(0), arg)
 		return
-	} else if slot == PLAYER_ID_NOMATCH {
+	} else if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(arg))
 		return
 	} else if slot < 0 || slot >= protocol.MaxClients { // PLAYER_NUM_MISMATCH covered by this
@@ -518,19 +518,19 @@ func (c *Client) CL_Track_f() {
 		return
 	}
 
-	if c.Cl.Players[slot].Spectator != 0 {
+	if c.Game.Players[slot].Spectator != 0 {
 		console.Printf("You cannot track a spectator\n")
-	} else if c.Cam_TrackNum() != slot {
-		c.Autocam = CAM_TRACK
-		c.Cam_Lock(slot)
-		c.ideal_track = slot
-		c.cam_locked = true
+	} else if c.TrackNum() != slot {
+		c.AutoCam = CamTrack
+		c.camLock(slot)
+		c.idealTrack = slot
+		c.camLocked = true
 	}
 }
 
-func (c *Client) Cam_TrackNum() int {
-	if c.Autocam == 0 {
+func (c *Client) TrackNum() int {
+	if c.AutoCam == 0 {
 		return -1
 	}
-	return c.Spec_track
+	return c.SpecTrack
 }

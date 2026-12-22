@@ -319,8 +319,8 @@ func M_Menu_Demos_f() {
 
 	if !demo_currentdir_init {
 		demo_currentdir_init = true
-		if client.Demo_dir.String() != "" {
-			s = client.Demo_dir.String()
+		if client.DemoDir.String() != "" {
+			s = client.DemoDir.String()
 			for s != "" && (s[0] == '/' || s[0] == '\\') {
 				s = s[1:]
 			}
@@ -587,7 +587,7 @@ func M_Menu_Setup_f() {
 	setup_name = qtext.Truncate(client.Name.String(), 16)
 	setup_team = qtext.Truncate(client.Team.String(), 16)
 	{
-		src := client.Name_short.String()
+		src := client.NameShort.String()
 		for src != "" && src[0] == ' ' {
 			src = src[1:]
 		}
@@ -596,8 +596,8 @@ func M_Menu_Setup_f() {
 			setup_name_short = setup_name_short[:3]
 		}
 	}
-	setup_top = int(client.Topcolor.Float())
-	setup_bottom = int(client.Bottomcolor.Float())
+	setup_top = int(client.TopColor.Float())
+	setup_bottom = int(client.BottomColor.Float())
 }
 
 func M_Setup_Draw() {
@@ -706,9 +706,9 @@ func M_Setup_Key(k int) {
 	case int(input.KeyEnter):
 		client.Name.Set(setup_name)
 		client.Team.Set(setup_team)
-		client.Name_short.Set(fmt.Sprintf("%3s", setup_name_short))
-		client.Topcolor.Set(fmt.Sprintf("%d", setup_top))
-		client.Bottomcolor.Set(fmt.Sprintf("%d", setup_bottom))
+		client.NameShort.Set(fmt.Sprintf("%3s", setup_name_short))
+		client.TopColor.Set(fmt.Sprintf("%d", setup_top))
+		client.BottomColor.Set(fmt.Sprintf("%d", setup_bottom))
 		m_entersound = true
 		M_Menu_MultiPlayer_f()
 
@@ -1014,10 +1014,10 @@ func M_Init() {
 		Menu_AddItem(optionsmenu, MenuItemCvarPosNegBoolean_Create("Invert mouse", &input.MousePitch))
 		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Mouse speed", 1, 11, 0.5, &input.Sensitivity))
 		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("In-game view size", 30, 100, 10, &client.Scr_viewsize))
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &client.V_gamma))
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &client.V_contrast))
-		Menu_AddItem(optionsmenu, MenuItemCvarValuePreset_Create("fps limit", &client.Cl_maxfps, maxfps_presets, uint(len(maxfps_presets))))
+		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("In-game view size", 30, 100, 10, &client.ViewSize))
+		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &client.Gamma))
+		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &client.Contrast))
+		Menu_AddItem(optionsmenu, MenuItemCvarValuePreset_Create("fps limit", &client.MaxFPS, maxfps_presets, uint(len(maxfps_presets))))
 		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &render.CRTPhosphor, 0))
 		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &render.CRTDotBloom, 0))
 		Menu_AddItem(optionsmenu, MenuItemButton_Create("Video modes", 0, M_Menu_Video_f))
@@ -1032,15 +1032,15 @@ func M_Init() {
 	fpsmenu = Menu_Create(1, m_options)
 	if fpsmenu != nil {
 		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &render.ExplosionType, explosiontypevalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Muzzleflashes", &client.Cl_muzzleflash, muzzleflashvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Gib filter", &client.Cl_gibfilter, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Dead body filter", &client.Cl_deadbodyfilter, deadbodyfiltervalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket model", &client.Cl_rocket2grenade, rocket2grenadevalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket trail", &client.R_rockettrail, rockettrailvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Rocket light", &client.R_rocketlight, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Damage filter", &client.V_damagecshift, 1))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Pickup flashes", &client.V_bonusflash, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Powerup glow", &client.R_powerupglow, powerupglowvalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Muzzleflashes", &client.MuzzleFlash, muzzleflashvalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Gib filter", &client.GibFilter, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Dead body filter", &client.DeadBodyFilter, deadbodyfiltervalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket model", &client.RocketToGrenade, rocket2grenadevalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket trail", &client.RocketTrail, rockettrailvalues))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Rocket light", &client.RocketLight, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Damage filter", &client.DamageShift, 1))
+		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Pickup flashes", &client.BonusFlash, 0))
+		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Powerup glow", &client.PowerupGlow, powerupglowvalues))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &render.DrawFlame, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &render.FastSky, 0))
 		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &render.FlashBlend))
