@@ -356,12 +356,12 @@ func DumpPlusCommands(f io.Writer) {
 	DumpPlusCommand(f, &cl.AttackButton, "attack")
 	DumpPlusCommand(f, &cl.UseButton, "use")
 	DumpPlusCommand(f, &cl.JumpButton, "jump")
-	if sb_showscores {
+	if statusBar.sb_showscores {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {
 		fmt.Fprintf(f, "-showscores\n")
 	}
-	if sb_showteamscores {
+	if statusBar.sb_showteamscores {
 		fmt.Fprintf(f, "+showteamscores\n")
 	} else {
 		fmt.Fprintf(f, "-showteamscores\n")

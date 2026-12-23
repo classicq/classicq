@@ -53,6 +53,9 @@ var snd sound.Mixer
 
 var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
+// statusBar draws the status bar and the scoreboards.
+var statusBar = NewHUD(&renderer, &cl)
+
 var host_inerror = false
 
 // This shuts down both the client and server
@@ -261,7 +264,7 @@ func Host_Init(argv []string) {
 	ConfigManager_CvarInit()
 	cl.RegisterMovie()
 	cl.RegisterMatch()
-	Sbar_CvarInit()
+	statusBar.Sbar_CvarInit()
 	cl.RegisterTeamplay()
 	cl.RegisterIgnore()
 	cl.RegisterView()
