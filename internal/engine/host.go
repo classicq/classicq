@@ -27,6 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/hud"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
@@ -54,7 +55,7 @@ var snd sound.Mixer
 var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
 // statusBar draws the status bar and the scoreboards.
-var statusBar = NewHUD(&renderer, &cl)
+var statusBar = hud.NewHUD(&renderer, &cl)
 
 // serverBrowser is the server browser screen.
 var serverBrowser = NewBrowser(&renderer)

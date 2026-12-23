@@ -31,6 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/hud"
 	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/protocol"
@@ -47,7 +48,7 @@ const DEFAULT_SSHOT_FORMAT = "png"
 type Screen struct {
 	renderer *render.Renderer
 	client   *client.Client
-	hud      *HUD
+	hud      *hud.HUD
 	menu     *Menu
 	browser  *Browser
 
@@ -127,11 +128,11 @@ type Screen struct {
 
 // NewScreen returns a screen that draws the game of c through r, with hud,
 // menu and b on top.
-func NewScreen(r *render.Renderer, c *client.Client, hud *HUD, menu *Menu, b *Browser) *Screen {
+func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, menu *Menu, b *Browser) *Screen {
 	return &Screen{
 		renderer:            r,
 		client:              c,
-		hud:                 hud,
+		hud:                 h,
 		menu:                menu,
 		browser:             b,
 		con_cursorspeed:     4,
