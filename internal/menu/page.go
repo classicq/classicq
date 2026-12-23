@@ -41,7 +41,7 @@ type item struct {
 	y uint
 
 	draw      func(it *item, extraX, extraWidth uint)
-	handleKey func(it *item, key int)
+	handleKey func(it *item, key input.Key)
 
 	sub any
 }
@@ -284,10 +284,10 @@ func (m *Menu) drawPage(menu *page) {
 	m.drawCharacter(int(menu.cursorX), int(menu.selectable[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
 }
 
-func (m *Menu) pageKey(menu *page, key int) {
+func (m *Menu) pageKey(menu *page, key input.Key) {
 	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape):
-		if key == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		if menu != nil {
@@ -302,20 +302,20 @@ func (m *Menu) pageKey(menu *page, key int) {
 	}
 
 	switch key {
-	case int(input.KeyHome), int(input.KeyPgUp):
+	case input.KeyHome, input.KeyPgUp:
 		menu.cursor = 0
 
-	case int(input.KeyEnd), int(input.KeyPgDn):
+	case input.KeyEnd, input.KeyPgDn:
 		menu.cursor = menu.numSelectable - 1
 
-	case int(input.KeyUpArrow):
+	case input.KeyUpArrow:
 		if menu.cursor == 0 {
 			menu.cursor = menu.numSelectable - 1
 		} else {
 			menu.cursor--
 		}
 
-	case int(input.KeyDownArrow):
+	case input.KeyDownArrow:
 		if menu.cursor == menu.numSelectable-1 {
 			menu.cursor = 0
 		} else {
@@ -364,10 +364,10 @@ func (m *Menu) newButton(label string, white int, callback func()) *item {
 func drawButton(it *item, extraX, extraWidth uint) {
 }
 
-func (m *Menu) buttonKey(it *item, key int) {
+func (m *Menu) buttonKey(it *item, key input.Key) {
 	menuitembutton := it.sub.(*buttonItem)
 
-	if key == int(input.KeyEnter) {
+	if key == input.KeyEnter {
 		m.mixer.StartLocal("misc/menu2.wav")
 		menuitembutton.callback()
 	}
@@ -412,14 +412,14 @@ func (m *Menu) drawRange(it *item, extraX, extraWidth uint) {
 	m.drawCharacter(int(float32(extraX+8)+(position*float32((i-1)*8))), int(menuitemcvarrange.item.y), 131)
 }
 
-func (m *Menu) rangeKey(it *item, key int) {
+func (m *Menu) rangeKey(it *item, key input.Key) {
 	menuitemcvarrange := it.sub.(*rangeItem)
 
 	switch key {
-	case int(input.KeyEnter), int(input.KeyRightArrow):
+	case input.KeyEnter, input.KeyRightArrow:
 		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.max))
 
-	case int(input.KeyLeftArrow):
+	case input.KeyLeftArrow:
 		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.max))
 
 	default:
@@ -457,11 +457,11 @@ func (m *Menu) drawBool(it *item, extraX, extraWidth uint) {
 	}
 }
 
-func (m *Menu) boolKey(it *item, key int) {
+func (m *Menu) boolKey(it *item, key input.Key) {
 	menuitemcvarboolean := it.sub.(*boolItem)
 
 	switch key {
-	case int(input.KeyEnter), int(input.KeyRightArrow), int(input.KeyLeftArrow):
+	case input.KeyEnter, input.KeyRightArrow, input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu3.wav")
 		menuitemcvarboolean.cvar.SetFloat(float32(qmath.Btoi(menuitemcvarboolean.cvar.Float() == 0)))
 	}
@@ -494,11 +494,11 @@ func (m *Menu) drawSign(it *item, extraX, extraWidth uint) {
 	}
 }
 
-func (m *Menu) signKey(it *item, key int) {
+func (m *Menu) signKey(it *item, key input.Key) {
 	menuitemcvarposnegboolean := it.sub.(*signItem)
 
 	switch key {
-	case int(input.KeyEnter), int(input.KeyRightArrow), int(input.KeyLeftArrow):
+	case input.KeyEnter, input.KeyRightArrow, input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu3.wav")
 		menuitemcvarposnegboolean.cvar.SetFloat(-menuitemcvarposnegboolean.cvar.Float())
 	}
@@ -537,7 +537,7 @@ func (m *Menu) drawSelect(it *item, extraX, extraWidth uint) {
 	m.print(int(extraX+8), int(it.y), menuitemcvarmultiselect.values[value])
 }
 
-func (m *Menu) selectKey(it *item, key int) {
+func (m *Menu) selectKey(it *item, key input.Key) {
 	var value int
 
 	menuitemcvarmultiselect := it.sub.(*selectItem)
@@ -545,7 +545,7 @@ func (m *Menu) selectKey(it *item, key int) {
 	value = int(menuitemcvarmultiselect.cvar.Float())
 
 	switch key {
-	case int(input.KeyEnter), int(input.KeyRightArrow):
+	case input.KeyEnter, input.KeyRightArrow:
 		m.mixer.StartLocal("misc/menu2.wav")
 		value++
 		if value >= menuitemcvarmultiselect.numValues {
@@ -554,7 +554,7 @@ func (m *Menu) selectKey(it *item, key int) {
 
 		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
 
-	case int(input.KeyLeftArrow):
+	case input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu2.wav")
 		value--
 		if value < 0 {
@@ -613,7 +613,7 @@ func (m *Menu) drawPreset(it *item, extraX, extraWidth uint) {
 	m.print(int(extraX)+(sliderChars+1)*8, int(it.y), buf)
 }
 
-func (m *Menu) presetKey(it *item, key int) {
+func (m *Menu) presetKey(it *item, key input.Key) {
 	var v, next int
 	var i uint
 
@@ -622,7 +622,7 @@ func (m *Menu) presetKey(it *item, key int) {
 	next = v
 
 	switch key {
-	case int(input.KeyEnter), int(input.KeyRightArrow):
+	case input.KeyEnter, input.KeyRightArrow:
 		next = preset.values[preset.numValues-1]
 		for i = 0; i < preset.numValues; i++ {
 			if preset.values[i] > v {
@@ -631,7 +631,7 @@ func (m *Menu) presetKey(it *item, key int) {
 			}
 		}
 
-	case int(input.KeyLeftArrow):
+	case input.KeyLeftArrow:
 		next = preset.values[0]
 		for i = preset.numValues; i > 0; i-- {
 			if preset.values[i-1] < v {

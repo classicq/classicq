@@ -54,8 +54,8 @@ func (s *Screen) InitKeys() {
 	s.consoleKeys['~'] = false
 
 	s.menuBound[input.KeyEscape] = true
-	for i := 0; i < 12; i++ {
-		s.menuBound[int(input.KeyF1)+i] = true
+	for key := input.KeyF1; key <= input.KeyF12; key++ {
+		s.menuBound[key] = true
 	}
 }
 
@@ -95,10 +95,10 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 
 		switch input.KeyDest {
 		case input.DestMessage:
-			s.messageKey(int(key))
+			s.messageKey(key)
 
 		case input.DestMenu:
-			s.menu.Key(int(key))
+			s.menu.Key(key)
 
 		case input.DestGame:
 			s.menu.Toggle()
@@ -111,7 +111,7 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 			}
 
 		case input.DestBrowser:
-			s.browser.Key(int(key), s.client.Session.RealTime)
+			s.browser.Key(key, s.client.Session.RealTime)
 		}
 
 		return
@@ -143,16 +143,16 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 
 	switch input.KeyDest {
 	case input.DestMessage:
-		s.messageKey(int(key))
+		s.messageKey(key)
 
 	case input.DestMenu:
-		s.menu.Key(int(key))
+		s.menu.Key(key)
 
 	case input.DestGame, input.DestConsole:
-		s.consoleKey(int(key))
+		s.consoleKey(key)
 
 	case input.DestBrowser:
-		s.browser.Key(int(key), s.client.Session.RealTime)
+		s.browser.Key(key, s.client.Session.RealTime)
 	}
 }
 

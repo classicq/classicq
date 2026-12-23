@@ -41,36 +41,36 @@ func (m *Menu) drawMain() {
 	m.drawPic(m.dotPics[f], 54, 32+m.mainCursor*20, 16, 24)
 }
 
-func (m *Menu) mainKey(key int) {
+func (m *Menu) mainKey(key input.Key) {
 	switch key {
-	case int(input.KeyEscape):
+	case input.KeyEscape:
 		input.KeyDest = input.DestGame
 		m.state = stateNone
 		m.renderer.SetMouseGrab(1)
 
-	case int(input.KeyUpArrow):
+	case input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.mainCursor--
 		if m.mainCursor < 0 {
 			m.mainCursor = mainItems - 1
 		}
 
-	case int(input.KeyDownArrow):
+	case input.KeyDownArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.mainCursor++
 		if m.mainCursor >= mainItems {
 			m.mainCursor = 0
 		}
 
-	case int(input.KeyHome), int(input.KeyPgUp):
+	case input.KeyHome, input.KeyPgUp:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.mainCursor = 0
 
-	case int(input.KeyEnd), int(input.KeyPgDn):
+	case input.KeyEnd, input.KeyPgDn:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.mainCursor = mainItems - 1
 
-	case int(input.KeyEnter):
+	case input.KeyEnter:
 		m.enterSound = true
 
 		switch m.mainCursor {
@@ -102,10 +102,10 @@ func (m *Menu) drawSinglePlayer() {
 	m.printWhite(88, 13*8, "Internet play only")
 }
 
-func (m *Menu) singlePlayerKey(key int) {
+func (m *Menu) singlePlayerKey(key input.Key) {
 	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape), int(input.KeyEnter):
-		if key == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape, input.KeyEnter:
+		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		m.leave(stateMain)
@@ -141,22 +141,22 @@ func (m *Menu) drawHelp() {
 	m.drawPic(m.helpPics[m.helpPage], 0, 0, 320, 200)
 }
 
-func (m *Menu) helpKey(key int) {
+func (m *Menu) helpKey(key input.Key) {
 	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape):
-		if key == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		m.leave(stateMain)
 
-	case int(input.KeyUpArrow), int(input.KeyRightArrow):
+	case input.KeyUpArrow, input.KeyRightArrow:
 		m.enterSound = true
 		m.helpPage++
 		if m.helpPage >= numHelpPages {
 			m.helpPage = 0
 		}
 
-	case int(input.KeyDownArrow), int(input.KeyLeftArrow):
+	case input.KeyDownArrow, input.KeyLeftArrow:
 		m.enterSound = true
 		m.helpPage--
 		if m.helpPage < 0 {
@@ -182,9 +182,9 @@ func (m *Menu) AskQuit() {
 	}
 }
 
-func (m *Menu) quitKey(key int) {
+func (m *Menu) quitKey(key input.Key) {
 	switch key {
-	case int(input.KeyEscape), 'n', 'N':
+	case input.KeyEscape, 'n', 'N':
 		if m.wasInMenus {
 			m.state = m.quitPrevState
 			m.enterSound = true
@@ -194,7 +194,7 @@ func (m *Menu) quitKey(key int) {
 			m.renderer.SetMouseGrab(1)
 		}
 
-	case int(input.KeyEnter), 'Y', 'y':
+	case input.KeyEnter, 'Y', 'y':
 		input.KeyDest = input.DestConsole
 		m.host.Quit()
 

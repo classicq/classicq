@@ -26,12 +26,12 @@ import (
 )
 
 // Key handles a key press while the browser is open.
-func (b *Browser) Key(key int, now float64) {
-	if key >= int(input.KeyF1) && key <= int(input.KeyF12) {
-		if kb, ok := input.Binding(input.Key(key)); ok {
+func (b *Browser) Key(key input.Key, now float64) {
+	if key >= input.KeyF1 && key <= input.KeyF12 {
+		if kb, ok := input.Binding(key); ok {
 			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
 				cmd.AddText(qtext.Snprintf(1024, "%s %d\n", kb, key))
-				input.Hold(input.Key(key))
+				input.Hold(key)
 			} else {
 				cmd.AddText(kb)
 				cmd.AddText("\n")
@@ -58,12 +58,12 @@ func (b *Browser) Key(key int, now float64) {
 		if b.playerSearch {
 			tab.changed = true
 			update := false
-			if key == int(input.KeyEscape) {
+			if key == input.KeyEscape {
 				b.playerSearch = false
 				return
 			}
 
-			if key == int(input.KeyEnter) {
+			if key == input.KeyEnter {
 				b.playerSearch = false
 			}
 
@@ -80,7 +80,7 @@ func (b *Browser) Key(key int, now float64) {
 				b.updateTab(tab)
 			}
 
-			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
+			if key != input.KeyUpArrow && key != input.KeyDownArrow && key != input.KeyEnter {
 				return
 			}
 		}
@@ -88,12 +88,12 @@ func (b *Browser) Key(key int, now float64) {
 		if b.textSearch {
 			tab.changed = true
 			update := false
-			if key == int(input.KeyEscape) {
+			if key == input.KeyEscape {
 				b.textSearch = false
 				return
 			}
 
-			if key == int(input.KeyEnter) {
+			if key == input.KeyEnter {
 				b.textSearch = false
 			}
 
@@ -110,7 +110,7 @@ func (b *Browser) Key(key int, now float64) {
 				b.updateTab(tab)
 			}
 
-			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
+			if key != input.KeyUpArrow && key != input.KeyDownArrow && key != input.KeyEnter {
 				return
 			}
 		}
@@ -120,14 +120,14 @@ func (b *Browser) Key(key int, now float64) {
 			return
 		}
 
-		if key == int(input.KeyIns) {
+		if key == input.KeyIns {
 			if b.activeTab.friends {
 				return
 			}
 			b.serverInsert = true
 		}
 
-		if key == int(input.KeyUpArrow) {
+		if key == input.KeyUpArrow {
 			if b.servers == nil {
 				return
 			}
@@ -155,7 +155,7 @@ func (b *Browser) Key(key int, now float64) {
 			return
 		}
 
-		if key == int(input.KeyDownArrow) {
+		if key == input.KeyDownArrow {
 			if b.servers == nil {
 				return
 			}
@@ -182,7 +182,7 @@ func (b *Browser) Key(key int, now float64) {
 			return
 		}
 
-		if key == int(input.KeyEnter) {
+		if key == input.KeyEnter {
 			if b.servers == nil {
 				return
 			}
@@ -250,19 +250,19 @@ func (b *Browser) Key(key int, now float64) {
 		}
 	}
 
-	if key == int(input.KeyEscape) {
+	if key == input.KeyEscape {
 		b.close()
 		return
 	}
 }
 
-func (b *Browser) helpKey(key int) {
-	if key == int(input.KeyEscape) {
+func (b *Browser) helpKey(key input.Key) {
+	if key == input.KeyEscape {
 		b.window = b.helpPrev
 		return
 	}
 
-	if key == int(input.KeyRightArrow) {
+	if key == input.KeyRightArrow {
 		b.helpPage++
 		if b.helpPage >= helpPages {
 			b.helpPage = 0
@@ -270,7 +270,7 @@ func (b *Browser) helpKey(key int) {
 		return
 	}
 
-	if key == int(input.KeyLeftArrow) {
+	if key == input.KeyLeftArrow {
 		b.helpPage--
 		if b.helpPage <= 0 {
 			b.helpPage = helpPages - 1
@@ -279,8 +279,8 @@ func (b *Browser) helpKey(key int) {
 	}
 }
 
-func (b *Browser) serverInsertKey(key int) {
-	if key == int(input.KeyTab) {
+func (b *Browser) serverInsertKey(key input.Key) {
+	if key == input.KeyTab {
 		b.serverInsertBox++
 		if b.serverInsertBox > 1 {
 			b.serverInsertBox = 0
@@ -288,12 +288,12 @@ func (b *Browser) serverInsertKey(key int) {
 		return
 	}
 
-	if key == int(input.KeyEscape) {
+	if key == input.KeyEscape {
 		b.serverInsert = false
 		return
 	}
 
-	if key == int(input.KeyEnter) {
+	if key == input.KeyEnter {
 		// SB_Server_Add does nothing
 		b.serverInsert = false
 		return
@@ -312,11 +312,11 @@ func (b *Browser) serverInsertKey(key int) {
 
 // editTextBox applies a key to the text in str, which ends at its first
 // zero byte, and to the cursor.
-func editTextBox(key int, str []byte, position *int) {
+func editTextBox(key input.Key, str []byte, position *int) {
 	size := len(str)
 	length := qtext.BufEnd(str, 0)
 
-	if key == int(input.KeyLeftArrow) {
+	if key == input.KeyLeftArrow {
 		*position -= 1
 		if *position < 0 {
 			*position = 0
@@ -324,7 +324,7 @@ func editTextBox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.KeyRightArrow) {
+	if key == input.KeyRightArrow {
 		*position += 1
 		if *position > length {
 			*position = length
@@ -332,7 +332,7 @@ func editTextBox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.KeyDel) {
+	if key == input.KeyDel {
 		i := *position
 		if *position >= length-1 {
 			return
@@ -344,7 +344,7 @@ func editTextBox(key int, str []byte, position *int) {
 		return
 	}
 
-	if key == int(input.KeyBackspace) {
+	if key == input.KeyBackspace {
 		i := *position - 1
 		if *position < 1 {
 			return

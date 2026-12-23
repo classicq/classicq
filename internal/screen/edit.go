@@ -53,11 +53,11 @@ func (s *Screen) editLinePut(pos int, text string, size int) {
 
 // consoleKey handles a key at the console: line editing, history,
 // completion and the scrollback.
-func (s *Screen) consoleKey(key int) {
+func (s *Screen) consoleKey(key input.Key) {
 	line := &s.keyLines[s.editIndex]
 	lineLen := func() int { return len(qtext.CString(line[:])) }
 
-	switch input.Key(key) {
+	switch key {
 	case input.KeyEnter:
 		lf := true
 		// backslash text are commands
@@ -201,7 +201,7 @@ func (s *Screen) consoleKey(key int) {
 		return
 
 	case input.KeyPgUp, input.KeyWheelUp:
-		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgUp {
+		if input.Down(input.KeyCtrl) && key == input.KeyPgUp {
 			console.ScrollUp(uint32((int(s.consoleLines) - 40) >> 3))
 		} else {
 			console.ScrollUp(2)
@@ -209,7 +209,7 @@ func (s *Screen) consoleKey(key int) {
 		return
 
 	case input.KeyWheelDown, input.KeyPgDn:
-		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgDn {
+		if input.Down(input.KeyCtrl) && key == input.KeyPgDn {
 			console.ScrollDown(uint32((int(s.consoleLines) - 40) >> 3))
 		} else {
 			console.ScrollDown(2)
@@ -232,7 +232,7 @@ func (s *Screen) consoleKey(key int) {
 		}
 		return
 	}
-	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || input.Key(key) == input.KeyPaste {
+	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || key == input.KeyPaste {
 		if clipText := s.renderer.ClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > maxCommandLine-1 {
@@ -576,10 +576,10 @@ func (s *Screen) messageMode2Command() {
 	s.beginChat(true)
 }
 
-func (s *Screen) messageKey(key int) {
+func (s *Screen) messageKey(key input.Key) {
 	chatLen := func() int { return len(qtext.CString(s.chatBuffer[:])) }
 
-	switch input.Key(key) {
+	switch key {
 	case input.KeyEnter:
 		if s.chatBuffer[0] != 0 {
 			if s.chatTeam {

@@ -365,18 +365,18 @@ func formatDemoSize(t string) string {
 	return string(b)
 }
 
-func (m *Menu) demosKey(key int) {
+func (m *Menu) demosKey(key input.Key) {
 	var sortTarget demoSortType
 
 	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape):
-		if key == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		m.demoPrev = qtext.Truncate(m.demoList[m.demoCursor+m.demoBase].name, maxDemoName)
 		m.leave(stateMultiplayer)
 
-	case int(input.KeyUpArrow):
+	case input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		if m.demoCursor > 0 {
 			m.demoCursor--
@@ -384,7 +384,7 @@ func (m *Menu) demosKey(key int) {
 			m.demoBase--
 		}
 
-	case int(input.KeyDownArrow):
+	case input.KeyDownArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		if m.demoCursor+m.demoBase < m.demoCount-1 {
 			if m.demoCursor < demoMaxLines-1 {
@@ -394,12 +394,12 @@ func (m *Menu) demosKey(key int) {
 			}
 		}
 
-	case int(input.KeyHome):
+	case input.KeyHome:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.demoCursor = 0
 		m.demoBase = 0
 
-	case int(input.KeyEnd):
+	case input.KeyEnd:
 		m.mixer.StartLocal("misc/menu1.wav")
 		if m.demoCount > demoMaxLines {
 			m.demoCursor = demoMaxLines - 1
@@ -409,7 +409,7 @@ func (m *Menu) demosKey(key int) {
 			m.demoCursor = m.demoCount - 1
 		}
 
-	case int(input.KeyPgUp):
+	case input.KeyPgUp:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.demoCursor -= demoMaxLines - 1
 		if m.demoCursor < 0 {
@@ -420,7 +420,7 @@ func (m *Menu) demosKey(key int) {
 			m.demoCursor = 0
 		}
 
-	case int(input.KeyPgDn):
+	case input.KeyPgDn:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.demoCursor += demoMaxLines - 1
 		if m.demoBase+m.demoCursor >= m.demoCount {
@@ -434,7 +434,7 @@ func (m *Menu) demosKey(key int) {
 			}
 		}
 
-	case int(input.KeyEnter):
+	case input.KeyEnter:
 		if m.demoCount == 0 || m.demoList[m.demoBase+m.demoCursor].kind == entryMessage {
 			break
 		}
@@ -485,7 +485,7 @@ func (m *Menu) demosKey(key int) {
 		m.sortDemos()
 		m.positionDemoCursor()
 
-	case int(input.KeySpace):
+	case input.KeySpace:
 		m.demoPrev = qtext.Truncate(m.demoList[m.demoCursor+m.demoBase].name, maxDemoName)
 		m.readDemoDirectory()
 	}

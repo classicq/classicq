@@ -61,7 +61,7 @@ func (m *Menu) drawKeys() {
 	m.drawBindings(bindNames, m.keysCursor, m.bindGrab)
 }
 
-func (m *Menu) keysKey(k int) {
+func (m *Menu) keysKey(k input.Key) {
 	m.bindingsKey(bindNames, &m.keysCursor, &m.bindGrab, k)
 }
 
@@ -102,14 +102,14 @@ func (m *Menu) drawTeamComms() {
 	m.drawBindings(teamCommsBindNames, m.teamCommsCursor, m.teamCommsGrab)
 }
 
-func (m *Menu) teamCommsKey(k int) {
+func (m *Menu) teamCommsKey(k input.Key) {
 	m.bindingsKey(teamCommsBindNames, &m.teamCommsCursor, &m.teamCommsGrab, k)
 }
 
 // the keys and team comms screens share their drawing and key handling
 func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	var x, y, i int
-	var keys [2]int
+	var keys [2]input.Key
 	var name string
 
 	m.drawPic(m.customizeTitlePic, (320-184)/2, 4, 184, 24)
@@ -135,12 +135,12 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 		if keys[0] == -1 {
 			m.print(172, y, "???")
 		} else {
-			name = input.Key(keys[0]).String()
+			name = keys[0].String()
 			m.print(172, y, name)
 			x = len(name) * 8
 			if keys[1] != -1 {
 				m.print(172+x+8, y, "or")
-				m.print(172+x+32, y, input.Key(keys[1]).String())
+				m.print(172+x+32, y, keys[1].String())
 			}
 		}
 	}
@@ -152,16 +152,16 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	}
 }
 
-func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
-	var keys [2]int
+func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.Key) {
+	var keys [2]input.Key
 
 	if *grab {
 		// defining a key
 		m.mixer.StartLocal("misc/menu1.wav")
-		if k == int(input.KeyEscape) {
+		if k == input.KeyEscape {
 			*grab = false
 		} else if k != '`' {
-			input.Bind(input.Key(k), names[*cursor][0])
+			input.Bind(k, names[*cursor][0])
 		}
 
 		*grab = false
@@ -169,13 +169,13 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 	}
 
 	switch k {
-	case int(input.KeyBackspace), int(input.KeyEscape):
-		if k == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape:
+		if k == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		m.leave(stateOptions)
 
-	case int(input.KeyLeftArrow), int(input.KeyUpArrow):
+	case input.KeyLeftArrow, input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		for {
 			*cursor--
@@ -187,7 +187,7 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 			}
 		}
 
-	case int(input.KeyDownArrow), int(input.KeyRightArrow):
+	case input.KeyDownArrow, input.KeyRightArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		for {
 			*cursor++
@@ -199,21 +199,21 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 			}
 		}
 
-	case int(input.KeyHome), int(input.KeyPgUp):
+	case input.KeyHome, input.KeyPgUp:
 		m.mixer.StartLocal("misc/menu1.wav")
 		*cursor = 0
 		for names[*cursor][0] == "" {
 			*cursor++
 		}
 
-	case int(input.KeyEnd), int(input.KeyPgDn):
+	case input.KeyEnd, input.KeyPgDn:
 		m.mixer.StartLocal("misc/menu1.wav")
 		*cursor = len(names) - 1
 		for names[*cursor][0] == "" {
 			*cursor--
 		}
 
-	case int(input.KeyEnter): // go into bind mode
+	case input.KeyEnter: // go into bind mode
 		findKeysForCommand(names[*cursor][0], &keys)
 		m.mixer.StartLocal("misc/menu2.wav")
 		if keys[1] != -1 {
@@ -221,27 +221,29 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 		}
 		*grab = true
 
-	case int(input.KeyDel): // delete bindings
+	case input.KeyDel: // delete bindings
 		m.mixer.StartLocal("misc/menu2.wav")
 		unbindCommand(names[*cursor][0])
 	}
 }
 
-func findKeysForCommand(command string, pair *[2]int) {
-	var count, j int
+// findKeysForCommand finds up to two keys bound to command; -1 stands for
+// none.
+func findKeysForCommand(command string, pair *[2]input.Key) {
+	var count int
 
 	pair[0] = -1
 	pair[1] = -1
 	count = 0
 
-	for j = 0; j < 256; j++ {
-		b, ok := input.Binding(input.Key(j))
+	for j := input.Key(0); j < 256; j++ {
+		b, ok := input.Binding(j)
 		if !ok {
 			continue
 		}
 		if b == command {
 			if count != 0 {
-				if j == pair[0]+1 && (pair[0] == int(input.KeyLCtrl) || pair[0] == int(input.KeyLShift) || pair[0] == int(input.KeyLAlt)) {
+				if j == pair[0]+1 && (pair[0] == input.KeyLCtrl || pair[0] == input.KeyLShift || pair[0] == input.KeyLAlt) {
 
 					pair[0]--
 					continue
@@ -251,7 +253,7 @@ func findKeysForCommand(command string, pair *[2]int) {
 			count++
 			if count == 2 {
 
-				if input.SidesMatch(input.Key(pair[1])) {
+				if input.SidesMatch(pair[1]) {
 					pair[1]++
 				}
 				break
@@ -261,15 +263,13 @@ func findKeysForCommand(command string, pair *[2]int) {
 }
 
 func unbindCommand(command string) {
-	var j int
-
-	for j = 0; j < 256; j++ {
-		b, ok := input.Binding(input.Key(j))
+	for j := input.Key(0); j < 256; j++ {
+		b, ok := input.Binding(j)
 		if !ok {
 			continue
 		}
 		if b == command {
-			input.Unbind(input.Key(j))
+			input.Unbind(j)
 		}
 	}
 }

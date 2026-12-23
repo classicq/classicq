@@ -409,7 +409,7 @@ func (m *Menu) Draw() {
 }
 
 // Key handles a key press while the menu has the keys.
-func (m *Menu) Key(key int) {
+func (m *Menu) Key(key input.Key) {
 	switch m.state {
 	case stateNone:
 		return

@@ -99,36 +99,36 @@ func (m *Menu) drawSetup() {
 	}
 }
 
-func (m *Menu) setupKey(k int) {
+func (m *Menu) setupKey(k input.Key) {
 	var l int
 
 	switch k {
-	case int(input.KeyEscape):
+	case input.KeyEscape:
 		m.leave(stateMultiplayer)
 
-	case int(input.KeyUpArrow):
+	case input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.setupCursor--
 		if m.setupCursor < 0 {
 			m.setupCursor = numSetupCommands - 1
 		}
 
-	case int(input.KeyDownArrow):
+	case input.KeyDownArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.setupCursor++
 		if m.setupCursor >= numSetupCommands {
 			m.setupCursor = 0
 		}
 
-	case int(input.KeyHome):
+	case input.KeyHome:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.setupCursor = 0
 
-	case int(input.KeyEnd):
+	case input.KeyEnd:
 		m.mixer.StartLocal("misc/menu1.wav")
 		m.setupCursor = numSetupCommands - 1
 
-	case int(input.KeyLeftArrow):
+	case input.KeyLeftArrow:
 		if m.setupCursor < 3 || m.setupCursor > 4 {
 			return
 		}
@@ -139,7 +139,7 @@ func (m *Menu) setupKey(k int) {
 		if m.setupCursor == 4 {
 			m.setupBottom = m.setupBottom - 1
 		}
-	case int(input.KeyRightArrow):
+	case input.KeyRightArrow:
 		if m.setupCursor < 3 || m.setupCursor > 4 {
 			return
 		}
@@ -151,7 +151,7 @@ func (m *Menu) setupKey(k int) {
 			m.setupBottom = m.setupBottom + 1
 		}
 
-	case int(input.KeyEnter):
+	case input.KeyEnter:
 		client.Name.Set(m.setupName)
 		client.Team.Set(m.setupTeam)
 		client.NameShort.Set(fmt.Sprintf("%3s", m.setupNameShort))
@@ -160,7 +160,7 @@ func (m *Menu) setupKey(k int) {
 		m.enterSound = true
 		m.multiplayerCommand()
 
-	case int(input.KeyBackspace):
+	case input.KeyBackspace:
 		if m.setupCursor == 0 {
 			if len(m.setupName) != 0 {
 				m.setupName = m.setupName[:len(m.setupName)-1]

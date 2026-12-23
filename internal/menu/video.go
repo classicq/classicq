@@ -152,28 +152,28 @@ func (m *Menu) drawVideo() {
 	m.print(160-(20*4), int(bottom)-8, "Enter selects a mode")
 }
 
-func (m *Menu) videoKey(key int) {
+func (m *Menu) videoKey(key input.Key) {
 	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape):
-		if key == int(input.KeyBackspace) {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
 		m.leave(stateOptions)
 
-	case int(input.KeyUpArrow):
+	case input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 
 		if m.videoType == 0 && m.videoWindowCursor != 0 {
 			m.videoWindowCursor--
 		}
-	case int(input.KeyDownArrow):
+	case input.KeyDownArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 
 		if m.videoType == 0 && m.videoWindowCursor < numWindowedResolutions-1 {
 			m.videoWindowCursor++
 		}
 
-	case int(input.KeyLeftArrow):
+	case input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 
 		if m.videoType != 0 {
@@ -182,7 +182,7 @@ func (m *Menu) videoKey(key int) {
 			m.videoType = 1
 		}
 
-	case int(input.KeyRightArrow):
+	case input.KeyRightArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
 
 		m.videoType++
@@ -190,7 +190,7 @@ func (m *Menu) videoKey(key int) {
 			m.videoType = 0
 		}
 
-	case int(input.KeyEnter):
+	case input.KeyEnter:
 		m.enterSound = true
 
 		if m.videoType == 0 {
