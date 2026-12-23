@@ -88,9 +88,9 @@ const (
 
 var m_state menustates
 
-var multiplayermenu *Menu
-var optionsmenu *Menu
-var fpsmenu *Menu
+var multiplayermenu *MenuList
+var optionsmenu *MenuList
+var fpsmenu *MenuList
 
 var optionsmenu_usemouse *MenuItem
 
@@ -243,7 +243,7 @@ type MenuItemCvarValuePreset struct {
 	numvalues uint
 }
 
-type Menu struct {
+type MenuList struct {
 	error int
 
 	items               *MenuItem
@@ -261,8 +261,8 @@ type Menu struct {
 	extra_width uint
 }
 
-func Menu_Create(cursor_right int, prevmenu menustates) *Menu {
-	menu := &Menu{}
+func Menu_Create(cursor_right int, prevmenu menustates) *MenuList {
+	menu := &MenuList{}
 	menu.items = nil
 	menu.selectableitemarray = nil
 	menu.numselectableitems = 0
@@ -275,7 +275,7 @@ func Menu_Create(cursor_right int, prevmenu menustates) *Menu {
 	return menu
 }
 
-func Menu_Delete(menu *Menu) {
+func Menu_Delete(menu *MenuList) {
 	if menu == nil {
 		return
 	}
@@ -284,7 +284,7 @@ func Menu_Delete(menu *Menu) {
 	menu.selectableitemarray = nil
 }
 
-func Menu_Layout(menu *Menu) {
+func Menu_Layout(menu *MenuList) {
 	var menuitem *MenuItem
 	var numselectableitems uint
 	var labelwidth uint
@@ -356,7 +356,7 @@ func Menu_Layout(menu *Menu) {
 	menu.extra_width = 320 - menu.extra_x - 8
 }
 
-func Menu_Draw(menu *Menu) {
+func Menu_Draw(menu *MenuList) {
 	var menuitem *MenuItem
 
 	if menu == nil || menu.error != 0 {
@@ -381,7 +381,7 @@ func Menu_Draw(menu *Menu) {
 	M_DrawCharacter(int(menu.cursor_x), int(menu.selectableitemarray[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
 }
 
-func Menu_ShowItem(menu *Menu, menuitem *MenuItem) {
+func Menu_ShowItem(menu *MenuList, menuitem *MenuItem) {
 	if menu == nil || menuitem == nil {
 		return
 	}
@@ -395,7 +395,7 @@ func Menu_ShowItem(menu *Menu, menuitem *MenuItem) {
 	}
 }
 
-func Menu_HideItem(menu *Menu, menuitem *MenuItem) {
+func Menu_HideItem(menu *MenuList, menuitem *MenuItem) {
 	if menu == nil || menuitem == nil {
 		return
 	}
@@ -409,7 +409,7 @@ func Menu_HideItem(menu *Menu, menuitem *MenuItem) {
 	Menu_Layout(menu)
 }
 
-func Menu_HandleKey(menu *Menu, key int) {
+func Menu_HandleKey(menu *MenuList, key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if key == int(input.KeyBackspace) {
@@ -464,7 +464,7 @@ func MenuItem_SetLabel(menuitem *MenuItem, label string, white int) int {
 	return 1
 }
 
-func Menu_AddItem(menu *Menu, menuitem *MenuItem) {
+func Menu_AddItem(menu *MenuList, menuitem *MenuItem) {
 	var mi *MenuItem
 
 	if menuitem == nil {
