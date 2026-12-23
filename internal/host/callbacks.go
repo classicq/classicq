@@ -42,10 +42,6 @@ func (menuHost) Quit() {
 	Quit()
 }
 
-func (menuHost) RestartVideo() {
-	restartVideo()
-}
-
 func (menuHost) HideConsole() {
 	scr.HideConsole()
 }

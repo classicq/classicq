@@ -28,15 +28,12 @@ import (
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 // Host is what the menu asks of the layers above it.
 type Host interface {
 	// Quit ends the program.
 	Quit()
-	// RestartVideo reopens the display with the current video settings.
-	RestartVideo()
 	// HideConsole takes the console off the screen at once.
 	HideConsole()
 }
@@ -71,22 +68,9 @@ type Menu struct {
 	quitPrevState     menuState
 	wasInMenus        bool
 
-	videoType             uint
-	videoFullscreenCursor uint
-	videoFullscreenBegin  uint
-	videoWindowCursor     uint
-	videoWindowBegin      uint
-	videoSelectedMode     string // "" when there is none
-
-	verifyOldCvarWidth        string
-	verifyOldCvarHeight       string
-	verifyOldCvarFullscreen   string
-	verifyOldCvarMode         string
-	verifyOldActiveWidth      uint
-	verifyOldActiveHeight     uint
-	verifyOldActiveFullscreen bool
-	verifyOldActiveMode       string
-	verifyFailTime            float64
+	videoType         uint
+	videoWindowCursor uint
+	videoWindowBegin  uint
 
 	setupCursor    int
 	setupName      string // char[16]
@@ -347,18 +331,6 @@ func (m *Menu) FreePictures() {
 	m.renderer.FreePicture(m.plaquePic)
 }
 
-// Frame runs once a frame, before anything is drawn: a video mode waiting
-// to be confirmed goes back when its time is up.
-func (m *Menu) Frame() {
-	if m.state == stateVideoVerify {
-		if sys.CurTime >= m.verifyFailTime {
-			m.videoVerifyRevert()
-			m.videoVerifyCleanup()
-			m.leave(stateVideo)
-		}
-	}
-}
-
 // Visible reports whether a menu is up and has the keys.
 func (m *Menu) Visible() bool {
 	return m.state != stateNone && input.KeyDest == input.DestMenu
@@ -429,9 +401,6 @@ func (m *Menu) Draw() {
 	case stateVideo:
 		m.drawVideo()
 
-	case stateVideoVerify:
-		m.drawVideoVerify()
-
 	case stateHelp:
 		m.drawHelp()
 
@@ -493,10 +462,6 @@ func (m *Menu) Key(key int) {
 
 	case stateVideo:
 		m.videoKey(key)
-		return
-
-	case stateVideoVerify:
-		m.videoVerifyKey(key)
 		return
 
 	case stateHelp:

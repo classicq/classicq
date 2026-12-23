@@ -50,8 +50,6 @@ func Frame(dt float64) {
 
 	focusChanged := renderer.FocusChanged()
 
-	menus.Frame()
-
 	var key input.Key
 	var down bool
 	for renderer.KeyEvent(&key, &down) {

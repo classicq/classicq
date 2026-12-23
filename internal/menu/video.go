@@ -22,8 +22,6 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/qmath"
-	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -86,20 +84,16 @@ func (m *Menu) videoCommand() {
 		m.videoType = 0
 	}
 
-	m.videoFullscreenBegin = 0
 	m.videoWindowBegin = 0
 }
 
 func (m *Menu) drawVideo() {
-	var vidmodes []string
-	var t string
 	var modestring string
 	var i uint
 	var j uint
 	var maxwidth uint
 	var bottom uint
 	var modelines uint
-	var curmode string
 
 	if centerMenu.Float() != 0 {
 		bottom = 200
@@ -109,18 +103,9 @@ func (m *Menu) drawVideo() {
 
 	m.drawPic(m.videoTitlePic, (320-216)/2, 4, 216, 24)
 
-	curmode = m.renderer.Mode()
-
 	m.print(160-(6*8)-4, 36, "Current mode:")
 	if m.renderer.Fullscreen() {
 		modestring = fmt.Sprintf("Fullscreen, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
-
-		if curmode != "" {
-			t = render.ModeDescription(curmode)
-			if t != "" {
-				modestring = qtext.Truncate(t, 40)
-			}
-		}
 	} else {
 		modestring = fmt.Sprintf("Windowed, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
 	}
@@ -160,61 +145,6 @@ func (m *Menu) drawVideo() {
 		}
 
 		m.drawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
-	} else if m.videoType == 2 {
-		vidmodes = render.ModeList()
-		if vidmodes != nil {
-			maxwidth = 16
-			for i = 0; i < uint(len(vidmodes)); i++ {
-				t = render.ModeDescription(vidmodes[i])
-				if t != "" {
-					if uint(len(t)) > maxwidth {
-						maxwidth = uint(len(t))
-					}
-				}
-			}
-
-			if m.videoFullscreenCursor >= i {
-				if i > 0 {
-					m.videoFullscreenCursor = i - 1
-				} else {
-					m.videoFullscreenCursor = 0
-				}
-			}
-
-			if m.videoFullscreenCursor < m.videoFullscreenBegin {
-				m.videoFullscreenBegin = m.videoFullscreenCursor
-			} else if m.videoFullscreenCursor >= modelines+m.videoFullscreenBegin {
-				m.videoFullscreenBegin = m.videoFullscreenCursor - modelines + 1
-			}
-
-			if maxwidth > uint((m.width/8)-4) {
-				maxwidth = uint((m.width / 8) - 4)
-			}
-
-			m.print(160-int((maxwidth*8)/2), 84, "Available modes:")
-			for i, j = m.videoFullscreenBegin, 0; i < uint(len(vidmodes)) && j < modelines; i, j = i+1, j+1 {
-				t = render.ModeDescription(vidmodes[i])
-				if t != "" {
-					if curmode == vidmodes[i] {
-						m.printWhite(160-int((maxwidth*8)/2), 92+int(j)*8, t)
-					} else {
-						m.print(160-int((maxwidth*8)/2), 92+int(j)*8, t)
-					}
-				} else {
-					m.print(160-int((maxwidth*8)/2), 92+int(j)*8, "Unknown")
-				}
-			}
-
-			m.videoSelectedMode = vidmodes[m.videoFullscreenCursor]
-
-			if m.videoFullscreenCursor < m.videoFullscreenBegin {
-				m.videoFullscreenBegin = m.videoFullscreenCursor
-			} else if m.videoFullscreenCursor >= modelines+m.videoFullscreenBegin {
-				m.videoFullscreenBegin = m.videoFullscreenCursor - modelines + 1
-			}
-
-			m.drawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.videoFullscreenCursor-m.videoFullscreenBegin)*8, 12+(int(sys.CurTime*4)&1))
-		}
 	}
 
 	m.print(160-(37*4), int(bottom)-24, "Left/right arrows change display type")
@@ -228,28 +158,19 @@ func (m *Menu) videoKey(key int) {
 		if key == int(input.KeyBackspace) {
 			m.topMenu = stateNone
 		}
-		m.videoSelectedMode = ""
 		m.leave(stateOptions)
 
 	case int(input.KeyUpArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
-		if m.videoType == 0 {
-			if m.videoWindowCursor != 0 {
-				m.videoWindowCursor--
-			}
-		} else if m.videoType == 2 {
-			if m.videoFullscreenCursor != 0 {
-				m.videoFullscreenCursor--
-			}
+		if m.videoType == 0 && m.videoWindowCursor != 0 {
+			m.videoWindowCursor--
 		}
 	case int(input.KeyDownArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
 		if m.videoType == 0 && m.videoWindowCursor < numWindowedResolutions-1 {
 			m.videoWindowCursor++
-		} else if m.videoType == 2 {
-			m.videoFullscreenCursor++
 		}
 
 	case int(input.KeyLeftArrow):
@@ -283,90 +204,6 @@ func (m *Menu) videoKey(key int) {
 			render.VideoFullscreen.SetFloat(1)
 			render.VideoMode.Set("")
 			cmd.AddText("vid_restart\n")
-		} else if m.videoType == 2 && m.videoSelectedMode != "" {
-			m.videoVerifyCommand()
 		}
 	}
-}
-
-func (m *Menu) videoVerifyCommand() {
-	m.verifyOldCvarWidth = render.VideoWidth.String()
-	m.verifyOldCvarHeight = render.VideoHeight.String()
-	m.verifyOldCvarFullscreen = render.VideoFullscreen.String()
-	m.verifyOldCvarMode = render.VideoMode.String()
-
-	m.verifyOldActiveWidth = m.renderer.WindowWidth()
-	m.verifyOldActiveHeight = m.renderer.WindowHeight()
-	m.verifyOldActiveFullscreen = m.renderer.Fullscreen()
-	m.verifyOldActiveMode = m.renderer.Mode()
-
-	render.VideoMode.Set(m.videoSelectedMode)
-	render.VideoFullscreen.SetFloat(1)
-	m.host.RestartVideo()
-
-	m.verifyFailTime = sys.CurTime + 15
-
-	m.enter(stateVideoVerify)
-}
-
-func (m *Menu) drawVideoVerify() {
-	var timeremaining int
-	var buf string
-	var middle uint
-
-	if centerMenu.Float() != 0 {
-		middle = 100
-	} else {
-		middle = 36 + 8
-	}
-
-	m.print(160-(32*4), int(middle)-36, "Testing your selected video mode")
-	m.print(160-(38*4), int(middle)-28, "If you can see this text, then press y")
-	m.print(160-(36*4), int(middle)-20, "to verify that this video mode works")
-
-	timeremaining = int(m.verifyFailTime - sys.CurTime)
-	if timeremaining < 0 {
-		timeremaining = 0
-	}
-
-	buf = qtext.Snprintf(40, "Reverting in %d seconds", timeremaining)
-
-	m.printWhite(160-(len(buf)*4), int(middle)-4, buf)
-
-	m.print(160-(35*4), int(middle)+12, "Press escape or n to cancel setting")
-	m.print(160-(15*4), int(middle)+20, "this video mode")
-
-}
-
-func (m *Menu) videoVerifyKey(key int) {
-	switch key {
-	case int(input.KeyBackspace), int(input.KeyEscape), 'n':
-		m.videoVerifyRevert()
-		m.videoVerifyCleanup()
-		m.leave(stateVideo)
-
-	case 'y':
-		m.videoVerifyCleanup()
-		m.leave(stateVideo)
-	}
-}
-
-func (m *Menu) videoVerifyRevert() {
-	render.VideoWidth.SetFloat(float32(m.verifyOldActiveWidth))
-	render.VideoHeight.SetFloat(float32(m.verifyOldActiveHeight))
-	render.VideoFullscreen.SetFloat(float32(qmath.Btoi(m.verifyOldActiveFullscreen)))
-	render.VideoMode.Set(m.verifyOldActiveMode)
-	m.host.RestartVideo()
-	render.VideoWidth.Set(m.verifyOldCvarWidth)
-	render.VideoHeight.Set(m.verifyOldCvarHeight)
-	render.VideoFullscreen.Set(m.verifyOldCvarFullscreen)
-	render.VideoMode.Set(m.verifyOldCvarMode)
-}
-
-func (m *Menu) videoVerifyCleanup() {
-	m.verifyOldCvarWidth = ""
-	m.verifyOldCvarHeight = ""
-	m.verifyOldCvarFullscreen = ""
-	m.verifyOldCvarMode = ""
-	m.verifyOldActiveMode = ""
 }

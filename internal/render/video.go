@@ -276,7 +276,7 @@ func (r *Renderer) Open() (float32, bool) {
 	r.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
 
 	r.displayMu.Lock()
-	r.display = r.openDisplay(VideoMode.String(), uint(width), uint(height), fullscreen, r.gamePalette)
+	r.display = r.openDisplay(uint(width), uint(height), fullscreen, r.gamePalette)
 	r.displayMu.Unlock()
 	if r.display != nil {
 		r.NumPages = int(displayBuffers(r.display))
@@ -402,15 +402,6 @@ func (r *Renderer) WindowHeight() uint {
 // Fullscreen reports whether the display is fullscreen.
 func (r *Renderer) Fullscreen() bool {
 	return displayFullscreen(r.display)
-}
-
-// Mode is the fullscreen mode of the display, empty in a window.
-func (r *Renderer) Mode() string {
-	if displayFullscreen(r.display) {
-		return displayMode(r.display)
-	}
-
-	return ""
 }
 
 // Restarted makes the next FocusChanged report a change.

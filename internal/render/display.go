@@ -18,7 +18,6 @@
 package render
 
 import (
-	"fmt"
 	"runtime"
 	"unsafe"
 
@@ -49,7 +48,6 @@ type display struct {
 	width      uint
 	height     uint
 	fullscreen int
-	mode       string
 
 	input input.Queue
 
@@ -117,14 +115,13 @@ func (r *Renderer) shutdownDisplay() {
 	}
 }
 
-func (r *Renderer) openDisplay(mode string, width, height uint, fullscreen int, palette []byte) *display {
+func (r *Renderer) openDisplay(width, height uint, fullscreen int, palette []byte) *display {
 	d := &display{}
 
 	if r.NoDisplay {
 		d.width = width
 		d.height = height
 		d.fullscreen = qmath.Btoi(fullscreen != 0)
-		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
 		// the white texture gets its number here, as it does with a device
 		r.initTextureTable()
 		return d
@@ -188,12 +185,6 @@ func (r *Renderer) openDisplay(mode string, width, height uint, fullscreen int, 
 	d.width = uint(w)
 	d.height = uint(h)
 	d.fullscreen = qmath.Btoi(fullscreen != 0)
-
-	if mode != "" {
-		d.mode = qtext.Truncate(mode, 64)
-	} else {
-		d.mode = fmt.Sprintf("%dx%d", d.width, d.height)
-	}
 
 	return d
 }
@@ -277,13 +268,6 @@ func displayHeight(display *display) uint {
 
 func displayFullscreen(display *display) bool {
 	return display != nil && display.fullscreen != 0
-}
-
-func displayMode(display *display) string {
-	if display != nil {
-		return display.mode
-	}
-	return ""
 }
 
 func displayFocusChanged(display *display) int {
