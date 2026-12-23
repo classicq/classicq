@@ -577,9 +577,9 @@ func check_text(tab *tab_t, server *QWServer) bool {
 
 // the comparators take indices into sb_qw_server
 
-func activity_then_ping_compare(a, b int) int {
-	x := sb_qw_server[a]
-	y := sb_qw_server[b]
+func activity_then_ping_compare(i, j int) int {
+	x := sb_qw_server[i]
+	y := sb_qw_server[j]
 
 	x_empty, y_empty := 1, 1
 	if x.numplayers > 0 {
@@ -1954,12 +1954,12 @@ func SB_Set_Clipboard_f() {
 		buf = qtext.Append(buf, " ", 512)
 	}
 
-	b := []byte(buf)
-	for i := range b {
-		b[i] = qtext.Readable[b[i]] & 127
+	text := []byte(buf)
+	for i := range text {
+		text[i] = qtext.Readable[text[i]] & 127
 	}
 
-	renderer.SetClipboardText(string(b))
+	renderer.SetClipboardText(string(text))
 }
 
 func SB_Update_Friend_Name_Length() {
