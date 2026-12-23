@@ -1104,9 +1104,9 @@ func (c *Client) mapGroupName(mapname string, system *bool) string {
 	return ""
 }
 
-// DumpMapGroups writes the map groups of the user as commands, for the
+// WriteMapGroups writes the map groups of the user as commands, for the
 // configuration file.
-func (c *Client) DumpMapGroups(f io.Writer) {
+func (c *Client) WriteMapGroups(f io.Writer) {
 	if c.firstUserGroup() == nil {
 		fmt.Fprintf(f, "mapgroup clear\n")
 		return

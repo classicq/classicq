@@ -384,15 +384,15 @@ func writeTeamplay(f io.Writer) {
 	writeForcedColors(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
 	writeForcedColors(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
 	fmt.Fprintf(f, "\n")
-	cl.DumpFlagCommands(f)
+	cl.WriteFlagCommands(f)
 	fmt.Fprintf(f, "\n")
-	cl.DumpMsgFilters(f)
+	cl.WriteMsgFilters(f)
 	fmt.Fprintf(f, "\n")
-	cl.DumpTriggers(f)
+	cl.WriteTriggers(f)
 }
 
 func writeMisc(f io.Writer) {
-	cl.DumpMapGroups(f)
+	cl.WriteMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
 	if cl.Game.TeamFortress {

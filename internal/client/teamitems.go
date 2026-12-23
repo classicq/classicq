@@ -54,9 +54,9 @@ func (c *Client) ResetTriggers() {
 	c.msgTriggers = nil
 }
 
-// DumpTriggers writes the message triggers as commands, for the
+// WriteTriggers writes the message triggers as commands, for the
 // configuration file.
-func (c *Client) DumpTriggers(f io.Writer) {
+func (c *Client) WriteTriggers(f io.Writer) {
 	var t *msgTrigger
 
 	for t = c.msgTriggers; t != nil; t = t.next {
@@ -423,9 +423,9 @@ func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
 	fmt.Fprintf(f, "\n")
 }
 
-// DumpFlagCommands writes the tp_pickup, tp_took and tp_point settings as
+// WriteFlagCommands writes the tp_pickup, tp_took and tp_point settings as
 // commands, for the configuration file.
-func (c *Client) DumpFlagCommands(f io.Writer) {
+func (c *Client) WriteFlagCommands(f io.Writer) {
 	dumpFlagCommand(f, "tp_pickup   ", c.pickupFlags, defaultPickupFlags)
 	dumpFlagCommand(f, "tp_took     ", c.tookFlags, defaultTookFlags)
 	dumpFlagCommand(f, "tp_point    ", c.pointFlags, defaultPointFlags)
@@ -1399,9 +1399,9 @@ func (c *Client) msgFilterCommand() {
 	}
 }
 
-// DumpMsgFilters writes the message filters as a command, for the
+// WriteMsgFilters writes the message filters as a command, for the
 // configuration file.
-func (c *Client) DumpMsgFilters(f io.Writer) {
+func (c *Client) WriteMsgFilters(f io.Writer) {
 	var i int
 
 	fmt.Fprintf(f, "filter       ")
