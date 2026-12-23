@@ -323,7 +323,6 @@ type page struct {
 
 	cursor  uint
 	cursorX uint
-	cursorY uint
 
 	extraX     uint
 	extraWidth uint
@@ -417,8 +416,6 @@ func (p *page) layout() {
 
 		it = it.next
 	}
-
-	p.cursorY = 32
 
 	p.extraX = p.cursorX + 16
 	p.extraWidth = 320 - p.extraX - 8
@@ -1015,8 +1012,6 @@ var bindNames = [][2]string{
 	{"messagemode", "say"},
 }
 
-var NUMCOMMANDS = len(bindNames)
-
 func (m *Menu) keysCommand() {
 	m.enter(stateKeys)
 }
@@ -1228,8 +1223,6 @@ var teamCommsBindNames = [][2]string{
 	{"", ""},
 	{"messagemode2", "say (team)"},
 }
-
-var NUMTEAMCOMMS = len(teamCommsBindNames)
 
 func (m *Menu) teamCommsCommand() {
 	m.enter(stateTeamComms)
