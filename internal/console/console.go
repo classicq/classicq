@@ -31,20 +31,20 @@ import (
 // The line store: a ring of text and a ring of line starts into it. The
 // counters are 32 bit because the arithmetic relies on them wrapping.
 var (
-	Buf         []byte
+	buf         []byte
 	tail        uint32
-	Size        uint32
-	PartialLine uint32
+	size        uint32
+	partialLine uint32
 
-	Lines       []uint32
-	LineColours []uint16
-	MaxLines    uint32 // Must be a power of 2
-	First       uint32
-	Last        uint32
-	Display     uint32
-	TextColumns uint32
+	lines       []uint32
+	lineColours []uint16
+	maxLines    uint32 // Must be a power of 2
+	first       uint32
+	last        uint32
+	display     uint32
+	textColumns uint32
 	stitch      string // the line that crosses the end of the buffer, in one piece
-	Suppressed  bool
+	suppressed  bool
 )
 
 // Log receives every printed line while the client logs the console
@@ -55,42 +55,42 @@ var Log io.Writer
 // the cvar callback keeps it current.
 var ParseColors = true
 
-// MaxNotifyLines is how many recent lines can show over the game view.
-const MaxNotifyLines = 16
+// maxNotifyLines is how many recent lines can show over the game view.
+const maxNotifyLines = 16
 
-// NotifyTimes holds the time each of the recent lines was printed, zero
+// notifyTimes holds the time each of the recent lines was printed, zero
 // for a line that should not show.
-var NotifyTimes [MaxNotifyLines]uint64
+var notifyTimes [maxNotifyLines]uint64
 
-// NotifyStart is the first line the notify area may show.
-var NotifyStart uint32
+// notifyStart is the first line the notify area may show.
+var notifyStart uint32
 
-func copyIn(buf []byte) {
-	size := uint32(len(buf))
-	if tail+size <= Size {
-		copy(Buf[tail:], buf)
-		tail += size
-		if tail == Size {
+func copyIn(text []byte) {
+	n := uint32(len(text))
+	if tail+n <= size {
+		copy(buf[tail:], text)
+		tail += n
+		if tail == size {
 			tail = 0
 		}
 	} else {
-		copy(Buf[tail:], buf[:Size-tail])
-		copy(Buf, buf[Size-tail:])
-		tail = size - (Size - tail)
+		copy(buf[tail:], text[:size-tail])
+		copy(buf, text[size-tail:])
+		tail = n - (size - tail)
 	}
 }
 
-// LineLength returns the length of the line starting at offset, following
+// lineLength returns the length of the line starting at offset, following
 // it around the end of the buffer.
-func LineLength(offset uint32) uint32 {
+func lineLength(offset uint32) uint32 {
 	i := offset
-	for i < Size && Buf[i] != 0 {
+	for i < size && buf[i] != 0 {
 		i++
 	}
 	n := i - offset
-	if i == Size {
+	if i == size {
 		i = 0
-		for i < offset && Buf[i] != 0 {
+		for i < offset && buf[i] != 0 {
 			i++
 		}
 		n += i
@@ -99,25 +99,25 @@ func LineLength(offset uint32) uint32 {
 }
 
 func colouredLength(offset uint32) uint32 {
-	n := LineLength(offset)
-	if offset+n > Size {
+	n := lineLength(offset)
+	if offset+n > size {
 		if stitch != "" {
 			return uint32(qtext.ColoredLen(stitch[uint32(len(stitch))-n:]))
 		}
 		return 0
 	}
-	return uint32(qtext.ColoredLen(string(Buf[offset : offset+n])))
+	return uint32(qtext.ColoredLen(string(buf[offset : offset+n])))
 }
 
 func colouredOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
-	n := LineLength(offset)
-	if offset+n > Size {
+	n := lineLength(offset)
+	if offset+n > size {
 		if stitch != "" {
 			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxlen), lastcolour))
 		}
 		return n
 	}
-	return uint32(qtext.ColoredOffset(string(Buf[offset:offset+n]), uint(maxlen), lastcolour))
+	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxlen), lastcolour))
 }
 
 func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
@@ -125,27 +125,27 @@ func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
 
 	if ParseColors {
 		max = colouredLength(offset)
-		if max <= TextColumns {
-			return LineLength(offset)
+		if max <= textColumns {
+			return lineLength(offset)
 		}
-		i = colouredOffset(offset, TextColumns, lastcolour)
+		i = colouredOffset(offset, textColumns, lastcolour)
 	} else {
-		if max <= TextColumns {
+		if max <= textColumns {
 			return max
 		}
-		i = TextColumns
+		i = textColumns
 		*lastcolour = 0x0fff
 	}
 
-	for i > 0 && Buf[(offset+i)%Size] != ' ' && Buf[(offset+i)%Size] != (' '|0x80) {
+	for i > 0 && buf[(offset+i)%size] != ' ' && buf[(offset+i)%size] != (' '|0x80) {
 		i--
 	}
 
 	if i == 0 {
-		return TextColumns
+		return textColumns
 	}
 
-	for Buf[(offset+i)%Size] == ' ' || Buf[(offset+i)%Size] == (' '|0x80) {
+	for buf[(offset+i)%size] == ' ' || buf[(offset+i)%size] == (' '|0x80) {
 		i++
 	}
 
@@ -153,26 +153,26 @@ func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
 }
 
 func expandLines() bool {
-	newlines := make([]uint32, MaxLines*2)
-	newlinestartcolours := make([]uint16, MaxLines*2)
+	newlines := make([]uint32, maxLines*2)
+	newlinestartcolours := make([]uint16, maxLines*2)
 
 	i := uint32(0)
-	j := First
-	for j != (Last+1)%MaxLines {
-		newlines[i] = Lines[j]
-		newlinestartcolours[i] = LineColours[j]
+	j := first
+	for j != (last+1)%maxLines {
+		newlines[i] = lines[j]
+		newlinestartcolours[i] = lineColours[j]
 		i++
 		j++
-		j %= MaxLines
+		j %= maxLines
 	}
 
-	Display = (Display - First) % MaxLines
-	Last = (Last - First) % MaxLines
-	First = 0
+	display = (display - first) % maxLines
+	last = (last - first) % maxLines
+	first = 0
 
-	Lines = newlines
-	LineColours = newlinestartcolours
-	MaxLines *= 2
+	lines = newlines
+	lineColours = newlinestartcolours
+	maxLines *= 2
 
 	return true
 }
@@ -181,35 +181,35 @@ func layoutLine(offset uint32) {
 	var lastcolour uint16
 	var linestartcolour uint16 = 0x0fff
 
-	i := LineLength(offset)
+	i := lineLength(offset)
 
 	for {
 		j := findLinebreak(offset, i, &lastcolour)
 
-		if (Last+2)%MaxLines == First {
+		if (last+2)%maxLines == first {
 			if !expandLines() {
-				First++
-				First = First % MaxLines
+				first++
+				first = first % maxLines
 			}
 		}
 
-		if Display == Last {
-			Display++
-			Display %= MaxLines
+		if display == last {
+			display++
+			display %= maxLines
 		}
 
-		Last++
-		Last %= MaxLines
+		last++
+		last %= maxLines
 
-		Lines[Last] = offset
-		LineColours[Last] = linestartcolour
+		lines[last] = offset
+		lineColours[last] = linestartcolour
 
-		NotifyTimes[NotifyStart] = sys.Micros()
-		NotifyStart++
-		NotifyStart %= MaxNotifyLines
+		notifyTimes[notifyStart] = sys.Micros()
+		notifyStart++
+		notifyStart %= maxNotifyLines
 
 		offset += j
-		offset %= Size
+		offset %= size
 
 		i -= j
 
@@ -224,17 +224,17 @@ func layoutLine(offset uint32) {
 // Relayout wraps the stored text into lines again, after the width or
 // the colour parsing changed.
 func Relayout() {
-	if First != (Last+1)%MaxLines {
-		i := Lines[First]
+	if first != (last+1)%maxLines {
+		i := lines[first]
 
-		First = 0
-		Last = MaxLines - 1
-		Display = Last
+		first = 0
+		last = maxLines - 1
+		display = last
 
 		for i != tail {
 			layoutLine(i)
-			i += LineLength(i) + 1
-			i %= Size
+			i += lineLength(i) + 1
+			i %= size
 		}
 	}
 }
@@ -242,29 +242,29 @@ func Relayout() {
 // Clear empties the console.
 func Clear() {
 	tail = 0
-	PartialLine = 0
-	First = 0
-	Last = MaxLines - 1
-	Display = Last
+	partialLine = 0
+	first = 0
+	last = maxLines - 1
+	display = last
 }
 
 // Init allocates the line store. Until then Print writes to standard
 // output.
 func Init() {
-	Size = 1024 * 256
-	Buf = make([]byte, Size)
-	Lines = make([]uint32, 512)
-	LineColours = make([]uint16, 512)
-	MaxLines = 512
-	Last = MaxLines - 1
-	Display = Last
-	TextColumns = 65536
+	size = 1024 * 256
+	buf = make([]byte, size)
+	lines = make([]uint32, 512)
+	lineColours = make([]uint16, 512)
+	maxLines = 512
+	last = maxLines - 1
+	display = last
+	textColumns = 65536
 }
 
 // Shutdown frees the line store.
 func Shutdown() {
-	Buf = nil
-	Lines = nil
+	buf = nil
+	lines = nil
 }
 
 // Resize sets the text width from the width of the console in pixels.
@@ -276,8 +276,8 @@ func Resize(pixelwidth uint32) {
 		newtextcolumns = 1
 	}
 
-	if newtextcolumns != TextColumns {
-		TextColumns = newtextcolumns
+	if newtextcolumns != textColumns {
+		textColumns = newtextcolumns
 
 		Relayout()
 	}
@@ -285,74 +285,74 @@ func Resize(pixelwidth uint32) {
 
 // Columns returns the width of the console in characters.
 func Columns() uint32 {
-	return TextColumns
+	return textColumns
 }
 
 // Newest returns the newest line.
 func Newest() uint32 {
-	return Last
+	return last
 }
 
 // Tail returns the first of the lines to show and how many there are: at
 // most max lines that end at the newest one, or at the one scrolled to.
 func Tail(max uint32, scrolled bool) (line, n uint32) {
-	if First == (Last+1)%MaxLines || max == 0 {
+	if first == (last+1)%maxLines || max == 0 {
 		return 0, 0
 	}
 
-	end := Last
+	end := last
 	if scrolled {
-		end = Display
+		end = display
 	}
-	if First > end {
-		end += MaxLines
+	if first > end {
+		end += maxLines
 	}
 
-	if First+max-1 <= end {
-		return (end - max + 1) % MaxLines, max
+	if first+max-1 <= end {
+		return (end - max + 1) % maxLines, max
 	}
-	return First % MaxLines, end - First + 1
+	return first % maxLines, end - first + 1
 }
 
 // Line returns the text of a line, the colour it starts in and the line
 // after it. The text is a view of the store, good until the next Print.
 func Line(i uint32) (text string, colour uint16, next uint32) {
-	next = (i + 1) % MaxLines
+	next = (i + 1) % maxLines
 
-	start := Lines[i]
-	n := LineLength(start)
-	if next != (Last+1)%MaxLines {
+	start := lines[i]
+	n := lineLength(start)
+	if next != (last+1)%maxLines {
 		// a wrapped line ends where its next row starts
 		var d uint32
-		if Lines[next] < start {
-			d = Size - start + Lines[next]
+		if lines[next] < start {
+			d = size - start + lines[next]
 		} else {
-			d = Lines[next] - start
+			d = lines[next] - start
 		}
 		n = min(n, d)
 	}
 
-	if start+n > Size {
-		return stitch[:min(n, uint32(len(stitch)))], LineColours[i], next
+	if start+n > size {
+		return stitch[:min(n, uint32(len(stitch)))], lineColours[i], next
 	}
-	return unsafe.String(&Buf[start], n), LineColours[i], next
+	return unsafe.String(&buf[start], n), lineColours[i], next
 }
 
 // ClearNotify hides the lines shown over the game view.
 func ClearNotify() {
-	NotifyTimes = [MaxNotifyLines]uint64{}
+	notifyTimes = [maxNotifyLines]uint64{}
 }
 
 // NotifyRows counts the newest lines, max at most, that are younger than
 // lifetime microseconds at the time now and were not cleared.
 func NotifyRows(max uint32, lifetime, now uint64) uint32 {
-	max = min(max, MaxNotifyLines)
+	max = min(max, maxNotifyLines)
 
-	i := (NotifyStart + (MaxNotifyLines - max)) % MaxNotifyLines
+	i := (notifyStart + (maxNotifyLines - max)) % maxNotifyLines
 	// time zero is a cleared line, not one printed when the clock started
-	for max != 0 && (NotifyTimes[i] == 0 || NotifyTimes[i]+lifetime < now) {
+	for max != 0 && (notifyTimes[i] == 0 || notifyTimes[i]+lifetime < now) {
 		i++
-		i %= MaxNotifyLines
+		i %= maxNotifyLines
 		max--
 	}
 
@@ -362,23 +362,23 @@ func NotifyRows(max uint32, lifetime, now uint64) uint32 {
 // Suppress stops printed text from reaching the console; the log still
 // gets it.
 func Suppress() {
-	Suppressed = true
+	suppressed = true
 }
 
 // Unsuppress undoes Suppress.
 func Unsuppress() {
-	Suppressed = false
+	suppressed = false
 }
 
-func clearSpace(size uint32) {
-	for First != (Last+1)%MaxLines && ((Lines[First] >= tail && Lines[First] < tail+size) || (tail+size >= Size && Lines[First] < (tail+size)%Size)) {
-		if Display == First {
-			Display++
-			Display %= MaxLines
+func clearSpace(n uint32) {
+	for first != (last+1)%maxLines && ((lines[first] >= tail && lines[first] < tail+n) || (tail+n >= size && lines[first] < (tail+n)%size)) {
+		if display == first {
+			display++
+			display %= maxLines
 		}
-		Lines[First] = 0
-		First++
-		First %= MaxLines
+		lines[first] = 0
+		first++
+		first %= maxLines
 	}
 }
 
@@ -388,16 +388,16 @@ func Print(txt string) {
 		io.WriteString(Log, txt)
 	}
 
-	if Suppressed {
+	if suppressed {
 		return
 	}
 
-	if Lines == nil {
+	if lines == nil {
 		fmt.Printf("%s\n", txt)
 		return
 	}
 
-	if uint32(len(txt)) >= Size {
+	if uint32(len(txt)) >= size {
 		return
 	}
 
@@ -425,12 +425,12 @@ func Print(txt string) {
 
 		i := uint32(newline + 1)
 
-		if i+PartialLine < Size {
+		if i+partialLine < size {
 			clearSpace(i)
 
 			var linebegin uint32
-			if PartialLine != 0 {
-				linebegin = PartialLine
+			if partialLine != 0 {
+				linebegin = partialLine
 			} else {
 				linebegin = tail
 			}
@@ -439,68 +439,68 @@ func Print(txt string) {
 
 			var j uint32
 			if tail == 0 {
-				j = Size - 1
+				j = size - 1
 			} else {
 				j = tail - 1
 			}
-			Buf[j] = 0
+			buf[j] = 0
 
 			if tail < linebegin {
-				stitch = qtext.CString(slices.Concat(Buf[linebegin:], Buf[:tail]))
+				stitch = qtext.CString(slices.Concat(buf[linebegin:], buf[:tail]))
 			}
 
 			layoutLine(linebegin)
 		}
 
-		PartialLine = 0
+		partialLine = 0
 		txt = txt[i:]
 	}
 
 	if txt != "" {
 		i := uint32(len(txt))
-		if i+PartialLine < Size {
-			if PartialLine == 0 {
-				PartialLine = tail
+		if i+partialLine < size {
+			if partialLine == 0 {
+				partialLine = tail
 			}
 			clearSpace(i + 1)
 			copyIn([]byte(txt))
-			Buf[tail] = 0
+			buf[tail] = 0
 		}
 	}
 }
 
 // ScrollUp moves the view back by up to numlines.
 func ScrollUp(numlines uint32) {
-	distance := int32(Display - First)
+	distance := int32(display - first)
 	if distance < 0 {
-		distance += int32(MaxLines)
+		distance += int32(maxLines)
 	}
 	if numlines > uint32(distance) {
 		numlines = uint32(distance)
 	}
-	Display -= numlines
-	Display %= MaxLines
+	display -= numlines
+	display %= maxLines
 }
 
 // ScrollDown moves the view forward by up to numlines.
 func ScrollDown(numlines uint32) {
-	distance := int32(Last - Display)
+	distance := int32(last - display)
 	if distance < 0 {
-		distance += int32(MaxLines)
+		distance += int32(maxLines)
 	}
 	if numlines > uint32(distance) {
 		numlines = uint32(distance)
 	}
-	Display += numlines
-	Display %= MaxLines
+	display += numlines
+	display %= maxLines
 }
 
 // Home moves the view to the oldest line.
 func Home() {
-	Display = First
+	display = first
 }
 
 // End moves the view to the newest line.
 func End() {
-	Display = Last
+	display = last
 }
