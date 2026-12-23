@@ -805,8 +805,8 @@ func (m *Menu) M_CvarInit() {
 	cmd.AddCommand("menu_quit", m.M_Menu_Quit_f)
 }
 
-// menuVisible reports whether a menu is up and has the keys.
-func (m *Menu) menuVisible() bool {
+// MenuVisible reports whether a menu is up and has the keys.
+func (m *Menu) MenuVisible() bool {
 	return m.m_state != m_none && input.KeyDest == input.DestMenu
 }
 
@@ -814,7 +814,7 @@ func (m *Menu) M_Draw() {
 	var oldconwidth int
 	var oldconheight int
 
-	if !m.menuVisible() {
+	if !m.MenuVisible() {
 		return
 	}
 
