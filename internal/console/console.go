@@ -20,32 +20,31 @@ package console
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
+	"unsafe"
 
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
 
 // The line store: a ring of text and a ring of line starts into it. The
-// drawing code reads it directly. The counters are 32 bit because the
-// arithmetic relies on them wrapping.
+// counters are 32 bit because the arithmetic relies on them wrapping.
 var (
 	Buf         []byte
 	tail        uint32
 	Size        uint32
 	PartialLine uint32
 
-	Lines        []uint32
-	LineColours  []uint16
-	MaxLines     uint32 // Must be a power of 2
-	First        uint32
-	Last         uint32
-	Display      uint32
-	TextColumns  uint32
-	ScrollMarker string
-	EditPos      uint32
-	Stitch       []byte // linear copy of the line that crosses the end of the console buffer, if any
-	Suppressed   bool
+	Lines       []uint32
+	LineColours []uint16
+	MaxLines    uint32 // Must be a power of 2
+	First       uint32
+	Last        uint32
+	Display     uint32
+	TextColumns uint32
+	stitch      string // the line that crosses the end of the buffer, in one piece
+	Suppressed  bool
 )
 
 // Log receives every printed line while the client logs the console
@@ -99,18 +98,11 @@ func LineLength(offset uint32) uint32 {
 	return n
 }
 
-// Stitched returns the line that crosses the end of the buffer, in one
-// piece.
-func Stitched() string {
-	return qtext.CString(Stitch)
-}
-
 func colouredLength(offset uint32) uint32 {
 	n := LineLength(offset)
 	if offset+n > Size {
-		if Stitch != nil {
-			s := Stitched()
-			return uint32(qtext.ColoredLen(s[uint32(len(s))-n:]))
+		if stitch != "" {
+			return uint32(qtext.ColoredLen(stitch[uint32(len(stitch))-n:]))
 		}
 		return 0
 	}
@@ -120,9 +112,8 @@ func colouredLength(offset uint32) uint32 {
 func colouredOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
 	n := LineLength(offset)
 	if offset+n > Size {
-		if Stitch != nil {
-			s := Stitched()
-			return uint32(qtext.ColoredOffset(s[uint32(len(s))-n:], uint(maxlen), lastcolour))
+		if stitch != "" {
+			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxlen), lastcolour))
 		}
 		return n
 	}
@@ -274,7 +265,6 @@ func Init() {
 func Shutdown() {
 	Buf = nil
 	Lines = nil
-	ScrollMarker = ""
 }
 
 // Resize sets the text width from the width of the console in pixels.
@@ -289,23 +279,84 @@ func Resize(pixelwidth uint32) {
 	if newtextcolumns != TextColumns {
 		TextColumns = newtextcolumns
 
-		marker := make([]byte, TextColumns)
-		for i := range marker {
-			if i%4 == 0 {
-				marker[i] = '^'
-			} else {
-				marker[i] = ' '
-			}
-		}
-		ScrollMarker = string(marker)
-
 		Relayout()
 	}
+}
+
+// Columns returns the width of the console in characters.
+func Columns() uint32 {
+	return TextColumns
+}
+
+// Newest returns the newest line.
+func Newest() uint32 {
+	return Last
+}
+
+// Tail returns the first of the lines to show and how many there are: at
+// most max lines that end at the newest one, or at the one scrolled to.
+func Tail(max uint32, scrolled bool) (line, n uint32) {
+	if First == (Last+1)%MaxLines || max == 0 {
+		return 0, 0
+	}
+
+	end := Last
+	if scrolled {
+		end = Display
+	}
+	if First > end {
+		end += MaxLines
+	}
+
+	if First+max-1 <= end {
+		return (end - max + 1) % MaxLines, max
+	}
+	return First % MaxLines, end - First + 1
+}
+
+// Line returns the text of a line, the colour it starts in and the line
+// after it. The text is a view of the store, good until the next Print.
+func Line(i uint32) (text string, colour uint16, next uint32) {
+	next = (i + 1) % MaxLines
+
+	start := Lines[i]
+	n := LineLength(start)
+	if next != (Last+1)%MaxLines {
+		// a wrapped line ends where its next row starts
+		var d uint32
+		if Lines[next] < start {
+			d = Size - start + Lines[next]
+		} else {
+			d = Lines[next] - start
+		}
+		n = min(n, d)
+	}
+
+	if start+n > Size {
+		return stitch[:min(n, uint32(len(stitch)))], LineColours[i], next
+	}
+	return unsafe.String(&Buf[start], n), LineColours[i], next
 }
 
 // ClearNotify hides the lines shown over the game view.
 func ClearNotify() {
 	NotifyTimes = [MaxNotifyLines]uint64{}
+}
+
+// NotifyRows counts the newest lines, max at most, that are younger than
+// lifetime microseconds at the time now and were not cleared.
+func NotifyRows(max uint32, lifetime, now uint64) uint32 {
+	max = min(max, MaxNotifyLines)
+
+	i := (NotifyStart + (MaxNotifyLines - max)) % MaxNotifyLines
+	// time zero is a cleared line, not one printed when the clock started
+	for max != 0 && (NotifyTimes[i] == 0 || NotifyTimes[i]+lifetime < now) {
+		i++
+		i %= MaxNotifyLines
+		max--
+	}
+
+	return max
 }
 
 // Suppress stops printed text from reaching the console; the log still
@@ -317,10 +368,6 @@ func Suppress() {
 // Unsuppress undoes Suppress.
 func Unsuppress() {
 	Suppressed = false
-}
-
-func columns() uint32 {
-	return TextColumns
 }
 
 func clearSpace(size uint32) {
@@ -399,10 +446,7 @@ func Print(txt string) {
 			Buf[j] = 0
 
 			if tail < linebegin {
-				j = Size - linebegin + tail
-				Stitch = make([]byte, j)
-				copy(Stitch, Buf[linebegin:Size])
-				copy(Stitch[Size-linebegin:], Buf[:tail])
+				stitch = qtext.CString(slices.Concat(Buf[linebegin:], Buf[:tail]))
 			}
 
 			layoutLine(linebegin)

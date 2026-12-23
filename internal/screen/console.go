@@ -21,7 +21,6 @@ package screen
 import (
 	"fmt"
 	"strings"
-	"unsafe"
 
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
@@ -172,18 +171,19 @@ func (s *Screen) drawConsole() {
 func (s *Screen) drawConsoleLines(pixellines int) {
 	s.renderer.DrawConsoleBackground(pixellines, s.needConsoleBackground())
 
-	s.drawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
+	s.drawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, true)
 
-	if s.linePos != 0 && uint32(s.linePos-1) < console.EditPos {
-		console.EditPos = uint32(s.linePos - 1)
-	} else if uint32(s.linePos) >= console.EditPos+console.TextColumns {
-		console.EditPos = uint32(s.linePos) - console.TextColumns + 1
+	columns := console.Columns()
+	if s.linePos != 0 && uint32(s.linePos-1) < s.lineScroll {
+		s.lineScroll = uint32(s.linePos - 1)
+	} else if uint32(s.linePos) >= s.lineScroll+columns {
+		s.lineScroll = uint32(s.linePos) - columns + 1
 	}
 
-	edit := qtext.CString(s.keyLines[s.editIndex][console.EditPos:])
+	edit := qtext.CString(s.keyLines[s.editIndex][s.lineScroll:])
 	linelength := uint32(len(edit))
-	if linelength > console.TextColumns {
-		linelength = console.TextColumns
+	if linelength > columns {
+		linelength = columns
 	}
 	if linelength > 2048-1 {
 		linelength = 2048 - 1
@@ -192,7 +192,7 @@ func (s *Screen) drawConsoleLines(pixellines int) {
 	copy(tmpline, edit)
 
 	if int(sys.Seconds()*float64(s.cursorSpeed))&1 != 0 {
-		pos := uint32(s.linePos) - console.EditPos
+		pos := uint32(s.linePos) - s.lineScroll
 		if tmpline[pos] == 0 {
 			linelength++
 		}
@@ -202,12 +202,11 @@ func (s *Screen) drawConsoleLines(pixellines int) {
 	s.renderer.DrawStringLen(8, pixellines-22, string(tmpline[:linelength]), int(linelength))
 }
 
-func (s *Screen) drawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
-	if console.First == (console.Last+1)%console.MaxLines {
-		return
-	}
-
-	if maxlinestodraw == 0 {
+// drawTextLines draws the last rows lines of the console up from y, ending
+// at the line scrolled to or at the newest one.
+func (s *Screen) drawTextLines(y uint32, rows uint32, scrolled bool) {
+	line, n := console.Tail(rows, scrolled)
+	if n == 0 {
 		return
 	}
 
@@ -215,67 +214,28 @@ func (s *Screen) drawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw u
 		s.renderer.BeginText()
 	}
 
-	y += maxlinestodraw * 8
+	y += (rows - n) * 8
 
-	j := lastlinetodraw
-	if console.First > lastlinetodraw {
-		j += console.MaxLines
-	}
-
-	var i uint32
-	if console.First+maxlinestodraw-1 <= j {
-		i = j - maxlinestodraw + 1
-	} else {
-		i = console.First
-		maxlinestodraw = j - console.First + 1
-	}
-
-	i %= console.MaxLines
-
-	y -= maxlinestodraw * 8
-
-	for i != (console.Last+1)%console.MaxLines && maxlinestodraw != 0 {
-		if maxlinestodraw == 1 && i != console.Last {
-			s.renderer.DrawString(8, int(y), console.ScrollMarker)
+	for ; n != 0; n-- {
+		if n == 1 && line != console.Newest() {
+			// a row of carets stands for the lines scrolled off below
+			s.renderer.BeginText()
+			for column := uint32(0); column < console.Columns(); column += 4 {
+				s.renderer.DrawCharacter(8+int(column)*8, int(y), '^')
+			}
+			s.renderer.EndText()
 			break
 		}
 
-		nextline := (i + 1) % console.MaxLines
-
-		linelength := console.LineLength(console.Lines[i])
-		if nextline != (console.Last+1)%console.MaxLines {
-			if console.Lines[nextline] < console.Lines[i] {
-				j = console.Size - console.Lines[i] + console.Lines[nextline]
-			} else {
-				j = console.Lines[nextline] - console.Lines[i]
-			}
-
-			if j < linelength {
-				linelength = j
-			}
-		}
-
-		if console.Lines[i]+linelength > console.Size {
-			if console.Stitch != nil {
-				if parseColors.Float() != 0 {
-					s.renderer.DrawColoredStringLen(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
-				} else {
-					s.renderer.DrawStringLen(8, int(y), console.Stitched(), int(linelength))
-				}
-			}
+		text, colour, next := console.Line(line)
+		if parseColors.Float() != 0 {
+			s.renderer.DrawColoredStringLen(8, int(y), text, 0, len(text), colour)
 		} else {
-			// read-only view, the draw functions keep nothing of it
-			line := unsafe.String(&console.Buf[console.Lines[i]], linelength)
-			if parseColors.Float() != 0 {
-				s.renderer.DrawColoredStringLen(8, int(y), line, 0, int(linelength), console.LineColours[i])
-			} else {
-				s.renderer.DrawStringLen(8, int(y), line, int(linelength))
-			}
+			s.renderer.DrawStringLen(8, int(y), text, len(text))
 		}
 
 		y += 8
-		i = nextline
-		maxlinestodraw--
+		line = next
 	}
 
 	if parseColors.Float() == 0 {
@@ -286,23 +246,11 @@ func (s *Screen) drawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw u
 func (s *Screen) drawNotify() uint32 {
 	now := sys.Micros()
 
-	notifytime := uint64(float64(notifyTime.Float()) * 1000000)
-	maxnotifylines := uint32(notifyLines.Float())
-	if maxnotifylines > console.MaxNotifyLines {
-		maxnotifylines = console.MaxNotifyLines
-	}
+	rows := console.NotifyRows(uint32(notifyLines.Float()), uint64(float64(notifyTime.Float())*1000000), now)
 
-	i := (console.NotifyStart + (console.MaxNotifyLines - maxnotifylines)) % console.MaxNotifyLines
-	// time zero is a cleared line, not one printed when the clock started
-	for maxnotifylines != 0 && (console.NotifyTimes[i] == 0 || console.NotifyTimes[i]+notifytime < now) {
-		i++
-		i %= console.MaxNotifyLines
-		maxnotifylines--
-	}
+	s.drawTextLines(0, rows, false)
 
-	s.drawTextLines(0, maxnotifylines, console.Last)
-
-	return maxnotifylines
+	return rows
 }
 
 func (s *Screen) drawDownload(vislines uint) {

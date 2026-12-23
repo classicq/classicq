@@ -55,7 +55,7 @@ func (t *Table) print() {
 		return
 	}
 
-	textcolumns := uint(columns())
+	textcolumns := uint(Columns())
 
 	widths := make([]uint, numitems)
 	stringlengths := make([]uint, numitems)

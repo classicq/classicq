@@ -95,6 +95,7 @@ type Screen struct {
 
 	keyLines     [32][maxCommandLine]byte
 	linePos      int
+	lineScroll   uint32 // first column of the edit line on the screen
 	editIndex    int
 	historyIndex int
 
