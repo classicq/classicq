@@ -62,6 +62,9 @@ var serverBrowser = NewBrowser(&renderer)
 // menus is the menu with all its screens.
 var menus = NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
 
+// scr puts the frame together and routes the keys.
+var scr = NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)
+
 var host_inerror = false
 
 // This shuts down both the client and server
@@ -118,17 +121,17 @@ func Host_Frame(time float64) {
 	var key input.Key
 	var down bool
 	for renderer.KeyEvent(&key, &down) {
-		Key_Event(key, down)
+		scr.Key_Event(key, down)
 	}
 
 	if focuschanged {
-		Key_ClearStates()
+		scr.Key_ClearStates()
 	}
 
 	cl.Update()
 
 	// update video
-	if SCR_UpdateScreen() {
+	if scr.SCR_UpdateScreen() {
 		SCR_AutoShot()
 	}
 
@@ -254,12 +257,12 @@ func Host_Init(argv []string) {
 	snd.Register()
 	Image_CvarInit()
 	renderer.Register()
-	cmd.AddCommand("timerefresh", SCR_TimeRefresh_f)
+	cmd.AddCommand("timerefresh", scr.SCR_TimeRefresh_f)
 	Con_CvarInit()
-	SCR_CvarInit()
+	scr.SCR_CvarInit()
 	if !dedicated {
 		cl.Register()
-		cmd.AddCommand("toggleconsole", ToggleConsole_f)
+		cmd.AddCommand("toggleconsole", scr.ToggleConsole_f)
 		cl.RegisterInput()
 		client.RegisterPrediction()
 		cl.RegisterCamera()
@@ -328,7 +331,7 @@ func Host_Init(argv []string) {
 	model.Init(modelHost{})
 	serverBrowser.SB_Init()
 
-	Key_Init()
+	scr.Key_Init()
 	cl.Init()
 	menus.M_Init()
 

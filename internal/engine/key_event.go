@@ -26,9 +26,6 @@ import (
 
 // keys.c
 
-var consolekeys [256]bool // if true, can't be rebound while in console
-var menubound [256]bool   // if true, can't be rebound while in menu
-
 func Key_CvarInit() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&cl_chatmode)
@@ -36,45 +33,45 @@ func Key_CvarInit() {
 	input.Register()
 }
 
-func Key_Init() {
+func (s *Screen) Key_Init() {
 	for i := 0; i < 32; i++ {
-		key_lines[i][0] = ']'
-		key_lines[i][1] = 0
+		s.key_lines[i][0] = ']'
+		s.key_lines[i][1] = 0
 	}
-	key_linepos = 1
+	s.key_linepos = 1
 
 	// init ascii characters in console mode
 	for i := 32; i < 128; i++ {
-		consolekeys[i] = true
+		s.consolekeys[i] = true
 	}
 	for _, k := range []input.Key{input.KeyEnter, input.KeyTab, input.KeyLeftArrow, input.KeyRightArrow, input.KeyUpArrow, input.KeyDownArrow, input.KeyBackspace,
 		input.KeyIns, input.KeyDel, input.KeyHome, input.KeyEnd, input.KeyPgUp, input.KeyPgDn, input.KeyAlt, input.KeyLAlt, input.KeyRAlt, input.KeyCtrl, input.KeyLCtrl, input.KeyRCtrl,
 		input.KeyShift, input.KeyLShift, input.KeyRShift, input.KeyWheelUp, input.KeyWheelDown, input.KeyPaste} {
-		consolekeys[k] = true
+		s.consolekeys[k] = true
 	}
-	consolekeys['`'] = false
-	consolekeys['~'] = false
+	s.consolekeys['`'] = false
+	s.consolekeys['~'] = false
 
-	menubound[input.KeyEscape] = true
+	s.menubound[input.KeyEscape] = true
 	for i := 0; i < 12; i++ {
-		menubound[int(input.KeyF1)+i] = true
+		s.menubound[int(input.KeyF1)+i] = true
 	}
 }
 
 // Called by the system between frames for both key up and key down events
-func Key_Event(key input.Key, down bool) {
+func (s *Screen) Key_Event(key input.Key, down bool) {
 	if !input.WheelStep(key, down) {
 		return
 	}
 
 	if key == input.KeyLAlt || key == input.KeyRAlt {
-		Key_Event(input.KeyAlt, down)
+		s.Key_Event(input.KeyAlt, down)
 	} else if key == input.KeyLCtrl || key == input.KeyRCtrl {
-		Key_Event(input.KeyCtrl, down)
+		s.Key_Event(input.KeyCtrl, down)
 	} else if key == input.KeyLShift || key == input.KeyRShift {
-		Key_Event(input.KeyShift, down)
+		s.Key_Event(input.KeyShift, down)
 	} else if key == input.KeyLWin || key == input.KeyRWin {
-		Key_Event(input.KeyWin, down)
+		s.Key_Event(input.KeyWin, down)
 	}
 
 	// update auto-repeat status
@@ -83,7 +80,7 @@ func Key_Event(key input.Key, down bool) {
 			key != input.KeyLeftArrow && key != input.KeyRightArrow &&
 			key != input.KeyUpArrow && key != input.KeyDownArrow &&
 			key != input.KeyPgUp && key != input.KeyPgDn && (key < 32 || key > 126 || key == '`')) ||
-			(input.KeyDest == input.DestGame && cl.Session.State == client.Active) {
+			(input.KeyDest == input.DestGame && s.client.Session.State == client.Active) {
 			return // ignore most autorepeats
 		}
 	}
@@ -96,23 +93,23 @@ func Key_Event(key input.Key, down bool) {
 
 		switch input.KeyDest {
 		case input.DestMessage:
-			Key_Message(int(key))
+			s.Key_Message(int(key))
 
 		case input.DestMenu:
-			menus.M_Keydown(int(key))
+			s.menu.M_Keydown(int(key))
 
 		case input.DestGame:
-			menus.M_ToggleMenu_f()
+			s.menu.M_ToggleMenu_f()
 
 		case input.DestConsole:
-			if !SCR_NEED_CONSOLE_BACKGROUND() {
-				ToggleConsole_f()
+			if !s.SCR_NEED_CONSOLE_BACKGROUND() {
+				s.ToggleConsole_f()
 			} else {
-				menus.M_ToggleMenu_f()
+				s.menu.M_ToggleMenu_f()
 			}
 
 		case input.DestBrowser:
-			serverBrowser.SB_Key(int(key), cl.Session.RealTime)
+			s.browser.SB_Key(int(key), s.client.Session.RealTime)
 		}
 
 		return
@@ -122,15 +119,15 @@ func Key_Event(key input.Key, down bool) {
 	// These will occur even in console mode, to keep the character from continuing an action started before a
 	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
 	if !down {
-		input.Release(key, cl.MovementKey)
+		input.Release(key, s.client.MovementKey)
 		return
 	}
 
 	// if not a consolekey, send to the interpreter no matter what mode is
-	if (input.KeyDest == input.DestMenu && menubound[key]) ||
-		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !consolekeys[key]) ||
-		(input.KeyDest == input.DestGame && (cl.Session.State == client.Active || !consolekeys[key])) {
-		input.Press(key, cl.MovementKey)
+	if (input.KeyDest == input.DestMenu && s.menubound[key]) ||
+		((input.KeyDest == input.DestConsole || input.KeyDest == input.DestMessage) && !s.consolekeys[key]) ||
+		(input.KeyDest == input.DestGame && (s.client.Session.State == client.Active || !s.consolekeys[key])) {
+		input.Press(key, s.client.MovementKey)
 		return
 	}
 
@@ -144,30 +141,30 @@ func Key_Event(key input.Key, down bool) {
 
 	switch input.KeyDest {
 	case input.DestMessage:
-		Key_Message(int(key))
+		s.Key_Message(int(key))
 
 	case input.DestMenu:
-		menus.M_Keydown(int(key))
+		s.menu.M_Keydown(int(key))
 
 	case input.DestGame, input.DestConsole:
-		Key_Console(int(key))
+		s.Key_Console(int(key))
 
 	case input.DestBrowser:
-		serverBrowser.SB_Key(int(key), cl.Session.RealTime)
+		s.browser.SB_Key(int(key), s.client.Session.RealTime)
 	}
 }
 
-func ToggleConsole_f() {
-	Key_ClearTyping()
+func (s *Screen) ToggleConsole_f() {
+	s.Key_ClearTyping()
 
 	if input.KeyDest == input.DestConsole {
-		if !SCR_NEED_CONSOLE_BACKGROUND() {
+		if !s.SCR_NEED_CONSOLE_BACKGROUND() {
 			input.KeyDest = input.DestGame
-			renderer.SetMouseGrab(1)
+			s.renderer.SetMouseGrab(1)
 		}
 	} else {
 		input.KeyDest = input.DestConsole
-		renderer.SetMouseGrab(0)
+		s.renderer.SetMouseGrab(0)
 	}
 
 	if client.ClearNotify.Float() != 0 {
@@ -175,10 +172,10 @@ func ToggleConsole_f() {
 	}
 }
 
-func Key_ClearStates() {
+func (s *Screen) Key_ClearStates() {
 	for key := input.Key(0); key < 256; key++ {
 		if input.Down(key) {
-			Key_Event(key, false)
+			s.Key_Event(key, false)
 		}
 	}
 

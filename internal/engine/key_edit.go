@@ -31,24 +31,18 @@ import (
 
 var cl_chatmode = cvar.Var{Name: "cl_chatmode", Default: "2"}
 
-var key_lines [32][MAXCMDLINE]byte
-var key_linepos int
-
-var edit_line int
-var history_line int
-
 // the edit line as a C string
-func editLine() string {
-	return qtext.CString(key_lines[edit_line][:])
+func (s *Screen) editLine() string {
+	return qtext.CString(s.key_lines[s.edit_line][:])
 }
 
 // Q_strncpyz into the edit line at pos with a buffer of size bytes left
-func editLinePut(pos int, text string, size int) {
+func (s *Screen) editLinePut(pos int, text string, size int) {
 	if size <= 0 || pos >= MAXCMDLINE {
 		return
 	}
 	text = qtext.Truncate(text, size)
-	line := key_lines[edit_line][pos:]
+	line := s.key_lines[s.edit_line][pos:]
 	n := copy(line, text)
 	if n < len(line) {
 		line[n] = 0
@@ -61,8 +55,8 @@ func editLinePut(pos int, text string, size int) {
 ==============================================================================
 */
 
-func CheckForCommand() bool {
-	command := qtext.Truncate(editLine()[1:], 256)
+func (s *Screen) CheckForCommand() bool {
+	command := qtext.Truncate(s.editLine()[1:], 256)
 	end := 0
 	for end < len(command) && int8(command[end]) > ' ' {
 		end++
@@ -75,30 +69,26 @@ func CheckForCommand() bool {
 //===================================================================
 //  Advanced command completion
 
-var compl_common string
-var compl_clen int
-var compl_len int
-
-func FindCommonSubString(name string) {
-	if compl_clen == 0 {
-		compl_common = qtext.Truncate(name, 64)
-		compl_clen = len(compl_common)
+func (s *Screen) FindCommonSubString(name string) {
+	if s.compl_clen == 0 {
+		s.compl_common = qtext.Truncate(name, 64)
+		s.compl_clen = len(s.compl_common)
 	} else {
-		for compl_clen > compl_len && qtext.CompareFoldN(name, compl_common, uint(compl_clen)) != 0 {
-			compl_clen--
+		for s.compl_clen > s.compl_len && qtext.CompareFoldN(name, s.compl_common, uint(s.compl_clen)) != 0 {
+			s.compl_clen--
 		}
 	}
 }
 
-func CompleteCommand() {
+func (s *Screen) CompleteCommand() {
 	var text string
-	line := &key_lines[edit_line]
+	line := &s.key_lines[s.edit_line]
 
-	if key_linepos < 2 || qtext.IsSpace(line[key_linepos-1]) {
+	if s.key_linepos < 2 || qtext.IsSpace(line[s.key_linepos-1]) {
 		return
 	}
 
-	start := key_linepos - 1
+	start := s.key_linepos - 1
 	for start >= 1 && !qtext.IsSpace(line[start]) {
 		start--
 	}
@@ -108,7 +98,7 @@ func CompleteCommand() {
 	if qtext.IsSpace(line[start]) {
 		start++
 	}
-	end := key_linepos - 1
+	end := s.key_linepos - 1
 
 	size := min(end-start+1, MAXCMDLINE-1)
 	token := string(line[start : start+size])
@@ -122,8 +112,8 @@ func CompleteCommand() {
 		return
 	}
 
-	compl_len = len(partial)
-	compl_clen = 0
+	s.compl_len = len(partial)
+	s.compl_clen = 0
 
 	c := cmd.CompleteCount(partial)
 	a := cmd.AliasCompleteCount(partial)
@@ -136,9 +126,9 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Commands:\n")
 			tp := console.NewTable(true)
 			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
-				if qtext.CompareFoldN(partial, cmd.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, cmd.Name, uint(s.compl_len)) == 0 {
 					tp.Add(cmd.Name)
-					FindCommonSubString(cmd.Name)
+					s.FindCommonSubString(cmd.Name)
 				}
 			}
 
@@ -149,9 +139,9 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Variables:\n")
 			tp := console.NewTable(true)
 			for v := cvar.Vars; v != nil; v = v.Next {
-				if qtext.CompareFoldN(partial, v.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, v.Name, uint(s.compl_len)) == 0 {
 					tp.Add(v.Name)
-					FindCommonSubString(v.Name)
+					s.FindCommonSubString(v.Name)
 				}
 			}
 
@@ -162,9 +152,9 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Aliases:\n")
 			tp := console.NewTable(true)
 			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
-				if qtext.CompareFoldN(partial, alias.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, alias.Name, uint(s.compl_len)) == 0 {
 					tp.Add(alias.Name)
-					FindCommonSubString(alias.Name)
+					s.FindCommonSubString(alias.Name)
 				}
 			}
 
@@ -180,31 +170,31 @@ func CompleteCommand() {
 		if text == "" {
 			return // this should never happen
 		}
-	} else if compl_clen != 0 {
-		text = compl_common[:compl_clen]
+	} else if s.compl_clen != 0 {
+		text = s.compl_common[:s.compl_clen]
 	} else {
-		CompleteName()
+		s.CompleteName()
 		return
 	}
 	diff_len := len(text) - (end - start + 1)
 	temp := qtext.Truncate(qtext.CString(line[end+1:]), MAXCMDLINE)
-	editLinePut(end+1+diff_len, temp, MAXCMDLINE-(end+1+diff_len))
+	s.editLinePut(end+1+diff_len, temp, MAXCMDLINE-(end+1+diff_len))
 	for i := 0; start+i < MAXCMDLINE && i < len(text); i++ {
 		line[start+i] = text[i]
 	}
-	key_linepos += diff_len
-	line[min(key_linepos+len(temp), MAXCMDLINE-1)] = 0
-	if start == 1 && key_linepos+len(temp) < MAXCMDLINE-1 {
-		for i := key_linepos + len(temp); i > 0; i-- {
+	s.key_linepos += diff_len
+	line[min(s.key_linepos+len(temp), MAXCMDLINE-1)] = 0
+	if start == 1 && s.key_linepos+len(temp) < MAXCMDLINE-1 {
+		for i := s.key_linepos + len(temp); i > 0; i-- {
 			line[i+1] = line[i]
 		}
 		line[1] = '/'
-		key_linepos++
+		s.key_linepos++
 	}
-	if c+a+v == 1 && line[key_linepos] == 0 && key_linepos < MAXCMDLINE-1 {
-		line[key_linepos] = ' '
-		key_linepos++
-		line[key_linepos] = 0
+	if c+a+v == 1 && line[s.key_linepos] == 0 && s.key_linepos < MAXCMDLINE-1 {
+		line[s.key_linepos] = ' '
+		s.key_linepos++
+		line[s.key_linepos] = 0
 	}
 }
 
@@ -232,12 +222,12 @@ func RemoveColors(name string) string {
 	return s
 }
 
-func FindBestNick(partial string) int {
+func (s *Screen) FindBestNick(partial string) int {
 	bestplayer, best := -1, -1
 
 	for i := 0; i < protocol.MaxClients; i++ {
-		if cl.Game.Players[i].Name != "" {
-			name := qtext.Truncate(cl.Game.Players[i].Name, client.MaxScoreboardName)
+		if s.client.Game.Players[i].Name != "" {
+			name := qtext.Truncate(s.client.Game.Players[i].Name, client.MaxScoreboardName)
 			name = RemoveColors(name)
 			b := []byte(name)
 			for j := range b {
@@ -253,10 +243,10 @@ func FindBestNick(partial string) int {
 	return bestplayer
 }
 
-func CompleteName() {
-	line := &key_lines[edit_line]
+func (s *Screen) CompleteName() {
+	line := &s.key_lines[s.edit_line]
 
-	q := key_linepos
+	q := s.key_linepos
 	p := q
 	for {
 		p--
@@ -275,9 +265,9 @@ func CompleteName() {
 
 	partial := string(line[p:q])
 
-	best := FindBestNick(partial)
+	best := s.FindBestNick(partial)
 	if best >= 0 {
-		t := qtext.Truncate(cl.Game.Players[best].Name, MAXCMDLINE)
+		t := qtext.Truncate(s.client.Game.Players[best].Name, MAXCMDLINE)
 
 		for i := 0; i < len(t); i++ {
 			if (127 & t[i]) == ' ' {
@@ -290,37 +280,37 @@ func CompleteName() {
 		diff := len(t) - len(partial)
 
 		tail := qtext.CString(line[q:])
-		editLinePut(q+diff, tail, MAXCMDLINE-(q+diff))
+		s.editLinePut(q+diff, tail, MAXCMDLINE-(q+diff))
 		copy(line[p:], t)
-		key_linepos += diff
-		if line[key_linepos] == 0 && key_linepos < MAXCMDLINE-1 {
-			line[key_linepos] = ' '
-			key_linepos++
-			line[key_linepos] = 0
+		s.key_linepos += diff
+		if line[s.key_linepos] == 0 && s.key_linepos < MAXCMDLINE-1 {
+			line[s.key_linepos] = ' '
+			s.key_linepos++
+			line[s.key_linepos] = 0
 		}
 	}
 }
 
 //===================================================================
 
-func AdjustConsoleHeight(delta int) {
-	if cl.Session.State != client.Active && cl.Game.Intermission == 0 {
+func (s *Screen) AdjustConsoleHeight(delta int) {
+	if s.client.Session.State != client.Active && s.client.Game.Intermission == 0 {
 		return
 	}
-	height := int((scr_consize.Float()*float32(renderer.ConHeight) + float32(delta) + 5) / 10)
+	height := int((scr_consize.Float()*float32(s.renderer.ConHeight) + float32(delta) + 5) / 10)
 	height *= 10
 	if delta < 0 && height < 30 {
 		height = 30
 	}
-	if delta > 0 && height > int(renderer.ConHeight)-10 {
-		height = int(renderer.ConHeight) - 10
+	if delta > 0 && height > int(s.renderer.ConHeight)-10 {
+		height = int(s.renderer.ConHeight) - 10
 	}
-	scr_consize.SetFloat(float32(height) / float32(renderer.ConHeight))
+	scr_consize.SetFloat(float32(height) / float32(s.renderer.ConHeight))
 }
 
 // Interactive line editing and console scrollback
-func Key_Console(key int) {
-	line := &key_lines[edit_line]
+func (s *Screen) Key_Console(key int) {
+	line := &s.key_lines[s.edit_line]
 	lineLen := func() int { return len(qtext.CString(line[:])) }
 
 	switch input.Key(key) {
@@ -329,7 +319,7 @@ func Key_Console(key int) {
 		// backslash text are commands
 		if line[1] == '/' && line[2] == '/' {
 			lf = false
-		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && cl.Session.State >= client.Connected {
+		} else if (input.Down(input.KeyCtrl) || input.Down(input.KeyShift)) && s.client.Session.State >= client.Connected {
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText("say_team ")
 			} else {
@@ -338,10 +328,10 @@ func Key_Console(key int) {
 			cmd.AddText(qtext.CString(line[1:]))
 		} else if line[1] == '\\' || line[1] == '/' {
 			cmd.AddText(qtext.CString(line[2:])) // skip the ]/
-		} else if cl_chatmode.Float() != 1 && CheckForCommand() {
+		} else if cl_chatmode.Float() != 1 && s.CheckForCommand() {
 			cmd.AddText(qtext.CString(line[1:])) // valid command
-		} else if (cl.Session.State >= client.Connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
-			if cl.Session.State < client.Connected { // can happen if cl_chatmode is 1
+		} else if (s.client.Session.State >= client.Connected && cl_chatmode.Float() == 2) || cl_chatmode.Float() == 1 {
+			if s.client.Session.State < client.Connected { // can happen if cl_chatmode is 1
 				lf = false // drop the whole line
 			} else {
 				cmd.AddText("say ")
@@ -355,13 +345,13 @@ func Key_Console(key int) {
 			cmd.AddText("\n")
 		}
 		console.Printf("%s\n", qtext.CString(line[:]))
-		edit_line = (edit_line + 1) & 31
-		history_line = edit_line
-		key_lines[edit_line][0] = ']'
-		key_lines[edit_line][1] = 0
-		key_linepos = 1
-		if cl.Session.State == client.Disconnected {
-			SCR_UpdateScreen() // force an update, because the command
+		s.edit_line = (s.edit_line + 1) & 31
+		s.history_line = s.edit_line
+		s.key_lines[s.edit_line][0] = ']'
+		s.key_lines[s.edit_line][1] = 0
+		s.key_linepos = 1
+		if s.client.Session.State == client.Disconnected {
+			s.SCR_UpdateScreen() // force an update, because the command
 			// may take some time
 		}
 		return
@@ -369,23 +359,23 @@ func Key_Console(key int) {
 	case input.KeyTab:
 		// command completion
 		if input.Down(input.KeyCtrl) {
-			CompleteName()
+			s.CompleteName()
 		} else {
-			CompleteCommand()
+			s.CompleteCommand()
 		}
 		return
 
 	case input.KeyBackspace:
-		if key_linepos > 1 {
-			copy(line[key_linepos-1:], line[key_linepos:])
+		if s.key_linepos > 1 {
+			copy(line[s.key_linepos-1:], line[s.key_linepos:])
 			line[MAXCMDLINE-1] = 0
-			key_linepos--
+			s.key_linepos--
 		}
 		return
 
 	case input.KeyDel:
-		if key_linepos < lineLen() {
-			copy(line[key_linepos:], line[key_linepos+1:])
+		if s.key_linepos < lineLen() {
+			copy(line[s.key_linepos:], line[s.key_linepos+1:])
 			line[MAXCMDLINE-1] = 0
 		}
 		return
@@ -394,81 +384,81 @@ func Key_Console(key int) {
 		if input.Down(input.KeyCtrl) {
 			// word right
 			i := lineLen()
-			for key_linepos < i && line[key_linepos] != ' ' {
-				key_linepos++
+			for s.key_linepos < i && line[s.key_linepos] != ' ' {
+				s.key_linepos++
 			}
-			for key_linepos < i && line[key_linepos] == ' ' {
-				key_linepos++
+			for s.key_linepos < i && line[s.key_linepos] == ' ' {
+				s.key_linepos++
 			}
 			return
 		}
-		if key_linepos < lineLen() {
-			key_linepos++
+		if s.key_linepos < lineLen() {
+			s.key_linepos++
 		}
 		return
 
 	case input.KeyLeftArrow:
 		if input.Down(input.KeyCtrl) {
 			// word left
-			for key_linepos > 1 && line[key_linepos-1] == ' ' {
-				key_linepos--
+			for s.key_linepos > 1 && line[s.key_linepos-1] == ' ' {
+				s.key_linepos--
 			}
-			for key_linepos > 1 && line[key_linepos-1] != ' ' {
-				key_linepos--
+			for s.key_linepos > 1 && line[s.key_linepos-1] != ' ' {
+				s.key_linepos--
 			}
 			return
 		}
-		if key_linepos > 1 {
-			key_linepos--
+		if s.key_linepos > 1 {
+			s.key_linepos--
 		}
 		return
 
 	case input.KeyUpArrow:
 		if input.Down(input.KeyCtrl) {
-			AdjustConsoleHeight(-10)
+			s.AdjustConsoleHeight(-10)
 			return
 		}
 		for {
-			history_line = (history_line - 1) & 31
-			if !(history_line != edit_line && key_lines[history_line][1] == 0) {
+			s.history_line = (s.history_line - 1) & 31
+			if !(s.history_line != s.edit_line && s.key_lines[s.history_line][1] == 0) {
 				break
 			}
 		}
-		if history_line == edit_line {
-			history_line = (edit_line + 1) & 31
+		if s.history_line == s.edit_line {
+			s.history_line = (s.edit_line + 1) & 31
 		}
-		key_lines[edit_line] = key_lines[history_line]
-		key_linepos = lineLen()
+		s.key_lines[s.edit_line] = s.key_lines[s.history_line]
+		s.key_linepos = lineLen()
 		return
 
 	case input.KeyDownArrow:
 		if input.Down(input.KeyCtrl) {
-			AdjustConsoleHeight(10)
+			s.AdjustConsoleHeight(10)
 			return
 		}
-		if history_line == edit_line {
+		if s.history_line == s.edit_line {
 			return
 		}
 		for {
-			history_line = (history_line + 1) & 31
-			if !(history_line != edit_line && key_lines[history_line][1] == 0) {
+			s.history_line = (s.history_line + 1) & 31
+			if !(s.history_line != s.edit_line && s.key_lines[s.history_line][1] == 0) {
 				break
 			}
 		}
 
-		if history_line == edit_line {
+		if s.history_line == s.edit_line {
 			line[0] = ']'
 			line[1] = 0
-			key_linepos = 1
+			s.key_linepos = 1
 		} else {
-			key_lines[edit_line] = key_lines[history_line]
-			key_linepos = lineLen()
+			s.key_lines[s.edit_line] = s.key_lines[s.history_line]
+			s.key_linepos = lineLen()
 		}
 		return
 
 	case input.KeyPgUp, input.KeyWheelUp:
 		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgUp {
-			console.ScrollUp(uint32((int(scr_conlines) - 40) >> 3))
+			console.ScrollUp(uint32((int(s.scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollUp(2)
 		}
@@ -476,7 +466,7 @@ func Key_Console(key int) {
 
 	case input.KeyWheelDown, input.KeyPgDn:
 		if input.Down(input.KeyCtrl) && input.Key(key) == input.KeyPgDn {
-			console.ScrollDown(uint32((int(scr_conlines) - 40) >> 3))
+			console.ScrollDown(uint32((int(s.scr_conlines) - 40) >> 3))
 		} else {
 			console.ScrollDown(2)
 		}
@@ -486,7 +476,7 @@ func Key_Console(key int) {
 		if input.Down(input.KeyCtrl) {
 			console.Home()
 		} else {
-			key_linepos = 1
+			s.key_linepos = 1
 		}
 		return
 
@@ -494,31 +484,31 @@ func Key_Console(key int) {
 		if input.Down(input.KeyCtrl) {
 			console.End()
 		} else {
-			key_linepos = lineLen()
+			s.key_linepos = lineLen()
 		}
 		return
 	}
 	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || input.Key(key) == input.KeyPaste {
-		if clipText := renderer.ClipboardText(); clipText != "" {
+		if clipText := s.renderer.ClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > MAXCMDLINE-1 {
 				length = MAXCMDLINE - 1 - lineLen()
 			}
 			if length > 0 { // insert the string
-				tail := qtext.CString(line[key_linepos:])
-				copy(line[key_linepos:], clipText[:length])
-				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
-				key_linepos += length
+				tail := qtext.CString(line[s.key_linepos:])
+				copy(line[s.key_linepos:], clipText[:length])
+				s.editLinePut(s.key_linepos+length, tail, MAXCMDLINE-(s.key_linepos+length))
+				s.key_linepos += length
 			}
 		}
 		return
 	}
 
 	if key == 'u' && input.Down(input.KeyCtrl) {
-		if key_linepos > 1 {
-			tail := qtext.CString(line[key_linepos:])
-			editLinePut(1, tail, MAXCMDLINE-1)
-			key_linepos = 1
+		if s.key_linepos > 1 {
+			tail := qtext.CString(line[s.key_linepos:])
+			s.editLinePut(1, tail, MAXCMDLINE-1)
+			s.key_linepos = 1
 		}
 		return
 	}
@@ -580,92 +570,88 @@ func Key_Console(key int) {
 	}
 
 	// This also moves the ending \0
-	copy(line[key_linepos+1:], line[key_linepos:i+1])
-	line[key_linepos] = byte(key)
-	key_linepos++
+	copy(line[s.key_linepos+1:], line[s.key_linepos:i+1])
+	line[s.key_linepos] = byte(key)
+	s.key_linepos++
 }
 
 //============================================================================
 
-var chat_team bool
-var chat_buffer [MAXCMDLINE]byte
-var chat_linepos int
-
-func Key_Message(key int) {
-	chatLen := func() int { return len(qtext.CString(chat_buffer[:])) }
+func (s *Screen) Key_Message(key int) {
+	chatLen := func() int { return len(qtext.CString(s.chat_buffer[:])) }
 
 	switch input.Key(key) {
 	case input.KeyEnter:
-		if chat_buffer[0] != 0 {
-			if chat_team {
+		if s.chat_buffer[0] != 0 {
+			if s.chat_team {
 				cmd.AddText("say_team \"")
 			} else {
 				cmd.AddText("say \"")
 			}
-			cmd.AddText(qtext.CString(chat_buffer[:]))
+			cmd.AddText(qtext.CString(s.chat_buffer[:]))
 			cmd.AddText("\"\n")
 		}
 		input.KeyDest = input.DestGame
-		chat_linepos = 0
-		chat_buffer[0] = 0
+		s.chat_linepos = 0
+		s.chat_buffer[0] = 0
 		return
 
 	case input.KeyEscape:
 		input.KeyDest = input.DestGame
-		chat_buffer[0] = 0
-		chat_linepos = 0
+		s.chat_buffer[0] = 0
+		s.chat_linepos = 0
 		return
 
 	case input.KeyHome:
-		chat_linepos = 0
+		s.chat_linepos = 0
 		return
 
 	case input.KeyEnd:
-		chat_linepos = chatLen()
+		s.chat_linepos = chatLen()
 		return
 
 	case input.KeyLeftArrow:
-		if chat_linepos > 0 {
-			chat_linepos--
+		if s.chat_linepos > 0 {
+			s.chat_linepos--
 		}
 		return
 
 	case input.KeyRightArrow:
-		if chat_linepos < chatLen() {
-			chat_linepos++
+		if s.chat_linepos < chatLen() {
+			s.chat_linepos++
 		}
 		return
 
 	case input.KeyBackspace:
-		if chat_linepos > 0 {
-			copy(chat_buffer[chat_linepos-1:], chat_buffer[chat_linepos:])
-			chat_buffer[MAXCMDLINE-1] = 0
-			chat_linepos--
+		if s.chat_linepos > 0 {
+			copy(s.chat_buffer[s.chat_linepos-1:], s.chat_buffer[s.chat_linepos:])
+			s.chat_buffer[MAXCMDLINE-1] = 0
+			s.chat_linepos--
 		}
 		return
 
 	case input.KeyDel:
-		if chat_buffer[chat_linepos] != 0 {
-			copy(chat_buffer[chat_linepos:], chat_buffer[chat_linepos+1:])
-			chat_buffer[MAXCMDLINE-1] = 0
+		if s.chat_buffer[s.chat_linepos] != 0 {
+			copy(s.chat_buffer[s.chat_linepos:], s.chat_buffer[s.chat_linepos+1:])
+			s.chat_buffer[MAXCMDLINE-1] = 0
 		}
 		return
 	}
 
 	// pastes into the console line, as the C code does
 	if (key == 'V' || key == 'v') && input.Down(input.KeyCtrl) {
-		if clipText := renderer.ClipboardText(); clipText != "" {
-			line := &key_lines[edit_line]
+		if clipText := s.renderer.ClipboardText(); clipText != "" {
+			line := &s.key_lines[s.edit_line]
 			lineLen := len(qtext.CString(line[:]))
 			length := len(clipText)
 			if length+lineLen > MAXCMDLINE-1 {
 				length = MAXCMDLINE - 1 - lineLen
 			}
 			if length > 0 { // insert the string
-				tail := qtext.CString(line[key_linepos:])
-				copy(line[key_linepos:], clipText[:length])
-				editLinePut(key_linepos+length, tail, MAXCMDLINE-(key_linepos+length))
-				key_linepos += length
+				tail := qtext.CString(line[s.key_linepos:])
+				copy(line[s.key_linepos:], clipText[:length])
+				s.editLinePut(s.key_linepos+length, tail, MAXCMDLINE-(s.key_linepos+length))
+				s.key_linepos += length
 			}
 		}
 		return
@@ -682,12 +668,12 @@ func Key_Message(key int) {
 	}
 
 	// This also moves the ending \0
-	copy(chat_buffer[chat_linepos+1:], chat_buffer[chat_linepos:length+1])
-	chat_buffer[chat_linepos] = byte(key)
-	chat_linepos++
+	copy(s.chat_buffer[s.chat_linepos+1:], s.chat_buffer[s.chat_linepos:length+1])
+	s.chat_buffer[s.chat_linepos] = byte(key)
+	s.chat_linepos++
 }
 
-func Key_ClearTyping() {
-	key_lines[edit_line][1] = 0 // clear any typing
-	key_linepos = 1
+func (s *Screen) Key_ClearTyping() {
+	s.key_lines[s.edit_line][1] = 0 // clear any typing
+	s.key_linepos = 1
 }

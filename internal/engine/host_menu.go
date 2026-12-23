@@ -29,5 +29,5 @@ func (engineMenuHost) RestartVideo() {
 }
 
 func (engineMenuHost) HideConsole() {
-	SCR_HideConsole()
+	scr.SCR_HideConsole()
 }
