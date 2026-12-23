@@ -23,6 +23,32 @@ import (
 	"github.com/classicq/classicq/internal/render"
 )
 
+// the menu and the screen as the client calls them
+type clientHost struct{}
+
+func (clientHost) Quit() {
+	menus.AskQuit()
+}
+
+func (clientHost) Screenshot(name string) int {
+	return scr.Screenshot(name)
+}
+
+// the host and the screen as the menu calls them
+type menuHost struct{}
+
+func (menuHost) Quit() {
+	Quit()
+}
+
+func (menuHost) RestartVideo() {
+	restartVideo()
+}
+
+func (menuHost) HideConsole() {
+	scr.HideConsole()
+}
+
 // the client and the renderer as the model loader calls them
 type modelHost struct{}
 

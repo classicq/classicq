@@ -18,7 +18,6 @@
 package host
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/classicq/classicq/internal/browser"
@@ -65,148 +64,7 @@ var menus = menu.New(menuHost{}, &renderer, &mixer, serverBrowser)
 // scr puts the frame together and routes the keys.
 var scr = screen.New(&renderer, &cl, statusBar, menus, serverBrowser)
 
-var inError = false
-
-// This shuts down both the client and server
-func handleError(msg string) {
-	if inError {
-		sys.Fatalf("Host_Error: recursively entered")
-	}
-	inError = true
-
-	str := qtext.Truncate(msg, 1024)
-
-	console.Printf("\n===========================\n")
-	console.Printf("Host_Error: %s\n", str)
-	console.Printf("===========================\n\n")
-
-	cl.Disconnect()
-
-	if !cvar.HostInitialized {
-		sys.Fatalf("Host_Error: %s", str)
-	}
-
-	inError = false
-}
-
-func Frame(dt float64) {
-	defer func() {
-		// something bad happened, or the server disconnected
-		if r := recover(); r != nil {
-			if _, ok := r.(qerr.Abort); !ok {
-				panic(r)
-			}
-		}
-	}()
-
-	sys.Rand()
-
-	sys.CurTime += dt
-
-	if !cl.BeginFrame(dt) {
-		return
-	}
-
-	focusChanged := renderer.FocusChanged()
-
-	menus.Frame()
-
-	var key input.Key
-	var down bool
-	for renderer.KeyEvent(&key, &down) {
-		scr.KeyEvent(key, down)
-	}
-
-	if focusChanged {
-		scr.ClearKeyStates()
-	}
-
-	cl.Update()
-
-	// update video
-	if scr.Update() {
-		autoShot()
-	}
-
-	cl.EndFrame()
-}
-
-var autoShotFrames int
-var autoShotAt = -1
-
-// test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
-func autoShot() {
-	if autoShotAt == -1 {
-		parm := sys.Param("-autoshot")
-		autoShotAt = 0
-		if parm != 0 {
-			autoShotAt = 60
-			if parm+1 < len(sys.Args()) && qtext.At(sys.Args()[parm+1], 0) != '-' && qtext.At(sys.Args()[parm+1], 0) != '+' {
-				autoShotAt = max(10, qtext.ParseInt(sys.Args()[parm+1]))
-			}
-		}
-	}
-	if autoShotAt != 0 {
-		autoShotFrames++
-		// -testrestart exercises vid_restart mid-run
-		if sys.Param("-testrestart") != 0 {
-			if autoShotFrames == 150 {
-				cmd.AddText("menu_video\n")
-			}
-			if autoShotFrames == 200 {
-				cmd.AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
-			}
-			if autoShotFrames == 300 {
-				cmd.AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
-			}
-			if autoShotFrames == 380 {
-				cmd.AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
-			}
-		}
-		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
-		if autoShotFrames >= autoShotAt {
-			step := 0
-			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {
-				step = max(1, qtext.ParseInt(sys.Args()[parm+1]))
-			}
-			if step != 0 {
-				if (autoShotFrames-autoShotAt)%step == 0 && autoShotFrames < autoShotAt+10*step {
-					cmd.AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoShotFrames))
-				}
-				if autoShotFrames == autoShotAt+10*step {
-					Quit()
-				}
-			} else {
-				if autoShotFrames == autoShotAt {
-					cmd.AddText("screenshot autoshot\n")
-				}
-				if autoShotFrames == autoShotAt+10 {
-					Quit()
-				}
-			}
-		}
-	}
-}
-
-func applyLegacySwitches() {
-	for i := 1; i < len(sys.Args()); i++ {
-		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			render.VideoWidth.Set(sys.Args()[i+1])
-		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			render.VideoHeight.Set(sys.Args()[i+1])
-		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
-			render.VideoConWidth.Set(sys.Args()[i+1])
-		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
-			render.VideoConHeight.Set(sys.Args()[i+1])
-		} else if sys.Args()[i] == "-fullscreen" {
-			render.VideoFullscreen.Set("1")
-		} else if sys.Args()[i] == "-window" {
-			render.VideoFullscreen.Set("0")
-		} else if sys.Args()[i] == "-nosound" {
-			sound.NoSound.Set("1")
-		}
-	}
-}
+var registered = cvar.Var{Name: "registered", Default: "0"}
 
 func Init(args []string) {
 	// first, because a fatal error shuts the client down
@@ -328,6 +186,64 @@ func Init(args []string) {
 	console.Printf("\nclassicQ v%s\n\n", version.Number)
 
 	openVideo()
+}
+
+func registerVars() {
+	cvar.SetGroup(cvar.GroupNone)
+	cvar.Register(&cvar.Developer)
+	cvar.Register(&registered)
+	cvar.Register(&client.MapName)
+	cvar.ResetGroup()
+}
+
+func checkRegistered() {
+	if fs.Exists("gfx/pop.lmp") {
+		registered.Set("1")
+	}
+}
+
+func applyLegacySwitches() {
+	for i := 1; i < len(sys.Args()); i++ {
+		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
+			render.VideoWidth.Set(sys.Args()[i+1])
+		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
+			render.VideoHeight.Set(sys.Args()[i+1])
+		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
+			render.VideoConWidth.Set(sys.Args()[i+1])
+		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
+			render.VideoConHeight.Set(sys.Args()[i+1])
+		} else if sys.Args()[i] == "-fullscreen" {
+			render.VideoFullscreen.Set("1")
+		} else if sys.Args()[i] == "-window" {
+			render.VideoFullscreen.Set("0")
+		} else if sys.Args()[i] == "-nosound" {
+			sound.NoSound.Set("1")
+		}
+	}
+}
+
+var inError = false
+
+// This shuts down both the client and server
+func handleError(msg string) {
+	if inError {
+		sys.Fatalf("Host_Error: recursively entered")
+	}
+	inError = true
+
+	str := qtext.Truncate(msg, 1024)
+
+	console.Printf("\n===========================\n")
+	console.Printf("Host_Error: %s\n", str)
+	console.Printf("===========================\n\n")
+
+	cl.Disconnect()
+
+	if !cvar.HostInitialized {
+		sys.Fatalf("Host_Error: %s", str)
+	}
+
+	inError = false
 }
 
 var isDown = false
