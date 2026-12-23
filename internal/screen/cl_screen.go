@@ -56,7 +56,6 @@ type Screen struct {
 
 	initialized  bool // ready to draw
 	blockDrawing bool
-	skipUpdate   bool
 
 	viewRect     render.Rect
 	oldViewSize  float32
@@ -70,18 +69,10 @@ type Screen struct {
 	clearNotify      int
 	clearNotifyLines uint
 
-	showLoading        bool
-	disabledForLoading bool
-	disabledTime       float32
-
-	eraseLines  int
-	eraseCenter int
-
-	pausePic   *render.Picture
-	loadingPic *render.Picture
-	ramPic     *render.Picture
-	netPic     *render.Picture
-	turtlePic  *render.Picture
+	pausePic  *render.Picture
+	ramPic    *render.Picture
+	netPic    *render.Picture
+	turtlePic *render.Picture
 
 	turtleCount int
 
@@ -143,7 +134,7 @@ func New(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *brow
 	}
 }
 
-var chatCursorSpeed float32 = 4
+const chatCursorSpeed float32 = 4
 
 var consoleSize = cvar.Var{Name: "scr_consize", Default: "0.6"}
 var consoleSpeed = cvar.Var{Name: "scr_conspeed", Default: "999999999"}
@@ -200,7 +191,6 @@ func (s *Screen) drawCenterString() {
 		remaining = 9999
 	}
 
-	s.eraseCenter = 0
 	start := s.client.CenterString
 
 	var y int
@@ -245,10 +235,6 @@ func (s *Screen) drawCenterString() {
 }
 
 func (s *Screen) checkDrawCenterString() {
-	if s.client.CenterLines > s.eraseLines {
-		s.eraseLines = s.client.CenterLines
-	}
-
 	s.client.CenterTimeOff = float32(float64(s.client.CenterTimeOff) - s.client.Session.FrameTime)
 
 	if s.client.CenterTimeOff <= 0 && s.client.Game.Intermission == 0 {
@@ -259,24 +245,6 @@ func (s *Screen) checkDrawCenterString() {
 	}
 
 	s.drawCenterString()
-}
-
-func (s *Screen) SCR_EraseCenterString() {
-	if s.eraseCenter > s.renderer.NumPages {
-		s.eraseCenter++
-		s.eraseLines = 0
-		return
-	}
-	s.eraseCenter++
-
-	var y int
-	if s.client.CenterLines <= 4 {
-		y = int(float64(s.renderer.ConHeight) * 0.35)
-	} else {
-		y = 48
-	}
-
-	s.renderer.TileClear(0, y, int(s.renderer.ConWidth), min(8*s.eraseLines, int(s.renderer.ConHeight)-y-1))
 }
 
 /************************************ FOV ************************************/
@@ -701,45 +669,6 @@ func (s *Screen) drawPause() {
 	s.renderer.DrawPicture(s.pausePic, (int(s.renderer.ConWidth)-128)/2, (int(s.renderer.ConHeight)-48-24)/2, 128, 24)
 }
 
-func (s *Screen) drawLoading() {
-	if !s.showLoading {
-		return
-	}
-
-	if s.loadingPic == nil {
-		s.loadingPic = s.renderer.LoadPicture("gfx/loading.lmp", render.DummyFallback)
-	}
-
-	s.renderer.DrawPicture(s.loadingPic, (int(s.renderer.ConWidth)-144)/2, (int(s.renderer.ConHeight)-48-24)/2, 144, 24)
-}
-
-func (s *Screen) SCR_BeginLoadingPlaque() {
-	if s.client.Session.State != client.Active {
-		return
-	}
-
-	if input.KeyDest == input.DestConsole {
-		return
-	}
-
-	// redraw with no console and the loading plaque
-	s.hud.Invalidate()
-	s.showLoading = true
-	s.Update()
-	s.showLoading = false
-
-	s.disabledForLoading = true
-	s.disabledTime = float32(s.client.Session.RealTime)
-}
-
-func (s *Screen) SCR_EndLoadingPlaque() {
-	if !s.disabledForLoading {
-		return
-	}
-
-	s.disabledForLoading = false
-}
-
 /********************************** CONSOLE **********************************/
 
 // HideConsole takes the console off the screen without the slide.
@@ -1086,44 +1015,39 @@ func (s *Screen) tileClear() {
 }
 
 func (s *Screen) drawElements() {
-	if s.showLoading {
-		s.drawLoading()
-		s.hud.Draw()
-	} else {
-		if s.client.Game.Intermission == 1 {
-			s.hud.DrawIntermission()
-			console.ClearNotify()
-		} else if s.client.Game.Intermission == 2 {
-			s.hud.DrawFinale()
-			s.checkDrawCenterString()
-			console.ClearNotify()
-		}
+	if s.client.Game.Intermission == 1 {
+		s.hud.DrawIntermission()
+		console.ClearNotify()
+	} else if s.client.Game.Intermission == 2 {
+		s.hud.DrawFinale()
+		s.checkDrawCenterString()
+		console.ClearNotify()
+	}
 
-		if s.client.Session.State == client.Active {
-			s.drawRAM()
-			s.drawNet()
-			s.drawTurtle()
-			s.drawPause()
-			s.drawAutoID()
-			if s.client.Game.Intermission == 0 {
-				if input.KeyDest != input.DestMenu {
-					s.renderer.DrawCrosshair()
-				}
-				s.checkDrawCenterString()
-				s.drawSpeed()
-				s.drawClock()
-				s.drawGameClock()
-				s.drawDemoClock()
-				s.drawFPS()
-				s.drawFrameStdDev()
-				s.hud.Draw()
+	if s.client.Session.State == client.Active {
+		s.drawRAM()
+		s.drawNet()
+		s.drawTurtle()
+		s.drawPause()
+		s.drawAutoID()
+		if s.client.Game.Intermission == 0 {
+			if input.KeyDest != input.DestMenu {
+				s.renderer.DrawCrosshair()
 			}
+			s.checkDrawCenterString()
+			s.drawSpeed()
+			s.drawClock()
+			s.drawGameClock()
+			s.drawDemoClock()
+			s.drawFPS()
+			s.drawFrameStdDev()
+			s.hud.Draw()
 		}
+	}
 
-		if s.client.AutoShotCountdown == 0 {
-			s.drawConsole()
-			s.drawMenu()
-		}
+	if s.client.AutoShotCountdown == 0 {
+		s.drawConsole()
+		s.drawMenu()
 	}
 }
 
@@ -1152,16 +1076,8 @@ func (s *Screen) Update() bool {
 		return false // not initialized yet
 	}
 
-	if s.skipUpdate || s.blockDrawing {
+	if s.blockDrawing {
 		return false
-	}
-
-	if s.disabledForLoading {
-		if s.client.Session.RealTime-float64(s.disabledTime) > 20 {
-			s.disabledForLoading = false
-		} else {
-			return false
-		}
 	}
 
 	s.renderer.NumPages = 2 + int(tripleBuffer.Float())
@@ -1239,10 +1155,6 @@ func (s *Screen) TimeRefresh() {
 	stop := float32(sys.Seconds())
 	time := stop - start
 	console.Printf("%f seconds (%f fps)\n", time, 128/time)
-}
-
-func (s *Screen) SCR_UpdateWholeScreen() {
-	s.Update()
 }
 
 /******************************** SCREENSHOTS ********************************/
@@ -1506,11 +1418,6 @@ func (s *Screen) FreePictures() {
 	if s.pausePic != nil {
 		s.renderer.FreePicture(s.pausePic)
 		s.pausePic = nil
-	}
-
-	if s.loadingPic != nil {
-		s.renderer.FreePicture(s.loadingPic)
-		s.loadingPic = nil
 	}
 
 	s.renderer.FreePicture(s.turtlePic)
