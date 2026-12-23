@@ -343,16 +343,16 @@ func newPage(cursorRight int, parent menuState) *page {
 	return menu
 }
 
-func (menu *page) clear() {
-	if menu == nil {
+func (p *page) clear() {
+	if p == nil {
 		return
 	}
 
-	menu.items = nil
-	menu.selectable = nil
+	p.items = nil
+	p.selectable = nil
 }
 
-func (menu *page) layout() {
+func (p *page) layout() {
 	var it *item
 	var numselectableitems uint
 	var labelwidth uint
@@ -360,13 +360,13 @@ func (menu *page) layout() {
 	var y uint
 	var i uint
 
-	if menu == nil {
+	if p == nil {
 		return
 	}
 
 	labelwidth = 0
 	numselectableitems = 0
-	it = menu.items
+	it = p.items
 	for it != nil {
 		if it.hidden == 0 {
 			if it.labelLen > labelwidth {
@@ -381,31 +381,31 @@ func (menu *page) layout() {
 		it = it.next
 	}
 
-	menu.numSelectable = numselectableitems
+	p.numSelectable = numselectableitems
 
-	menu.selectable = make([]*item, numselectableitems)
+	p.selectable = make([]*item, numselectableitems)
 
 	labelstart = 56
 	y = 32
 	i = 0
 
-	if menu.cursorRight != 0 {
-		menu.cursorX = labelstart + labelwidth*8 + 8
+	if p.cursorRight != 0 {
+		p.cursorX = labelstart + labelwidth*8 + 8
 	} else {
-		menu.cursorX = labelstart + 8
+		p.cursorX = labelstart + 8
 		labelstart += 8 * 3
 	}
 
-	it = menu.items
+	it = p.items
 	for it != nil {
 		if it.hidden == 0 {
 			if it.selectable != 0 {
 				it.selectIndex = int(i)
-				menu.selectable[i] = it
+				p.selectable[i] = it
 				i++
 			}
 
-			if menu.cursorRight != 0 {
+			if p.cursorRight != 0 {
 				it.x = labelstart + (labelwidth-it.labelLen)*8
 			} else {
 				it.x = labelstart
@@ -418,10 +418,10 @@ func (menu *page) layout() {
 		it = it.next
 	}
 
-	menu.cursorY = 32
+	p.cursorY = 32
 
-	menu.extraX = menu.cursorX + 16
-	menu.extraWidth = 320 - menu.extraX - 8
+	p.extraX = p.cursorX + 16
+	p.extraWidth = 320 - p.extraX - 8
 }
 
 func (m *Menu) drawPage(menu *page) {
@@ -449,32 +449,32 @@ func (m *Menu) drawPage(menu *page) {
 	m.drawCharacter(int(menu.cursorX), int(menu.selectable[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
 }
 
-func (menu *page) show(it *item) {
-	if menu == nil || it == nil {
+func (p *page) show(it *item) {
+	if p == nil || it == nil {
 		return
 	}
 
 	it.hidden = 0
 
-	menu.layout()
+	p.layout()
 
-	if it.selectable != 0 && uint(it.selectIndex) <= menu.cursor {
-		menu.cursor++
+	if it.selectable != 0 && uint(it.selectIndex) <= p.cursor {
+		p.cursor++
 	}
 }
 
-func (menu *page) hide(it *item) {
-	if menu == nil || it == nil {
+func (p *page) hide(it *item) {
+	if p == nil || it == nil {
 		return
 	}
 
 	it.hidden = 1
 
-	if it.selectable != 0 && menu.cursor != 0 && uint(it.selectIndex) <= menu.cursor {
-		menu.cursor--
+	if it.selectable != 0 && p.cursor != 0 && uint(it.selectIndex) <= p.cursor {
+		p.cursor--
 	}
 
-	menu.layout()
+	p.layout()
 }
 
 func (m *Menu) pageKey(menu *page, key int) {
@@ -532,25 +532,25 @@ func (it *item) setLabel(label string, white int) int {
 	return 1
 }
 
-func (menu *page) add(it *item) {
+func (p *page) add(it *item) {
 	var mi *item
 
 	if it == nil {
-		menu.failed = 1
+		p.failed = 1
 		return
 	}
 
 	it.next = nil
 
-	if menu.items != nil {
-		mi = menu.items
+	if p.items != nil {
+		mi = p.items
 		for mi.next != nil {
 			mi = mi.next
 		}
 
 		mi.next = it
 	} else {
-		menu.items = it
+		p.items = it
 	}
 }
 
