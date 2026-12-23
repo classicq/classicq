@@ -205,7 +205,6 @@ type Renderer struct {
 	currentEntity *Entity
 	aliasPolys    int
 	brushPolys    int
-	CacheThrash   bool // nothing sets it; the screen code has an icon for it
 
 	// what the frame has recorded so far
 	numIndices       uint32

@@ -372,8 +372,6 @@ func (r *Renderer) setupFrame() {
 		}
 	}
 
-	r.CacheThrash = false
-
 	r.brushPolys = 0
 	r.aliasPolys = 0
 }

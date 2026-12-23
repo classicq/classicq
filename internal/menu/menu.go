@@ -89,8 +89,6 @@ type Menu struct {
 	helpPics          [numHelpPages]*render.Picture
 	singleTitlePic    *render.Picture
 	singleMenuPic     *render.Picture
-	loadTitlePic      *render.Picture
-	saveTitlePic      *render.Picture
 	multiTitlePic     *render.Picture
 	bigBoxPic         *render.Picture
 	playerPic         *render.Picture
@@ -283,10 +281,6 @@ func (m *Menu) LoadPictures() {
 
 	m.singleMenuPic = m.renderer.LoadPicture("gfx/sp_menu.lmp", render.DummyFallback)
 
-	m.loadTitlePic = m.renderer.LoadPicture("gfx/p_load.lmp", render.DummyFallback)
-
-	m.saveTitlePic = m.renderer.LoadPicture("gfx/p_save.lmp", render.DummyFallback)
-
 	m.multiTitlePic = m.renderer.LoadPicture("gfx/p_multi.lmp", render.DummyFallback)
 
 	m.bigBoxPic = m.renderer.LoadPicture("gfx/bigbox.lmp", render.DummyFallback)
@@ -303,10 +297,6 @@ func (m *Menu) FreePictures() {
 	m.renderer.FreePicture(m.bigBoxPic)
 
 	m.renderer.FreePicture(m.multiTitlePic)
-
-	m.renderer.FreePicture(m.saveTitlePic)
-
-	m.renderer.FreePicture(m.loadTitlePic)
 
 	m.renderer.FreePicture(m.singleMenuPic)
 

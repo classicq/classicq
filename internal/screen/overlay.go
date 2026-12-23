@@ -127,18 +127,6 @@ func (s *Screen) checkDrawCenterString() {
 	s.drawCenterString()
 }
 
-func (s *Screen) drawRAM() {
-	if showRAM.Float() == 0 {
-		return
-	}
-
-	if !s.renderer.CacheThrash {
-		return
-	}
-
-	s.renderer.DrawPicture(s.ramPic, s.viewRect.X+32, s.viewRect.Y, 32, 32)
-}
-
 func (s *Screen) drawTurtle() {
 	if showTurtle.Float() == 0 {
 		return

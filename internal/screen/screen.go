@@ -59,7 +59,6 @@ type Screen struct {
 	clearNotifyLines uint
 
 	pausePic  *render.Picture
-	ramPic    *render.Picture
 	netPic    *render.Picture
 	turtlePic *render.Picture
 
@@ -196,7 +195,6 @@ func (s *Screen) Register() {
 // LoadPictures loads the pictures of the screen; nothing is drawn before
 // it. The host calls it when the display opens.
 func (s *Screen) LoadPictures() {
-	s.ramPic = s.renderer.LoadPicture("wad:ram", render.DummyFallback)
 	s.netPic = s.renderer.LoadPicture("wad:net", render.DummyFallback)
 	s.turtlePic = s.renderer.LoadPicture("wad:turtle", render.DummyFallback)
 
@@ -212,7 +210,6 @@ func (s *Screen) FreePictures() {
 
 	s.renderer.FreePicture(s.turtlePic)
 	s.renderer.FreePicture(s.netPic)
-	s.renderer.FreePicture(s.ramPic)
 
 	s.initialized = false
 }
@@ -318,7 +315,6 @@ func (s *Screen) drawElements() {
 	}
 
 	if s.client.Session.State == client.Active {
-		s.drawRAM()
 		s.drawNet()
 		s.drawTurtle()
 		s.drawPause()
