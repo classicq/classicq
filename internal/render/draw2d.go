@@ -102,8 +102,6 @@ const (
 // Picture is an image loaded for 2D drawing.
 type Picture struct {
 	texNum      int
-	width       int
-	height      int
 	widthScale  float32
 	heightScale float32
 
@@ -399,9 +397,6 @@ func (r *Renderer) createDummyPicture() {
 	r.dummyPicture = &Picture{}
 	r.dummyPicture.texNum = r.nextTexNum
 	r.nextTexNum++
-
-	r.dummyPicture.width = 2
-	r.dummyPicture.height = 2
 
 	r.dummyPicture.widthScale = 1
 	r.dummyPicture.heightScale = 1
@@ -756,8 +751,6 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	tex := r.createTextureRGBA(rgba[:n*4], uint32(r.menuPlayerW), uint32(r.menuPlayerH), 0)
 	r.setTexture(pic.texNum, tex, uint32(r.menuPlayerW), uint32(r.menuPlayerH), prefClamp)
 
-	pic.width = r.menuPlayerW
-	pic.height = r.menuPlayerH
 	pic.widthScale = 1.0
 	pic.heightScale = 1.0
 	pic.texCoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
@@ -819,8 +812,6 @@ func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 		picture = &Picture{}
 		picture.texNum = r.nextTexNum
 		r.nextTexNum++
-		picture.width = width
-		picture.height = height
 		picture.widthScale = 1
 		picture.heightScale = 1
 
