@@ -320,7 +320,8 @@ func Line(i uint32) (text string, colour uint16, next uint32) {
 	next = (i + 1) % maxLines
 
 	start := lines[i]
-	n := lineLength(start)
+	rest := lineLength(start)
+	n := rest
 	if next != (last+1)%maxLines {
 		// a wrapped line ends where its next row starts
 		var d uint32
@@ -333,7 +334,12 @@ func Line(i uint32) (text string, colour uint16, next uint32) {
 	}
 
 	if start+n > size {
-		return stitch[:min(n, uint32(len(stitch)))], lineColours[i], next
+		// across the end of the buffer: the row is in the copy of its
+		// line, as far from the end of it as the line still runs
+		if rest > uint32(len(stitch)) {
+			return "", lineColours[i], next
+		}
+		return stitch[uint32(len(stitch))-rest:][:n], lineColours[i], next
 	}
 	return unsafe.String(&buf[start], n), lineColours[i], next
 }
