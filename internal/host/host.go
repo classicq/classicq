@@ -176,7 +176,6 @@ func Init(args []string) {
 
 	scr.InitKeys()
 	cl.Init()
-	menus.Init()
 
 	client.SaveArgv(args)
 
@@ -264,7 +263,6 @@ func shutdown() {
 	isDown = true
 
 	serverBrowser.Shutdown()
-	menus.Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {
 		closeVideo()

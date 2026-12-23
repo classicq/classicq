@@ -25,80 +25,41 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// item is one line of a page. sub is what it is a part of: the button, the
-// slider and so on.
+// control is what an item has next to its label: a slider, a switch, a
+// choice. A button has nothing there.
+type control interface {
+	// draw draws the control in the row y, from the column x on.
+	draw(m *Menu, x, y, width uint)
+	// key handles a key pressed while the cursor is on the item.
+	key(m *Menu, k input.Key)
+}
+
+// item is one line of a page: a label and its control. An item without a
+// control is a spacer or a caption, and the cursor skips it.
 type item struct {
-	next       *item
-	label      string
-	labelLen   uint
-	whiteLabel int
-	selectable int
-	hidden     int
+	label   string
+	white   bool
+	hidden  bool
+	control control
 
-	selectIndex int
-
-	x uint
-	y uint
-
-	draw      func(it *item, extraX, extraWidth uint)
-	handleKey func(it *item, key input.Key)
-
-	sub any
+	x, y  uint
+	index uint // among the selectable items of the page
 }
 
-type buttonItem struct {
-	item item
-
-	callback func()
+func entry(label string, c control) *item {
+	return &item{label: label, control: c}
 }
 
-type rangeItem struct {
-	item item
-
-	min  float32
-	max  float32
-	step float32
-	cvar *cvar.Var
-}
-
-type boolItem struct {
-	item item
-
-	cvar   *cvar.Var
-	invert int
-}
-
-type signItem struct {
-	item item
-
-	cvar *cvar.Var
-}
-
-type selectItem struct {
-	item item
-
-	cvar      *cvar.Var
-	values    []string
-	numValues int
-}
-
-type presetItem struct {
-	item item
-
-	cvar      *cvar.Var
-	values    []int
-	numValues uint
+func spacer() *item {
+	return &item{}
 }
 
 // page is a screen made of a list of items with a cursor.
 type page struct {
-	failed int
+	items      []*item
+	selectable []*item // the shown items that have a control
 
-	items         *item
-	selectable    []*item
-	numSelectable uint
-
-	cursorRight int
+	cursorRight bool
 	parent      menuState
 
 	cursor  uint
@@ -108,115 +69,49 @@ type page struct {
 	extraWidth uint
 }
 
-func newPage(cursorRight int, parent menuState) *page {
-	menu := &page{}
-	menu.items = nil
-	menu.selectable = nil
-	menu.numSelectable = 0
-	menu.failed = 0
-	menu.cursor = 0
+func newPage(cursorRight bool, parent menuState, items ...*item) *page {
+	p := &page{items: items, cursorRight: cursorRight, parent: parent}
+	p.layout()
 
-	menu.cursorRight = cursorRight
-	menu.parent = parent
-
-	return menu
+	return p
 }
 
-func (p *page) clear() {
-	if p == nil {
-		return
-	}
-
-	p.items = nil
-	p.selectable = nil
-}
-
-func (p *page) add(it *item) {
-	var mi *item
-
-	if it == nil {
-		p.failed = 1
-		return
-	}
-
-	it.next = nil
-
-	if p.items != nil {
-		mi = p.items
-		for mi.next != nil {
-			mi = mi.next
-		}
-
-		mi.next = it
-	} else {
-		p.items = it
-	}
-}
-
+// layout places the items that are shown and numbers the selectable ones.
 func (p *page) layout() {
-	var it *item
-	var numselectableitems uint
-	var labelwidth uint
-	var labelstart uint
-	var y uint
-	var i uint
-
-	if p == nil {
-		return
-	}
-
-	labelwidth = 0
-	numselectableitems = 0
-	it = p.items
-	for it != nil {
-		if it.hidden == 0 {
-			if it.labelLen > labelwidth {
-				labelwidth = it.labelLen
-			}
-
-			if it.selectable != 0 {
-				numselectableitems++
-			}
+	var labelWidth uint
+	for _, it := range p.items {
+		if !it.hidden {
+			labelWidth = max(labelWidth, uint(len(it.label)))
 		}
-
-		it = it.next
 	}
 
-	p.numSelectable = numselectableitems
-
-	p.selectable = make([]*item, numselectableitems)
-
-	labelstart = 56
-	y = 32
-	i = 0
-
-	if p.cursorRight != 0 {
-		p.cursorX = labelstart + labelwidth*8 + 8
+	labelStart := uint(56)
+	if p.cursorRight {
+		p.cursorX = labelStart + labelWidth*8 + 8
 	} else {
-		p.cursorX = labelstart + 8
-		labelstart += 8 * 3
+		p.cursorX = labelStart + 8
+		labelStart += 8 * 3
 	}
 
-	it = p.items
-	for it != nil {
-		if it.hidden == 0 {
-			if it.selectable != 0 {
-				it.selectIndex = int(i)
-				p.selectable[i] = it
-				i++
-			}
-
-			if p.cursorRight != 0 {
-				it.x = labelstart + (labelwidth-it.labelLen)*8
-			} else {
-				it.x = labelstart
-			}
-			it.y = y
-
-			y += 8
+	p.selectable = p.selectable[:0]
+	y := uint(32)
+	for _, it := range p.items {
+		if it.hidden {
+			continue
 		}
 
-		it = it.next
+		if it.control != nil {
+			it.index = uint(len(p.selectable))
+			p.selectable = append(p.selectable, it)
+		}
+
+		it.x = labelStart
+		if p.cursorRight {
+			it.x += (labelWidth - uint(len(it.label))) * 8
+		}
+		it.y = y
+
+		y += 8
 	}
 
 	p.extraX = p.cursorX + 16
@@ -224,106 +119,79 @@ func (p *page) layout() {
 }
 
 func (p *page) show(it *item) {
-	if p == nil || it == nil {
-		return
-	}
-
-	it.hidden = 0
+	it.hidden = false
 
 	p.layout()
 
-	if it.selectable != 0 && uint(it.selectIndex) <= p.cursor {
+	if it.control != nil && it.index <= p.cursor {
 		p.cursor++
 	}
 }
 
 func (p *page) hide(it *item) {
-	if p == nil || it == nil {
-		return
-	}
+	it.hidden = true
 
-	it.hidden = 1
-
-	if it.selectable != 0 && p.cursor != 0 && uint(it.selectIndex) <= p.cursor {
+	if it.control != nil && p.cursor != 0 && it.index <= p.cursor {
 		p.cursor--
 	}
 
 	p.layout()
 }
 
-func (it *item) setLabel(label string, white int) int {
-	it.labelLen = uint(len(label))
-	it.whiteLabel = white
-	it.label = label
-
-	return 1
-}
-
-func (m *Menu) drawPage(menu *page) {
-	var it *item
-
-	if menu == nil || menu.failed != 0 {
-		return
-	}
-
-	it = menu.items
-	for it != nil {
-		if it.hidden == 0 {
-			if it.whiteLabel != 0 {
-				m.printWhite(int(it.x), int(it.y), it.label)
-			} else {
-				m.print(int(it.x), int(it.y), it.label)
-			}
-
-			it.draw(it, menu.extraX, menu.extraWidth)
+func (m *Menu) drawPage(p *page) {
+	for _, it := range p.items {
+		if it.hidden {
+			continue
 		}
 
-		it = it.next
+		if it.white {
+			m.printWhite(int(it.x), int(it.y), it.label)
+		} else {
+			m.print(int(it.x), int(it.y), it.label)
+		}
+
+		if it.control != nil {
+			it.control.draw(m, p.extraX, it.y, p.extraWidth)
+		}
 	}
 
-	m.drawCharacter(int(menu.cursorX), int(menu.selectable[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
+	m.drawCharacter(int(p.cursorX), int(p.selectable[p.cursor].y), 12+(int(sys.CurTime*4)&1))
 }
 
-func (m *Menu) pageKey(menu *page, key input.Key) {
+func (m *Menu) pageKey(p *page, key input.Key) {
 	switch key {
 	case input.KeyBackspace, input.KeyEscape:
 		if key == input.KeyBackspace {
 			m.topMenu = stateNone
 		}
-		if menu != nil {
-			m.leave(menu.parent)
-		} else {
-			m.leave(stateMain)
-		}
+		m.leave(p.parent)
 	}
 
-	if menu == nil || menu.failed != 0 {
-		return
-	}
+	last := uint(len(p.selectable)) - 1
 
 	switch key {
 	case input.KeyHome, input.KeyPgUp:
-		menu.cursor = 0
+		p.cursor = 0
 
 	case input.KeyEnd, input.KeyPgDn:
-		menu.cursor = menu.numSelectable - 1
+		p.cursor = last
 
 	case input.KeyUpArrow:
-		if menu.cursor == 0 {
-			menu.cursor = menu.numSelectable - 1
+		if p.cursor == 0 {
+			p.cursor = last
 		} else {
-			menu.cursor--
+			p.cursor--
 		}
 
 	case input.KeyDownArrow:
-		if menu.cursor == menu.numSelectable-1 {
-			menu.cursor = 0
+		if p.cursor == last {
+			p.cursor = 0
 		} else {
-			menu.cursor++
+			p.cursor++
 		}
 
 	default:
-		menu.selectable[menu.cursor].handleKey(menu.selectable[menu.cursor], key)
+		p.selectable[p.cursor].control.key(m, key)
 
 		return
 	}
@@ -331,96 +199,50 @@ func (m *Menu) pageKey(menu *page, key input.Key) {
 	m.mixer.StartLocal("misc/menu1.wav")
 }
 
-func newSpacer() *item {
-	it := &item{}
-	if it.setLabel("", 0) != 0 {
-		it.draw = drawButton
-		it.selectable = 0
-		it.hidden = 0
-
-		return it
-	}
-
-	return nil
+// button runs a function on Enter.
+type button struct {
+	action func()
 }
 
-func (m *Menu) newButton(label string, white int, callback func()) *item {
-	menuitembutton := &buttonItem{}
-	if menuitembutton.item.setLabel(label, white) != 0 {
-		menuitembutton.item.draw = drawButton
-		menuitembutton.item.handleKey = m.buttonKey
-		menuitembutton.item.selectable = 1
-		menuitembutton.item.hidden = 0
-		menuitembutton.item.sub = menuitembutton
+func (button) draw(m *Menu, x, y, width uint) {}
 
-		menuitembutton.callback = callback
-
-		return &menuitembutton.item
-	}
-
-	return nil
-}
-
-func drawButton(it *item, extraX, extraWidth uint) {
-}
-
-func (m *Menu) buttonKey(it *item, key input.Key) {
-	menuitembutton := it.sub.(*buttonItem)
-
-	if key == input.KeyEnter {
+func (b button) key(m *Menu, k input.Key) {
+	if k == input.KeyEnter {
 		m.mixer.StartLocal("misc/menu2.wav")
-		menuitembutton.callback()
+		b.action()
 	}
 }
 
-func (m *Menu) newRange(label string, minvalue, maxvalue, step float32, cvar *cvar.Var) *item {
-	menuitemcvarrange := &rangeItem{}
-	if menuitemcvarrange.item.setLabel(label, 0) != 0 {
-		menuitemcvarrange.item.draw = m.drawRange
-		menuitemcvarrange.item.handleKey = m.rangeKey
-		menuitemcvarrange.item.selectable = 1
-		menuitemcvarrange.item.hidden = 0
-		menuitemcvarrange.item.sub = menuitemcvarrange
-
-		menuitemcvarrange.min = minvalue
-		menuitemcvarrange.max = maxvalue
-		menuitemcvarrange.step = step
-		menuitemcvarrange.cvar = cvar
-
-		return &menuitemcvarrange.item
-	}
-
-	return nil
+// slider moves a variable between two limits, a step a key. With a negative
+// step the knob runs from right to left.
+type slider struct {
+	cvar           *cvar.Var
+	min, max, step float32
 }
 
-func (m *Menu) drawRange(it *item, extraX, extraWidth uint) {
+func (s slider) draw(m *Menu, x, y, width uint) {
 	var i int
-	var position float32
 
-	menuitemcvarrange := it.sub.(*rangeItem)
-
-	position = (qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float(), menuitemcvarrange.max) - menuitemcvarrange.min) / (menuitemcvarrange.max - menuitemcvarrange.min)
-	if menuitemcvarrange.step < 0 {
+	position := (qtext.Bound(s.min, s.cvar.Float(), s.max) - s.min) / (s.max - s.min)
+	if s.step < 0 {
 		position = 1 - position
 	}
 
-	m.drawCharacter(int(extraX), int(menuitemcvarrange.item.y), 128)
-	for i = 0; uint(i) < (extraWidth/8)-2; i++ {
-		m.drawCharacter(int(extraX)+8+i*8, int(menuitemcvarrange.item.y), 129)
+	m.drawCharacter(int(x), int(y), 128)
+	for i = 0; uint(i) < (width/8)-2; i++ {
+		m.drawCharacter(int(x)+8+i*8, int(y), 129)
 	}
-	m.drawCharacter(int(extraX)+8+i*8, int(menuitemcvarrange.item.y), 130)
-	m.drawCharacter(int(float32(extraX+8)+(position*float32((i-1)*8))), int(menuitemcvarrange.item.y), 131)
+	m.drawCharacter(int(x)+8+i*8, int(y), 130)
+	m.drawCharacter(int(float32(x+8)+(position*float32((i-1)*8))), int(y), 131)
 }
 
-func (m *Menu) rangeKey(it *item, key input.Key) {
-	menuitemcvarrange := it.sub.(*rangeItem)
-
-	switch key {
+func (s slider) key(m *Menu, k input.Key) {
+	switch k {
 	case input.KeyEnter, input.KeyRightArrow:
-		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.max))
+		s.cvar.SetFloat(qtext.Bound(s.min, s.cvar.Float()+s.step, s.max))
 
 	case input.KeyLeftArrow:
-		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.max))
+		s.cvar.SetFloat(qtext.Bound(s.min, s.cvar.Float()-s.step, s.max))
 
 	default:
 		return
@@ -429,213 +251,136 @@ func (m *Menu) rangeKey(it *item, key input.Key) {
 	m.mixer.StartLocal("misc/menu3.wav")
 }
 
-func (m *Menu) newBool(label string, cvar *cvar.Var, invert int) *item {
-	menuitemcvarboolean := &boolItem{}
-	if menuitemcvarboolean.item.setLabel(label, 0) != 0 {
-		menuitemcvarboolean.item.draw = m.drawBool
-		menuitemcvarboolean.item.handleKey = m.boolKey
-		menuitemcvarboolean.item.selectable = 1
-		menuitemcvarboolean.item.hidden = 0
-		menuitemcvarboolean.item.sub = menuitemcvarboolean
-
-		menuitemcvarboolean.cvar = cvar
-		menuitemcvarboolean.invert = invert
-
-		return &menuitemcvarboolean.item
-	}
-
-	return nil
+// toggle switches a variable between 0 and 1. An inverted one shows 0 as
+// on.
+type toggle struct {
+	cvar   *cvar.Var
+	invert bool
 }
 
-func (m *Menu) drawBool(it *item, extraX, extraWidth uint) {
-	menuitemcvarboolean := it.sub.(*boolItem)
-
-	if (qmath.Btoi(menuitemcvarboolean.cvar.Float() != 0) ^ menuitemcvarboolean.invert) != 0 {
-		m.print(int(extraX+8), int(it.y), "on")
+func (t toggle) draw(m *Menu, x, y, width uint) {
+	if (t.cvar.Float() != 0) != t.invert {
+		m.print(int(x+8), int(y), "on")
 	} else {
-		m.print(int(extraX+8), int(it.y), "off")
+		m.print(int(x+8), int(y), "off")
 	}
 }
 
-func (m *Menu) boolKey(it *item, key input.Key) {
-	menuitemcvarboolean := it.sub.(*boolItem)
-
-	switch key {
+func (t toggle) key(m *Menu, k input.Key) {
+	switch k {
 	case input.KeyEnter, input.KeyRightArrow, input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu3.wav")
-		menuitemcvarboolean.cvar.SetFloat(float32(qmath.Btoi(menuitemcvarboolean.cvar.Float() == 0)))
+		t.cvar.SetFloat(float32(qmath.Btoi(t.cvar.Float() == 0)))
 	}
 }
 
-func (m *Menu) newSign(label string, cvar *cvar.Var) *item {
-	menuitemcvarposnegboolean := &signItem{}
-	if menuitemcvarposnegboolean.item.setLabel(label, 0) != 0 {
-		menuitemcvarposnegboolean.item.draw = m.drawSign
-		menuitemcvarposnegboolean.item.handleKey = m.signKey
-		menuitemcvarposnegboolean.item.selectable = 1
-		menuitemcvarposnegboolean.item.hidden = 0
-		menuitemcvarposnegboolean.item.sub = menuitemcvarposnegboolean
-
-		menuitemcvarposnegboolean.cvar = cvar
-
-		return &menuitemcvarposnegboolean.item
-	}
-
-	return nil
+// sign flips the sign of a variable and shows a negative one as on.
+type sign struct {
+	cvar *cvar.Var
 }
 
-func (m *Menu) drawSign(it *item, extraX, extraWidth uint) {
-	menuitemcvarposnegboolean := it.sub.(*signItem)
-
-	if menuitemcvarposnegboolean.cvar.Float() < 0 {
-		m.print(int(extraX+8), int(it.y), "on")
+func (s sign) draw(m *Menu, x, y, width uint) {
+	if s.cvar.Float() < 0 {
+		m.print(int(x+8), int(y), "on")
 	} else {
-		m.print(int(extraX+8), int(it.y), "off")
+		m.print(int(x+8), int(y), "off")
 	}
 }
 
-func (m *Menu) signKey(it *item, key input.Key) {
-	menuitemcvarposnegboolean := it.sub.(*signItem)
-
-	switch key {
+func (s sign) key(m *Menu, k input.Key) {
+	switch k {
 	case input.KeyEnter, input.KeyRightArrow, input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu3.wav")
-		menuitemcvarposnegboolean.cvar.SetFloat(-menuitemcvarposnegboolean.cvar.Float())
+		s.cvar.SetFloat(-s.cvar.Float())
 	}
 }
 
-func (m *Menu) newSelect(label string, cvar *cvar.Var, values []string) *item {
-	menuitemcvarmultiselect := &selectItem{}
-	if menuitemcvarmultiselect.item.setLabel(label, 0) != 0 {
-		menuitemcvarmultiselect.item.draw = m.drawSelect
-		menuitemcvarmultiselect.item.handleKey = m.selectKey
-		menuitemcvarmultiselect.item.selectable = 1
-		menuitemcvarmultiselect.item.hidden = 0
-		menuitemcvarmultiselect.item.sub = menuitemcvarmultiselect
-
-		menuitemcvarmultiselect.cvar = cvar
-		menuitemcvarmultiselect.values = values
-
-		menuitemcvarmultiselect.numValues = len(values)
-
-		return &menuitemcvarmultiselect.item
-	}
-
-	return nil
+// choice steps a variable through the numbers of a list of names.
+type choice struct {
+	cvar   *cvar.Var
+	values []string
 }
 
-func (m *Menu) drawSelect(it *item, extraX, extraWidth uint) {
-	var value int
-
-	menuitemcvarmultiselect := it.sub.(*selectItem)
-
-	value = int(menuitemcvarmultiselect.cvar.Float())
-	if value < 0 || value >= menuitemcvarmultiselect.numValues {
+func (c choice) draw(m *Menu, x, y, width uint) {
+	value := int(c.cvar.Float())
+	if value < 0 || value >= len(c.values) {
 		value = 0
 	}
 
-	m.print(int(extraX+8), int(it.y), menuitemcvarmultiselect.values[value])
+	m.print(int(x+8), int(y), c.values[value])
 }
 
-func (m *Menu) selectKey(it *item, key input.Key) {
-	var value int
+func (c choice) key(m *Menu, k input.Key) {
+	value := int(c.cvar.Float())
 
-	menuitemcvarmultiselect := it.sub.(*selectItem)
-
-	value = int(menuitemcvarmultiselect.cvar.Float())
-
-	switch key {
+	switch k {
 	case input.KeyEnter, input.KeyRightArrow:
 		m.mixer.StartLocal("misc/menu2.wav")
 		value++
-		if value >= menuitemcvarmultiselect.numValues {
+		if value >= len(c.values) {
 			value = 0
 		}
 
-		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
+		c.cvar.SetFloat(float32(value))
 
 	case input.KeyLeftArrow:
 		m.mixer.StartLocal("misc/menu2.wav")
 		value--
 		if value < 0 {
-			value = menuitemcvarmultiselect.numValues - 1
+			value = len(c.values) - 1
 		}
 
-		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
+		c.cvar.SetFloat(float32(value))
 	}
 }
 
-func (m *Menu) newPreset(label string, cvar *cvar.Var, values []int, numvalues uint) *item {
-	preset := &presetItem{}
-	if preset.item.setLabel(label, 0) != 0 {
-		preset.item.draw = m.drawPreset
-		preset.item.handleKey = m.presetKey
-		preset.item.selectable = 1
-		preset.item.hidden = 0
-		preset.item.sub = preset
-
-		preset.cvar = cvar
-		preset.values = values
-		preset.numValues = numvalues
-
-		return &preset.item
-	}
-
-	return nil
+// preset steps a variable through a rising list of values and shows it on
+// a slider with the number next to it.
+type preset struct {
+	cvar   *cvar.Var
+	values []int
 }
 
-func (m *Menu) drawPreset(it *item, extraX, extraWidth uint) {
-	var v, lo, hi, i int
-	var sliderChars int
-	var position float32
-	var buf string
+func (p preset) draw(m *Menu, x, y, width uint) {
+	var i int
 
-	preset := it.sub.(*presetItem)
-	v = int(preset.cvar.Float())
-	lo = preset.values[0]
-	hi = preset.values[preset.numValues-1]
+	v := int(p.cvar.Float())
+	lo := p.values[0]
+	hi := p.values[len(p.values)-1]
 
-	sliderChars = int(extraWidth/8) - 5
-	if sliderChars < 5 {
-		sliderChars = 5
-	}
+	sliderChars := max(int(width/8)-5, 5)
 
-	position = float32(qtext.Bound(lo, v, hi)-lo) / float32(hi-lo)
+	position := float32(qtext.Bound(lo, v, hi)-lo) / float32(hi-lo)
 
-	m.drawCharacter(int(extraX), int(it.y), 128)
+	m.drawCharacter(int(x), int(y), 128)
 	for i = 0; i < sliderChars-2; i++ {
-		m.drawCharacter(int(extraX)+8+i*8, int(it.y), 129)
+		m.drawCharacter(int(x)+8+i*8, int(y), 129)
 	}
-	m.drawCharacter(int(extraX)+8+i*8, int(it.y), 130)
-	m.drawCharacter(int(float32(extraX+8)+(position*float32((sliderChars-3)*8))), int(it.y), 131)
+	m.drawCharacter(int(x)+8+i*8, int(y), 130)
+	m.drawCharacter(int(float32(x+8)+(position*float32((sliderChars-3)*8))), int(y), 131)
 
-	buf = qtext.Snprintf(16, "%d", v)
-	m.print(int(extraX)+(sliderChars+1)*8, int(it.y), buf)
+	m.print(int(x)+(sliderChars+1)*8, int(y), qtext.Snprintf(16, "%d", v))
 }
 
-func (m *Menu) presetKey(it *item, key input.Key) {
-	var v, next int
-	var i uint
+func (p preset) key(m *Menu, k input.Key) {
+	v := int(p.cvar.Float())
+	next := v
 
-	preset := it.sub.(*presetItem)
-	v = int(preset.cvar.Float())
-	next = v
-
-	switch key {
+	switch k {
 	case input.KeyEnter, input.KeyRightArrow:
-		next = preset.values[preset.numValues-1]
-		for i = 0; i < preset.numValues; i++ {
-			if preset.values[i] > v {
-				next = preset.values[i]
+		next = p.values[len(p.values)-1]
+		for _, value := range p.values {
+			if value > v {
+				next = value
 				break
 			}
 		}
 
 	case input.KeyLeftArrow:
-		next = preset.values[0]
-		for i = preset.numValues; i > 0; i-- {
-			if preset.values[i-1] < v {
-				next = preset.values[i-1]
+		next = p.values[0]
+		for i := len(p.values); i > 0; i-- {
+			if p.values[i-1] < v {
+				next = p.values[i-1]
 				break
 			}
 		}
@@ -645,7 +390,7 @@ func (m *Menu) presetKey(it *item, key input.Key) {
 	}
 
 	if next != v {
-		preset.cvar.SetFloat(float32(next))
+		p.cvar.SetFloat(float32(next))
 		m.mixer.StartLocal("misc/menu3.wav")
 	}
 }
