@@ -36,6 +36,7 @@ import (
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
+	"github.com/classicq/classicq/internal/screen"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
@@ -66,7 +67,7 @@ var serverBrowser = browser.New(&renderer)
 var menus = menu.New(engineMenuHost{}, &renderer, &snd, serverBrowser)
 
 // scr puts the frame together and routes the keys.
-var scr = NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)
+var scr = screen.NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)
 
 var host_inerror = false
 
@@ -258,10 +259,10 @@ func Host_Init(argv []string) {
 	renderer.RegisterVideo()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
-	Image_CvarInit()
+	screen.Image_CvarInit()
 	renderer.Register()
 	cmd.AddCommand("timerefresh", scr.SCR_TimeRefresh_f)
-	Con_CvarInit()
+	screen.Con_CvarInit()
 	scr.SCR_CvarInit()
 	if !dedicated {
 		cl.Register()
@@ -283,7 +284,7 @@ func Host_Init(argv []string) {
 	netchan.RegisterVars()
 	cl.RegisterStats()
 	render.RegisterDraw()
-	Key_CvarInit()
+	screen.Key_CvarInit()
 	menus.Register()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
