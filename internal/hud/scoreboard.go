@@ -475,7 +475,8 @@ func (h *HUD) drawMiniOverlay() {
 
 	x = 324
 
-	// C jumps straight to the team list here
+	// a narrow screen in a team game with scr_drawVFrags 2 gets the team
+	// list alone
 	if !(h.renderer.ConWidth < 640 && h.client.Game.Teamplay != 0 && verticalFrags.Float() == 2) {
 		// scores
 		h.sortFrags(false)
@@ -564,7 +565,6 @@ func (h *HUD) drawMiniOverlay() {
 		x += 16
 	}
 
-	// drawteams:
 	h.sortTeams()
 
 	y = int(h.renderer.ConHeight) - h.Lines

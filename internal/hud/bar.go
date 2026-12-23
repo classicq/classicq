@@ -29,22 +29,22 @@ import (
 	"github.com/classicq/classicq/internal/render"
 )
 
-const digitMinus = 10 // num frame for '-' stats digit
+// digitMinus is the index of the minus sign among the number pictures.
+const digitMinus = 10
 
 const barHeight = 24
 
-// drawing routines are relative to the status bar location
-
+// drawPic and the helpers after it draw relative to the top left corner of
+// the bar.
 func (h *HUD) drawPic(x, y int, pic *render.Picture, width, height int) {
 	h.renderer.DrawPicture(pic, x+h.xOffset, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
-// JACK: Draws a portion of the picture in the status bar.
+// drawSubPic draws a part of a picture. Its x is a screen coordinate.
 func (h *HUD) drawSubPic(x, y, width, height int, pic *render.Picture, srcX, srcY, srcWidth, srcHeight float32) {
 	h.renderer.DrawSubPicture(pic, srcX, srcY, srcWidth, srcHeight, x, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
-// Draws one solid graphics character
 func (h *HUD) drawCharacter(x, y, num int) {
 	h.renderer.DrawCharacter(x+4+h.xOffset, y+int(h.renderer.ConHeight)-barHeight, byte(num))
 }
@@ -129,7 +129,7 @@ func (h *HUD) drawInventory() {
 	var headsUp, hudSwap bool
 
 	headsUp = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
-	hudSwap = client.HUDSwap.Float() != 0 // Get that nasty float out :)
+	hudSwap = client.HUDSwap.Float() != 0
 
 	if !headsUp {
 		h.drawPic(0, -24, h.inventoryBar, 320, 24)

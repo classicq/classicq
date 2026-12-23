@@ -27,6 +27,7 @@ import (
 
 const maxTeamName = 16 + 1
 
+// teamScore is a team's row of the scoreboard.
 type teamScore struct {
 	name                         string // cut to maxTeamName
 	frags                        int
@@ -160,7 +161,7 @@ func (h *HUD) sortTeams() {
 			}
 			h.teams[j].name = qtext.Truncate(t, maxTeamName)
 
-			// strncmp over sizeof(t) - 1 characters
+			// compared the way the list keeps names, cut to maxTeamName
 			if !h.isSpectator(myNum) && qtext.Truncate(h.client.Game.Players[myNum].Team, maxTeamName) == t {
 				h.teams[j].mine = true
 			} else {

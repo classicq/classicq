@@ -35,7 +35,9 @@ type HUD struct {
 
 	loaded bool
 
-	Lines   int // scan lines to draw
+	// Lines is the height of the bar in screen lines. The screen sets it
+	// from the size of the view.
+	Lines   int
 	xOffset int
 
 	showScores     bool
@@ -67,7 +69,7 @@ type HUD struct {
 	interPic    *render.Picture
 	finalePic   *render.Picture
 
-	// static buffer, the result lives until the next call
+	// itoa formats into it; a result lives until the next call
 	itoaBuf [12]byte
 
 	fragSort        [protocol.MaxClients]int
@@ -103,6 +105,7 @@ var scoreboardTitleSeparator = cvar.Var{Name: "scr_scoreboard_titleseperator", D
 var scoreboardFillAlpha = cvar.Var{Name: "scr_scoreboard_fillalpha", Default: "0"}
 var scoreboardFillColored = cvar.Var{Name: "scr_scoreboard_fillcolored", Default: "0"}
 
+// Register registers the variables and the commands of the status bar.
 func (h *HUD) Register() {
 	cvar.SetGroup(cvar.GroupSbar)
 	cvar.Register(&centerBar)
@@ -130,7 +133,6 @@ func (h *HUD) Register() {
 	cmd.AddCommand("-showteamscores", h.hideTeamScoresCommand)
 }
 
-// Tab key down
 func (h *HUD) showTeamScoresCommand() {
 	if h.showTeamScores {
 		return
@@ -140,13 +142,11 @@ func (h *HUD) showTeamScoresCommand() {
 	h.client.StatusBarUpdates = 0
 }
 
-// Tab key up
 func (h *HUD) hideTeamScoresCommand() {
 	h.showTeamScores = false
 	h.client.StatusBarUpdates = 0
 }
 
-// Tab key down
 func (h *HUD) showScoresCommand() {
 	if h.showScores {
 		return
@@ -156,7 +156,6 @@ func (h *HUD) showScoresCommand() {
 	h.client.StatusBarUpdates = 0
 }
 
-// Tab key up
 func (h *HUD) hideScoresCommand() {
 	h.showScores = false
 	h.client.StatusBarUpdates = 0
@@ -168,10 +167,13 @@ func (h *HUD) ScoresShown() bool { return h.showScores }
 // TeamScoresShown reports whether +showteamscores is held.
 func (h *HUD) TeamScoresShown() bool { return h.showTeamScores }
 
+// Invalidate has the next frame draw the whole bar again.
 func (h *HUD) Invalidate() {
 	h.client.StatusBarUpdates = 0 // update next frame
 }
 
+// LoadPictures loads the pictures of the bar. The host calls it when the
+// display opens.
 func (h *HUD) LoadPictures() {
 	var i int
 
@@ -259,6 +261,8 @@ func (h *HUD) LoadPictures() {
 	h.loaded = true
 }
 
+// FreePictures frees what LoadPictures loaded and the intermission pictures
+// loaded since.
 func (h *HUD) FreePictures() {
 	if !h.loaded {
 		return
@@ -329,6 +333,8 @@ func (h *HUD) FreePictures() {
 	h.renderer.FreePicture(h.scoreBar)
 }
 
+// Draw draws the status bar and, while the scores are held or the player
+// is dead, the scoreboard over the view.
 func (h *HUD) Draw() {
 	var headsUp bool
 	var st string
@@ -389,7 +395,7 @@ func (h *HUD) Draw() {
 		h.client.StatusBarUpdates = 0
 	}
 
-	// clear unused areas in GL
+	// clear the sides the bar leaves uncovered
 	if h.renderer.ConWidth > 320 && !headsUp {
 		if centerBar.Float() != 0 { // left
 			h.renderer.TileClear(0, int(h.renderer.ConHeight)-h.Lines, h.xOffset, h.Lines)

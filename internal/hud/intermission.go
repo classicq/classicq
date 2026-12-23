@@ -47,6 +47,8 @@ func (h *HUD) drawIntermissionNumber(x, y, num, digits, color int, rightAlign bo
 	}
 }
 
+// DrawIntermission draws the screen between levels: the scoreboard in a
+// deathmatch, the time, secrets and monsters of the level otherwise.
 func (h *HUD) DrawIntermission() {
 	var time float32
 	var dig, num, left int
@@ -99,6 +101,7 @@ func (h *HUD) DrawIntermission() {
 	h.drawIntermissionNumber(left+248, 144, h.client.Game.Stats[protocol.StatTotalMonsters], 3, 0, false)
 }
 
+// DrawFinale draws the title of the end of the game.
 func (h *HUD) DrawFinale() {
 	if h.finalePic == nil {
 		h.finalePic = h.renderer.LoadPicture("gfx/finale.lmp", render.DummyFallback)
