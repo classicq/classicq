@@ -130,17 +130,13 @@ const (
 	stateNone menuState = iota
 	stateMain
 	stateSinglePlayer
-	stateLoad
-	stateSave
 	stateMultiplayer
 	stateSetup
 	stateOptions
 	stateVideo
-	stateVideoVerify
 	stateKeys
 	stateHelp
 	stateQuit
-	stateGameOptions
 	stateFPS
 	stateDemos
 	stateTeamComms
