@@ -45,49 +45,49 @@ import (
 //=============================================================================
 /* SINGLE PLAYER MENU */
 
-func M_Menu_SinglePlayer_f() {
-	M_EnterMenu(m_singleplayer)
+func (m *Menu) M_Menu_SinglePlayer_f() {
+	m.M_EnterMenu(m_singleplayer)
 }
 
-func M_SinglePlayer_Draw() {
-	M_DrawPic(qplaquepic, 16, 4, 32, 144)
-	M_DrawPic(ttl_sglpic, (320-128)/2, 4, 128, 24)
+func (m *Menu) M_SinglePlayer_Draw() {
+	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
+	m.M_DrawPic(m.ttl_sglpic, (320-128)/2, 4, 128, 24)
 	//	M_DrawPic(sp_menupic, 72, 32, 232, 64);
 
-	M_DrawTextBox(60, 10*8, 23, 4)
-	M_PrintWhite(100, 12*8, "classicQ is for")
-	M_PrintWhite(88, 13*8, "Internet play only")
+	m.M_DrawTextBox(60, 10*8, 23, 4)
+	m.M_PrintWhite(100, 12*8, "classicQ is for")
+	m.M_PrintWhite(88, 13*8, "Internet play only")
 }
 
-func M_SinglePlayer_Key(key int) {
+func (m *Menu) M_SinglePlayer_Key(key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape), int(input.KeyEnter):
 		if key == int(input.KeyBackspace) {
-			m_topmenu = m_none
+			m.m_topmenu = m_none
 		}
-		M_LeaveMenu(m_main)
+		m.M_LeaveMenu(m_main)
 	}
 }
 
 //=============================================================================
 /* MULTIPLAYER MENU */
 
-func M_Menu_MultiPlayer_f() {
-	M_EnterMenu(m_multiplayer)
+func (m *Menu) M_Menu_MultiPlayer_f() {
+	m.M_EnterMenu(m_multiplayer)
 }
 
-func M_MultiPlayer_ServerBrowser() {
+func (m *Menu) M_MultiPlayer_ServerBrowser() {
 	input.KeyDest = input.DestGame
-	m_state = m_none
-	renderer.SetMouseGrab(1)
-	serverBrowser.SB_Activate_f()
+	m.m_state = m_none
+	m.renderer.SetMouseGrab(1)
+	m.browser.SB_Activate_f()
 }
 
-func M_MultiPlayer_Draw() {
-	M_DrawPic(qplaquepic, 16, 4, 32, 144)
-	M_DrawPic(p_multipic, (320-216)/2, 4, 216, 24)
+func (m *Menu) M_MultiPlayer_Draw() {
+	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
+	m.M_DrawPic(m.p_multipic, (320-216)/2, 4, 216, 24)
 
-	Menu_Draw(multiplayermenu)
+	m.Menu_Draw(m.multiplayermenu)
 }
 
 //=============================================================================
@@ -121,21 +121,7 @@ type direntry_t struct {
 	time  time.Time
 }
 
-var demolist_data [MAX_DEMO_FILES]direntry_t
-var demolist [MAX_DEMO_FILES]*direntry_t
-var demolist_count int
-var demo_currentdir string
-var demo_prevdemo string
-
-var last_demo_time float32 = 0
-
-var demo_cursor = 0
-var demo_base = 0
-
-var demo_sorttype = ds_name
-var demo_reversesort = false
-
-func Demo_SortCompare(d1, d2 *direntry_t) int {
+func (m *Menu) Demo_SortCompare(d1, d2 *direntry_t) int {
 	var retval int
 	var sign int
 
@@ -147,13 +133,13 @@ func Demo_SortCompare(d1, d2 *direntry_t) int {
 		return qtext.CompareFold(d1.name, d2.name)
 	}
 
-	if demo_reversesort {
+	if m.demo_reversesort {
 		sign = -1
 	} else {
 		sign = 1
 	}
 
-	switch demo_sorttype {
+	switch m.demo_sorttype {
 	case ds_name:
 		return sign * qtext.CompareFold(d1.name, d2.name)
 	case ds_size:
@@ -161,45 +147,45 @@ func Demo_SortCompare(d1, d2 *direntry_t) int {
 	case ds_time:
 		return -sign * d1.time.Compare(d2.time)
 	default:
-		sys.Fatalf("Demo_SortCompare: unknown demo_sorttype (%d)", demo_sorttype)
+		sys.Fatalf("Demo_SortCompare: unknown demo_sorttype (%d)", m.demo_sorttype)
 		return 0
 	}
 }
 
-func Demo_SortDemos() {
+func (m *Menu) Demo_SortDemos() {
 	var i int
 
-	last_demo_time = 0
+	m.last_demo_time = 0
 
-	for i = 0; i < demolist_count; i++ {
-		demolist[i] = &demolist_data[i]
+	for i = 0; i < m.demolist_count; i++ {
+		m.demolist[i] = &m.demolist_data[i]
 	}
 
-	sort.Slice(demolist[:demolist_count], func(a, b int) bool {
-		return Demo_SortCompare(demolist[a], demolist[b]) < 0
+	sort.Slice(m.demolist[:m.demolist_count], func(a, b int) bool {
+		return m.Demo_SortCompare(m.demolist[a], m.demolist[b]) < 0
 	})
 }
 
-func Demo_PositionCursor() {
+func (m *Menu) Demo_PositionCursor() {
 	var i int
 
-	last_demo_time = 0
-	demo_base = 0
-	demo_cursor = 0
+	m.last_demo_time = 0
+	m.demo_base = 0
+	m.demo_cursor = 0
 
-	if demo_prevdemo != "" {
-		for i = 0; i < demolist_count; i++ {
-			if demolist[i].name == demo_prevdemo {
-				demo_cursor = i
-				if demo_cursor >= DEMO_MAXLINES {
-					demo_base += demo_cursor - (DEMO_MAXLINES - 1)
-					demo_cursor = DEMO_MAXLINES - 1
+	if m.demo_prevdemo != "" {
+		for i = 0; i < m.demolist_count; i++ {
+			if m.demolist[i].name == m.demo_prevdemo {
+				m.demo_cursor = i
+				if m.demo_cursor >= DEMO_MAXLINES {
+					m.demo_base += m.demo_cursor - (DEMO_MAXLINES - 1)
+					m.demo_cursor = DEMO_MAXLINES - 1
 				}
 				break
 			}
 		}
 	}
-	demo_prevdemo = ""
+	m.demo_prevdemo = ""
 }
 
 // the Win32 scan also lists qwz and reads nFileSizeLow; the POSIX scan uses stat
@@ -218,13 +204,13 @@ func demoFileSize(size int64) int {
 }
 
 // one directory scan of Demo_ReadDirectory; the shipped data path dedupes by name
-func demoScanDirectory(base string, dedupe bool) {
+func (m *Menu) demoScanDirectory(base string, dedupe bool) {
 	var i, size int
 	var type_ direntry_type_t
 	var t time.Time
 	var name string
 
-	entries, err := os.ReadDir(base + demo_currentdir)
+	entries, err := os.ReadDir(base + m.demo_currentdir)
 	if err != nil {
 		return
 	}
@@ -253,8 +239,8 @@ func demoScanDirectory(base string, dedupe bool) {
 
 		if dedupe {
 			dup := false
-			for j := 0; j < demolist_count; j++ {
-				if demolist_data[j].name != "" && demolist_data[j].name == name {
+			for j := 0; j < m.demolist_count; j++ {
+				if m.demolist_data[j].name != "" && m.demolist_data[j].name == name {
 					dup = true
 					break
 				}
@@ -264,80 +250,78 @@ func demoScanDirectory(base string, dedupe bool) {
 			}
 		}
 
-		if demolist_count == MAX_DEMO_FILES {
+		if m.demolist_count == MAX_DEMO_FILES {
 			break
 		}
 
-		demolist_data[demolist_count].name = name
-		demolist_data[demolist_count].type_ = type_
-		demolist_data[demolist_count].size = size
-		demolist_data[demolist_count].time = t
-		demolist_count++
+		m.demolist_data[m.demolist_count].name = name
+		m.demolist_data[m.demolist_count].type_ = type_
+		m.demolist_data[m.demolist_count].size = size
+		m.demolist_data[m.demolist_count].time = t
+		m.demolist_count++
 	}
 }
 
-func Demo_ReadDirectory() {
+func (m *Menu) Demo_ReadDirectory() {
 	var i int
 
-	demolist_count = 0
-	demo_base = 0
-	demo_cursor = 0
+	m.demolist_count = 0
+	m.demo_base = 0
+	m.demo_cursor = 0
 
 	for i = 0; i < MAX_DEMO_FILES; i++ {
-		demolist_data[i].name = ""
+		m.demolist_data[i].name = ""
 	}
 
-	if demo_currentdir != "" {
-		demolist_data[0].name = ".."
-		demolist_data[0].type_ = dt_up
-		demolist_count = 1
+	if m.demo_currentdir != "" {
+		m.demolist_data[0].name = ".."
+		m.demolist_data[0].type_ = dt_up
+		m.demolist_count = 1
 	}
 
-	demoScanDirectory(fs.BaseDir, false)
+	m.demoScanDirectory(fs.BaseDir, false)
 
 	// scan ro_data_path for shipped demos, dedupe by name
 	if fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
-		demoScanDirectory(fs.ReadOnlyDir, true)
+		m.demoScanDirectory(fs.ReadOnlyDir, true)
 	}
 
-	if demolist_count == 0 {
-		demolist_data[0].name = "[ no files ]"
-		demolist_data[0].type_ = dt_msg
-		demolist_count = 1
+	if m.demolist_count == 0 {
+		m.demolist_data[0].name = "[ no files ]"
+		m.demolist_data[0].type_ = dt_msg
+		m.demolist_count = 1
 	}
 
-	Demo_SortDemos()
-	Demo_PositionCursor()
+	m.Demo_SortDemos()
+	m.Demo_PositionCursor()
 }
 
-var demo_currentdir_init = false
-
-func M_Menu_Demos_f() {
+func (m *Menu) M_Menu_Demos_f() {
 	var s string
 
-	M_EnterMenu(m_demos)
+	m.M_EnterMenu(m_demos)
 
-	if !demo_currentdir_init {
-		demo_currentdir_init = true
+	if !m.demo_currentdir_init {
+		m.demo_currentdir_init = true
 		if client.DemoDir.String() != "" {
 			s = client.DemoDir.String()
 			for s != "" && (s[0] == '/' || s[0] == '\\') {
 				s = s[1:]
 			}
 			if s != "" {
-				demo_currentdir = "/"
-				demo_currentdir = qtext.Append(demo_currentdir, s, qtext.MaxOSPath)
+				m.demo_currentdir = "/"
+				m.demo_currentdir = qtext.Append(m.demo_currentdir, s, qtext.MaxOSPath)
 
-				for demo_currentdir[len(demo_currentdir)-1] == '/' || demo_currentdir[len(demo_currentdir)-1] == '\\' {
-					demo_currentdir = demo_currentdir[:len(demo_currentdir)-1]
+				for m.demo_currentdir[len(m.demo_currentdir)-1] == '/' || m.demo_currentdir[len(m.demo_currentdir)-1] == '\\' {
+					m.demo_currentdir = m.demo_currentdir[:len(m.demo_currentdir)-1]
 				}
 			}
 		} else {
-			demo_currentdir = "/qw"
+			m.demo_currentdir = "/qw"
 		}
 	}
 
-	Demo_ReadDirectory()
+	m.Demo_ReadDirectory()
 }
 
 func Demo_FormatSize(t string) string {
@@ -355,11 +339,7 @@ func Demo_FormatSize(t string) string {
 
 const DEMOLIST_NAME_WIDTH = 29
 
-var last_demo_name string
-var last_demo_index = 0
-var last_demo_length = 0
-
-func M_Demos_Draw() {
+func (m *Menu) M_Demos_Draw() {
 	var i, y int
 	var d *direntry_t
 	var demoname, demosize string
@@ -368,176 +348,176 @@ func M_Demos_Draw() {
 	var demoindex, scroll_index int
 	var frac, time_, elapsed float32
 
-	M_Print(140, 8, "DEMOS")
-	if demo_currentdir != "" {
-		demoname_scroll = qtext.Truncate(demo_currentdir, 38+1)
+	m.M_Print(140, 8, "DEMOS")
+	if m.demo_currentdir != "" {
+		demoname_scroll = qtext.Truncate(m.demo_currentdir, 38+1)
 	} else {
 		demoname_scroll = "/"
 	}
-	M_PrintWhite(16, 16, demoname_scroll)
-	M_Print(8, 24, "\x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1f")
+	m.M_PrintWhite(16, 16, demoname_scroll)
+	m.M_Print(8, 24, "\x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1f")
 
-	for i = 0; i < demolist_count-demo_base && i < DEMO_MAXLINES; i++ {
-		d = demolist[demo_base+i]
+	for i = 0; i < m.demolist_count-m.demo_base && i < DEMO_MAXLINES; i++ {
+		d = m.demolist[m.demo_base+i]
 		y = 32 + 8*i
 		demoname = qtext.Truncate(d.name, DEMOLIST_NAME_WIDTH)
 
 		switch d.type_ {
 		case dt_file:
-			M_Print(24, y, demoname)
+			m.M_Print(24, y, demoname)
 			if d.size > 99999*1024 {
 				demosize = qtext.Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dM", d.size>>20)
 			} else {
 				demosize = qtext.Snprintf(36-DEMOLIST_NAME_WIDTH, "%5dK", d.size>>10)
 			}
 			demosize = Demo_FormatSize(demosize)
-			M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, demosize)
+			m.M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, demosize)
 		case dt_dir:
-			M_PrintWhite(24, y, demoname)
-			M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, "folder")
+			m.M_PrintWhite(24, y, demoname)
+			m.M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, "folder")
 		case dt_up:
-			M_PrintWhite(24, y, demoname)
-			M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, "    up")
+			m.M_PrintWhite(24, y, demoname)
+			m.M_PrintWhite(24+8*DEMOLIST_NAME_WIDTH, y, "    up")
 		case dt_msg:
-			M_Print(24, y, demoname)
+			m.M_Print(24, y, demoname)
 		default:
 			sys.Fatalf("M_Demos_Draw: unknown d->type (%d)", d.type_)
 		}
 	}
 
-	M_DrawCharacter(8, 32+demo_cursor*8, 12+(int(sys.CurTime*4)&1))
+	m.M_DrawCharacter(8, 32+m.demo_cursor*8, 12+(int(sys.CurTime*4)&1))
 
-	demoindex = demo_base + demo_cursor
-	if demolist[demoindex].type_ == dt_file {
+	demoindex = m.demo_base + m.demo_cursor
+	if m.demolist[demoindex].type_ == dt_file {
 		time_ = float32(sys.Seconds())
-		if last_demo_time == 0 || last_demo_index != demoindex {
-			last_demo_index = demoindex
-			last_demo_time = time_
+		if m.last_demo_time == 0 || m.last_demo_index != demoindex {
+			m.last_demo_index = demoindex
+			m.last_demo_time = time_
 			frac = 0
 			scroll_index = 0
-			last_demo_name = qtext.Snprintf(MAX_DEMO_NAME+7, "%s  ***  ", demolist[demoindex].name)
-			last_demo_length = len(last_demo_name)
+			m.last_demo_name = qtext.Snprintf(MAX_DEMO_NAME+7, "%s  ***  ", m.demolist[demoindex].name)
+			m.last_demo_length = len(m.last_demo_name)
 		} else {
 
-			elapsed = float32(3.5 * math.Max(float64(time_-last_demo_time)-0.75, 0))
+			elapsed = float32(3.5 * math.Max(float64(time_-m.last_demo_time)-0.75, 0))
 			scroll_index = int(elapsed)
 			frac = qtext.Bound(0, elapsed-float32(scroll_index), 1)
-			scroll_index = scroll_index % last_demo_length
+			scroll_index = scroll_index % m.last_demo_length
 		}
 
-		if last_demo_length <= 38+7 {
-			demoname_scroll = qtext.Truncate(demolist[demoindex].name, 38+1)
-			M_PrintWhite(160-len(demoname_scroll)*4, 40+8*DEMO_MAXLINES, demoname_scroll)
+		if m.last_demo_length <= 38+7 {
+			demoname_scroll = qtext.Truncate(m.demolist[demoindex].name, 38+1)
+			m.M_PrintWhite(160-len(demoname_scroll)*4, 40+8*DEMO_MAXLINES, demoname_scroll)
 		} else {
 			b := make([]byte, 38)
 			for i = 0; i < 38; i++ {
-				b[i] = last_demo_name[(scroll_index+i)%last_demo_length]
+				b[i] = m.last_demo_name[(scroll_index+i)%m.last_demo_length]
 			}
 			demoname_scroll = string(b)
-			M_PrintWhite(12-int(8*frac), 40+8*DEMO_MAXLINES, demoname_scroll)
+			m.M_PrintWhite(12-int(8*frac), 40+8*DEMO_MAXLINES, demoname_scroll)
 		}
 	} else {
-		last_demo_time = 0
+		m.last_demo_time = 0
 	}
 
 }
 
-func M_Demos_Key(key int) {
+func (m *Menu) M_Demos_Key(key int) {
 	var sort_target demo_sort_t
 
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if key == int(input.KeyBackspace) {
-			m_topmenu = m_none
+			m.m_topmenu = m_none
 		}
-		demo_prevdemo = qtext.Truncate(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
-		M_LeaveMenu(m_multiplayer)
+		m.demo_prevdemo = qtext.Truncate(m.demolist[m.demo_cursor+m.demo_base].name, MAX_DEMO_NAME)
+		m.M_LeaveMenu(m_multiplayer)
 
 	case int(input.KeyUpArrow):
-		snd.StartLocal("misc/menu1.wav")
-		if demo_cursor > 0 {
-			demo_cursor--
-		} else if demo_base > 0 {
-			demo_base--
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demo_cursor > 0 {
+			m.demo_cursor--
+		} else if m.demo_base > 0 {
+			m.demo_base--
 		}
 
 	case int(input.KeyDownArrow):
-		snd.StartLocal("misc/menu1.wav")
-		if demo_cursor+demo_base < demolist_count-1 {
-			if demo_cursor < DEMO_MAXLINES-1 {
-				demo_cursor++
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demo_cursor+m.demo_base < m.demolist_count-1 {
+			if m.demo_cursor < DEMO_MAXLINES-1 {
+				m.demo_cursor++
 			} else {
-				demo_base++
+				m.demo_base++
 			}
 		}
 
 	case int(input.KeyHome):
-		snd.StartLocal("misc/menu1.wav")
-		demo_cursor = 0
-		demo_base = 0
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demo_cursor = 0
+		m.demo_base = 0
 
 	case int(input.KeyEnd):
-		snd.StartLocal("misc/menu1.wav")
-		if demolist_count > DEMO_MAXLINES {
-			demo_cursor = DEMO_MAXLINES - 1
-			demo_base = demolist_count - demo_cursor - 1
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demolist_count > DEMO_MAXLINES {
+			m.demo_cursor = DEMO_MAXLINES - 1
+			m.demo_base = m.demolist_count - m.demo_cursor - 1
 		} else {
-			demo_base = 0
-			demo_cursor = demolist_count - 1
+			m.demo_base = 0
+			m.demo_cursor = m.demolist_count - 1
 		}
 
 	case int(input.KeyPgUp):
-		snd.StartLocal("misc/menu1.wav")
-		demo_cursor -= DEMO_MAXLINES - 1
-		if demo_cursor < 0 {
-			demo_base += demo_cursor
-			if demo_base < 0 {
-				demo_base = 0
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demo_cursor -= DEMO_MAXLINES - 1
+		if m.demo_cursor < 0 {
+			m.demo_base += m.demo_cursor
+			if m.demo_base < 0 {
+				m.demo_base = 0
 			}
-			demo_cursor = 0
+			m.demo_cursor = 0
 		}
 
 	case int(input.KeyPgDn):
-		snd.StartLocal("misc/menu1.wav")
-		demo_cursor += DEMO_MAXLINES - 1
-		if demo_base+demo_cursor >= demolist_count {
-			demo_cursor = demolist_count - demo_base - 1
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demo_cursor += DEMO_MAXLINES - 1
+		if m.demo_base+m.demo_cursor >= m.demolist_count {
+			m.demo_cursor = m.demolist_count - m.demo_base - 1
 		}
-		if demo_cursor >= DEMO_MAXLINES {
-			demo_base += demo_cursor - (DEMO_MAXLINES - 1)
-			demo_cursor = DEMO_MAXLINES - 1
-			if demo_base+demo_cursor >= demolist_count {
-				demo_base = demolist_count - demo_cursor - 1
+		if m.demo_cursor >= DEMO_MAXLINES {
+			m.demo_base += m.demo_cursor - (DEMO_MAXLINES - 1)
+			m.demo_cursor = DEMO_MAXLINES - 1
+			if m.demo_base+m.demo_cursor >= m.demolist_count {
+				m.demo_base = m.demolist_count - m.demo_cursor - 1
 			}
 		}
 
 	case int(input.KeyEnter):
-		if demolist_count == 0 || demolist[demo_base+demo_cursor].type_ == dt_msg {
+		if m.demolist_count == 0 || m.demolist[m.demo_base+m.demo_cursor].type_ == dt_msg {
 			break
 		}
 
-		if demolist[demo_base+demo_cursor].type_ != dt_file {
-			if demolist[demo_base+demo_cursor].type_ == dt_up {
-				if p := strings.LastIndexByte(demo_currentdir, '/'); p != -1 {
-					demo_prevdemo = qtext.Truncate(demo_currentdir[p+1:], MAX_DEMO_NAME)
-					demo_currentdir = demo_currentdir[:p]
+		if m.demolist[m.demo_base+m.demo_cursor].type_ != dt_file {
+			if m.demolist[m.demo_base+m.demo_cursor].type_ == dt_up {
+				if p := strings.LastIndexByte(m.demo_currentdir, '/'); p != -1 {
+					m.demo_prevdemo = qtext.Truncate(m.demo_currentdir[p+1:], MAX_DEMO_NAME)
+					m.demo_currentdir = m.demo_currentdir[:p]
 				}
 			} else {
-				demo_currentdir = qtext.Append(demo_currentdir, "/", qtext.MaxOSPath)
-				demo_currentdir = qtext.Append(demo_currentdir, demolist[demo_base+demo_cursor].name, qtext.MaxOSPath)
+				m.demo_currentdir = qtext.Append(m.demo_currentdir, "/", qtext.MaxOSPath)
+				m.demo_currentdir = qtext.Append(m.demo_currentdir, m.demolist[m.demo_base+m.demo_cursor].name, qtext.MaxOSPath)
 			}
-			demo_cursor = 0
-			Demo_ReadDirectory()
+			m.demo_cursor = 0
+			m.Demo_ReadDirectory()
 		} else {
 			input.KeyDest = input.DestGame
-			m_state = m_none
-			renderer.SetMouseGrab(1)
+			m.m_state = m_none
+			m.renderer.SetMouseGrab(1)
 			if input.Down(input.KeyCtrl) {
-				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", m.demo_currentdir, m.demolist[m.demo_cursor+m.demo_base].name))
 			} else {
-				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", demo_currentdir, demolist[demo_cursor+demo_base].name))
+				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", m.demo_currentdir, m.demolist[m.demo_cursor+m.demo_base].name))
 			}
-			demo_prevdemo = qtext.Truncate(demolist[demo_base+demo_cursor].name, MAX_DEMO_NAME)
+			m.demo_prevdemo = qtext.Truncate(m.demolist[m.demo_base+m.demo_cursor].name, MAX_DEMO_NAME)
 		}
 
 	case 'n', 's', 't':
@@ -552,219 +532,212 @@ func M_Demos_Key(key int) {
 		} else {
 			sort_target = ds_time
 		}
-		if demo_sorttype == sort_target {
-			demo_reversesort = !demo_reversesort
+		if m.demo_sorttype == sort_target {
+			m.demo_reversesort = !m.demo_reversesort
 		} else {
-			demo_sorttype = sort_target
-			demo_reversesort = false
+			m.demo_sorttype = sort_target
+			m.demo_reversesort = false
 		}
-		demo_prevdemo = qtext.Truncate(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
-		Demo_SortDemos()
-		Demo_PositionCursor()
+		m.demo_prevdemo = qtext.Truncate(m.demolist[m.demo_cursor+m.demo_base].name, MAX_DEMO_NAME)
+		m.Demo_SortDemos()
+		m.Demo_PositionCursor()
 
 	case int(input.KeySpace):
-		demo_prevdemo = qtext.Truncate(demolist[demo_cursor+demo_base].name, MAX_DEMO_NAME)
-		Demo_ReadDirectory()
+		m.demo_prevdemo = qtext.Truncate(m.demolist[m.demo_cursor+m.demo_base].name, MAX_DEMO_NAME)
+		m.Demo_ReadDirectory()
 	}
 }
 
 //=============================================================================
 /* SETUP MENU */
 
-var setup_cursor = 0
 var setup_cursor_table = []int{40, 64, 88, 112, 136, 172}
-
-var setup_name string // char[16]
-var setup_team string
-var setup_name_short string
-var setup_top int
-var setup_bottom int
 
 const NUM_SETUP_CMDS = 6
 
-func M_Menu_Setup_f() {
-	M_EnterMenu(m_setup)
-	setup_name = qtext.Truncate(client.Name.String(), 16)
-	setup_team = qtext.Truncate(client.Team.String(), 16)
+func (m *Menu) M_Menu_Setup_f() {
+	m.M_EnterMenu(m_setup)
+	m.setup_name = qtext.Truncate(client.Name.String(), 16)
+	m.setup_team = qtext.Truncate(client.Team.String(), 16)
 	{
 		src := client.NameShort.String()
 		for src != "" && src[0] == ' ' {
 			src = src[1:]
 		}
-		setup_name_short = qtext.Truncate(src, 16)
-		if len(setup_name_short) > 3 {
-			setup_name_short = setup_name_short[:3]
+		m.setup_name_short = qtext.Truncate(src, 16)
+		if len(m.setup_name_short) > 3 {
+			m.setup_name_short = m.setup_name_short[:3]
 		}
 	}
-	setup_top = int(client.TopColor.Float())
-	setup_bottom = int(client.BottomColor.Float())
+	m.setup_top = int(client.TopColor.Float())
+	m.setup_bottom = int(client.BottomColor.Float())
 }
 
-func M_Setup_Draw() {
-	M_DrawPic(qplaquepic, 16, 4, 32, 144)
-	M_DrawPic(p_multipic, (320-216)/2, 4, 216, 24)
+func (m *Menu) M_Setup_Draw() {
+	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
+	m.M_DrawPic(m.p_multipic, (320-216)/2, 4, 216, 24)
 
-	M_Print(64, 40, "Your name")
-	M_DrawTextBox(160, 32, 16, 1)
-	M_PrintWhite(168, 40, setup_name)
+	m.M_Print(64, 40, "Your name")
+	m.M_DrawTextBox(160, 32, 16, 1)
+	m.M_PrintWhite(168, 40, m.setup_name)
 
-	M_Print(64, 64, "Your team")
-	M_DrawTextBox(160, 56, 16, 1)
-	M_PrintWhite(168, 64, setup_team)
+	m.M_Print(64, 64, "Your team")
+	m.M_DrawTextBox(160, 56, 16, 1)
+	m.M_PrintWhite(168, 64, m.setup_team)
 
-	M_Print(64, 88, "Short name")
-	M_DrawTextBox(160, 80, 16, 1)
-	M_PrintWhite(168, 88, setup_name_short)
+	m.M_Print(64, 88, "Short name")
+	m.M_DrawTextBox(160, 80, 16, 1)
+	m.M_PrintWhite(168, 88, m.setup_name_short)
 
-	M_Print(64, 112, "Shirt color")
-	M_Print(64, 136, "Pants color")
+	m.M_Print(64, 112, "Shirt color")
+	m.M_Print(64, 136, "Pants color")
 
-	M_DrawTextBox(64, 172-8, 14, 1)
-	M_Print(72, 172, "Accept Changes")
+	m.M_DrawTextBox(64, 172-8, 14, 1)
+	m.M_Print(72, 172, "Accept Changes")
 
-	M_DrawPic(bigboxpic, 160, 96, 72, 72)
+	m.M_DrawPic(m.bigboxpic, 160, 96, 72, 72)
 
 	{
-		plyr := renderer.TranslatedMenuPlayer(setup_top*16, setup_bottom*16)
+		plyr := m.renderer.TranslatedMenuPlayer(m.setup_top*16, m.setup_bottom*16)
 
 		if plyr != nil {
-			M_DrawPic(plyr, 174, 106, 44, 52)
+			m.M_DrawPic(plyr, 174, 106, 44, 52)
 		} else {
 			// no menuplyr.lmp - fall back to colour swatches
-			M_DrawFill(172, 104, 48, 28, 16*setup_top+8)
-			M_DrawFill(172, 132, 48, 28, 16*setup_bottom+8)
+			m.M_DrawFill(172, 104, 48, 28, 16*m.setup_top+8)
+			m.M_DrawFill(172, 132, 48, 28, 16*m.setup_bottom+8)
 		}
 	}
 
-	M_DrawCharacter(56, setup_cursor_table[setup_cursor], 12+(int(sys.CurTime*4)&1))
+	m.M_DrawCharacter(56, setup_cursor_table[m.setup_cursor], 12+(int(sys.CurTime*4)&1))
 
-	if setup_cursor == 0 {
-		M_DrawCharacter(168+8*len(setup_name), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
+	if m.setup_cursor == 0 {
+		m.M_DrawCharacter(168+8*len(m.setup_name), setup_cursor_table[m.setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 
-	if setup_cursor == 1 {
-		M_DrawCharacter(168+8*len(setup_team), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
+	if m.setup_cursor == 1 {
+		m.M_DrawCharacter(168+8*len(m.setup_team), setup_cursor_table[m.setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 
-	if setup_cursor == 2 {
-		M_DrawCharacter(168+8*len(setup_name_short), setup_cursor_table[setup_cursor], 10+(int(sys.CurTime*4)&1))
+	if m.setup_cursor == 2 {
+		m.M_DrawCharacter(168+8*len(m.setup_name_short), setup_cursor_table[m.setup_cursor], 10+(int(sys.CurTime*4)&1))
 	}
 }
 
-func M_Setup_Key(k int) {
+func (m *Menu) M_Setup_Key(k int) {
 	var l int
 
 	switch k {
 	case int(input.KeyEscape):
-		M_LeaveMenu(m_multiplayer)
+		m.M_LeaveMenu(m_multiplayer)
 
 	case int(input.KeyUpArrow):
-		snd.StartLocal("misc/menu1.wav")
-		setup_cursor--
-		if setup_cursor < 0 {
-			setup_cursor = NUM_SETUP_CMDS - 1
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.setup_cursor--
+		if m.setup_cursor < 0 {
+			m.setup_cursor = NUM_SETUP_CMDS - 1
 		}
 
 	case int(input.KeyDownArrow):
-		snd.StartLocal("misc/menu1.wav")
-		setup_cursor++
-		if setup_cursor >= NUM_SETUP_CMDS {
-			setup_cursor = 0
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.setup_cursor++
+		if m.setup_cursor >= NUM_SETUP_CMDS {
+			m.setup_cursor = 0
 		}
 
 	case int(input.KeyHome):
-		snd.StartLocal("misc/menu1.wav")
-		setup_cursor = 0
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.setup_cursor = 0
 
 	case int(input.KeyEnd):
-		snd.StartLocal("misc/menu1.wav")
-		setup_cursor = NUM_SETUP_CMDS - 1
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.setup_cursor = NUM_SETUP_CMDS - 1
 
 	case int(input.KeyLeftArrow):
-		if setup_cursor < 3 || setup_cursor > 4 {
+		if m.setup_cursor < 3 || m.setup_cursor > 4 {
 			return
 		}
-		snd.StartLocal("misc/menu3.wav")
-		if setup_cursor == 3 {
-			setup_top = setup_top - 1
+		m.mixer.StartLocal("misc/menu3.wav")
+		if m.setup_cursor == 3 {
+			m.setup_top = m.setup_top - 1
 		}
-		if setup_cursor == 4 {
-			setup_bottom = setup_bottom - 1
+		if m.setup_cursor == 4 {
+			m.setup_bottom = m.setup_bottom - 1
 		}
 	case int(input.KeyRightArrow):
-		if setup_cursor < 3 || setup_cursor > 4 {
+		if m.setup_cursor < 3 || m.setup_cursor > 4 {
 			return
 		}
-		snd.StartLocal("misc/menu3.wav")
-		if setup_cursor == 3 {
-			setup_top = setup_top + 1
+		m.mixer.StartLocal("misc/menu3.wav")
+		if m.setup_cursor == 3 {
+			m.setup_top = m.setup_top + 1
 		}
-		if setup_cursor == 4 {
-			setup_bottom = setup_bottom + 1
+		if m.setup_cursor == 4 {
+			m.setup_bottom = m.setup_bottom + 1
 		}
 
 	case int(input.KeyEnter):
-		client.Name.Set(setup_name)
-		client.Team.Set(setup_team)
-		client.NameShort.Set(fmt.Sprintf("%3s", setup_name_short))
-		client.TopColor.Set(fmt.Sprintf("%d", setup_top))
-		client.BottomColor.Set(fmt.Sprintf("%d", setup_bottom))
-		m_entersound = true
-		M_Menu_MultiPlayer_f()
+		client.Name.Set(m.setup_name)
+		client.Team.Set(m.setup_team)
+		client.NameShort.Set(fmt.Sprintf("%3s", m.setup_name_short))
+		client.TopColor.Set(fmt.Sprintf("%d", m.setup_top))
+		client.BottomColor.Set(fmt.Sprintf("%d", m.setup_bottom))
+		m.m_entersound = true
+		m.M_Menu_MultiPlayer_f()
 
 	case int(input.KeyBackspace):
-		if setup_cursor == 0 {
-			if len(setup_name) != 0 {
-				setup_name = setup_name[:len(setup_name)-1]
+		if m.setup_cursor == 0 {
+			if len(m.setup_name) != 0 {
+				m.setup_name = m.setup_name[:len(m.setup_name)-1]
 			}
-		} else if setup_cursor == 1 {
-			if len(setup_team) != 0 {
-				setup_team = setup_team[:len(setup_team)-1]
+		} else if m.setup_cursor == 1 {
+			if len(m.setup_team) != 0 {
+				m.setup_team = m.setup_team[:len(m.setup_team)-1]
 			}
-		} else if setup_cursor == 2 {
-			if len(setup_name_short) != 0 {
-				setup_name_short = setup_name_short[:len(setup_name_short)-1]
+		} else if m.setup_cursor == 2 {
+			if len(m.setup_name_short) != 0 {
+				m.setup_name_short = m.setup_name_short[:len(m.setup_name_short)-1]
 			}
 		} else {
-			m_topmenu = m_none
-			M_LeaveMenu(m_multiplayer)
+			m.m_topmenu = m_none
+			m.M_LeaveMenu(m_multiplayer)
 		}
 
 	default:
 		if k < 32 || k > 127 {
 			break
 		}
-		if setup_cursor == 0 {
-			l = len(setup_name)
+		if m.setup_cursor == 0 {
+			l = len(m.setup_name)
 			if l < 15 {
-				setup_name += string(byte(k))
+				m.setup_name += string(byte(k))
 			}
 		}
-		if setup_cursor == 1 {
-			l = len(setup_team)
+		if m.setup_cursor == 1 {
+			l = len(m.setup_team)
 			if l < 4 {
-				setup_team += string(byte(k))
+				m.setup_team += string(byte(k))
 			}
 		}
-		if setup_cursor == 2 {
-			l = len(setup_name_short)
+		if m.setup_cursor == 2 {
+			l = len(m.setup_name_short)
 			if l < 3 {
-				setup_name_short += string(byte(k))
+				m.setup_name_short += string(byte(k))
 			}
 		}
 	}
 
-	if setup_top > 13 {
-		setup_top = 0
+	if m.setup_top > 13 {
+		m.setup_top = 0
 	}
-	if setup_top < 0 {
-		setup_top = 13
+	if m.setup_top < 0 {
+		m.setup_top = 13
 	}
-	if setup_bottom > 13 {
-		setup_bottom = 0
+	if m.setup_bottom > 13 {
+		m.setup_bottom = 0
 	}
-	if setup_bottom < 0 {
-		setup_bottom = 13
+	if m.setup_bottom < 0 {
+		m.setup_bottom = 13
 	}
 }
 
@@ -791,17 +764,17 @@ var quitmsg = []string{
 	"1Press 'y' to exit classicQ",
 }
 
-func M_Quit_Draw() {
+func (m *Menu) M_Quit_Draw() {
 	var x, y int
 
-	M_DrawTextBox(0, 11, 38, 21)
+	m.M_DrawTextBox(0, 11, 38, 21)
 	y = 24
 	for _, p := range quitmsg {
 		x = 18 + (36-len(p[1:]))*4
 		if p[0] == '0' {
-			M_PrintWhite(x, y, p[1:])
+			m.M_PrintWhite(x, y, p[1:])
 		} else {
-			M_Print(x, y, p[1:])
+			m.M_Print(x, y, p[1:])
 		}
 		y += 8
 	}
@@ -810,337 +783,337 @@ func M_Quit_Draw() {
 //=============================================================================
 /* Menu Subsystem */
 
-func M_CvarInit() {
+func (m *Menu) M_CvarInit() {
 	cvar.SetGroup(cvar.GroupScreen)
 	cvar.Register(&scr_centerMenu)
 	cvar.Register(&scr_scaleMenu)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("togglemenu", M_ToggleMenu_f)
+	cmd.AddCommand("togglemenu", m.M_ToggleMenu_f)
 
-	cmd.AddCommand("menu_main", M_Menu_Main_f)
-	cmd.AddCommand("menu_multiplayer", M_Menu_MultiPlayer_f)
-	cmd.AddCommand("menu_setup", M_Menu_Setup_f)
-	cmd.AddCommand("menu_demos", M_Menu_Demos_f)
-	cmd.AddCommand("menu_options", M_Menu_Options_f)
-	cmd.AddCommand("menu_keys", M_Menu_Keys_f)
-	cmd.AddCommand("menu_fps", M_Menu_Fps_f)
-	cmd.AddCommand("menu_video", M_Menu_Video_f)
-	cmd.AddCommand("help", M_Menu_Help_f)
-	cmd.AddCommand("menu_help", M_Menu_Help_f)
-	cmd.AddCommand("menu_quit", M_Menu_Quit_f)
+	cmd.AddCommand("menu_main", m.M_Menu_Main_f)
+	cmd.AddCommand("menu_multiplayer", m.M_Menu_MultiPlayer_f)
+	cmd.AddCommand("menu_setup", m.M_Menu_Setup_f)
+	cmd.AddCommand("menu_demos", m.M_Menu_Demos_f)
+	cmd.AddCommand("menu_options", m.M_Menu_Options_f)
+	cmd.AddCommand("menu_keys", m.M_Menu_Keys_f)
+	cmd.AddCommand("menu_fps", m.M_Menu_Fps_f)
+	cmd.AddCommand("menu_video", m.M_Menu_Video_f)
+	cmd.AddCommand("help", m.M_Menu_Help_f)
+	cmd.AddCommand("menu_help", m.M_Menu_Help_f)
+	cmd.AddCommand("menu_quit", m.M_Menu_Quit_f)
 }
 
 // menuVisible reports whether a menu is up and has the keys.
-func menuVisible() bool {
-	return m_state != m_none && input.KeyDest == input.DestMenu
+func (m *Menu) menuVisible() bool {
+	return m.m_state != m_none && input.KeyDest == input.DestMenu
 }
 
-func M_Draw() {
+func (m *Menu) M_Draw() {
 	var oldconwidth int
 	var oldconheight int
 
-	if !menuVisible() {
+	if !m.menuVisible() {
 		return
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		oldconwidth = int(renderer.ConWidth)
-		oldconheight = int(renderer.ConHeight)
+		oldconwidth = int(m.renderer.ConWidth)
+		oldconheight = int(m.renderer.ConHeight)
 
-		if float64(renderer.ConWidth)/320 > float64(renderer.ConHeight)/200 {
-			menuwidth = int(float64(renderer.ConWidth) * (200.0 / float64(renderer.ConHeight)))
-			menuheight = 200
+		if float64(m.renderer.ConWidth)/320 > float64(m.renderer.ConHeight)/200 {
+			m.menuwidth = int(float64(m.renderer.ConWidth) * (200.0 / float64(m.renderer.ConHeight)))
+			m.menuheight = 200
 		} else {
-			menuwidth = 320
-			menuheight = int(float64(renderer.ConHeight) * (320.0 / float64(renderer.ConWidth)))
+			m.menuwidth = 320
+			m.menuheight = int(float64(m.renderer.ConHeight) * (320.0 / float64(m.renderer.ConWidth)))
 		}
 
-		renderer.ConWidth = uint32(menuwidth)
-		renderer.ConHeight = uint32(menuheight)
+		m.renderer.ConWidth = uint32(m.menuwidth)
+		m.renderer.ConHeight = uint32(m.menuheight)
 	} else {
-		menuwidth = int(renderer.ConWidth)
-		menuheight = int(renderer.ConHeight)
+		m.menuwidth = int(m.renderer.ConWidth)
+		m.menuheight = int(m.renderer.ConHeight)
 	}
 
 	if scr_centerMenu.Float() != 0 {
-		m_yofs = (menuheight-200)/2 - 16
+		m.m_yofs = (m.menuheight-200)/2 - 16
 	} else {
-		m_yofs = -16
+		m.m_yofs = -16
 	}
 
-	switch m_state {
+	switch m.m_state {
 	case m_none:
 
 	case m_main:
-		M_Main_Draw()
+		m.M_Main_Draw()
 
 	case m_singleplayer:
-		M_SinglePlayer_Draw()
+		m.M_SinglePlayer_Draw()
 
 	case m_multiplayer:
-		M_MultiPlayer_Draw()
+		m.M_MultiPlayer_Draw()
 
 	case m_setup:
-		M_Setup_Draw()
+		m.M_Setup_Draw()
 
 	case m_options:
-		M_Options_Draw()
+		m.M_Options_Draw()
 
 	case m_keys:
-		M_Keys_Draw()
+		m.M_Keys_Draw()
 
 	case m_teamcomms:
-		M_TeamComms_Draw()
+		m.M_TeamComms_Draw()
 
 	case m_fps:
-		M_Fps_Draw()
+		m.M_Fps_Draw()
 
 	case m_video:
-		M_Video_Draw()
+		m.M_Video_Draw()
 
 	case m_video_verify:
-		M_Video_Verify_Draw()
+		m.M_Video_Verify_Draw()
 
 	case m_help:
-		M_Help_Draw()
+		m.M_Help_Draw()
 
 	case m_quit:
-		M_Quit_Draw()
+		m.M_Quit_Draw()
 
 	case m_demos:
-		M_Demos_Draw()
+		m.M_Demos_Draw()
 	}
 
 	if scr_scaleMenu.Float() != 0 {
-		renderer.ConWidth = uint32(oldconwidth)
-		renderer.ConHeight = uint32(oldconheight)
+		m.renderer.ConWidth = uint32(oldconwidth)
+		m.renderer.ConHeight = uint32(oldconheight)
 	}
 
-	if m_entersound {
-		snd.StartLocal("misc/menu2.wav")
-		m_entersound = false
+	if m.m_entersound {
+		m.mixer.StartLocal("misc/menu2.wav")
+		m.m_entersound = false
 	}
 }
 
-func M_Keydown(key int) {
-	switch m_state {
+func (m *Menu) M_Keydown(key int) {
+	switch m.m_state {
 	case m_none:
 		return
 
 	case m_main:
-		M_Main_Key(key)
+		m.M_Main_Key(key)
 		return
 
 	case m_singleplayer:
-		M_SinglePlayer_Key(key)
+		m.M_SinglePlayer_Key(key)
 		return
 
 	case m_multiplayer:
-		Menu_HandleKey(multiplayermenu, key)
+		m.Menu_HandleKey(m.multiplayermenu, key)
 		return
 
 	case m_setup:
-		M_Setup_Key(key)
+		m.M_Setup_Key(key)
 		return
 
 	case m_options:
-		Menu_HandleKey(optionsmenu, key)
+		m.Menu_HandleKey(m.optionsmenu, key)
 		return
 
 	case m_keys:
-		M_Keys_Key(key)
+		m.M_Keys_Key(key)
 		return
 
 	case m_teamcomms:
-		M_TeamComms_Key(key)
+		m.M_TeamComms_Key(key)
 		return
 
 	case m_fps:
-		Menu_HandleKey(fpsmenu, key)
+		m.Menu_HandleKey(m.fpsmenu, key)
 		return
 
 	case m_video:
-		M_Video_Key(key)
+		m.M_Video_Key(key)
 		return
 
 	case m_video_verify:
-		M_Video_Verify_Key(key)
+		m.M_Video_Verify_Key(key)
 		return
 
 	case m_help:
-		M_Help_Key(key)
+		m.M_Help_Key(key)
 		return
 
 	case m_quit:
-		M_Quit_Key(key)
+		m.M_Quit_Key(key)
 		return
 
 	case m_demos:
-		M_Demos_Key(key)
+		m.M_Demos_Key(key)
 	}
 }
 
-func M_PerFramePreRender() {
-	if m_state == m_video_verify {
-		if sys.CurTime >= video_verify_fail_time {
-			M_Menu_Video_Verify_Revert()
-			M_Menu_Video_Verify_Cleanup()
-			M_LeaveMenu(m_video)
+func (m *Menu) M_PerFramePreRender() {
+	if m.m_state == m_video_verify {
+		if sys.CurTime >= m.video_verify_fail_time {
+			m.M_Menu_Video_Verify_Revert()
+			m.M_Menu_Video_Verify_Cleanup()
+			m.M_LeaveMenu(m_video)
 		}
 	}
 }
 
 var maxfps_presets = []int{77, 154, 231, 308, 385, 462, 616, 770, 924, 1001}
 
-func M_Init() {
-	optionsmenu = Menu_Create(1, m_main)
-	if optionsmenu != nil {
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Customize controls", 0, M_Menu_Keys_f))
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Customize teamplay", 0, M_Menu_TeamComms_f))
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Go to console", 0, M_Options_GoToConsole))
-		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Reset to defaults", 0, M_Options_ResetToDefaults))
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Save configuration", 1, M_Options_SaveConfiguration))
-		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Sound volume", 0, 0.5, 0.05, &sound.Volume))
-		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarPosNegBoolean_Create("Invert mouse", &input.MousePitch))
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Mouse speed", 1, 11, 0.5, &input.Sensitivity))
-		Menu_AddItem(optionsmenu, MenuItemSpacer_Create())
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("In-game view size", 30, 100, 10, &client.ViewSize))
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &client.Gamma))
-		Menu_AddItem(optionsmenu, MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &client.Contrast))
-		Menu_AddItem(optionsmenu, MenuItemCvarValuePreset_Create("fps limit", &client.MaxFPS, maxfps_presets, uint(len(maxfps_presets))))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT phosphor", &render.CRTPhosphor, 0))
-		Menu_AddItem(optionsmenu, MenuItemCvarBoolean_Create("CRT dot & bloom", &render.CRTDotBloom, 0))
-		Menu_AddItem(optionsmenu, MenuItemButton_Create("Video modes", 0, M_Menu_Video_f))
+func (m *Menu) M_Init() {
+	m.optionsmenu = Menu_Create(1, m_main)
+	if m.optionsmenu != nil {
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Customize controls", 0, m.M_Menu_Keys_f))
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Customize teamplay", 0, m.M_Menu_TeamComms_f))
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Go to console", 0, m.M_Options_GoToConsole))
+		Menu_AddItem(m.optionsmenu, MenuItemSpacer_Create())
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Reset to defaults", 0, M_Options_ResetToDefaults))
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Save configuration", 1, M_Options_SaveConfiguration))
+		Menu_AddItem(m.optionsmenu, MenuItemSpacer_Create())
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarRange_Create("Sound volume", 0, 0.5, 0.05, &sound.Volume))
+		Menu_AddItem(m.optionsmenu, MenuItemSpacer_Create())
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarPosNegBoolean_Create("Invert mouse", &input.MousePitch))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarRange_Create("Mouse speed", 1, 11, 0.5, &input.Sensitivity))
+		Menu_AddItem(m.optionsmenu, MenuItemSpacer_Create())
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarRange_Create("In-game view size", 30, 100, 10, &client.ViewSize))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarRange_Create("Gamma", 0.5, 1, -0.05, &client.Gamma))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarRange_Create("Contrast", 1, 2, 0.1, &client.Contrast))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarValuePreset_Create("fps limit", &client.MaxFPS, maxfps_presets, uint(len(maxfps_presets))))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarBoolean_Create("CRT phosphor", &render.CRTPhosphor, 0))
+		Menu_AddItem(m.optionsmenu, m.MenuItemCvarBoolean_Create("CRT dot & bloom", &render.CRTDotBloom, 0))
+		Menu_AddItem(m.optionsmenu, m.MenuItemButton_Create("Video modes", 0, m.M_Menu_Video_f))
 
-		optionsmenu_usemouse = MenuItemCvarBoolean_Create("Use mouse", &render.GrabWindowedMouse, 0)
-		Menu_AddItem(optionsmenu, optionsmenu_usemouse)
+		m.optionsmenu_usemouse = m.MenuItemCvarBoolean_Create("Use mouse", &render.GrabWindowedMouse, 0)
+		Menu_AddItem(m.optionsmenu, m.optionsmenu_usemouse)
 
-		Menu_Layout(optionsmenu)
+		Menu_Layout(m.optionsmenu)
 	}
 
 	/* FPS menu */
-	fpsmenu = Menu_Create(1, m_options)
-	if fpsmenu != nil {
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Explosions", &render.ExplosionType, explosiontypevalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Muzzleflashes", &client.MuzzleFlash, muzzleflashvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Gib filter", &client.GibFilter, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Dead body filter", &client.DeadBodyFilter, deadbodyfiltervalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket model", &client.RocketToGrenade, rocket2grenadevalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Rocket trail", &client.RocketTrail, rockettrailvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Rocket light", &client.RocketLight, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Damage filter", &client.DamageShift, 1))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Pickup flashes", &client.BonusFlash, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarMultiSelect_Create("Powerup glow", &client.PowerupGlow, powerupglowvalues))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Draw torches", &render.DrawFlame, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarBoolean_Create("Fast sky", &render.FastSky, 0))
-		Menu_AddItem(fpsmenu, MenuItemCvarPosNegBoolean_Create("Fast lights", &render.FlashBlend))
+	m.fpsmenu = Menu_Create(1, m_options)
+	if m.fpsmenu != nil {
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Explosions", &render.ExplosionType, explosiontypevalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Muzzleflashes", &client.MuzzleFlash, muzzleflashvalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Gib filter", &client.GibFilter, 0))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Dead body filter", &client.DeadBodyFilter, deadbodyfiltervalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Rocket model", &client.RocketToGrenade, rocket2grenadevalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Rocket trail", &client.RocketTrail, rockettrailvalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Rocket light", &client.RocketLight, 0))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Damage filter", &client.DamageShift, 1))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Pickup flashes", &client.BonusFlash, 0))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarMultiSelect_Create("Powerup glow", &client.PowerupGlow, powerupglowvalues))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Draw torches", &render.DrawFlame, 0))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarBoolean_Create("Fast sky", &render.FastSky, 0))
+		Menu_AddItem(m.fpsmenu, m.MenuItemCvarPosNegBoolean_Create("Fast lights", &render.FlashBlend))
 
-		Menu_AddItem(fpsmenu, MenuItemSpacer_Create())
+		Menu_AddItem(m.fpsmenu, MenuItemSpacer_Create())
 
-		Menu_AddItem(fpsmenu, MenuItemButton_Create("Fast mode", 1, M_Fps_FastMode))
-		Menu_AddItem(fpsmenu, MenuItemButton_Create("High quality", 1, M_Fps_HighQuality))
+		Menu_AddItem(m.fpsmenu, m.MenuItemButton_Create("Fast mode", 1, M_Fps_FastMode))
+		Menu_AddItem(m.fpsmenu, m.MenuItemButton_Create("High quality", 1, M_Fps_HighQuality))
 
-		Menu_Layout(fpsmenu)
+		Menu_Layout(m.fpsmenu)
 	}
 
 	/* Multiplayer menu */
-	multiplayermenu = Menu_Create(0, m_main)
-	if multiplayermenu != nil {
-		Menu_AddItem(multiplayermenu, MenuItemButton_Create("Server Browser", 0, M_MultiPlayer_ServerBrowser))
-		Menu_AddItem(multiplayermenu, MenuItemButton_Create("Player Setup", 0, M_Menu_Setup_f))
-		Menu_AddItem(multiplayermenu, MenuItemButton_Create("Demos", 0, M_Menu_Demos_f))
+	m.multiplayermenu = Menu_Create(0, m_main)
+	if m.multiplayermenu != nil {
+		Menu_AddItem(m.multiplayermenu, m.MenuItemButton_Create("Server Browser", 0, m.M_MultiPlayer_ServerBrowser))
+		Menu_AddItem(m.multiplayermenu, m.MenuItemButton_Create("Player Setup", 0, m.M_Menu_Setup_f))
+		Menu_AddItem(m.multiplayermenu, m.MenuItemButton_Create("Demos", 0, m.M_Menu_Demos_f))
 
-		Menu_Layout(multiplayermenu)
+		Menu_Layout(m.multiplayermenu)
 	}
 }
 
-func M_Shutdown() {
-	Menu_Delete(optionsmenu)
-	optionsmenu = nil
+func (m *Menu) M_Shutdown() {
+	Menu_Delete(m.optionsmenu)
+	m.optionsmenu = nil
 
-	Menu_Delete(fpsmenu)
-	fpsmenu = nil
+	Menu_Delete(m.fpsmenu)
+	m.fpsmenu = nil
 
-	Menu_Delete(multiplayermenu)
-	multiplayermenu = nil
+	Menu_Delete(m.multiplayermenu)
+	m.multiplayermenu = nil
 }
 
-func M_VidInit() {
+func (m *Menu) M_VidInit() {
 	var i uint
 	var buf string
 
-	qplaquepic = renderer.LoadPicture("gfx/qplaque.lmp", render.DummyFallback)
-	ttl_mainpic = renderer.LoadPicture("gfx/ttl_main.lmp", render.DummyFallback)
-	mainmenupic = renderer.LoadPicture("gfx/mainmenu.lmp", render.DummyFallback)
+	m.qplaquepic = m.renderer.LoadPicture("gfx/qplaque.lmp", render.DummyFallback)
+	m.ttl_mainpic = m.renderer.LoadPicture("gfx/ttl_main.lmp", render.DummyFallback)
+	m.mainmenupic = m.renderer.LoadPicture("gfx/mainmenu.lmp", render.DummyFallback)
 
 	for i = 0; i < 6; i++ {
 		buf = fmt.Sprintf("gfx/menudot%d.lmp", i+1)
-		menudotpic[i] = renderer.LoadPicture(buf, render.DummyFallback)
+		m.menudotpic[i] = m.renderer.LoadPicture(buf, render.DummyFallback)
 	}
 
-	p_optionpic = renderer.LoadPicture("gfx/p_option.lmp", render.DummyFallback)
+	m.p_optionpic = m.renderer.LoadPicture("gfx/p_option.lmp", render.DummyFallback)
 
-	ttl_cstmpic = renderer.LoadPicture("gfx/ttl_cstm.lmp", render.DummyFallback)
+	m.ttl_cstmpic = m.renderer.LoadPicture("gfx/ttl_cstm.lmp", render.DummyFallback)
 
-	vidmodespic = renderer.LoadPicture("gfx/vidmodes.lmp", render.DummyFallback)
+	m.vidmodespic = m.renderer.LoadPicture("gfx/vidmodes.lmp", render.DummyFallback)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
 		buf = fmt.Sprintf("gfx/help%d.lmp", i)
-		helppic[i] = renderer.LoadPicture(buf, render.DummyFallback)
+		m.helppic[i] = m.renderer.LoadPicture(buf, render.DummyFallback)
 	}
 
-	ttl_sglpic = renderer.LoadPicture("gfx/ttl_sgl.lmp", render.DummyFallback)
+	m.ttl_sglpic = m.renderer.LoadPicture("gfx/ttl_sgl.lmp", render.DummyFallback)
 
-	sp_menupic = renderer.LoadPicture("gfx/sp_menu.lmp", render.DummyFallback)
+	m.sp_menupic = m.renderer.LoadPicture("gfx/sp_menu.lmp", render.DummyFallback)
 
-	p_loadpic = renderer.LoadPicture("gfx/p_load.lmp", render.DummyFallback)
+	m.p_loadpic = m.renderer.LoadPicture("gfx/p_load.lmp", render.DummyFallback)
 
-	p_savepic = renderer.LoadPicture("gfx/p_save.lmp", render.DummyFallback)
+	m.p_savepic = m.renderer.LoadPicture("gfx/p_save.lmp", render.DummyFallback)
 
-	p_multipic = renderer.LoadPicture("gfx/p_multi.lmp", render.DummyFallback)
+	m.p_multipic = m.renderer.LoadPicture("gfx/p_multi.lmp", render.DummyFallback)
 
-	bigboxpic = renderer.LoadPicture("gfx/bigbox.lmp", render.DummyFallback)
+	m.bigboxpic = m.renderer.LoadPicture("gfx/bigbox.lmp", render.DummyFallback)
 
-	menuplyrpic = renderer.LoadPicture("gfx/menuplyr.lmp", render.DummyFallback)
+	m.menuplyrpic = m.renderer.LoadPicture("gfx/menuplyr.lmp", render.DummyFallback)
 }
 
-func M_VidShutdown() {
+func (m *Menu) M_VidShutdown() {
 	var i uint
 
-	renderer.FreePicture(menuplyrpic)
+	m.renderer.FreePicture(m.menuplyrpic)
 
-	renderer.FreePicture(bigboxpic)
+	m.renderer.FreePicture(m.bigboxpic)
 
-	renderer.FreePicture(p_multipic)
+	m.renderer.FreePicture(m.p_multipic)
 
-	renderer.FreePicture(p_savepic)
+	m.renderer.FreePicture(m.p_savepic)
 
-	renderer.FreePicture(p_loadpic)
+	m.renderer.FreePicture(m.p_loadpic)
 
-	renderer.FreePicture(sp_menupic)
+	m.renderer.FreePicture(m.sp_menupic)
 
-	renderer.FreePicture(ttl_sglpic)
+	m.renderer.FreePicture(m.ttl_sglpic)
 
 	for i = 0; i < NUM_HELP_PAGES; i++ {
-		renderer.FreePicture(helppic[i])
+		m.renderer.FreePicture(m.helppic[i])
 	}
 
-	renderer.FreePicture(vidmodespic)
+	m.renderer.FreePicture(m.vidmodespic)
 
-	renderer.FreePicture(ttl_cstmpic)
+	m.renderer.FreePicture(m.ttl_cstmpic)
 
-	renderer.FreePicture(p_optionpic)
+	m.renderer.FreePicture(m.p_optionpic)
 
 	for i = 0; i < 6; i++ {
-		renderer.FreePicture(menudotpic[i])
+		m.renderer.FreePicture(m.menudotpic[i])
 	}
 
-	renderer.FreePicture(mainmenupic)
-	renderer.FreePicture(ttl_mainpic)
-	renderer.FreePicture(qplaquepic)
+	m.renderer.FreePicture(m.mainmenupic)
+	m.renderer.FreePicture(m.ttl_mainpic)
+	m.renderer.FreePicture(m.qplaquepic)
 }

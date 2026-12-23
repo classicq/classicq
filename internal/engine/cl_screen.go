@@ -1096,7 +1096,7 @@ func SCR_DrawElements() {
 // SCR_DrawMenu draws the menu over the console background while no game is
 // up, and over the dimmed view otherwise.
 func SCR_DrawMenu() {
-	if !menuVisible() {
+	if !menus.menuVisible() {
 		return
 	}
 
@@ -1106,7 +1106,7 @@ func SCR_DrawMenu() {
 		statusBar.Sbar_Changed()
 	}
 
-	M_Draw()
+	menus.M_Draw()
 }
 
 /******************************* UPDATE SCREEN *******************************/

@@ -99,16 +99,16 @@ func Key_Event(key input.Key, down bool) {
 			Key_Message(int(key))
 
 		case input.DestMenu:
-			M_Keydown(int(key))
+			menus.M_Keydown(int(key))
 
 		case input.DestGame:
-			M_ToggleMenu_f()
+			menus.M_ToggleMenu_f()
 
 		case input.DestConsole:
 			if !SCR_NEED_CONSOLE_BACKGROUND() {
 				ToggleConsole_f()
 			} else {
-				M_ToggleMenu_f()
+				menus.M_ToggleMenu_f()
 			}
 
 		case input.DestBrowser:
@@ -147,7 +147,7 @@ func Key_Event(key input.Key, down bool) {
 		Key_Message(int(key))
 
 	case input.DestMenu:
-		M_Keydown(int(key))
+		menus.M_Keydown(int(key))
 
 	case input.DestGame, input.DestConsole:
 		Key_Console(int(key))

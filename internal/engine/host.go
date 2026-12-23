@@ -59,6 +59,9 @@ var statusBar = NewHUD(&renderer, &cl)
 // serverBrowser is the server browser screen.
 var serverBrowser = NewBrowser(&renderer)
 
+// menus is the menu with all its screens.
+var menus = NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
+
 var host_inerror = false
 
 // This shuts down both the client and server
@@ -110,7 +113,7 @@ func Host_Frame(time float64) {
 
 	focuschanged := renderer.FocusChanged()
 
-	M_PerFramePreRender()
+	menus.M_PerFramePreRender()
 
 	var key input.Key
 	var down bool
@@ -212,7 +215,6 @@ func Cmd_ParseLegacyCmdLineCmds() {
 func Host_Init(argv []string) {
 	// first, because a fatal error shuts the client down
 	cl.Setup(engineHost{}, &renderer, &snd, &mouse)
-	m_host = engineMenuHost{}
 	sys.OnShutdown = Host_Shutdown
 	qerr.OnError = hostError
 
@@ -276,7 +278,7 @@ func Host_Init(argv []string) {
 	cl.RegisterStats()
 	render.RegisterDraw()
 	Key_CvarInit()
-	M_CvarInit()
+	menus.M_CvarInit()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
 	serverBrowser.SB_CvarInit()
@@ -328,7 +330,7 @@ func Host_Init(argv []string) {
 
 	Key_Init()
 	cl.Init()
-	M_Init()
+	menus.M_Init()
 
 	if !dedicated {
 		client.SaveArgv(argv)
@@ -366,7 +368,7 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	serverBrowser.SB_Quit()
-	M_Shutdown()
+	menus.M_Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {
 		Host_VideoClose()

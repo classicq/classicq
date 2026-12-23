@@ -31,7 +31,7 @@ func Host_VideoOpen() {
 		client.Gamma.SetDefault(gamma)
 	}
 
-	M_VidInit()
+	menus.M_VidInit()
 	statusBar.Sbar_Init()
 	SCR_Init()
 }
@@ -43,7 +43,7 @@ func Host_VideoClose() {
 	model.Clear()
 	SCR_Shutdown()
 	statusBar.Sbar_Shutdown()
-	M_VidShutdown()
+	menus.M_VidShutdown()
 	renderer.Close()
 }
 
