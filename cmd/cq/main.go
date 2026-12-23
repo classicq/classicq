@@ -26,7 +26,7 @@ import (
 	"time"
 
 	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/engine"
+	"github.com/classicq/classicq/internal/host"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -54,20 +54,20 @@ func main() {
 	}
 
 	startProfiles(os.Args)
-	engine.HostInit(os.Args)
+	host.HostInit(os.Args)
 
 	if stderrpath != "" {
 		console.Printf("stderr goes to %s\n", stderrpath)
 	}
 
-	if engine.DumpActive() {
-		engine.DumpMain()
+	if host.DumpActive() {
+		host.DumpMain()
 	}
 
-	oldtime := engine.SysDoubleTime()
+	oldtime := host.SysDoubleTime()
 	for {
-		newtime := engine.SysDoubleTime()
-		engine.HostFrame(newtime - oldtime)
+		newtime := host.SysDoubleTime()
+		host.HostFrame(newtime - oldtime)
 		oldtime = newtime
 	}
 }

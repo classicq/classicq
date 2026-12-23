@@ -27,17 +27,17 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/classicq/classicq/internal/engine"
+	"github.com/classicq/classicq/internal/host"
 )
 
 func main() {
-	engine.HostInit(append(os.Args, "-nodisplay", "-nosound"))
+	host.HostInit(append(os.Args, "-nodisplay", "-nosound"))
 
-	if engine.DumpActive() {
-		dt := engine.DumpFrameTime()
-		engine.HostFrame(dt)
-		for frames := 0; engine.DemoPlaying() && frames < 1000000; frames++ {
-			engine.HostFrame(dt)
+	if host.DumpActive() {
+		dt := host.DumpFrameTime()
+		host.HostFrame(dt)
+		for frames := 0; host.DemoPlaying() && frames < 1000000; frames++ {
+			host.HostFrame(dt)
 		}
 		return
 	}
@@ -49,8 +49,8 @@ func main() {
 		if line == "quit" {
 			break
 		}
-		engine.ConsoleInput(line)
-		engine.HostFrame(0.016)
+		host.ConsoleInput(line)
+		host.HostFrame(0.016)
 		fmt.Print("] ")
 	}
 }

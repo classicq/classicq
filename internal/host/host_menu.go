@@ -1,4 +1,4 @@
-// Copyright (C) 2026 classicQ contributors
+// Copyright (C) 1996-1997 Id Software, Inc.
 //
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -15,6 +15,19 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-// Package engine is the classicQ client. Files and identifiers keep the
-// names of the C sources they come from.
-package engine
+package host
+
+// the host and the screen as the menu calls them
+type engineMenuHost struct{}
+
+func (engineMenuHost) Quit() {
+	Host_Quit()
+}
+
+func (engineMenuHost) RestartVideo() {
+	Host_VideoRestart()
+}
+
+func (engineMenuHost) HideConsole() {
+	scr.HideConsole()
+}

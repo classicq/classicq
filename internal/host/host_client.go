@@ -15,19 +15,15 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+package host
 
-// the host and the screen as the menu calls them
-type engineMenuHost struct{}
+// the menu and the screen as the client calls them
+type engineHost struct{}
 
-func (engineMenuHost) Quit() {
-	Host_Quit()
+func (engineHost) Quit() {
+	menus.AskQuit()
 }
 
-func (engineMenuHost) RestartVideo() {
-	Host_VideoRestart()
-}
-
-func (engineMenuHost) HideConsole() {
-	scr.HideConsole()
+func (engineHost) Screenshot(name string) int {
+	return scr.Screenshot(name)
 }
