@@ -26,6 +26,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/browser"
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
@@ -50,7 +51,7 @@ type Screen struct {
 	client   *client.Client
 	hud      *hud.HUD
 	menu     *Menu
-	browser  *Browser
+	browser  *browser.Browser
 
 	scr_initialized bool // ready to draw
 	block_drawing   bool
@@ -128,7 +129,7 @@ type Screen struct {
 
 // NewScreen returns a screen that draws the game of c through r, with hud,
 // menu and b on top.
-func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, menu *Menu, b *Browser) *Screen {
+func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, menu *Menu, b *browser.Browser) *Screen {
 	return &Screen{
 		renderer:            r,
 		client:              c,

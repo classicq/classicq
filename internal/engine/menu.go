@@ -23,6 +23,7 @@ package engine
 import (
 	"fmt"
 
+	"github.com/classicq/classicq/internal/browser"
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
@@ -52,7 +53,7 @@ type Menu struct {
 	host     menuHost
 	renderer *render.Renderer
 	mixer    *sound.Mixer
-	browser  *Browser
+	browser  *browser.Browser
 
 	m_state      menustates
 	m_topmenu    menustates // set if a submenu was entered via a menu_* command
@@ -136,7 +137,7 @@ type Menu struct {
 // NewMenu returns a menu that draws through r, plays its sounds on mixer and
 // opens b from the multiplayer screen. What it needs from above goes through
 // host.
-func NewMenu(host menuHost, r *render.Renderer, mixer *sound.Mixer, b *Browser) *Menu {
+func NewMenu(host menuHost, r *render.Renderer, mixer *sound.Mixer, b *browser.Browser) *Menu {
 	return &Menu{
 		host:         host,
 		renderer:     r,

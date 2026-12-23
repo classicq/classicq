@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/classicq/classicq/internal/browser"
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
@@ -58,7 +59,7 @@ var mouse = input.Mouse{Motion: renderer.MouseMovement}
 var statusBar = hud.New(&renderer, &cl)
 
 // serverBrowser is the server browser screen.
-var serverBrowser = NewBrowser(&renderer)
+var serverBrowser = browser.NewBrowser(&renderer)
 
 // menus is the menu with all its screens.
 var menus = NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
