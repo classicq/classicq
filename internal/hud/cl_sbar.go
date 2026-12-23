@@ -39,7 +39,7 @@ type HUD struct {
 	renderer *render.Renderer
 	client   *client.Client
 
-	loaded int
+	loaded bool
 
 	Lines   int // scan lines to draw
 	xOffset int
@@ -270,15 +270,15 @@ func (h *HUD) LoadPictures() {
 
 	h.rankingPic = h.renderer.LoadPicture("gfx/ranking.lmp", render.DummyFallback)
 
-	h.loaded = 1
+	h.loaded = true
 }
 
 func (h *HUD) FreePictures() {
-	if h.loaded == 0 {
+	if !h.loaded {
 		return
 	}
 
-	h.loaded = 0
+	h.loaded = false
 
 	if h.finalePic != nil {
 		h.renderer.FreePicture(h.finalePic)
