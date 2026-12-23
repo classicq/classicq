@@ -78,26 +78,14 @@ type Browser struct {
 	friendNameMax int
 
 	// general display
-	window         int
-	selectedFilter int
-	status         string
-	helpPrev       int
-	helpPage       int
+	window   int
+	status   string
+	helpPrev int
+	helpPage int
 
 	// server display
 	serverInsert bool
 	countWidth   int
-
-	// filter display
-	filterInsert bool
-	filterDelete bool
-
-	// inserting filter
-	insertField    int
-	insertOp       int
-	insertValue    [512]byte
-	insertValuePos int
-	insertBox      int
 
 	// player filter
 	playerSearch      bool
@@ -159,9 +147,7 @@ var (
 
 const helpPages = 4
 
-const SB_MAX_TABS = 10
 const windowServers = 0
-const windowFilters = 1
 const windowHelp = 2
 
 type columnType int
@@ -173,8 +159,6 @@ const (
 	columnPing
 )
 
-const SB_SORT_MAX = 4
-
 type column struct {
 	width int
 	kind  columnType
@@ -183,19 +167,16 @@ type column struct {
 type serverTab struct {
 	prev, next *serverTab
 
-	name          string
-	keywordWidth  int
-	serverCount   int
-	hostnameWidth int
-	position      int
-	changed       bool
-	sort          int
-	serverIndex   []int  // nil where C has no array
-	playerFilter  string // "" is C's null pointer
-	textFilter    string
-	filters       []*filter
-	friends       bool
-	friendLinks   []*friend
+	name         string
+	serverCount  int
+	position     int
+	changed      bool
+	serverIndex  []int  // nil where C has no array
+	playerFilter string // "" is C's null pointer
+	textFilter   string
+	filters      []*filter
+	friends      bool
+	friendLinks  []*friend
 
 	columnCount int
 	columns     []column
@@ -209,18 +190,16 @@ var columnNames = []string{
 }
 
 type filter struct {
-	field   int
-	keyword string
-	op      int
-	value   string
-	number  float32
+	field  int
+	op     int
+	value  string
+	number float32
 }
 
 type filterField struct {
-	kind        int // 0 - float, 1 - string
-	name        string
-	description string
-	match       func(server *serverInfo, filter *filter) bool
+	kind  int // 0 - float, 1 - string
+	name  string
+	match func(server *serverInfo, filter *filter) bool
 }
 
 var numberOperators = []string{
@@ -294,12 +273,12 @@ func matchPing(server *serverInfo, filter *filter) bool {
 const numFilterFields = 6
 
 var filterFields = [numFilterFields]filterField{
-	{0, "players", "amount of players on the servers", matchPlayers},
-	{1, "map", "mapname", matchMap},
-	{1, "hostname", "hostname", matchHostname},
-	{0, "teamplay", "teamplay", matchTeamplay},
-	{0, "max_clients", "max clients allowed on server", matchMaxClients},
-	{0, "ping", "ping to the server", matchPing},
+	{0, "players", matchPlayers},
+	{1, "map", matchMap},
+	{1, "hostname", matchHostname},
+	{0, "teamplay", matchTeamplay},
+	{0, "max_clients", matchMaxClients},
+	{0, "ping", matchPing},
 }
 
 func (b *Browser) connectThroughQTV(server *serverInfo, now float64) {
@@ -316,22 +295,6 @@ func (b *Browser) connectThroughQTV(server *serverInfo, now float64) {
 	console.Printf("Retrieving proxy for %s\n", server.addr.String())
 	b.qtvPending = true
 	b.qtvTime = now
-}
-
-func filterOperatorString(op int) string {
-	switch op {
-	case 0:
-		return "=="
-	case 1:
-		return ">="
-	case 2:
-		return "<="
-	case 3:
-		return "isin"
-	case 4:
-		return "!isin"
-	}
-	return ""
 }
 
 func (b *Browser) addTab(name string) *serverTab {
@@ -367,8 +330,6 @@ func (b *Browser) addTab(name string) *serverTab {
 	tab.columns[3].kind = columnHostname
 
 	tab.columnCount = 4
-
-	tab.sort = 1
 
 	return tab
 }
@@ -416,7 +377,6 @@ func (b *Browser) refresh() {
 	b.fullRefreshPending = true
 
 	if b.scanner != nil {
-		b.scanner.freeServers(b.servers)
 		b.scanner.close()
 	}
 	b.scanner = nil
@@ -629,8 +589,6 @@ func matchAll(tab *serverTab, server *serverInfo) bool {
 }
 
 func (b *Browser) updateFriendsTab(tab *serverTab) {
-	tab.hostnameWidth = 0
-
 	count := 0
 	for s := b.friends; s != nil; s = s.next {
 		for x := uint(0); x < b.serverCount; x++ {
@@ -668,8 +626,6 @@ func (b *Browser) updateFriendsTab(tab *serverTab) {
 
 func (b *Browser) updateTab(tab *serverTab) {
 	var cf func(tab *serverTab, server *serverInfo) bool
-
-	tab.hostnameWidth = 0
 
 	if tab.friends {
 		b.updateFriendsTab(tab)
@@ -855,52 +811,6 @@ func (b *Browser) Key(key int, now float64) {
 		b.helpPrev = b.window
 		b.window = windowHelp
 		return
-	}
-
-	if b.window == windowFilters {
-		if b.filterDelete {
-			if key == 'y' {
-				b.deleteSelectedFilter()
-				b.updateTabs()
-			}
-			b.filterDelete = false
-			return
-		}
-
-		if b.filterInsert {
-			b.filterInsertKey(key)
-			return
-		}
-
-		if key == int(input.KeyDownArrow) {
-			b.selectedFilter++
-			if b.selectedFilter >= len(b.activeTab.filters) {
-				b.selectedFilter = 0
-			}
-			return
-		}
-
-		if key == int(input.KeyUpArrow) {
-			b.selectedFilter--
-			if b.selectedFilter < 0 {
-				b.selectedFilter = len(b.activeTab.filters)
-			}
-			return
-		}
-
-		if key == int(input.KeyIns) {
-			b.filterInsert = true
-			return
-		}
-
-		if key == int(input.KeyEnter) {
-			return
-		}
-
-		if key == int(input.KeyDel) {
-			b.filterDelete = true
-			return
-		}
 	}
 
 	if b.window == windowServers {
@@ -1122,8 +1032,6 @@ func addFilter(tab *serverTab, key, op int, value string) {
 
 	f.field = key
 
-	f.keyword = filterFields[key].name
-
 	f.op = op
 
 	f.value = value
@@ -1133,9 +1041,6 @@ func addFilter(tab *serverTab, key, op int, value string) {
 	}
 
 	tab.filters = append(tab.filters, f)
-	if i := len(f.keyword); tab.keywordWidth < i {
-		tab.keywordWidth = i
-	}
 }
 
 func (b *Browser) addDefaultTabs() {
@@ -1173,91 +1078,6 @@ func (b *Browser) Activate() {
 	b.updateTabs()
 }
 
-func (b *Browser) wrapInsertOp(op int) int {
-	var max int
-
-	if filterFields[b.insertField].kind == 0 {
-		max = 3
-	} else {
-		max = 2
-	}
-
-	if op < 0 {
-		op = max - 1
-	}
-	if op >= max {
-		op = 0
-	}
-
-	return op
-}
-
-func (b *Browser) filterInsertKey(key int) {
-	if key == int(input.KeyEnter) {
-		addFilter(b.activeTab, b.insertField, b.insertOp, qtext.BufString(b.insertValue[:], 0))
-		b.filterInsert = false
-		b.insertValuePos = 0
-		b.updateTab(b.activeTab)
-		b.defaultSettings = false
-		return
-	}
-
-	if key == int(input.KeyTab) {
-		b.insertBox++
-		if b.insertBox > 2 {
-			b.insertBox = 0
-		}
-
-		return
-	}
-
-	if key == int(input.KeyEscape) {
-		b.filterInsert = false
-		return
-	}
-
-	if b.insertBox == 1 {
-		if key == int(input.KeyDownArrow) {
-			b.insertOp--
-		} else if key == int(input.KeyUpArrow) {
-			b.insertOp++
-		}
-
-		b.insertOp = b.wrapInsertOp(b.insertOp)
-		return
-	}
-
-	if b.insertBox == 2 {
-		editTextBox(key, b.insertValue[:], &b.insertValuePos)
-		return
-	}
-
-	if b.insertBox == 0 {
-		if key == int(input.KeyDownArrow) {
-			b.insertField--
-		} else if key == int(input.KeyUpArrow) {
-			b.insertField++
-		}
-
-		if b.insertField < 0 {
-			b.insertField = numFilterFields - 1
-		}
-		if b.insertField >= numFilterFields {
-			b.insertField = 0
-		}
-
-		b.insertOp = b.wrapInsertOp(b.insertOp)
-		return
-	}
-}
-
-func (b *Browser) deleteSelectedFilter() {
-	if b.selectedFilter < 0 || b.selectedFilter >= len(b.activeTab.filters) {
-		return
-	}
-	b.activeTab.filters = append(b.activeTab.filters[:b.selectedFilter], b.activeTab.filters[b.selectedFilter+1:]...)
-}
-
 func (b *Browser) serverInsertKey(key int) {
 	if key == int(input.KeyTab) {
 		b.serverInsertBox++
@@ -1289,88 +1109,8 @@ func (b *Browser) serverInsertKey(key int) {
 	}
 }
 
-func (b *Browser) SB_Draw_Tabs() {
-	width := int(b.renderer.ConWidth) / 8
-
-	x := len(b.activeTab.name)
-	if x%2 != 0 {
-		x++
-	}
-
-	l := x
-	x = x/2 + 1
-
-	b.renderer.DrawColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, b.activeTab.name), 1)
-	l = width/2 - x - 1
-	r := width/2 + x + 1
-
-	i := l
-	for tab := b.activeTab.prev; tab != nil; tab = tab.prev {
-		x = len(tab.name)
-		i -= x
-		b.renderer.DrawString(i*8, 0, tab.name)
-		i--
-	}
-
-	i = r
-	for tab := b.activeTab.next; tab != nil; tab = tab.next {
-		x = len(tab.name)
-		b.renderer.DrawString(i*8, 0, tab.name)
-		i += x
-		i++
-	}
-}
-
 func (b *Browser) drawBackground() {
 	b.renderer.Fill(0, 0, int(b.renderer.ConWidth), int(b.renderer.ConHeight), int(backgroundColor.Float()))
-}
-
-func (b *Browser) drawFilterInsert() {
-	i := 0
-	b.renderer.DrawString(8, 24, filterFields[b.insertField].name)
-	b.renderer.DrawString(0, 24+b.insertBox*8, ">")
-	b.renderer.DrawString(8, 48+8*i, "press arrow up/down to switch trough available options")
-	i++
-	b.renderer.DrawString(8, 48+8*i, "tab to switch trough the entry fields")
-	i++
-	b.renderer.DrawString(8, 48+8*i, "esc to leave")
-	i++
-
-	if b.insertBox == 0 {
-		b.renderer.DrawString(8, 48+8*i, filterFields[b.insertField].description)
-		i++
-	}
-
-	if b.insertBox == 1 {
-		// both branches show the numeric operators in C
-		b.renderer.DrawString(8, 48+8*i, numberOperators[b.insertOp])
-	}
-
-	if filterFields[b.insertField].kind == 0 {
-		b.renderer.DrawString(8, 32, numberOperators[b.insertOp])
-	} else {
-		b.renderer.DrawString(8, 32, textOperators[b.insertOp])
-	}
-
-	b.renderer.DrawString(8, 40, qtext.BufString(b.insertValue[:], 0))
-	if b.insertBox == 2 {
-		b.renderer.DrawString(8+8*b.insertValuePos, 40, "_")
-	}
-}
-
-func (b *Browser) drawFilters() {
-	if b.filterInsert {
-		b.drawFilterInsert()
-		return
-	}
-
-	b.renderer.DrawString(8, 16, "Filter:")
-	for i, filter := range b.activeTab.filters {
-		if i == b.selectedFilter {
-			b.renderer.DrawString(0, 24+i*8, ">")
-		}
-		b.renderer.DrawString(8, 24+i*8, fmt.Sprintf("%*s %5s %s", b.activeTab.keywordWidth, filter.keyword, filterOperatorString(filter.op), filter.value))
-	}
 }
 
 func (b *Browser) drawServerInsert() {
@@ -1807,9 +1547,6 @@ func (b *Browser) Frame(now float64) {
 
 	if b.scanner != nil {
 		if b.scanner.dataUpdated() {
-			if b.servers != nil {
-				b.scanner.freeServers(b.servers)
-			}
 			b.servers = b.scanner.serverList(&b.serverCount)
 			b.countWidth = 1
 			for x := b.serverCount / 10; x != 0; x /= 10 {
@@ -1827,9 +1564,6 @@ func (b *Browser) Frame(now float64) {
 	if b.window == windowServers && b.scanner != nil {
 		b.drawServers(now)
 	}
-	if b.window == windowFilters {
-		b.drawFilters()
-	}
 	if b.window == windowHelp {
 		b.drawHelp()
 	}
@@ -1839,7 +1573,6 @@ func (b *Browser) Frame(now float64) {
 
 func (b *Browser) Shutdown() {
 	if b.scanner != nil {
-		b.scanner.freeServers(b.servers)
 		b.scanner.close()
 		b.scanner = nil
 	}

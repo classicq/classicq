@@ -159,13 +159,6 @@ func (s *scanner) debugElapsedMs() uint64 {
 	return (sys.Micros() - s.debugStart) / 1000
 }
 
-func (s *scanner) initThread() bool {
-	return true
-}
-
-func (s *scanner) closeThread() {
-}
-
 func (s *scanner) lookUpMasters() {
 	for i := range s.masters {
 		if !netchan.ResolveAddr(s.masters[i].hostname, &s.masters[i].addr) {
@@ -743,11 +736,6 @@ func (s *scanner) step() uint {
 	}
 
 	if !s.initialDone {
-		if !s.initThread() {
-			s.setStatus(scannerError)
-			return 50000
-		}
-
 		s.lookUpMasters()
 		s.openSockets()
 
@@ -916,8 +904,6 @@ func (s *scanner) run() {
 	}
 
 	s.closeSockets()
-
-	s.closeThread()
 }
 
 func newScanner(masters, httpsources string) *scanner {
@@ -1040,9 +1026,6 @@ func (s *scanner) serverList(numservers *uint) []*serverInfo {
 	s.mu.Unlock()
 
 	return servers
-}
-
-func (s *scanner) freeServers(servers []*serverInfo) {
 }
 
 func (s *scanner) rescanServer(server *serverInfo) {
