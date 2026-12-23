@@ -20,7 +20,7 @@ Within a major:
 ## Procedure
 
 1. Bump version:
-   - `internal/engine/version.go` - `CLASSICQ_VERSION`
+   - `internal/version/version.go` - `Number`
    - `assets/macos/Info.plist` - `CFBundleVersion` and `CFBundleShortVersionString`
 2. Commit, PR.
 3. Signed tag + push:
