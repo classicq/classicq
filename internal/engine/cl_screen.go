@@ -1130,7 +1130,7 @@ func (s *Screen) SCR_DrawElements() {
 // SCR_DrawMenu draws the menu over the console background while no game is
 // up, and over the dimmed view otherwise.
 func (s *Screen) SCR_DrawMenu() {
-	if !s.menu.MenuVisible() {
+	if !s.menu.Visible() {
 		return
 	}
 
@@ -1140,7 +1140,7 @@ func (s *Screen) SCR_DrawMenu() {
 		s.hud.Invalidate()
 	}
 
-	s.menu.M_Draw()
+	s.menu.Draw()
 }
 
 /******************************* UPDATE SCREEN *******************************/

@@ -21,7 +21,7 @@ package engine
 type engineHost struct{}
 
 func (engineHost) Quit() {
-	menus.M_Menu_Quit_f()
+	menus.AskQuit()
 }
 
 func (engineHost) Screenshot(name string) int {

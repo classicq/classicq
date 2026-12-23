@@ -63,7 +63,7 @@ var statusBar = hud.New(&renderer, &cl)
 var serverBrowser = browser.New(&renderer)
 
 // menus is the menu with all its screens.
-var menus = menu.NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
+var menus = menu.New(engineMenuHost{}, &renderer, &snd, serverBrowser)
 
 // scr puts the frame together and routes the keys.
 var scr = NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)
@@ -119,7 +119,7 @@ func Host_Frame(time float64) {
 
 	focuschanged := renderer.FocusChanged()
 
-	menus.M_PerFramePreRender()
+	menus.Frame()
 
 	var key input.Key
 	var down bool
@@ -284,7 +284,7 @@ func Host_Init(argv []string) {
 	cl.RegisterStats()
 	render.RegisterDraw()
 	Key_CvarInit()
-	menus.M_CvarInit()
+	menus.Register()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
 	serverBrowser.Register()
@@ -336,7 +336,7 @@ func Host_Init(argv []string) {
 
 	scr.Key_Init()
 	cl.Init()
-	menus.M_Init()
+	menus.Init()
 
 	if !dedicated {
 		client.SaveArgv(argv)
@@ -374,7 +374,7 @@ func Host_Shutdown() {
 	host_isdown = true
 
 	serverBrowser.Shutdown()
-	menus.M_Shutdown()
+	menus.Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {
 		Host_VideoClose()

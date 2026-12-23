@@ -17,9 +17,6 @@
 
 package menu
 
-// menu.c -- the framework and the first half of the screens; the rest (single
-// player, multiplayer, demos, setup, M_Draw and M_Keydown) follows in menu_screens.go
-
 import (
 	"fmt"
 
@@ -36,10 +33,10 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-const NUM_HELP_PAGES = 6
+const numHelpPages = 6
 
-// menuHost is what the menu asks of the layers above it.
-type menuHost interface {
+// Host is what the menu asks of the layers above it.
+type Host interface {
 	// Quit ends the program.
 	Quit()
 	// RestartVideo reopens the display with the current video settings.
@@ -50,313 +47,313 @@ type menuHost interface {
 
 // Menu is the menu: its screens with their cursors and pictures.
 type Menu struct {
-	host     menuHost
+	host     Host
 	renderer *render.Renderer
 	mixer    *sound.Mixer
 	browser  *browser.Browser
 
-	m_state      menustates
-	m_topmenu    menustates // set if a submenu was entered via a menu_* command
-	m_entersound bool       // play after drawing a frame, so caching won't disrupt the sound
+	state      menuState
+	topMenu    menuState // set if a submenu was entered via a menu_* command
+	enterSound bool      // play after drawing a frame, so caching won't disrupt the sound
 
-	menuwidth  int
-	menuheight int
-	m_yofs     int
+	width   int
+	height  int
+	yOffset int
 
-	multiplayermenu      *MenuList
-	optionsmenu          *MenuList
-	fpsmenu              *MenuList
-	optionsmenu_usemouse *MenuItem
+	multiplayerPage *page
+	optionsPage     *page
+	fpsPage         *page
+	useMouseItem    *item
 
-	m_main_cursor    int
-	m_options_fs     int
-	keys_cursor      int
-	bind_grab        bool
-	teamcomms_cursor int
-	teamcomms_grab   bool
-	help_page        int
-	m_quit_prevstate menustates
-	wasInMenus       bool
+	mainCursor        int
+	optionsFullscreen int
+	keysCursor        int
+	bindGrab          bool
+	teamCommsCursor   int
+	teamCommsGrab     bool
+	helpPage          int
+	quitPrevState     menuState
+	wasInMenus        bool
 
-	video_typenum                 uint
-	video_fullscreenmodecursor    uint
-	video_fullscreenmodelistbegin uint
-	video_windowmodecursor        uint
-	video_windowmodelistbegin     uint
-	video_selectedmodeline        string // "" is C's null pointer
+	videoType             uint
+	videoFullscreenCursor uint
+	videoFullscreenBegin  uint
+	videoWindowCursor     uint
+	videoWindowBegin      uint
+	videoSelectedMode     string // "" is C's null pointer
 
-	video_verify_oldcvar_width        string
-	video_verify_oldcvar_height       string
-	video_verify_oldcvar_fullscreen   string
-	video_verify_oldcvar_mode         string
-	video_verify_oldactive_width      uint
-	video_verify_oldactive_height     uint
-	video_verify_oldactive_fullscreen bool
-	video_verify_oldactive_mode       string
-	video_verify_fail_time            float64
+	verifyOldCvarWidth        string
+	verifyOldCvarHeight       string
+	verifyOldCvarFullscreen   string
+	verifyOldCvarMode         string
+	verifyOldActiveWidth      uint
+	verifyOldActiveHeight     uint
+	verifyOldActiveFullscreen bool
+	verifyOldActiveMode       string
+	verifyFailTime            float64
 
-	setup_cursor     int
-	setup_name       string // char[16]
-	setup_team       string
-	setup_name_short string
-	setup_top        int
-	setup_bottom     int
+	setupCursor    int
+	setupName      string // char[16]
+	setupTeam      string
+	setupNameShort string
+	setupTop       int
+	setupBottom    int
 
-	qplaquepic  *render.Picture
-	ttl_mainpic *render.Picture
-	mainmenupic *render.Picture
-	menudotpic  [6]*render.Picture
-	p_optionpic *render.Picture
-	ttl_cstmpic *render.Picture
-	vidmodespic *render.Picture
-	helppic     [NUM_HELP_PAGES]*render.Picture
-	ttl_sglpic  *render.Picture
-	sp_menupic  *render.Picture
-	p_loadpic   *render.Picture
-	p_savepic   *render.Picture
-	p_multipic  *render.Picture
-	bigboxpic   *render.Picture
-	menuplyrpic *render.Picture
+	plaquePic         *render.Picture
+	mainTitlePic      *render.Picture
+	mainMenuPic       *render.Picture
+	dotPics           [6]*render.Picture
+	optionsTitlePic   *render.Picture
+	customizeTitlePic *render.Picture
+	videoTitlePic     *render.Picture
+	helpPics          [numHelpPages]*render.Picture
+	singleTitlePic    *render.Picture
+	singleMenuPic     *render.Picture
+	loadTitlePic      *render.Picture
+	saveTitlePic      *render.Picture
+	multiTitlePic     *render.Picture
+	bigBoxPic         *render.Picture
+	playerPic         *render.Picture
 
-	demo_currentdir      string
-	demo_currentdir_init bool
-	demo_prevdemo        string
-	demo_cursor          int
-	demo_base            int
-	demo_sorttype        demo_sort_t
-	demo_reversesort     bool
-	last_demo_name       string
-	last_demo_index      int
-	last_demo_length     int
-	last_demo_time       float32
-	demolist_count       int
-	demolist             [MAX_DEMO_FILES]*direntry_t
-	demolist_data        [MAX_DEMO_FILES]direntry_t
+	demoDir        string
+	demoDirInit    bool
+	demoPrev       string
+	demoCursor     int
+	demoBase       int
+	demoSort       demoSortType
+	demoReverse    bool
+	lastDemoName   string
+	lastDemoIndex  int
+	lastDemoLength int
+	lastDemoTime   float32
+	demoCount      int
+	demoList       [maxDemoFiles]*dirEntry
+	demoData       [maxDemoFiles]dirEntry
 }
 
-// NewMenu returns a menu that draws through r, plays its sounds on mixer and
+// New returns a menu that draws through r, plays its sounds on mixer and
 // opens b from the multiplayer screen. What it needs from above goes through
 // host.
-func NewMenu(host menuHost, r *render.Renderer, mixer *sound.Mixer, b *browser.Browser) *Menu {
+func New(host Host, r *render.Renderer, mixer *sound.Mixer, b *browser.Browser) *Menu {
 	return &Menu{
-		host:         host,
-		renderer:     r,
-		mixer:        mixer,
-		browser:      b,
-		menuwidth:    320,
-		menuheight:   240,
-		m_options_fs: 2,
+		host:              host,
+		renderer:          r,
+		mixer:             mixer,
+		browser:           b,
+		width:             320,
+		height:            240,
+		optionsFullscreen: 2,
 	}
 }
 
-type menustates int
+type menuState int
 
 const (
-	m_none menustates = iota
-	m_main
-	m_singleplayer
-	m_load
-	m_save
-	m_multiplayer
-	m_setup
-	m_options
-	m_video
-	m_video_verify
-	m_keys
-	m_help
-	m_quit
-	m_gameoptions
-	m_fps
-	m_demos
-	m_teamcomms
+	stateNone menuState = iota
+	stateMain
+	stateSinglePlayer
+	stateLoad
+	stateSave
+	stateMultiplayer
+	stateSetup
+	stateOptions
+	stateVideo
+	stateVideoVerify
+	stateKeys
+	stateHelp
+	stateQuit
+	stateGameOptions
+	stateFPS
+	stateDemos
+	stateTeamComms
 )
 
 //=============================================================================
 /* Support Routines */
 
-var scr_scaleMenu = cvar.Var{Name: "scr_scaleMenu", Default: "0"}
+var scaleMenu = cvar.Var{Name: "scr_scaleMenu", Default: "0"}
 
-var scr_centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
+var centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
 
-func (m *Menu) M_DrawCharacter(cx, line int, num int) {
-	m.renderer.DrawCharacter(cx+((m.menuwidth-320)>>1), line+m.m_yofs, byte(num))
+func (m *Menu) drawCharacter(cx, line int, num int) {
+	m.renderer.DrawCharacter(cx+((m.width-320)>>1), line+m.yOffset, byte(num))
 }
 
-func (m *Menu) M_Print(cx, cy int, str string) {
-	m.renderer.DrawAltString(cx+((m.menuwidth-320)>>1), cy+m.m_yofs, str)
+func (m *Menu) print(cx, cy int, str string) {
+	m.renderer.DrawAltString(cx+((m.width-320)>>1), cy+m.yOffset, str)
 }
 
-func (m *Menu) M_PrintWhite(cx, cy int, str string) {
-	m.renderer.DrawString(cx+((m.menuwidth-320)>>1), cy+m.m_yofs, str)
+func (m *Menu) printWhite(cx, cy int, str string) {
+	m.renderer.DrawString(cx+((m.width-320)>>1), cy+m.yOffset, str)
 }
 
-func (m *Menu) M_DrawPic(pic *render.Picture, x, y int, width, height int) {
-	m.renderer.DrawPicture(pic, x+((m.menuwidth-320)>>1), y+m.m_yofs, width, height)
+func (m *Menu) drawPic(pic *render.Picture, x, y int, width, height int) {
+	m.renderer.DrawPicture(pic, x+((m.width-320)>>1), y+m.yOffset, width, height)
 }
 
-func (m *Menu) M_DrawFill(x, y int, width, height int, color int) {
-	m.renderer.Fill(x+((m.menuwidth-320)>>1), y+m.m_yofs, width, height, color)
+func (m *Menu) fill(x, y int, width, height int, color int) {
+	m.renderer.Fill(x+((m.width-320)>>1), y+m.yOffset, width, height, color)
 }
 
-func (m *Menu) M_DrawTextBox(x, y int, width, lines int) {
-	m.renderer.DrawTextBox(x+((m.menuwidth-320)>>1), y+m.m_yofs, width, lines)
+func (m *Menu) drawTextBox(x, y int, width, lines int) {
+	m.renderer.DrawTextBox(x+((m.width-320)>>1), y+m.yOffset, width, lines)
 }
 
 //=============================================================================
 
-func (m *Menu) M_ToggleMenu_f() {
-	m.m_entersound = true
+func (m *Menu) Toggle() {
+	m.enterSound = true
 
 	if input.KeyDest == input.DestMenu {
-		if m.m_state != m_main {
-			m.M_Menu_Main_f()
+		if m.state != stateMain {
+			m.mainCommand()
 			return
 		}
 		input.KeyDest = input.DestGame
-		m.m_state = m_none
+		m.state = stateNone
 		m.renderer.SetMouseGrab(1)
 		return
 	} else {
 		m.renderer.SetMouseGrab(0)
-		m.M_Menu_Main_f()
+		m.mainCommand()
 	}
 }
 
-func (m *Menu) M_EnterMenu(state menustates) {
+func (m *Menu) enter(state menuState) {
 	if input.KeyDest != input.DestMenu {
-		m.m_topmenu = state
+		m.topMenu = state
 		console.ClearNotify()
 		m.host.HideConsole()
 	} else {
-		m.m_topmenu = m_none
+		m.topMenu = stateNone
 	}
 
 	input.KeyDest = input.DestMenu
-	m.m_state = state
-	m.m_entersound = true
+	m.state = state
+	m.enterSound = true
 }
 
-func (m *Menu) M_LeaveMenu(parent menustates) {
-	if m.m_topmenu == m.m_state {
-		m.m_state = m_none
+func (m *Menu) leave(parent menuState) {
+	if m.topMenu == m.state {
+		m.state = stateNone
 		input.KeyDest = input.DestGame
 		m.renderer.SetMouseGrab(1)
 	} else {
-		m.m_state = parent
-		m.m_entersound = true
+		m.state = parent
+		m.enterSound = true
 	}
 }
 
 /* Some less ugly menu crapola */
 
-// C embeds MenuItem at the start of each item type and casts the pointer
-// back; sub holds the enclosing item instead. The delete hook has no job here.
-type MenuItem struct {
-	next         *MenuItem
-	label        string
-	labellen     uint
-	whitelabel   int
-	isselectable int
-	hidden       int
+// item is one line of a page. sub is what it is a part of: the button, the
+// slider and so on.
+type item struct {
+	next       *item
+	label      string
+	labelLen   uint
+	whiteLabel int
+	selectable int
+	hidden     int
 
-	selectindex int
+	selectIndex int
 
 	x uint
 	y uint
 
-	draw      func(menuitem *MenuItem, extra_x, extra_width uint)
-	handlekey func(menuitem *MenuItem, key int)
+	draw      func(it *item, extraX, extraWidth uint)
+	handleKey func(it *item, key int)
 
 	sub any
 }
 
-type MenuItemButton struct {
-	menuitem MenuItem
+type buttonItem struct {
+	item item
 
 	callback func()
 }
 
-type MenuItemCvarRange struct {
-	menuitem MenuItem
+type rangeItem struct {
+	item item
 
-	minvalue float32
-	maxvalue float32
-	step     float32
-	cvar     *cvar.Var
+	min  float32
+	max  float32
+	step float32
+	cvar *cvar.Var
 }
 
-type MenuItemCvarBoolean struct {
-	menuitem MenuItem
+type boolItem struct {
+	item item
 
 	cvar   *cvar.Var
 	invert int
 }
 
-type MenuItemCvarPosNegBoolean struct {
-	menuitem MenuItem
+type signItem struct {
+	item item
 
 	cvar *cvar.Var
 }
 
-type MenuItemCvarMultiSelect struct {
-	menuitem MenuItem
+type selectItem struct {
+	item item
 
 	cvar      *cvar.Var
 	values    []string
-	numvalues int
+	numValues int
 }
 
-type MenuItemCvarValuePreset struct {
-	menuitem MenuItem
+type presetItem struct {
+	item item
 
 	cvar      *cvar.Var
 	values    []int
-	numvalues uint
+	numValues uint
 }
 
-type MenuList struct {
-	error int
+type page struct {
+	failed int
 
-	items               *MenuItem
-	selectableitemarray []*MenuItem
-	numselectableitems  uint
+	items         *item
+	selectable    []*item
+	numSelectable uint
 
-	cursor_right int
-	prevmenu     menustates
+	cursorRight int
+	parent      menuState
 
-	cursor   uint
-	cursor_x uint
-	cursor_y uint
+	cursor  uint
+	cursorX uint
+	cursorY uint
 
-	extra_x     uint
-	extra_width uint
+	extraX     uint
+	extraWidth uint
 }
 
-func Menu_Create(cursor_right int, prevmenu menustates) *MenuList {
-	menu := &MenuList{}
+func newPage(cursorRight int, parent menuState) *page {
+	menu := &page{}
 	menu.items = nil
-	menu.selectableitemarray = nil
-	menu.numselectableitems = 0
-	menu.error = 0
+	menu.selectable = nil
+	menu.numSelectable = 0
+	menu.failed = 0
 	menu.cursor = 0
 
-	menu.cursor_right = cursor_right
-	menu.prevmenu = prevmenu
+	menu.cursorRight = cursorRight
+	menu.parent = parent
 
 	return menu
 }
 
-func Menu_Delete(menu *MenuList) {
+func (menu *page) clear() {
 	if menu == nil {
 		return
 	}
 
 	menu.items = nil
-	menu.selectableitemarray = nil
+	menu.selectable = nil
 }
 
-func Menu_Layout(menu *MenuList) {
-	var menuitem *MenuItem
+func (menu *page) layout() {
+	var it *item
 	var numselectableitems uint
 	var labelwidth uint
 	var labelstart uint
@@ -369,131 +366,131 @@ func Menu_Layout(menu *MenuList) {
 
 	labelwidth = 0
 	numselectableitems = 0
-	menuitem = menu.items
-	for menuitem != nil {
-		if menuitem.hidden == 0 {
-			if menuitem.labellen > labelwidth {
-				labelwidth = menuitem.labellen
+	it = menu.items
+	for it != nil {
+		if it.hidden == 0 {
+			if it.labelLen > labelwidth {
+				labelwidth = it.labelLen
 			}
 
-			if menuitem.isselectable != 0 {
+			if it.selectable != 0 {
 				numselectableitems++
 			}
 		}
 
-		menuitem = menuitem.next
+		it = it.next
 	}
 
-	menu.numselectableitems = numselectableitems
+	menu.numSelectable = numselectableitems
 
-	menu.selectableitemarray = make([]*MenuItem, numselectableitems)
+	menu.selectable = make([]*item, numselectableitems)
 
 	labelstart = 56
 	y = 32
 	i = 0
 
-	if menu.cursor_right != 0 {
-		menu.cursor_x = labelstart + labelwidth*8 + 8
+	if menu.cursorRight != 0 {
+		menu.cursorX = labelstart + labelwidth*8 + 8
 	} else {
-		menu.cursor_x = labelstart + 8
+		menu.cursorX = labelstart + 8
 		labelstart += 8 * 3
 	}
 
-	menuitem = menu.items
-	for menuitem != nil {
-		if menuitem.hidden == 0 {
-			if menuitem.isselectable != 0 {
-				menuitem.selectindex = int(i)
-				menu.selectableitemarray[i] = menuitem
+	it = menu.items
+	for it != nil {
+		if it.hidden == 0 {
+			if it.selectable != 0 {
+				it.selectIndex = int(i)
+				menu.selectable[i] = it
 				i++
 			}
 
-			if menu.cursor_right != 0 {
-				menuitem.x = labelstart + (labelwidth-menuitem.labellen)*8
+			if menu.cursorRight != 0 {
+				it.x = labelstart + (labelwidth-it.labelLen)*8
 			} else {
-				menuitem.x = labelstart
+				it.x = labelstart
 			}
-			menuitem.y = y
+			it.y = y
 
 			y += 8
 		}
 
-		menuitem = menuitem.next
+		it = it.next
 	}
 
-	menu.cursor_y = 32
+	menu.cursorY = 32
 
-	menu.extra_x = menu.cursor_x + 16
-	menu.extra_width = 320 - menu.extra_x - 8
+	menu.extraX = menu.cursorX + 16
+	menu.extraWidth = 320 - menu.extraX - 8
 }
 
-func (m *Menu) Menu_Draw(menu *MenuList) {
-	var menuitem *MenuItem
+func (m *Menu) drawPage(menu *page) {
+	var it *item
 
-	if menu == nil || menu.error != 0 {
+	if menu == nil || menu.failed != 0 {
 		return
 	}
 
-	menuitem = menu.items
-	for menuitem != nil {
-		if menuitem.hidden == 0 {
-			if menuitem.whitelabel != 0 {
-				m.M_PrintWhite(int(menuitem.x), int(menuitem.y), menuitem.label)
+	it = menu.items
+	for it != nil {
+		if it.hidden == 0 {
+			if it.whiteLabel != 0 {
+				m.printWhite(int(it.x), int(it.y), it.label)
 			} else {
-				m.M_Print(int(menuitem.x), int(menuitem.y), menuitem.label)
+				m.print(int(it.x), int(it.y), it.label)
 			}
 
-			menuitem.draw(menuitem, menu.extra_x, menu.extra_width)
+			it.draw(it, menu.extraX, menu.extraWidth)
 		}
 
-		menuitem = menuitem.next
+		it = it.next
 	}
 
-	m.M_DrawCharacter(int(menu.cursor_x), int(menu.selectableitemarray[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
+	m.drawCharacter(int(menu.cursorX), int(menu.selectable[menu.cursor].y), 12+(int(sys.CurTime*4)&1))
 }
 
-func Menu_ShowItem(menu *MenuList, menuitem *MenuItem) {
-	if menu == nil || menuitem == nil {
+func (menu *page) show(it *item) {
+	if menu == nil || it == nil {
 		return
 	}
 
-	menuitem.hidden = 0
+	it.hidden = 0
 
-	Menu_Layout(menu)
+	menu.layout()
 
-	if menuitem.isselectable != 0 && uint(menuitem.selectindex) <= menu.cursor {
+	if it.selectable != 0 && uint(it.selectIndex) <= menu.cursor {
 		menu.cursor++
 	}
 }
 
-func Menu_HideItem(menu *MenuList, menuitem *MenuItem) {
-	if menu == nil || menuitem == nil {
+func (menu *page) hide(it *item) {
+	if menu == nil || it == nil {
 		return
 	}
 
-	menuitem.hidden = 1
+	it.hidden = 1
 
-	if menuitem.isselectable != 0 && menu.cursor != 0 && uint(menuitem.selectindex) <= menu.cursor {
+	if it.selectable != 0 && menu.cursor != 0 && uint(it.selectIndex) <= menu.cursor {
 		menu.cursor--
 	}
 
-	Menu_Layout(menu)
+	menu.layout()
 }
 
-func (m *Menu) Menu_HandleKey(menu *MenuList, key int) {
+func (m *Menu) pageKey(menu *page, key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if key == int(input.KeyBackspace) {
-			m.m_topmenu = m_none
+			m.topMenu = stateNone
 		}
 		if menu != nil {
-			m.M_LeaveMenu(menu.prevmenu)
+			m.leave(menu.parent)
 		} else {
-			m.M_LeaveMenu(m_main)
+			m.leave(stateMain)
 		}
 	}
 
-	if menu == nil || menu.error != 0 {
+	if menu == nil || menu.failed != 0 {
 		return
 	}
 
@@ -502,24 +499,24 @@ func (m *Menu) Menu_HandleKey(menu *MenuList, key int) {
 		menu.cursor = 0
 
 	case int(input.KeyEnd), int(input.KeyPgDn):
-		menu.cursor = menu.numselectableitems - 1
+		menu.cursor = menu.numSelectable - 1
 
 	case int(input.KeyUpArrow):
 		if menu.cursor == 0 {
-			menu.cursor = menu.numselectableitems - 1
+			menu.cursor = menu.numSelectable - 1
 		} else {
 			menu.cursor--
 		}
 
 	case int(input.KeyDownArrow):
-		if menu.cursor == menu.numselectableitems-1 {
+		if menu.cursor == menu.numSelectable-1 {
 			menu.cursor = 0
 		} else {
 			menu.cursor++
 		}
 
 	default:
-		menu.selectableitemarray[menu.cursor].handlekey(menu.selectableitemarray[menu.cursor], key)
+		menu.selectable[menu.cursor].handleKey(menu.selectable[menu.cursor], key)
 
 		return
 	}
@@ -527,23 +524,23 @@ func (m *Menu) Menu_HandleKey(menu *MenuList, key int) {
 	m.mixer.StartLocal("misc/menu1.wav")
 }
 
-func MenuItem_SetLabel(menuitem *MenuItem, label string, white int) int {
-	menuitem.labellen = uint(len(label))
-	menuitem.whitelabel = white
-	menuitem.label = label
+func (it *item) setLabel(label string, white int) int {
+	it.labelLen = uint(len(label))
+	it.whiteLabel = white
+	it.label = label
 
 	return 1
 }
 
-func Menu_AddItem(menu *MenuList, menuitem *MenuItem) {
-	var mi *MenuItem
+func (menu *page) add(it *item) {
+	var mi *item
 
-	if menuitem == nil {
-		menu.error = 1
+	if it == nil {
+		menu.failed = 1
 		return
 	}
 
-	menuitem.next = nil
+	it.next = nil
 
 	if menu.items != nil {
 		mi = menu.items
@@ -551,14 +548,14 @@ func Menu_AddItem(menu *MenuList, menuitem *MenuItem) {
 			mi = mi.next
 		}
 
-		mi.next = menuitem
+		mi.next = it
 	} else {
-		menu.items = menuitem
+		menu.items = it
 	}
 }
 
-func (m *Menu) MenuItemButton_HandleKey(menuitem *MenuItem, key int) {
-	menuitembutton := menuitem.sub.(*MenuItemButton)
+func (m *Menu) buttonKey(it *item, key int) {
+	menuitembutton := it.sub.(*buttonItem)
 
 	if key == int(input.KeyEnter) {
 		m.mixer.StartLocal("misc/menu2.wav")
@@ -566,54 +563,54 @@ func (m *Menu) MenuItemButton_HandleKey(menuitem *MenuItem, key int) {
 	}
 }
 
-func MenuItemButton_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
+func drawButton(it *item, extraX, extraWidth uint) {
 }
 
-func (m *Menu) MenuItemButton_Create(label string, white int, callback func()) *MenuItem {
-	menuitembutton := &MenuItemButton{}
-	if MenuItem_SetLabel(&menuitembutton.menuitem, label, white) != 0 {
-		menuitembutton.menuitem.draw = MenuItemButton_Draw
-		menuitembutton.menuitem.handlekey = m.MenuItemButton_HandleKey
-		menuitembutton.menuitem.isselectable = 1
-		menuitembutton.menuitem.hidden = 0
-		menuitembutton.menuitem.sub = menuitembutton
+func (m *Menu) newButton(label string, white int, callback func()) *item {
+	menuitembutton := &buttonItem{}
+	if menuitembutton.item.setLabel(label, white) != 0 {
+		menuitembutton.item.draw = drawButton
+		menuitembutton.item.handleKey = m.buttonKey
+		menuitembutton.item.selectable = 1
+		menuitembutton.item.hidden = 0
+		menuitembutton.item.sub = menuitembutton
 
 		menuitembutton.callback = callback
 
-		return &menuitembutton.menuitem
+		return &menuitembutton.item
 	}
 
 	return nil
 }
 
-func (m *Menu) MenuItemCvarRange_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
+func (m *Menu) drawRange(it *item, extraX, extraWidth uint) {
 	var i int
 	var position float32
 
-	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
+	menuitemcvarrange := it.sub.(*rangeItem)
 
-	position = (qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float(), menuitemcvarrange.maxvalue) - menuitemcvarrange.minvalue) / (menuitemcvarrange.maxvalue - menuitemcvarrange.minvalue)
+	position = (qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float(), menuitemcvarrange.max) - menuitemcvarrange.min) / (menuitemcvarrange.max - menuitemcvarrange.min)
 	if menuitemcvarrange.step < 0 {
 		position = 1 - position
 	}
 
-	m.M_DrawCharacter(int(extra_x), int(menuitemcvarrange.menuitem.y), 128)
-	for i = 0; uint(i) < (extra_width/8)-2; i++ {
-		m.M_DrawCharacter(int(extra_x)+8+i*8, int(menuitemcvarrange.menuitem.y), 129)
+	m.drawCharacter(int(extraX), int(menuitemcvarrange.item.y), 128)
+	for i = 0; uint(i) < (extraWidth/8)-2; i++ {
+		m.drawCharacter(int(extraX)+8+i*8, int(menuitemcvarrange.item.y), 129)
 	}
-	m.M_DrawCharacter(int(extra_x)+8+i*8, int(menuitemcvarrange.menuitem.y), 130)
-	m.M_DrawCharacter(int(float32(extra_x+8)+(position*float32((i-1)*8))), int(menuitemcvarrange.menuitem.y), 131)
+	m.drawCharacter(int(extraX)+8+i*8, int(menuitemcvarrange.item.y), 130)
+	m.drawCharacter(int(float32(extraX+8)+(position*float32((i-1)*8))), int(menuitemcvarrange.item.y), 131)
 }
 
-func (m *Menu) MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
-	menuitemcvarrange := menuitem.sub.(*MenuItemCvarRange)
+func (m *Menu) rangeKey(it *item, key int) {
+	menuitemcvarrange := it.sub.(*rangeItem)
 
 	switch key {
 	case int(input.KeyEnter), int(input.KeyRightArrow):
-		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()+menuitemcvarrange.step, menuitemcvarrange.max))
 
 	case int(input.KeyLeftArrow):
-		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.minvalue, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.maxvalue))
+		menuitemcvarrange.cvar.SetFloat(qtext.Bound(menuitemcvarrange.min, menuitemcvarrange.cvar.Float()-menuitemcvarrange.step, menuitemcvarrange.max))
 
 	default:
 		return
@@ -622,38 +619,38 @@ func (m *Menu) MenuItemCvarRange_HandleKey(menuitem *MenuItem, key int) {
 	m.mixer.StartLocal("misc/menu3.wav")
 }
 
-func (m *Menu) MenuItemCvarRange_Create(label string, minvalue, maxvalue, step float32, cvar *cvar.Var) *MenuItem {
-	menuitemcvarrange := &MenuItemCvarRange{}
-	if MenuItem_SetLabel(&menuitemcvarrange.menuitem, label, 0) != 0 {
-		menuitemcvarrange.menuitem.draw = m.MenuItemCvarRange_Draw
-		menuitemcvarrange.menuitem.handlekey = m.MenuItemCvarRange_HandleKey
-		menuitemcvarrange.menuitem.isselectable = 1
-		menuitemcvarrange.menuitem.hidden = 0
-		menuitemcvarrange.menuitem.sub = menuitemcvarrange
+func (m *Menu) newRange(label string, minvalue, maxvalue, step float32, cvar *cvar.Var) *item {
+	menuitemcvarrange := &rangeItem{}
+	if menuitemcvarrange.item.setLabel(label, 0) != 0 {
+		menuitemcvarrange.item.draw = m.drawRange
+		menuitemcvarrange.item.handleKey = m.rangeKey
+		menuitemcvarrange.item.selectable = 1
+		menuitemcvarrange.item.hidden = 0
+		menuitemcvarrange.item.sub = menuitemcvarrange
 
-		menuitemcvarrange.minvalue = minvalue
-		menuitemcvarrange.maxvalue = maxvalue
+		menuitemcvarrange.min = minvalue
+		menuitemcvarrange.max = maxvalue
 		menuitemcvarrange.step = step
 		menuitemcvarrange.cvar = cvar
 
-		return &menuitemcvarrange.menuitem
+		return &menuitemcvarrange.item
 	}
 
 	return nil
 }
 
-func (m *Menu) MenuItemCvarBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
-	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
+func (m *Menu) drawBool(it *item, extraX, extraWidth uint) {
+	menuitemcvarboolean := it.sub.(*boolItem)
 
 	if (qmath.Btoi(menuitemcvarboolean.cvar.Float() != 0) ^ menuitemcvarboolean.invert) != 0 {
-		m.M_Print(int(extra_x+8), int(menuitem.y), "on")
+		m.print(int(extraX+8), int(it.y), "on")
 	} else {
-		m.M_Print(int(extra_x+8), int(menuitem.y), "off")
+		m.print(int(extraX+8), int(it.y), "off")
 	}
 }
 
-func (m *Menu) MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
-	menuitemcvarboolean := menuitem.sub.(*MenuItemCvarBoolean)
+func (m *Menu) boolKey(it *item, key int) {
+	menuitemcvarboolean := it.sub.(*boolItem)
 
 	switch key {
 	case int(input.KeyEnter), int(input.KeyRightArrow), int(input.KeyLeftArrow):
@@ -662,36 +659,36 @@ func (m *Menu) MenuItemCvarBoolean_HandleKey(menuitem *MenuItem, key int) {
 	}
 }
 
-func (m *Menu) MenuItemCvarBoolean_Create(label string, cvar *cvar.Var, invert int) *MenuItem {
-	menuitemcvarboolean := &MenuItemCvarBoolean{}
-	if MenuItem_SetLabel(&menuitemcvarboolean.menuitem, label, 0) != 0 {
-		menuitemcvarboolean.menuitem.draw = m.MenuItemCvarBoolean_Draw
-		menuitemcvarboolean.menuitem.handlekey = m.MenuItemCvarBoolean_HandleKey
-		menuitemcvarboolean.menuitem.isselectable = 1
-		menuitemcvarboolean.menuitem.hidden = 0
-		menuitemcvarboolean.menuitem.sub = menuitemcvarboolean
+func (m *Menu) newBool(label string, cvar *cvar.Var, invert int) *item {
+	menuitemcvarboolean := &boolItem{}
+	if menuitemcvarboolean.item.setLabel(label, 0) != 0 {
+		menuitemcvarboolean.item.draw = m.drawBool
+		menuitemcvarboolean.item.handleKey = m.boolKey
+		menuitemcvarboolean.item.selectable = 1
+		menuitemcvarboolean.item.hidden = 0
+		menuitemcvarboolean.item.sub = menuitemcvarboolean
 
 		menuitemcvarboolean.cvar = cvar
 		menuitemcvarboolean.invert = invert
 
-		return &menuitemcvarboolean.menuitem
+		return &menuitemcvarboolean.item
 	}
 
 	return nil
 }
 
-func (m *Menu) MenuItemCvarPosNegBoolean_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
-	menuitemcvarposnegboolean := menuitem.sub.(*MenuItemCvarPosNegBoolean)
+func (m *Menu) drawSign(it *item, extraX, extraWidth uint) {
+	menuitemcvarposnegboolean := it.sub.(*signItem)
 
 	if menuitemcvarposnegboolean.cvar.Float() < 0 {
-		m.M_Print(int(extra_x+8), int(menuitem.y), "on")
+		m.print(int(extraX+8), int(it.y), "on")
 	} else {
-		m.M_Print(int(extra_x+8), int(menuitem.y), "off")
+		m.print(int(extraX+8), int(it.y), "off")
 	}
 }
 
-func (m *Menu) MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) {
-	menuitemcvarposnegboolean := menuitem.sub.(*MenuItemCvarPosNegBoolean)
+func (m *Menu) signKey(it *item, key int) {
+	menuitemcvarposnegboolean := it.sub.(*signItem)
 
 	switch key {
 	case int(input.KeyEnter), int(input.KeyRightArrow), int(input.KeyLeftArrow):
@@ -700,40 +697,40 @@ func (m *Menu) MenuItemCvarPosNegBoolean_HandleKey(menuitem *MenuItem, key int) 
 	}
 }
 
-func (m *Menu) MenuItemCvarPosNegBoolean_Create(label string, cvar *cvar.Var) *MenuItem {
-	menuitemcvarposnegboolean := &MenuItemCvarPosNegBoolean{}
-	if MenuItem_SetLabel(&menuitemcvarposnegboolean.menuitem, label, 0) != 0 {
-		menuitemcvarposnegboolean.menuitem.draw = m.MenuItemCvarPosNegBoolean_Draw
-		menuitemcvarposnegboolean.menuitem.handlekey = m.MenuItemCvarPosNegBoolean_HandleKey
-		menuitemcvarposnegboolean.menuitem.isselectable = 1
-		menuitemcvarposnegboolean.menuitem.hidden = 0
-		menuitemcvarposnegboolean.menuitem.sub = menuitemcvarposnegboolean
+func (m *Menu) newSign(label string, cvar *cvar.Var) *item {
+	menuitemcvarposnegboolean := &signItem{}
+	if menuitemcvarposnegboolean.item.setLabel(label, 0) != 0 {
+		menuitemcvarposnegboolean.item.draw = m.drawSign
+		menuitemcvarposnegboolean.item.handleKey = m.signKey
+		menuitemcvarposnegboolean.item.selectable = 1
+		menuitemcvarposnegboolean.item.hidden = 0
+		menuitemcvarposnegboolean.item.sub = menuitemcvarposnegboolean
 
 		menuitemcvarposnegboolean.cvar = cvar
 
-		return &menuitemcvarposnegboolean.menuitem
+		return &menuitemcvarposnegboolean.item
 	}
 
 	return nil
 }
 
-func (m *Menu) MenuItemCvarMultiSelect_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
+func (m *Menu) drawSelect(it *item, extraX, extraWidth uint) {
 	var value int
 
-	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
+	menuitemcvarmultiselect := it.sub.(*selectItem)
 
 	value = int(menuitemcvarmultiselect.cvar.Float())
-	if value < 0 || value >= menuitemcvarmultiselect.numvalues {
+	if value < 0 || value >= menuitemcvarmultiselect.numValues {
 		value = 0
 	}
 
-	m.M_Print(int(extra_x+8), int(menuitem.y), menuitemcvarmultiselect.values[value])
+	m.print(int(extraX+8), int(it.y), menuitemcvarmultiselect.values[value])
 }
 
-func (m *Menu) MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
+func (m *Menu) selectKey(it *item, key int) {
 	var value int
 
-	menuitemcvarmultiselect := menuitem.sub.(*MenuItemCvarMultiSelect)
+	menuitemcvarmultiselect := it.sub.(*selectItem)
 
 	value = int(menuitemcvarmultiselect.cvar.Float())
 
@@ -741,7 +738,7 @@ func (m *Menu) MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 	case int(input.KeyEnter), int(input.KeyRightArrow):
 		m.mixer.StartLocal("misc/menu2.wav")
 		value++
-		if value >= menuitemcvarmultiselect.numvalues {
+		if value >= menuitemcvarmultiselect.numValues {
 			value = 0
 		}
 
@@ -751,85 +748,85 @@ func (m *Menu) MenuItemCvarMultiSelect_HandleKey(menuitem *MenuItem, key int) {
 		m.mixer.StartLocal("misc/menu2.wav")
 		value--
 		if value < 0 {
-			value = menuitemcvarmultiselect.numvalues - 1
+			value = menuitemcvarmultiselect.numValues - 1
 		}
 
 		menuitemcvarmultiselect.cvar.SetFloat(float32(value))
 	}
 }
 
-func (m *Menu) MenuItemCvarMultiSelect_Create(label string, cvar *cvar.Var, values []string) *MenuItem {
-	menuitemcvarmultiselect := &MenuItemCvarMultiSelect{}
-	if MenuItem_SetLabel(&menuitemcvarmultiselect.menuitem, label, 0) != 0 {
-		menuitemcvarmultiselect.menuitem.draw = m.MenuItemCvarMultiSelect_Draw
-		menuitemcvarmultiselect.menuitem.handlekey = m.MenuItemCvarMultiSelect_HandleKey
-		menuitemcvarmultiselect.menuitem.isselectable = 1
-		menuitemcvarmultiselect.menuitem.hidden = 0
-		menuitemcvarmultiselect.menuitem.sub = menuitemcvarmultiselect
+func (m *Menu) newSelect(label string, cvar *cvar.Var, values []string) *item {
+	menuitemcvarmultiselect := &selectItem{}
+	if menuitemcvarmultiselect.item.setLabel(label, 0) != 0 {
+		menuitemcvarmultiselect.item.draw = m.drawSelect
+		menuitemcvarmultiselect.item.handleKey = m.selectKey
+		menuitemcvarmultiselect.item.selectable = 1
+		menuitemcvarmultiselect.item.hidden = 0
+		menuitemcvarmultiselect.item.sub = menuitemcvarmultiselect
 
 		menuitemcvarmultiselect.cvar = cvar
 		menuitemcvarmultiselect.values = values
 
-		menuitemcvarmultiselect.numvalues = len(values)
+		menuitemcvarmultiselect.numValues = len(values)
 
-		return &menuitemcvarmultiselect.menuitem
+		return &menuitemcvarmultiselect.item
 	}
 
 	return nil
 }
 
-func (m *Menu) MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint) {
-	var v, min_, max_, i int
-	var slider_chars int
+func (m *Menu) drawPreset(it *item, extraX, extraWidth uint) {
+	var v, lo, hi, i int
+	var sliderChars int
 	var position float32
 	var buf string
 
-	preset := menuitem.sub.(*MenuItemCvarValuePreset)
+	preset := it.sub.(*presetItem)
 	v = int(preset.cvar.Float())
-	min_ = preset.values[0]
-	max_ = preset.values[preset.numvalues-1]
+	lo = preset.values[0]
+	hi = preset.values[preset.numValues-1]
 
-	slider_chars = int(extra_width/8) - 5
-	if slider_chars < 5 {
-		slider_chars = 5
+	sliderChars = int(extraWidth/8) - 5
+	if sliderChars < 5 {
+		sliderChars = 5
 	}
 
-	position = float32(qtext.Bound(min_, v, max_)-min_) / float32(max_-min_)
+	position = float32(qtext.Bound(lo, v, hi)-lo) / float32(hi-lo)
 
-	m.M_DrawCharacter(int(extra_x), int(menuitem.y), 128)
-	for i = 0; i < slider_chars-2; i++ {
-		m.M_DrawCharacter(int(extra_x)+8+i*8, int(menuitem.y), 129)
+	m.drawCharacter(int(extraX), int(it.y), 128)
+	for i = 0; i < sliderChars-2; i++ {
+		m.drawCharacter(int(extraX)+8+i*8, int(it.y), 129)
 	}
-	m.M_DrawCharacter(int(extra_x)+8+i*8, int(menuitem.y), 130)
-	m.M_DrawCharacter(int(float32(extra_x+8)+(position*float32((slider_chars-3)*8))), int(menuitem.y), 131)
+	m.drawCharacter(int(extraX)+8+i*8, int(it.y), 130)
+	m.drawCharacter(int(float32(extraX+8)+(position*float32((sliderChars-3)*8))), int(it.y), 131)
 
 	buf = qtext.Snprintf(16, "%d", v)
-	m.M_Print(int(extra_x)+(slider_chars+1)*8, int(menuitem.y), buf)
+	m.print(int(extraX)+(sliderChars+1)*8, int(it.y), buf)
 }
 
-func (m *Menu) MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
-	var v, new_v int
+func (m *Menu) presetKey(it *item, key int) {
+	var v, next int
 	var i uint
 
-	preset := menuitem.sub.(*MenuItemCvarValuePreset)
+	preset := it.sub.(*presetItem)
 	v = int(preset.cvar.Float())
-	new_v = v
+	next = v
 
 	switch key {
 	case int(input.KeyEnter), int(input.KeyRightArrow):
-		new_v = preset.values[preset.numvalues-1]
-		for i = 0; i < preset.numvalues; i++ {
+		next = preset.values[preset.numValues-1]
+		for i = 0; i < preset.numValues; i++ {
 			if preset.values[i] > v {
-				new_v = preset.values[i]
+				next = preset.values[i]
 				break
 			}
 		}
 
 	case int(input.KeyLeftArrow):
-		new_v = preset.values[0]
-		for i = preset.numvalues; i > 0; i-- {
+		next = preset.values[0]
+		for i = preset.numValues; i > 0; i-- {
 			if preset.values[i-1] < v {
-				new_v = preset.values[i-1]
+				next = preset.values[i-1]
 				break
 			}
 		}
@@ -838,39 +835,39 @@ func (m *Menu) MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 		return
 	}
 
-	if new_v != v {
-		preset.cvar.SetFloat(float32(new_v))
+	if next != v {
+		preset.cvar.SetFloat(float32(next))
 		m.mixer.StartLocal("misc/menu3.wav")
 	}
 }
 
-func (m *Menu) MenuItemCvarValuePreset_Create(label string, cvar *cvar.Var, values []int, numvalues uint) *MenuItem {
-	preset := &MenuItemCvarValuePreset{}
-	if MenuItem_SetLabel(&preset.menuitem, label, 0) != 0 {
-		preset.menuitem.draw = m.MenuItemCvarValuePreset_Draw
-		preset.menuitem.handlekey = m.MenuItemCvarValuePreset_HandleKey
-		preset.menuitem.isselectable = 1
-		preset.menuitem.hidden = 0
-		preset.menuitem.sub = preset
+func (m *Menu) newPreset(label string, cvar *cvar.Var, values []int, numvalues uint) *item {
+	preset := &presetItem{}
+	if preset.item.setLabel(label, 0) != 0 {
+		preset.item.draw = m.drawPreset
+		preset.item.handleKey = m.presetKey
+		preset.item.selectable = 1
+		preset.item.hidden = 0
+		preset.item.sub = preset
 
 		preset.cvar = cvar
 		preset.values = values
-		preset.numvalues = numvalues
+		preset.numValues = numvalues
 
-		return &preset.menuitem
+		return &preset.item
 	}
 
 	return nil
 }
 
-func MenuItemSpacer_Create() *MenuItem {
-	menuitem := &MenuItem{}
-	if MenuItem_SetLabel(menuitem, "", 0) != 0 {
-		menuitem.draw = MenuItemButton_Draw
-		menuitem.isselectable = 0
-		menuitem.hidden = 0
+func newSpacer() *item {
+	it := &item{}
+	if it.setLabel("", 0) != 0 {
+		it.draw = drawButton
+		it.selectable = 0
+		it.hidden = 0
 
-		return menuitem
+		return it
 	}
 
 	return nil
@@ -879,67 +876,67 @@ func MenuItemSpacer_Create() *MenuItem {
 //=============================================================================
 /* MAIN MENU */
 
-const MAIN_ITEMS = 4
+const mainItems = 4
 
-func (m *Menu) M_Menu_Main_f() {
-	m.M_EnterMenu(m_main)
+func (m *Menu) mainCommand() {
+	m.enter(stateMain)
 }
 
-func (m *Menu) M_Main_Draw() {
+func (m *Menu) drawMain() {
 	var f int
 
-	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
-	m.M_DrawPic(m.ttl_mainpic, (320-96)/2, 4, 96, 24)
-	m.M_DrawPic(m.mainmenupic, 72, 32, 240, 112)
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.mainTitlePic, (320-96)/2, 4, 96, 24)
+	m.drawPic(m.mainMenuPic, 72, 32, 240, 112)
 
 	f = int(sys.CurTime*10) % 6
-	m.M_DrawPic(m.menudotpic[f], 54, 32+m.m_main_cursor*20, 16, 24)
+	m.drawPic(m.dotPics[f], 54, 32+m.mainCursor*20, 16, 24)
 }
 
-func (m *Menu) M_Main_Key(key int) {
+func (m *Menu) mainKey(key int) {
 	switch key {
 	case int(input.KeyEscape):
 		input.KeyDest = input.DestGame
-		m.m_state = m_none
+		m.state = stateNone
 		m.renderer.SetMouseGrab(1)
 
 	case int(input.KeyUpArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
-		m.m_main_cursor--
-		if m.m_main_cursor < 0 {
-			m.m_main_cursor = MAIN_ITEMS - 1
+		m.mainCursor--
+		if m.mainCursor < 0 {
+			m.mainCursor = mainItems - 1
 		}
 
 	case int(input.KeyDownArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
-		m.m_main_cursor++
-		if m.m_main_cursor >= MAIN_ITEMS {
-			m.m_main_cursor = 0
+		m.mainCursor++
+		if m.mainCursor >= mainItems {
+			m.mainCursor = 0
 		}
 
 	case int(input.KeyHome), int(input.KeyPgUp):
 		m.mixer.StartLocal("misc/menu1.wav")
-		m.m_main_cursor = 0
+		m.mainCursor = 0
 
 	case int(input.KeyEnd), int(input.KeyPgDn):
 		m.mixer.StartLocal("misc/menu1.wav")
-		m.m_main_cursor = MAIN_ITEMS - 1
+		m.mainCursor = mainItems - 1
 
 	case int(input.KeyEnter):
-		m.m_entersound = true
+		m.enterSound = true
 
-		switch m.m_main_cursor {
+		switch m.mainCursor {
 		case 0:
-			m.M_Menu_SinglePlayer_f()
+			m.singlePlayerCommand()
 
 		case 1:
-			m.M_Menu_MultiPlayer_f()
+			m.multiplayerCommand()
 
 		case 2:
-			m.M_Menu_Options_f()
+			m.optionsCommand()
 
 		case 3:
-			m.M_Menu_Quit_f()
+			m.AskQuit()
 		}
 	}
 }
@@ -947,48 +944,48 @@ func (m *Menu) M_Main_Key(key int) {
 //=============================================================================
 /* OPTIONS MENU */
 
-func (m *Menu) M_Menu_Options_f() {
-	m.M_EnterMenu(m_options)
+func (m *Menu) optionsCommand() {
+	m.enter(stateOptions)
 }
 
-func (m *Menu) M_Options_GoToConsole() {
-	m.m_state = m_none
+func (m *Menu) goToConsole() {
+	m.state = stateNone
 	input.KeyDest = input.DestConsole
 }
 
-func M_Options_ResetToDefaults() {
+func resetToDefaults() {
 	cmd.AddText("exec default.cfg\n")
 }
 
-func M_Options_SaveConfiguration() {
+func saveConfiguration() {
 	cmd.AddText("cfg_save default.cfg\n")
 }
 
-func (m *Menu) M_Options_Draw() {
+func (m *Menu) drawOptions() {
 	var newfs int
 
-	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
-	m.M_DrawPic(m.p_optionpic, (320-144)/2, 4, 144, 24)
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.optionsTitlePic, (320-144)/2, 4, 144, 24)
 
 	newfs = qmath.Btoi(m.renderer.Fullscreen())
-	if newfs != m.m_options_fs {
+	if newfs != m.optionsFullscreen {
 		if newfs != 0 {
-			Menu_HideItem(m.optionsmenu, m.optionsmenu_usemouse)
+			m.optionsPage.hide(m.useMouseItem)
 		} else {
-			Menu_ShowItem(m.optionsmenu, m.optionsmenu_usemouse)
+			m.optionsPage.show(m.useMouseItem)
 		}
 
-		m.m_options_fs = newfs
+		m.optionsFullscreen = newfs
 	}
 
-	m.Menu_Draw(m.optionsmenu)
+	m.drawPage(m.optionsPage)
 }
 
 //=============================================================================
 /* KEYS MENU */
 
 // an empty command is the NULL separator row of C
-var bindnames = [][2]string{
+var bindNames = [][2]string{
 	{"+forward", "move forward"},
 	{"+back", "move back"},
 	{"+moveleft", "move left"},
@@ -1018,17 +1015,17 @@ var bindnames = [][2]string{
 	{"messagemode", "say"},
 }
 
-var NUMCOMMANDS = len(bindnames)
+var NUMCOMMANDS = len(bindNames)
 
-func (m *Menu) M_Menu_Keys_f() {
-	m.M_EnterMenu(m_keys)
+func (m *Menu) keysCommand() {
+	m.enter(stateKeys)
 }
 
-func M_FindKeysForCommand(command string, twokeys *[2]int) {
+func findKeysForCommand(command string, pair *[2]int) {
 	var count, j int
 
-	twokeys[0] = -1
-	twokeys[1] = -1
+	pair[0] = -1
+	pair[1] = -1
 	count = 0
 
 	for j = 0; j < 256; j++ {
@@ -1038,18 +1035,18 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 		}
 		if b == command {
 			if count != 0 {
-				if j == twokeys[0]+1 && (twokeys[0] == int(input.KeyLCtrl) || twokeys[0] == int(input.KeyLShift) || twokeys[0] == int(input.KeyLAlt)) {
+				if j == pair[0]+1 && (pair[0] == int(input.KeyLCtrl) || pair[0] == int(input.KeyLShift) || pair[0] == int(input.KeyLAlt)) {
 
-					twokeys[0]--
+					pair[0]--
 					continue
 				}
 			}
-			twokeys[count] = j
+			pair[count] = j
 			count++
 			if count == 2 {
 
-				if input.SidesMatch(input.Key(twokeys[1])) {
-					twokeys[1]++
+				if input.SidesMatch(input.Key(pair[1])) {
+					pair[1]++
 				}
 				break
 			}
@@ -1057,7 +1054,7 @@ func M_FindKeysForCommand(command string, twokeys *[2]int) {
 	}
 }
 
-func M_UnbindCommand(command string) {
+func unbindCommand(command string) {
 	var j int
 
 	for j = 0; j < 256; j++ {
@@ -1072,17 +1069,17 @@ func M_UnbindCommand(command string) {
 }
 
 // the keys and team comms screens share their drawing and key handling
-func (m *Menu) menuBindingsDraw(names [][2]string, cursor int, grab bool) {
+func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	var x, y, i int
 	var keys [2]int
 	var name string
 
-	m.M_DrawPic(m.ttl_cstmpic, (320-184)/2, 4, 184, 24)
+	m.drawPic(m.customizeTitlePic, (320-184)/2, 4, 184, 24)
 
 	if grab {
-		m.M_Print(12, 32, "Press a key or button for this action")
+		m.print(12, 32, "Press a key or button for this action")
 	} else {
-		m.M_Print(18, 32, "Enter to change, del to clear")
+		m.print(18, 32, "Enter to change, del to clear")
 	}
 
 	// search for known bindings
@@ -1093,31 +1090,31 @@ func (m *Menu) menuBindingsDraw(names [][2]string, cursor int, grab bool) {
 			continue
 		}
 
-		m.M_Print(16, y, names[i][1])
+		m.print(16, y, names[i][1])
 
-		M_FindKeysForCommand(names[i][0], &keys)
+		findKeysForCommand(names[i][0], &keys)
 
 		if keys[0] == -1 {
-			m.M_Print(172, y, "???")
+			m.print(172, y, "???")
 		} else {
 			name = input.Key(keys[0]).String()
-			m.M_Print(172, y, name)
+			m.print(172, y, name)
 			x = len(name) * 8
 			if keys[1] != -1 {
-				m.M_Print(172+x+8, y, "or")
-				m.M_Print(172+x+32, y, input.Key(keys[1]).String())
+				m.print(172+x+8, y, "or")
+				m.print(172+x+32, y, input.Key(keys[1]).String())
 			}
 		}
 	}
 
 	if grab {
-		m.M_DrawCharacter(158, 48+cursor*8, '=')
+		m.drawCharacter(158, 48+cursor*8, '=')
 	} else {
-		m.M_DrawCharacter(158, 48+cursor*8, 12+(int(sys.CurTime*4)&1))
+		m.drawCharacter(158, 48+cursor*8, 12+(int(sys.CurTime*4)&1))
 	}
 }
 
-func (m *Menu) menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
+func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k int) {
 	var keys [2]int
 
 	if *grab {
@@ -1136,9 +1133,9 @@ func (m *Menu) menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int
 	switch k {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if k == int(input.KeyBackspace) {
-			m.m_topmenu = m_none
+			m.topMenu = stateNone
 		}
-		m.M_LeaveMenu(m_options)
+		m.leave(stateOptions)
 
 	case int(input.KeyLeftArrow), int(input.KeyUpArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
@@ -1179,31 +1176,31 @@ func (m *Menu) menuBindingsKey(names [][2]string, cursor *int, grab *bool, k int
 		}
 
 	case int(input.KeyEnter): // go into bind mode
-		M_FindKeysForCommand(names[*cursor][0], &keys)
+		findKeysForCommand(names[*cursor][0], &keys)
 		m.mixer.StartLocal("misc/menu2.wav")
 		if keys[1] != -1 {
-			M_UnbindCommand(names[*cursor][0])
+			unbindCommand(names[*cursor][0])
 		}
 		*grab = true
 
 	case int(input.KeyDel): // delete bindings
 		m.mixer.StartLocal("misc/menu2.wav")
-		M_UnbindCommand(names[*cursor][0])
+		unbindCommand(names[*cursor][0])
 	}
 }
 
-func (m *Menu) M_Keys_Draw() {
-	m.menuBindingsDraw(bindnames, m.keys_cursor, m.bind_grab)
+func (m *Menu) drawKeys() {
+	m.drawBindings(bindNames, m.keysCursor, m.bindGrab)
 }
 
-func (m *Menu) M_Keys_Key(k int) {
-	m.menuBindingsKey(bindnames, &m.keys_cursor, &m.bind_grab, k)
+func (m *Menu) keysKey(k int) {
+	m.bindingsKey(bindNames, &m.keysCursor, &m.bindGrab, k)
 }
 
 //=============================================================================
 /* TEAM COMMUNICATION MENU */
 
-var teamcomms_bindnames = [][2]string{
+var teamCommsBindNames = [][2]string{
 	{"tp_msgreport", "report"},
 	{"tp_msgpoint", "point at location"},
 	{"tp_msgtook", "took item"},
@@ -1232,28 +1229,28 @@ var teamcomms_bindnames = [][2]string{
 	{"messagemode2", "say (team)"},
 }
 
-var NUMTEAMCOMMS = len(teamcomms_bindnames)
+var NUMTEAMCOMMS = len(teamCommsBindNames)
 
-func (m *Menu) M_Menu_TeamComms_f() {
-	m.M_EnterMenu(m_teamcomms)
+func (m *Menu) teamCommsCommand() {
+	m.enter(stateTeamComms)
 }
 
-func (m *Menu) M_TeamComms_Draw() {
-	m.menuBindingsDraw(teamcomms_bindnames, m.teamcomms_cursor, m.teamcomms_grab)
+func (m *Menu) drawTeamComms() {
+	m.drawBindings(teamCommsBindNames, m.teamCommsCursor, m.teamCommsGrab)
 }
 
-func (m *Menu) M_TeamComms_Key(k int) {
-	m.menuBindingsKey(teamcomms_bindnames, &m.teamcomms_cursor, &m.teamcomms_grab, k)
+func (m *Menu) teamCommsKey(k int) {
+	m.bindingsKey(teamCommsBindNames, &m.teamCommsCursor, &m.teamCommsGrab, k)
 }
 
 //=============================================================================
 /* FPS SETTINGS MENU */
 
-func (m *Menu) M_Menu_Fps_f() {
-	m.M_EnterMenu(m_fps)
+func (m *Menu) fpsCommand() {
+	m.enter(stateFPS)
 }
 
-var explosiontypevalues = []string{
+var explosionTypeValues = []string{
 	"fire + sparks",
 	"fire only",
 	"teleport",
@@ -1264,24 +1261,24 @@ var explosiontypevalues = []string{
 	"big explosion",
 }
 
-var muzzleflashvalues = []string{
+var muzzleFlashValues = []string{
 	"off",
 	"on",
 	"own off",
 }
 
-var deadbodyfiltervalues = []string{
+var deadBodyFilterValues = []string{
 	"off",
 	"on (normal)",
 	"on (instant)",
 }
 
-var rocket2grenadevalues = []string{
+var rocketToGrenadeValues = []string{
 	"normal",
 	"grenade",
 }
 
-var rockettrailvalues = []string{
+var rocketTrailValues = []string{
 	"off",
 	"normal",
 	"grenade",
@@ -1292,13 +1289,13 @@ var rockettrailvalues = []string{
 	"tracer 2",
 }
 
-var powerupglowvalues = []string{
+var powerupGlowValues = []string{
 	"off",
 	"on",
 	"own off",
 }
 
-func M_Fps_FastMode() {
+func fpsFastMode() {
 	render.ExplosionType.SetFloat(1)
 	client.ExplosionLight.SetFloat(0)
 	client.MuzzleFlash.SetFloat(0)
@@ -1324,7 +1321,7 @@ func M_Fps_FastMode() {
 	render.PartInferno.SetFloat(0)
 }
 
-func M_Fps_HighQuality() {
+func fpsHighQuality() {
 	render.ExplosionType.SetFloat(0)
 	client.ExplosionLight.SetFloat(1)
 	client.MuzzleFlash.SetFloat(1)
@@ -1350,99 +1347,99 @@ func M_Fps_HighQuality() {
 	render.PartInferno.SetFloat(1)
 }
 
-func (m *Menu) M_Fps_Draw() {
-	m.M_DrawPic(m.qplaquepic, 16, 4, 32, 144)
-	m.M_DrawPic(m.ttl_cstmpic, (320-184)/2, 4, 184, 24)
+func (m *Menu) drawFPS() {
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.customizeTitlePic, (320-184)/2, 4, 184, 24)
 
-	m.Menu_Draw(m.fpsmenu)
+	m.drawPage(m.fpsPage)
 }
 
 //=============================================================================
 /* VIDEO MENU */
 
-func (m *Menu) M_Menu_Video_Verify_Revert() {
-	render.VideoWidth.SetFloat(float32(m.video_verify_oldactive_width))
-	render.VideoHeight.SetFloat(float32(m.video_verify_oldactive_height))
-	render.VideoFullscreen.SetFloat(float32(qmath.Btoi(m.video_verify_oldactive_fullscreen)))
-	render.VideoMode.Set(m.video_verify_oldactive_mode)
+func (m *Menu) videoVerifyRevert() {
+	render.VideoWidth.SetFloat(float32(m.verifyOldActiveWidth))
+	render.VideoHeight.SetFloat(float32(m.verifyOldActiveHeight))
+	render.VideoFullscreen.SetFloat(float32(qmath.Btoi(m.verifyOldActiveFullscreen)))
+	render.VideoMode.Set(m.verifyOldActiveMode)
 	m.host.RestartVideo()
-	render.VideoWidth.Set(m.video_verify_oldcvar_width)
-	render.VideoHeight.Set(m.video_verify_oldcvar_height)
-	render.VideoFullscreen.Set(m.video_verify_oldcvar_fullscreen)
-	render.VideoMode.Set(m.video_verify_oldcvar_mode)
+	render.VideoWidth.Set(m.verifyOldCvarWidth)
+	render.VideoHeight.Set(m.verifyOldCvarHeight)
+	render.VideoFullscreen.Set(m.verifyOldCvarFullscreen)
+	render.VideoMode.Set(m.verifyOldCvarMode)
 }
 
-func (m *Menu) M_Menu_Video_Verify_Cleanup() {
-	m.video_verify_oldcvar_width = ""
-	m.video_verify_oldcvar_height = ""
-	m.video_verify_oldcvar_fullscreen = ""
-	m.video_verify_oldcvar_mode = ""
-	m.video_verify_oldactive_mode = ""
+func (m *Menu) videoVerifyCleanup() {
+	m.verifyOldCvarWidth = ""
+	m.verifyOldCvarHeight = ""
+	m.verifyOldCvarFullscreen = ""
+	m.verifyOldCvarMode = ""
+	m.verifyOldActiveMode = ""
 }
 
-func (m *Menu) M_Menu_Video_Verify_f() {
-	m.video_verify_oldcvar_width = render.VideoWidth.String()
-	m.video_verify_oldcvar_height = render.VideoHeight.String()
-	m.video_verify_oldcvar_fullscreen = render.VideoFullscreen.String()
-	m.video_verify_oldcvar_mode = render.VideoMode.String()
+func (m *Menu) videoVerifyCommand() {
+	m.verifyOldCvarWidth = render.VideoWidth.String()
+	m.verifyOldCvarHeight = render.VideoHeight.String()
+	m.verifyOldCvarFullscreen = render.VideoFullscreen.String()
+	m.verifyOldCvarMode = render.VideoMode.String()
 
-	m.video_verify_oldactive_width = m.renderer.WindowWidth()
-	m.video_verify_oldactive_height = m.renderer.WindowHeight()
-	m.video_verify_oldactive_fullscreen = m.renderer.Fullscreen()
-	m.video_verify_oldactive_mode = m.renderer.Mode()
+	m.verifyOldActiveWidth = m.renderer.WindowWidth()
+	m.verifyOldActiveHeight = m.renderer.WindowHeight()
+	m.verifyOldActiveFullscreen = m.renderer.Fullscreen()
+	m.verifyOldActiveMode = m.renderer.Mode()
 
-	render.VideoMode.Set(m.video_selectedmodeline)
+	render.VideoMode.Set(m.videoSelectedMode)
 	render.VideoFullscreen.SetFloat(1)
 	m.host.RestartVideo()
 
-	m.video_verify_fail_time = sys.CurTime + 15
+	m.verifyFailTime = sys.CurTime + 15
 
-	m.M_EnterMenu(m_video_verify)
+	m.enter(stateVideoVerify)
 }
 
-func (m *Menu) M_Video_Verify_Draw() {
+func (m *Menu) drawVideoVerify() {
 	var timeremaining int
 	var buf string
 	var middle uint
 
-	if scr_centerMenu.Float() != 0 {
+	if centerMenu.Float() != 0 {
 		middle = 100
 	} else {
 		middle = 36 + 8
 	}
 
-	m.M_Print(160-(32*4), int(middle)-36, "Testing your selected video mode")
-	m.M_Print(160-(38*4), int(middle)-28, "If you can see this text, then press y")
-	m.M_Print(160-(36*4), int(middle)-20, "to verify that this video mode works")
+	m.print(160-(32*4), int(middle)-36, "Testing your selected video mode")
+	m.print(160-(38*4), int(middle)-28, "If you can see this text, then press y")
+	m.print(160-(36*4), int(middle)-20, "to verify that this video mode works")
 
-	timeremaining = int(m.video_verify_fail_time - sys.CurTime)
+	timeremaining = int(m.verifyFailTime - sys.CurTime)
 	if timeremaining < 0 {
 		timeremaining = 0
 	}
 
 	buf = qtext.Snprintf(40, "Reverting in %d seconds", timeremaining)
 
-	m.M_PrintWhite(160-(len(buf)*4), int(middle)-4, buf)
+	m.printWhite(160-(len(buf)*4), int(middle)-4, buf)
 
-	m.M_Print(160-(35*4), int(middle)+12, "Press escape or n to cancel setting")
-	m.M_Print(160-(15*4), int(middle)+20, "this video mode")
+	m.print(160-(35*4), int(middle)+12, "Press escape or n to cancel setting")
+	m.print(160-(15*4), int(middle)+20, "this video mode")
 
 }
 
-func (m *Menu) M_Video_Verify_Key(key int) {
+func (m *Menu) videoVerifyKey(key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape), 'n':
-		m.M_Menu_Video_Verify_Revert()
-		m.M_Menu_Video_Verify_Cleanup()
-		m.M_LeaveMenu(m_video)
+		m.videoVerifyRevert()
+		m.videoVerifyCleanup()
+		m.leave(stateVideo)
 
 	case 'y':
-		m.M_Menu_Video_Verify_Cleanup()
-		m.M_LeaveMenu(m_video)
+		m.videoVerifyCleanup()
+		m.leave(stateVideo)
 	}
 }
 
-var windowedresolutions = [...]struct {
+var windowedResolutions = [...]struct {
 	width  uint
 	height uint
 }{
@@ -1462,7 +1459,7 @@ var windowedresolutions = [...]struct {
 	{2560, 1440},
 }
 
-var windowedresolutionnames = [...]string{
+var windowedResolutionNames = [...]string{
 	"320x200",
 	"320x240",
 	"512x384",
@@ -1479,32 +1476,32 @@ var windowedresolutionnames = [...]string{
 	"2560x1440",
 }
 
-const NUMWINDOWEDRESOLUTIONS = uint(len(windowedresolutions))
+const numWindowedResolutions = uint(len(windowedResolutions))
 
-func (m *Menu) M_Menu_Video_f() {
-	m.M_EnterMenu(m_video)
+func (m *Menu) videoCommand() {
+	m.enter(stateVideo)
 
 	if render.VideoFullscreen.Float() != 0 {
 		if render.VideoMode.String() != "" {
-			m.video_typenum = 2
+			m.videoType = 2
 		} else {
-			m.video_typenum = 1
+			m.videoType = 1
 		}
 	} else {
-		m.video_typenum = 0
+		m.videoType = 0
 	}
 
-	m.video_fullscreenmodelistbegin = 0
-	m.video_windowmodelistbegin = 0
+	m.videoFullscreenBegin = 0
+	m.videoWindowBegin = 0
 }
 
-var video_displaytypes = [...]string{
+var videoDisplayTypes = [...]string{
 	"Windowed",
 	"Fullscreen, native desktop",
 	"Fullscreen, custom mode",
 }
 
-func (m *Menu) M_Video_Draw() {
+func (m *Menu) drawVideo() {
 	var vidmodes []string
 	var t string
 	var modestring string
@@ -1515,17 +1512,17 @@ func (m *Menu) M_Video_Draw() {
 	var modelines uint
 	var curmode string
 
-	if scr_centerMenu.Float() != 0 {
+	if centerMenu.Float() != 0 {
 		bottom = 200
 	} else {
-		bottom = uint(m.menuheight)
+		bottom = uint(m.height)
 	}
 
-	m.M_DrawPic(m.vidmodespic, (320-216)/2, 4, 216, 24)
+	m.drawPic(m.videoTitlePic, (320-216)/2, 4, 216, 24)
 
 	curmode = m.renderer.Mode()
 
-	m.M_Print(160-(6*8)-4, 36, "Current mode:")
+	m.print(160-(6*8)-4, 36, "Current mode:")
 	if m.renderer.Fullscreen() {
 		modestring = fmt.Sprintf("Fullscreen, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
 
@@ -1539,42 +1536,42 @@ func (m *Menu) M_Video_Draw() {
 		modestring = fmt.Sprintf("Windowed, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
 	}
 
-	m.M_Print(160-(len(modestring)*4), 44, modestring)
+	m.print(160-(len(modestring)*4), 44, modestring)
 
-	m.M_Print(160-(6*8)-4, 60, "Display type:")
-	m.M_Print(160-((len(video_displaytypes[m.video_typenum])*8)/2), 68, video_displaytypes[m.video_typenum])
+	m.print(160-(6*8)-4, 60, "Display type:")
+	m.print(160-((len(videoDisplayTypes[m.videoType])*8)/2), 68, videoDisplayTypes[m.videoType])
 
 	modelines = (bottom - 32 - 92) / 8
 
-	if m.video_typenum == 0 {
-		if m.video_windowmodecursor >= NUMWINDOWEDRESOLUTIONS {
-			m.video_windowmodecursor = NUMWINDOWEDRESOLUTIONS - 1
+	if m.videoType == 0 {
+		if m.videoWindowCursor >= numWindowedResolutions {
+			m.videoWindowCursor = numWindowedResolutions - 1
 		}
 
-		if m.video_windowmodecursor < m.video_windowmodelistbegin {
-			m.video_windowmodelistbegin = m.video_windowmodecursor
-		} else if m.video_windowmodecursor >= modelines+m.video_windowmodelistbegin {
-			m.video_windowmodelistbegin = m.video_windowmodecursor - modelines + 1
+		if m.videoWindowCursor < m.videoWindowBegin {
+			m.videoWindowBegin = m.videoWindowCursor
+		} else if m.videoWindowCursor >= modelines+m.videoWindowBegin {
+			m.videoWindowBegin = m.videoWindowCursor - modelines + 1
 		}
 
 		maxwidth = 0 /* 16 */
-		for i = 0; i < NUMWINDOWEDRESOLUTIONS; i++ {
-			if uint(len(windowedresolutionnames[i])) > maxwidth {
-				maxwidth = uint(len(windowedresolutionnames[i]))
+		for i = 0; i < numWindowedResolutions; i++ {
+			if uint(len(windowedResolutionNames[i])) > maxwidth {
+				maxwidth = uint(len(windowedResolutionNames[i]))
 			}
 		}
 
-		m.M_Print(160-((16*8)/2), 84, "Available modes:")
-		for i, j = m.video_windowmodelistbegin, 0; i < NUMWINDOWEDRESOLUTIONS && j < modelines; i, j = i+1, j+1 {
-			if !m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedresolutions[i].width && m.renderer.WindowHeight() == windowedresolutions[i].height {
-				m.M_PrintWhite(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
+		m.print(160-((16*8)/2), 84, "Available modes:")
+		for i, j = m.videoWindowBegin, 0; i < numWindowedResolutions && j < modelines; i, j = i+1, j+1 {
+			if !m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedResolutions[i].width && m.renderer.WindowHeight() == windowedResolutions[i].height {
+				m.printWhite(160-int((maxwidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
 			} else {
-				m.M_Print(160-int((maxwidth*8)/2), 92+int(j)*8, windowedresolutionnames[i])
+				m.print(160-int((maxwidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
 			}
 		}
 
-		m.M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.video_windowmodecursor-m.video_windowmodelistbegin)*8, 12+(int(sys.CurTime*4)&1))
-	} else if m.video_typenum == 2 {
+		m.drawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
+	} else if m.videoType == 2 {
 		vidmodes = render.ModeList()
 		if vidmodes != nil {
 			maxwidth = 16
@@ -1587,118 +1584,118 @@ func (m *Menu) M_Video_Draw() {
 				}
 			}
 
-			if m.video_fullscreenmodecursor >= i {
+			if m.videoFullscreenCursor >= i {
 				if i > 0 {
-					m.video_fullscreenmodecursor = i - 1
+					m.videoFullscreenCursor = i - 1
 				} else {
-					m.video_fullscreenmodecursor = 0
+					m.videoFullscreenCursor = 0
 				}
 			}
 
-			if m.video_fullscreenmodecursor < m.video_fullscreenmodelistbegin {
-				m.video_fullscreenmodelistbegin = m.video_fullscreenmodecursor
-			} else if m.video_fullscreenmodecursor >= modelines+m.video_fullscreenmodelistbegin {
-				m.video_fullscreenmodelistbegin = m.video_fullscreenmodecursor - modelines + 1
+			if m.videoFullscreenCursor < m.videoFullscreenBegin {
+				m.videoFullscreenBegin = m.videoFullscreenCursor
+			} else if m.videoFullscreenCursor >= modelines+m.videoFullscreenBegin {
+				m.videoFullscreenBegin = m.videoFullscreenCursor - modelines + 1
 			}
 
-			if maxwidth > uint((m.menuwidth/8)-4) {
-				maxwidth = uint((m.menuwidth / 8) - 4)
+			if maxwidth > uint((m.width/8)-4) {
+				maxwidth = uint((m.width / 8) - 4)
 			}
 
-			m.M_Print(160-int((maxwidth*8)/2), 84, "Available modes:")
-			for i, j = m.video_fullscreenmodelistbegin, 0; i < uint(len(vidmodes)) && j < modelines; i, j = i+1, j+1 {
+			m.print(160-int((maxwidth*8)/2), 84, "Available modes:")
+			for i, j = m.videoFullscreenBegin, 0; i < uint(len(vidmodes)) && j < modelines; i, j = i+1, j+1 {
 				t = render.ModeDescription(vidmodes[i])
 				if t != "" {
 					if curmode == vidmodes[i] {
-						m.M_PrintWhite(160-int((maxwidth*8)/2), 92+int(j)*8, t)
+						m.printWhite(160-int((maxwidth*8)/2), 92+int(j)*8, t)
 					} else {
-						m.M_Print(160-int((maxwidth*8)/2), 92+int(j)*8, t)
+						m.print(160-int((maxwidth*8)/2), 92+int(j)*8, t)
 					}
 				} else {
-					m.M_Print(160-int((maxwidth*8)/2), 92+int(j)*8, "Unknown")
+					m.print(160-int((maxwidth*8)/2), 92+int(j)*8, "Unknown")
 				}
 			}
 
-			m.video_selectedmodeline = vidmodes[m.video_fullscreenmodecursor]
+			m.videoSelectedMode = vidmodes[m.videoFullscreenCursor]
 
-			if m.video_fullscreenmodecursor < m.video_fullscreenmodelistbegin {
-				m.video_fullscreenmodelistbegin = m.video_fullscreenmodecursor
-			} else if m.video_fullscreenmodecursor >= modelines+m.video_fullscreenmodelistbegin {
-				m.video_fullscreenmodelistbegin = m.video_fullscreenmodecursor - modelines + 1
+			if m.videoFullscreenCursor < m.videoFullscreenBegin {
+				m.videoFullscreenBegin = m.videoFullscreenCursor
+			} else if m.videoFullscreenCursor >= modelines+m.videoFullscreenBegin {
+				m.videoFullscreenBegin = m.videoFullscreenCursor - modelines + 1
 			}
 
-			m.M_DrawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.video_fullscreenmodecursor-m.video_fullscreenmodelistbegin)*8, 12+(int(sys.CurTime*4)&1))
+			m.drawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.videoFullscreenCursor-m.videoFullscreenBegin)*8, 12+(int(sys.CurTime*4)&1))
 		}
 	}
 
-	m.M_Print(160-(37*4), int(bottom)-24, "Left/right arrows change display type")
-	m.M_Print(160-(35*4), int(bottom)-16, "Up/down arrows scroll the mode list")
-	m.M_Print(160-(20*4), int(bottom)-8, "Enter selects a mode")
+	m.print(160-(37*4), int(bottom)-24, "Left/right arrows change display type")
+	m.print(160-(35*4), int(bottom)-16, "Up/down arrows scroll the mode list")
+	m.print(160-(20*4), int(bottom)-8, "Enter selects a mode")
 }
 
-func (m *Menu) M_Video_Key(key int) {
+func (m *Menu) videoKey(key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if key == int(input.KeyBackspace) {
-			m.m_topmenu = m_none
+			m.topMenu = stateNone
 		}
-		m.video_selectedmodeline = ""
-		m.M_LeaveMenu(m_options)
+		m.videoSelectedMode = ""
+		m.leave(stateOptions)
 
 	case int(input.KeyUpArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
-		if m.video_typenum == 0 {
-			if m.video_windowmodecursor != 0 {
-				m.video_windowmodecursor--
+		if m.videoType == 0 {
+			if m.videoWindowCursor != 0 {
+				m.videoWindowCursor--
 			}
-		} else if m.video_typenum == 2 {
-			if m.video_fullscreenmodecursor != 0 {
-				m.video_fullscreenmodecursor--
+		} else if m.videoType == 2 {
+			if m.videoFullscreenCursor != 0 {
+				m.videoFullscreenCursor--
 			}
 		}
 	case int(input.KeyDownArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
-		if m.video_typenum == 0 && m.video_windowmodecursor < NUMWINDOWEDRESOLUTIONS-1 {
-			m.video_windowmodecursor++
-		} else if m.video_typenum == 2 {
-			m.video_fullscreenmodecursor++
+		if m.videoType == 0 && m.videoWindowCursor < numWindowedResolutions-1 {
+			m.videoWindowCursor++
+		} else if m.videoType == 2 {
+			m.videoFullscreenCursor++
 		}
 
 	case int(input.KeyLeftArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
-		if m.video_typenum != 0 {
-			m.video_typenum--
+		if m.videoType != 0 {
+			m.videoType--
 		} else {
-			m.video_typenum = 1
+			m.videoType = 1
 		}
 
 	case int(input.KeyRightArrow):
 		m.mixer.StartLocal("misc/menu1.wav")
 
-		m.video_typenum++
-		if m.video_typenum > 1 {
-			m.video_typenum = 0
+		m.videoType++
+		if m.videoType > 1 {
+			m.videoType = 0
 		}
 
 	case int(input.KeyEnter):
-		m.m_entersound = true
+		m.enterSound = true
 
-		if m.video_typenum == 0 {
-			if !(!m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedresolutions[m.video_windowmodecursor].width && m.renderer.WindowHeight() == windowedresolutions[m.video_windowmodecursor].height) {
-				render.VideoWidth.SetFloat(float32(windowedresolutions[m.video_windowmodecursor].width))
-				render.VideoHeight.SetFloat(float32(windowedresolutions[m.video_windowmodecursor].height))
+		if m.videoType == 0 {
+			if !(!m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedResolutions[m.videoWindowCursor].width && m.renderer.WindowHeight() == windowedResolutions[m.videoWindowCursor].height) {
+				render.VideoWidth.SetFloat(float32(windowedResolutions[m.videoWindowCursor].width))
+				render.VideoHeight.SetFloat(float32(windowedResolutions[m.videoWindowCursor].height))
 				render.VideoFullscreen.SetFloat(0)
 				cmd.AddText("vid_restart\n")
 			}
-		} else if m.video_typenum == 1 {
+		} else if m.videoType == 1 {
 			render.VideoFullscreen.SetFloat(1)
 			render.VideoMode.Set("")
 			cmd.AddText("vid_restart\n")
-		} else if m.video_typenum == 2 && m.video_selectedmodeline != "" {
-			m.M_Menu_Video_Verify_f()
+		} else if m.videoType == 2 && m.videoSelectedMode != "" {
+			m.videoVerifyCommand()
 		}
 	}
 }
@@ -1706,35 +1703,35 @@ func (m *Menu) M_Video_Key(key int) {
 //=============================================================================
 /* HELP MENU */
 
-func (m *Menu) M_Menu_Help_f() {
-	m.M_EnterMenu(m_help)
-	m.help_page = 0
+func (m *Menu) helpCommand() {
+	m.enter(stateHelp)
+	m.helpPage = 0
 }
 
-func (m *Menu) M_Help_Draw() {
-	m.M_DrawPic(m.helppic[m.help_page], 0, 0, 320, 200)
+func (m *Menu) drawHelp() {
+	m.drawPic(m.helpPics[m.helpPage], 0, 0, 320, 200)
 }
 
-func (m *Menu) M_Help_Key(key int) {
+func (m *Menu) helpKey(key int) {
 	switch key {
 	case int(input.KeyBackspace), int(input.KeyEscape):
 		if key == int(input.KeyBackspace) {
-			m.m_topmenu = m_none
+			m.topMenu = stateNone
 		}
-		m.M_LeaveMenu(m_main)
+		m.leave(stateMain)
 
 	case int(input.KeyUpArrow), int(input.KeyRightArrow):
-		m.m_entersound = true
-		m.help_page++
-		if m.help_page >= NUM_HELP_PAGES {
-			m.help_page = 0
+		m.enterSound = true
+		m.helpPage++
+		if m.helpPage >= numHelpPages {
+			m.helpPage = 0
 		}
 
 	case int(input.KeyDownArrow), int(input.KeyLeftArrow):
-		m.m_entersound = true
-		m.help_page--
-		if m.help_page < 0 {
-			m.help_page = NUM_HELP_PAGES - 1
+		m.enterSound = true
+		m.helpPage--
+		if m.helpPage < 0 {
+			m.helpPage = numHelpPages - 1
 		}
 	}
 
@@ -1743,29 +1740,29 @@ func (m *Menu) M_Help_Key(key int) {
 //=============================================================================
 /* QUIT MENU */
 
-func (m *Menu) M_Menu_Quit_f() {
+func (m *Menu) AskQuit() {
 	if client.ConfirmQuit.Float() != 0 {
-		if m.m_state == m_quit {
+		if m.state == stateQuit {
 			return
 		}
 		m.wasInMenus = (input.KeyDest == input.DestMenu)
-		m.m_quit_prevstate = m.m_state
+		m.quitPrevState = m.state
 		sys.Rand() // keeps the rand() sequence of C, which picks a quit message here
-		m.M_EnterMenu(m_quit)
+		m.enter(stateQuit)
 	} else {
 		m.host.Quit()
 	}
 }
 
-func (m *Menu) M_Quit_Key(key int) {
+func (m *Menu) quitKey(key int) {
 	switch key {
 	case int(input.KeyEscape), 'n', 'N':
 		if m.wasInMenus {
-			m.m_state = m.m_quit_prevstate
-			m.m_entersound = true
+			m.state = m.quitPrevState
+			m.enterSound = true
 		} else {
 			input.KeyDest = input.DestGame
-			m.m_state = m_none
+			m.state = stateNone
 			m.renderer.SetMouseGrab(1)
 		}
 
