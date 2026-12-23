@@ -24,7 +24,6 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/protocol"
-	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
 )
 
@@ -336,10 +335,7 @@ func (h *HUD) FreePictures() {
 // Draw draws the status bar and, while the scores are held or the player
 // is dead, the scoreboard over the view.
 func (h *HUD) Draw() {
-	var headsUp bool
-	var st string
-
-	headsUp = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	headsUp := !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
 	if h.client.StatusBarUpdates >= h.renderer.NumPages && !headsUp {
 		return
 	}
@@ -372,13 +368,7 @@ func (h *HUD) Draw() {
 				h.drawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
 			} else {
 				h.drawMainArea()
-
-				st = fmt.Sprintf("Tracking %-.13s", h.client.Game.Players[h.client.SpecTrack].Name)
-				if !h.client.Session.DemoPlayback {
-					st = qtext.Append(st, ", [JUMP] for next", 64)
-				}
-
-				h.drawString(0, -8, st)
+				h.drawTracking()
 			}
 		} else {
 			h.drawMainArea()
@@ -409,6 +399,19 @@ func (h *HUD) Draw() {
 
 	if h.renderer.ConWidth >= 512 && h.Lines > 0 && h.client.Game.GameType == protocol.GameDeathmatch && centerBar.Float() == 0 {
 		h.drawMiniOverlay()
+	}
+}
+
+// drawTracking names the tracked player in the line over the bar. It draws
+// in pieces because a formatted line would allocate every frame.
+func (h *HUD) drawTracking() {
+	name := h.client.Game.Players[h.client.SpecTrack].Name
+	name = name[:min(len(name), 13)]
+
+	h.drawString(0, -8, "Tracking ")
+	h.drawString(9*8, -8, name)
+	if !h.client.Session.DemoPlayback {
+		h.drawString((9+len(name))*8, -8, ", [JUMP] for next")
 	}
 }
 
