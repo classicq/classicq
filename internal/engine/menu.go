@@ -713,10 +713,10 @@ func MenuItemCvarValuePreset_Draw(menuitem *MenuItem, extra_x, extra_width uint)
 	var position float32
 	var buf string
 
-	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.Float())
-	min_ = m.values[0]
-	max_ = m.values[m.numvalues-1]
+	preset := menuitem.sub.(*MenuItemCvarValuePreset)
+	v = int(preset.cvar.Float())
+	min_ = preset.values[0]
+	max_ = preset.values[preset.numvalues-1]
 
 	slider_chars = int(extra_width/8) - 5
 	if slider_chars < 5 {
@@ -740,25 +740,25 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	var v, new_v int
 	var i uint
 
-	m := menuitem.sub.(*MenuItemCvarValuePreset)
-	v = int(m.cvar.Float())
+	preset := menuitem.sub.(*MenuItemCvarValuePreset)
+	v = int(preset.cvar.Float())
 	new_v = v
 
 	switch key {
 	case int(input.KeyEnter), int(input.KeyRightArrow):
-		new_v = m.values[m.numvalues-1]
-		for i = 0; i < m.numvalues; i++ {
-			if m.values[i] > v {
-				new_v = m.values[i]
+		new_v = preset.values[preset.numvalues-1]
+		for i = 0; i < preset.numvalues; i++ {
+			if preset.values[i] > v {
+				new_v = preset.values[i]
 				break
 			}
 		}
 
 	case int(input.KeyLeftArrow):
-		new_v = m.values[0]
-		for i = m.numvalues; i > 0; i-- {
-			if m.values[i-1] < v {
-				new_v = m.values[i-1]
+		new_v = preset.values[0]
+		for i = preset.numvalues; i > 0; i-- {
+			if preset.values[i-1] < v {
+				new_v = preset.values[i-1]
 				break
 			}
 		}
@@ -768,25 +768,25 @@ func MenuItemCvarValuePreset_HandleKey(menuitem *MenuItem, key int) {
 	}
 
 	if new_v != v {
-		m.cvar.SetFloat(float32(new_v))
+		preset.cvar.SetFloat(float32(new_v))
 		snd.StartLocal("misc/menu3.wav")
 	}
 }
 
 func MenuItemCvarValuePreset_Create(label string, cvar *cvar.Var, values []int, numvalues uint) *MenuItem {
-	m := &MenuItemCvarValuePreset{}
-	if MenuItem_SetLabel(&m.menuitem, label, 0) != 0 {
-		m.menuitem.draw = MenuItemCvarValuePreset_Draw
-		m.menuitem.handlekey = MenuItemCvarValuePreset_HandleKey
-		m.menuitem.isselectable = 1
-		m.menuitem.hidden = 0
-		m.menuitem.sub = m
+	preset := &MenuItemCvarValuePreset{}
+	if MenuItem_SetLabel(&preset.menuitem, label, 0) != 0 {
+		preset.menuitem.draw = MenuItemCvarValuePreset_Draw
+		preset.menuitem.handlekey = MenuItemCvarValuePreset_HandleKey
+		preset.menuitem.isselectable = 1
+		preset.menuitem.hidden = 0
+		preset.menuitem.sub = preset
 
-		m.cvar = cvar
-		m.values = values
-		m.numvalues = numvalues
+		preset.cvar = cvar
+		preset.values = values
+		preset.numvalues = numvalues
 
-		return &m.menuitem
+		return &preset.menuitem
 	}
 
 	return nil
