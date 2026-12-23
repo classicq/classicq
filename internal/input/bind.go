@@ -32,14 +32,19 @@ var bindings [256]*string // nil is unbound, an empty binding is legal
 // keys whose button command waits for its release
 var held [256]bool
 
-// Bind attaches a command to a key. KeyCtrl, KeyAlt, KeyShift and KeyWin
-// stand for both of their keys, left and right.
+// twoSided reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin, which
+// stand for the left and the right key that follow them.
+func (k Key) twoSided() bool {
+	return k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin
+}
+
+// Bind attaches a command to a key, or to both keys of a two-sided one.
 func Bind(k Key, command string) {
 	if k == noKey {
 		return
 	}
 
-	if k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin {
+	if k.twoSided() {
 		Bind(k+1, command)
 		Bind(k+2, command)
 		return
@@ -54,7 +59,7 @@ func Unbind(k Key) {
 		return
 	}
 
-	if k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin {
+	if k.twoSided() {
 		Unbind(k + 1)
 		Unbind(k + 2)
 		return
@@ -78,8 +83,7 @@ func SidesMatch(k Key) bool {
 		return false
 	}
 
-	return (k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin) &&
-		(bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2])
+	return k.twoSided() && bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2]
 }
 
 // Press runs the binding of a key that went down. A button command, one
@@ -196,7 +200,7 @@ func bindCommand() {
 		return
 	}
 	if argc == 2 {
-		if (k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin) && (bindings[k+1] != nil || bindings[k+2] != nil) {
+		if k.twoSided() && (bindings[k+1] != nil || bindings[k+2] != nil) {
 			if bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2] {
 				console.Printf("\"%s\" = \"%s\"\n", qtext.Argv(1), *bindings[k+1])
 			} else {
