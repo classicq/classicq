@@ -17,45 +17,15 @@
 
 package host
 
-import (
-	"github.com/classicq/classicq/internal/cmd"
-	"github.com/classicq/classicq/internal/dump"
-	"github.com/classicq/classicq/internal/sys"
-)
+import "github.com/classicq/classicq/internal/dump"
 
-// Entry points for the cmd programs.
-
-func HostInit(argv []string) {
-	Host_Init(argv)
-}
-
-func HostFrame(dt float64) {
-	Host_Frame(dt)
-}
-
-func ConsoleInput(line string) {
-	cmd.AddText(line + "\n")
-}
-
-// DumpActive reports whether -dump was given; DumpFrameTime is the fixed
-// step the dump loop runs at, and DemoPlaying tells when it is over.
-func DumpActive() bool       { return dump.Active() }
-func DumpFrameTime() float64 { return dump.FrameTime() }
-func DemoPlaying() bool      { return cl.Session.DemoPlayback }
-
-// DumpMain runs the fixed clock loop of -dump and quits: one frame to start
-// the demo from the command line, then fixed steps until it ends.
-func DumpMain() {
+// RunDump runs the frames of a -dump run on its fixed clock: one to start
+// the demo from the command line, then on until the demo is over.
+func RunDump() {
 	dt := dump.FrameTime()
 
 	Host_Frame(dt)
 	for frames := 0; cl.Session.DemoPlayback && frames < 1000000; frames++ {
 		Host_Frame(dt)
 	}
-
-	dump.Close()
-	Host_Quit()
 }
-
-// SysDoubleTime is the wall clock the main loop feeds to HostFrame.
-func SysDoubleTime() float64 { return sys.Seconds() }
