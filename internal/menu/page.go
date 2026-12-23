@@ -119,6 +119,9 @@ func (p *page) layout() {
 }
 
 func (p *page) show(it *item) {
+	if !it.hidden {
+		return
+	}
 	it.hidden = false
 
 	p.layout()
