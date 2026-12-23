@@ -43,7 +43,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-const DEFAULT_SSHOT_FORMAT = "png"
+const defaultScreenshotFormat = "png"
 
 // Screen puts a frame together: the view with the status bar, the console
 // and the menu on top. It also hands each key to the one that takes it.
@@ -54,153 +54,153 @@ type Screen struct {
 	menu     *menu.Menu
 	browser  *browser.Browser
 
-	scr_initialized bool // ready to draw
-	block_drawing   bool
-	scr_skipupdate  bool
+	initialized  bool // ready to draw
+	blockDrawing bool
+	skipUpdate   bool
 
-	scr_vrect     render.Rect
-	oldscreensize float32
-	oldfov        float32
-	oldsbar       float32
+	viewRect     render.Rect
+	oldViewSize  float32
+	oldFOV       float32
+	oldStatusBar float32
 
-	scr_con_current      float32
-	scr_conlines         float32 // lines of console to display
-	con_cursorspeed      float32
-	clearconsole         int
-	clearnotify          int
-	scr_clearnotifylines uint
+	consoleCurrent   float32
+	consoleLines     float32 // lines of console to display
+	cursorSpeed      float32
+	clearConsole     int
+	clearNotify      int
+	clearNotifyLines uint
 
-	scr_drawloading          bool
-	scr_disabled_for_loading bool
-	scr_disabled_time        float32
+	showLoading        bool
+	disabledForLoading bool
+	disabledTime       float32
 
-	scr_erase_lines  int
-	scr_erase_center int
+	eraseLines  int
+	eraseCenter int
 
-	pausepic   *render.Picture
-	loadingpic *render.Picture
-	rampic     *render.Picture
-	netpic     *render.Picture
-	turtlepic  *render.Picture
+	pausePic   *render.Picture
+	loadingPic *render.Picture
+	ramPic     *render.Picture
+	netPic     *render.Picture
+	turtlePic  *render.Picture
 
-	turtle_count int
+	turtleCount int
 
-	fps_lastfps        float32
-	fps_lastframetime  float64
-	fps_last_fps_count int
+	fpsLast      float32
+	fpsLastTime  float64
+	fpsLastCount int
 
-	stddev_lastframestddev float64
-	stddev_framedevcum     float64
-	stddev_lastframetime   float64
-	stddev_last_fps_count  int
+	stddevLast      float64
+	stddevSum       float64
+	stddevLastTime  float64
+	stddevLastCount int
 
-	speed_maxspeed      float32
-	speed_display_speed float32
-	speed_lastframetime float64
-	speed_lastmynum     int
+	speedMax        float32
+	speedShown      float32
+	speedLastTime   float64
+	speedLastPlayer int
 
 	// Drawn every frame while the values change once a second or less, so the
 	// text is kept, not formatted anew.
-	fps_text      string
-	fps_textfps   float32
-	fps_textmode  float32
-	speed_text    [16]byte
-	clock_text    string
-	clock_textsec int64
+	fpsText         string
+	fpsTextValue    float32
+	fpsTextMode     float32
+	speedText       [16]byte
+	clockText       string
+	clockTextSecond int64
 
-	autoids      [protocol.MaxClients]autoid_player_t
-	autoid_count int
+	autoIDs     [protocol.MaxClients]autoIDPlayer
+	autoIDCount int
 
-	consolekeys [256]bool // if true, can't be rebound while in console
-	menubound   [256]bool // if true, can't be rebound while in menu
+	consoleKeys [256]bool // if true, can't be rebound while in console
+	menuBound   [256]bool // if true, can't be rebound while in menu
 
-	key_lines    [32][MAXCMDLINE]byte
-	key_linepos  int
-	edit_line    int
-	history_line int
+	keyLines     [32][maxCommandLine]byte
+	linePos      int
+	editIndex    int
+	historyIndex int
 
-	compl_common string
-	compl_clen   int
-	compl_len    int
+	completionCommon    string
+	completionCommonLen int
+	completionLen       int
 
-	chat_team    bool
-	chat_buffer  [MAXCMDLINE]byte
-	chat_linepos int
+	chatTeam   bool
+	chatBuffer [maxCommandLine]byte
+	chatPos    int
 }
 
-// NewScreen returns a screen that draws the game of c through r, with hud,
+// New returns a screen that draws the game of c through r, with hud,
 // menu and b on top.
-func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
+func New(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
 	return &Screen{
-		renderer:            r,
-		client:              c,
-		hud:                 h,
-		menu:                m,
-		browser:             b,
-		con_cursorspeed:     4,
-		speed_display_speed: -1,
-		speed_lastmynum:     -1,
+		renderer:        r,
+		client:          c,
+		hud:             h,
+		menu:            m,
+		browser:         b,
+		cursorSpeed:     4,
+		speedShown:      -1,
+		speedLastPlayer: -1,
 	}
 }
 
-var scr_con_cursorspeed float32 = 4
+var chatCursorSpeed float32 = 4
 
-var scr_consize = cvar.Var{Name: "scr_consize", Default: "0.6"}
-var scr_conspeed = cvar.Var{Name: "scr_conspeed", Default: "999999999"}
-var scr_showram = cvar.Var{Name: "showram", Default: "1"}
-var scr_showturtle = cvar.Var{Name: "showturtle", Default: "0"}
-var scr_showpause = cvar.Var{Name: "showpause", Default: "1"}
-var scr_printspeed = cvar.Var{Name: "scr_printspeed", Default: "8"}
+var consoleSize = cvar.Var{Name: "scr_consize", Default: "0.6"}
+var consoleSpeed = cvar.Var{Name: "scr_conspeed", Default: "999999999"}
+var showRAM = cvar.Var{Name: "showram", Default: "1"}
+var showTurtle = cvar.Var{Name: "showturtle", Default: "0"}
+var showPause = cvar.Var{Name: "showpause", Default: "1"}
+var printSpeed = cvar.Var{Name: "scr_printspeed", Default: "8"}
 
-var scr_clock = cvar.Var{Name: "cl_clock", Default: "2"}
-var scr_clock_x = cvar.Var{Name: "cl_clock_x", Default: "-1"}
-var scr_clock_y = cvar.Var{Name: "cl_clock_y", Default: "0"}
+var clock = cvar.Var{Name: "cl_clock", Default: "2"}
+var clockX = cvar.Var{Name: "cl_clock_x", Default: "-1"}
+var clockY = cvar.Var{Name: "cl_clock_y", Default: "0"}
 
-var scr_gameclock = cvar.Var{Name: "cl_gameclock", Default: "3"}
-var scr_gameclock_x = cvar.Var{Name: "cl_gameclock_x", Default: "0"}
-var scr_gameclock_y = cvar.Var{Name: "cl_gameclock_y", Default: "-3"}
+var gameClock = cvar.Var{Name: "cl_gameclock", Default: "3"}
+var gameClockX = cvar.Var{Name: "cl_gameclock_x", Default: "0"}
+var gameClockY = cvar.Var{Name: "cl_gameclock_y", Default: "-3"}
 
-var scr_democlock = cvar.Var{Name: "cl_democlock", Default: "0"}
-var scr_democlock_x = cvar.Var{Name: "cl_democlock_x", Default: "0"}
-var scr_democlock_y = cvar.Var{Name: "cl_democlock_y", Default: "-2"}
+var demoClock = cvar.Var{Name: "cl_democlock", Default: "0"}
+var demoClockX = cvar.Var{Name: "cl_democlock_x", Default: "0"}
+var demoClockY = cvar.Var{Name: "cl_democlock_y", Default: "-2"}
 
-var show_speed = cvar.Var{Name: "show_speed", Default: "1"}
-var show_speed_x = cvar.Var{Name: "show_speed_x", Default: "-1"}
-var show_speed_y = cvar.Var{Name: "show_speed_y", Default: "2"}
+var showSpeed = cvar.Var{Name: "show_speed", Default: "1"}
+var showSpeedX = cvar.Var{Name: "show_speed_x", Default: "-1"}
+var showSpeedY = cvar.Var{Name: "show_speed_y", Default: "2"}
 
-var show_fps = cvar.Var{Name: "show_fps", Default: "1"}
-var show_fps_x = cvar.Var{Name: "show_fps_x", Default: "-1"}
-var show_fps_y = cvar.Var{Name: "show_fps_y", Default: "1"}
+var showFPS = cvar.Var{Name: "show_fps", Default: "1"}
+var showFPSX = cvar.Var{Name: "show_fps_x", Default: "-1"}
+var showFPSY = cvar.Var{Name: "show_fps_y", Default: "1"}
 
-var show_framestddev = cvar.Var{Name: "show_framestddev", Default: "0"}
-var show_framestddev_x = cvar.Var{Name: "show_framestddev_x", Default: "-5"}
-var show_framestddev_y = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
+var showFrameStdDev = cvar.Var{Name: "show_framestddev", Default: "0"}
+var showFrameStdDevX = cvar.Var{Name: "show_framestddev_x", Default: "-5"}
+var showFrameStdDevY = cvar.Var{Name: "show_framestddev_y", Default: "-2"}
 
-var scr_sshot_format = cvar.Var{Name: "sshot_format", Default: DEFAULT_SSHOT_FORMAT}
-var scr_sshot_dir = cvar.Var{Name: "sshot_dir", Default: ""}
-var image_png_compression_level = cvar.Var{Name: "image_png_compression_level", Default: "1"}
+var screenshotFormat = cvar.Var{Name: "sshot_format", Default: defaultScreenshotFormat}
+var screenshotDir = cvar.Var{Name: "sshot_dir", Default: ""}
+var pngCompressionLevel = cvar.Var{Name: "image_png_compression_level", Default: "1"}
 
-var gl_triplebuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
+var tripleBuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
-var scr_autoid = cvar.Var{Name: "scr_autoid", Default: "0"}
+var autoID = cvar.Var{Name: "scr_autoid", Default: "0"}
 
-func (s *Screen) SCR_NEED_CONSOLE_BACKGROUND() bool {
+func (s *Screen) needConsoleBackground() bool {
 	return s.client.Session.State < client.Active && s.client.Game.Intermission == 0
 }
 
 /**************************** CENTER PRINTING ********************************/
 
-func (s *Screen) SCR_DrawCenterString() {
+func (s *Screen) drawCenterString() {
 	var remaining int
 
 	// the finale prints the characters one at a time
 	if s.client.Game.Intermission != 0 {
-		remaining = int(float64(scr_printspeed.Float()) * (s.client.Game.Time - float64(s.client.CenterTimeStart)))
+		remaining = int(float64(printSpeed.Float()) * (s.client.Game.Time - float64(s.client.CenterTimeStart)))
 	} else {
 		remaining = 9999
 	}
 
-	s.scr_erase_center = 0
+	s.eraseCenter = 0
 	start := s.client.CenterString
 
 	var y int
@@ -244,9 +244,9 @@ func (s *Screen) SCR_DrawCenterString() {
 	}
 }
 
-func (s *Screen) SCR_CheckDrawCenterString() {
-	if s.client.CenterLines > s.scr_erase_lines {
-		s.scr_erase_lines = s.client.CenterLines
+func (s *Screen) checkDrawCenterString() {
+	if s.client.CenterLines > s.eraseLines {
+		s.eraseLines = s.client.CenterLines
 	}
 
 	s.client.CenterTimeOff = float32(float64(s.client.CenterTimeOff) - s.client.Session.FrameTime)
@@ -258,16 +258,16 @@ func (s *Screen) SCR_CheckDrawCenterString() {
 		return
 	}
 
-	s.SCR_DrawCenterString()
+	s.drawCenterString()
 }
 
 func (s *Screen) SCR_EraseCenterString() {
-	if s.scr_erase_center > s.renderer.NumPages {
-		s.scr_erase_center++
-		s.scr_erase_lines = 0
+	if s.eraseCenter > s.renderer.NumPages {
+		s.eraseCenter++
+		s.eraseLines = 0
 		return
 	}
-	s.scr_erase_center++
+	s.eraseCenter++
 
 	var y int
 	if s.client.CenterLines <= 4 {
@@ -276,12 +276,12 @@ func (s *Screen) SCR_EraseCenterString() {
 		y = 48
 	}
 
-	s.renderer.TileClear(0, y, int(s.renderer.ConWidth), min(8*s.scr_erase_lines, int(s.renderer.ConHeight)-y-1))
+	s.renderer.TileClear(0, y, int(s.renderer.ConWidth), min(8*s.eraseLines, int(s.renderer.ConHeight)-y-1))
 }
 
 /************************************ FOV ************************************/
 
-func CalcFov(fov float32, fov_x, fov_y *float32, width, height float32) {
+func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 	var t, fovx, fovy float32
 
 	if fov < 10 {
@@ -328,12 +328,12 @@ func CalcFov(fov float32, fov_x, fov_y *float32, width, height float32) {
 		sys.Fatalf("CalcFov: Bad fov (%f, %f)", fovx, fovy)
 	}
 
-	*fov_x = fovx
-	*fov_y = fovy
+	*fovX = fovx
+	*fovY = fovy
 }
 
 // Must be called whenever vid changes
-func (s *Screen) SCR_CalcRefdef() {
+func (s *Screen) calcView() {
 	var size float32
 	var h int
 	full := false
@@ -415,29 +415,29 @@ func (s *Screen) SCR_CalcRefdef() {
 		s.client.Scene.View.Rect.Y = (h - s.client.Scene.View.Rect.Height) / 2
 	}
 
-	CalcFov(client.FOV.Float(), &s.client.Scene.View.FovX, &s.client.Scene.View.FovY, float32(s.client.Scene.View.Rect.Width), float32(s.client.Scene.View.Rect.Height))
+	calcFOV(client.FOV.Float(), &s.client.Scene.View.FovX, &s.client.Scene.View.FovY, float32(s.client.Scene.View.Rect.Width), float32(s.client.Scene.View.Rect.Height))
 
-	s.scr_vrect = s.client.Scene.View.Rect
+	s.viewRect = s.client.Scene.View.Rect
 
-	s.renderer.ViewRectChanged(s.scr_vrect)
+	s.renderer.ViewRectChanged(s.viewRect)
 }
 
 // Keybinding command
-func (s *Screen) SCR_SizeUp_f() {
+func (s *Screen) sizeUpCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() + 10)
 	s.renderer.RecalcView = 1
 }
 
 // Keybinding command
-func (s *Screen) SCR_SizeDown_f() {
+func (s *Screen) sizeDownCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() - 10)
 	s.renderer.RecalcView = 1
 }
 
 /********************************** ELEMENTS **********************************/
 
-func (s *Screen) SCR_DrawRam() {
-	if scr_showram.Float() == 0 {
+func (s *Screen) drawRAM() {
+	if showRAM.Float() == 0 {
 		return
 	}
 
@@ -445,28 +445,28 @@ func (s *Screen) SCR_DrawRam() {
 		return
 	}
 
-	s.renderer.DrawPicture(s.rampic, s.scr_vrect.X+32, s.scr_vrect.Y, 32, 32)
+	s.renderer.DrawPicture(s.ramPic, s.viewRect.X+32, s.viewRect.Y, 32, 32)
 }
 
-func (s *Screen) SCR_DrawTurtle() {
-	if scr_showturtle.Float() == 0 {
+func (s *Screen) drawTurtle() {
+	if showTurtle.Float() == 0 {
 		return
 	}
 
 	if s.client.Session.FrameTime < 0.1 {
-		s.turtle_count = 0
+		s.turtleCount = 0
 		return
 	}
 
-	s.turtle_count++
-	if s.turtle_count < 3 {
+	s.turtleCount++
+	if s.turtleCount < 3 {
 		return
 	}
 
-	s.renderer.DrawPicture(s.turtlepic, s.scr_vrect.X, s.scr_vrect.Y, 32, 32)
+	s.renderer.DrawPicture(s.turtlePic, s.viewRect.X, s.viewRect.Y, 32, 32)
 }
 
-func (s *Screen) SCR_DrawNet() {
+func (s *Screen) drawNet() {
 	if s.client.Session.DemoPlayback {
 		return
 	}
@@ -479,7 +479,7 @@ func (s *Screen) SCR_DrawNet() {
 		return
 	}
 
-	s.renderer.DrawPicture(s.netpic, s.scr_vrect.X+64, s.scr_vrect.Y, 32, 32)
+	s.renderer.DrawPicture(s.netPic, s.viewRect.X+64, s.viewRect.Y, 32, 32)
 }
 
 // ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
@@ -497,62 +497,62 @@ func (s *Screen) elementY(y *cvar.Var) int {
 	return int(8 * y.Float())
 }
 
-func (s *Screen) SCR_DrawFPS() {
-	if show_fps.Float() == 0 {
+func (s *Screen) drawFPS() {
+	if showFPS.Float() == 0 {
 		return
 	}
 
 	t := sys.Seconds()
-	if t-s.fps_lastframetime >= 1.0 {
-		s.fps_lastfps = float32(float64(s.client.FPSCount-s.fps_last_fps_count) / (t - s.fps_lastframetime))
-		s.fps_last_fps_count = s.client.FPSCount
-		s.fps_lastframetime = t
+	if t-s.fpsLastTime >= 1.0 {
+		s.fpsLast = float32(float64(s.client.FPSCount-s.fpsLastCount) / (t - s.fpsLastTime))
+		s.fpsLastCount = s.client.FPSCount
+		s.fpsLastTime = t
 	}
 
-	if s.fps_text == "" || s.fps_lastfps != s.fps_textfps || show_fps.Float() != s.fps_textmode {
+	if s.fpsText == "" || s.fpsLast != s.fpsTextValue || showFPS.Float() != s.fpsTextMode {
 		suffix := ""
-		if show_fps.Float() == 2 {
+		if showFPS.Float() == 2 {
 			suffix = " FPS"
 		}
-		s.fps_text = fmt.Sprintf("%3.1f%s", float64(s.fps_lastfps)+0.05, suffix)
-		s.fps_textfps, s.fps_textmode = s.fps_lastfps, show_fps.Float()
+		s.fpsText = fmt.Sprintf("%3.1f%s", float64(s.fpsLast)+0.05, suffix)
+		s.fpsTextValue, s.fpsTextMode = s.fpsLast, showFPS.Float()
 	}
-	str := s.fps_text
-	x := s.elementX(&show_fps_x, str)
-	y := s.elementY(&show_fps_y)
+	str := s.fpsText
+	x := s.elementX(&showFPSX, str)
+	y := s.elementY(&showFPSY)
 	s.renderer.DrawString(x, y, str)
 }
 
-func (s *Screen) SCR_DrawFrameStdDev() {
-	if show_framestddev.Float() == 0 {
+func (s *Screen) drawFrameStdDev() {
+	if showFrameStdDev.Float() == 0 {
 		return
 	}
 
-	s.stddev_framedevcum += (s.client.Session.FrameDev * 1000) * (s.client.Session.FrameDev * 1000)
+	s.stddevSum += (s.client.Session.FrameDev * 1000) * (s.client.Session.FrameDev * 1000)
 
 	t := sys.Seconds()
-	if t-s.stddev_lastframetime >= 1.0 {
-		s.stddev_lastframestddev = math.Sqrt(s.stddev_framedevcum / float64(s.client.FPSCount-s.stddev_last_fps_count))
-		s.stddev_last_fps_count = s.client.FPSCount
-		s.stddev_framedevcum = 0
-		s.stddev_lastframetime = t
+	if t-s.stddevLastTime >= 1.0 {
+		s.stddevLast = math.Sqrt(s.stddevSum / float64(s.client.FPSCount-s.stddevLastCount))
+		s.stddevLastCount = s.client.FPSCount
+		s.stddevSum = 0
+		s.stddevLastTime = t
 	}
 
 	suffix := ""
-	if show_framestddev.Float() == 2 {
+	if showFrameStdDev.Float() == 2 {
 		suffix = " frame stddev"
 	}
-	str := fmt.Sprintf("%3.1f%s", s.stddev_lastframestddev, suffix)
-	x := s.elementX(&show_framestddev_x, str)
-	y := s.elementY(&show_framestddev_y)
+	str := fmt.Sprintf("%3.1f%s", s.stddevLast, suffix)
+	x := s.elementX(&showFrameStdDevX, str)
+	y := s.elementY(&showFrameStdDevY)
 	s.renderer.DrawString(x, y, str)
 }
 
-func (s *Screen) SCR_DrawSpeed() {
+func (s *Screen) drawSpeed() {
 	var vel qmath.Vec3
 	var mynum int
 
-	if show_speed.Float() == 0 {
+	if showSpeed.Float() == 0 {
 		return
 	}
 
@@ -564,11 +564,11 @@ func (s *Screen) SCR_DrawSpeed() {
 		mynum = s.client.Game.PlayerNum
 	}
 
-	if mynum != s.speed_lastmynum {
-		s.speed_lastmynum = mynum
-		s.speed_lastframetime = t
-		s.speed_display_speed = -1
-		s.speed_maxspeed = 0
+	if mynum != s.speedLastPlayer {
+		s.speedLastPlayer = mynum
+		s.speedLastTime = t
+		s.speedShown = -1
+		s.speedMax = 0
 	}
 
 	if s.client.Game.Spectator == 0 || s.client.Session.DemoPlayback || mynum == s.client.Game.PlayerNum {
@@ -580,42 +580,42 @@ func (s *Screen) SCR_DrawSpeed() {
 	vel[2] = 0
 	speed := vel.Length()
 
-	s.speed_maxspeed = max(s.speed_maxspeed, speed)
+	s.speedMax = max(s.speedMax, speed)
 
-	if s.speed_display_speed >= 0 {
+	if s.speedShown >= 0 {
 		suffix := ""
-		if show_speed.Float() == 2 {
+		if showSpeed.Float() == 2 {
 			suffix = " SPD"
 		}
-		b := qtext.AppendPadInt(s.speed_text[:0], int64(int(s.speed_display_speed)), 3)
+		b := qtext.AppendPadInt(s.speedText[:0], int64(int(s.speedShown)), 3)
 		b = append(b, suffix...)
 		str := unsafe.String(&b[0], len(b))
-		x := s.elementX(&show_speed_x, str)
-		y := s.elementY(&show_speed_y)
+		x := s.elementX(&showSpeedX, str)
+		y := s.elementY(&showSpeedY)
 		s.renderer.DrawString(x, y, str)
 	}
 
-	if t-s.speed_lastframetime >= 0.1 {
-		s.speed_lastframetime = t
-		s.speed_display_speed = s.speed_maxspeed
-		s.speed_maxspeed = 0
+	if t-s.speedLastTime >= 0.1 {
+		s.speedLastTime = t
+		s.speedShown = s.speedMax
+		s.speedMax = 0
 	}
 }
 
-func (s *Screen) SCR_DrawClock() {
+func (s *Screen) drawClock() {
 	var str string
 
-	if scr_clock.Float() == 0 {
+	if clock.Float() == 0 {
 		return
 	}
 
-	if scr_clock.Float() == 2 {
+	if clock.Float() == 2 {
 		now := time.Now()
-		if sec := now.Unix(); s.clock_text == "" || sec != s.clock_textsec {
-			s.clock_text = now.Format("15:04:05")
-			s.clock_textsec = sec
+		if sec := now.Unix(); s.clockText == "" || sec != s.clockTextSecond {
+			s.clockText = now.Format("15:04:05")
+			s.clockTextSecond = sec
 		}
-		str = s.clock_text
+		str = s.clockText
 	} else {
 		var t float32
 		if s.client.Game.ServerTimeWorks {
@@ -626,20 +626,20 @@ func (s *Screen) SCR_DrawClock() {
 		str = qtext.HourString(int(t))
 	}
 
-	x := s.elementX(&scr_clock_x, str)
-	y := s.elementY(&scr_clock_y)
+	x := s.elementX(&clockX, str)
+	y := s.elementY(&clockY)
 	s.renderer.DrawString(x, y, str)
 }
 
-func (s *Screen) SCR_DrawGameClock() {
+func (s *Screen) drawGameClock() {
 	var str, text string
 	var timelimit float32
 
-	if scr_gameclock.Float() == 0 {
+	if gameClock.Float() == 0 {
 		return
 	}
 
-	if scr_gameclock.Float() == 2 || scr_gameclock.Float() == 4 {
+	if gameClock.Float() == 2 || gameClock.Float() == 4 {
 		timelimit = 60 * qtext.ParseFloat(s.client.Game.ServerInfo.Value("timelimit"))
 	} else {
 		timelimit = 0
@@ -656,37 +656,37 @@ func (s *Screen) SCR_DrawGameClock() {
 		str = qtext.HourString(d)
 	}
 
-	if colon := strings.IndexByte(str, ':'); (scr_gameclock.Float() == 3 || scr_gameclock.Float() == 4) && colon >= 0 {
+	if colon := strings.IndexByte(str, ':'); (gameClock.Float() == 3 || gameClock.Float() == 4) && colon >= 0 {
 		text = str[colon+1:] // or just use SecondsToMinutesString() ...
 	} else {
 		text = str
 	}
 
-	x := s.elementX(&scr_gameclock_x, text)
-	y := s.elementY(&scr_gameclock_y)
+	x := s.elementX(&gameClockX, text)
+	y := s.elementY(&gameClockY)
 	s.renderer.DrawString(x, y, text)
 }
 
-func (s *Screen) SCR_DrawDemoClock() {
+func (s *Screen) drawDemoClock() {
 	var str string
 
-	if !s.client.Session.DemoPlayback || scr_democlock.Float() == 0 {
+	if !s.client.Session.DemoPlayback || demoClock.Float() == 0 {
 		return
 	}
 
-	if scr_democlock.Float() == 2 {
+	if demoClock.Float() == 2 {
 		str = qtext.HourString(int(s.client.Session.DemoTime))
 	} else {
 		str = qtext.HourString(int(s.client.Session.DemoTime - s.client.DemoStartTime))
 	}
 
-	x := s.elementX(&scr_democlock_x, str)
-	y := s.elementY(&scr_democlock_y)
+	x := s.elementX(&demoClockX, str)
+	y := s.elementY(&demoClockY)
 	s.renderer.DrawString(x, y, str)
 }
 
-func (s *Screen) SCR_DrawPause() {
-	if scr_showpause.Float() == 0 { // turn off for screenshots
+func (s *Screen) drawPause() {
+	if showPause.Float() == 0 { // turn off for screenshots
 		return
 	}
 
@@ -694,23 +694,23 @@ func (s *Screen) SCR_DrawPause() {
 		return
 	}
 
-	if s.pausepic == nil {
-		s.pausepic = s.renderer.LoadPicture("gfx/pause.lmp", render.DummyFallback)
+	if s.pausePic == nil {
+		s.pausePic = s.renderer.LoadPicture("gfx/pause.lmp", render.DummyFallback)
 	}
 
-	s.renderer.DrawPicture(s.pausepic, (int(s.renderer.ConWidth)-128)/2, (int(s.renderer.ConHeight)-48-24)/2, 128, 24)
+	s.renderer.DrawPicture(s.pausePic, (int(s.renderer.ConWidth)-128)/2, (int(s.renderer.ConHeight)-48-24)/2, 128, 24)
 }
 
-func (s *Screen) SCR_DrawLoading() {
-	if !s.scr_drawloading {
+func (s *Screen) drawLoading() {
+	if !s.showLoading {
 		return
 	}
 
-	if s.loadingpic == nil {
-		s.loadingpic = s.renderer.LoadPicture("gfx/loading.lmp", render.DummyFallback)
+	if s.loadingPic == nil {
+		s.loadingPic = s.renderer.LoadPicture("gfx/loading.lmp", render.DummyFallback)
 	}
 
-	s.renderer.DrawPicture(s.loadingpic, (int(s.renderer.ConWidth)-144)/2, (int(s.renderer.ConHeight)-48-24)/2, 144, 24)
+	s.renderer.DrawPicture(s.loadingPic, (int(s.renderer.ConWidth)-144)/2, (int(s.renderer.ConHeight)-48-24)/2, 144, 24)
 }
 
 func (s *Screen) SCR_BeginLoadingPlaque() {
@@ -724,67 +724,67 @@ func (s *Screen) SCR_BeginLoadingPlaque() {
 
 	// redraw with no console and the loading plaque
 	s.hud.Invalidate()
-	s.scr_drawloading = true
-	s.SCR_UpdateScreen()
-	s.scr_drawloading = false
+	s.showLoading = true
+	s.Update()
+	s.showLoading = false
 
-	s.scr_disabled_for_loading = true
-	s.scr_disabled_time = float32(s.client.Session.RealTime)
+	s.disabledForLoading = true
+	s.disabledTime = float32(s.client.Session.RealTime)
 }
 
 func (s *Screen) SCR_EndLoadingPlaque() {
-	if !s.scr_disabled_for_loading {
+	if !s.disabledForLoading {
 		return
 	}
 
-	s.scr_disabled_for_loading = false
+	s.disabledForLoading = false
 }
 
 /********************************** CONSOLE **********************************/
 
-// SCR_HideConsole takes the console off the screen without the slide.
-func (s *Screen) SCR_HideConsole() {
-	s.scr_conlines = 0
-	s.scr_con_current = 0
+// HideConsole takes the console off the screen without the slide.
+func (s *Screen) HideConsole() {
+	s.consoleLines = 0
+	s.consoleCurrent = 0
 }
 
-func (s *Screen) SCR_SetUpToDrawConsole() {
+func (s *Screen) setUpConsole() {
 	console.Resize(s.renderer.ConWidth)
 
 	// decide on the height of the console
-	if s.SCR_NEED_CONSOLE_BACKGROUND() {
-		s.scr_conlines = float32(s.renderer.ConHeight) // full screen
-		s.scr_con_current = s.scr_conlines
+	if s.needConsoleBackground() {
+		s.consoleLines = float32(s.renderer.ConHeight) // full screen
+		s.consoleCurrent = s.consoleLines
 	} else if input.KeyDest == input.DestConsole {
-		s.scr_conlines = float32(s.renderer.ConHeight) * scr_consize.Float()
-		s.scr_conlines = qtext.Bound(float32(30), s.scr_conlines, float32(s.renderer.ConHeight))
+		s.consoleLines = float32(s.renderer.ConHeight) * consoleSize.Float()
+		s.consoleLines = qtext.Bound(float32(30), s.consoleLines, float32(s.renderer.ConHeight))
 	} else {
-		s.scr_conlines = 0 // none visible
+		s.consoleLines = 0 // none visible
 	}
 
-	if s.scr_conlines < s.scr_con_current {
-		s.scr_con_current = float32(float64(s.scr_con_current) - float64(scr_conspeed.Float())*s.client.Session.TrueFrameTime*float64(s.renderer.ConHeight)/320)
-		s.scr_con_current = max(s.scr_con_current, s.scr_conlines)
-	} else if s.scr_conlines > s.scr_con_current {
-		s.scr_con_current = float32(float64(s.scr_con_current) + float64(scr_conspeed.Float())*s.client.Session.TrueFrameTime*float64(s.renderer.ConHeight)/320)
-		s.scr_con_current = min(s.scr_con_current, s.scr_conlines)
+	if s.consoleLines < s.consoleCurrent {
+		s.consoleCurrent = float32(float64(s.consoleCurrent) - float64(consoleSpeed.Float())*s.client.Session.TrueFrameTime*float64(s.renderer.ConHeight)/320)
+		s.consoleCurrent = max(s.consoleCurrent, s.consoleLines)
+	} else if s.consoleLines > s.consoleCurrent {
+		s.consoleCurrent = float32(float64(s.consoleCurrent) + float64(consoleSpeed.Float())*s.client.Session.TrueFrameTime*float64(s.renderer.ConHeight)/320)
+		s.consoleCurrent = min(s.consoleCurrent, s.consoleLines)
 	}
 
-	if s.clearconsole < s.renderer.NumPages {
-		s.clearconsole++
+	if s.clearConsole < s.renderer.NumPages {
+		s.clearConsole++
 		s.hud.Invalidate()
 	} else {
-		s.clearconsole++
-		if s.clearnotify < s.renderer.NumPages {
-			s.clearnotify++
+		s.clearConsole++
+		if s.clearNotify < s.renderer.NumPages {
+			s.clearNotify++
 		} else {
-			s.clearnotify++
-			s.scr_clearnotifylines = 0
+			s.clearNotify++
+			s.clearNotifyLines = 0
 		}
 	}
 }
 
-func (s *Screen) SCR_DrawDownload(vislines uint) {
+func (s *Screen) drawDownload(vislines uint) {
 	var dlbar []byte
 	var dotlength, barlength int
 
@@ -848,12 +848,12 @@ func (s *Screen) SCR_DrawDownload(vislines uint) {
 	s.renderer.DrawString(8, int(vislines)-22+8, string(dlbar))
 }
 
-func (s *Screen) SCR_DrawMessageMode(y uint) {
+func (s *Screen) drawMessageMode(y uint) {
 	var skip int
 
-	s.clearnotify = 0
+	s.clearNotify = 0
 
-	if s.chat_team {
+	if s.chatTeam {
 		s.renderer.DrawString(8, int(y), "say_team:")
 		skip = 11
 	} else {
@@ -862,20 +862,20 @@ func (s *Screen) SCR_DrawMessageMode(y uint) {
 	}
 
 	// FIXME: clean this up
-	temp := []byte(qtext.CString(s.chat_buffer[:]))
+	temp := []byte(qtext.CString(s.chatBuffer[:]))
 
 	// add the cursor frame
-	if int(sys.CurTime*float64(scr_con_cursorspeed))&1 != 0 {
-		if s.chat_linepos == len(temp) {
+	if int(sys.CurTime*float64(chatCursorSpeed))&1 != 0 {
+		if s.chatPos == len(temp) {
 			temp = append(temp, 0)
 		}
-		temp[s.chat_linepos] = 11
+		temp[s.chatPos] = 11
 	}
 	text := string(temp)
 
 	// prestep if horizontally scrolling
-	if s.chat_linepos+skip >= int(s.renderer.ConWidth>>3) {
-		text = text[min(1+s.chat_linepos+skip-int(s.renderer.ConWidth>>3), len(text)):]
+	if s.chatPos+skip >= int(s.renderer.ConWidth>>3) {
+		text = text[min(1+s.chatPos+skip-int(s.renderer.ConWidth>>3), len(text)):]
 	}
 
 	length := len(text)
@@ -888,56 +888,56 @@ func (s *Screen) SCR_DrawMessageMode(y uint) {
 	}
 }
 
-func (s *Screen) SCR_DrawConsole() {
-	if s.scr_con_current != 0 {
-		s.Con_DrawConsole(int(s.scr_con_current))
-		s.clearconsole = 0
+func (s *Screen) drawConsole() {
+	if s.consoleCurrent != 0 {
+		s.drawConsoleLines(int(s.consoleCurrent))
+		s.clearConsole = 0
 
 		if s.client.Session.Download != nil {
-			s.SCR_DrawDownload(uint(s.scr_con_current))
+			s.drawDownload(uint(s.consoleCurrent))
 		}
 	} else {
 		if input.KeyDest == input.DestGame || input.KeyDest == input.DestMessage {
-			lines := uint(s.Con_DrawNotify()) // only draw notify in game
+			lines := uint(s.drawNotify()) // only draw notify in game
 
 			if input.KeyDest == input.DestMessage {
-				s.SCR_DrawMessageMode(lines * 8)
+				s.drawMessageMode(lines * 8)
 				lines++
 			}
 
 			if lines != 0 {
-				s.clearnotify = 0
+				s.clearNotify = 0
 
-				if lines > s.scr_clearnotifylines {
-					s.scr_clearnotifylines = lines
+				if lines > s.clearNotifyLines {
+					s.clearNotifyLines = lines
 				}
 			}
 		}
 	}
 }
 
-func (s *Screen) SCR_BeginChat(is_chat_team bool) {
+func (s *Screen) beginChat(teamChat bool) {
 	if s.client.Session.State != client.Active {
 		return
 	}
 
-	s.chat_team = is_chat_team
+	s.chatTeam = teamChat
 	input.KeyDest = input.DestMessage
-	s.chat_buffer[0] = 0
-	s.chat_linepos = 0
+	s.chatBuffer[0] = 0
+	s.chatPos = 0
 }
 
-func (s *Screen) Con_MessageMode_f() {
-	s.SCR_BeginChat(false)
+func (s *Screen) messageModeCommand() {
+	s.beginChat(false)
 }
 
-func (s *Screen) Con_MessageMode2_f() {
-	s.SCR_BeginChat(true)
+func (s *Screen) messageMode2Command() {
+	s.beginChat(true)
 }
 
 /*********************************** AUTOID ***********************************/
 
-func qglProject(objx, objy, objz float32, model, proj []float32, view []int, winx, winy, winz *float32) int {
+func projectPoint(objx, objy, objz float32, model, proj []float32, view []int, winx, winy, winz *float32) int {
 	var in, out [4]float32
 
 	in[0] = objx
@@ -970,21 +970,21 @@ func qglProject(objx, objy, objz float32, model, proj []float32, view []int, win
 	return 1
 }
 
-type autoid_player_t struct {
+type autoIDPlayer struct {
 	x, y   float32
 	player *client.Player
 }
 
-func (s *Screen) SCR_SetupAutoID() {
+func (s *Screen) setupAutoID() {
 	var view [4]int
 	var model, project [16]float32
 	var winz float32
 	var visitem client.ItemVis
 	tracknum := -1
 
-	s.autoid_count = 0
+	s.autoIDCount = 0
 
-	if scr_autoid.Float() == 0 {
+	if autoID.Float() == 0 {
 		return
 	}
 
@@ -1036,30 +1036,30 @@ func (s *Screen) SCR_SetupAutoID() {
 			continue
 		}
 
-		id := &s.autoids[s.autoid_count]
+		id := &s.autoIDs[s.autoIDCount]
 		id.player = info
 		origin := state.Origin
-		if qglProject(origin[0], origin[1], origin[2]+28, model[:], project[:], view[:], &id.x, &id.y, &winz) != 0 {
-			s.autoid_count++
+		if projectPoint(origin[0], origin[1], origin[2]+28, model[:], project[:], view[:], &id.x, &id.y, &winz) != 0 {
+			s.autoIDCount++
 		}
 	}
 }
 
-func (s *Screen) SCR_DrawAutoID() {
-	if scr_autoid.Float() == 0 || (!s.client.Session.DemoPlayback && s.client.Game.Spectator == 0) {
+func (s *Screen) drawAutoID() {
+	if autoID.Float() == 0 || (!s.client.Session.DemoPlayback && s.client.Game.Spectator == 0) {
 		return
 	}
 
-	for i := 0; i < s.autoid_count; i++ {
-		x := int(s.autoids[i].x * float32(s.renderer.ConWidth) / float32(s.renderer.FrameWidth))
-		y := int((float32(s.renderer.FrameHeight) - s.autoids[i].y) * float32(s.renderer.ConHeight) / float32(s.renderer.FrameHeight))
-		s.renderer.DrawString(x-len(s.autoids[i].player.Name)*4, y-8, s.autoids[i].player.Name)
+	for i := 0; i < s.autoIDCount; i++ {
+		x := int(s.autoIDs[i].x * float32(s.renderer.ConWidth) / float32(s.renderer.FrameWidth))
+		y := int((float32(s.renderer.FrameHeight) - s.autoIDs[i].y) * float32(s.renderer.ConHeight) / float32(s.renderer.FrameHeight))
+		s.renderer.DrawString(x-len(s.autoIDs[i].player.Name)*4, y-8, s.autoIDs[i].player.Name)
 	}
 }
 
 /********************************* TILE CLEAR *********************************/
 
-func (s *Screen) SCR_TileClear() {
+func (s *Screen) tileClear() {
 	if s.client.Session.State != client.Active && s.client.Game.Intermission != 0 {
 		s.renderer.TileClear(0, 0, int(s.renderer.ConWidth), int(s.renderer.ConHeight))
 		return
@@ -1085,9 +1085,9 @@ func (s *Screen) SCR_TileClear() {
 	}
 }
 
-func (s *Screen) SCR_DrawElements() {
-	if s.scr_drawloading {
-		s.SCR_DrawLoading()
+func (s *Screen) drawElements() {
+	if s.showLoading {
+		s.drawLoading()
 		s.hud.Draw()
 	} else {
 		if s.client.Game.Intermission == 1 {
@@ -1095,47 +1095,47 @@ func (s *Screen) SCR_DrawElements() {
 			console.ClearNotify()
 		} else if s.client.Game.Intermission == 2 {
 			s.hud.DrawFinale()
-			s.SCR_CheckDrawCenterString()
+			s.checkDrawCenterString()
 			console.ClearNotify()
 		}
 
 		if s.client.Session.State == client.Active {
-			s.SCR_DrawRam()
-			s.SCR_DrawNet()
-			s.SCR_DrawTurtle()
-			s.SCR_DrawPause()
-			s.SCR_DrawAutoID()
+			s.drawRAM()
+			s.drawNet()
+			s.drawTurtle()
+			s.drawPause()
+			s.drawAutoID()
 			if s.client.Game.Intermission == 0 {
 				if input.KeyDest != input.DestMenu {
 					s.renderer.DrawCrosshair()
 				}
-				s.SCR_CheckDrawCenterString()
-				s.SCR_DrawSpeed()
-				s.SCR_DrawClock()
-				s.SCR_DrawGameClock()
-				s.SCR_DrawDemoClock()
-				s.SCR_DrawFPS()
-				s.SCR_DrawFrameStdDev()
+				s.checkDrawCenterString()
+				s.drawSpeed()
+				s.drawClock()
+				s.drawGameClock()
+				s.drawDemoClock()
+				s.drawFPS()
+				s.drawFrameStdDev()
 				s.hud.Draw()
 			}
 		}
 
 		if s.client.AutoShotCountdown == 0 {
-			s.SCR_DrawConsole()
-			s.SCR_DrawMenu()
+			s.drawConsole()
+			s.drawMenu()
 		}
 	}
 }
 
-// SCR_DrawMenu draws the menu over the console background while no game is
+// drawMenu draws the menu over the console background while no game is
 // up, and over the dimmed view otherwise.
-func (s *Screen) SCR_DrawMenu() {
+func (s *Screen) drawMenu() {
 	if !s.menu.Visible() {
 		return
 	}
 
-	if s.SCR_NEED_CONSOLE_BACKGROUND() {
-		s.renderer.DrawConsoleBackground(int(s.scr_con_current), true)
+	if s.needConsoleBackground() {
+		s.renderer.DrawConsoleBackground(int(s.consoleCurrent), true)
 	} else if s.renderer.FadeScreen() {
 		s.hud.Invalidate()
 	}
@@ -1147,45 +1147,45 @@ func (s *Screen) SCR_DrawMenu() {
 
 // This is called every frame, and can also be called explicitly to flush text
 // to the screen. It reports whether the frame went to the device.
-func (s *Screen) SCR_UpdateScreen() bool {
-	if !s.scr_initialized {
+func (s *Screen) Update() bool {
+	if !s.initialized {
 		return false // not initialized yet
 	}
 
-	if s.scr_skipupdate || s.block_drawing {
+	if s.skipUpdate || s.blockDrawing {
 		return false
 	}
 
-	if s.scr_disabled_for_loading {
-		if s.client.Session.RealTime-float64(s.scr_disabled_time) > 20 {
-			s.scr_disabled_for_loading = false
+	if s.disabledForLoading {
+		if s.client.Session.RealTime-float64(s.disabledTime) > 20 {
+			s.disabledForLoading = false
 		} else {
 			return false
 		}
 	}
 
-	s.renderer.NumPages = 2 + int(gl_triplebuffer.Float())
+	s.renderer.NumPages = 2 + int(tripleBuffer.Float())
 
 	s.renderer.CheckResize()
 
 	// check for vid changes
-	if s.oldfov != client.FOV.Float() {
-		s.oldfov = client.FOV.Float()
+	if s.oldFOV != client.FOV.Float() {
+		s.oldFOV = client.FOV.Float()
 		s.renderer.RecalcView = 1
 	}
 
-	if s.oldscreensize != client.ViewSize.Float() {
-		s.oldscreensize = client.ViewSize.Float()
+	if s.oldViewSize != client.ViewSize.Float() {
+		s.oldViewSize = client.ViewSize.Float()
 		s.renderer.RecalcView = 1
 	}
 
-	if s.oldsbar != client.StatusBar.Float() {
-		s.oldsbar = client.StatusBar.Float()
+	if s.oldStatusBar != client.StatusBar.Float() {
+		s.oldStatusBar = client.StatusBar.Float()
 		s.renderer.RecalcView = 1
 	}
 
 	if s.renderer.RecalcView != 0 {
-		s.SCR_CalcRefdef()
+		s.calcView()
 	}
 
 	if client.Contrast.Float() > 1 || render.ClearFrame.Float() != 0 {
@@ -1195,32 +1195,32 @@ func (s *Screen) SCR_UpdateScreen() bool {
 	// do 3D refresh drawing, and then update the screen
 	s.renderer.BeginFrame()
 
-	s.SCR_SetUpToDrawConsole()
+	s.setUpConsole()
 
 	s.client.RenderView()
 
-	s.SCR_SetupAutoID()
+	s.setupAutoID()
 
 	// draw any areas not covered by the refresh
-	s.SCR_TileClear()
+	s.tileClear()
 
 	if render.NetGraph.Float() != 0 {
 		lost := s.client.CalcNet()
 		s.renderer.DrawNetGraph(&s.client.PacketLatency, s.client.Session.NetChan.OutgoingSequence, lost, int(s.renderer.ConHeight)-s.hud.Lines)
 	}
 
-	s.SCR_DrawElements()
+	s.drawElements()
 
 	s.browser.Frame(s.client.Session.RealTime)
 
-	s.SCR_CheckAutoScreenshot()
+	s.checkAutoScreenshot()
 
 	s.renderer.SetPost(client.Gamma.Float(), client.Contrast.Float(), s.client.Blend[:])
 
 	return s.renderer.EndFrame(nil)
 }
 
-func (s *Screen) SCR_TimeRefresh_f() {
+func (s *Screen) TimeRefresh() {
 	if s.client.Session.State != client.Active {
 		return
 	}
@@ -1233,7 +1233,7 @@ func (s *Screen) SCR_TimeRefresh_f() {
 	start := float32(sys.Seconds())
 	for i := 0; i < 128; i++ {
 		s.client.Scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
-		s.SCR_UpdateScreen()
+		s.Update()
 	}
 
 	stop := float32(sys.Seconds())
@@ -1242,29 +1242,29 @@ func (s *Screen) SCR_TimeRefresh_f() {
 }
 
 func (s *Screen) SCR_UpdateWholeScreen() {
-	s.SCR_UpdateScreen()
+	s.Update()
 }
 
 /******************************** SCREENSHOTS ********************************/
 
-type image_format_t int
+type imageFormat int
 
 const (
-	IMAGE_PCX image_format_t = iota
-	IMAGE_TGA
-	IMAGE_JPEG
-	IMAGE_PNG
+	imagePCX imageFormat = iota
+	imageTGA
+	imageJPEG
+	imagePNG
 )
 
-func SShot_ExtForFormat(format image_format_t) string {
+func screenshotExt(format imageFormat) string {
 	switch format {
-	case IMAGE_PCX:
+	case imagePCX:
 		return ".pcx"
-	case IMAGE_TGA:
+	case imageTGA:
 		return ".tga"
-	case IMAGE_JPEG:
+	case imageJPEG:
 		return ".jpg"
-	case IMAGE_PNG:
+	case imagePNG:
 		return ".png"
 	}
 	sys.Fatalf("SShot_ExtForFormat: unknown format")
@@ -1272,45 +1272,45 @@ func SShot_ExtForFormat(format image_format_t) string {
 }
 
 // JPEG is not supported (USE_JPEG=0), so it never matches here
-func SShot_FormatForName(name string) image_format_t {
+func screenshotFormatForName(name string) imageFormat {
 	ext := qtext.Ext(name)
 
 	if qtext.CompareFold(ext, "tga") == 0 {
-		return IMAGE_TGA
+		return imageTGA
 	} else if qtext.CompareFold(ext, "png") == 0 {
-		return IMAGE_PNG
-	} else if qtext.CompareFold(scr_sshot_format.String(), "tga") == 0 {
-		return IMAGE_TGA
-	} else if qtext.CompareFold(scr_sshot_format.String(), "png") == 0 {
-		return IMAGE_PNG
+		return imagePNG
+	} else if qtext.CompareFold(screenshotFormat.String(), "tga") == 0 {
+		return imageTGA
+	} else if qtext.CompareFold(screenshotFormat.String(), "png") == 0 {
+		return imagePNG
 	}
-	return IMAGE_PNG
+	return imagePNG
 }
 
-func (s *Screen) SCR_Screenshot(name string) int {
+func (s *Screen) Screenshot(name string) int {
 	success := client.ShotFailed
 
 	if qtext.At(name, 0) == '/' {
 		name = name[1:]
 	}
-	format := SShot_FormatForName(name)
-	name = qtext.ForceExt(name, SShot_ExtForFormat(format))
+	format := screenshotFormatForName(name)
+	name = qtext.ForceExt(name, screenshotExt(format))
 	buffersize := s.renderer.FrameWidth * s.renderer.FrameHeight * 3
 
 	buffer := make([]byte, buffersize)
 
 	s.renderer.ReadPixels(buffer, uint32(s.renderer.FrameWidth), uint32(s.renderer.FrameHeight))
 
-	if format == IMAGE_PNG {
+	if format == imagePNG {
 		s.client.ApplyPost(buffer)
-		if image.WritePNG(name, int(image_png_compression_level.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight) {
+		if image.WritePNG(name, int(pngCompressionLevel.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight) {
 			success = client.ShotSuccess
 		} else {
 			success = client.ShotFailed
 		}
 	}
 
-	if format == IMAGE_TGA {
+	if format == imageTGA {
 		// swap rgb to bgr
 		for i := 0; i < buffersize; i += 3 {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
@@ -1326,12 +1326,12 @@ func (s *Screen) SCR_Screenshot(name string) int {
 	return success
 }
 
-func (s *Screen) SCR_ScreenShot_f() {
+func (s *Screen) screenshotCommand() {
 	var name, ext string
 
-	sshot_dir := scr_sshot_dir.String()
-	if sshot_dir == "" {
-		sshot_dir = s.client.Session.GameDirFile
+	shotDir := screenshotDir.String()
+	if shotDir == "" {
+		shotDir = s.client.Session.GameDirFile
 	}
 
 	if qtext.Argc() == 2 {
@@ -1339,21 +1339,21 @@ func (s *Screen) SCR_ScreenShot_f() {
 	} else if qtext.Argc() == 1 {
 		// find a file name to save it to
 
-		if qtext.CompareFold(scr_sshot_format.String(), "tga") == 0 {
+		if qtext.CompareFold(screenshotFormat.String(), "tga") == 0 {
 			ext = "tga"
 		}
 
-		if qtext.CompareFold(scr_sshot_format.String(), "png") == 0 {
+		if qtext.CompareFold(screenshotFormat.String(), "png") == 0 {
 			ext = "png"
 		}
 		if ext == "" {
-			ext = DEFAULT_SSHOT_FORMAT
+			ext = defaultScreenshotFormat
 		}
 
 		i := 0
 		for i = 0; i < 999; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
-			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.BaseDir, sshot_dir, name))
+			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.BaseDir, shotDir, name))
 			if err != nil {
 				break // file doesn't exist
 			}
@@ -1373,7 +1373,7 @@ func (s *Screen) SCR_ScreenShot_f() {
 		filename = filename[1:]
 	}
 
-	success := s.SCR_Screenshot(fmt.Sprintf("%s/%s", sshot_dir, filename))
+	success := s.Screenshot(fmt.Sprintf("%s/%s", shotDir, filename))
 	if success != client.ShotFailedQuiet {
 		verb := "Couldn't write"
 		if success == client.ShotSuccess {
@@ -1383,7 +1383,7 @@ func (s *Screen) SCR_ScreenShot_f() {
 	}
 }
 
-func (s *Screen) SCR_CheckAutoScreenshot() {
+func (s *Screen) checkAutoScreenshot() {
 	exts := []string{"pcx", "tga", "png", "jpg"}
 
 	if s.client.AutoShotCountdown == 0 {
@@ -1403,13 +1403,13 @@ func (s *Screen) SCR_CheckAutoScreenshot() {
 		filename = filename[1:]
 	}
 
-	sshot_dir := scr_sshot_dir.String()
-	if sshot_dir == "" {
-		sshot_dir = s.client.Session.GameDirFile
+	shotDir := screenshotDir.String()
+	if shotDir == "" {
+		shotDir = s.client.Session.GameDirFile
 	}
-	ext := SShot_ExtForFormat(SShot_FormatForName(filename))
+	ext := screenshotExt(screenshotFormatForName(filename))
 
-	fullsavedname := fmt.Sprintf("%s/%s", sshot_dir, s.client.AutoMatchName)
+	fullsavedname := fmt.Sprintf("%s/%s", shotDir, s.client.AutoMatchName)
 	num := fs.NextFreeSuffix(fullsavedname, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
@@ -1417,105 +1417,105 @@ func (s *Screen) SCR_CheckAutoScreenshot() {
 	}
 
 	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
-	fullsavedname = fmt.Sprintf("%s/%s", sshot_dir, savedname)
+	fullsavedname = fmt.Sprintf("%s/%s", shotDir, savedname)
 
-	if s.SCR_Screenshot(fullsavedname) == client.ShotSuccess {
+	if s.Screenshot(fullsavedname) == client.ShotSuccess {
 		console.Printf("Match scoreboard saved to %s\n", savedname)
 	}
 }
 
 /************************************ INIT ************************************/
 
-func Image_CvarInit() {
+func RegisterImage() {
 	cvar.SetGroup(cvar.GroupScreenshots)
 
-	cvar.Register(&image_png_compression_level)
+	cvar.Register(&pngCompressionLevel)
 
 	cvar.ResetGroup()
 }
 
-func (s *Screen) SCR_CvarInit() {
+func (s *Screen) Register() {
 	cvar.SetGroup(cvar.GroupView)
 	cvar.Register(&client.FOV)
 	cvar.Register(&client.ViewSize)
 
 	cvar.SetGroup(cvar.GroupConsole)
-	cvar.Register(&scr_consize)
-	cvar.Register(&scr_conspeed)
-	cvar.Register(&scr_printspeed)
+	cvar.Register(&consoleSize)
+	cvar.Register(&consoleSpeed)
+	cvar.Register(&printSpeed)
 
 	cvar.SetGroup(cvar.GroupOpenGL)
-	cvar.Register(&gl_triplebuffer)
+	cvar.Register(&tripleBuffer)
 
 	cvar.SetGroup(cvar.GroupScreen)
-	cvar.Register(&scr_showram)
-	cvar.Register(&scr_showturtle)
-	cvar.Register(&scr_showpause)
+	cvar.Register(&showRAM)
+	cvar.Register(&showTurtle)
+	cvar.Register(&showPause)
 	cvar.Register(&client.CenterTime)
 
-	cvar.Register(&scr_clock_x)
-	cvar.Register(&scr_clock_y)
-	cvar.Register(&scr_clock)
+	cvar.Register(&clockX)
+	cvar.Register(&clockY)
+	cvar.Register(&clock)
 
-	cvar.Register(&scr_gameclock_x)
-	cvar.Register(&scr_gameclock_y)
-	cvar.Register(&scr_gameclock)
+	cvar.Register(&gameClockX)
+	cvar.Register(&gameClockY)
+	cvar.Register(&gameClock)
 
-	cvar.Register(&scr_democlock_x)
-	cvar.Register(&scr_democlock_y)
-	cvar.Register(&scr_democlock)
+	cvar.Register(&demoClockX)
+	cvar.Register(&demoClockY)
+	cvar.Register(&demoClock)
 
-	cvar.Register(&show_speed)
-	cvar.Register(&show_speed_x)
-	cvar.Register(&show_speed_y)
+	cvar.Register(&showSpeed)
+	cvar.Register(&showSpeedX)
+	cvar.Register(&showSpeedY)
 
-	cvar.Register(&show_fps)
-	cvar.Register(&show_fps_x)
-	cvar.Register(&show_fps_y)
+	cvar.Register(&showFPS)
+	cvar.Register(&showFPSX)
+	cvar.Register(&showFPSY)
 
-	cvar.Register(&show_framestddev)
-	cvar.Register(&show_framestddev_x)
-	cvar.Register(&show_framestddev_y)
+	cvar.Register(&showFrameStdDev)
+	cvar.Register(&showFrameStdDevX)
+	cvar.Register(&showFrameStdDevY)
 
-	cvar.Register(&scr_autoid)
+	cvar.Register(&autoID)
 	cvar.Register(&render.ColoredText)
 
 	cvar.SetGroup(cvar.GroupScreenshots)
 	cvar.Register(&client.AllowSnap)
-	cvar.Register(&scr_sshot_format)
-	cvar.Register(&scr_sshot_dir)
+	cvar.Register(&screenshotFormat)
+	cvar.Register(&screenshotDir)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("screenshot", s.SCR_ScreenShot_f)
-	cmd.AddCommand("sizeup", s.SCR_SizeUp_f)
-	cmd.AddCommand("sizedown", s.SCR_SizeDown_f)
-	cmd.AddCommand("messagemode", s.Con_MessageMode_f)
-	cmd.AddCommand("messagemode2", s.Con_MessageMode2_f)
+	cmd.AddCommand("screenshot", s.screenshotCommand)
+	cmd.AddCommand("sizeup", s.sizeUpCommand)
+	cmd.AddCommand("sizedown", s.sizeDownCommand)
+	cmd.AddCommand("messagemode", s.messageModeCommand)
+	cmd.AddCommand("messagemode2", s.messageMode2Command)
 }
 
-func (s *Screen) SCR_Init() {
-	s.rampic = s.renderer.LoadPicture("wad:ram", render.DummyFallback)
-	s.netpic = s.renderer.LoadPicture("wad:net", render.DummyFallback)
-	s.turtlepic = s.renderer.LoadPicture("wad:turtle", render.DummyFallback)
+func (s *Screen) LoadPictures() {
+	s.ramPic = s.renderer.LoadPicture("wad:ram", render.DummyFallback)
+	s.netPic = s.renderer.LoadPicture("wad:net", render.DummyFallback)
+	s.turtlePic = s.renderer.LoadPicture("wad:turtle", render.DummyFallback)
 
-	s.scr_initialized = true
+	s.initialized = true
 }
 
-func (s *Screen) SCR_Shutdown() {
-	if s.pausepic != nil {
-		s.renderer.FreePicture(s.pausepic)
-		s.pausepic = nil
+func (s *Screen) FreePictures() {
+	if s.pausePic != nil {
+		s.renderer.FreePicture(s.pausePic)
+		s.pausePic = nil
 	}
 
-	if s.loadingpic != nil {
-		s.renderer.FreePicture(s.loadingpic)
-		s.loadingpic = nil
+	if s.loadingPic != nil {
+		s.renderer.FreePicture(s.loadingPic)
+		s.loadingPic = nil
 	}
 
-	s.renderer.FreePicture(s.turtlepic)
-	s.renderer.FreePicture(s.netpic)
-	s.renderer.FreePicture(s.rampic)
+	s.renderer.FreePicture(s.turtlePic)
+	s.renderer.FreePicture(s.netPic)
+	s.renderer.FreePicture(s.ramPic)
 
-	s.scr_initialized = false
+	s.initialized = false
 }

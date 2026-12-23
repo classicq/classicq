@@ -25,5 +25,5 @@ func (engineHost) Quit() {
 }
 
 func (engineHost) Screenshot(name string) int {
-	return scr.SCR_Screenshot(name)
+	return scr.Screenshot(name)
 }

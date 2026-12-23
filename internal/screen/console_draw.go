@@ -30,31 +30,31 @@ import (
 // console.c: the cvars, the drawing and the edit line; the line store is in
 // console.go
 
-var con_notifylines = cvar.Var{Name: "con_notifylines", Default: "9"}
-var con_notifytime = cvar.Var{Name: "con_notifytime", Default: "120"}
-var con_parsecolors = cvar.Var{Name: "con_parsecolors", Default: "1", OnChange: con_parsecolors_callback}
+var notifyLines = cvar.Var{Name: "con_notifylines", Default: "9"}
+var notifyTime = cvar.Var{Name: "con_notifytime", Default: "120"}
+var parseColors = cvar.Var{Name: "con_parsecolors", Default: "1", OnChange: parseColorsChanged}
 
-const MAXCMDLINE = 256
+const maxCommandLine = 256
 
-func Con_CvarInit() {
+func RegisterConsole() {
 	cvar.SetGroup(cvar.GroupConsole)
-	cvar.Register(&con_notifylines)
-	cvar.Register(&con_notifytime)
-	cvar.Register(&con_parsecolors)
+	cvar.Register(&notifyLines)
+	cvar.Register(&notifyTime)
+	cvar.Register(&parseColors)
 	cvar.ResetGroup()
-	console.ParseColors = con_parsecolors.Float() != 0
+	console.ParseColors = parseColors.Float() != 0
 
 	cmd.AddCommand("clear", console.Clear)
 }
 
-func con_parsecolors_callback(cvar *cvar.Var, value string) bool {
+func parseColorsChanged(cvar *cvar.Var, value string) bool {
 	cvar.SetFloatRaw(float32(qtext.Atof(value)))
 	console.ParseColors = cvar.Float() != 0
 	console.Relayout()
 	return false
 }
 
-func (s *Screen) Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
+func (s *Screen) drawTextLines(y uint32, maxlinestodraw uint32, lastlinetodraw uint32) {
 	if console.First == (console.Last+1)%console.MaxLines {
 		return
 	}
@@ -63,7 +63,7 @@ func (s *Screen) Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodr
 		return
 	}
 
-	if con_parsecolors.Float() == 0 {
+	if parseColors.Float() == 0 {
 		s.renderer.BeginText()
 	}
 
@@ -109,7 +109,7 @@ func (s *Screen) Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodr
 
 		if console.Lines[i]+linelength > console.Size {
 			if console.Stitch != nil {
-				if con_parsecolors.Float() != 0 {
+				if parseColors.Float() != 0 {
 					s.renderer.DrawColoredStringLen(8, int(y), console.Stitched(), 0, int(linelength), console.LineColours[i])
 				} else {
 					s.renderer.DrawStringLen(8, int(y), console.Stitched(), int(linelength))
@@ -118,7 +118,7 @@ func (s *Screen) Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodr
 		} else {
 			// read-only view, the draw functions keep nothing of it
 			line := unsafe.String(&console.Buf[console.Lines[i]], linelength)
-			if con_parsecolors.Float() != 0 {
+			if parseColors.Float() != 0 {
 				s.renderer.DrawColoredStringLen(8, int(y), line, 0, int(linelength), console.LineColours[i])
 			} else {
 				s.renderer.DrawStringLen(8, int(y), line, int(linelength))
@@ -130,23 +130,23 @@ func (s *Screen) Con_DrawTextLines(y uint32, maxlinestodraw uint32, lastlinetodr
 		maxlinestodraw--
 	}
 
-	if con_parsecolors.Float() == 0 {
+	if parseColors.Float() == 0 {
 		s.renderer.EndText()
 	}
 }
 
-func (s *Screen) Con_DrawConsole(pixellines int) {
-	s.renderer.DrawConsoleBackground(pixellines, s.SCR_NEED_CONSOLE_BACKGROUND())
+func (s *Screen) drawConsoleLines(pixellines int) {
+	s.renderer.DrawConsoleBackground(pixellines, s.needConsoleBackground())
 
-	s.Con_DrawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
+	s.drawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, console.Display)
 
-	if s.key_linepos != 0 && uint32(s.key_linepos-1) < console.EditPos {
-		console.EditPos = uint32(s.key_linepos - 1)
-	} else if uint32(s.key_linepos) >= console.EditPos+console.TextColumns {
-		console.EditPos = uint32(s.key_linepos) - console.TextColumns + 1
+	if s.linePos != 0 && uint32(s.linePos-1) < console.EditPos {
+		console.EditPos = uint32(s.linePos - 1)
+	} else if uint32(s.linePos) >= console.EditPos+console.TextColumns {
+		console.EditPos = uint32(s.linePos) - console.TextColumns + 1
 	}
 
-	edit := qtext.CString(s.key_lines[s.edit_line][console.EditPos:])
+	edit := qtext.CString(s.keyLines[s.editIndex][console.EditPos:])
 	linelength := uint32(len(edit))
 	if linelength > console.TextColumns {
 		linelength = console.TextColumns
@@ -157,8 +157,8 @@ func (s *Screen) Con_DrawConsole(pixellines int) {
 	tmpline := make([]byte, linelength+1)
 	copy(tmpline, edit)
 
-	if int(sys.Seconds()*float64(s.con_cursorspeed))&1 != 0 {
-		pos := uint32(s.key_linepos) - console.EditPos
+	if int(sys.Seconds()*float64(s.cursorSpeed))&1 != 0 {
+		pos := uint32(s.linePos) - console.EditPos
 		if tmpline[pos] == 0 {
 			linelength++
 		}
@@ -168,11 +168,11 @@ func (s *Screen) Con_DrawConsole(pixellines int) {
 	s.renderer.DrawStringLen(8, pixellines-22, string(tmpline[:linelength]), int(linelength))
 }
 
-func (s *Screen) Con_DrawNotify() uint32 {
+func (s *Screen) drawNotify() uint32 {
 	now := sys.Micros()
 
-	notifytime := uint64(float64(con_notifytime.Float()) * 1000000)
-	maxnotifylines := uint32(con_notifylines.Float())
+	notifytime := uint64(float64(notifyTime.Float()) * 1000000)
+	maxnotifylines := uint32(notifyLines.Float())
 	if maxnotifylines > console.MaxNotifyLines {
 		maxnotifylines = console.MaxNotifyLines
 	}
@@ -185,7 +185,7 @@ func (s *Screen) Con_DrawNotify() uint32 {
 		maxnotifylines--
 	}
 
-	s.Con_DrawTextLines(0, maxnotifylines, console.Last)
+	s.drawTextLines(0, maxnotifylines, console.Last)
 
 	return maxnotifylines
 }

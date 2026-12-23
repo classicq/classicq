@@ -67,7 +67,7 @@ var serverBrowser = browser.New(&renderer)
 var menus = menu.New(engineMenuHost{}, &renderer, &snd, serverBrowser)
 
 // scr puts the frame together and routes the keys.
-var scr = screen.NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)
+var scr = screen.New(&renderer, &cl, statusBar, menus, serverBrowser)
 
 var host_inerror = false
 
@@ -125,17 +125,17 @@ func Host_Frame(time float64) {
 	var key input.Key
 	var down bool
 	for renderer.KeyEvent(&key, &down) {
-		scr.Key_Event(key, down)
+		scr.KeyEvent(key, down)
 	}
 
 	if focuschanged {
-		scr.Key_ClearStates()
+		scr.ClearKeyStates()
 	}
 
 	cl.Update()
 
 	// update video
-	if scr.SCR_UpdateScreen() {
+	if scr.Update() {
 		SCR_AutoShot()
 	}
 
@@ -259,14 +259,14 @@ func Host_Init(argv []string) {
 	renderer.RegisterVideo()
 	cmd.AddCommand("vid_restart", Host_VideoRestart)
 	snd.Register()
-	screen.Image_CvarInit()
+	screen.RegisterImage()
 	renderer.Register()
-	cmd.AddCommand("timerefresh", scr.SCR_TimeRefresh_f)
-	screen.Con_CvarInit()
-	scr.SCR_CvarInit()
+	cmd.AddCommand("timerefresh", scr.TimeRefresh)
+	screen.RegisterConsole()
+	scr.Register()
 	if !dedicated {
 		cl.Register()
-		cmd.AddCommand("toggleconsole", scr.ToggleConsole_f)
+		cmd.AddCommand("toggleconsole", scr.ToggleConsole)
 		cl.RegisterInput()
 		client.RegisterPrediction()
 		cl.RegisterCamera()
@@ -284,7 +284,7 @@ func Host_Init(argv []string) {
 	netchan.RegisterVars()
 	cl.RegisterStats()
 	render.RegisterDraw()
-	screen.Key_CvarInit()
+	screen.RegisterKeys()
 	menus.Register()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
@@ -335,7 +335,7 @@ func Host_Init(argv []string) {
 	model.Init(modelHost{})
 	serverBrowser.Init()
 
-	scr.Key_Init()
+	scr.InitKeys()
 	cl.Init()
 	menus.Init()
 

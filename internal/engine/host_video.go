@@ -33,7 +33,7 @@ func Host_VideoOpen() {
 
 	menus.LoadPictures()
 	statusBar.LoadPictures()
-	scr.SCR_Init()
+	scr.LoadPictures()
 }
 
 // Host_VideoClose frees what Host_VideoOpen loaded, the models with it, and
@@ -41,7 +41,7 @@ func Host_VideoOpen() {
 func Host_VideoClose() {
 	renderer.ShutdownSkins()
 	model.Clear()
-	scr.SCR_Shutdown()
+	scr.FreePictures()
 	statusBar.FreePictures()
 	menus.FreePictures()
 	renderer.Close()
