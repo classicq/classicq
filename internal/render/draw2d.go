@@ -72,17 +72,27 @@ func (r *Renderer) uiQuad(texnum, alphatest int,
 		b.orthoH = oh
 	}
 
-	v := r.uiVerts[r.numUIVerts : r.numUIVerts+6]
+	v := (*[6]uiVertex)(r.uiVerts[r.numUIVerts:])
 
-	v[0] = uiVertex{x: x0, y: y0, u: s0, v: t0, rgba: rgba}
-	v[1] = uiVertex{x: x1, y: y0, u: s1, v: t0, rgba: rgba}
-	v[2] = uiVertex{x: x1, y: y1, u: s1, v: t1, rgba: rgba}
-	v[3] = uiVertex{x: x0, y: y0, u: s0, v: t0, rgba: rgba}
-	v[4] = uiVertex{x: x1, y: y1, u: s1, v: t1, rgba: rgba}
-	v[5] = uiVertex{x: x0, y: y1, u: s0, v: t1, rgba: rgba}
+	v[0].set(x0, y0, s0, t0, rgba)
+	v[1].set(x1, y0, s1, t0, rgba)
+	v[2].set(x1, y1, s1, t1, rgba)
+	v[3].set(x0, y0, s0, t0, rgba)
+	v[4].set(x1, y1, s1, t1, rgba)
+	v[5].set(x0, y1, s0, t1, rgba)
 
 	r.numUIVerts += 6
 	b.numVerts += 6
+}
+
+// set writes the vertex field by field. Assigning a whole vertex builds it
+// on the stack first, and the copy from there stalls on the fresh fields.
+func (v *uiVertex) set(x, y, s, t float32, rgba [4]byte) {
+	v.x = x
+	v.y = y
+	v.u = s
+	v.v = t
+	v.rgba = rgba
 }
 
 func (r *Renderer) usedUIVerts() []uiVertex {
