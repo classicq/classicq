@@ -364,11 +364,11 @@ func (s *Screen) SCR_CalcRefdef() {
 	}
 
 	if size >= 120 {
-		s.hud.sb_lines = 0 // no status bar at all
+		s.hud.Sb_lines = 0 // no status bar at all
 	} else if size >= 110 {
-		s.hud.sb_lines = 24 // no inventory
+		s.hud.Sb_lines = 24 // no inventory
 	} else {
-		s.hud.sb_lines = 24 + 16 + 8
+		s.hud.Sb_lines = 24 + 16 + 8
 	}
 
 	if client.ViewSize.Float() >= 100.0 {
@@ -381,14 +381,14 @@ func (s *Screen) SCR_CalcRefdef() {
 	if s.client.Game.Intermission != 0 {
 		full = true
 		size = 100.0
-		s.hud.sb_lines = 0
+		s.hud.Sb_lines = 0
 	}
 	size = float32(float64(size) / 100.0)
 
 	if client.StatusBar.Float() == 0 && full {
 		h = int(s.renderer.ConHeight)
 	} else {
-		h = int(s.renderer.ConHeight) - s.hud.sb_lines
+		h = int(s.renderer.ConHeight) - s.hud.Sb_lines
 	}
 
 	s.client.Scene.View.Rect.Width = int(float32(s.renderer.ConWidth) * size)
@@ -399,8 +399,8 @@ func (s *Screen) SCR_CalcRefdef() {
 
 	s.client.Scene.View.Rect.Height = int(float32(s.renderer.ConHeight) * size)
 	if client.StatusBar.Float() != 0 || !full {
-		if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight)-s.hud.sb_lines {
-			s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight) - s.hud.sb_lines
+		if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight)-s.hud.Sb_lines {
+			s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight) - s.hud.Sb_lines
 		}
 	} else if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight) {
 		s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight)
@@ -489,7 +489,7 @@ func (s *Screen) elementX(x *cvar.Var, str string) int {
 
 func (s *Screen) elementY(y *cvar.Var) int {
 	if y.Float() < 0 {
-		return int(float32(int(s.renderer.ConHeight)-s.hud.sb_lines) + 8*y.Float())
+		return int(float32(int(s.renderer.ConHeight)-s.hud.Sb_lines) + 8*y.Float())
 	}
 	return int(8 * y.Float())
 }
@@ -1064,21 +1064,21 @@ func (s *Screen) SCR_TileClear() {
 
 	if s.client.Scene.View.Rect.X > 0 {
 		// left
-		s.renderer.TileClear(0, 0, s.client.Scene.View.Rect.X, int(s.renderer.ConHeight)-s.hud.sb_lines)
+		s.renderer.TileClear(0, 0, s.client.Scene.View.Rect.X, int(s.renderer.ConHeight)-s.hud.Sb_lines)
 		// right
 		s.renderer.TileClear(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width, 0,
-			int(s.renderer.ConWidth)-(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width), int(s.renderer.ConHeight)-s.hud.sb_lines)
+			int(s.renderer.ConWidth)-(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width), int(s.renderer.ConHeight)-s.hud.Sb_lines)
 	}
 	if s.client.Scene.View.Rect.Y > 0 {
 		// top
 		s.renderer.TileClear(s.client.Scene.View.Rect.X, 0, s.client.Scene.View.Rect.Width, s.client.Scene.View.Rect.Y)
 	}
-	if s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height < int(s.renderer.ConHeight)-s.hud.sb_lines {
+	if s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height < int(s.renderer.ConHeight)-s.hud.Sb_lines {
 		// bottom
 		s.renderer.TileClear(s.client.Scene.View.Rect.X,
 			s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height,
 			s.client.Scene.View.Rect.Width,
-			int(s.renderer.ConHeight)-s.hud.sb_lines-(s.client.Scene.View.Rect.Height+s.client.Scene.View.Rect.Y))
+			int(s.renderer.ConHeight)-s.hud.Sb_lines-(s.client.Scene.View.Rect.Height+s.client.Scene.View.Rect.Y))
 	}
 }
 
@@ -1203,7 +1203,7 @@ func (s *Screen) SCR_UpdateScreen() bool {
 
 	if render.NetGraph.Float() != 0 {
 		lost := s.client.CalcNet()
-		s.renderer.DrawNetGraph(&s.client.PacketLatency, s.client.Session.NetChan.OutgoingSequence, lost, int(s.renderer.ConHeight)-s.hud.sb_lines)
+		s.renderer.DrawNetGraph(&s.client.PacketLatency, s.client.Session.NetChan.OutgoingSequence, lost, int(s.renderer.ConHeight)-s.hud.Sb_lines)
 	}
 
 	s.SCR_DrawElements()

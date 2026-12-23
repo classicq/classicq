@@ -41,7 +41,7 @@ type HUD struct {
 
 	sb_inited int
 
-	sb_lines  int // scan lines to draw
+	Sb_lines  int // scan lines to draw
 	sbar_xofs int
 
 	sb_showscores     bool
@@ -1626,7 +1626,7 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 		return
 	}
 
-	if h.sb_lines == 0 {
+	if h.Sb_lines == 0 {
 		return // not enuff room
 	}
 
@@ -1644,8 +1644,8 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 		}
 
 		// draw the text
-		y = int(h.renderer.ConHeight) - h.sb_lines - 1
-		numlines = h.sb_lines / 8
+		y = int(h.renderer.ConHeight) - h.Sb_lines - 1
+		numlines = h.Sb_lines / 8
 		if numlines < 3 {
 			return // not enough room
 		}
@@ -1716,7 +1716,7 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 
 		// draw seperator
 		x += 208
-		for y = int(h.renderer.ConHeight) - h.sb_lines; y < int(h.renderer.ConHeight)-6; y += 2 {
+		for y = int(h.renderer.ConHeight) - h.Sb_lines; y < int(h.renderer.ConHeight)-6; y += 2 {
 			h.renderer.DrawCharacter(x, y, 14)
 		}
 
@@ -1726,7 +1726,7 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 	// drawteams:
 	h.Sbar_SortTeams()
 
-	y = int(h.renderer.ConHeight) - h.sb_lines
+	y = int(h.renderer.ConHeight) - h.Sb_lines
 	for i = 0; i < h.scoreboardteams && y < int(h.renderer.ConHeight)-8+1; i++ {
 		k = h.teamsort[i]
 		tm = &h.teams[k]
@@ -1873,7 +1873,7 @@ func (h *HUD) Sbar_Draw() {
 	}
 
 	// top line
-	if h.sb_lines > 24 {
+	if h.Sb_lines > 24 {
 		if h.client.Game.Spectator == 0 || h.client.AutoCam == client.CamTrack {
 			h.Sbar_DrawInventory()
 		}
@@ -1884,7 +1884,7 @@ func (h *HUD) Sbar_Draw() {
 	}
 
 	// main area
-	if h.sb_lines > 0 {
+	if h.Sb_lines > 0 {
 		if h.client.Game.Spectator != 0 {
 			if h.client.AutoCam != client.CamTrack {
 				h.Sbar_DrawPic(0, 0, h.sb_scorebar, 320, 24)
@@ -1918,16 +1918,16 @@ func (h *HUD) Sbar_Draw() {
 	// clear unused areas in GL
 	if h.renderer.ConWidth > 320 && !headsup {
 		if scr_centerSbar.Float() != 0 { // left
-			h.renderer.TileClear(0, int(h.renderer.ConHeight)-h.sb_lines, h.sbar_xofs, h.sb_lines)
+			h.renderer.TileClear(0, int(h.renderer.ConHeight)-h.Sb_lines, h.sbar_xofs, h.Sb_lines)
 		}
 
-		h.renderer.TileClear(320+h.sbar_xofs, int(h.renderer.ConHeight)-h.sb_lines, int(h.renderer.ConWidth)-(320+h.sbar_xofs), h.sb_lines) // right
+		h.renderer.TileClear(320+h.sbar_xofs, int(h.renderer.ConHeight)-h.Sb_lines, int(h.renderer.ConWidth)-(320+h.sbar_xofs), h.Sb_lines) // right
 	}
-	if !headsup && h.client.Game.Spectator != 0 && h.client.AutoCam != client.CamTrack && h.sb_lines > SBAR_HEIGHT {
-		h.renderer.TileClear(h.sbar_xofs, int(h.renderer.ConHeight)-h.sb_lines, 320, h.sb_lines-SBAR_HEIGHT)
+	if !headsup && h.client.Game.Spectator != 0 && h.client.AutoCam != client.CamTrack && h.Sb_lines > SBAR_HEIGHT {
+		h.renderer.TileClear(h.sbar_xofs, int(h.renderer.ConHeight)-h.Sb_lines, 320, h.Sb_lines-SBAR_HEIGHT)
 	}
 
-	if h.renderer.ConWidth >= 512 && h.sb_lines > 0 && h.client.Game.GameType == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
+	if h.renderer.ConWidth >= 512 && h.Sb_lines > 0 && h.client.Game.GameType == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
 		h.Sbar_MiniDeathmatchOverlay()
 	}
 }
