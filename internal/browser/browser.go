@@ -85,8 +85,8 @@ type Browser struct {
 	serverInsertPort    [512]byte
 	serverInsertPortPos int
 
-	// k += snprintf(string + k, sizeof(string) - k, ...) on a 512 byte buffer that
-	// C keeps on the stack; here it lives between frames so drawing allocates nothing.
+	// the line being drawn, cut at 511 bytes; kept between frames so that
+	// drawing allocates nothing
 	row           []byte
 	sortedPlayers []*playerInfo // kept between frames
 }
@@ -130,6 +130,8 @@ const helpPages = 4
 const windowServers = 0
 const windowHelp = 2
 
+// Register registers the commands, the macros and the variables of the
+// browser.
 func (b *Browser) Register() {
 	cmd.AddCommand("sb_activate", b.Activate)
 	cmd.AddCommand("sb_list", b.listTabsCommand)
@@ -163,10 +165,13 @@ func (b *Browser) Register() {
 	cvar.Register(&highlightSortColumnAlpha)
 }
 
+// Init sets the status line the browser starts with.
 func (b *Browser) Init() {
 	b.setStatus("Loading...")
 }
 
+// Shutdown stops the scanner and the QTV lookup and forgets the tabs and
+// the friends.
 func (b *Browser) Shutdown() {
 	if b.scanner != nil {
 		b.scanner.close()
@@ -187,6 +192,8 @@ func (b *Browser) Shutdown() {
 	}
 }
 
+// Activate opens the browser, and keys go to it until it closes. The first
+// time it sets up the default tabs and starts a scan.
 func (b *Browser) Activate() {
 	if b.open {
 		return
@@ -254,6 +261,8 @@ func (b *Browser) connectThroughQTV(server *serverInfo, now float64) {
 	b.qtvTime = now
 }
 
+// Frame takes over what the scanner found since the last frame and, while
+// the browser is open, draws it. now is the clock of the client.
 func (b *Browser) Frame(now float64) {
 	if b.qtvPending {
 		if !b.qtv.waiting() {
@@ -269,8 +278,7 @@ func (b *Browser) Frame(now float64) {
 			b.qtv = nil
 		}
 
-		// C destroys the retriever a second time when the reply and the
-		// timeout fall in the same frame
+		// unless the reply came in this very frame
 		if b.qtv != nil && float64(qtvConnectTimeout.Float())+b.qtvTime < now {
 			console.Printf("Sorry qtv lookup timed out.\n")
 			b.qtvPending = false

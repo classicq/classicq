@@ -29,10 +29,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// server_browser_qtv.c: asks the QTV lookup service for the stream of a
-// server. The thread is a goroutine, Sys_Thread_DeleteThread is waiting on
-// the channel.
-
 type qtvStatus int32
 
 const (
@@ -41,6 +37,8 @@ const (
 	qtvFailed
 )
 
+// qtvRequest asks the QTV lookup service for the stream of a server, from
+// a goroutine of its own; thread is closed when that ends.
 type qtvRequest struct {
 	thread chan struct{}
 	mu     sync.Mutex
@@ -58,7 +56,7 @@ func (q *qtvRequest) status() qtvStatus {
 	return qtvStatus(q.state.Load())
 }
 
-// the reply, with false where C returns a null pointer
+// reply returns the stream the service named, false when it named none.
 func (q *qtvRequest) reply() (string, bool) {
 	ret := ""
 	ok := false

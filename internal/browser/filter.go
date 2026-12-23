@@ -31,7 +31,7 @@ type filter struct {
 }
 
 type filterField struct {
-	kind  int // 0 - float, 1 - string
+	kind  int // 0 is a number, 1 is text
 	name  string
 	match func(server *serverInfo, filter *filter) bool
 }

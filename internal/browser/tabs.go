@@ -52,8 +52,8 @@ type serverTab struct {
 	serverCount  int
 	position     int
 	changed      bool
-	serverIndex  []int  // nil where C has no array
-	playerFilter string // "" is C's null pointer
+	serverIndex  []int  // nil while the tab has no servers
+	playerFilter string // "" when there is none
 	textFilter   string
 	filters      []*filter
 	friends      bool
@@ -158,7 +158,8 @@ func (b *Browser) tabNamed(name string) *serverTab {
 	return nil
 }
 
-// The server under the cursor; nil where C would read past the list.
+// selectedServer is the server under the cursor of tab, nil when the cursor
+// is off the list.
 func (b *Browser) selectedServer(tab *serverTab) *serverInfo {
 	i := tab.position
 	if tab.serverIndex != nil {

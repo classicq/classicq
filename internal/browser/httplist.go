@@ -27,12 +27,10 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// httplist.c: server list fallback fetched over plain HTTP.
-
 const httpListTimeout = 1500000
 const httpListMaxResponse = 256 * 1024
 
-// Numeric only, never resolves
+// parseIPv4 parses a.b.c.d:port. It never resolves a name.
 func parseIPv4(token string, addr *sys.Addr) bool {
 	*addr = sys.Addr{}
 
@@ -91,7 +89,8 @@ func parseIPv4(token string, addr *sys.Addr) bool {
 	return true
 }
 
-// Accepts any body containing quoted or line separated "a.b.c.d:port" entries
+// parseHTTPList collects the a.b.c.d:port entries of body, quoted or one a
+// line, into addrs and returns their number.
 func parseHTTPList(body string, addrs []sys.Addr) uint {
 	var addr sys.Addr
 	count := uint(0)
@@ -196,7 +195,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 			total += r
 		}
 
-		// the C string ends at the first NUL
+		// the text ends at the first zero byte
 		text := string(response[:total])
 		if i := strings.IndexByte(text, 0); i >= 0 {
 			text = text[:i]

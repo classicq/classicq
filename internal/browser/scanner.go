@@ -30,11 +30,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// serverscanner.c: asks the master servers for the server list, then
-// queries and pings every server from its own thread. The thread is a
-// goroutine, the mutex a sync.Mutex; the fields C marks volatile are atomic,
-// the others are shared without locks as in C.
-
 type scannerStatus int32
 
 const (
@@ -53,7 +48,8 @@ const (
 	serverFailed
 )
 
-// The string pointers are nil where C has null pointers.
+// playerInfo is a player of a status reply. A string the server did not
+// send is nil.
 type playerInfo struct {
 	name        *string
 	team        *string
@@ -75,7 +71,7 @@ type serverInfo struct {
 	addr          sys.Addr
 	status        serverStatus
 	pingTime      uint32  // In microseconds
-	hostname      *string // Note, this is the _QW_ text 'hostname'
+	hostname      *string // the hostname key of the serverinfo, not a DNS name
 	gameDir       *string
 	maxClients    uint32
 	maxSpectators uint32
@@ -110,6 +106,9 @@ type scannedServer struct {
 	info            serverInfo
 }
 
+// scanner asks the master servers for the server list, then queries and
+// pings every server from a goroutine of its own. The lists are behind mu
+// and the state is atomic; the servers handed out are read without a lock.
 type scanner struct {
 	sockets         [sys.NumAddrTypes]*sys.Socket
 	thread          chan struct{} // closed when the thread has ended
@@ -132,7 +131,7 @@ type scanner struct {
 	state           atomic.Int32
 	updated         bool
 
-	httpSources   string // "" is C's null pointer
+	httpSources   string // "" when there are none
 	httpThread    chan struct{}
 	httpAddrs     []sys.Addr
 	numHTTPAddrs  uint
@@ -219,8 +218,7 @@ func unwantedServer(server *serverInfo) bool {
 	return false
 }
 
-// The reply is parsed in place like C does with its NUL terminators; the
-// buffer ends where the packet ends.
+// parseStatusReply fills the server from the reply to a status request.
 func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 	var name, team [32]*string
 	var spectator [32]bool
@@ -506,7 +504,6 @@ func (s *scanner) addServer(newaddr *sys.Addr) *scannedServer {
 		return nil
 	}
 
-	// a linear scan, as in C
 	for qwserver := s.servers; qwserver != nil; qwserver = qwserver.next {
 		if newaddr.Equal(&qwserver.info.addr) {
 			return nil
@@ -1000,7 +997,8 @@ func (s *scanner) dataUpdated() bool {
 	return ret
 }
 
-// numservers is left alone where C does not allocate the array
+// serverList returns the servers that answered and clears the update flag.
+// Past 10000 known servers it returns nothing and leaves numservers alone.
 func (s *scanner) serverList(numservers *uint) []*serverInfo {
 	var servers []*serverInfo
 

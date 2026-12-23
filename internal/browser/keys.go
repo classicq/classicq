@@ -25,6 +25,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// Key handles a key press while the browser is open.
 func (b *Browser) Key(key int, now float64) {
 	if key >= int(input.KeyF1) && key <= int(input.KeyF12) {
 		if kb, ok := input.Binding(input.Key(key)); ok {
@@ -309,7 +310,8 @@ func (b *Browser) serverInsertKey(key int) {
 	}
 }
 
-// str is the whole C buffer, the text ends at its first NUL
+// editTextBox applies a key to the text in str, which ends at its first
+// zero byte, and to the cursor.
 func editTextBox(key int, str []byte, position *int) {
 	size := len(str)
 	length := qtext.BufEnd(str, 0)
@@ -347,7 +349,7 @@ func editTextBox(key int, str []byte, position *int) {
 		if *position < 1 {
 			return
 		}
-		// C reads one byte past the buffer here, the last byte is cleared instead
+		// the text moves down over the deleted byte, the last byte is cleared
 		for i < size-1 {
 			str[i] = str[i+1]
 			i++
