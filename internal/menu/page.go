@@ -90,6 +90,7 @@ type presetItem struct {
 	numValues uint
 }
 
+// page is a screen made of a list of items with a cursor.
 type page struct {
 	failed int
 

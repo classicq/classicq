@@ -22,7 +22,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// an empty command is the NULL separator row of C
+// an empty command is a separator row
 var bindNames = [][2]string{
 	{"+forward", "move forward"},
 	{"+back", "move back"},

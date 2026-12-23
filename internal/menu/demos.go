@@ -57,7 +57,7 @@ const (
 
 type dirEntry struct {
 	kind entryType
-	name string // "" is C's null pointer
+	name string
 	size int
 	time time.Time
 }
@@ -109,7 +109,7 @@ func (m *Menu) readDemoDirectory() {
 
 	m.scanDemoDirectory(fs.BaseDir, false)
 
-	// scan ro_data_path for shipped demos, dedupe by name
+	// the demos shipped with the game, unless one of the same name is there already
 	if fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
 		m.scanDemoDirectory(fs.ReadOnlyDir, true)
 	}
@@ -124,7 +124,8 @@ func (m *Menu) readDemoDirectory() {
 	m.positionDemoCursor()
 }
 
-// one directory scan of Demo_ReadDirectory; the shipped data path dedupes by name
+// scanDemoDirectory adds the demos and directories under base to the list,
+// with dedupe leaving out the names that are on it already.
 func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
 	var i, size int
 	var kind entryType
@@ -183,7 +184,8 @@ func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
 	}
 }
 
-// the Win32 scan also lists qwz and reads nFileSizeLow; the POSIX scan uses stat
+// Windows lists compressed qwz demos as well, and keeps the low 32 bits of a
+// file size.
 func isDemoExtension(ext string) bool {
 	if qtext.CompareFold(ext, ".qwd") == 0 || qtext.CompareFold(ext, ".mvd") == 0 {
 		return true

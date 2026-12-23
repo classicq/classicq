@@ -76,7 +76,7 @@ type Menu struct {
 	videoFullscreenBegin  uint
 	videoWindowCursor     uint
 	videoWindowBegin      uint
-	videoSelectedMode     string // "" is C's null pointer
+	videoSelectedMode     string // "" when there is none
 
 	verifyOldCvarWidth        string
 	verifyOldCvarHeight       string
@@ -168,6 +168,7 @@ var scaleMenu = cvar.Var{Name: "scr_scaleMenu", Default: "0"}
 
 var centerMenu = cvar.Var{Name: "scr_centerMenu", Default: "1"}
 
+// Register registers the variables and the commands of the menu.
 func (m *Menu) Register() {
 	cvar.SetGroup(cvar.GroupScreen)
 	cvar.Register(&centerMenu)
@@ -190,6 +191,7 @@ func (m *Menu) Register() {
 	cmd.AddCommand("menu_quit", m.AskQuit)
 }
 
+// Init builds the pages of the options, fps and multiplayer screens.
 func (m *Menu) Init() {
 	m.optionsPage = newPage(1, stateMain)
 	if m.optionsPage != nil {
@@ -255,6 +257,7 @@ func (m *Menu) Init() {
 	}
 }
 
+// Shutdown drops the pages Init built.
 func (m *Menu) Shutdown() {
 	m.optionsPage.clear()
 	m.optionsPage = nil
@@ -266,6 +269,8 @@ func (m *Menu) Shutdown() {
 	m.multiplayerPage = nil
 }
 
+// LoadPictures loads the pictures of the menu. The host calls it when the
+// display opens.
 func (m *Menu) LoadPictures() {
 	var i uint
 	var buf string
@@ -305,6 +310,7 @@ func (m *Menu) LoadPictures() {
 	m.playerPic = m.renderer.LoadPicture("gfx/menuplyr.lmp", render.DummyFallback)
 }
 
+// FreePictures frees what LoadPictures loaded.
 func (m *Menu) FreePictures() {
 	var i uint
 
@@ -341,6 +347,8 @@ func (m *Menu) FreePictures() {
 	m.renderer.FreePicture(m.plaquePic)
 }
 
+// Frame runs once a frame, before anything is drawn: a video mode waiting
+// to be confirmed goes back when its time is up.
 func (m *Menu) Frame() {
 	if m.state == stateVideoVerify {
 		if sys.CurTime >= m.verifyFailTime {
@@ -351,11 +359,13 @@ func (m *Menu) Frame() {
 	}
 }
 
-// MenuVisible reports whether a menu is up and has the keys.
+// Visible reports whether a menu is up and has the keys.
 func (m *Menu) Visible() bool {
 	return m.state != stateNone && input.KeyDest == input.DestMenu
 }
 
+// Draw draws the screen the menu is on. What goes behind it is up to the
+// caller.
 func (m *Menu) Draw() {
 	var oldconwidth int
 	var oldconheight int
@@ -443,6 +453,7 @@ func (m *Menu) Draw() {
 	}
 }
 
+// Key handles a key press while the menu has the keys.
 func (m *Menu) Key(key int) {
 	switch m.state {
 	case stateNone:
@@ -501,6 +512,8 @@ func (m *Menu) Key(key int) {
 	}
 }
 
+// Toggle opens the main menu. From another screen of the menu it goes back
+// to the main one, and on the main one it closes the menu.
 func (m *Menu) Toggle() {
 	m.enterSound = true
 

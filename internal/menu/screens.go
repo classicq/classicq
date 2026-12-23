@@ -166,6 +166,8 @@ func (m *Menu) helpKey(key int) {
 
 }
 
+// AskQuit opens the screen that asks whether to quit, or quits at once
+// when cl_confirmquit is off.
 func (m *Menu) AskQuit() {
 	if client.ConfirmQuit.Float() != 0 {
 		if m.state == stateQuit {
@@ -173,7 +175,7 @@ func (m *Menu) AskQuit() {
 		}
 		m.wasInMenus = (input.KeyDest == input.DestMenu)
 		m.quitPrevState = m.state
-		sys.Rand() // keeps the rand() sequence of C, which picks a quit message here
+		sys.Rand() // the original picks a quit message here; the sequence has to stay
 		m.enter(stateQuit)
 	} else {
 		m.host.Quit()
