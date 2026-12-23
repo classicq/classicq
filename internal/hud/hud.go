@@ -68,9 +68,6 @@ type HUD struct {
 	interPic    *render.Picture
 	finalePic   *render.Picture
 
-	// itoa formats into it; a result lives until the next call
-	itoaBuf [12]byte
-
 	fragSort        [protocol.MaxClients]int
 	scoreboardLines int
 	fragSortFrame   int

@@ -18,31 +18,26 @@
 package hud
 
 import (
+	"strconv"
+
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/render"
 )
 
 func (h *HUD) drawIntermissionNumber(x, y, num, digits, color int, rightAlign bool) {
-	var str, ptr string
-	var l, frame int
+	var buf [20]byte
 
-	str = h.itoa(num)
-	l = len(str)
-	ptr = str
+	str := strconv.AppendInt(buf[:0], int64(num), 10)
+	l := len(str)
 	if l > digits {
-		ptr = ptr[l-digits:]
+		str = str[l-digits:]
 	}
 	if rightAlign && l < digits {
 		x += (digits - l) * 24
 	}
 
-	for i := 0; i < len(ptr); i++ {
-		if ptr[i] == '-' {
-			frame = digitMinus
-		} else {
-			frame = int(ptr[i] - '0')
-		}
-		h.renderer.DrawPicture(h.numbers[color][frame], x, y, 24, 24)
+	for _, c := range str {
+		h.renderer.DrawPicture(h.numbers[color][digitFrame(c)], x, y, 24, 24)
 		x += 24
 	}
 }

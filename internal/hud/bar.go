@@ -19,8 +19,8 @@ package hud
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
-	"unsafe"
 
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/protocol"
@@ -57,53 +57,28 @@ func (h *HUD) drawAltString(x, y int, str string) {
 	h.renderer.DrawAltString(x+h.xOffset, y+int(h.renderer.ConHeight)-barHeight, str)
 }
 
-func (h *HUD) itoa(num int) string {
-	str := h.itoaBuf[:0]
-	var pow10, dig int
-
-	if num < 0 {
-		str = append(str, '-')
-		num = -num
+// digitFrame is the index of the picture for a character of a number.
+func digitFrame(c byte) int {
+	if c == '-' {
+		return digitMinus
 	}
-
-	for pow10 = 10; num >= pow10; pow10 *= 10 {
-	}
-
-	for {
-		pow10 /= 10
-		dig = num / pow10
-		str = append(str, byte('0'+dig))
-		num -= dig * pow10
-		if pow10 == 1 {
-			break
-		}
-	}
-
-	return unsafe.String(&str[0], len(str))
+	return int(c - '0')
 }
 
 func (h *HUD) drawNum(x, y, num, digits, color int) {
-	var str, ptr string
-	var l, frame int
+	var buf [20]byte
 
-	str = h.itoa(num)
-	l = len(str)
-	ptr = str
+	str := strconv.AppendInt(buf[:0], int64(num), 10)
+	l := len(str)
 	if l > digits {
-		ptr = ptr[l-digits:]
+		str = str[l-digits:]
 	}
 	if l < digits {
 		x += (digits - l) * 24
 	}
 
-	for i := 0; i < len(ptr); i++ {
-		if ptr[i] == '-' {
-			frame = digitMinus
-		} else {
-			frame = int(ptr[i] - '0')
-		}
-
-		h.drawPic(x, y, h.numbers[color][frame], 24, 24)
+	for _, c := range str {
+		h.drawPic(x, y, h.numbers[color][digitFrame(c)], 24, 24)
 		x += 24
 	}
 }
@@ -124,7 +99,7 @@ func playerColors(s *client.Player) (top, bottom int) {
 
 func (h *HUD) drawInventory() {
 	var i, flashOn int
-	var num string
+	var buf [24]byte
 	var time float32
 	var headsUp, hudSwap bool
 
@@ -181,17 +156,13 @@ func (h *HUD) drawInventory() {
 
 	// ammo counts
 	for i = 0; i < 4; i++ {
-		b := qtext.Scratchfb(6, "%3d", h.client.Game.Stats[protocol.StatShells+i])
-		if b[0] != ' ' {
-			b[0] = 18 + b[0] - '0'
+		num := qtext.AppendPadInt(buf[:0], int64(h.client.Game.Stats[protocol.StatShells+i]), 3)
+		num = num[:min(len(num), 5)]
+		for j, c := range num[:3] {
+			if c != ' ' {
+				num[j] = 18 + c - '0' // the small yellow digits
+			}
 		}
-		if b[1] != ' ' {
-			b[1] = 18 + b[1] - '0'
-		}
-		if b[2] != ' ' {
-			b[2] = 18 + b[2] - '0'
-		}
-		num = unsafe.String(&b[0], len(b))
 
 		if headsUp {
 			x := int(h.renderer.ConWidth) - 42
@@ -203,9 +174,9 @@ func (h *HUD) drawInventory() {
 			if hudSwap {
 				x = 7
 			}
-			h.renderer.DrawString(x, int(h.renderer.ConHeight)-barHeight-24-(4-i)*11, num)
+			h.renderer.DrawString(x, int(h.renderer.ConHeight)-barHeight-24-(4-i)*11, string(num))
 		} else {
-			h.drawString((6*i+1)*8-2+4, -24, num)
+			h.drawString((6*i+1)*8-2+4, -24, string(num))
 		}
 	}
 
@@ -246,7 +217,7 @@ func (h *HUD) drawInventory() {
 }
 
 func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool) {
-	var num string
+	var buf [24]byte
 
 	// draw background
 	h.renderer.Fill(h.xOffset+x*8+10, y, 28, 4, paletteColor(topColor))
@@ -254,14 +225,16 @@ func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool
 
 	// draw number
 	if brackets {
-		num = qtext.Scratchf(6, "%c%3d%c", 16, frags, 17)
+		num := append(buf[:0], 16)
+		num = qtext.AppendPadInt(num, int64(frags), 3)
+		num = append(num, 17)
 
-		h.drawString(x*8+4, -24, num)
+		h.drawString(x*8+4, -24, string(num[:min(len(num), 5)]))
 		h.drawCharacter(x*8+0, -24, 16)
 	} else {
-		num = qtext.Scratchf(6, "%3d", frags)
+		num := qtext.AppendPadInt(buf[:0], int64(frags), 3)
 
-		h.drawString((x+1)*8+4, -24, num)
+		h.drawString((x+1)*8+4, -24, string(num[:min(len(num), 5)]))
 	}
 }
 
@@ -428,9 +401,16 @@ func (h *HUD) drawNormal() {
 
 var compactWeapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
 
+// compactCount formats an ammo count for the compact bars, which have three
+// columns for it.
+func compactCount(buf *[20]byte, count int) []byte {
+	str := strconv.AppendInt(buf[:0], int64(count), 10)
+	return str[:min(len(str), 3)]
+}
+
 func (h *HUD) drawCompact() {
 	var i, align, oldOffset int
-	var str string
+	var buf [20]byte
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		h.drawPic(0, 0, h.statusBar, 320, 24)
@@ -455,11 +435,11 @@ func (h *HUD) drawCompact() {
 
 	align = qmath.Btoi(compactHUDAlign.Float() != 0)
 	for i = 0; i < 4; i++ {
-		str = qtext.Scratchf(4, "%d", h.client.Game.Stats[protocol.StatShells+i])
+		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
-			h.drawAltString(align*8*(3-len(str))+174+32*i, 3, str)
+			h.drawAltString(align*8*(3-len(str))+174+32*i, 3, string(str))
 		} else {
-			h.drawString(align*8*(3-len(str))+174+32*i, 3, str)
+			h.drawString(align*8*(3-len(str))+174+32*i, 3, string(str))
 		}
 	}
 	for i = 0; i < 7; i++ {
@@ -480,7 +460,7 @@ func (h *HUD) drawCompact() {
 
 func (h *HUD) drawCompactTF() {
 	var i, align, oldOffset int
-	var str string
+	var buf [20]byte
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		h.drawPic(0, 0, h.statusBar, 320, 24)
@@ -501,15 +481,15 @@ func (h *HUD) drawCompactTF() {
 	}
 	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
 	for i = 0; i < 4; i++ {
-		str = qtext.Scratchf(4, "%d", h.client.Game.Stats[protocol.StatShells+i])
+		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		y := 3
 		if i >= 2 {
 			y = 14
 		}
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
-			h.drawAltString(align*8*(3-len(str))+166+32*(i%2), y, str)
+			h.drawAltString(align*8*(3-len(str))+166+32*(i%2), y, string(str))
 		} else {
-			h.drawString(align*8*(3-len(str))+166+32*(i%2), y, str)
+			h.drawString(align*8*(3-len(str))+166+32*(i%2), y, string(str))
 		}
 	}
 	h.xOffset = oldOffset
