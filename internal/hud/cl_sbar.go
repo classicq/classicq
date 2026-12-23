@@ -39,344 +39,344 @@ type HUD struct {
 	renderer *render.Renderer
 	client   *client.Client
 
-	sb_inited int
+	loaded int
 
-	Sb_lines  int // scan lines to draw
-	sbar_xofs int
+	Lines   int // scan lines to draw
+	xOffset int
 
-	sb_showscores     bool
-	sb_showteamscores bool
+	showScores     bool
+	showTeamScores bool
 
-	sb_nums     [2][11]*render.Picture
-	sb_colon    *render.Picture
-	sb_slash    *render.Picture
-	sb_ibar     *render.Picture
-	sb_sbar     *render.Picture
-	sb_scorebar *render.Picture
+	numbers      [2][11]*render.Picture
+	colon        *render.Picture
+	slash        *render.Picture
+	inventoryBar *render.Picture
+	statusBar    *render.Picture
+	scoreBar     *render.Picture
 
-	sb_weapons      [7][8]*render.Picture // 0 is active, 1 is owned, 2-5 are flashes
-	sb_ammo         [4]*render.Picture
-	sb_sigil        [4]*render.Picture
-	sb_armor        [3]*render.Picture
-	sb_armor_invuln *render.Picture
-	sb_items        [32]*render.Picture
+	weapons     [7][8]*render.Picture // 0 is active, 1 is owned, 2-5 are flashes
+	ammo        [4]*render.Picture
+	sigils      [4]*render.Picture
+	armor       [3]*render.Picture
+	armorInvuln *render.Picture
+	items       [32]*render.Picture
 
 	// 0 is dead, 1-4 are alive; 0 is static, 1 is temporary animation
-	sb_faces             [5][2]*render.Picture
-	sb_face_invis        *render.Picture
-	sb_face_quad         *render.Picture
-	sb_face_invuln       *render.Picture
-	sb_face_invis_invuln *render.Picture
+	faces           [5][2]*render.Picture
+	faceInvis       *render.Picture
+	faceQuad        *render.Picture
+	faceInvuln      *render.Picture
+	faceInvisInvuln *render.Picture
 
-	rankingpic  *render.Picture
-	completepic *render.Picture
-	interpic    *render.Picture
-	finalepic   *render.Picture
+	rankingPic  *render.Picture
+	completePic *render.Picture
+	interPic    *render.Picture
+	finalePic   *render.Picture
 
 	// static buffer, the result lives until the next call
-	sbar_itoa_str [12]byte
+	itoaBuf [12]byte
 
-	fragsort                      [protocol.MaxClients]int
-	scoreboardlines               int
-	sbar_sortfrags_lastframecount int
+	fragSort        [protocol.MaxClients]int
+	scoreboardLines int
+	fragSortFrame   int
 
-	teams                         [protocol.MaxClients]team_t
-	teamsort                      [protocol.MaxClients]int
-	scoreboardteams               int
-	sbar_sortteams_lastframecount int
+	teams           [protocol.MaxClients]teamScore
+	teamSort        [protocol.MaxClients]int
+	scoreboardTeams int
+	teamSortFrame   int
 }
 
-// NewHUD returns a HUD that shows the state of c through r.
-func NewHUD(r *render.Renderer, c *client.Client) *HUD {
+// New returns a HUD that shows the state of c through r.
+func New(r *render.Renderer, c *client.Client) *HUD {
 	return &HUD{renderer: r, client: c}
 }
 
-const STAT_MINUS = 10 // num frame for '-' stats digit
+const digitMinus = 10 // num frame for '-' stats digit
 
-const SBAR_HEIGHT = 24
+const barHeight = 24
 
-var scr_centerSbar = cvar.Var{Name: "scr_centerSbar", Default: "1"}
+var centerBar = cvar.Var{Name: "scr_centerSbar", Default: "1"}
 
-var scr_compactHud = cvar.Var{Name: "scr_compactHud", Default: "0"}
-var scr_compactHudAlign = cvar.Var{Name: "scr_compactHudAlign", Default: "0"}
+var compactHUD = cvar.Var{Name: "scr_compactHud", Default: "0"}
+var compactHUDAlign = cvar.Var{Name: "scr_compactHudAlign", Default: "0"}
 
-var scr_drawHFrags = cvar.Var{Name: "scr_drawHFrags", Default: "1"}
-var scr_drawVFrags = cvar.Var{Name: "scr_drawVFrags", Default: "1"}
+var horizontalFrags = cvar.Var{Name: "scr_drawHFrags", Default: "1"}
+var verticalFrags = cvar.Var{Name: "scr_drawVFrags", Default: "1"}
 
-var scr_scoreboard_teamsort = cvar.Var{Name: "scr_scoreboard_teamsort", Default: "1"}
-var scr_scoreboard_forcecolors = cvar.Var{Name: "scr_scoreboard_forcecolors", Default: "0"}
-var scr_scoreboard_showfrags = cvar.Var{Name: "scr_scoreboard_showfrags", Default: "1"}
-var scr_scoreboard_drawtitle = cvar.Var{Name: "scr_scoreboard_drawtitle", Default: "1"}
-var scr_scoreboard_borderless = cvar.Var{Name: "scr_scoreboard_borderless", Default: "1"}
-var scr_scoreboard_titleseperator = cvar.Var{Name: "scr_scoreboard_titleseperator", Default: "1"}
+var scoreboardTeamSort = cvar.Var{Name: "scr_scoreboard_teamsort", Default: "1"}
+var scoreboardForceColors = cvar.Var{Name: "scr_scoreboard_forcecolors", Default: "0"}
+var scoreboardShowFrags = cvar.Var{Name: "scr_scoreboard_showfrags", Default: "1"}
+var scoreboardDrawTitle = cvar.Var{Name: "scr_scoreboard_drawtitle", Default: "1"}
+var scoreboardBorderless = cvar.Var{Name: "scr_scoreboard_borderless", Default: "1"}
+var scoreboardTitleSeparator = cvar.Var{Name: "scr_scoreboard_titleseperator", Default: "1"}
 
-var scr_scoreboard_fillalpha = cvar.Var{Name: "scr_scoreboard_fillalpha", Default: "0"}
-var scr_scoreboard_fillcolored = cvar.Var{Name: "scr_scoreboard_fillcolored", Default: "0"}
+var scoreboardFillAlpha = cvar.Var{Name: "scr_scoreboard_fillalpha", Default: "0"}
+var scoreboardFillColored = cvar.Var{Name: "scr_scoreboard_fillcolored", Default: "0"}
 
 /********************************** CONTROL **********************************/
 
 // Tab key down
-func (h *HUD) Sbar_ShowTeamScores() {
-	if h.sb_showteamscores {
+func (h *HUD) showTeamScoresCommand() {
+	if h.showTeamScores {
 		return
 	}
 
-	h.sb_showteamscores = true
+	h.showTeamScores = true
 	h.client.StatusBarUpdates = 0
 }
 
 // Tab key up
-func (h *HUD) Sbar_DontShowTeamScores() {
-	h.sb_showteamscores = false
+func (h *HUD) hideTeamScoresCommand() {
+	h.showTeamScores = false
 	h.client.StatusBarUpdates = 0
 }
 
 // Tab key down
-func (h *HUD) Sbar_ShowScores() {
-	if h.sb_showscores {
+func (h *HUD) showScoresCommand() {
+	if h.showScores {
 		return
 	}
 
-	h.sb_showscores = true
+	h.showScores = true
 	h.client.StatusBarUpdates = 0
 }
 
 // Tab key up
-func (h *HUD) Sbar_DontShowScores() {
-	h.sb_showscores = false
+func (h *HUD) hideScoresCommand() {
+	h.showScores = false
 	h.client.StatusBarUpdates = 0
 }
 
 // ScoresShown reports whether +showscores is held.
-func (h *HUD) ScoresShown() bool { return h.sb_showscores }
+func (h *HUD) ScoresShown() bool { return h.showScores }
 
 // TeamScoresShown reports whether +showteamscores is held.
-func (h *HUD) TeamScoresShown() bool { return h.sb_showteamscores }
+func (h *HUD) TeamScoresShown() bool { return h.showTeamScores }
 
-func (h *HUD) Sbar_Changed() {
+func (h *HUD) Invalidate() {
 	h.client.StatusBarUpdates = 0 // update next frame
 }
 
 /************************************ INIT ************************************/
 
-func (h *HUD) Sbar_CvarInit() {
+func (h *HUD) Register() {
 	cvar.SetGroup(cvar.GroupSbar)
-	cvar.Register(&scr_centerSbar)
+	cvar.Register(&centerBar)
 
-	cvar.Register(&scr_compactHud)
-	cvar.Register(&scr_compactHudAlign)
+	cvar.Register(&compactHUD)
+	cvar.Register(&compactHUDAlign)
 
-	cvar.Register(&scr_drawHFrags)
-	cvar.Register(&scr_drawVFrags)
-	cvar.Register(&scr_scoreboard_teamsort)
-	cvar.Register(&scr_scoreboard_forcecolors)
-	cvar.Register(&scr_scoreboard_showfrags)
-	cvar.Register(&scr_scoreboard_drawtitle)
-	cvar.Register(&scr_scoreboard_borderless)
-	cvar.Register(&scr_scoreboard_titleseperator)
-	cvar.Register(&scr_scoreboard_fillalpha)
-	cvar.Register(&scr_scoreboard_fillcolored)
+	cvar.Register(&horizontalFrags)
+	cvar.Register(&verticalFrags)
+	cvar.Register(&scoreboardTeamSort)
+	cvar.Register(&scoreboardForceColors)
+	cvar.Register(&scoreboardShowFrags)
+	cvar.Register(&scoreboardDrawTitle)
+	cvar.Register(&scoreboardBorderless)
+	cvar.Register(&scoreboardTitleSeparator)
+	cvar.Register(&scoreboardFillAlpha)
+	cvar.Register(&scoreboardFillColored)
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("+showscores", h.Sbar_ShowScores)
-	cmd.AddCommand("-showscores", h.Sbar_DontShowScores)
+	cmd.AddCommand("+showscores", h.showScoresCommand)
+	cmd.AddCommand("-showscores", h.hideScoresCommand)
 
-	cmd.AddCommand("+showteamscores", h.Sbar_ShowTeamScores)
-	cmd.AddCommand("-showteamscores", h.Sbar_DontShowTeamScores)
+	cmd.AddCommand("+showteamscores", h.showTeamScoresCommand)
+	cmd.AddCommand("-showteamscores", h.hideTeamScoresCommand)
 }
 
-func (h *HUD) Sbar_Init() {
+func (h *HUD) LoadPictures() {
 	var i int
 
 	for i = 0; i < 10; i++ {
-		h.sb_nums[0][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:num_%d", i), render.DummyFallback)
-		h.sb_nums[1][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:anum_%d", i), render.DummyFallback)
+		h.numbers[0][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:num_%d", i), render.DummyFallback)
+		h.numbers[1][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:anum_%d", i), render.DummyFallback)
 	}
 
-	h.sb_nums[0][10] = h.renderer.LoadPicture("wad:num_minus", render.DummyFallback)
-	h.sb_nums[1][10] = h.renderer.LoadPicture("wad:anum_minus", render.DummyFallback)
+	h.numbers[0][10] = h.renderer.LoadPicture("wad:num_minus", render.DummyFallback)
+	h.numbers[1][10] = h.renderer.LoadPicture("wad:anum_minus", render.DummyFallback)
 
-	h.sb_colon = h.renderer.LoadPicture("wad:num_colon", render.DummyFallback)
-	h.sb_slash = h.renderer.LoadPicture("wad:num_slash", render.DummyFallback)
+	h.colon = h.renderer.LoadPicture("wad:num_colon", render.DummyFallback)
+	h.slash = h.renderer.LoadPicture("wad:num_slash", render.DummyFallback)
 
-	h.sb_weapons[0][0] = h.renderer.LoadPicture("wad:inv_shotgun", render.DummyFallback)
-	h.sb_weapons[0][1] = h.renderer.LoadPicture("wad:inv_sshotgun", render.DummyFallback)
-	h.sb_weapons[0][2] = h.renderer.LoadPicture("wad:inv_nailgun", render.DummyFallback)
-	h.sb_weapons[0][3] = h.renderer.LoadPicture("wad:inv_snailgun", render.DummyFallback)
-	h.sb_weapons[0][4] = h.renderer.LoadPicture("wad:inv_rlaunch", render.DummyFallback)
-	h.sb_weapons[0][5] = h.renderer.LoadPicture("wad:inv_srlaunch", render.DummyFallback)
-	h.sb_weapons[0][6] = h.renderer.LoadPicture("wad:inv_lightng", render.DummyFallback)
+	h.weapons[0][0] = h.renderer.LoadPicture("wad:inv_shotgun", render.DummyFallback)
+	h.weapons[0][1] = h.renderer.LoadPicture("wad:inv_sshotgun", render.DummyFallback)
+	h.weapons[0][2] = h.renderer.LoadPicture("wad:inv_nailgun", render.DummyFallback)
+	h.weapons[0][3] = h.renderer.LoadPicture("wad:inv_snailgun", render.DummyFallback)
+	h.weapons[0][4] = h.renderer.LoadPicture("wad:inv_rlaunch", render.DummyFallback)
+	h.weapons[0][5] = h.renderer.LoadPicture("wad:inv_srlaunch", render.DummyFallback)
+	h.weapons[0][6] = h.renderer.LoadPicture("wad:inv_lightng", render.DummyFallback)
 
-	h.sb_weapons[1][0] = h.renderer.LoadPicture("wad:inv2_shotgun", render.DummyFallback)
-	h.sb_weapons[1][1] = h.renderer.LoadPicture("wad:inv2_sshotgun", render.DummyFallback)
-	h.sb_weapons[1][2] = h.renderer.LoadPicture("wad:inv2_nailgun", render.DummyFallback)
-	h.sb_weapons[1][3] = h.renderer.LoadPicture("wad:inv2_snailgun", render.DummyFallback)
-	h.sb_weapons[1][4] = h.renderer.LoadPicture("wad:inv2_rlaunch", render.DummyFallback)
-	h.sb_weapons[1][5] = h.renderer.LoadPicture("wad:inv2_srlaunch", render.DummyFallback)
-	h.sb_weapons[1][6] = h.renderer.LoadPicture("wad:inv2_lightng", render.DummyFallback)
+	h.weapons[1][0] = h.renderer.LoadPicture("wad:inv2_shotgun", render.DummyFallback)
+	h.weapons[1][1] = h.renderer.LoadPicture("wad:inv2_sshotgun", render.DummyFallback)
+	h.weapons[1][2] = h.renderer.LoadPicture("wad:inv2_nailgun", render.DummyFallback)
+	h.weapons[1][3] = h.renderer.LoadPicture("wad:inv2_snailgun", render.DummyFallback)
+	h.weapons[1][4] = h.renderer.LoadPicture("wad:inv2_rlaunch", render.DummyFallback)
+	h.weapons[1][5] = h.renderer.LoadPicture("wad:inv2_srlaunch", render.DummyFallback)
+	h.weapons[1][6] = h.renderer.LoadPicture("wad:inv2_lightng", render.DummyFallback)
 
 	for i = 0; i < 5; i++ {
-		h.sb_weapons[2+i][0] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][1] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][2] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][3] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][4] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][5] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), render.DummyFallback)
-		h.sb_weapons[2+i][6] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), render.DummyFallback)
+		h.weapons[2+i][0] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DummyFallback)
+		h.weapons[2+i][1] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DummyFallback)
+		h.weapons[2+i][2] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DummyFallback)
+		h.weapons[2+i][3] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_snailgun", i+1), render.DummyFallback)
+		h.weapons[2+i][4] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_rlaunch", i+1), render.DummyFallback)
+		h.weapons[2+i][5] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_srlaunch", i+1), render.DummyFallback)
+		h.weapons[2+i][6] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_lightng", i+1), render.DummyFallback)
 	}
 
-	h.sb_ammo[0] = h.renderer.LoadPicture("wad:sb_shells", render.DummyFallback)
-	h.sb_ammo[1] = h.renderer.LoadPicture("wad:sb_nails", render.DummyFallback)
-	h.sb_ammo[2] = h.renderer.LoadPicture("wad:sb_rocket", render.DummyFallback)
-	h.sb_ammo[3] = h.renderer.LoadPicture("wad:sb_cells", render.DummyFallback)
+	h.ammo[0] = h.renderer.LoadPicture("wad:sb_shells", render.DummyFallback)
+	h.ammo[1] = h.renderer.LoadPicture("wad:sb_nails", render.DummyFallback)
+	h.ammo[2] = h.renderer.LoadPicture("wad:sb_rocket", render.DummyFallback)
+	h.ammo[3] = h.renderer.LoadPicture("wad:sb_cells", render.DummyFallback)
 
-	h.sb_armor[0] = h.renderer.LoadPicture("wad:sb_armor1", render.DummyFallback)
-	h.sb_armor[1] = h.renderer.LoadPicture("wad:sb_armor2", render.DummyFallback)
-	h.sb_armor[2] = h.renderer.LoadPicture("wad:sb_armor3", render.DummyFallback)
-	h.sb_armor_invuln = h.renderer.LoadPicture("wad:disc", render.DummyFallback)
+	h.armor[0] = h.renderer.LoadPicture("wad:sb_armor1", render.DummyFallback)
+	h.armor[1] = h.renderer.LoadPicture("wad:sb_armor2", render.DummyFallback)
+	h.armor[2] = h.renderer.LoadPicture("wad:sb_armor3", render.DummyFallback)
+	h.armorInvuln = h.renderer.LoadPicture("wad:disc", render.DummyFallback)
 
-	h.sb_items[0] = h.renderer.LoadPicture("wad:sb_key1", render.DummyFallback)
-	h.sb_items[1] = h.renderer.LoadPicture("wad:sb_key2", render.DummyFallback)
-	h.sb_items[2] = h.renderer.LoadPicture("wad:sb_invis", render.DummyFallback)
-	h.sb_items[3] = h.renderer.LoadPicture("wad:sb_invuln", render.DummyFallback)
-	h.sb_items[4] = h.renderer.LoadPicture("wad:sb_suit", render.DummyFallback)
-	h.sb_items[5] = h.renderer.LoadPicture("wad:sb_quad", render.DummyFallback)
+	h.items[0] = h.renderer.LoadPicture("wad:sb_key1", render.DummyFallback)
+	h.items[1] = h.renderer.LoadPicture("wad:sb_key2", render.DummyFallback)
+	h.items[2] = h.renderer.LoadPicture("wad:sb_invis", render.DummyFallback)
+	h.items[3] = h.renderer.LoadPicture("wad:sb_invuln", render.DummyFallback)
+	h.items[4] = h.renderer.LoadPicture("wad:sb_suit", render.DummyFallback)
+	h.items[5] = h.renderer.LoadPicture("wad:sb_quad", render.DummyFallback)
 
-	h.sb_sigil[0] = h.renderer.LoadPicture("wad:sb_sigil1", render.DummyFallback)
-	h.sb_sigil[1] = h.renderer.LoadPicture("wad:sb_sigil2", render.DummyFallback)
-	h.sb_sigil[2] = h.renderer.LoadPicture("wad:sb_sigil3", render.DummyFallback)
-	h.sb_sigil[3] = h.renderer.LoadPicture("wad:sb_sigil4", render.DummyFallback)
+	h.sigils[0] = h.renderer.LoadPicture("wad:sb_sigil1", render.DummyFallback)
+	h.sigils[1] = h.renderer.LoadPicture("wad:sb_sigil2", render.DummyFallback)
+	h.sigils[2] = h.renderer.LoadPicture("wad:sb_sigil3", render.DummyFallback)
+	h.sigils[3] = h.renderer.LoadPicture("wad:sb_sigil4", render.DummyFallback)
 
-	h.sb_faces[4][0] = h.renderer.LoadPicture("wad:face1", render.DummyFallback)
-	h.sb_faces[4][1] = h.renderer.LoadPicture("wad:face_p1", render.DummyFallback)
-	h.sb_faces[3][0] = h.renderer.LoadPicture("wad:face2", render.DummyFallback)
-	h.sb_faces[3][1] = h.renderer.LoadPicture("wad:face_p2", render.DummyFallback)
-	h.sb_faces[2][0] = h.renderer.LoadPicture("wad:face3", render.DummyFallback)
-	h.sb_faces[2][1] = h.renderer.LoadPicture("wad:face_p3", render.DummyFallback)
-	h.sb_faces[1][0] = h.renderer.LoadPicture("wad:face4", render.DummyFallback)
-	h.sb_faces[1][1] = h.renderer.LoadPicture("wad:face_p4", render.DummyFallback)
-	h.sb_faces[0][0] = h.renderer.LoadPicture("wad:face5", render.DummyFallback)
-	h.sb_faces[0][1] = h.renderer.LoadPicture("wad:face_p5", render.DummyFallback)
+	h.faces[4][0] = h.renderer.LoadPicture("wad:face1", render.DummyFallback)
+	h.faces[4][1] = h.renderer.LoadPicture("wad:face_p1", render.DummyFallback)
+	h.faces[3][0] = h.renderer.LoadPicture("wad:face2", render.DummyFallback)
+	h.faces[3][1] = h.renderer.LoadPicture("wad:face_p2", render.DummyFallback)
+	h.faces[2][0] = h.renderer.LoadPicture("wad:face3", render.DummyFallback)
+	h.faces[2][1] = h.renderer.LoadPicture("wad:face_p3", render.DummyFallback)
+	h.faces[1][0] = h.renderer.LoadPicture("wad:face4", render.DummyFallback)
+	h.faces[1][1] = h.renderer.LoadPicture("wad:face_p4", render.DummyFallback)
+	h.faces[0][0] = h.renderer.LoadPicture("wad:face5", render.DummyFallback)
+	h.faces[0][1] = h.renderer.LoadPicture("wad:face_p5", render.DummyFallback)
 
-	h.sb_face_invis = h.renderer.LoadPicture("wad:face_invis", render.DummyFallback)
-	h.sb_face_invuln = h.renderer.LoadPicture("wad:face_invul2", render.DummyFallback)
-	h.sb_face_invis_invuln = h.renderer.LoadPicture("wad:face_inv2", render.DummyFallback)
-	h.sb_face_quad = h.renderer.LoadPicture("wad:face_quad", render.DummyFallback)
+	h.faceInvis = h.renderer.LoadPicture("wad:face_invis", render.DummyFallback)
+	h.faceInvuln = h.renderer.LoadPicture("wad:face_invul2", render.DummyFallback)
+	h.faceInvisInvuln = h.renderer.LoadPicture("wad:face_inv2", render.DummyFallback)
+	h.faceQuad = h.renderer.LoadPicture("wad:face_quad", render.DummyFallback)
 
-	h.sb_sbar = h.renderer.LoadPicture("wad:sbar", render.DummyFallback)
-	h.sb_ibar = h.renderer.LoadPicture("wad:ibar", render.DummyFallback)
-	h.sb_scorebar = h.renderer.LoadPicture("wad:scorebar", render.DummyFallback)
+	h.statusBar = h.renderer.LoadPicture("wad:sbar", render.DummyFallback)
+	h.inventoryBar = h.renderer.LoadPicture("wad:ibar", render.DummyFallback)
+	h.scoreBar = h.renderer.LoadPicture("wad:scorebar", render.DummyFallback)
 
-	h.rankingpic = h.renderer.LoadPicture("gfx/ranking.lmp", render.DummyFallback)
+	h.rankingPic = h.renderer.LoadPicture("gfx/ranking.lmp", render.DummyFallback)
 
-	h.sb_inited = 1
+	h.loaded = 1
 }
 
-func (h *HUD) Sbar_Shutdown() {
+func (h *HUD) FreePictures() {
 	var i, j int
 
-	if h.sb_inited == 0 {
+	if h.loaded == 0 {
 		return
 	}
 
-	h.sb_inited = 0
+	h.loaded = 0
 
-	if h.finalepic != nil {
-		h.renderer.FreePicture(h.finalepic)
-		h.finalepic = nil
+	if h.finalePic != nil {
+		h.renderer.FreePicture(h.finalePic)
+		h.finalePic = nil
 	}
 
-	if h.completepic != nil {
-		h.renderer.FreePicture(h.completepic)
-		h.completepic = nil
+	if h.completePic != nil {
+		h.renderer.FreePicture(h.completePic)
+		h.completePic = nil
 	}
 
-	if h.interpic != nil {
-		h.renderer.FreePicture(h.interpic)
-		h.interpic = nil
+	if h.interPic != nil {
+		h.renderer.FreePicture(h.interPic)
+		h.interPic = nil
 	}
 
-	h.renderer.FreePicture(h.rankingpic)
+	h.renderer.FreePicture(h.rankingPic)
 
 	for i = 0; i < 11; i++ {
-		h.renderer.FreePicture(h.sb_nums[0][i])
-		h.renderer.FreePicture(h.sb_nums[1][i])
+		h.renderer.FreePicture(h.numbers[0][i])
+		h.renderer.FreePicture(h.numbers[1][i])
 	}
 
-	h.renderer.FreePicture(h.sb_colon)
-	h.renderer.FreePicture(h.sb_slash)
+	h.renderer.FreePicture(h.colon)
+	h.renderer.FreePicture(h.slash)
 
 	for i = 0; i < 7; i++ {
 		for j = 0; j < 7; j++ {
-			h.renderer.FreePicture(h.sb_weapons[i][j])
+			h.renderer.FreePicture(h.weapons[i][j])
 		}
 	}
 
 	for i = 0; i < 4; i++ {
-		h.renderer.FreePicture(h.sb_ammo[i])
+		h.renderer.FreePicture(h.ammo[i])
 	}
 
-	h.renderer.FreePicture(h.sb_armor_invuln)
+	h.renderer.FreePicture(h.armorInvuln)
 
 	for i = 0; i < 3; i++ {
-		h.renderer.FreePicture(h.sb_armor[i])
+		h.renderer.FreePicture(h.armor[i])
 	}
 	for i = 0; i < 6; i++ {
-		h.renderer.FreePicture(h.sb_items[i])
+		h.renderer.FreePicture(h.items[i])
 	}
 
 	for i = 0; i < 4; i++ {
-		h.renderer.FreePicture(h.sb_sigil[i])
+		h.renderer.FreePicture(h.sigils[i])
 	}
 
 	for i = 0; i < 5; i++ {
-		h.renderer.FreePicture(h.sb_faces[i][0])
-		h.renderer.FreePicture(h.sb_faces[i][1])
+		h.renderer.FreePicture(h.faces[i][0])
+		h.renderer.FreePicture(h.faces[i][1])
 	}
 
-	h.renderer.FreePicture(h.sb_face_invis)
-	h.renderer.FreePicture(h.sb_face_invuln)
-	h.renderer.FreePicture(h.sb_face_invis_invuln)
-	h.renderer.FreePicture(h.sb_face_quad)
+	h.renderer.FreePicture(h.faceInvis)
+	h.renderer.FreePicture(h.faceInvuln)
+	h.renderer.FreePicture(h.faceInvisInvuln)
+	h.renderer.FreePicture(h.faceQuad)
 
-	h.renderer.FreePicture(h.sb_sbar)
-	h.renderer.FreePicture(h.sb_ibar)
-	h.renderer.FreePicture(h.sb_scorebar)
+	h.renderer.FreePicture(h.statusBar)
+	h.renderer.FreePicture(h.inventoryBar)
+	h.renderer.FreePicture(h.scoreBar)
 }
 
 /****************************** SUPPORT ROUTINES ******************************/
 
 // drawing routines are relative to the status bar location
 
-func (h *HUD) Sbar_DrawPic(x, y int, pic *render.Picture, width, height int) {
-	h.renderer.DrawPicture(pic, x+h.sbar_xofs, y+(int(h.renderer.ConHeight)-SBAR_HEIGHT), width, height)
+func (h *HUD) drawPic(x, y int, pic *render.Picture, width, height int) {
+	h.renderer.DrawPicture(pic, x+h.xOffset, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
 // JACK: Draws a portion of the picture in the status bar.
-func (h *HUD) Sbar_DrawSubPicNormalised(x, y, width, height int, pic *render.Picture, srcx, srcy, srcwidth, srcheight float32) {
-	h.renderer.DrawSubPicture(pic, srcx, srcy, srcwidth, srcheight, x, y+(int(h.renderer.ConHeight)-SBAR_HEIGHT), width, height)
+func (h *HUD) drawSubPic(x, y, width, height int, pic *render.Picture, srcX, srcY, srcWidth, srcHeight float32) {
+	h.renderer.DrawSubPicture(pic, srcX, srcY, srcWidth, srcHeight, x, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
-func (h *HUD) Sbar_DrawTransPic(x, y int, pic *render.Picture, width, height int) {
-	h.renderer.DrawPicture(pic, x+h.sbar_xofs, y+(int(h.renderer.ConHeight)-SBAR_HEIGHT), width, height)
+func (h *HUD) drawTransPic(x, y int, pic *render.Picture, width, height int) {
+	h.renderer.DrawPicture(pic, x+h.xOffset, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
 // Draws one solid graphics character
-func (h *HUD) Sbar_DrawCharacter(x, y, num int) {
-	h.renderer.DrawCharacter(x+4+h.sbar_xofs, y+int(h.renderer.ConHeight)-SBAR_HEIGHT, byte(num))
+func (h *HUD) drawCharacter(x, y, num int) {
+	h.renderer.DrawCharacter(x+4+h.xOffset, y+int(h.renderer.ConHeight)-barHeight, byte(num))
 }
 
-func (h *HUD) Sbar_DrawString(x, y int, str string) {
-	h.renderer.DrawString(x+h.sbar_xofs, y+int(h.renderer.ConHeight)-SBAR_HEIGHT, str)
+func (h *HUD) drawString(x, y int, str string) {
+	h.renderer.DrawString(x+h.xOffset, y+int(h.renderer.ConHeight)-barHeight, str)
 }
 
-func (h *HUD) Sbar_DrawAltString(x, y int, str string) {
-	h.renderer.DrawAltString(x+h.sbar_xofs, y+int(h.renderer.ConHeight)-SBAR_HEIGHT, str)
+func (h *HUD) drawAltString(x, y int, str string) {
+	h.renderer.DrawAltString(x+h.xOffset, y+int(h.renderer.ConHeight)-barHeight, str)
 }
 
-func (h *HUD) Sbar_itoa(num int) string {
-	str := h.sbar_itoa_str[:0]
+func (h *HUD) itoa(num int) string {
+	str := h.itoaBuf[:0]
 	var pow10, dig int
 
 	if num < 0 {
@@ -400,11 +400,11 @@ func (h *HUD) Sbar_itoa(num int) string {
 	return unsafe.String(&str[0], len(str))
 }
 
-func (h *HUD) Sbar_DrawNum(x, y, num, digits, color int) {
+func (h *HUD) drawNum(x, y, num, digits, color int) {
 	var str, ptr string
 	var l, frame int
 
-	str = h.Sbar_itoa(num)
+	str = h.itoa(num)
 	l = len(str)
 	ptr = str
 	if l > digits {
@@ -416,25 +416,25 @@ func (h *HUD) Sbar_DrawNum(x, y, num, digits, color int) {
 
 	for i := 0; i < len(ptr); i++ {
 		if ptr[i] == '-' {
-			frame = STAT_MINUS
+			frame = digitMinus
 		} else {
 			frame = int(ptr[i] - '0')
 		}
 
-		h.Sbar_DrawTransPic(x, y, h.sb_nums[color][frame], 24, 24)
+		h.drawTransPic(x, y, h.numbers[color][frame], 24, 24)
 		x += 24
 	}
 }
 
-func Sbar_ColorForMap(m int) int {
+func paletteColor(m int) int {
 	m = qtext.Bound(0, m, 13)
 
 	return 16*m + 8
 }
 
 // scr_scoreboard_forcecolors picks between the forced and the real colours
-func sbarPlayerColors(s *client.Player) (top, bottom int) {
-	if scr_scoreboard_forcecolors.Float() != 0 {
+func playerColors(s *client.Player) (top, bottom int) {
+	if scoreboardForceColors.Float() != 0 {
 		return int(s.TopColor), int(s.BottomColor)
 	}
 	return int(s.RealTopColor), int(s.RealBottomColor)
@@ -442,76 +442,76 @@ func sbarPlayerColors(s *client.Player) (top, bottom int) {
 
 /********************************* FRAG SORT *********************************/
 
-const SCR_TEAM_T_MAXTEAMSIZE = 16 + 1
+const maxTeamName = 16 + 1
 
-type team_t struct {
-	team                  string // SCR_TEAM_T_MAXTEAMSIZE
-	frags                 int
-	players               int
-	plow, phigh, ptotal   int
-	topcolor, bottomcolor int
-	myteam                bool
+type teamScore struct {
+	name                         string // cut to maxTeamName
+	frags                        int
+	players                      int
+	pingLow, pingHigh, pingTotal int
+	topColor, bottomColor        int
+	mine                         bool
 }
 
-func (h *HUD) Sbar_PlayerNum() int {
-	mynum := -1
+func (h *HUD) playerNum() int {
+	myNum := -1
 
 	if h.client.Game.Spectator != 0 {
-		mynum = h.client.TrackNum()
+		myNum = h.client.TrackNum()
 	}
-	if h.client.Game.Spectator == 0 || mynum == -1 {
-		mynum = h.client.Game.PlayerNum
+	if h.client.Game.Spectator == 0 || myNum == -1 {
+		myNum = h.client.Game.PlayerNum
 	}
 
-	return mynum
+	return myNum
 }
 
-func (h *HUD) Sbar_IsSpectator(mynum int) bool {
-	if mynum == h.client.Game.PlayerNum {
+func (h *HUD) isSpectator(myNum int) bool {
+	if myNum == h.client.Game.PlayerNum {
 		return h.client.Game.Spectator != 0
 	}
-	return h.client.Game.Players[mynum].Spectator != 0
+	return h.client.Game.Players[myNum].Spectator != 0
 }
 
-func (h *HUD) Sbar_SortFrags(spec bool) {
+func (h *HUD) sortFrags(spec bool) {
 	var i, j, k int
 
-	if !spec && h.sbar_sortfrags_lastframecount != 0 && h.sbar_sortfrags_lastframecount == h.client.Session.FrameCount {
+	if !spec && h.fragSortFrame != 0 && h.fragSortFrame == h.client.Session.FrameCount {
 		return
 	}
 
 	if spec {
-		h.sbar_sortfrags_lastframecount = 0
+		h.fragSortFrame = 0
 	} else {
-		h.sbar_sortfrags_lastframecount = h.client.Session.FrameCount
+		h.fragSortFrame = h.client.Session.FrameCount
 	}
 
 	// sort by frags
-	h.scoreboardlines = 0
+	h.scoreboardLines = 0
 	for i = 0; i < protocol.MaxClients; i++ {
 		if h.client.Game.Players[i].Name != "" && (spec || h.client.Game.Players[i].Spectator == 0) {
-			h.fragsort[h.scoreboardlines] = i
-			h.scoreboardlines++
+			h.fragSort[h.scoreboardLines] = i
+			h.scoreboardLines++
 			if h.client.Game.Players[i].Spectator != 0 {
 				h.client.Game.Players[i].Frags = -999
 			}
 		}
 	}
 
-	for i = 0; i < h.scoreboardlines; i++ {
-		for j = 0; j < h.scoreboardlines-1-i; j++ {
-			if h.client.Game.Players[h.fragsort[j]].Frags < h.client.Game.Players[h.fragsort[j+1]].Frags {
-				k = h.fragsort[j]
-				h.fragsort[j] = h.fragsort[j+1]
-				h.fragsort[j+1] = k
+	for i = 0; i < h.scoreboardLines; i++ {
+		for j = 0; j < h.scoreboardLines-1-i; j++ {
+			if h.client.Game.Players[h.fragSort[j]].Frags < h.client.Game.Players[h.fragSort[j+1]].Frags {
+				k = h.fragSort[j]
+				h.fragSort[j] = h.fragSort[j+1]
+				h.fragSort[j+1] = k
 			}
 		}
 	}
 }
 
-func (h *HUD) Sbar_SortTeams() {
-	var i, j, k, mynum int
-	var playertoteam [protocol.MaxClients]int
+func (h *HUD) sortTeams() {
+	var i, j, k, myNum int
+	var playerTeam [protocol.MaxClients]int
 	var s *client.Player
 	var t string
 
@@ -519,24 +519,24 @@ func (h *HUD) Sbar_SortTeams() {
 		return
 	}
 
-	if h.sbar_sortteams_lastframecount != 0 && h.sbar_sortteams_lastframecount == h.client.Session.FrameCount {
+	if h.teamSortFrame != 0 && h.teamSortFrame == h.client.Session.FrameCount {
 		return
 	}
-	h.sbar_sortteams_lastframecount = h.client.Session.FrameCount
+	h.teamSortFrame = h.client.Session.FrameCount
 
-	h.scoreboardteams = 0
+	h.scoreboardTeams = 0
 
 	for i = 0; i < protocol.MaxClients; i++ {
-		playertoteam[i] = -1
+		playerTeam[i] = -1
 	}
 
 	// sort the teams
-	h.teams = [protocol.MaxClients]team_t{}
+	h.teams = [protocol.MaxClients]teamScore{}
 	for i = 0; i < protocol.MaxClients; i++ {
-		h.teams[i].plow = 999
+		h.teams[i].pingLow = 999
 	}
 
-	mynum = h.Sbar_PlayerNum()
+	myNum = h.playerNum()
 
 	for i = 0; i < protocol.MaxClients; i++ {
 		s = &h.client.Game.Players[i]
@@ -545,68 +545,68 @@ func (h *HUD) Sbar_SortTeams() {
 		}
 
 		// find his team in the list
-		t = qtext.Truncate(s.Team, SCR_TEAM_T_MAXTEAMSIZE)
+		t = qtext.Truncate(s.Team, maxTeamName)
 		if t == "" {
 			continue // not on team
 		}
 
-		for j = 0; j < h.scoreboardteams; j++ {
-			if h.teams[j].team == t {
-				playertoteam[i] = j
+		for j = 0; j < h.scoreboardTeams; j++ {
+			if h.teams[j].name == t {
+				playerTeam[i] = j
 
 				h.teams[j].frags += s.Frags
 				h.teams[j].players++
-				if !h.client.Game.TeamFortress && i == mynum {
-					h.teams[j].topcolor, h.teams[j].bottomcolor = sbarPlayerColors(s)
+				if !h.client.Game.TeamFortress && i == myNum {
+					h.teams[j].topColor, h.teams[j].bottomColor = playerColors(s)
 				}
 				break
 			}
 		}
-		if j == h.scoreboardteams { // must add him
-			j = h.scoreboardteams
-			h.scoreboardteams++
-			playertoteam[i] = j
+		if j == h.scoreboardTeams { // must add him
+			j = h.scoreboardTeams
+			h.scoreboardTeams++
+			playerTeam[i] = j
 
 			h.teams[j].frags = s.Frags
 			h.teams[j].players = 1
 			if h.client.Game.TeamFortress {
-				h.teams[j].topcolor = h.client.TFTeamToColor(t)
-				h.teams[j].bottomcolor = h.teams[j].topcolor
+				h.teams[j].topColor = h.client.TFTeamToColor(t)
+				h.teams[j].bottomColor = h.teams[j].topColor
 			} else {
-				h.teams[j].topcolor, h.teams[j].bottomcolor = sbarPlayerColors(s)
+				h.teams[j].topColor, h.teams[j].bottomColor = playerColors(s)
 			}
-			h.teams[j].team = qtext.Truncate(t, SCR_TEAM_T_MAXTEAMSIZE)
+			h.teams[j].name = qtext.Truncate(t, maxTeamName)
 
 			// strncmp over sizeof(t) - 1 characters
-			if !h.Sbar_IsSpectator(mynum) && qtext.Truncate(h.client.Game.Players[mynum].Team, SCR_TEAM_T_MAXTEAMSIZE) == t {
-				h.teams[j].myteam = true
+			if !h.isSpectator(myNum) && qtext.Truncate(h.client.Game.Players[myNum].Team, maxTeamName) == t {
+				h.teams[j].mine = true
 			} else {
-				h.teams[j].myteam = false
+				h.teams[j].mine = false
 			}
 		}
-		h.teams[j].plow = min(s.Ping, h.teams[j].plow)
-		h.teams[j].phigh = max(s.Ping, h.teams[j].phigh)
-		h.teams[j].ptotal += s.Ping
+		h.teams[j].pingLow = min(s.Ping, h.teams[j].pingLow)
+		h.teams[j].pingHigh = max(s.Ping, h.teams[j].pingHigh)
+		h.teams[j].pingTotal += s.Ping
 	}
 
 	// prepare for sort
-	for i = 0; i < h.scoreboardteams; i++ {
-		h.teamsort[i] = i
+	for i = 0; i < h.scoreboardTeams; i++ {
+		h.teamSort[i] = i
 	}
 
 	// good 'ol bubble sort
-	for i = 0; i < h.scoreboardteams-1; i++ {
-		for j = i + 1; j < h.scoreboardteams; j++ {
-			if h.teams[h.teamsort[i]].frags < h.teams[h.teamsort[j]].frags {
-				k = h.teamsort[i]
-				h.teamsort[i] = h.teamsort[j]
-				h.teamsort[j] = k
+	for i = 0; i < h.scoreboardTeams-1; i++ {
+		for j = i + 1; j < h.scoreboardTeams; j++ {
+			if h.teams[h.teamSort[i]].frags < h.teams[h.teamSort[j]].frags {
+				k = h.teamSort[i]
+				h.teamSort[i] = h.teamSort[j]
+				h.teamSort[j] = k
 			}
 		}
 	}
 
 	if h.client.Game.TeamFortress {
-		for i = 0; i < h.scoreboardteams; i++ {
+		for i = 0; i < h.scoreboardTeams; i++ {
 			frags := float32(h.teams[i].frags) / float32(h.teams[i].players)
 
 			if frags != float32(int(frags)) {
@@ -615,7 +615,7 @@ func (h *HUD) Sbar_SortTeams() {
 
 			for j = 0; j < protocol.MaxClients; j++ {
 				s = &h.client.Game.Players[j]
-				if s.Name == "" || s.Spectator != 0 || playertoteam[j] != i {
+				if s.Name == "" || s.Spectator != 0 || playerTeam[j] != i {
 					continue
 				}
 
@@ -625,15 +625,15 @@ func (h *HUD) Sbar_SortTeams() {
 			}
 		}
 
-		for i = 0; i < h.scoreboardteams; i++ {
+		for i = 0; i < h.scoreboardTeams; i++ {
 			h.teams[i].frags /= h.teams[i].players
 		}
 	}
 }
 
-func (h *HUD) Sbar_SortTeamsAndFrags_Compare(a, b int) int {
-	var team_comp, frag_comp int
-	var team_one, team_two string
+func (h *HUD) compareTeamsAndFrags(a, b int) int {
+	var teamComp, fragComp int
+	var teamOne, teamTwo string
 	var p1, p2 *client.Player
 
 	p1 = &h.client.Game.Players[a]
@@ -649,25 +649,25 @@ func (h *HUD) Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 	}
 
 	if h.client.Game.TeamFortress {
-		team_one = h.client.TFColorToTeam(int(p1.RealBottomColor))
-		team_two = h.client.TFColorToTeam(int(p2.RealBottomColor))
+		teamOne = h.client.TFColorToTeam(int(p1.RealBottomColor))
+		teamTwo = h.client.TFColorToTeam(int(p2.RealBottomColor))
 	} else {
-		team_one = p1.Team
-		team_two = p2.Team
+		teamOne = p1.Team
+		teamTwo = p2.Team
 	}
 
-	if team_comp = strings.Compare(team_one, team_two); team_comp != 0 {
+	if teamComp = strings.Compare(teamOne, teamTwo); teamComp != 0 {
 		var i int
-		var t1, t2 *team_t
+		var t1, t2 *teamScore
 
-		for i = 0; i < h.scoreboardteams; i++ {
-			if team_one == h.teams[i].team {
+		for i = 0; i < h.scoreboardTeams; i++ {
+			if teamOne == h.teams[i].name {
 				t1 = &h.teams[i]
 				break
 			}
 		}
-		for i = 0; i < h.scoreboardteams; i++ {
-			if team_two == h.teams[i].team {
+		for i = 0; i < h.scoreboardTeams; i++ {
+			if teamTwo == h.teams[i].name {
 				t2 = &h.teams[i]
 				break
 			}
@@ -675,44 +675,44 @@ func (h *HUD) Sbar_SortTeamsAndFrags_Compare(a, b int) int {
 		if t1 != nil && t2 != nil && t1.frags != t2.frags {
 			return t2.frags - t1.frags
 		}
-		return team_comp
+		return teamComp
 	} else {
-		if frag_comp = p2.Frags - p1.Frags; frag_comp != 0 {
-			return frag_comp
+		if fragComp = p2.Frags - p1.Frags; fragComp != 0 {
+			return fragComp
 		}
 		return qtext.CompareFold(p1.Name, p2.Name)
 	}
 }
 
-func (h *HUD) Sbar_SortTeamsAndFrags(specs bool) {
+func (h *HUD) sortTeamsAndFrags(specs bool) {
 	var i, j, k int
 
-	real_teamplay := h.client.Game.Teamplay != 0 && (h.client.CountPlayers() > 2)
+	realTeamplay := h.client.Game.Teamplay != 0 && (h.client.CountPlayers() > 2)
 
-	if !real_teamplay || scr_scoreboard_teamsort.Float() == 0 {
-		h.Sbar_SortFrags(specs)
+	if !realTeamplay || scoreboardTeamSort.Float() == 0 {
+		h.sortFrags(specs)
 		return
 	}
 
-	h.scoreboardlines = 0
+	h.scoreboardLines = 0
 	for i = 0; i < protocol.MaxClients; i++ {
 		if h.client.Game.Players[i].Name != "" && (specs || h.client.Game.Players[i].Spectator == 0) {
-			h.fragsort[h.scoreboardlines] = i
-			h.scoreboardlines++
+			h.fragSort[h.scoreboardLines] = i
+			h.scoreboardLines++
 			if h.client.Game.Players[i].Spectator != 0 {
 				h.client.Game.Players[i].Frags = -999
 			}
 		}
 	}
 
-	h.Sbar_SortTeams()
+	h.sortTeams()
 
-	for i = 0; i < h.scoreboardlines; i++ {
-		for j = 0; j < h.scoreboardlines-1-i; j++ {
-			if h.Sbar_SortTeamsAndFrags_Compare(h.fragsort[j], h.fragsort[j+1]) > 0 {
-				k = h.fragsort[j]
-				h.fragsort[j] = h.fragsort[j+1]
-				h.fragsort[j+1] = k
+	for i = 0; i < h.scoreboardLines; i++ {
+		for j = 0; j < h.scoreboardLines-1-i; j++ {
+			if h.compareTeamsAndFrags(h.fragSort[j], h.fragSort[j+1]) > 0 {
+				k = h.fragSort[j]
+				h.fragSort[j] = h.fragSort[j+1]
+				h.fragSort[j+1] = k
 			}
 		}
 	}
@@ -720,47 +720,47 @@ func (h *HUD) Sbar_SortTeamsAndFrags(specs bool) {
 
 /********************************* INVENTORY *********************************/
 
-func (h *HUD) Sbar_DrawInventory() {
-	var i, flashon int
+func (h *HUD) drawInventory() {
+	var i, flashOn int
 	var num string
 	var time float32
-	var headsup, hudswap bool
+	var headsUp, hudSwap bool
 
-	headsup = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
-	hudswap = client.HUDSwap.Float() != 0 // Get that nasty float out :)
+	headsUp = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	hudSwap = client.HUDSwap.Float() != 0 // Get that nasty float out :)
 
-	if !headsup {
-		h.Sbar_DrawPic(0, -24, h.sb_ibar, 320, 24)
+	if !headsUp {
+		h.drawPic(0, -24, h.inventoryBar, 320, 24)
 	}
 
 	// weapons
 	for i = 0; i < 7; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			time = h.client.Game.ItemGetTime[i]
-			flashon = int((h.client.Game.Time - float64(time)) * 10)
-			if flashon < 0 {
-				flashon = 0
+			flashOn = int((h.client.Game.Time - float64(time)) * 10)
+			if flashOn < 0 {
+				flashOn = 0
 			}
-			if flashon >= 10 {
+			if flashOn >= 10 {
 				if h.client.PreselectedWeapon == i+2 || (h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
-					flashon = 1
+					flashOn = 1
 				} else {
-					flashon = 0
+					flashOn = 0
 				}
 			} else {
-				flashon = (flashon % 5) + 2
+				flashOn = (flashOn % 5) + 2
 			}
 
-			if headsup {
+			if headsUp {
 				if i != 0 || h.renderer.ConHeight > 200 {
 					x := int(h.renderer.ConWidth) - 32
-					if hudswap {
+					if hudSwap {
 						x = 0
 					}
 					if i == 6 {
-						h.Sbar_DrawSubPicNormalised(x, -92-(7-i)*16, 24, 16, h.sb_weapons[flashon][i], 0, 0, 0.5, 1)
+						h.drawSubPic(x, -92-(7-i)*16, 24, 16, h.weapons[flashOn][i], 0, 0, 0.5, 1)
 					} else {
-						h.Sbar_DrawPic(x-h.sbar_xofs, -92-(7-i)*16, h.sb_weapons[flashon][i], 24, 16)
+						h.drawPic(x-h.xOffset, -92-(7-i)*16, h.weapons[flashOn][i], 24, 16)
 					}
 				}
 			} else {
@@ -768,10 +768,10 @@ func (h *HUD) Sbar_DrawInventory() {
 				if i == 6 {
 					w = 48
 				}
-				h.Sbar_DrawPic(i*24-h.sbar_xofs, -16, h.sb_weapons[flashon][i], w, 16)
+				h.drawPic(i*24-h.xOffset, -16, h.weapons[flashOn][i], w, 16)
 			}
 
-			if flashon > 1 {
+			if flashOn > 1 {
 				h.client.StatusBarUpdates = 0 // force update to remove flash
 			}
 		}
@@ -791,32 +791,32 @@ func (h *HUD) Sbar_DrawInventory() {
 		}
 		num = unsafe.String(&b[0], len(b))
 
-		if headsup {
+		if headsUp {
 			x := int(h.renderer.ConWidth) - 42
-			if hudswap {
+			if hudSwap {
 				x = 0
 			}
-			h.Sbar_DrawSubPicNormalised(x, -24-(4-i)*11, 42, 11, h.sb_ibar, float32(float64(3+(i*48))/320), 0, float32(float64(42.0)/320), float32(float64(11.0)/24))
+			h.drawSubPic(x, -24-(4-i)*11, 42, 11, h.inventoryBar, float32(float64(3+(i*48))/320), 0, float32(float64(42.0)/320), float32(float64(11.0)/24))
 			x = int(h.renderer.ConWidth) - 35
-			if hudswap {
+			if hudSwap {
 				x = 7
 			}
-			h.renderer.DrawString(x, int(h.renderer.ConHeight)-SBAR_HEIGHT-24-(4-i)*11, num)
+			h.renderer.DrawString(x, int(h.renderer.ConHeight)-barHeight-24-(4-i)*11, num)
 		} else {
-			h.Sbar_DrawString((6*i+1)*8-2+4, -24, num)
+			h.drawString((6*i+1)*8-2+4, -24, num)
 		}
 	}
 
-	flashon = 0
+	flashOn = 0
 	// items
 	for i = 0; i < 6; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
 			time = h.client.Game.ItemGetTime[17+i]
-			if time != 0 && float64(time) > h.client.Game.Time-2 && flashon != 0 {
+			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
 				h.client.StatusBarUpdates = 0
 			} else {
-				h.Sbar_DrawPic(192+i*16, -16, h.sb_items[i], 16, 16)
+				h.drawPic(192+i*16, -16, h.items[i], 16, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
@@ -829,11 +829,11 @@ func (h *HUD) Sbar_DrawInventory() {
 	for i = 0; i < 4; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
 			time = h.client.Game.ItemGetTime[28+i]
-			if time != 0 && float64(time) > h.client.Game.Time-2 && flashon != 0 {
+			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
 				h.client.StatusBarUpdates = 0
 			} else {
-				h.Sbar_DrawPic(320-32+i*8, -16, h.sb_sigil[i], 8, 16)
+				h.drawPic(320-32+i*8, -16, h.sigils[i], 8, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
@@ -845,52 +845,52 @@ func (h *HUD) Sbar_DrawInventory() {
 
 /************************************ HUD ************************************/
 
-func (h *HUD) Sbar_DrawFrags_DrawCell(x, y, topcolor, bottomcolor, frags int, brackets bool) {
+func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool) {
 	var num string
 
 	// draw background
-	h.renderer.Fill(h.sbar_xofs+x*8+10, y, 28, 4, Sbar_ColorForMap(topcolor))
-	h.renderer.Fill(h.sbar_xofs+x*8+10, y+4, 28, 3, Sbar_ColorForMap(bottomcolor))
+	h.renderer.Fill(h.xOffset+x*8+10, y, 28, 4, paletteColor(topColor))
+	h.renderer.Fill(h.xOffset+x*8+10, y+4, 28, 3, paletteColor(bottomColor))
 
 	// draw number
 	if brackets {
 		num = qtext.Scratchf(6, "%c%3d%c", 16, frags, 17)
 
-		h.Sbar_DrawString(x*8+4, -24, num)
-		h.Sbar_DrawCharacter(x*8+0, -24, 16)
+		h.drawString(x*8+4, -24, num)
+		h.drawCharacter(x*8+0, -24, 16)
 	} else {
 		num = qtext.Scratchf(6, "%3d", frags)
 
-		h.Sbar_DrawString((x+1)*8+4, -24, num)
+		h.drawString((x+1)*8+4, -24, num)
 	}
 }
 
-func (h *HUD) Sbar_DrawFrags() {
-	var i, k, l, top, bottom, x, y, mynum int
-	myteam := -1
+func (h *HUD) drawFrags() {
+	var i, k, l, top, bottom, x, y, myNum int
+	myTeam := -1
 	var s *client.Player
-	var tm *team_t
-	drawn_self, drawn_self_team := false, false
+	var tm *teamScore
+	drawnSelf, drawnSelfTeam := false, false
 
-	if scr_drawHFrags.Float() == 0 {
+	if horizontalFrags.Float() == 0 {
 		return
 	}
 
 	x = 23
-	y = int(h.renderer.ConHeight) - SBAR_HEIGHT - 23
+	y = int(h.renderer.ConHeight) - barHeight - 23
 
-	mynum = h.Sbar_PlayerNum()
+	myNum = h.playerNum()
 
-	if h.client.Game.Teamplay == 0 || scr_drawHFrags.Float() == 1 {
+	if h.client.Game.Teamplay == 0 || horizontalFrags.Float() == 1 {
 
-		h.Sbar_SortFrags(false)
-		l = min(h.scoreboardlines, 4)
+		h.sortFrags(false)
+		l = min(h.scoreboardLines, 4)
 
 		for i = 0; i < l; i++ {
-			if i+1 == l && !drawn_self && !h.Sbar_IsSpectator(mynum) {
-				k = mynum
+			if i+1 == l && !drawnSelf && !h.isSpectator(myNum) {
+				k = myNum
 			} else {
-				k = h.fragsort[i]
+				k = h.fragSort[i]
 			}
 
 			s = &h.client.Game.Players[k]
@@ -899,78 +899,78 @@ func (h *HUD) Sbar_DrawFrags() {
 				continue
 			}
 
-			top, bottom = sbarPlayerColors(s)
+			top, bottom = playerColors(s)
 			top = qtext.Bound(0, top, 13)
 			bottom = qtext.Bound(0, bottom, 13)
 
-			h.Sbar_DrawFrags_DrawCell(x, y, top, bottom, s.Frags, k == mynum)
+			h.drawFragCell(x, y, top, bottom, s.Frags, k == myNum)
 
-			if k == mynum {
-				drawn_self = true
+			if k == myNum {
+				drawnSelf = true
 			}
 
 			x += 4
 		}
 	} else {
-		h.Sbar_SortTeams()
+		h.sortTeams()
 
-		for i = 0; i < h.scoreboardteams; i++ {
-			if h.teams[i].myteam {
-				myteam = i
+		for i = 0; i < h.scoreboardTeams; i++ {
+			if h.teams[i].mine {
+				myTeam = i
 				break
 			}
 		}
 
-		l = min(h.scoreboardteams, 4)
+		l = min(h.scoreboardTeams, 4)
 		for i = 0; i < l; i++ {
-			if myteam != -1 && i+1 == l && !drawn_self_team {
-				k = myteam
+			if myTeam != -1 && i+1 == l && !drawnSelfTeam {
+				k = myTeam
 			} else {
-				k = h.teamsort[i]
+				k = h.teamSort[i]
 			}
 
 			tm = &h.teams[k]
-			h.Sbar_DrawFrags_DrawCell(x, y, tm.topcolor, tm.bottomcolor, tm.frags, tm.myteam)
+			h.drawFragCell(x, y, tm.topColor, tm.bottomColor, tm.frags, tm.mine)
 
-			if k == myteam {
-				drawn_self_team = true
+			if k == myTeam {
+				drawnSelfTeam = true
 			}
 
 			x += 4
 		}
 
-		if scr_drawHFrags.Float() != 3 && l <= 2 && !h.Sbar_IsSpectator(mynum) {
+		if horizontalFrags.Float() != 3 && l <= 2 && !h.isSpectator(myNum) {
 
 			x += 4 * (3 - l)
 
-			s = &h.client.Game.Players[mynum]
+			s = &h.client.Game.Players[myNum]
 
-			top, bottom = sbarPlayerColors(s)
+			top, bottom = playerColors(s)
 			top = qtext.Bound(0, top, 13)
 			bottom = qtext.Bound(0, bottom, 13)
 
-			h.Sbar_DrawFrags_DrawCell(x, y, top, bottom, s.Frags, true)
+			h.drawFragCell(x, y, top, bottom, s.Frags, true)
 		}
 	}
 }
 
-func (h *HUD) Sbar_DrawFace() {
+func (h *HUD) drawFace() {
 	var f, anim int
 
 	if (h.client.Game.Stats[protocol.StatItems] & (protocol.ItemInvisibility | protocol.ItemInvulnerability)) == (protocol.ItemInvisibility | protocol.ItemInvulnerability) {
-		h.Sbar_DrawPic(112, 0, h.sb_face_invis_invuln, 24, 24)
+		h.drawPic(112, 0, h.faceInvisInvuln, 24, 24)
 		return
 	}
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
-		h.Sbar_DrawPic(112, 0, h.sb_face_quad, 24, 24)
+		h.drawPic(112, 0, h.faceQuad, 24, 24)
 		return
 	}
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
-		h.Sbar_DrawPic(112, 0, h.sb_face_invis, 24, 24)
+		h.drawPic(112, 0, h.faceInvis, 24, 24)
 		return
 	}
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		h.Sbar_DrawPic(112, 0, h.sb_face_invuln, 24, 24)
+		h.drawPic(112, 0, h.faceInvuln, 24, 24)
 		return
 	}
 
@@ -983,123 +983,123 @@ func (h *HUD) Sbar_DrawFace() {
 	} else {
 		anim = 0
 	}
-	h.Sbar_DrawPic(112, 0, h.sb_faces[f][anim], 24, 24)
+	h.drawPic(112, 0, h.faces[f][anim], 24, 24)
 }
 
-func (h *HUD) Sbar_DrawNormal() {
+func (h *HUD) drawNormal() {
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
-		h.Sbar_DrawPic(0, 0, h.sb_sbar, 320, 24)
+		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
 	// armor
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		h.Sbar_DrawNum(24, 0, 666, 3, 1)
-		h.Sbar_DrawPic(0, 0, h.sb_armor_invuln, 24, 24)
+		h.drawNum(24, 0, 666, 3, 1)
+		h.drawPic(0, 0, h.armorInvuln, 24, 24)
 	} else {
-		h.Sbar_DrawNum(24, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
+		h.drawNum(24, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 		if h.client.Game.Stats[protocol.StatItems]&protocol.ItemArmor3 != 0 {
-			h.Sbar_DrawPic(0, 0, h.sb_armor[2], 24, 24)
+			h.drawPic(0, 0, h.armor[2], 24, 24)
 		} else if h.client.Game.Stats[protocol.StatItems]&protocol.ItemArmor2 != 0 {
-			h.Sbar_DrawPic(0, 0, h.sb_armor[1], 24, 24)
+			h.drawPic(0, 0, h.armor[1], 24, 24)
 		} else if h.client.Game.Stats[protocol.StatItems]&protocol.ItemArmor1 != 0 {
-			h.Sbar_DrawPic(0, 0, h.sb_armor[0], 24, 24)
+			h.drawPic(0, 0, h.armor[0], 24, 24)
 		}
 	}
 
 	// face
-	h.Sbar_DrawFace()
+	h.drawFace()
 
 	// health
-	h.Sbar_DrawNum(136, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
+	h.drawNum(136, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
 
 	// ammo icon
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemShells != 0 {
-		h.Sbar_DrawPic(224, 0, h.sb_ammo[0], 24, 24)
+		h.drawPic(224, 0, h.ammo[0], 24, 24)
 	} else if h.client.Game.Stats[protocol.StatItems]&protocol.ItemNails != 0 {
-		h.Sbar_DrawPic(224, 0, h.sb_ammo[1], 24, 24)
+		h.drawPic(224, 0, h.ammo[1], 24, 24)
 	} else if h.client.Game.Stats[protocol.StatItems]&protocol.ItemRockets != 0 {
-		h.Sbar_DrawPic(224, 0, h.sb_ammo[2], 24, 24)
+		h.drawPic(224, 0, h.ammo[2], 24, 24)
 	} else if h.client.Game.Stats[protocol.StatItems]&protocol.ItemCells != 0 {
-		h.Sbar_DrawPic(224, 0, h.sb_ammo[3], 24, 24)
+		h.drawPic(224, 0, h.ammo[3], 24, 24)
 	}
 
-	h.Sbar_DrawNum(248, 0, h.client.Game.Stats[protocol.StatAmmo], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatAmmo] <= 10))
+	h.drawNum(248, 0, h.client.Game.Stats[protocol.StatAmmo], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatAmmo] <= 10))
 }
 
-var sbar_compact_weapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
+var compactWeapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
 
-func (h *HUD) Sbar_DrawCompact() {
-	var i, align, old_sbar_xofs int
+func (h *HUD) drawCompact() {
+	var i, align, oldOffset int
 	var str string
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
-		h.Sbar_DrawPic(0, 0, h.sb_sbar, 320, 24)
+		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	old_sbar_xofs = h.sbar_xofs
-	if scr_centerSbar.Float() != 0 {
-		h.sbar_xofs = int((h.renderer.ConWidth - 306) >> 1)
+	oldOffset = h.xOffset
+	if centerBar.Float() != 0 {
+		h.xOffset = int((h.renderer.ConWidth - 306) >> 1)
 	} else {
-		h.sbar_xofs = 0
+		h.xOffset = 0
 	}
 
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		h.Sbar_DrawNum(2, 0, 666, 3, 1)
+		h.drawNum(2, 0, 666, 3, 1)
 	} else {
-		h.Sbar_DrawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
+		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
 
-	h.Sbar_DrawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
+	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
 
 	h.renderer.BeginText()
 
-	align = qmath.Btoi(scr_compactHudAlign.Float() != 0)
+	align = qmath.Btoi(compactHUDAlign.Float() != 0)
 	for i = 0; i < 4; i++ {
 		str = qtext.Scratchf(4, "%d", h.client.Game.Stats[protocol.StatShells+i])
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
-			h.Sbar_DrawAltString(align*8*(3-len(str))+174+32*i, 3, str)
+			h.drawAltString(align*8*(3-len(str))+174+32*i, 3, str)
 		} else {
-			h.Sbar_DrawString(align*8*(3-len(str))+174+32*i, 3, str)
+			h.drawString(align*8*(3-len(str))+174+32*i, 3, str)
 		}
 	}
 	for i = 0; i < 7; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			if h.client.PreselectedWeapon == i+2 {
-				h.Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
+				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
 			} else if h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
-				h.Sbar_DrawAltString(166+5*4*i, 14, sbar_compact_weapons[i])
+				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
 			} else {
-				h.Sbar_DrawString(166+5*4*i, 14, sbar_compact_weapons[i])
+				h.drawString(166+5*4*i, 14, compactWeapons[i])
 			}
 		}
 	}
-	h.sbar_xofs = old_sbar_xofs
+	h.xOffset = oldOffset
 
 	h.renderer.EndText()
 }
 
-func (h *HUD) Sbar_DrawCompact_TF() {
-	var i, align, old_sbar_xofs int
+func (h *HUD) drawCompactTF() {
+	var i, align, oldOffset int
 	var str string
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
-		h.Sbar_DrawPic(0, 0, h.sb_sbar, 320, 24)
+		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	old_sbar_xofs = h.sbar_xofs
-	if scr_centerSbar.Float() != 0 {
-		h.sbar_xofs = int((h.renderer.ConWidth - 222) >> 1)
+	oldOffset = h.xOffset
+	if centerBar.Float() != 0 {
+		h.xOffset = int((h.renderer.ConWidth - 222) >> 1)
 	} else {
-		h.sbar_xofs = 0
+		h.xOffset = 0
 	}
 
-	align = qmath.Btoi(scr_compactHudAlign.Float() != 0)
+	align = qmath.Btoi(compactHUDAlign.Float() != 0)
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		h.Sbar_DrawNum(2, 0, 666, 3, 1)
+		h.drawNum(2, 0, 666, 3, 1)
 	} else {
-		h.Sbar_DrawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
+		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
-	h.Sbar_DrawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
+	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
 	for i = 0; i < 4; i++ {
 		str = qtext.Scratchf(4, "%d", h.client.Game.Stats[protocol.StatShells+i])
 		y := 3
@@ -1107,54 +1107,54 @@ func (h *HUD) Sbar_DrawCompact_TF() {
 			y = 14
 		}
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
-			h.Sbar_DrawAltString(align*8*(3-len(str))+166+32*(i%2), y, str)
+			h.drawAltString(align*8*(3-len(str))+166+32*(i%2), y, str)
 		} else {
-			h.Sbar_DrawString(align*8*(3-len(str))+166+32*(i%2), y, str)
+			h.drawString(align*8*(3-len(str))+166+32*(i%2), y, str)
 		}
 	}
-	h.sbar_xofs = old_sbar_xofs
+	h.xOffset = oldOffset
 }
 
-func (h *HUD) Sbar_DrawCompact_Bare() {
-	var old_sbar_xofs int
+func (h *HUD) drawCompactBare() {
+	var oldOffset int
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
-		h.Sbar_DrawPic(0, 0, h.sb_sbar, 320, 24)
+		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	old_sbar_xofs = h.sbar_xofs
-	if scr_centerSbar.Float() != 0 {
-		h.sbar_xofs = int((h.renderer.ConWidth - 158) >> 1)
+	oldOffset = h.xOffset
+	if centerBar.Float() != 0 {
+		h.xOffset = int((h.renderer.ConWidth - 158) >> 1)
 	} else {
-		h.sbar_xofs = 0
+		h.xOffset = 0
 	}
 
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
-		h.Sbar_DrawNum(2, 0, 666, 3, 1)
+		h.drawNum(2, 0, 666, 3, 1)
 	} else {
-		h.Sbar_DrawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
+		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
-	h.Sbar_DrawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
-	h.sbar_xofs = old_sbar_xofs
+	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
+	h.xOffset = oldOffset
 }
 
 /******************************** SCOREBOARD ********************************/
 
-func (h *HUD) Sbar_SoloScoreboard() {
+func (h *HUD) drawSoloScoreboard() {
 	var str string
 	var time float64
 	var minutes, seconds, tens, units int
 
 	h.client.StatusBarUpdates = 0 // because time display changes every second
 
-	h.Sbar_DrawPic(0, 0, h.sb_scorebar, 320, 24)
+	h.drawPic(0, 0, h.scoreBar, 320, 24)
 
 	if h.client.Game.GameType == protocol.GameCoop {
 		str = fmt.Sprintf("Monsters:%3d /%3d", h.client.Game.Stats[protocol.StatMonsters], h.client.Game.Stats[protocol.StatTotalMonsters])
-		h.Sbar_DrawString(8, 4, str)
+		h.drawString(8, 4, str)
 
 		str = fmt.Sprintf("Secrets :%3d /%3d", h.client.Game.Stats[protocol.StatSecrets], h.client.Game.Stats[protocol.StatTotalSecrets])
-		h.Sbar_DrawString(8, 12, str)
+		h.drawString(8, 12, str)
 	}
 
 	// time
@@ -1176,36 +1176,37 @@ func (h *HUD) Sbar_SoloScoreboard() {
 	tens = seconds / 10
 	units = seconds - 10*tens
 	str = fmt.Sprintf("Time :%3d:%d%d", minutes, tens, units)
-	h.Sbar_DrawString(184, 4, str)
+	h.drawString(184, 4, str)
 
 	if h.client.Game.GameType == protocol.GameCoop {
 		// draw level name
 		l := len(h.client.Game.LevelName)
 		if l < 22 && !strings.Contains(h.client.Game.LevelName, "\n") {
-			h.Sbar_DrawString(232-l*4, 12, h.client.Game.LevelName)
+			h.drawString(232-l*4, 12, h.client.Game.LevelName)
 		}
 	}
 }
 
-func (h *HUD) SCOREBOARD_LASTROW() int { return int(h.renderer.ConHeight) - 34 }
+func (h *HUD) lastScoreboardRow() int { return int(h.renderer.ConHeight) - 34 }
 
 const (
-	RANK_WIDTH_BASICSTATS = 11 * 8
-	RANK_WIDTH_TEAMSTATS  = 4 * 8
-	RANK_WIDTH_TCHSTATS   = 5 * 8
-	RANK_WIDTH_CAPSTATS   = 5 * 8
+	rankWidthBasicStats = 11 * 8
+	rankWidthTeamStats  = 4 * 8
+	rankWidthTouchStats = 5 * 8
+	rankWidthCapStats   = 5 * 8
 
-	RANK_WIDTH_DM   = -8 + 168 + (client.MaxScoreboardName * 8)
-	RANK_WIDTH_TEAM = -8 + 208 + (client.MaxScoreboardName * 8)
+	rankWidthDM   = -8 + 168 + (client.MaxScoreboardName * 8)
+	rankWidthTeam = -8 + 208 + (client.MaxScoreboardName * 8)
 )
 
-func SCOREBOARD_ALPHA() float64 {
-	return 0.5 * float64(qtext.Bound(0, scr_scoreboard_fillalpha.Float(), 1))
+func fillAlpha() float64 {
+	return 0.5 * float64(qtext.Bound(0, scoreboardFillAlpha.Float(), 1))
 }
-func SCOREBOARD_HEADINGALPHA() float32 { return qtext.Bound(0, scr_scoreboard_fillalpha.Float(), 1) }
+func headingAlpha() float32 { return qtext.Bound(0, scoreboardFillAlpha.Float(), 1) }
 
-// the scoreboard name buffer is MAX_SCOREBOARDNAME, shortened further by leftover pixels
-func sbarScoreboardName(s *client.Player, leftover int) string {
+// scoreboardName cuts a name to its column, shorter by the pixels the
+// screen is too narrow by.
+func scoreboardName(s *client.Player, leftover int) string {
 	name := qtext.Truncate(s.Name, client.MaxScoreboardName)
 	if leftover > 0 {
 		truncate := (leftover / 8) + qmath.Btoi(leftover%8 != 0)
@@ -1218,21 +1219,21 @@ func sbarScoreboardName(s *client.Player, leftover int) string {
 	return name
 }
 
-func (h *HUD) Sbar_DeathmatchOverlay() {
-	var stats_team, stats_touches, stats_caps int
-	var playerstats [7]int
-	var scoreboardsize, colors_thickness, statswidth, stats_xoffset int
-	var i, k, top, bottom, x, y, xofs, total, minutes, p int
+func (h *HUD) drawDeathmatchOverlay() {
+	var statsTeam, statsTouches, statsCaps int
+	var playerStats [7]int
+	var scoreboardSize, colorsThickness, statsWidth, statsOffset int
+	var i, k, top, bottom, x, y, left, total, minutes, p int
 	skip := 10
-	var rank_width, leftover, startx, tempx, mynum int
-	var num, scorerow, team, name string
+	var rankWidth, leftover, startX, colorsX, myNum int
+	var num, scoreRow, team, name string
 	var s *client.Player
 	var start int
-	var topy int
-	var midy int
+	var topY int
+	var midY int
 
-	if h.client.Game.Teamplay != 0 && (h.sb_showteamscores || h.client.Game.Intermission != 0) {
-		start = h.Sbar_TeamOverlay()
+	if h.client.Game.Teamplay != 0 && (h.showTeamScores || h.client.Game.Intermission != 0) {
+		start = h.drawTeamOverlay()
 	} else {
 		start = 0
 	}
@@ -1246,51 +1247,51 @@ func (h *HUD) Sbar_DeathmatchOverlay() {
 		}
 	}
 
-	mynum = h.Sbar_PlayerNum()
+	myNum = h.playerNum()
 
 	if h.client.Game.Teamplay != 0 {
-		rank_width = RANK_WIDTH_TEAM
+		rankWidth = rankWidthTeam
 	} else {
-		rank_width = RANK_WIDTH_DM
+		rankWidth = rankWidthDM
 	}
 
-	statswidth = 0
-	stats_team, stats_touches, stats_caps = 0, 0, 0
-	if scr_scoreboard_showfrags.Float() != 0 && h.client.StatsActive() {
-		if rank_width+statswidth+RANK_WIDTH_BASICSTATS < int(h.renderer.ConWidth)-16 {
-			statswidth += RANK_WIDTH_BASICSTATS
+	statsWidth = 0
+	statsTeam, statsTouches, statsCaps = 0, 0, 0
+	if scoreboardShowFrags.Float() != 0 && h.client.StatsActive() {
+		if rankWidth+statsWidth+rankWidthBasicStats < int(h.renderer.ConWidth)-16 {
+			statsWidth += rankWidthBasicStats
 			if h.client.Game.Teamplay != 0 {
-				if rank_width+statswidth+RANK_WIDTH_TEAMSTATS < int(h.renderer.ConWidth)-16 {
+				if rankWidth+statsWidth+rankWidthTeamStats < int(h.renderer.ConWidth)-16 {
 					if (h.client.Game.TeamFortress || h.client.Game.Teamplay != 3) &&
 						(!h.client.Game.TeamFortress || (h.client.Game.Teamplay&21) != 21) {
-						statswidth += RANK_WIDTH_TEAMSTATS
-						stats_team++
+						statsWidth += rankWidthTeamStats
+						statsTeam++
 					}
 				}
 				if h.client.FlagStatsParsed() {
-					if rank_width+statswidth+RANK_WIDTH_TCHSTATS < int(h.renderer.ConWidth)-16 {
-						statswidth += RANK_WIDTH_TCHSTATS
-						stats_touches++
+					if rankWidth+statsWidth+rankWidthTouchStats < int(h.renderer.ConWidth)-16 {
+						statsWidth += rankWidthTouchStats
+						statsTouches++
 					}
-					if rank_width+statswidth+RANK_WIDTH_CAPSTATS < int(h.renderer.ConWidth)-16 {
-						statswidth += RANK_WIDTH_CAPSTATS
-						stats_caps++
+					if rankWidth+statsWidth+rankWidthCapStats < int(h.renderer.ConWidth)-16 {
+						statsWidth += rankWidthCapStats
+						statsCaps++
 					}
 				}
 			}
 		}
 	}
 
-	rank_width += statswidth
+	rankWidth += statsWidth
 
-	leftover = rank_width
-	rank_width = qtext.Bound(0, rank_width, int(h.renderer.ConWidth)-16)
-	leftover = max(0, leftover-rank_width)
-	xofs = (int(h.renderer.ConWidth) - rank_width) >> 1
+	leftover = rankWidth
+	rankWidth = qtext.Bound(0, rankWidth, int(h.renderer.ConWidth)-16)
+	leftover = max(0, leftover-rankWidth)
+	left = (int(h.renderer.ConWidth) - rankWidth) >> 1
 
 	if start == 0 {
-		if scr_scoreboard_drawtitle.Float() != 0 {
-			h.renderer.DrawPicture(h.rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
+		if scoreboardDrawTitle.Float() != 0 {
+			h.renderer.DrawPicture(h.rankingPic, left+(rankWidth-168)/2, 0, 168, 24)
 			start = 36
 		} else {
 			start = 12
@@ -1299,83 +1300,83 @@ func (h *HUD) Sbar_DeathmatchOverlay() {
 
 	y = start
 
-	topy = y - 9
+	topY = y - 9
 
-	headingheight := 9
-	if scr_scoreboard_titleseperator.Float() != 0 {
-		headingheight += 8
+	headingHeight := 9
+	if scoreboardTitleSeparator.Float() != 0 {
+		headingHeight += 8
 	}
-	h.renderer.AlphaFill(xofs, y-8, rank_width, headingheight, 1, SCOREBOARD_HEADINGALPHA()) // Draw heading row
+	h.renderer.AlphaFill(left, y-8, rankWidth, headingHeight, 1, headingAlpha()) // Draw heading row
 
 	if h.client.Game.Teamplay != 0 {
-		h.renderer.DrawString(xofs+1, y-8, " ping pl time frags team name")
+		h.renderer.DrawString(left+1, y-8, " ping pl time frags team name")
 	} else {
-		h.renderer.DrawString(xofs+1, y-8, " ping pl time frags name")
+		h.renderer.DrawString(left+1, y-8, " ping pl time frags name")
 	}
 
-	if statswidth != 0 {
+	if statsWidth != 0 {
 		temp := ""
 
-		if stats_team != 0 {
+		if statsTeam != 0 {
 			temp += "kills tks dths"
 		} else {
 			temp += "kills dths"
 		}
-		if stats_touches != 0 {
+		if statsTouches != 0 {
 			temp += " tchs"
 		}
-		if stats_caps != 0 {
+		if statsCaps != 0 {
 			temp += " caps"
 		}
 
 		if h.client.Game.Teamplay != 0 {
-			stats_xoffset = 41 * 8
+			statsOffset = 41 * 8
 		} else {
-			stats_xoffset = 36 * 8
+			statsOffset = 36 * 8
 		}
-		h.renderer.DrawString(xofs+1+stats_xoffset, y-8, temp)
+		h.renderer.DrawString(left+1+statsOffset, y-8, temp)
 	}
 
-	if scr_scoreboard_titleseperator.Float() != 0 {
+	if scoreboardTitleSeparator.Float() != 0 {
 		if h.client.Game.Teamplay != 0 {
-			h.renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
+			h.renderer.DrawString(left+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		} else {
-			h.renderer.DrawString(xofs+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
+			h.renderer.DrawString(left+1, y, " \x1d\x1e\x1e\x1f \x1d\x1f \x1d\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f")
 		}
 
 		y += 8
 	}
 
-	midy = y + 1
+	midY = y + 1
 
 	y += 2 // dont go over the black border, move the rest down
 
-	startx = xofs + 8
-	x = startx
+	startX = left + 8
+	x = startX
 
-	tempx = xofs + rank_width - client.MaxScoreboardName*8 - (48 + statswidth) + leftover
+	colorsX = left + rankWidth - client.MaxScoreboardName*8 - (48 + statsWidth) + leftover
 
-	h.Sbar_SortTeamsAndFrags(true) // scores
+	h.sortTeamsAndFrags(true) // scores
 
-	scoreboardsize = 0
-	for i = 0; i < h.scoreboardlines; i++ {
-		k = h.fragsort[i]
+	scoreboardSize = 0
+	for i = 0; i < h.scoreboardLines; i++ {
+		k = h.fragSort[i]
 		s = &h.client.Game.Players[k]
 
 		if s.Name != "" {
-			scoreboardsize++
+			scoreboardSize++
 		}
 	}
 
-	if y+(scoreboardsize-1)*skip > h.SCOREBOARD_LASTROW() {
-		colors_thickness = 3
+	if y+(scoreboardSize-1)*skip > h.lastScoreboardRow() {
+		colorsThickness = 3
 		skip = 8
 	} else {
-		colors_thickness = 4
+		colorsThickness = 4
 	}
 
-	for i = 0; i < h.scoreboardlines && y <= h.SCOREBOARD_LASTROW(); i++ {
-		k = h.fragsort[i]
+	for i = 0; i < h.scoreboardLines && y <= h.lastScoreboardRow(); i++ {
+		k = h.fragSort[i]
 		s = &h.client.Game.Players[k]
 
 		if s.Name == "" {
@@ -1383,21 +1384,21 @@ func (h *HUD) Sbar_DeathmatchOverlay() {
 		}
 
 		// render the main background transparencies behind players row
-		top, bottom = sbarPlayerColors(s)
+		top, bottom = playerColors(s)
 
 		if h.client.Game.Teamplay == 0 ||
 			s.Spectator != 0 ||
-			scr_scoreboard_fillcolored.Float() == 0 ||
-			(scr_scoreboard_fillcolored.Float() == 2 && scr_scoreboard_teamsort.Float() == 0) {
-			h.renderer.AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
+			scoreboardFillColored.Float() == 0 ||
+			(scoreboardFillColored.Float() == 2 && scoreboardTeamSort.Float() == 0) {
+			h.renderer.AlphaFill(left, y, rankWidth, skip, 2, float32(fillAlpha()))
 		} else {
-			if k == mynum {
+			if k == myNum {
 				var alpha float32
-				alpha = float32(1.7 * SCOREBOARD_ALPHA())
+				alpha = float32(1.7 * fillAlpha())
 				alpha = float32(math.Min(float64(alpha), 0.75))
-				h.renderer.AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), alpha)
+				h.renderer.AlphaFill(left, y, rankWidth, skip, paletteColor(bottom), alpha)
 			} else {
-				h.renderer.AlphaFill(xofs, y, rank_width, skip, Sbar_ColorForMap(bottom), float32(SCOREBOARD_ALPHA()))
+				h.renderer.AlphaFill(left, y, rankWidth, skip, paletteColor(bottom), float32(fillAlpha()))
 			}
 		}
 
@@ -1433,12 +1434,12 @@ func (h *HUD) Sbar_DeathmatchOverlay() {
 				x += 88
 			}
 
-			name = sbarScoreboardName(s, leftover)
+			name = scoreboardName(s, leftover)
 
 			h.renderer.DrawString(x, y, name) // draw name
 
 			y += skip
-			x = startx
+			x = startX
 		} else {
 			// draw time
 			var t float64
@@ -1453,137 +1454,137 @@ func (h *HUD) Sbar_DeathmatchOverlay() {
 			minutes = total / 60
 
 			// print the shirt/pants colour bars
-			cx := tempx
+			cx := colorsX
 			if h.client.Game.Teamplay != 0 {
-				cx = tempx - 40
+				cx = colorsX - 40
 			}
-			h.renderer.Fill(cx, y+4-colors_thickness, 40, colors_thickness, Sbar_ColorForMap(top))
-			h.renderer.Fill(cx, y+4, 40, 4, Sbar_ColorForMap(bottom))
+			h.renderer.Fill(cx, y+4-colorsThickness, 40, colorsThickness, paletteColor(top))
+			h.renderer.Fill(cx, y+4, 40, 4, paletteColor(bottom))
 
 			// name
-			name = sbarScoreboardName(s, leftover)
+			name = scoreboardName(s, leftover)
 
 			bl, br := byte(' '), byte(' ')
-			if k == mynum {
+			if k == myNum {
 				bl, br = 16, 17
 			}
 
 			// team
 			if h.client.Game.Teamplay != 0 {
 				team = qtext.Truncate(s.Team, 5)
-				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.Frags, br, team, name)
+				scoreRow = qtext.Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.Frags, br, team, name)
 			} else {
-				scorerow = qtext.Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.Frags, br, name)
+				scoreRow = qtext.Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.Frags, br, name)
 			}
 
-			h.renderer.DrawString(x, y, scorerow)
+			h.renderer.DrawString(x, y, scoreRow)
 
-			if statswidth != 0 {
-				h.client.BasicStats(k, playerstats[:])
-				if stats_touches != 0 || stats_caps != 0 {
-					h.client.FlagStats(k, playerstats[4:])
+			if statsWidth != 0 {
+				h.client.BasicStats(k, playerStats[:])
+				if statsTouches != 0 || statsCaps != 0 {
+					h.client.FlagStats(k, playerStats[4:])
 				}
 
-				scorerow = ""
+				scoreRow = ""
 
-				if stats_team != 0 {
-					scorerow = qtext.Scratchf(64, " &c0B4%3d  &cF60%3d &cF00%3d ", playerstats[0], playerstats[2], playerstats[1])
+				if statsTeam != 0 {
+					scoreRow = qtext.Scratchf(64, " &c0B4%3d  &cF60%3d &cF00%3d ", playerStats[0], playerStats[2], playerStats[1])
 				} else {
-					scorerow = qtext.Scratchf(64, " &c0B4%3d  &cF00%3d ", playerstats[0], playerstats[1])
+					scoreRow = qtext.Scratchf(64, " &c0B4%3d  &cF00%3d ", playerStats[0], playerStats[1])
 				}
 
-				if stats_touches != 0 {
-					scorerow += fmt.Sprintf("  &cFD0%2d ", playerstats[4])
+				if statsTouches != 0 {
+					scoreRow += fmt.Sprintf("  &cFD0%2d ", playerStats[4])
 				}
-				if stats_caps != 0 {
-					scorerow += fmt.Sprintf("  &c24F%2d ", playerstats[6])
+				if statsCaps != 0 {
+					scoreRow += fmt.Sprintf("  &c24F%2d ", playerStats[6])
 				}
 
-				h.renderer.DrawColoredString(x+stats_xoffset-9*8, y, scorerow, 0)
+				h.renderer.DrawColoredString(x+statsOffset-9*8, y, scoreRow, 0)
 			}
 
 			y += skip
-			x = startx
+			x = startX
 		}
 	}
 
-	if scr_scoreboard_borderless.Float() == 0 {
-		h.renderer.Fill(xofs, topy, rank_width, 1, 0) // Border - Top
-		h.renderer.Fill(xofs, midy, rank_width, 1, 0) // Border - Top (under header)
-		h.renderer.Fill(xofs, y-1, rank_width, 1, 0)  // Border - Bottom
+	if scoreboardBorderless.Float() == 0 {
+		h.renderer.Fill(left, topY, rankWidth, 1, 0) // Border - Top
+		h.renderer.Fill(left, midY, rankWidth, 1, 0) // Border - Top (under header)
+		h.renderer.Fill(left, y-1, rankWidth, 1, 0)  // Border - Bottom
 
-		h.renderer.Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
-		h.renderer.Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
+		h.renderer.Fill(left-1, topY, 1, y-topY, 0)             // Border - Left
+		h.renderer.Fill(left-1+rankWidth+1, topY, 1, y-topY, 0) // Border - Right
 	}
 }
 
-func (h *HUD) Sbar_TeamOverlay() int {
-	var i, k, x, y, xofs, plow, phigh, pavg, rank_width int
+func (h *HUD) drawTeamOverlay() int {
+	var i, k, x, y, left, pingLow, pingHigh, pingAvg, rankWidth int
 	skip := 10
 	var num, team string
-	var tm *team_t
-	var topy int
+	var tm *teamScore
+	var topY int
 
 	if h.client.Game.Teamplay != 0 {
-		rank_width = RANK_WIDTH_TEAM
+		rankWidth = rankWidthTeam
 	} else {
-		rank_width = RANK_WIDTH_DM
+		rankWidth = rankWidthDM
 	}
-	rank_width = qtext.Bound(0, rank_width, int(h.renderer.ConWidth)-16)
+	rankWidth = qtext.Bound(0, rankWidth, int(h.renderer.ConWidth)-16)
 
-	xofs = (int(h.renderer.ConWidth) - rank_width) >> 1
+	left = (int(h.renderer.ConWidth) - rankWidth) >> 1
 
-	if scr_scoreboard_drawtitle.Float() != 0 {
-		h.renderer.DrawPicture(h.rankingpic, xofs+(rank_width-168)/2, 0, 168, 24)
+	if scoreboardDrawTitle.Float() != 0 {
+		h.renderer.DrawPicture(h.rankingPic, left+(rankWidth-168)/2, 0, 168, 24)
 		y = 26
 	} else {
 		y = 2
 	}
 
-	topy = y + 1
+	topY = y + 1
 
-	h.renderer.AlphaFill(xofs, y+2, rank_width, skip, 1, SCOREBOARD_HEADINGALPHA()) // draw heading row
-	y += 2                                                                          // dont go over the black border, move the rest down
+	h.renderer.AlphaFill(left, y+2, rankWidth, skip, 1, headingAlpha()) // draw heading row
+	y += 2                                                              // dont go over the black border, move the rest down
 
-	x = int(float64(xofs) + float64(rank_width)*0.1 + 8)
+	x = int(float64(left) + float64(rankWidth)*0.1 + 8)
 
 	h.renderer.DrawString(x, y, "low/avg/high team total players")
 
 	y += 10
 
-	h.Sbar_SortTeams() // sort the teams
+	h.sortTeams() // sort the teams
 
-	for i = 0; i < h.scoreboardteams && y <= h.SCOREBOARD_LASTROW(); i++ {
-		k = h.teamsort[i]
+	for i = 0; i < h.scoreboardTeams && y <= h.lastScoreboardRow(); i++ {
+		k = h.teamSort[i]
 		tm = &h.teams[k]
 
-		h.renderer.AlphaFill(xofs, y, rank_width, skip, 2, float32(SCOREBOARD_ALPHA()))
+		h.renderer.AlphaFill(left, y, rankWidth, skip, 2, float32(fillAlpha()))
 
 		// draw pings
-		plow = tm.plow
-		if plow < 0 || plow > 999 {
-			plow = 999
+		pingLow = tm.pingLow
+		if pingLow < 0 || pingLow > 999 {
+			pingLow = 999
 		}
 
-		phigh = tm.phigh
-		if phigh < 0 || phigh > 999 {
-			phigh = 999
+		pingHigh = tm.pingHigh
+		if pingHigh < 0 || pingHigh > 999 {
+			pingHigh = 999
 		}
 
 		if tm.players != 0 {
-			pavg = tm.ptotal / tm.players
+			pingAvg = tm.pingTotal / tm.players
 		} else {
-			pavg = 999
+			pingAvg = 999
 		}
-		if pavg < 0 || pavg > 999 {
-			pavg = 999
+		if pingAvg < 0 || pingAvg > 999 {
+			pingAvg = 999
 		}
 
-		num = qtext.Scratchf(12, "%3d/%3d/%3d", plow, pavg, phigh)
+		num = qtext.Scratchf(12, "%3d/%3d/%3d", pingLow, pingAvg, pingHigh)
 		h.renderer.DrawString(x, y, num)
 
 		// draw team
-		team = qtext.Truncate(tm.team, 5)
+		team = qtext.Truncate(tm.name, 5)
 		h.renderer.DrawString(x+104, y, team)
 
 		// draw total
@@ -1594,7 +1595,7 @@ func (h *HUD) Sbar_TeamOverlay() int {
 		num = qtext.Scratchf(12, "%5d", tm.players)
 		h.renderer.DrawString(x+104+88, y, num)
 
-		if tm.myteam {
+		if tm.mine {
 			h.renderer.DrawCharacter(x+104-8, y, 16)
 			h.renderer.DrawCharacter(x+104+32, y, 17)
 		}
@@ -1602,13 +1603,13 @@ func (h *HUD) Sbar_TeamOverlay() int {
 		y += skip
 	}
 
-	if scr_scoreboard_borderless.Float() == 0 {
-		h.renderer.Fill(xofs, topy, rank_width, 1, 0)    // Border - Top
-		h.renderer.Fill(xofs, topy+10, rank_width, 1, 0) // Border - Top (under header)
-		h.renderer.Fill(xofs, y-1, rank_width, 1, 0)     // Border - Bottom
+	if scoreboardBorderless.Float() == 0 {
+		h.renderer.Fill(left, topY, rankWidth, 1, 0)    // Border - Top
+		h.renderer.Fill(left, topY+10, rankWidth, 1, 0) // Border - Top (under header)
+		h.renderer.Fill(left, y-1, rankWidth, 1, 0)     // Border - Bottom
 
-		h.renderer.Fill(xofs-1, topy, 1, y-topy, 0)              // Border - Left
-		h.renderer.Fill(xofs-1+rank_width+1, topy, 1, y-topy, 0) // Border - Right
+		h.renderer.Fill(left-1, topY, 1, y-topY, 0)             // Border - Left
+		h.renderer.Fill(left-1+rankWidth+1, topY, 1, y-topY, 0) // Border - Right
 	}
 
 	y += 14
@@ -1616,71 +1617,71 @@ func (h *HUD) Sbar_TeamOverlay() int {
 	return y
 }
 
-func (h *HUD) Sbar_MiniDeathmatchOverlay() {
-	var i, k, top, bottom, x, y, mynum, numlines int
+func (h *HUD) drawMiniOverlay() {
+	var i, k, top, bottom, x, y, myNum, numLines int
 	var num, name, team string
 	var s *client.Player
-	var tm *team_t
+	var tm *teamScore
 
-	if scr_drawVFrags.Float() == 0 {
+	if verticalFrags.Float() == 0 {
 		return
 	}
 
-	if h.Sb_lines == 0 {
+	if h.Lines == 0 {
 		return // not enuff room
 	}
 
-	mynum = h.Sbar_PlayerNum()
+	myNum = h.playerNum()
 
 	x = 324
 
 	// C jumps straight to the team list here
-	if !(h.renderer.ConWidth < 640 && h.client.Game.Teamplay != 0 && scr_drawVFrags.Float() == 2) {
+	if !(h.renderer.ConWidth < 640 && h.client.Game.Teamplay != 0 && verticalFrags.Float() == 2) {
 		// scores
-		h.Sbar_SortFrags(false)
+		h.sortFrags(false)
 
-		if h.scoreboardlines == 0 {
+		if h.scoreboardLines == 0 {
 			return // no one there?
 		}
 
 		// draw the text
-		y = int(h.renderer.ConHeight) - h.Sb_lines - 1
-		numlines = h.Sb_lines / 8
-		if numlines < 3 {
+		y = int(h.renderer.ConHeight) - h.Lines - 1
+		numLines = h.Lines / 8
+		if numLines < 3 {
 			return // not enough room
 		}
 
 		// find us
-		for i = 0; i < h.scoreboardlines; i++ {
-			if h.fragsort[i] == mynum {
+		for i = 0; i < h.scoreboardLines; i++ {
+			if h.fragSort[i] == myNum {
 				break
 			}
 		}
 
-		if i == h.scoreboardlines { // we're not there, we are probably a spectator, just display top
+		if i == h.scoreboardLines { // we're not there, we are probably a spectator, just display top
 			i = 0
 		} else { // figure out start
-			i = i - numlines/2
+			i = i - numLines/2
 		}
 
-		i = qtext.Bound(0, i, h.scoreboardlines-numlines)
+		i = qtext.Bound(0, i, h.scoreboardLines-numLines)
 
-		for ; i < h.scoreboardlines && y < int(h.renderer.ConHeight)-8+1; i++ {
-			k = h.fragsort[i]
+		for ; i < h.scoreboardLines && y < int(h.renderer.ConHeight)-8+1; i++ {
+			k = h.fragSort[i]
 			s = &h.client.Game.Players[k]
 
 			if s.Name == "" {
 				continue
 			}
 
-			top, bottom = sbarPlayerColors(s)
+			top, bottom = playerColors(s)
 
-			h.renderer.Fill(x, y+1, 40, 3, Sbar_ColorForMap(top))
-			h.renderer.Fill(x, y+4, 40, 4, Sbar_ColorForMap(bottom))
+			h.renderer.Fill(x, y+1, 40, 3, paletteColor(top))
+			h.renderer.Fill(x, y+4, 40, 4, paletteColor(bottom))
 
 			// draw number
 			bl, br := byte(' '), byte(' ')
-			if k == mynum {
+			if k == myNum {
 				bl, br = 16, 17
 			}
 			num = qtext.Scratchf(6+1, "%c%3d%c", bl, s.Frags, br)
@@ -1709,14 +1710,14 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 			return
 		}
 
-		h.Sbar_SortTeams()
-		if h.scoreboardteams == 0 {
+		h.sortTeams()
+		if h.scoreboardTeams == 0 {
 			return
 		}
 
 		// draw seperator
 		x += 208
-		for y = int(h.renderer.ConHeight) - h.Sb_lines; y < int(h.renderer.ConHeight)-6; y += 2 {
+		for y = int(h.renderer.ConHeight) - h.Lines; y < int(h.renderer.ConHeight)-6; y += 2 {
 			h.renderer.DrawCharacter(x, y, 14)
 		}
 
@@ -1724,27 +1725,27 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 	}
 
 	// drawteams:
-	h.Sbar_SortTeams()
+	h.sortTeams()
 
-	y = int(h.renderer.ConHeight) - h.Sb_lines
-	for i = 0; i < h.scoreboardteams && y < int(h.renderer.ConHeight)-8+1; i++ {
-		k = h.teamsort[i]
+	y = int(h.renderer.ConHeight) - h.Lines
+	for i = 0; i < h.scoreboardTeams && y < int(h.renderer.ConHeight)-8+1; i++ {
+		k = h.teamSort[i]
 		tm = &h.teams[k]
 
 		// draw name
-		team = qtext.Truncate(tm.team, 4+1)
+		team = qtext.Truncate(tm.name, 4+1)
 		h.renderer.DrawString(x, y, team)
 
 		// draw total
-		h.renderer.Fill(x+40, y+1, 48, 3, Sbar_ColorForMap(tm.topcolor))
-		h.renderer.Fill(x+40, y+4, 48, 4, Sbar_ColorForMap(tm.bottomcolor))
+		h.renderer.Fill(x+40, y+1, 48, 3, paletteColor(tm.topColor))
+		h.renderer.Fill(x+40, y+4, 48, 4, paletteColor(tm.bottomColor))
 		num = qtext.Scratchf(6+1, "%4d", tm.frags)
 		h.renderer.DrawCharacter(x+40+8, y, num[0])
 		h.renderer.DrawCharacter(x+40+16, y, num[1])
 		h.renderer.DrawCharacter(x+40+24, y, num[2])
 		h.renderer.DrawCharacter(x+40+32, y, num[3])
 
-		if tm.myteam {
+		if tm.mine {
 			h.renderer.DrawCharacter(x+40, y, 16)
 			h.renderer.DrawCharacter(x+40+40, y, 17)
 		}
@@ -1753,54 +1754,54 @@ func (h *HUD) Sbar_MiniDeathmatchOverlay() {
 	}
 }
 
-func (h *HUD) Sbar_IntermissionNumber(x, y, num, digits, color int, rightadjustify bool) {
+func (h *HUD) drawIntermissionNumber(x, y, num, digits, color int, rightAlign bool) {
 	var str, ptr string
 	var l, frame int
 
-	str = h.Sbar_itoa(num)
+	str = h.itoa(num)
 	l = len(str)
 	ptr = str
 	if l > digits {
 		ptr = ptr[l-digits:]
 	}
-	if rightadjustify && l < digits {
+	if rightAlign && l < digits {
 		x += (digits - l) * 24
 	}
 
 	for i := 0; i < len(ptr); i++ {
 		if ptr[i] == '-' {
-			frame = STAT_MINUS
+			frame = digitMinus
 		} else {
 			frame = int(ptr[i] - '0')
 		}
-		h.renderer.DrawPicture(h.sb_nums[color][frame], x, y, 24, 24)
+		h.renderer.DrawPicture(h.numbers[color][frame], x, y, 24, 24)
 		x += 24
 	}
 }
 
-func (h *HUD) Sbar_IntermissionOverlay() {
+func (h *HUD) DrawIntermission() {
 	var time float32
-	var dig, num, xofs int
+	var dig, num, left int
 
 	if h.client.Game.GameType == protocol.GameDeathmatch {
-		h.Sbar_DeathmatchOverlay()
+		h.drawDeathmatchOverlay()
 
 		return
 	}
 
-	xofs = int((h.renderer.ConWidth - 320) >> 1)
+	left = int((h.renderer.ConWidth - 320) >> 1)
 
-	if h.completepic == nil {
-		h.completepic = h.renderer.LoadPicture("gfx/complete.lmp", render.DummyFallback)
+	if h.completePic == nil {
+		h.completePic = h.renderer.LoadPicture("gfx/complete.lmp", render.DummyFallback)
 	}
 
-	h.renderer.DrawPicture(h.completepic, xofs+64, 24, 192, 24)
+	h.renderer.DrawPicture(h.completePic, left+64, 24, 192, 24)
 
-	if h.interpic == nil {
-		h.interpic = h.renderer.LoadPicture("gfx/inter.lmp", render.DummyFallback)
+	if h.interPic == nil {
+		h.interPic = h.renderer.LoadPicture("gfx/inter.lmp", render.DummyFallback)
 	}
 
-	h.renderer.DrawPicture(h.interpic, xofs, 56, 160, 144)
+	h.renderer.DrawPicture(h.interPic, left, 56, 160, 144)
 
 	if h.client.Game.ServerTimeWorks {
 		time = float32(h.client.Game.SoloCompletedTime) // we know the exact time
@@ -1811,123 +1812,123 @@ func (h *HUD) Sbar_IntermissionOverlay() {
 	// time
 	dig = int(time / 60)
 	dig = max(dig, 0)
-	h.Sbar_IntermissionNumber(xofs+152, 64, dig, 3, 0, true)
+	h.drawIntermissionNumber(left+152, 64, dig, 3, 0, true)
 	// both times come from the server, and it can send an enter time past
 	// the end of the level
 	num = max(int(time-float32(dig*60)), 0)
-	h.renderer.DrawPicture(h.sb_colon, xofs+224, 64, 24, 24)
-	h.renderer.DrawPicture(h.sb_nums[0][num/10], xofs+248, 64, 24, 24)
-	h.renderer.DrawPicture(h.sb_nums[0][num%10], xofs+272, 64, 24, 24)
+	h.renderer.DrawPicture(h.colon, left+224, 64, 24, 24)
+	h.renderer.DrawPicture(h.numbers[0][num/10], left+248, 64, 24, 24)
+	h.renderer.DrawPicture(h.numbers[0][num%10], left+272, 64, 24, 24)
 
 	// secrets
-	h.Sbar_IntermissionNumber(xofs+152, 104, h.client.Game.Stats[protocol.StatSecrets], 3, 0, true)
-	h.renderer.DrawPicture(h.sb_slash, xofs+224, 104, 24, 24)
-	h.Sbar_IntermissionNumber(xofs+248, 104, h.client.Game.Stats[protocol.StatTotalSecrets], 3, 0, false)
+	h.drawIntermissionNumber(left+152, 104, h.client.Game.Stats[protocol.StatSecrets], 3, 0, true)
+	h.renderer.DrawPicture(h.slash, left+224, 104, 24, 24)
+	h.drawIntermissionNumber(left+248, 104, h.client.Game.Stats[protocol.StatTotalSecrets], 3, 0, false)
 
 	// monsters
-	h.Sbar_IntermissionNumber(xofs+152, 144, h.client.Game.Stats[protocol.StatMonsters], 3, 0, true)
-	h.renderer.DrawPicture(h.sb_slash, xofs+224, 144, 24, 24)
-	h.Sbar_IntermissionNumber(xofs+248, 144, h.client.Game.Stats[protocol.StatTotalMonsters], 3, 0, false)
+	h.drawIntermissionNumber(left+152, 144, h.client.Game.Stats[protocol.StatMonsters], 3, 0, true)
+	h.renderer.DrawPicture(h.slash, left+224, 144, 24, 24)
+	h.drawIntermissionNumber(left+248, 144, h.client.Game.Stats[protocol.StatTotalMonsters], 3, 0, false)
 }
 
-func (h *HUD) Sbar_FinaleOverlay() {
-	if h.finalepic == nil {
-		h.finalepic = h.renderer.LoadPicture("gfx/finale.lmp", render.DummyFallback)
+func (h *HUD) DrawFinale() {
+	if h.finalePic == nil {
+		h.finalePic = h.renderer.LoadPicture("gfx/finale.lmp", render.DummyFallback)
 	}
 
-	h.renderer.DrawPicture(h.finalepic, int((h.renderer.ConWidth-288)/2), 16, 288, 24)
+	h.renderer.DrawPicture(h.finalePic, int((h.renderer.ConWidth-288)/2), 16, 288, 24)
 }
 
 /********************************* INTERFACE *********************************/
 
 // the main area, drawn the same way for players and for tracked spectators
-func (h *HUD) sbarDrawMainArea() {
-	if h.sb_showscores || h.sb_showteamscores || h.client.Game.Stats[protocol.StatHealth] <= 0 {
-		h.Sbar_SoloScoreboard()
-	} else if scr_compactHud.Float() == 3 {
-		h.Sbar_DrawCompact_Bare()
-	} else if scr_compactHud.Float() == 2 {
-		h.Sbar_DrawCompact_TF()
-	} else if scr_compactHud.Float() == 1 {
-		h.Sbar_DrawCompact()
+func (h *HUD) drawMainArea() {
+	if h.showScores || h.showTeamScores || h.client.Game.Stats[protocol.StatHealth] <= 0 {
+		h.drawSoloScoreboard()
+	} else if compactHUD.Float() == 3 {
+		h.drawCompactBare()
+	} else if compactHUD.Float() == 2 {
+		h.drawCompactTF()
+	} else if compactHUD.Float() == 1 {
+		h.drawCompact()
 	} else {
-		h.Sbar_DrawNormal()
+		h.drawNormal()
 	}
 }
 
-func (h *HUD) Sbar_Draw() {
-	var headsup bool
+func (h *HUD) Draw() {
+	var headsUp bool
 	var st string
 
-	headsup = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
-	if h.client.StatusBarUpdates >= h.renderer.NumPages && !headsup {
+	headsUp = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	if h.client.StatusBarUpdates >= h.renderer.NumPages && !headsUp {
 		return
 	}
 
 	h.client.StatusBarUpdates++
 
-	if scr_centerSbar.Float() != 0 {
-		h.sbar_xofs = int((h.renderer.ConWidth - 320) >> 1)
+	if centerBar.Float() != 0 {
+		h.xOffset = int((h.renderer.ConWidth - 320) >> 1)
 	} else {
-		h.sbar_xofs = 0
+		h.xOffset = 0
 	}
 
 	// top line
-	if h.Sb_lines > 24 {
+	if h.Lines > 24 {
 		if h.client.Game.Spectator == 0 || h.client.AutoCam == client.CamTrack {
-			h.Sbar_DrawInventory()
+			h.drawInventory()
 		}
 
-		if h.client.Game.GameType == protocol.GameDeathmatch && (!headsup || h.renderer.ConWidth < 512) {
-			h.Sbar_DrawFrags()
+		if h.client.Game.GameType == protocol.GameDeathmatch && (!headsUp || h.renderer.ConWidth < 512) {
+			h.drawFrags()
 		}
 	}
 
 	// main area
-	if h.Sb_lines > 0 {
+	if h.Lines > 0 {
 		if h.client.Game.Spectator != 0 {
 			if h.client.AutoCam != client.CamTrack {
-				h.Sbar_DrawPic(0, 0, h.sb_scorebar, 320, 24)
-				h.Sbar_DrawString(160-7*8, 4, "SPECTATOR MODE")
-				h.Sbar_DrawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
+				h.drawPic(0, 0, h.scoreBar, 320, 24)
+				h.drawString(160-7*8, 4, "SPECTATOR MODE")
+				h.drawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
 			} else {
-				h.sbarDrawMainArea()
+				h.drawMainArea()
 
 				st = fmt.Sprintf("Tracking %-.13s", h.client.Game.Players[h.client.SpecTrack].Name)
 				if !h.client.Session.DemoPlayback {
 					st = qtext.Append(st, ", [JUMP] for next", 64)
 				}
 
-				h.Sbar_DrawString(0, -8, st)
+				h.drawString(0, -8, st)
 			}
 		} else {
-			h.sbarDrawMainArea()
+			h.drawMainArea()
 		}
 	}
 
 	// main screen deathmatch rankings
 	// if we're dead show team scores in team games
-	if (h.client.Game.Stats[protocol.StatHealth] <= 0 && h.client.Game.Spectator == 0) || h.sb_showscores || h.sb_showteamscores {
-		h.Sbar_DeathmatchOverlay()
+	if (h.client.Game.Stats[protocol.StatHealth] <= 0 && h.client.Game.Spectator == 0) || h.showScores || h.showTeamScores {
+		h.drawDeathmatchOverlay()
 	}
 
-	if h.sb_showscores || h.sb_showteamscores || h.client.Game.Stats[protocol.StatHealth] <= 0 {
+	if h.showScores || h.showTeamScores || h.client.Game.Stats[protocol.StatHealth] <= 0 {
 		h.client.StatusBarUpdates = 0
 	}
 
 	// clear unused areas in GL
-	if h.renderer.ConWidth > 320 && !headsup {
-		if scr_centerSbar.Float() != 0 { // left
-			h.renderer.TileClear(0, int(h.renderer.ConHeight)-h.Sb_lines, h.sbar_xofs, h.Sb_lines)
+	if h.renderer.ConWidth > 320 && !headsUp {
+		if centerBar.Float() != 0 { // left
+			h.renderer.TileClear(0, int(h.renderer.ConHeight)-h.Lines, h.xOffset, h.Lines)
 		}
 
-		h.renderer.TileClear(320+h.sbar_xofs, int(h.renderer.ConHeight)-h.Sb_lines, int(h.renderer.ConWidth)-(320+h.sbar_xofs), h.Sb_lines) // right
+		h.renderer.TileClear(320+h.xOffset, int(h.renderer.ConHeight)-h.Lines, int(h.renderer.ConWidth)-(320+h.xOffset), h.Lines) // right
 	}
-	if !headsup && h.client.Game.Spectator != 0 && h.client.AutoCam != client.CamTrack && h.Sb_lines > SBAR_HEIGHT {
-		h.renderer.TileClear(h.sbar_xofs, int(h.renderer.ConHeight)-h.Sb_lines, 320, h.Sb_lines-SBAR_HEIGHT)
+	if !headsUp && h.client.Game.Spectator != 0 && h.client.AutoCam != client.CamTrack && h.Lines > barHeight {
+		h.renderer.TileClear(h.xOffset, int(h.renderer.ConHeight)-h.Lines, 320, h.Lines-barHeight)
 	}
 
-	if h.renderer.ConWidth >= 512 && h.Sb_lines > 0 && h.client.Game.GameType == protocol.GameDeathmatch && scr_centerSbar.Float() == 0 {
-		h.Sbar_MiniDeathmatchOverlay()
+	if h.renderer.ConWidth >= 512 && h.Lines > 0 && h.client.Game.GameType == protocol.GameDeathmatch && centerBar.Float() == 0 {
+		h.drawMiniOverlay()
 	}
 }

@@ -55,7 +55,7 @@ var snd sound.Mixer
 var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
 // statusBar draws the status bar and the scoreboards.
-var statusBar = hud.NewHUD(&renderer, &cl)
+var statusBar = hud.New(&renderer, &cl)
 
 // serverBrowser is the server browser screen.
 var serverBrowser = NewBrowser(&renderer)
@@ -273,7 +273,7 @@ func Host_Init(argv []string) {
 	ConfigManager_CvarInit()
 	cl.RegisterMovie()
 	cl.RegisterMatch()
-	statusBar.Sbar_CvarInit()
+	statusBar.Register()
 	cl.RegisterTeamplay()
 	cl.RegisterIgnore()
 	cl.RegisterView()

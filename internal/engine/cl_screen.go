@@ -339,7 +339,7 @@ func (s *Screen) SCR_CalcRefdef() {
 	s.renderer.RecalcView = 0
 
 	// force the status bar to redraw
-	s.hud.Sbar_Changed()
+	s.hud.Invalidate()
 
 	// bound viewsize
 	if client.ViewSize.Float() < 30 {
@@ -365,11 +365,11 @@ func (s *Screen) SCR_CalcRefdef() {
 	}
 
 	if size >= 120 {
-		s.hud.Sb_lines = 0 // no status bar at all
+		s.hud.Lines = 0 // no status bar at all
 	} else if size >= 110 {
-		s.hud.Sb_lines = 24 // no inventory
+		s.hud.Lines = 24 // no inventory
 	} else {
-		s.hud.Sb_lines = 24 + 16 + 8
+		s.hud.Lines = 24 + 16 + 8
 	}
 
 	if client.ViewSize.Float() >= 100.0 {
@@ -382,14 +382,14 @@ func (s *Screen) SCR_CalcRefdef() {
 	if s.client.Game.Intermission != 0 {
 		full = true
 		size = 100.0
-		s.hud.Sb_lines = 0
+		s.hud.Lines = 0
 	}
 	size = float32(float64(size) / 100.0)
 
 	if client.StatusBar.Float() == 0 && full {
 		h = int(s.renderer.ConHeight)
 	} else {
-		h = int(s.renderer.ConHeight) - s.hud.Sb_lines
+		h = int(s.renderer.ConHeight) - s.hud.Lines
 	}
 
 	s.client.Scene.View.Rect.Width = int(float32(s.renderer.ConWidth) * size)
@@ -400,8 +400,8 @@ func (s *Screen) SCR_CalcRefdef() {
 
 	s.client.Scene.View.Rect.Height = int(float32(s.renderer.ConHeight) * size)
 	if client.StatusBar.Float() != 0 || !full {
-		if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight)-s.hud.Sb_lines {
-			s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight) - s.hud.Sb_lines
+		if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight)-s.hud.Lines {
+			s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight) - s.hud.Lines
 		}
 	} else if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight) {
 		s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight)
@@ -490,7 +490,7 @@ func (s *Screen) elementX(x *cvar.Var, str string) int {
 
 func (s *Screen) elementY(y *cvar.Var) int {
 	if y.Float() < 0 {
-		return int(float32(int(s.renderer.ConHeight)-s.hud.Sb_lines) + 8*y.Float())
+		return int(float32(int(s.renderer.ConHeight)-s.hud.Lines) + 8*y.Float())
 	}
 	return int(8 * y.Float())
 }
@@ -721,7 +721,7 @@ func (s *Screen) SCR_BeginLoadingPlaque() {
 	}
 
 	// redraw with no console and the loading plaque
-	s.hud.Sbar_Changed()
+	s.hud.Invalidate()
 	s.scr_drawloading = true
 	s.SCR_UpdateScreen()
 	s.scr_drawloading = false
@@ -770,7 +770,7 @@ func (s *Screen) SCR_SetUpToDrawConsole() {
 
 	if s.clearconsole < s.renderer.NumPages {
 		s.clearconsole++
-		s.hud.Sbar_Changed()
+		s.hud.Invalidate()
 	} else {
 		s.clearconsole++
 		if s.clearnotify < s.renderer.NumPages {
@@ -1065,34 +1065,34 @@ func (s *Screen) SCR_TileClear() {
 
 	if s.client.Scene.View.Rect.X > 0 {
 		// left
-		s.renderer.TileClear(0, 0, s.client.Scene.View.Rect.X, int(s.renderer.ConHeight)-s.hud.Sb_lines)
+		s.renderer.TileClear(0, 0, s.client.Scene.View.Rect.X, int(s.renderer.ConHeight)-s.hud.Lines)
 		// right
 		s.renderer.TileClear(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width, 0,
-			int(s.renderer.ConWidth)-(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width), int(s.renderer.ConHeight)-s.hud.Sb_lines)
+			int(s.renderer.ConWidth)-(s.client.Scene.View.Rect.X+s.client.Scene.View.Rect.Width), int(s.renderer.ConHeight)-s.hud.Lines)
 	}
 	if s.client.Scene.View.Rect.Y > 0 {
 		// top
 		s.renderer.TileClear(s.client.Scene.View.Rect.X, 0, s.client.Scene.View.Rect.Width, s.client.Scene.View.Rect.Y)
 	}
-	if s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height < int(s.renderer.ConHeight)-s.hud.Sb_lines {
+	if s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height < int(s.renderer.ConHeight)-s.hud.Lines {
 		// bottom
 		s.renderer.TileClear(s.client.Scene.View.Rect.X,
 			s.client.Scene.View.Rect.Y+s.client.Scene.View.Rect.Height,
 			s.client.Scene.View.Rect.Width,
-			int(s.renderer.ConHeight)-s.hud.Sb_lines-(s.client.Scene.View.Rect.Height+s.client.Scene.View.Rect.Y))
+			int(s.renderer.ConHeight)-s.hud.Lines-(s.client.Scene.View.Rect.Height+s.client.Scene.View.Rect.Y))
 	}
 }
 
 func (s *Screen) SCR_DrawElements() {
 	if s.scr_drawloading {
 		s.SCR_DrawLoading()
-		s.hud.Sbar_Draw()
+		s.hud.Draw()
 	} else {
 		if s.client.Game.Intermission == 1 {
-			s.hud.Sbar_IntermissionOverlay()
+			s.hud.DrawIntermission()
 			console.ClearNotify()
 		} else if s.client.Game.Intermission == 2 {
-			s.hud.Sbar_FinaleOverlay()
+			s.hud.DrawFinale()
 			s.SCR_CheckDrawCenterString()
 			console.ClearNotify()
 		}
@@ -1114,7 +1114,7 @@ func (s *Screen) SCR_DrawElements() {
 				s.SCR_DrawDemoClock()
 				s.SCR_DrawFPS()
 				s.SCR_DrawFrameStdDev()
-				s.hud.Sbar_Draw()
+				s.hud.Draw()
 			}
 		}
 
@@ -1135,7 +1135,7 @@ func (s *Screen) SCR_DrawMenu() {
 	if s.SCR_NEED_CONSOLE_BACKGROUND() {
 		s.renderer.DrawConsoleBackground(int(s.scr_con_current), true)
 	} else if s.renderer.FadeScreen() {
-		s.hud.Sbar_Changed()
+		s.hud.Invalidate()
 	}
 
 	s.menu.M_Draw()
@@ -1187,7 +1187,7 @@ func (s *Screen) SCR_UpdateScreen() bool {
 	}
 
 	if client.Contrast.Float() > 1 || render.ClearFrame.Float() != 0 {
-		s.hud.Sbar_Changed()
+		s.hud.Invalidate()
 	}
 
 	// do 3D refresh drawing, and then update the screen
@@ -1204,7 +1204,7 @@ func (s *Screen) SCR_UpdateScreen() bool {
 
 	if render.NetGraph.Float() != 0 {
 		lost := s.client.CalcNet()
-		s.renderer.DrawNetGraph(&s.client.PacketLatency, s.client.Session.NetChan.OutgoingSequence, lost, int(s.renderer.ConHeight)-s.hud.Sb_lines)
+		s.renderer.DrawNetGraph(&s.client.PacketLatency, s.client.Session.NetChan.OutgoingSequence, lost, int(s.renderer.ConHeight)-s.hud.Lines)
 	}
 
 	s.SCR_DrawElements()

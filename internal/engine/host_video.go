@@ -32,7 +32,7 @@ func Host_VideoOpen() {
 	}
 
 	menus.M_VidInit()
-	statusBar.Sbar_Init()
+	statusBar.LoadPictures()
 	scr.SCR_Init()
 }
 
@@ -42,7 +42,7 @@ func Host_VideoClose() {
 	renderer.ShutdownSkins()
 	model.Clear()
 	scr.SCR_Shutdown()
-	statusBar.Sbar_Shutdown()
+	statusBar.FreePictures()
 	menus.M_VidShutdown()
 	renderer.Close()
 }
