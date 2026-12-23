@@ -32,12 +32,13 @@ import (
 
 var chatMode = cvar.Var{Name: "cl_chatmode", Default: "2"}
 
-// the edit line as a C string
+// editLine is the line being typed, prompt included.
 func (s *Screen) editLine() string {
 	return qtext.CString(s.keyLines[s.editIndex][:])
 }
 
-// Q_strncpyz into the edit line at pos with a buffer of size bytes left
+// editLinePut writes text into the edit line at pos, cut to size bytes with
+// the terminating zero.
 func (s *Screen) editLinePut(pos int, text string, size int) {
 	if size <= 0 || pos >= maxCommandLine {
 		return
@@ -50,7 +51,8 @@ func (s *Screen) editLinePut(pos int, text string, size int) {
 	}
 }
 
-// Interactive line editing and console scrollback
+// consoleKey handles a key at the console: line editing, history,
+// completion and the scrollback.
 func (s *Screen) consoleKey(key int) {
 	line := &s.keyLines[s.editIndex]
 	lineLen := func() int { return len(qtext.CString(line[:])) }
@@ -332,9 +334,6 @@ func (s *Screen) checkForCommand() bool {
 
 	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
 }
-
-//===================================================================
-//  Advanced command completion
 
 func (s *Screen) findCommonSubstring(name string) {
 	if s.completionCommonLen == 0 {
@@ -638,7 +637,7 @@ func (s *Screen) messageKey(key int) {
 		return
 	}
 
-	// pastes into the console line, as the C code does
+	// the paste goes into the console line, not into the chat line
 	if (key == 'V' || key == 'v') && input.Down(input.KeyCtrl) {
 		if clipText := s.renderer.ClipboardText(); clipText != "" {
 			line := &s.keyLines[s.editIndex]

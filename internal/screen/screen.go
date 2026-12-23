@@ -132,6 +132,7 @@ var printSpeed = cvar.Var{Name: "scr_printspeed", Default: "8"}
 
 var tripleBuffer = cvar.Var{Name: "gl_triplebuffer", Default: "1", Flags: cvar.Archive}
 
+// Register registers the variables and the commands of the screen.
 func (s *Screen) Register() {
 	cvar.SetGroup(cvar.GroupView)
 	cvar.Register(&client.FOV)
@@ -192,6 +193,8 @@ func (s *Screen) Register() {
 	cmd.AddCommand("messagemode2", s.messageMode2Command)
 }
 
+// LoadPictures loads the pictures of the screen; nothing is drawn before
+// it. The host calls it when the display opens.
 func (s *Screen) LoadPictures() {
 	s.ramPic = s.renderer.LoadPicture("wad:ram", render.DummyFallback)
 	s.netPic = s.renderer.LoadPicture("wad:net", render.DummyFallback)
@@ -200,6 +203,7 @@ func (s *Screen) LoadPictures() {
 	s.initialized = true
 }
 
+// FreePictures frees what LoadPictures loaded and the pause picture.
 func (s *Screen) FreePictures() {
 	if s.pausePic != nil {
 		s.renderer.FreePicture(s.pausePic)
@@ -213,8 +217,8 @@ func (s *Screen) FreePictures() {
 	s.initialized = false
 }
 
-// This is called every frame, and can also be called explicitly to flush text
-// to the screen. It reports whether the frame went to the device.
+// Update draws a frame: the view, what goes over it, the console and the
+// menu. It reports whether the frame went to the device.
 func (s *Screen) Update() bool {
 	if !s.initialized {
 		return false // not initialized yet
@@ -228,7 +232,7 @@ func (s *Screen) Update() bool {
 
 	s.renderer.CheckResize()
 
-	// check for vid changes
+	// a new view size, field of view or status bar setting moves the view
 	if s.oldFOV != client.FOV.Float() {
 		s.oldFOV = client.FOV.Float()
 		s.renderer.RecalcView = 1
@@ -280,6 +284,8 @@ func (s *Screen) Update() bool {
 	return s.renderer.EndFrame(nil)
 }
 
+// TimeRefresh is the timerefresh command: it turns the view through a full
+// circle and prints how fast the frames came.
 func (s *Screen) TimeRefresh() {
 	if s.client.Session.State != client.Active {
 		return
@@ -380,7 +386,8 @@ func (s *Screen) tileClear() {
 	}
 }
 
-// Must be called whenever vid changes
+// calcView lays out the view and the status bar for the size of the screen
+// and the settings.
 func (s *Screen) calcView() {
 	var size float32
 	var h int
@@ -521,13 +528,11 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 	*fovY = fovy
 }
 
-// Keybinding command
 func (s *Screen) sizeUpCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() + 10)
 	s.renderer.RecalcView = 1
 }
 
-// Keybinding command
 func (s *Screen) sizeDownCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() - 10)
 	s.renderer.RecalcView = 1

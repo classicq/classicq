@@ -24,8 +24,7 @@ import (
 	"github.com/classicq/classicq/internal/input"
 )
 
-// keys.c
-
+// RegisterKeys registers the variables and the commands of the keys.
 func RegisterKeys() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&chatMode)
@@ -33,6 +32,8 @@ func RegisterKeys() {
 	input.Register()
 }
 
+// InitKeys empties the console line and its history and marks the keys the
+// console and the menu take.
 func (s *Screen) InitKeys() {
 	for i := 0; i < 32; i++ {
 		s.keyLines[i][0] = ']'
@@ -58,7 +59,8 @@ func (s *Screen) InitKeys() {
 	}
 }
 
-// Called by the system between frames for both key up and key down events
+// KeyEvent hands a key press or release to whatever takes the keys now: the
+// console, the chat line, the menu, the server browser or the game.
 func (s *Screen) KeyEvent(key input.Key, down bool) {
 	if !input.WheelStep(key, down) {
 		return
@@ -154,6 +156,7 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 	}
 }
 
+// ClearKeyStates releases every key that is down.
 func (s *Screen) ClearKeyStates() {
 	for key := input.Key(0); key < 256; key++ {
 		if input.Down(key) {

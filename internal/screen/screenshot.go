@@ -46,6 +46,7 @@ const (
 	imagePNG
 )
 
+// RegisterImage registers the variables of the screenshots.
 func RegisterImage() {
 	cvar.SetGroup(cvar.GroupScreenshots)
 
@@ -69,7 +70,8 @@ func screenshotExt(format imageFormat) string {
 	return "err"
 }
 
-// JPEG is not supported (USE_JPEG=0), so it never matches here
+// screenshotFormatForName picks the format by the extension of name. No
+// screenshot is written as JPEG.
 func screenshotFormatForName(name string) imageFormat {
 	ext := qtext.Ext(name)
 
@@ -85,6 +87,8 @@ func screenshotFormatForName(name string) imageFormat {
 	return imagePNG
 }
 
+// Screenshot writes the frame on the screen to the file name, in the format
+// of its extension, and returns client.ShotSuccess or client.ShotFailed.
 func (s *Screen) Screenshot(name string) int {
 	success := client.ShotFailed
 

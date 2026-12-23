@@ -33,9 +33,6 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// console.c: the cvars, the drawing and the edit line; the line store is in
-// console.go
-
 var notifyLines = cvar.Var{Name: "con_notifylines", Default: "9"}
 var notifyTime = cvar.Var{Name: "con_notifytime", Default: "120"}
 var parseColors = cvar.Var{Name: "con_parsecolors", Default: "1", OnChange: parseColorsChanged}
@@ -44,6 +41,7 @@ const maxCommandLine = 256
 
 const chatCursorSpeed float32 = 4
 
+// RegisterConsole registers the variables and the commands of the console.
 func RegisterConsole() {
 	cvar.SetGroup(cvar.GroupConsole)
 	cvar.Register(&notifyLines)
@@ -72,6 +70,8 @@ func (s *Screen) HideConsole() {
 	s.consoleCurrent = 0
 }
 
+// ToggleConsole is the toggleconsole command: keys go to the console, or
+// back to the game when they went to the console already.
 func (s *Screen) ToggleConsole() {
 	s.clearTyping()
 
@@ -382,7 +382,6 @@ func (s *Screen) drawMessageMode(y uint) {
 		skip = 5
 	}
 
-	// FIXME: clean this up
 	temp := []byte(qtext.CString(s.chatBuffer[:]))
 
 	// add the cursor frame

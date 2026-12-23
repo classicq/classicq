@@ -189,7 +189,8 @@ func (s *Screen) drawPause() {
 	s.renderer.DrawPicture(s.pausePic, (int(s.renderer.ConWidth)-128)/2, (int(s.renderer.ConHeight)-48-24)/2, 128, 24)
 }
 
-// ELEMENT_X_COORD and ELEMENT_Y_COORD from cl_screen.c
+// elementX and elementY place a small readout: positions count in characters,
+// negative ones from the right or from the top of the status bar.
 func (s *Screen) elementX(x *cvar.Var, str string) int {
 	if x.Float() < 0 {
 		return int(float32(int(s.renderer.ConWidth)-len(str)*8) + 8*x.Float())
@@ -355,7 +356,7 @@ func (s *Screen) drawGameClock() {
 	if s.client.Game.Countdown || s.client.Game.Standby {
 		str = qtext.HourString(int(timelimit))
 	} else {
-		// abs() takes an int in C, so the difference is truncated first
+		// the difference is cut to whole seconds before the sign goes
 		d := int(float64(timelimit) - s.client.Game.GameTime)
 		if d < 0 {
 			d = -d
