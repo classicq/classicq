@@ -28,6 +28,8 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// Frame runs one frame, dt seconds after the last one: the keys, the client
+// and the screen. A host error inside it gives up the rest of the frame.
 func Frame(dt float64) {
 	defer func() {
 		// something bad happened, or the server disconnected
@@ -84,7 +86,8 @@ func RunDump() {
 var autoShotFrames int
 var autoShotAt = -1
 
-// test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
+// autoShot is the hook of the screenshot scripts: -autoshot [frame] takes a
+// screenshot at that frame, the 60th by default, and quits ten frames later.
 func autoShot() {
 	if autoShotAt == -1 {
 		parm := sys.Param("-autoshot")
@@ -113,7 +116,7 @@ func autoShot() {
 				cmd.AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
 			}
 		}
-		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
+		// -autoshotstep K: ten screenshots, K frames apart
 		if autoShotFrames >= autoShotAt {
 			step := 0
 			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {

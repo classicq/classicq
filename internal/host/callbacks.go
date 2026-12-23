@@ -23,7 +23,8 @@ import (
 	"github.com/classicq/classicq/internal/render"
 )
 
-// the menu and the screen as the client calls them
+// clientHost is the client.Host: the menu and the screen as the client
+// calls them.
 type clientHost struct{}
 
 func (clientHost) Quit() {
@@ -34,7 +35,7 @@ func (clientHost) Screenshot(name string) int {
 	return scr.Screenshot(name)
 }
 
-// the host and the screen as the menu calls them
+// menuHost is the menu.Host: the host and the screen as the menu calls them.
 type menuHost struct{}
 
 func (menuHost) Quit() {
@@ -49,7 +50,8 @@ func (menuHost) HideConsole() {
 	scr.HideConsole()
 }
 
-// the client and the renderer as the model loader calls them
+// modelHost is the model.Host: the client and the renderer as the model
+// loader calls them.
 type modelHost struct{}
 
 func (modelHost) FileLoaded(name string, data []byte) {

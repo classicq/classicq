@@ -15,7 +15,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-// Command cqconsole runs the engine without display and sound: each line
+// Command cqconsole runs the client without display and sound: each line
 // from stdin goes to the command buffer and one frame runs. With -dump
 // <file> and +playdemo it plays the demo on a fixed clock and writes the
 // state dump instead. Run it from a directory holding id1/ with

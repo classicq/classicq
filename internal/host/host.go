@@ -66,6 +66,8 @@ var scr = screen.New(&renderer, &cl, statusBar, menus, serverBrowser)
 
 var registered = cvar.Var{Name: "registered", Default: "0"}
 
+// Init starts the game from the command line: it registers every variable
+// and command, runs the configuration files and opens the display.
 func Init(args []string) {
 	// first, because a fatal error shuts the client down
 	cl.Setup(clientHost{}, &renderer, &mixer, &mouse)
@@ -196,12 +198,15 @@ func registerVars() {
 	cvar.ResetGroup()
 }
 
+// checkRegistered sets registered when the data of the full game is there.
 func checkRegistered() {
 	if fs.Exists("gfx/pop.lmp") {
 		registered.Set("1")
 	}
 }
 
+// applyLegacySwitches sets the variables that took over from the old
+// command line switches.
 func applyLegacySwitches() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
@@ -224,7 +229,8 @@ func applyLegacySwitches() {
 
 var inError = false
 
-// This shuts down both the client and server
+// handleError is the hook of qerr: it prints the error and drops the
+// connection. Before the host is up the error is fatal.
 func handleError(msg string) {
 	if inError {
 		sys.Fatalf("Host_Error: recursively entered")
@@ -248,8 +254,8 @@ func handleError(msg string) {
 
 var isDown = false
 
-// FIXME: this is a callback from sys.Quit and sys.Fatalf. It would be better
-// to run quit through here before the final handoff to the sys code.
+// shutdown stops every part. sys calls it when the process quits and on a
+// fatal error, which may come from inside it.
 func shutdown() {
 	if isDown {
 		sys.Printf("recursive shutdown\n")
@@ -274,6 +280,7 @@ func shutdown() {
 	cmd.ShutdownBuffers()
 }
 
+// Quit shuts the game down and ends the process.
 func Quit() {
 	shutdown()
 	sys.Quit()

@@ -18,8 +18,6 @@
 
 package host
 
-// config_manager.c -- cfg_save, cfg_load and cfg_reset
-
 import (
 	"bufio"
 	"fmt"
@@ -48,11 +46,10 @@ var saveSysInfo = cvar.Var{Name: "cfg_save_sysinfo", Default: "0"}
 var saveCmdLine = cvar.Var{Name: "cfg_save_cmdline", Default: "1"}
 var backupConfig = cvar.Var{Name: "cfg_backup", Default: "0"}
 
-/************************************ DUMP FUNCTIONS ************************************/
-
 const bindColumn = 20
 
-// a binding that is unset prints as C's "(null)"
+// bindingText gives "(null)" for an unbound key: that is what the
+// configuration files of the C client have there.
 func bindingText(i int) string {
 	if b, ok := input.Binding(input.Key(i)); ok {
 		return b
@@ -109,6 +106,8 @@ func sortVars(vars []*cvar.Var) {
 	sort.Slice(vars, func(a, b int) bool { return cvar.CompareNames(vars[a], vars[b]) < 0 })
 }
 
+// writeVariables writes the variables group by group, then the ones without
+// a group and the ones the user created.
 func writeVariables(f io.Writer) {
 	var v *cvar.Var
 	var sorted [256]*cvar.Var
@@ -227,6 +226,7 @@ func writeAlias(f io.Writer, a *cmd.Alias, maxLen int) {
 	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxLen+3-len(a.Name), "", a.Value)
 }
 
+// writeAliases writes the aliases by name, each +name next to its -name.
 func writeAliases(f io.Writer) {
 	var maxLen, i, j, count, lonelyCount, minusIndex, minusCount int
 	var b, a *cmd.Alias
@@ -411,8 +411,6 @@ func writeCmdLine(f io.Writer) {
 	fmt.Fprintf(f, "// %s\n", client.CmdLine.String())
 }
 
-/************************************ RESET FUNCTIONS ************************************/
-
 func resetVariables(flags cvar.Flag, userinfo bool) {
 	var v *cvar.Var
 	checkUserInfo := false
@@ -482,8 +480,6 @@ func resetMisc() {
 	cl.Session.UserInfo = cl.Session.UserInfo.Remove("exec_map")
 }
 
-/************************************ PRINTING FUNCTIONS ************************************/
-
 const bannerWidth = 100
 
 func writeBorder(f io.Writer) {
@@ -539,8 +535,8 @@ func writePreamble(f io.Writer) {
 	fmt.Fprintf(f, "\n\n\n")
 }
 
-/************************************ MAIN FUCTIONS	************************************/
-
+// resetConfig puts variables, aliases, bindings and the teamplay settings
+// back to their defaults and queues default.cfg.
 func resetConfig(resetAll bool) {
 	resetVariables(cvar.ServerInfo, !resetAll)
 
@@ -562,6 +558,7 @@ func resetConfig(resetAll bool) {
 	cmd.AddText("cl_warncmd 1\n")
 }
 
+// writeConfig writes the configuration file name under classicq/configs.
 func writeConfig(name string) {
 	var fh *os.File
 	var err error
@@ -622,10 +619,10 @@ func writeConfig(name string) {
 	fh.Close()
 }
 
-/************************************ API ************************************/
-
 var saveCalls = 0
 
+// saveConfigCommand is cfg_save. Without a name it wants to be called twice
+// before it overwrites default.cfg.
 func saveConfigCommand() {
 	var filename, path, backup string
 	var namebuf string

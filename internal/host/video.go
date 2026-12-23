@@ -36,7 +36,7 @@ func openVideo() {
 	scr.LoadPictures()
 }
 
-// closeVideo frees what Host_VideoOpen loaded, the models with it, and
+// closeVideo frees what openVideo loaded, the models with it, and
 // closes the display.
 func closeVideo() {
 	renderer.ShutdownSkins()
@@ -74,10 +74,10 @@ func restartVideo() {
 		cl.Game.WorldModel = cl.Game.Models[1]
 		renderer.NewMap(cl.Game.WorldModel, cl.Game.Models[:])
 		renderer.FlatNewMap(client.MapName.String())
-		cl.SetSolidEntities() // cl_pmove.physents still point at the models Mod_ClearAll freed
+		cl.SetSolidEntities() // they still point at the freed models
 	}
 
-	cl.ClearTempEntities() /* Not the prettiest, but the safest for now... */
+	cl.ClearTempEntities() // so do the beams and explosions
 
 	renderer.Restarted()
 }
