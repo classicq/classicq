@@ -574,9 +574,9 @@ func SCR_DrawClock() {
 
 	if scr_clock.Float() == 2 {
 		now := time.Now()
-		if s := now.Unix(); clock_text == "" || s != clock_textsec {
+		if sec := now.Unix(); clock_text == "" || sec != clock_textsec {
 			clock_text = now.Format("15:04:05")
-			clock_textsec = s
+			clock_textsec = sec
 		}
 		str = clock_text
 	} else {
@@ -595,7 +595,7 @@ func SCR_DrawClock() {
 }
 
 func SCR_DrawGameClock() {
-	var str, s string
+	var str, text string
 	var timelimit float32
 
 	if scr_gameclock.Float() == 0 {
@@ -620,14 +620,14 @@ func SCR_DrawGameClock() {
 	}
 
 	if colon := strings.IndexByte(str, ':'); (scr_gameclock.Float() == 3 || scr_gameclock.Float() == 4) && colon >= 0 {
-		s = str[colon+1:] // or just use SecondsToMinutesString() ...
+		text = str[colon+1:] // or just use SecondsToMinutesString() ...
 	} else {
-		s = str
+		text = str
 	}
 
-	x := elementX(&scr_gameclock_x, s)
+	x := elementX(&scr_gameclock_x, text)
 	y := elementY(&scr_gameclock_y)
-	renderer.DrawString(x, y, s)
+	renderer.DrawString(x, y, text)
 }
 
 func SCR_DrawDemoClock() {
@@ -834,20 +834,20 @@ func SCR_DrawMessageMode(y uint) {
 		}
 		temp[chat_linepos] = 11
 	}
-	s := string(temp)
+	text := string(temp)
 
 	// prestep if horizontally scrolling
 	if chat_linepos+skip >= int(renderer.ConWidth>>3) {
-		s = s[min(1+chat_linepos+skip-int(renderer.ConWidth>>3), len(s)):]
+		text = text[min(1+chat_linepos+skip-int(renderer.ConWidth>>3), len(text)):]
 	}
 
-	length := len(s)
+	length := len(text)
 	if length+skip > int(renderer.ConWidth>>3) {
 		length = int(renderer.ConWidth>>3) - skip
 	}
 
 	if length > 0 {
-		renderer.DrawStringLen(skip<<3, int(y), s, length)
+		renderer.DrawStringLen(skip<<3, int(y), text, length)
 	}
 }
 

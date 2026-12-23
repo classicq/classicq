@@ -43,13 +43,13 @@ func editLine() string {
 }
 
 // Q_strncpyz into the edit line at pos with a buffer of size bytes left
-func editLinePut(pos int, s string, size int) {
+func editLinePut(pos int, text string, size int) {
 	if size <= 0 || pos >= MAXCMDLINE {
 		return
 	}
-	s = qtext.Truncate(s, size)
+	text = qtext.Truncate(text, size)
 	line := key_lines[edit_line][pos:]
-	n := copy(line, s)
+	n := copy(line, text)
 	if n < len(line) {
 		line[n] = 0
 	}
@@ -63,11 +63,11 @@ func editLinePut(pos int, s string, size int) {
 
 func CheckForCommand() bool {
 	command := qtext.Truncate(editLine()[1:], 256)
-	s := 0
-	for s < len(command) && int8(command[s]) > ' ' {
-		s++
+	end := 0
+	for end < len(command) && int8(command[end]) > ' ' {
+		end++
 	}
-	command = command[:s]
+	command = command[:end]
 
 	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
 }
@@ -79,12 +79,12 @@ var compl_common string
 var compl_clen int
 var compl_len int
 
-func FindCommonSubString(s string) {
+func FindCommonSubString(name string) {
 	if compl_clen == 0 {
-		compl_common = qtext.Truncate(s, 64)
+		compl_common = qtext.Truncate(name, 64)
 		compl_clen = len(compl_common)
 	} else {
-		for compl_clen > compl_len && qtext.CompareFoldN(s, compl_common, uint(compl_clen)) != 0 {
+		for compl_clen > compl_len && qtext.CompareFoldN(name, compl_common, uint(compl_clen)) != 0 {
 			compl_clen--
 		}
 	}
@@ -113,21 +113,21 @@ func CompleteCommand() {
 	size := min(end-start+1, MAXCMDLINE-1)
 	token := string(line[start : start+size])
 
-	s := token
-	if qtext.At(s, 0) == '\\' || qtext.At(s, 0) == '/' {
-		s = s[1:]
+	partial := token
+	if qtext.At(partial, 0) == '\\' || qtext.At(partial, 0) == '/' {
+		partial = partial[1:]
 		start++
 	}
 	if start > end {
 		return
 	}
 
-	compl_len = len(s)
+	compl_len = len(partial)
 	compl_clen = 0
 
-	c := cmd.CompleteCount(s)
-	a := cmd.AliasCompleteCount(s)
-	v := cvar.CompleteCount(s)
+	c := cmd.CompleteCount(partial)
+	a := cmd.AliasCompleteCount(partial)
+	v := cvar.CompleteCount(partial)
 
 	if c+a+v > 1 {
 		console.Printf("\n")
@@ -136,7 +136,7 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Commands:\n")
 			tp := console.NewTable(true)
 			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
-				if qtext.CompareFoldN(s, cmd.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, cmd.Name, uint(compl_len)) == 0 {
 					tp.Add(cmd.Name)
 					FindCommonSubString(cmd.Name)
 				}
@@ -149,7 +149,7 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Variables:\n")
 			tp := console.NewTable(true)
 			for v := cvar.Vars; v != nil; v = v.Next {
-				if qtext.CompareFoldN(s, v.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, v.Name, uint(compl_len)) == 0 {
 					tp.Add(v.Name)
 					FindCommonSubString(v.Name)
 				}
@@ -162,7 +162,7 @@ func CompleteCommand() {
 			console.Printf("\x02" + "Aliases:\n")
 			tp := console.NewTable(true)
 			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
-				if qtext.CompareFoldN(s, alias.Name, uint(compl_len)) == 0 {
+				if qtext.CompareFoldN(partial, alias.Name, uint(compl_len)) == 0 {
 					tp.Add(alias.Name)
 					FindCommonSubString(alias.Name)
 				}
@@ -173,9 +173,9 @@ func CompleteCommand() {
 	}
 
 	if c+a+v == 1 {
-		text = cmd.Complete(s)
+		text = cmd.Complete(partial)
 		if text == "" {
-			text = cvar.Complete(s)
+			text = cvar.Complete(partial)
 		}
 		if text == "" {
 			return // this should never happen
@@ -232,7 +232,7 @@ func RemoveColors(name string) string {
 	return s
 }
 
-func FindBestNick(s string) int {
+func FindBestNick(partial string) int {
 	bestplayer, best := -1, -1
 
 	for i := 0; i < protocol.MaxClients; i++ {
@@ -244,7 +244,7 @@ func FindBestNick(s string) int {
 				b[j] = qtext.ToLower(b[j])
 			}
 			name = string(b)
-			if match := strings.Index(name, s); match >= 0 && (best == -1 || match < best) {
+			if match := strings.Index(name, partial); match >= 0 && (best == -1 || match < best) {
 				best = match
 				bestplayer = i
 			}
@@ -273,9 +273,9 @@ func CompleteName() {
 		return
 	}
 
-	s := string(line[p:q])
+	partial := string(line[p:q])
 
-	best := FindBestNick(s)
+	best := FindBestNick(partial)
 	if best >= 0 {
 		t := qtext.Truncate(cl.Game.Players[best].Name, MAXCMDLINE)
 
@@ -287,7 +287,7 @@ func CompleteName() {
 				break
 			}
 		}
-		diff := len(t) - len(s)
+		diff := len(t) - len(partial)
 
 		tail := qtext.CString(line[q:])
 		editLinePut(q+diff, tail, MAXCMDLINE-(q+diff))
