@@ -34,9 +34,9 @@ func (modelHost) MapName() string {
 	return client.MapName.String()
 }
 
-func (modelHost) MapGroup(mapname string) (string, bool) {
+func (modelHost) MapGroup(mapName string) (string, bool) {
 	var system bool
-	group := cl.MapGroupName(mapname, &system)
+	group := cl.MapGroupName(mapName, &system)
 	return group, system
 }
 
@@ -45,9 +45,9 @@ func (modelHost) PlayerSkin(pixels []byte, width, height int) {
 }
 
 func (h modelHost) LoadTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int) {
-	mapname := h.MapName()
-	group, _ := h.MapGroup(mapname)
-	renderer.LoadModelTexture(mod, tx, mt, offsets, nodata, mapname, group)
+	mapName := h.MapName()
+	group, _ := h.MapGroup(mapName)
+	renderer.LoadModelTexture(mod, tx, mt, offsets, nodata, mapName, group)
 }
 
 func (modelHost) LoadSkin(mod *model.Model, identifier string, width, height int, pixels []byte) (int, int) {

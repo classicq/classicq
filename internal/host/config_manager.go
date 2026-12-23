@@ -38,19 +38,19 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-var cfg_save_unchanged = cvar.Var{Name: "cfg_save_unchanged", Default: "0"}
-var cfg_save_userinfo = cvar.Var{Name: "cfg_save_userinfo", Default: "2"}
-var cfg_save_cvars = cvar.Var{Name: "cfg_save_cvars", Default: "1"}
-var cfg_save_aliases = cvar.Var{Name: "cfg_save_aliases", Default: "1"}
-var cfg_save_cmds = cvar.Var{Name: "cfg_save_cmds", Default: "1"}
-var cfg_save_binds = cvar.Var{Name: "cfg_save_binds", Default: "1"}
-var cfg_save_sysinfo = cvar.Var{Name: "cfg_save_sysinfo", Default: "0"}
-var cfg_save_cmdline = cvar.Var{Name: "cfg_save_cmdline", Default: "1"}
-var cfg_backup = cvar.Var{Name: "cfg_backup", Default: "0"}
+var saveUnchanged = cvar.Var{Name: "cfg_save_unchanged", Default: "0"}
+var saveUserInfo = cvar.Var{Name: "cfg_save_userinfo", Default: "2"}
+var saveVars = cvar.Var{Name: "cfg_save_cvars", Default: "1"}
+var saveAliases = cvar.Var{Name: "cfg_save_aliases", Default: "1"}
+var saveCommands = cvar.Var{Name: "cfg_save_cmds", Default: "1"}
+var saveBinds = cvar.Var{Name: "cfg_save_binds", Default: "1"}
+var saveSysInfo = cvar.Var{Name: "cfg_save_sysinfo", Default: "0"}
+var saveCmdLine = cvar.Var{Name: "cfg_save_cmdline", Default: "1"}
+var backupConfig = cvar.Var{Name: "cfg_backup", Default: "0"}
 
 /************************************ DUMP FUNCTIONS ************************************/
 
-const BIND_ALIGN_COL = 20
+const bindColumn = 20
 
 // a binding that is unset prints as C's "(null)"
 func bindingText(i int) string {
@@ -60,28 +60,28 @@ func bindingText(i int) string {
 	return "(null)"
 }
 
-func DumpBindings(f io.Writer) {
-	var i, leftright int
-	var str string
-	var stringlen int
+func writeBindings(f io.Writer) {
+	var i, sides int
+	var name string
+	var pad int
 	printed := false
 
 	for i = 0; i < 256; i++ {
-		leftright = qmath.Btoi(input.SidesMatch(input.Key(i)))
-		if _, bound := input.Binding(input.Key(i)); bound || leftright != 0 {
+		sides = qmath.Btoi(input.SidesMatch(input.Key(i)))
+		if _, bound := input.Binding(input.Key(i)); bound || sides != 0 {
 			printed = true
-			str = input.Key(i).String()
-			stringlen = BIND_ALIGN_COL - len(str) - 6
+			name = input.Key(i).String()
+			pad = bindColumn - len(name) - 6
 			if i == ';' {
-				fmt.Fprintf(f, "bind  \";\"%*s\"%s\"\n", stringlen, "", bindingText(i))
+				fmt.Fprintf(f, "bind  \";\"%*s\"%s\"\n", pad, "", bindingText(i))
 			} else {
 				idx := i
-				if leftright != 0 {
+				if sides != 0 {
 					idx = i + 1
 				}
-				fmt.Fprintf(f, "bind  %s%*s\"%s\"\n", str, stringlen, "", bindingText(idx))
+				fmt.Fprintf(f, "bind  %s%*s\"%s\"\n", name, pad, "", bindingText(idx))
 			}
-			if leftright != 0 {
+			if sides != 0 {
 				i += 2
 			}
 		}
@@ -92,39 +92,39 @@ func DumpBindings(f io.Writer) {
 	}
 }
 
-const CONFIG_MAX_COL = 60
+const maxNameColumn = 60
 
 func cvarSkipsConfig(v *cvar.Var) bool {
 	return v.Flags&(cvar.UserCreated|cvar.ROM|cvar.InitOnly) != 0 ||
 		(v.Group != nil && (v.Group.Name == cvar.GroupNone || v.Group.Name == cvar.GroupServerInfo))
 }
 
-func cvarIsUserinfoKey(v *cvar.Var) bool {
+func isUserInfoKey(v *cvar.Var) bool {
 	return v.Name == "team" || v.Name == "skin" ||
 		v.Name == "spectator" || v.Name == "name" ||
 		v.Name == "topcolor" || v.Name == "bottomcolor"
 }
 
-func sortCvars(vars []*cvar.Var) {
+func sortVars(vars []*cvar.Var) {
 	sort.Slice(vars, func(a, b int) bool { return cvar.CompareNames(vars[a], vars[b]) < 0 })
 }
 
-func DumpVariables(f io.Writer) {
+func writeVariables(f io.Writer) {
 	var v *cvar.Var
-	var sorted_vars [256]*cvar.Var
+	var sorted [256]*cvar.Var
 	var group *cvar.Group
-	var count, i, col_size int
-	skip_userinfo := false
+	var count, i, column int
+	skipUserInfo := false
 
-	col_size = 0
+	column = 0
 	for v = cvar.Vars; v != nil; v = v.Next {
 		if !cvarSkipsConfig(v) {
-			col_size = max(col_size, len(v.Name))
+			column = max(column, len(v.Name))
 		}
 	}
-	col_size = min(col_size+2, CONFIG_MAX_COL)
+	column = min(column+2, maxNameColumn)
 
-	if cfg_save_unchanged.Float() != 0 {
+	if saveUnchanged.Float() != 0 {
 		fmt.Fprintf(f, "//All variables (even those with default values) are listed below.\n")
 		fmt.Fprintf(f, "//You can use \"cfg_save_unchanged 0\" to save only changed variables.\n\n")
 	} else {
@@ -135,20 +135,20 @@ func DumpVariables(f io.Writer) {
 	for group = cvar.Groups; group != nil; group = group.Next {
 		if group.Name == cvar.GroupNone ||
 			group.Name == cvar.GroupServerInfo ||
-			(cfg_save_userinfo.Float() == 0 && group.Name == cvar.GroupUserInfo) {
+			(saveUserInfo.Float() == 0 && group.Name == cvar.GroupUserInfo) {
 			continue
 		}
 
-		skip_userinfo = cfg_save_userinfo.Float() == 1 && group.Name == cvar.GroupUserInfo
+		skipUserInfo = saveUserInfo.Float() == 1 && group.Name == cvar.GroupUserInfo
 
 		for count, v = 0, group.Head; v != nil && count < 256; v = v.NextInGroup {
-			if skip_userinfo && cvarIsUserinfoKey(v) {
+			if skipUserInfo && isUserInfoKey(v) {
 				continue
 			}
 
 			if v.Flags&(cvar.UserCreated|cvar.ROM|cvar.InitOnly) == 0 {
-				if cfg_save_unchanged.Float() != 0 || v.String() != v.Default {
-					sorted_vars[count] = v
+				if saveUnchanged.Float() != 0 || v.String() != v.Default {
+					sorted[count] = v
 					count++
 				}
 			}
@@ -162,14 +162,14 @@ func DumpVariables(f io.Writer) {
 			group.Name != cvar.GroupItemNeed &&
 			group.Name != cvar.GroupUserInfo &&
 			group.Name != cvar.GroupSkin {
-			sortCvars(sorted_vars[:count])
+			sortVars(sorted[:count])
 		}
 
 		fmt.Fprintf(f, "//%s\n", group.Name)
 		for i = 0; i < count; i++ {
-			v = sorted_vars[i]
-			if cfg_save_unchanged.Float() != 0 || v.String() != v.Default {
-				fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, col_size-len(v.Name), "", v.String())
+			v = sorted[i]
+			if saveUnchanged.Float() != 0 || v.String() != v.Default {
+				fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, column-len(v.Name), "", v.String())
 			}
 		}
 		fmt.Fprintf(f, "\n")
@@ -177,30 +177,30 @@ func DumpVariables(f io.Writer) {
 
 	for count, v = 0, cvar.Vars; v != nil && count < 256; v = v.Next {
 		if v.Group == nil && v.Flags&(cvar.UserCreated|cvar.ROM|cvar.InitOnly) == 0 {
-			if cfg_save_unchanged.Float() != 0 || v.String() != v.Default {
-				sorted_vars[count] = v
+			if saveUnchanged.Float() != 0 || v.String() != v.Default {
+				sorted[count] = v
 				count++
 			}
 		}
 	}
 
 	if count != 0 {
-		sortCvars(sorted_vars[:count])
+		sortVars(sorted[:count])
 
 		fmt.Fprintf(f, "//Unsorted Variables\n")
 		for i = 0; i < count; i++ {
-			v = sorted_vars[i]
-			fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, col_size-len(v.Name), "", v.String())
+			v = sorted[i]
+			fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, column-len(v.Name), "", v.String())
 		}
 		fmt.Fprintf(f, "\n")
 	}
 
-	col_size = col_size - 2
+	column = column - 2
 	for count, v = 0, cvar.Vars; v != nil && count < 256; v = v.Next {
 		if v.Flags&cvar.UserCreated != 0 {
-			sorted_vars[count] = v
+			sorted[count] = v
 			count++
-			col_size = max(col_size, len(v.Name))
+			column = max(column, len(v.Name))
 		}
 	}
 
@@ -208,36 +208,36 @@ func DumpVariables(f io.Writer) {
 		return
 	}
 
-	col_size = min(col_size+2, CONFIG_MAX_COL)
+	column = min(column+2, maxNameColumn)
 
-	sortCvars(sorted_vars[:count])
+	sortVars(sorted[:count])
 
 	fmt.Fprintf(f, "//User Created Variables\n")
 	for i = 0; i < count; i++ {
-		v = sorted_vars[i]
+		v = sorted[i]
 		set := "set "
 		if v.Flags&cvar.UserArchive != 0 {
 			set = "seta"
 		}
-		fmt.Fprintf(f, "%s %s%*s\"%s\"\n", set, v.Name, col_size-len(v.Name)-5, "", v.String())
+		fmt.Fprintf(f, "%s %s%*s\"%s\"\n", set, v.Name, column-len(v.Name)-5, "", v.String())
 	}
 }
 
-func dumpAlias(f io.Writer, a *cmd.Alias, maxlen int) {
-	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxlen+3-len(a.Name), "", a.Value)
+func writeAlias(f io.Writer, a *cmd.Alias, maxLen int) {
+	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxLen+3-len(a.Name), "", a.Value)
 }
 
-func DumpAliases(f io.Writer) {
-	var maxlen, i, j, count, lonely_count, minus_index, minus_count int
+func writeAliases(f io.Writer) {
+	var maxLen, i, j, count, lonelyCount, minusIndex, minusCount int
 	var b, a *cmd.Alias
-	var sorted_aliases, lonely_pluses [2048]*cmd.Alias
+	var sorted, lonelyPluses [2048]*cmd.Alias
 	var partner, printed bool
 
 	count = 0
-	maxlen = 0
-	for a = cmd.Aliases; count < len(sorted_aliases) && a != nil; a = a.Next {
+	maxLen = 0
+	for a = cmd.Aliases; count < len(sorted) && a != nil; a = a.Next {
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
-			maxlen = max(maxlen, len(a.Name))
+			maxLen = max(maxLen, len(a.Name))
 			count++
 		}
 	}
@@ -249,41 +249,41 @@ func DumpAliases(f io.Writer) {
 
 	for i, a = 0, cmd.Aliases; i < count; a = a.Next {
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
-			sorted_aliases[i] = a
+			sorted[i] = a
 			i++
 		}
 	}
 
-	sort.Slice(sorted_aliases[:count], func(x, y int) bool { return cmd.CompareAliases(sorted_aliases[x], sorted_aliases[y]) < 0 })
+	sort.Slice(sorted[:count], func(x, y int) bool { return cmd.CompareAliases(sorted[x], sorted[y]) < 0 })
 
-	minus_index = -1
-	minus_count = 0
+	minusIndex = -1
+	minusCount = 0
 	for i = 0; i < count; i++ {
-		a = sorted_aliases[i]
+		a = sorted[i]
 		if qtext.At(a.Name, 0) == '-' {
-			if minus_index == -1 {
-				minus_index = i
+			if minusIndex == -1 {
+				minusIndex = i
 			}
-			minus_count++
+			minusCount++
 		} else if qtext.At(a.Name, 0) != '+' {
 			break
 		}
 	}
 
 	printed = false
-	lonely_count = 0
+	lonelyCount = 0
 	for i = 0; i < count; i++ {
-		a = sorted_aliases[i]
+		a = sorted[i]
 		if qtext.At(a.Name, 0) != '+' {
 			break
 		}
 
 		partner = false
-		for j = minus_index; j >= 0 && j < minus_index+minus_count; j++ {
-			b = sorted_aliases[j]
+		for j = minusIndex; j >= 0 && j < minusIndex+minusCount; j++ {
+			b = sorted[j]
 			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
-				dumpAlias(f, a, maxlen)
-				dumpAlias(f, b, maxlen)
+				writeAlias(f, a, maxLen)
+				writeAlias(f, b, maxLen)
 				printed = true
 				partner = true
 				break
@@ -291,22 +291,22 @@ func DumpAliases(f io.Writer) {
 		}
 
 		if !partner {
-			lonely_pluses[lonely_count] = a
-			lonely_count++
+			lonelyPluses[lonelyCount] = a
+			lonelyCount++
 		}
 	}
 
-	for i = 0; i < lonely_count; i++ {
-		a = lonely_pluses[i]
-		dumpAlias(f, a, maxlen)
+	for i = 0; i < lonelyCount; i++ {
+		a = lonelyPluses[i]
+		writeAlias(f, a, maxLen)
 		printed = true
 	}
 
-	for i = minus_index; i >= 0 && i < minus_index+minus_count; i++ {
-		a = sorted_aliases[i]
+	for i = minusIndex; i >= 0 && i < minusIndex+minusCount; i++ {
+		a = sorted[i]
 		partner = false
-		for j = 0; j < minus_index; j++ {
-			b = sorted_aliases[j]
+		for j = 0; j < minusIndex; j++ {
+			b = sorted[j]
 			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
 				partner = true
 				break
@@ -314,29 +314,29 @@ func DumpAliases(f io.Writer) {
 		}
 
 		if !partner {
-			dumpAlias(f, a, maxlen)
+			writeAlias(f, a, maxLen)
 			printed = true
 		}
 	}
 
-	if minus_index == -1 {
+	if minusIndex == -1 {
 		i = 0
 	} else {
-		i = minus_index + minus_count
+		i = minusIndex + minusCount
 	}
 	for ; i < count; i++ {
-		a = sorted_aliases[i]
-		if minus_index != -1 || qtext.At(a.Name, 0) != '+' {
+		a = sorted[i]
+		if minusIndex != -1 || qtext.At(a.Name, 0) != '+' {
 			if printed {
 				fmt.Fprintf(f, "\n")
 			}
 			printed = false
-			dumpAlias(f, a, maxlen)
+			writeAlias(f, a, maxLen)
 		}
 	}
 }
 
-func DumpPlusCommand(f io.Writer, b *client.Button, name string) {
+func writeButton(f io.Writer, b *client.Button, name string) {
 	if b.State&1 != 0 && b.Down[0] < 0 {
 		fmt.Fprintf(f, "+%s\n", name)
 	} else {
@@ -344,16 +344,16 @@ func DumpPlusCommand(f io.Writer, b *client.Button, name string) {
 	}
 }
 
-func DumpPlusCommands(f io.Writer) {
-	DumpPlusCommand(f, &cl.UpButton, "moveup")
-	DumpPlusCommand(f, &cl.DownButton, "movedown")
-	DumpPlusCommand(f, &cl.ForwardButton, "forward")
-	DumpPlusCommand(f, &cl.BackButton, "back")
-	DumpPlusCommand(f, &cl.MoveLeftButton, "moveleft")
-	DumpPlusCommand(f, &cl.MoveRightButton, "moveright")
-	DumpPlusCommand(f, &cl.AttackButton, "attack")
-	DumpPlusCommand(f, &cl.UseButton, "use")
-	DumpPlusCommand(f, &cl.JumpButton, "jump")
+func writeButtons(f io.Writer) {
+	writeButton(f, &cl.UpButton, "moveup")
+	writeButton(f, &cl.DownButton, "movedown")
+	writeButton(f, &cl.ForwardButton, "forward")
+	writeButton(f, &cl.BackButton, "back")
+	writeButton(f, &cl.MoveLeftButton, "moveleft")
+	writeButton(f, &cl.MoveRightButton, "moveright")
+	writeButton(f, &cl.AttackButton, "attack")
+	writeButton(f, &cl.UseButton, "use")
+	writeButton(f, &cl.JumpButton, "jump")
 	if statusBar.ScoresShown() {
 		fmt.Fprintf(f, "+showscores\n")
 	} else {
@@ -366,23 +366,23 @@ func DumpPlusCommands(f io.Writer) {
 	}
 }
 
-func DumpColorForcing(f io.Writer, name string, topcolor, bottomcolor int) {
-	if topcolor < 0 {
-		if cfg_save_unchanged.Float() != 0 {
+func writeForcedColors(f io.Writer, name string, top, bottom int) {
+	if top < 0 {
+		if saveUnchanged.Float() != 0 {
 			fmt.Fprintf(f, "%s%*soff\n", name, 13-len(name), "")
 		}
 	} else {
-		if topcolor != bottomcolor {
-			fmt.Fprintf(f, "%s%*s%d %d\n", name, 13-len(name), "", topcolor, bottomcolor)
+		if top != bottom {
+			fmt.Fprintf(f, "%s%*s%d %d\n", name, 13-len(name), "", top, bottom)
 		} else {
-			fmt.Fprintf(f, "%s%*s%d\n", name, 13-len(name), "", topcolor)
+			fmt.Fprintf(f, "%s%*s%d\n", name, 13-len(name), "", top)
 		}
 	}
 }
 
-func DumpTeamplay(f io.Writer) {
-	DumpColorForcing(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
-	DumpColorForcing(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
+func writeTeamplay(f io.Writer) {
+	writeForcedColors(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
+	writeForcedColors(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
 	fmt.Fprintf(f, "\n")
 	cl.DumpFlagCommands(f)
 	fmt.Fprintf(f, "\n")
@@ -391,7 +391,7 @@ func DumpTeamplay(f io.Writer) {
 	cl.DumpTriggers(f)
 }
 
-func DumpMisc(f io.Writer) {
+func writeMisc(f io.Writer) {
 	cl.DumpMapGroups(f)
 	fmt.Fprintf(f, "\n")
 
@@ -407,28 +407,28 @@ func DumpMisc(f io.Writer) {
 	}
 }
 
-func DumpCmdLine(f io.Writer) {
+func writeCmdLine(f io.Writer) {
 	fmt.Fprintf(f, "// %s\n", client.CmdLine.String())
 }
 
 /************************************ RESET FUNCTIONS ************************************/
 
-func ResetVariables(cvar_flags cvar.Flag, userinfo bool) {
+func resetVariables(flags cvar.Flag, userinfo bool) {
 	var v *cvar.Var
-	check_userinfos := false
+	checkUserInfo := false
 
 	if userinfo {
-		if cfg_save_userinfo.Float() == 0 {
-			cvar_flags |= cvar.UserInfo
-		} else if userinfo && cfg_save_userinfo.Float() == 1 {
-			check_userinfos = true
+		if saveUserInfo.Float() == 0 {
+			flags |= cvar.UserInfo
+		} else if userinfo && saveUserInfo.Float() == 1 {
+			checkUserInfo = true
 		}
 	}
 
 	for v = cvar.Vars; v != nil; v = v.Next {
-		if !(v.Flags&(cvar_flags|cvar.ROM|cvar.InitOnly|cvar.UserCreated) != 0 ||
+		if !(v.Flags&(flags|cvar.ROM|cvar.InitOnly|cvar.UserCreated) != 0 ||
 			(v.Group != nil && v.Group.Name == cvar.GroupNone)) {
-			if check_userinfos && cvarIsUserinfoKey(v) {
+			if checkUserInfo && isUserInfoKey(v) {
 				continue
 			}
 			v.Reset()
@@ -436,7 +436,7 @@ func ResetVariables(cvar_flags cvar.Flag, userinfo bool) {
 	}
 }
 
-func DeleteUserAliases() {
+func deleteUserAliases() {
 	var a *cmd.Alias
 
 	for a = cmd.Aliases; a != nil; a = a.Next {
@@ -446,7 +446,7 @@ func DeleteUserAliases() {
 	}
 }
 
-func DeleteUserVariables() {
+func deleteUserVariables() {
 	var v *cvar.Var
 
 	for v = cvar.Vars; v != nil; v = v.Next {
@@ -456,7 +456,7 @@ func DeleteUserVariables() {
 	}
 }
 
-func ResetPlusCommands() {
+func resetButtons() {
 	cmd.AddText("-moveup;-movedown\n")
 	cmd.AddText("-forward;-back\n")
 	cmd.AddText("-moveleft;-moveright\n")
@@ -467,14 +467,14 @@ func ResetPlusCommands() {
 	cmd.AddText("-showteamscores\n")
 }
 
-func ResetTeamplayCommands() {
+func resetTeamplay() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
 	cl.ResetTriggers()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 
-func ResetMiscCommands() {
+func resetMisc() {
 	cmd.AddText("mapgroup clear\n")
 	cl.Session.UserInfo = cl.Session.UserInfo.Remove("ec")
 	cl.Session.UserInfo = cl.Session.UserInfo.Remove("exec_class")
@@ -484,75 +484,75 @@ func ResetMiscCommands() {
 
 /************************************ PRINTING FUNCTIONS ************************************/
 
-const CONFIG_WIDTH = 100
+const bannerWidth = 100
 
-func Config_PrintBorder(f io.Writer) {
-	buf := make([]byte, CONFIG_WIDTH)
+func writeBorder(f io.Writer) {
+	buf := make([]byte, bannerWidth)
 	for i := range buf {
 		buf[i] = '/'
 	}
 	fmt.Fprintf(f, "%s\n", buf)
 }
 
-func Config_PrintLine(f io.Writer, title string, width int) {
-	buf := make([]byte, CONFIG_WIDTH)
-	var title_len, i int
+func writeBannerLine(f io.Writer, title string, width int) {
+	buf := make([]byte, bannerWidth)
+	var titleLen, i int
 
-	width = qtext.Bound(1, width, CONFIG_WIDTH<<3)
+	width = qtext.Bound(1, width, bannerWidth<<3)
 	for i = 0; i < width; i++ {
 		buf[i] = '/'
-		buf[CONFIG_WIDTH-1-i] = '/'
+		buf[bannerWidth-1-i] = '/'
 	}
-	for i = width; i < CONFIG_WIDTH-width; i++ {
+	for i = width; i < bannerWidth-width; i++ {
 		buf[i] = ' '
 	}
 
-	if len(title) > CONFIG_WIDTH-(2*width+4) {
+	if len(title) > bannerWidth-(2*width+4) {
 		title = "Config_PrintLine : TITLE TOO BIG"
 	}
-	title_len = len(title)
-	copy(buf[width+((CONFIG_WIDTH-title_len-2*width)>>1):], title)
+	titleLen = len(title)
+	copy(buf[width+((bannerWidth-titleLen-2*width)>>1):], title)
 	fmt.Fprintf(f, "%s\n", buf)
 }
 
-func Config_PrintHeading(f io.Writer, title string) {
-	Config_PrintBorder(f)
-	Config_PrintLine(f, "", 2)
-	Config_PrintLine(f, title, 2)
-	Config_PrintLine(f, "", 2)
-	Config_PrintBorder(f)
+func writeHeading(f io.Writer, title string) {
+	writeBorder(f)
+	writeBannerLine(f, "", 2)
+	writeBannerLine(f, title, 2)
+	writeBannerLine(f, "", 2)
+	writeBorder(f)
 	fmt.Fprintf(f, "\n\n")
 }
 
-func Config_PrintPreamble(f io.Writer) {
-	Config_PrintBorder(f)
-	Config_PrintBorder(f)
-	Config_PrintLine(f, "", 3)
-	Config_PrintLine(f, "", 3)
-	Config_PrintLine(f, "C L A S S I C Q   C O N F I G U R A T I O N", 3)
-	Config_PrintLine(f, "", 3)
-	Config_PrintLine(f, "https://classicq.github.io/", 3)
-	Config_PrintLine(f, "", 3)
-	Config_PrintLine(f, "", 3)
-	Config_PrintBorder(f)
-	Config_PrintBorder(f)
+func writePreamble(f io.Writer) {
+	writeBorder(f)
+	writeBorder(f)
+	writeBannerLine(f, "", 3)
+	writeBannerLine(f, "", 3)
+	writeBannerLine(f, "C L A S S I C Q   C O N F I G U R A T I O N", 3)
+	writeBannerLine(f, "", 3)
+	writeBannerLine(f, "https://classicq.github.io/", 3)
+	writeBannerLine(f, "", 3)
+	writeBannerLine(f, "", 3)
+	writeBorder(f)
+	writeBorder(f)
 	fmt.Fprintf(f, "\n\n\n")
 }
 
 /************************************ MAIN FUCTIONS	************************************/
 
-func ResetConfigs(resetall bool) {
-	ResetVariables(cvar.ServerInfo, !resetall)
+func resetConfig(resetAll bool) {
+	resetVariables(cvar.ServerInfo, !resetAll)
 
-	DeleteUserAliases()
+	deleteUserAliases()
 
-	DeleteUserVariables()
+	deleteUserVariables()
 
 	cmd.AddText("unbindall\n")
 
-	ResetPlusCommands()
-	ResetTeamplayCommands()
-	ResetMiscCommands()
+	resetButtons()
+	resetTeamplay()
+	resetMisc()
 
 	cmd.AddText("cl_warncmd 0\n")
 	cmd.AddText("exec default.cfg\n")
@@ -562,7 +562,7 @@ func ResetConfigs(resetall bool) {
 	cmd.AddText("cl_warncmd 1\n")
 }
 
-func DumpConfig(name string) {
+func writeConfig(name string) {
 	var fh *os.File
 	var err error
 	var outfile string
@@ -579,43 +579,43 @@ func DumpConfig(name string) {
 	}
 	f := bufio.NewWriter(fh)
 
-	Config_PrintPreamble(f)
+	writePreamble(f)
 
-	if cfg_save_cmdline.Float() != 0 {
-		Config_PrintHeading(f, "C O M M A N D   L I N E")
-		DumpCmdLine(f)
+	if saveCmdLine.Float() != 0 {
+		writeHeading(f, "C O M M A N D   L I N E")
+		writeCmdLine(f)
 		fmt.Fprint(f, newlines)
 	}
 
-	if cfg_save_cvars.Float() != 0 {
-		Config_PrintHeading(f, "V A R I A B L E S")
-		DumpVariables(f)
+	if saveVars.Float() != 0 {
+		writeHeading(f, "V A R I A B L E S")
+		writeVariables(f)
 		fmt.Fprint(f, newlines)
 	}
 
-	if cfg_save_aliases.Float() != 0 {
-		Config_PrintHeading(f, "A L I A S E S")
-		DumpAliases(f)
+	if saveAliases.Float() != 0 {
+		writeHeading(f, "A L I A S E S")
+		writeAliases(f)
 		fmt.Fprint(f, newlines)
 	}
 
-	if cfg_save_cmds.Float() != 0 {
-		Config_PrintHeading(f, "T E A M P L A Y   C O M M A N D S")
-		DumpTeamplay(f)
+	if saveCommands.Float() != 0 {
+		writeHeading(f, "T E A M P L A Y   C O M M A N D S")
+		writeTeamplay(f)
 		fmt.Fprint(f, newlines)
 
-		Config_PrintHeading(f, "M I S C E L L A N E O U S   C O M M A N D S")
-		DumpMisc(f)
+		writeHeading(f, "M I S C E L L A N E O U S   C O M M A N D S")
+		writeMisc(f)
 		fmt.Fprint(f, newlines)
 
-		Config_PrintHeading(f, "P L U S   C O M M A N D S")
-		DumpPlusCommands(f)
+		writeHeading(f, "P L U S   C O M M A N D S")
+		writeButtons(f)
 		fmt.Fprint(f, newlines)
 	}
 
-	if cfg_save_binds.Float() != 0 {
-		Config_PrintHeading(f, "K E Y   B I N D I N G S")
-		DumpBindings(f)
+	if saveBinds.Float() != 0 {
+		writeHeading(f, "K E Y   B I N D I N G S")
+		writeBindings(f)
 	}
 
 	f.Flush()
@@ -624,10 +624,10 @@ func DumpConfig(name string) {
 
 /************************************ API ************************************/
 
-var saveconfig_call_count = 0
+var saveCalls = 0
 
-func SaveConfig_f() {
-	var filename, filename_ext, backupname_ext string
+func saveConfigCommand() {
+	var filename, path, backup string
 	var namebuf string
 
 	if qtext.Argc() > 2 {
@@ -639,45 +639,45 @@ func SaveConfig_f() {
 		namebuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
 		namebuf = qtext.ForceExt(namebuf, ".cfg")
 		filename = namebuf
-		saveconfig_call_count = 0
+		saveCalls = 0
 	} else {
-		if saveconfig_call_count == 0 {
+		if saveCalls == 0 {
 			console.Printf("please call %s again to save your current setup as default\n", qtext.Argv(0))
-			saveconfig_call_count++
+			saveCalls++
 			return
 		}
 		filename = "default.cfg"
-		saveconfig_call_count = 0
+		saveCalls = 0
 	}
 
-	if cfg_backup.Float() != 0 {
-		filename_ext = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, filename)
-		if fh, err := os.Open(filename_ext); err == nil {
+	if backupConfig.Float() != 0 {
+		path = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, filename)
+		if fh, err := os.Open(path); err == nil {
 			fh.Close()
-			backupname_ext = filename_ext + ".bak"
-			if fh, err := os.Open(backupname_ext); err == nil {
+			backup = path + ".bak"
+			if fh, err := os.Open(backup); err == nil {
 				fh.Close()
-				os.Remove(backupname_ext)
+				os.Remove(backup)
 			}
-			sys.Rename(filename_ext, backupname_ext)
+			sys.Rename(path, backup)
 		}
 	}
 
-	DumpConfig(filename)
+	writeConfig(filename)
 	console.Printf("Saving configuration to %s\n", filename)
 }
 
-func ResetConfigs_f() {
+func resetConfigCommand() {
 	if qtext.Argc() != 1 {
 		console.Printf("Usage: %s \n", qtext.Argv(0))
 		return
 	}
 
 	console.Printf("Resetting configuration to default state...\n")
-	ResetConfigs(true)
+	resetConfig(true)
 }
 
-func LoadConfig_f() {
+func loadConfigCommand() {
 	var filename string
 	var namebuf string
 
@@ -698,7 +698,7 @@ func LoadConfig_f() {
 	fh.Close()
 
 	console.Suppress()
-	ResetConfigs(false)
+	resetConfig(false)
 	console.Unsuppress()
 
 	console.Printf("Loading config %s ...\n", filename)
@@ -708,23 +708,23 @@ func LoadConfig_f() {
 	cmd.AddText("cl_warncmd 1\n")
 }
 
-func ConfigManager_CvarInit() {
-	cmd.AddCommand("cfg_save", SaveConfig_f)
-	cmd.AddCommand("cfg_load", LoadConfig_f)
-	cmd.AddCommand("cfg_reset", ResetConfigs_f)
+func registerConfig() {
+	cmd.AddCommand("cfg_save", saveConfigCommand)
+	cmd.AddCommand("cfg_load", loadConfigCommand)
+	cmd.AddCommand("cfg_reset", resetConfigCommand)
 
 	cvar.SetGroup(cvar.GroupConfig)
-	cvar.Register(&cfg_save_unchanged)
-	cvar.Register(&cfg_save_userinfo)
+	cvar.Register(&saveUnchanged)
+	cvar.Register(&saveUserInfo)
 	cvar.Register(&client.LegacyExec)
 	cvar.Register(&client.LegacyWrite)
-	cvar.Register(&cfg_save_cvars)
-	cvar.Register(&cfg_save_aliases)
-	cvar.Register(&cfg_save_cmds)
-	cvar.Register(&cfg_save_binds)
-	cvar.Register(&cfg_save_cmdline)
-	cvar.Register(&cfg_save_sysinfo)
-	cvar.Register(&cfg_backup)
+	cvar.Register(&saveVars)
+	cvar.Register(&saveAliases)
+	cvar.Register(&saveCommands)
+	cvar.Register(&saveBinds)
+	cvar.Register(&saveCmdLine)
+	cvar.Register(&saveSysInfo)
+	cvar.Register(&backupConfig)
 
 	cvar.ResetGroup()
 }

@@ -33,7 +33,7 @@ import (
 )
 
 func main() {
-	host.Host_Init(append(os.Args, "-nodisplay", "-nosound"))
+	host.Init(append(os.Args, "-nodisplay", "-nosound"))
 
 	if dump.Active() {
 		host.RunDump()
@@ -48,7 +48,7 @@ func main() {
 			break
 		}
 		cmd.AddText(line + "\n")
-		host.Host_Frame(0.016)
+		host.Frame(0.016)
 		fmt.Print("] ")
 	}
 }

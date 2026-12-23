@@ -24,8 +24,8 @@ import "github.com/classicq/classicq/internal/dump"
 func RunDump() {
 	dt := dump.FrameTime()
 
-	Host_Frame(dt)
+	Frame(dt)
 	for frames := 0; cl.Session.DemoPlayback && frames < 1000000; frames++ {
-		Host_Frame(dt)
+		Frame(dt)
 	}
 }

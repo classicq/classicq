@@ -25,13 +25,13 @@ import (
 
 var registered = cvar.Var{Name: "registered", Default: "0"}
 
-func COM_CheckRegistered() {
+func checkRegistered() {
 	if fs.Exists("gfx/pop.lmp") {
 		registered.Set("1")
 	}
 }
 
-func COM_Init() {
+func registerVars() {
 	cvar.SetGroup(cvar.GroupNone)
 	cvar.Register(&cvar.Developer)
 	cvar.Register(&registered)

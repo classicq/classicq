@@ -18,12 +18,12 @@
 package host
 
 // the menu and the screen as the client calls them
-type engineHost struct{}
+type clientHost struct{}
 
-func (engineHost) Quit() {
+func (clientHost) Quit() {
 	menus.AskQuit()
 }
 
-func (engineHost) Screenshot(name string) int {
+func (clientHost) Screenshot(name string) int {
 	return scr.Screenshot(name)
 }

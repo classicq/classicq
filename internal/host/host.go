@@ -48,8 +48,8 @@ var cl client.Client
 // renderer draws the game and everything on top of it.
 var renderer render.Renderer
 
-// snd is the one sound mixer.
-var snd sound.Mixer
+// mixer is the one sound mixer.
+var mixer sound.Mixer
 
 var mouse = input.Mouse{Motion: renderer.MouseMovement}
 
@@ -60,19 +60,19 @@ var statusBar = hud.New(&renderer, &cl)
 var serverBrowser = browser.New(&renderer)
 
 // menus is the menu with all its screens.
-var menus = menu.New(engineMenuHost{}, &renderer, &snd, serverBrowser)
+var menus = menu.New(menuHost{}, &renderer, &mixer, serverBrowser)
 
 // scr puts the frame together and routes the keys.
 var scr = screen.New(&renderer, &cl, statusBar, menus, serverBrowser)
 
-var host_inerror = false
+var inError = false
 
 // This shuts down both the client and server
-func hostError(msg string) {
-	if host_inerror {
+func handleError(msg string) {
+	if inError {
 		sys.Fatalf("Host_Error: recursively entered")
 	}
-	host_inerror = true
+	inError = true
 
 	str := qtext.Truncate(msg, 1024)
 
@@ -86,10 +86,10 @@ func hostError(msg string) {
 		sys.Fatalf("Host_Error: %s", str)
 	}
 
-	host_inerror = false
+	inError = false
 }
 
-func Host_Frame(time float64) {
+func Frame(dt float64) {
 	defer func() {
 		// something bad happened, or the server disconnected
 		if r := recover(); r != nil {
@@ -101,13 +101,13 @@ func Host_Frame(time float64) {
 
 	sys.Rand()
 
-	sys.CurTime += time
+	sys.CurTime += dt
 
-	if !cl.BeginFrame(time) {
+	if !cl.BeginFrame(dt) {
 		return
 	}
 
-	focuschanged := renderer.FocusChanged()
+	focusChanged := renderer.FocusChanged()
 
 	menus.Frame()
 
@@ -117,7 +117,7 @@ func Host_Frame(time float64) {
 		scr.KeyEvent(key, down)
 	}
 
-	if focuschanged {
+	if focusChanged {
 		scr.ClearKeyStates()
 	}
 
@@ -125,70 +125,70 @@ func Host_Frame(time float64) {
 
 	// update video
 	if scr.Update() {
-		SCR_AutoShot()
+		autoShot()
 	}
 
 	cl.EndFrame()
 }
 
-var autoshot_frames int
-var autoshot_shotframe = -1
+var autoShotFrames int
+var autoShotAt = -1
 
 // test hook: -autoshot [frame] screenshots at frame N (default 60), quits at N+10
-func SCR_AutoShot() {
-	if autoshot_shotframe == -1 {
+func autoShot() {
+	if autoShotAt == -1 {
 		parm := sys.Param("-autoshot")
-		autoshot_shotframe = 0
+		autoShotAt = 0
 		if parm != 0 {
-			autoshot_shotframe = 60
+			autoShotAt = 60
 			if parm+1 < len(sys.Args()) && qtext.At(sys.Args()[parm+1], 0) != '-' && qtext.At(sys.Args()[parm+1], 0) != '+' {
-				autoshot_shotframe = max(10, qtext.ParseInt(sys.Args()[parm+1]))
+				autoShotAt = max(10, qtext.ParseInt(sys.Args()[parm+1]))
 			}
 		}
 	}
-	if autoshot_shotframe != 0 {
-		autoshot_frames++
+	if autoShotAt != 0 {
+		autoShotFrames++
 		// -testrestart exercises vid_restart mid-run
 		if sys.Param("-testrestart") != 0 {
-			if autoshot_frames == 150 {
+			if autoShotFrames == 150 {
 				cmd.AddText("menu_video\n")
 			}
-			if autoshot_frames == 200 {
+			if autoShotFrames == 200 {
 				cmd.AddText("vid_fullscreen 0\nvid_width 1280\nvid_height 720\nvid_restart\n")
 			}
-			if autoshot_frames == 300 {
+			if autoShotFrames == 300 {
 				cmd.AddText("vid_fullscreen 1\nvid_mode \"\"\nvid_restart\n")
 			}
-			if autoshot_frames == 380 {
+			if autoShotFrames == 380 {
 				cmd.AddText("vid_fullscreen 0\nvid_width 1600\nvid_height 900\nvid_restart\n")
 			}
 		}
 		// -autoshotstep K: from shotframe on, screenshot every K frames until shotframe+10K
-		if autoshot_frames >= autoshot_shotframe {
+		if autoShotFrames >= autoShotAt {
 			step := 0
 			if parm := sys.Param("-autoshotstep"); parm != 0 && parm+1 < len(sys.Args()) {
 				step = max(1, qtext.ParseInt(sys.Args()[parm+1]))
 			}
 			if step != 0 {
-				if (autoshot_frames-autoshot_shotframe)%step == 0 && autoshot_frames < autoshot_shotframe+10*step {
-					cmd.AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoshot_frames))
+				if (autoShotFrames-autoShotAt)%step == 0 && autoShotFrames < autoShotAt+10*step {
+					cmd.AddText(fmt.Sprintf("screenshot autoshot_%d\n", autoShotFrames))
 				}
-				if autoshot_frames == autoshot_shotframe+10*step {
-					Host_Quit()
+				if autoShotFrames == autoShotAt+10*step {
+					Quit()
 				}
 			} else {
-				if autoshot_frames == autoshot_shotframe {
+				if autoShotFrames == autoShotAt {
 					cmd.AddText("screenshot autoshot\n")
 				}
-				if autoshot_frames == autoshot_shotframe+10 {
-					Host_Quit()
+				if autoShotFrames == autoShotAt+10 {
+					Quit()
 				}
 			}
 		}
 	}
 }
 
-func Cmd_ParseLegacyCmdLineCmds() {
+func applyLegacySwitches() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
 			render.VideoWidth.Set(sys.Args()[i+1])
@@ -208,13 +208,13 @@ func Cmd_ParseLegacyCmdLineCmds() {
 	}
 }
 
-func Host_Init(argv []string) {
+func Init(args []string) {
 	// first, because a fatal error shuts the client down
-	cl.Setup(engineHost{}, &renderer, &snd, &mouse)
-	sys.OnShutdown = Host_Shutdown
-	qerr.OnError = hostError
+	cl.Setup(clientHost{}, &renderer, &mixer, &mouse)
+	sys.OnShutdown = shutdown
+	qerr.OnError = handleError
 
-	sys.InitArgs(argv)
+	sys.InitArgs(args)
 
 	if i := sys.Param("-dumpfps"); i != 0 && i+1 < len(sys.Args()) {
 		if v := qtext.ParseInt(sys.Args()[i+1]); v > 0 {
@@ -224,12 +224,12 @@ func Host_Init(argv []string) {
 	if i := sys.Param("-dumpseed"); i != 0 && i+1 < len(sys.Args()) {
 		dump.Seed = qtext.ParseInt(sys.Args()[i+1])
 	}
-	dumpfile := ""
+	dumpFile := ""
 	if i := sys.Param("-dump"); i != 0 && i+1 < len(sys.Args()) {
-		dumpfile = sys.Args()[i+1]
+		dumpFile = sys.Args()[i+1]
 	}
-	if err := dump.Open(dumpfile); err != nil {
-		sys.Fatalf("Dump_Init: can't create %s", dumpfile)
+	if err := dump.Open(dumpFile); err != nil {
+		sys.Fatalf("Dump_Init: can't create %s", dumpFile)
 	}
 	if dump.Active() {
 		sys.Srand(uint32(dump.Seed))
@@ -240,12 +240,12 @@ func Host_Init(argv []string) {
 	cmd.InitBuffers()
 	cmd.Init()
 	cvar.Init()
-	COM_Init()
+	registerVars()
 	cmd.AddCommand("path", fs.PathCommand)
 
 	renderer.RegisterVideo()
-	cmd.AddCommand("vid_restart", Host_VideoRestart)
-	snd.Register()
+	cmd.AddCommand("vid_restart", restartVideo)
+	mixer.Register()
 	screen.RegisterImage()
 	renderer.Register()
 	cmd.AddCommand("timerefresh", scr.TimeRefresh)
@@ -258,7 +258,7 @@ func Host_Init(argv []string) {
 	cl.RegisterCamera()
 	cl.RegisterDemo()
 	mouse.Register()
-	ConfigManager_CvarInit()
+	registerConfig()
 	cl.RegisterMovie()
 	cl.RegisterMatch()
 	statusBar.Register()
@@ -286,7 +286,7 @@ func Host_Init(argv []string) {
 		sys.Fatalf("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
-	COM_CheckRegistered()
+	checkRegistered()
 
 	console.Suppress()
 
@@ -302,7 +302,7 @@ func Host_Init(argv []string) {
 	cmd.StuffCommandLine() // process command line arguments
 	cmd.AddText("cl_warncmd 1\n")
 
-	Cmd_ParseLegacyCmdLineCmds()
+	applyLegacySwitches()
 
 	cmd.Execute()
 
@@ -318,7 +318,7 @@ func Host_Init(argv []string) {
 	cl.Init()
 	menus.Init()
 
-	client.SaveArgv(argv)
+	client.SaveArgv(args)
 
 	cvar.HostInitialized = true
 
@@ -327,25 +327,25 @@ func Host_Init(argv []string) {
 	console.Printf("Exe: %s\n", version.BuildTime())
 	console.Printf("\nclassicQ v%s\n\n", version.Number)
 
-	Host_VideoOpen()
+	openVideo()
 }
 
-var host_isdown = false
+var isDown = false
 
 // FIXME: this is a callback from sys.Quit and sys.Fatalf. It would be better
 // to run quit through here before the final handoff to the sys code.
-func Host_Shutdown() {
-	if host_isdown {
+func shutdown() {
+	if isDown {
 		sys.Printf("recursive shutdown\n")
 		return
 	}
-	host_isdown = true
+	isDown = true
 
 	serverBrowser.Shutdown()
 	menus.Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {
-		Host_VideoClose()
+		closeVideo()
 		renderer.Shutdown()
 	}
 	model.Shutdown()
@@ -358,7 +358,7 @@ func Host_Shutdown() {
 	cmd.ShutdownBuffers()
 }
 
-func Host_Quit() {
-	Host_Shutdown()
+func Quit() {
+	shutdown()
 	sys.Quit()
 }

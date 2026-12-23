@@ -24,9 +24,9 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 )
 
-// Host_VideoOpen opens the display and has everything that draws load its
+// openVideo opens the display and has everything that draws load its
 // pictures.
-func Host_VideoOpen() {
+func openVideo() {
 	if gamma, ok := renderer.Open(); ok {
 		client.Gamma.SetDefault(gamma)
 	}
@@ -36,9 +36,9 @@ func Host_VideoOpen() {
 	scr.LoadPictures()
 }
 
-// Host_VideoClose frees what Host_VideoOpen loaded, the models with it, and
+// closeVideo frees what Host_VideoOpen loaded, the models with it, and
 // closes the display.
-func Host_VideoClose() {
+func closeVideo() {
 	renderer.ShutdownSkins()
 	model.Clear()
 	scr.FreePictures()
@@ -47,15 +47,15 @@ func Host_VideoClose() {
 	renderer.Close()
 }
 
-// Host_VideoRestart reopens the display with the current video settings and
+// restartVideo reopens the display with the current video settings and
 // loads the models of the map again.
-func Host_VideoRestart() {
+func restartVideo() {
 	if !renderer.IsOpen() {
 		return
 	}
 
-	Host_VideoClose()
-	Host_VideoOpen()
+	closeVideo()
+	openVideo()
 
 	for i := 1; i < protocol.MaxModels; i++ {
 		if cl.Game.ModelNames[i] == "" {

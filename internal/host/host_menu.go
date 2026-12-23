@@ -18,16 +18,16 @@
 package host
 
 // the host and the screen as the menu calls them
-type engineMenuHost struct{}
+type menuHost struct{}
 
-func (engineMenuHost) Quit() {
-	Host_Quit()
+func (menuHost) Quit() {
+	Quit()
 }
 
-func (engineMenuHost) RestartVideo() {
-	Host_VideoRestart()
+func (menuHost) RestartVideo() {
+	restartVideo()
 }
 
-func (engineMenuHost) HideConsole() {
+func (menuHost) HideConsole() {
 	scr.HideConsole()
 }

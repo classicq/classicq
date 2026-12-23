@@ -38,7 +38,7 @@ func init() {
 }
 
 func main() {
-	stderrpath := sys.CaptureStderr()
+	stderrPath := sys.CaptureStderr()
 
 	path, err := sdl.DefaultPath()
 	if err == nil {
@@ -55,23 +55,23 @@ func main() {
 	}
 
 	startProfiles(os.Args)
-	host.Host_Init(os.Args)
+	host.Init(os.Args)
 
-	if stderrpath != "" {
-		console.Printf("stderr goes to %s\n", stderrpath)
+	if stderrPath != "" {
+		console.Printf("stderr goes to %s\n", stderrPath)
 	}
 
 	if dump.Active() {
 		host.RunDump()
 		dump.Close()
-		host.Host_Quit()
+		host.Quit()
 	}
 
-	oldtime := sys.Seconds()
+	last := sys.Seconds()
 	for {
-		newtime := sys.Seconds()
-		host.Host_Frame(newtime - oldtime)
-		oldtime = newtime
+		now := sys.Seconds()
+		host.Frame(now - last)
+		last = now
 	}
 }
 
