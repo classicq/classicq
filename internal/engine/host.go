@@ -59,7 +59,7 @@ var mouse = input.Mouse{Motion: renderer.MouseMovement}
 var statusBar = hud.New(&renderer, &cl)
 
 // serverBrowser is the server browser screen.
-var serverBrowser = browser.NewBrowser(&renderer)
+var serverBrowser = browser.New(&renderer)
 
 // menus is the menu with all its screens.
 var menus = NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
@@ -286,7 +286,7 @@ func Host_Init(argv []string) {
 	menus.M_CvarInit()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
-	serverBrowser.SB_CvarInit()
+	serverBrowser.Register()
 	client.RegisterRuleset()
 
 	cvar.Sealed = true
@@ -331,7 +331,7 @@ func Host_Init(argv []string) {
 
 	netchan.Init()
 	model.Init(modelHost{})
-	serverBrowser.SB_Init()
+	serverBrowser.Init()
 
 	scr.Key_Init()
 	cl.Init()
@@ -372,7 +372,7 @@ func Host_Shutdown() {
 	}
 	host_isdown = true
 
-	serverBrowser.SB_Quit()
+	serverBrowser.Shutdown()
 	menus.M_Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {

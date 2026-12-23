@@ -109,7 +109,7 @@ func (s *Screen) Key_Event(key input.Key, down bool) {
 			}
 
 		case input.DestBrowser:
-			s.browser.SB_Key(int(key), s.client.Session.RealTime)
+			s.browser.Key(int(key), s.client.Session.RealTime)
 		}
 
 		return
@@ -150,7 +150,7 @@ func (s *Screen) Key_Event(key input.Key, down bool) {
 		s.Key_Console(int(key))
 
 	case input.DestBrowser:
-		s.browser.SB_Key(int(key), s.client.Session.RealTime)
+		s.browser.Key(int(key), s.client.Session.RealTime)
 	}
 }
 

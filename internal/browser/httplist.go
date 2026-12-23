@@ -29,11 +29,11 @@ import (
 
 // httplist.c: server list fallback fetched over plain HTTP.
 
-const HTTPLIST_TIMEOUT = 1500000
-const HTTPLIST_MAXRESPONSE = 256 * 1024
+const httpListTimeout = 1500000
+const httpListMaxResponse = 256 * 1024
 
 // Numeric only, never resolves
-func HTTPList_ParseIPv4(token string, addr *sys.Addr) bool {
+func parseIPv4(token string, addr *sys.Addr) bool {
 	*addr = sys.Addr{}
 
 	p := 0
@@ -92,7 +92,7 @@ func HTTPList_ParseIPv4(token string, addr *sys.Addr) bool {
 }
 
 // Accepts any body containing quoted or line separated "a.b.c.d:port" entries
-func HTTPList_ParseBody(body string, addrs []sys.Addr) uint {
+func parseHTTPList(body string, addrs []sys.Addr) uint {
 	var addr sys.Addr
 	count := uint(0)
 	maxaddrs := uint(len(addrs))
@@ -109,7 +109,7 @@ func HTTPList_ParseBody(body string, addrs []sys.Addr) uint {
 		}
 
 		if l := p - start; l >= 9 && l < 24 {
-			if HTTPList_ParseIPv4(body[start:p], &addr) {
+			if parseIPv4(body[start:p], &addr) {
 				i := uint(0)
 				for ; i < count; i++ {
 					if addrs[i].Equal(&addr) {
@@ -128,7 +128,7 @@ func HTTPList_ParseBody(body string, addrs []sys.Addr) uint {
 	return count
 }
 
-func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline uint64) uint {
+func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline uint64) uint {
 	var hostaddr sys.Addr
 
 	if !strings.HasPrefix(url, "http://") {
@@ -171,7 +171,7 @@ func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline 
 		return 0
 	}
 
-	s := sys.DialTCP(&hostaddr, time.Duration(HTTPLIST_TIMEOUT)*time.Microsecond)
+	s := sys.DialTCP(&hostaddr, time.Duration(httpListTimeout)*time.Microsecond)
 	if s == nil {
 		return 0
 	}
@@ -181,11 +181,11 @@ func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline 
 	request := qtext.Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
 	if s.Send([]byte(request)) > 0 {
-		response := make([]byte, HTTPLIST_MAXRESPONSE+1)
+		response := make([]byte, httpListMaxResponse+1)
 		total := 0
 		closed := false
-		for total < HTTPLIST_MAXRESPONSE && quit.Load() == 0 && sys.Micros() < deadline {
-			r := s.Receive(response[total:HTTPLIST_MAXRESPONSE])
+		for total < httpListMaxResponse && quit.Load() == 0 && sys.Micros() < deadline {
+			r := s.Receive(response[total:httpListMaxResponse])
 			if r <= 0 {
 				if r == 0 {
 					closed = true
@@ -221,7 +221,7 @@ func HTTPList_Fetch(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline 
 					complete = uint64(total-(bodyat+4)) == contentlength
 				}
 				if complete {
-					count = HTTPList_ParseBody(body, addrs)
+					count = parseHTTPList(body, addrs)
 				}
 			}
 		}

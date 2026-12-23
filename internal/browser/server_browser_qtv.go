@@ -33,55 +33,55 @@ import (
 // server. The thread is a goroutine, Sys_Thread_DeleteThread is waiting on
 // the channel.
 
-type QTVR_Status int32
+type qtvStatus int32
 
 const (
-	QTVR_WAITING_FOR_REPLY QTVR_Status = iota
-	QTVR_REPLY_RECIEVED
-	QTVR_ERROR
+	qtvWaiting qtvStatus = iota
+	qtvReplied
+	qtvFailed
 )
 
-type qtvr_t struct {
+type qtvRequest struct {
 	thread chan struct{}
-	mutex  sync.Mutex
+	mu     sync.Mutex
 
-	status atomic.Int32
+	state atomic.Int32
 
-	retval  string
+	result  string
 	request string
 	server  string
 
 	quit atomic.Int32
 }
 
-func (q *qtvr_t) getStatus() QTVR_Status {
-	return QTVR_Status(q.status.Load())
+func (q *qtvRequest) status() qtvStatus {
+	return qtvStatus(q.state.Load())
 }
 
 // the reply, with false where C returns a null pointer
-func QTVR_Get_Retval(qtvr *qtvr_t) (string, bool) {
+func (q *qtvRequest) reply() (string, bool) {
 	ret := ""
 	ok := false
 
-	qtvr.mutex.Lock()
-	if qtvr.getStatus() == QTVR_REPLY_RECIEVED {
-		ret = qtvr.retval
+	q.mu.Lock()
+	if q.status() == qtvReplied {
+		ret = q.result
 		ok = true
 	}
-	qtvr.mutex.Unlock()
+	q.mu.Unlock()
 
 	return ret, ok
 }
 
-func QTVR_Waiting(qtvr *qtvr_t) bool {
-	return qtvr.getStatus() == QTVR_WAITING_FOR_REPLY
+func (q *qtvRequest) waiting() bool {
+	return q.status() == qtvWaiting
 }
 
-func QTVR_Thread(qtvr *qtvr_t) {
+func (q *qtvRequest) run() {
 	var buf [128]byte
 	var serveraddr, addr sys.Addr
 
-	if !netchan.ResolveAddr(qtvr.server, &serveraddr) {
+	if !netchan.ResolveAddr(q.server, &serveraddr) {
 		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
 		socket := sys.NewSocket(serveraddr.Type)
@@ -89,16 +89,16 @@ func QTVR_Thread(qtvr *qtvr_t) {
 		if socket == nil {
 			console.Printf("QTVR_Create: could not create socket.\n")
 		} else {
-			socket.Send([]byte(qtvr.request), &serveraddr)
+			socket.Send([]byte(q.request), &serveraddr)
 
-			for qtvr.quit.Load() == 0 {
+			for q.quit.Load() == 0 {
 				socket.Wait(time.Duration(50000) * time.Microsecond)
 
 				if r := socket.Receive(buf[:len(buf)-1], &addr); r > 0 {
-					qtvr.mutex.Lock()
-					qtvr.retval = qtext.BufString(buf[:r], 0)
-					qtvr.status.Store(int32(QTVR_REPLY_RECIEVED))
-					qtvr.mutex.Unlock()
+					q.mu.Lock()
+					q.result = qtext.BufString(buf[:r], 0)
+					q.state.Store(int32(qtvReplied))
+					q.mu.Unlock()
 
 					break
 				}
@@ -108,26 +108,26 @@ func QTVR_Thread(qtvr *qtvr_t) {
 		}
 	}
 
-	if qtvr.getStatus() != QTVR_REPLY_RECIEVED {
-		qtvr.status.Store(int32(QTVR_ERROR))
+	if q.status() != qtvReplied {
+		q.state.Store(int32(qtvFailed))
 	}
 }
 
-func QTVR_Create(server, request string) *qtvr_t {
-	qtvr := &qtvr_t{server: server, request: request}
+func newQTVRequest(server, request string) *qtvRequest {
+	qtvr := &qtvRequest{server: server, request: request}
 
-	qtvr.status.Store(int32(QTVR_WAITING_FOR_REPLY))
+	qtvr.state.Store(int32(qtvWaiting))
 
 	qtvr.thread = make(chan struct{})
 	go func() {
-		QTVR_Thread(qtvr)
+		qtvr.run()
 		close(qtvr.thread)
 	}()
 
 	return qtvr
 }
 
-func QTVR_Destroy(qtvr *qtvr_t) {
-	qtvr.quit.Store(1)
-	<-qtvr.thread
+func (q *qtvRequest) close() {
+	q.quit.Store(1)
+	<-q.thread
 }

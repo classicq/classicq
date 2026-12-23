@@ -80,7 +80,7 @@ func (m *Menu) M_MultiPlayer_ServerBrowser() {
 	input.KeyDest = input.DestGame
 	m.m_state = m_none
 	m.renderer.SetMouseGrab(1)
-	m.browser.SB_Activate_f()
+	m.browser.Activate()
 }
 
 func (m *Menu) M_MultiPlayer_Draw() {

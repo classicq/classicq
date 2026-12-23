@@ -1210,7 +1210,7 @@ func (s *Screen) SCR_UpdateScreen() bool {
 
 	s.SCR_DrawElements()
 
-	s.browser.SB_Frame(s.client.Session.RealTime)
+	s.browser.Frame(s.client.Session.RealTime)
 
 	s.SCR_CheckAutoScreenshot()
 
