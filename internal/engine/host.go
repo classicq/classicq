@@ -30,6 +30,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/hud"
 	"github.com/classicq/classicq/internal/input"
+	"github.com/classicq/classicq/internal/menu"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/netchan"
 	"github.com/classicq/classicq/internal/qerr"
@@ -62,7 +63,7 @@ var statusBar = hud.New(&renderer, &cl)
 var serverBrowser = browser.New(&renderer)
 
 // menus is the menu with all its screens.
-var menus = NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
+var menus = menu.NewMenu(engineMenuHost{}, &renderer, &snd, serverBrowser)
 
 // scr puts the frame together and routes the keys.
 var scr = NewScreen(&renderer, &cl, statusBar, menus, serverBrowser)

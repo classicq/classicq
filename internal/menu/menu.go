@@ -15,7 +15,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+package menu
 
 // menu.c -- the framework and the first half of the screens; the rest (single
 // player, multiplayer, demos, setup, M_Draw and M_Keydown) follows in menu_screens.go

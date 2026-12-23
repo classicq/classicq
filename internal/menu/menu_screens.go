@@ -15,7 +15,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-package engine
+package menu
 
 // menu.c, second half: single player, multiplayer, demos, setup, quit
 // screen, the dispatchers and init. The server-side screens (load, save,

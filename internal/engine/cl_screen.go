@@ -35,6 +35,7 @@ import (
 	"github.com/classicq/classicq/internal/hud"
 	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/input"
+	"github.com/classicq/classicq/internal/menu"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -50,7 +51,7 @@ type Screen struct {
 	renderer *render.Renderer
 	client   *client.Client
 	hud      *hud.HUD
-	menu     *Menu
+	menu     *menu.Menu
 	browser  *browser.Browser
 
 	scr_initialized bool // ready to draw
@@ -129,12 +130,12 @@ type Screen struct {
 
 // NewScreen returns a screen that draws the game of c through r, with hud,
 // menu and b on top.
-func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, menu *Menu, b *browser.Browser) *Screen {
+func NewScreen(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
 	return &Screen{
 		renderer:            r,
 		client:              c,
 		hud:                 h,
-		menu:                menu,
+		menu:                m,
 		browser:             b,
 		con_cursorspeed:     4,
 		speed_display_speed: -1,
