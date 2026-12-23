@@ -54,12 +54,12 @@ type HUD struct {
 	statusBar    *render.Picture
 	scoreBar     *render.Picture
 
-	weapons     [7][8]*render.Picture // 0 is active, 1 is owned, 2-5 are flashes
+	weapons     [7][7]*render.Picture // 0 is active, 1 is owned, 2-6 are flashes
 	ammo        [4]*render.Picture
 	sigils      [4]*render.Picture
 	armor       [3]*render.Picture
 	armorInvuln *render.Picture
-	items       [32]*render.Picture
+	items       [6]*render.Picture
 
 	// 0 is dead, 1-4 are alive; 0 is static, 1 is temporary animation
 	faces           [5][2]*render.Picture
@@ -274,8 +274,6 @@ func (h *HUD) LoadPictures() {
 }
 
 func (h *HUD) FreePictures() {
-	var i, j int
-
 	if h.loaded == 0 {
 		return
 	}
@@ -299,7 +297,7 @@ func (h *HUD) FreePictures() {
 
 	h.renderer.FreePicture(h.rankingPic)
 
-	for i = 0; i < 11; i++ {
+	for i := range h.numbers[0] {
 		h.renderer.FreePicture(h.numbers[0][i])
 		h.renderer.FreePicture(h.numbers[1][i])
 	}
@@ -307,30 +305,30 @@ func (h *HUD) FreePictures() {
 	h.renderer.FreePicture(h.colon)
 	h.renderer.FreePicture(h.slash)
 
-	for i = 0; i < 7; i++ {
-		for j = 0; j < 7; j++ {
+	for i := range h.weapons {
+		for j := range h.weapons[i] {
 			h.renderer.FreePicture(h.weapons[i][j])
 		}
 	}
 
-	for i = 0; i < 4; i++ {
+	for i := range h.ammo {
 		h.renderer.FreePicture(h.ammo[i])
 	}
 
 	h.renderer.FreePicture(h.armorInvuln)
 
-	for i = 0; i < 3; i++ {
+	for i := range h.armor {
 		h.renderer.FreePicture(h.armor[i])
 	}
-	for i = 0; i < 6; i++ {
+	for i := range h.items {
 		h.renderer.FreePicture(h.items[i])
 	}
 
-	for i = 0; i < 4; i++ {
+	for i := range h.sigils {
 		h.renderer.FreePicture(h.sigils[i])
 	}
 
-	for i = 0; i < 5; i++ {
+	for i := range h.faces {
 		h.renderer.FreePicture(h.faces[i][0])
 		h.renderer.FreePicture(h.faces[i][1])
 	}
@@ -356,10 +354,6 @@ func (h *HUD) drawPic(x, y int, pic *render.Picture, width, height int) {
 // JACK: Draws a portion of the picture in the status bar.
 func (h *HUD) drawSubPic(x, y, width, height int, pic *render.Picture, srcX, srcY, srcWidth, srcHeight float32) {
 	h.renderer.DrawSubPicture(pic, srcX, srcY, srcWidth, srcHeight, x, y+(int(h.renderer.ConHeight)-barHeight), width, height)
-}
-
-func (h *HUD) drawTransPic(x, y int, pic *render.Picture, width, height int) {
-	h.renderer.DrawPicture(pic, x+h.xOffset, y+(int(h.renderer.ConHeight)-barHeight), width, height)
 }
 
 // Draws one solid graphics character
@@ -421,7 +415,7 @@ func (h *HUD) drawNum(x, y, num, digits, color int) {
 			frame = int(ptr[i] - '0')
 		}
 
-		h.drawTransPic(x, y, h.numbers[color][frame], 24, 24)
+		h.drawPic(x, y, h.numbers[color][frame], 24, 24)
 		x += 24
 	}
 }
