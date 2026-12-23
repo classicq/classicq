@@ -147,6 +147,12 @@ func (h *HUD) Sbar_DontShowScores() {
 	h.client.StatusBarUpdates = 0
 }
 
+// ScoresShown reports whether +showscores is held.
+func (h *HUD) ScoresShown() bool { return h.sb_showscores }
+
+// TeamScoresShown reports whether +showteamscores is held.
+func (h *HUD) TeamScoresShown() bool { return h.sb_showteamscores }
+
 func (h *HUD) Sbar_Changed() {
 	h.client.StatusBarUpdates = 0 // update next frame
 }
