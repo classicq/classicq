@@ -223,8 +223,6 @@ func DumpVariables(f io.Writer) {
 	}
 }
 
-const MAX_ALIGN_COL = 60
-
 func dumpAlias(f io.Writer, a *cmd.Alias, maxlen int) {
 	fmt.Fprintf(f, "alias %s%*s\"%s\"\n", a.Name, maxlen+3-len(a.Name), "", a.Value)
 }

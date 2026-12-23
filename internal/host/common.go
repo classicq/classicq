@@ -31,14 +31,10 @@ func COM_CheckRegistered() {
 	}
 }
 
-func COM_Init() int {
+func COM_Init() {
 	cvar.SetGroup(cvar.GroupNone)
 	cvar.Register(&cvar.Developer)
 	cvar.Register(&registered)
 	cvar.Register(&client.MapName)
 	cvar.ResetGroup()
-	return 1
-}
-
-func COM_Shutdown() {
 }

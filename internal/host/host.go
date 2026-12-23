@@ -42,10 +42,6 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-// host.c -- this is the client only build, so dedicated is a constant.
-
-const dedicated = false
-
 // cl is the one client.
 var cl client.Client
 
@@ -91,13 +87,6 @@ func hostError(msg string) {
 	}
 
 	host_inerror = false
-}
-
-// The hunk and zone are the Go heap; nothing to set up.
-func Host_InitMemory() {
-}
-
-func Host_ShutdownMemory() {
 }
 
 func Host_Frame(time float64) {
@@ -248,8 +237,6 @@ func Host_Init(argv []string) {
 		sys.Srand(uint32(time.Now().Unix()))
 	}
 
-	Host_InitMemory()
-
 	cmd.InitBuffers()
 	cmd.Init()
 	cvar.Init()
@@ -264,14 +251,12 @@ func Host_Init(argv []string) {
 	cmd.AddCommand("timerefresh", scr.TimeRefresh)
 	screen.RegisterConsole()
 	scr.Register()
-	if !dedicated {
-		cl.Register()
-		cmd.AddCommand("toggleconsole", scr.ToggleConsole)
-		cl.RegisterInput()
-		client.RegisterPrediction()
-		cl.RegisterCamera()
-		cl.RegisterDemo()
-	}
+	cl.Register()
+	cmd.AddCommand("toggleconsole", scr.ToggleConsole)
+	cl.RegisterInput()
+	client.RegisterPrediction()
+	cl.RegisterCamera()
+	cl.RegisterDemo()
 	mouse.Register()
 	ConfigManager_CvarInit()
 	cl.RegisterMovie()
@@ -297,7 +282,7 @@ func Host_Init(argv []string) {
 
 	fs.Init()
 
-	if !dedicated && (!fs.Exists("gfx/palette.lmp") || !fs.Exists("gfx/pop.lmp")) {
+	if !fs.Exists("gfx/palette.lmp") || !fs.Exists("gfx/pop.lmp") {
 		sys.Fatalf("Missing id1/pak0.pak or id1/pak1.pak")
 	}
 
@@ -305,23 +290,17 @@ func Host_Init(argv []string) {
 
 	console.Suppress()
 
-	if dedicated {
-		cmd.AddText("exec server.cfg\n")
-		cmd.StuffCommandLine() // process command line arguments
-		cmd.Execute()
-	} else {
-		cmd.AddText("exec default.cfg\n")
-		if fs.Exists("config.cfg") {
-			cmd.AddText("exec config.cfg\n")
-		}
-		if fs.Exists("autoexec.cfg") {
-			cmd.AddText("exec autoexec.cfg\n")
-		}
-		cmd.AddText("cfg_load default.cfg\n")
-		cmd.Execute()
-		cmd.StuffCommandLine() // process command line arguments
-		cmd.AddText("cl_warncmd 1\n")
+	cmd.AddText("exec default.cfg\n")
+	if fs.Exists("config.cfg") {
+		cmd.AddText("exec config.cfg\n")
 	}
+	if fs.Exists("autoexec.cfg") {
+		cmd.AddText("exec autoexec.cfg\n")
+	}
+	cmd.AddText("cfg_load default.cfg\n")
+	cmd.Execute()
+	cmd.StuffCommandLine() // process command line arguments
+	cmd.AddText("cl_warncmd 1\n")
 
 	Cmd_ParseLegacyCmdLineCmds()
 
@@ -339,9 +318,7 @@ func Host_Init(argv []string) {
 	cl.Init()
 	menus.Init()
 
-	if !dedicated {
-		client.SaveArgv(argv)
-	}
+	client.SaveArgv(argv)
 
 	cvar.HostInitialized = true
 
@@ -350,17 +327,7 @@ func Host_Init(argv []string) {
 	console.Printf("Exe: %s\n", version.BuildTime())
 	console.Printf("\nclassicQ v%s\n\n", version.Number)
 
-	if dedicated {
-		// if a map wasn't specified on the command line, spawn start map
-		if !cl.ServerActive {
-			cmd.ExecuteString("map start")
-		}
-		if !cl.ServerActive {
-			qerr.Errorf("Couldn't spawn a server")
-		}
-	} else {
-		Host_VideoOpen()
-	}
+	Host_VideoOpen()
 }
 
 var host_isdown = false
@@ -386,11 +353,9 @@ func Host_Shutdown() {
 	netchan.Shutdown()
 	mouse.Shutdown()
 	console.Shutdown()
-	COM_Shutdown()
 	cvar.Shutdown()
 	cmd.Shutdown()
 	cmd.ShutdownBuffers()
-	Host_ShutdownMemory()
 }
 
 func Host_Quit() {
