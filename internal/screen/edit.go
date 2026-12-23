@@ -1,4 +1,5 @@
-// Copyright (C) 1996-1997 Id Software, Inc.
+// Copyright (C) 1996-2003 Id Software, Inc., A Nourai
+// Copyright (C) 2005-2007, 2009-2011 Mark Olsen
 //
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -47,265 +48,6 @@ func (s *Screen) editLinePut(pos int, text string, size int) {
 	if n < len(line) {
 		line[n] = 0
 	}
-}
-
-/*
-==============================================================================
-			LINE TYPING INTO THE CONSOLE
-==============================================================================
-*/
-
-func (s *Screen) checkForCommand() bool {
-	command := qtext.Truncate(s.editLine()[1:], 256)
-	end := 0
-	for end < len(command) && int8(command[end]) > ' ' {
-		end++
-	}
-	command = command[:end]
-
-	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
-}
-
-//===================================================================
-//  Advanced command completion
-
-func (s *Screen) findCommonSubstring(name string) {
-	if s.completionCommonLen == 0 {
-		s.completionCommon = qtext.Truncate(name, 64)
-		s.completionCommonLen = len(s.completionCommon)
-	} else {
-		for s.completionCommonLen > s.completionLen && qtext.CompareFoldN(name, s.completionCommon, uint(s.completionCommonLen)) != 0 {
-			s.completionCommonLen--
-		}
-	}
-}
-
-func (s *Screen) completeCommand() {
-	var text string
-	line := &s.keyLines[s.editIndex]
-
-	if s.linePos < 2 || qtext.IsSpace(line[s.linePos-1]) {
-		return
-	}
-
-	start := s.linePos - 1
-	for start >= 1 && !qtext.IsSpace(line[start]) {
-		start--
-	}
-	if start == 0 {
-		start = 1
-	}
-	if qtext.IsSpace(line[start]) {
-		start++
-	}
-	end := s.linePos - 1
-
-	size := min(end-start+1, maxCommandLine-1)
-	token := string(line[start : start+size])
-
-	partial := token
-	if qtext.At(partial, 0) == '\\' || qtext.At(partial, 0) == '/' {
-		partial = partial[1:]
-		start++
-	}
-	if start > end {
-		return
-	}
-
-	s.completionLen = len(partial)
-	s.completionCommonLen = 0
-
-	c := cmd.CompleteCount(partial)
-	a := cmd.AliasCompleteCount(partial)
-	v := cvar.CompleteCount(partial)
-
-	if c+a+v > 1 {
-		console.Printf("\n")
-
-		if c != 0 {
-			console.Printf("\x02" + "Commands:\n")
-			tp := console.NewTable(true)
-			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
-				if qtext.CompareFoldN(partial, cmd.Name, uint(s.completionLen)) == 0 {
-					tp.Add(cmd.Name)
-					s.findCommonSubstring(cmd.Name)
-				}
-			}
-
-			tp.Print()
-		}
-
-		if v != 0 {
-			console.Printf("\x02" + "Variables:\n")
-			tp := console.NewTable(true)
-			for v := cvar.Vars; v != nil; v = v.Next {
-				if qtext.CompareFoldN(partial, v.Name, uint(s.completionLen)) == 0 {
-					tp.Add(v.Name)
-					s.findCommonSubstring(v.Name)
-				}
-			}
-
-			tp.Print()
-		}
-
-		if a != 0 {
-			console.Printf("\x02" + "Aliases:\n")
-			tp := console.NewTable(true)
-			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
-				if qtext.CompareFoldN(partial, alias.Name, uint(s.completionLen)) == 0 {
-					tp.Add(alias.Name)
-					s.findCommonSubstring(alias.Name)
-				}
-			}
-
-			tp.Print()
-		}
-	}
-
-	if c+a+v == 1 {
-		text = cmd.Complete(partial)
-		if text == "" {
-			text = cvar.Complete(partial)
-		}
-		if text == "" {
-			return // this should never happen
-		}
-	} else if s.completionCommonLen != 0 {
-		text = s.completionCommon[:s.completionCommonLen]
-	} else {
-		s.completeName()
-		return
-	}
-	diffLen := len(text) - (end - start + 1)
-	temp := qtext.Truncate(qtext.CString(line[end+1:]), maxCommandLine)
-	s.editLinePut(end+1+diffLen, temp, maxCommandLine-(end+1+diffLen))
-	for i := 0; start+i < maxCommandLine && i < len(text); i++ {
-		line[start+i] = text[i]
-	}
-	s.linePos += diffLen
-	line[min(s.linePos+len(temp), maxCommandLine-1)] = 0
-	if start == 1 && s.linePos+len(temp) < maxCommandLine-1 {
-		for i := s.linePos + len(temp); i > 0; i-- {
-			line[i+1] = line[i]
-		}
-		line[1] = '/'
-		s.linePos++
-	}
-	if c+a+v == 1 && line[s.linePos] == 0 && s.linePos < maxCommandLine-1 {
-		line[s.linePos] = ' '
-		s.linePos++
-		line[s.linePos] = 0
-	}
-}
-
-const disallowed = "\n\f\\/\" ;"
-
-func removeColors(name string) string {
-	if name == "" {
-		return name
-	}
-
-	b := []byte(name)
-	for i := range b {
-		b[i] = qtext.Readable[b[i]] & 127
-		if strings.IndexByte(disallowed, b[i]) >= 0 {
-			b[i] = '_'
-		}
-	}
-	// get rid of whitespace
-	s := strings.TrimLeft(string(b), "_")
-	s = strings.TrimRight(s, "_")
-
-	if s == "" {
-		s = "_"
-	}
-	return s
-}
-
-func (s *Screen) findBestNick(partial string) int {
-	bestplayer, best := -1, -1
-
-	for i := 0; i < protocol.MaxClients; i++ {
-		if s.client.Game.Players[i].Name != "" {
-			name := qtext.Truncate(s.client.Game.Players[i].Name, client.MaxScoreboardName)
-			name = removeColors(name)
-			b := []byte(name)
-			for j := range b {
-				b[j] = qtext.ToLower(b[j])
-			}
-			name = string(b)
-			if match := strings.Index(name, partial); match >= 0 && (best == -1 || match < best) {
-				best = match
-				bestplayer = i
-			}
-		}
-	}
-	return bestplayer
-}
-
-func (s *Screen) completeName() {
-	line := &s.keyLines[s.editIndex]
-
-	q := s.linePos
-	p := q
-	for {
-		p--
-		if p < 1 {
-			break
-		}
-		c := line[p]
-		if !((c >= 32 && c <= 127) && strings.IndexByte(disallowed, c) < 0) {
-			break
-		}
-	}
-	p++
-	if q-p <= 0 {
-		return
-	}
-
-	partial := string(line[p:q])
-
-	best := s.findBestNick(partial)
-	if best >= 0 {
-		t := qtext.Truncate(s.client.Game.Players[best].Name, maxCommandLine)
-
-		for i := 0; i < len(t); i++ {
-			if (127 & t[i]) == ' ' {
-				if k := len(t); k < maxCommandLine-2 {
-					t = "\"" + t + "\""
-				}
-				break
-			}
-		}
-		diff := len(t) - len(partial)
-
-		tail := qtext.CString(line[q:])
-		s.editLinePut(q+diff, tail, maxCommandLine-(q+diff))
-		copy(line[p:], t)
-		s.linePos += diff
-		if line[s.linePos] == 0 && s.linePos < maxCommandLine-1 {
-			line[s.linePos] = ' '
-			s.linePos++
-			line[s.linePos] = 0
-		}
-	}
-}
-
-//===================================================================
-
-func (s *Screen) adjustConsoleHeight(delta int) {
-	if s.client.Session.State != client.Active && s.client.Game.Intermission == 0 {
-		return
-	}
-	height := int((consoleSize.Float()*float32(s.renderer.ConHeight) + float32(delta) + 5) / 10)
-	height *= 10
-	if delta < 0 && height < 30 {
-		height = 30
-	}
-	if delta > 0 && height > int(s.renderer.ConHeight)-10 {
-		height = int(s.renderer.ConHeight) - 10
-	}
-	consoleSize.SetFloat(float32(height) / float32(s.renderer.ConHeight))
 }
 
 // Interactive line editing and console scrollback
@@ -575,7 +317,265 @@ func (s *Screen) consoleKey(key int) {
 	s.linePos++
 }
 
-//============================================================================
+func (s *Screen) clearTyping() {
+	s.keyLines[s.editIndex][1] = 0 // clear any typing
+	s.linePos = 1
+}
+
+func (s *Screen) checkForCommand() bool {
+	command := qtext.Truncate(s.editLine()[1:], 256)
+	end := 0
+	for end < len(command) && int8(command[end]) > ' ' {
+		end++
+	}
+	command = command[:end]
+
+	return cvar.Find(command) != nil || cmd.Find(command) != nil || cmd.FindAlias(command) != nil || cmd.IsLegacy(command)
+}
+
+//===================================================================
+//  Advanced command completion
+
+func (s *Screen) findCommonSubstring(name string) {
+	if s.completionCommonLen == 0 {
+		s.completionCommon = qtext.Truncate(name, 64)
+		s.completionCommonLen = len(s.completionCommon)
+	} else {
+		for s.completionCommonLen > s.completionLen && qtext.CompareFoldN(name, s.completionCommon, uint(s.completionCommonLen)) != 0 {
+			s.completionCommonLen--
+		}
+	}
+}
+
+func (s *Screen) completeCommand() {
+	var text string
+	line := &s.keyLines[s.editIndex]
+
+	if s.linePos < 2 || qtext.IsSpace(line[s.linePos-1]) {
+		return
+	}
+
+	start := s.linePos - 1
+	for start >= 1 && !qtext.IsSpace(line[start]) {
+		start--
+	}
+	if start == 0 {
+		start = 1
+	}
+	if qtext.IsSpace(line[start]) {
+		start++
+	}
+	end := s.linePos - 1
+
+	size := min(end-start+1, maxCommandLine-1)
+	token := string(line[start : start+size])
+
+	partial := token
+	if qtext.At(partial, 0) == '\\' || qtext.At(partial, 0) == '/' {
+		partial = partial[1:]
+		start++
+	}
+	if start > end {
+		return
+	}
+
+	s.completionLen = len(partial)
+	s.completionCommonLen = 0
+
+	c := cmd.CompleteCount(partial)
+	a := cmd.AliasCompleteCount(partial)
+	v := cvar.CompleteCount(partial)
+
+	if c+a+v > 1 {
+		console.Printf("\n")
+
+		if c != 0 {
+			console.Printf("\x02" + "Commands:\n")
+			tp := console.NewTable(true)
+			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
+				if qtext.CompareFoldN(partial, cmd.Name, uint(s.completionLen)) == 0 {
+					tp.Add(cmd.Name)
+					s.findCommonSubstring(cmd.Name)
+				}
+			}
+
+			tp.Print()
+		}
+
+		if v != 0 {
+			console.Printf("\x02" + "Variables:\n")
+			tp := console.NewTable(true)
+			for v := cvar.Vars; v != nil; v = v.Next {
+				if qtext.CompareFoldN(partial, v.Name, uint(s.completionLen)) == 0 {
+					tp.Add(v.Name)
+					s.findCommonSubstring(v.Name)
+				}
+			}
+
+			tp.Print()
+		}
+
+		if a != 0 {
+			console.Printf("\x02" + "Aliases:\n")
+			tp := console.NewTable(true)
+			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
+				if qtext.CompareFoldN(partial, alias.Name, uint(s.completionLen)) == 0 {
+					tp.Add(alias.Name)
+					s.findCommonSubstring(alias.Name)
+				}
+			}
+
+			tp.Print()
+		}
+	}
+
+	if c+a+v == 1 {
+		text = cmd.Complete(partial)
+		if text == "" {
+			text = cvar.Complete(partial)
+		}
+		if text == "" {
+			return // this should never happen
+		}
+	} else if s.completionCommonLen != 0 {
+		text = s.completionCommon[:s.completionCommonLen]
+	} else {
+		s.completeName()
+		return
+	}
+	diffLen := len(text) - (end - start + 1)
+	temp := qtext.Truncate(qtext.CString(line[end+1:]), maxCommandLine)
+	s.editLinePut(end+1+diffLen, temp, maxCommandLine-(end+1+diffLen))
+	for i := 0; start+i < maxCommandLine && i < len(text); i++ {
+		line[start+i] = text[i]
+	}
+	s.linePos += diffLen
+	line[min(s.linePos+len(temp), maxCommandLine-1)] = 0
+	if start == 1 && s.linePos+len(temp) < maxCommandLine-1 {
+		for i := s.linePos + len(temp); i > 0; i-- {
+			line[i+1] = line[i]
+		}
+		line[1] = '/'
+		s.linePos++
+	}
+	if c+a+v == 1 && line[s.linePos] == 0 && s.linePos < maxCommandLine-1 {
+		line[s.linePos] = ' '
+		s.linePos++
+		line[s.linePos] = 0
+	}
+}
+
+const disallowed = "\n\f\\/\" ;"
+
+func removeColors(name string) string {
+	if name == "" {
+		return name
+	}
+
+	b := []byte(name)
+	for i := range b {
+		b[i] = qtext.Readable[b[i]] & 127
+		if strings.IndexByte(disallowed, b[i]) >= 0 {
+			b[i] = '_'
+		}
+	}
+	// get rid of whitespace
+	s := strings.TrimLeft(string(b), "_")
+	s = strings.TrimRight(s, "_")
+
+	if s == "" {
+		s = "_"
+	}
+	return s
+}
+
+func (s *Screen) findBestNick(partial string) int {
+	bestplayer, best := -1, -1
+
+	for i := 0; i < protocol.MaxClients; i++ {
+		if s.client.Game.Players[i].Name != "" {
+			name := qtext.Truncate(s.client.Game.Players[i].Name, client.MaxScoreboardName)
+			name = removeColors(name)
+			b := []byte(name)
+			for j := range b {
+				b[j] = qtext.ToLower(b[j])
+			}
+			name = string(b)
+			if match := strings.Index(name, partial); match >= 0 && (best == -1 || match < best) {
+				best = match
+				bestplayer = i
+			}
+		}
+	}
+	return bestplayer
+}
+
+func (s *Screen) completeName() {
+	line := &s.keyLines[s.editIndex]
+
+	q := s.linePos
+	p := q
+	for {
+		p--
+		if p < 1 {
+			break
+		}
+		c := line[p]
+		if !((c >= 32 && c <= 127) && strings.IndexByte(disallowed, c) < 0) {
+			break
+		}
+	}
+	p++
+	if q-p <= 0 {
+		return
+	}
+
+	partial := string(line[p:q])
+
+	best := s.findBestNick(partial)
+	if best >= 0 {
+		t := qtext.Truncate(s.client.Game.Players[best].Name, maxCommandLine)
+
+		for i := 0; i < len(t); i++ {
+			if (127 & t[i]) == ' ' {
+				if k := len(t); k < maxCommandLine-2 {
+					t = "\"" + t + "\""
+				}
+				break
+			}
+		}
+		diff := len(t) - len(partial)
+
+		tail := qtext.CString(line[q:])
+		s.editLinePut(q+diff, tail, maxCommandLine-(q+diff))
+		copy(line[p:], t)
+		s.linePos += diff
+		if line[s.linePos] == 0 && s.linePos < maxCommandLine-1 {
+			line[s.linePos] = ' '
+			s.linePos++
+			line[s.linePos] = 0
+		}
+	}
+}
+
+func (s *Screen) beginChat(teamChat bool) {
+	if s.client.Session.State != client.Active {
+		return
+	}
+
+	s.chatTeam = teamChat
+	input.KeyDest = input.DestMessage
+	s.chatBuffer[0] = 0
+	s.chatPos = 0
+}
+
+func (s *Screen) messageModeCommand() {
+	s.beginChat(false)
+}
+
+func (s *Screen) messageMode2Command() {
+	s.beginChat(true)
+}
 
 func (s *Screen) messageKey(key int) {
 	chatLen := func() int { return len(qtext.CString(s.chatBuffer[:])) }
@@ -671,9 +671,4 @@ func (s *Screen) messageKey(key int) {
 	copy(s.chatBuffer[s.chatPos+1:], s.chatBuffer[s.chatPos:length+1])
 	s.chatBuffer[s.chatPos] = byte(key)
 	s.chatPos++
-}
-
-func (s *Screen) clearTyping() {
-	s.keyLines[s.editIndex][1] = 0 // clear any typing
-	s.linePos = 1
 }

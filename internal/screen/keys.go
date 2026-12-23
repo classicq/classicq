@@ -1,4 +1,5 @@
-// Copyright (C) 1996-1997 Id Software, Inc.
+// Copyright (C) 1996-2003 Id Software, Inc., A Nourai
+// Copyright (C) 2005-2007, 2009-2011 Mark Olsen
 //
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -19,7 +20,6 @@ package screen
 
 import (
 	"github.com/classicq/classicq/internal/client"
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
 )
@@ -151,24 +151,6 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 
 	case input.DestBrowser:
 		s.browser.Key(int(key), s.client.Session.RealTime)
-	}
-}
-
-func (s *Screen) ToggleConsole() {
-	s.clearTyping()
-
-	if input.KeyDest == input.DestConsole {
-		if !s.needConsoleBackground() {
-			input.KeyDest = input.DestGame
-			s.renderer.SetMouseGrab(1)
-		}
-	} else {
-		input.KeyDest = input.DestConsole
-		s.renderer.SetMouseGrab(0)
-	}
-
-	if client.ClearNotify.Float() != 0 {
-		console.ClearNotify()
 	}
 }
 
