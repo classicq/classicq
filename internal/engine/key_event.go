@@ -112,7 +112,7 @@ func Key_Event(key input.Key, down bool) {
 			}
 
 		case input.DestBrowser:
-			SB_Key(int(key), cl.Session.RealTime)
+			serverBrowser.SB_Key(int(key), cl.Session.RealTime)
 		}
 
 		return
@@ -153,7 +153,7 @@ func Key_Event(key input.Key, down bool) {
 		Key_Console(int(key))
 
 	case input.DestBrowser:
-		SB_Key(int(key), cl.Session.RealTime)
+		serverBrowser.SB_Key(int(key), cl.Session.RealTime)
 	}
 }
 

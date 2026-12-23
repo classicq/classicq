@@ -33,6 +33,7 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 )
 
 // server_browser.c: the server browser screen over the server scanner.
@@ -47,12 +48,90 @@ type sb_friend struct {
 	name       string
 }
 
-var serverscanner *ServerScanner
+// Browser is the server browser screen over the server scanner.
+type Browser struct {
+	renderer *render.Renderer
 
-var friends *sb_friend
+	serverscanner          *ServerScanner
+	sb_check_serverscanner bool
+	sb_qw_server           []*QWServer
+	sb_qw_server_count     uint
 
-var qtv_connect_pending bool
-var qtv_connect_time float64
+	sb_open             bool
+	old_keydest         input.Dest
+	sb_default_settings bool
+
+	sb_last_rescan_time       float64
+	sb_ctrlr_count_in_session int
+	sb_full_refresh_pending   bool
+
+	qtvr                *qtvr_t
+	qtv_connect_pending bool
+	qtv_connect_time    float64
+
+	tab_first               *tab_t
+	tab_last                *tab_t
+	tab_active              *tab_t
+	current_selected_server *QWServer
+
+	friends             *sb_friend
+	friend_name_max_len int
+
+	// general display
+	sb_active_window      int
+	sb_selected_filter    int
+	sb_status_bar         string
+	sb_help_prev          int
+	sb_active_help_window int
+
+	// server display
+	sb_server_insert      bool
+	sb_server_count_width int
+
+	// filter display
+	sb_filter_insert bool
+	sb_filter_delete bool
+
+	// inserting filter
+	sb_filter_insert_selected_key   int
+	sb_filter_insert_selected_type  int
+	sb_filter_insert_value          [512]byte
+	sb_filter_insert_value_position int
+	sb_filter_insert_selected_box   int
+
+	// player filter
+	sb_player_filter                bool
+	sb_player_filter_entry          [512]byte
+	sb_player_filter_entry_position int
+	sb_player_filter_blink_time     float64
+
+	// text filter
+	sb_text_filter                bool
+	sb_text_filter_entry          [512]byte
+	sb_text_filter_entry_position int
+	sb_text_filter_blink_time     float64
+
+	sb_server_insert_selected_box  int
+	sb_server_insert_ip            [512]byte
+	sb_server_insert_ip_position   int
+	sb_server_insert_port          [512]byte
+	sb_server_insert_port_position int
+
+	// k += snprintf(string + k, sizeof(string) - k, ...) on a 512 byte buffer that
+	// C keeps on the stack; here it lives between frames so drawing allocates nothing.
+	sbRow             []byte
+	sb_sorted_players []*QWPlayer // kept between frames
+}
+
+// NewBrowser returns a server browser that draws through r.
+func NewBrowser(r *render.Renderer) *Browser {
+	return &Browser{
+		renderer:              r,
+		sb_default_settings:   true,
+		sb_help_prev:          -1,
+		sb_server_count_width: 1,
+	}
+}
 
 var (
 	sb_masterserver        = cvar.Var{Name: "sb_masterserver", Default: "master.quakeservers.net:27000 qwmaster.fodquake.net:27000 master.quakeworld.nu:27000"}
@@ -61,9 +140,6 @@ var (
 	sb_refresh_on_activate = cvar.Var{Name: "sb_refresh_on_activate", Default: "0"}
 )
 
-var sb_last_rescan_time float64
-var sb_ctrlr_count_in_session int
-var sb_full_refresh_pending bool
 var sb_debug = cvar.Var{Name: "sb_debug", Default: "0"}
 var sb_bg_color = cvar.Var{Name: "sb_bg_color", Default: "112"}
 
@@ -81,66 +157,12 @@ var (
 	sb_highlight_sort_column_alpha = cvar.Var{Name: "sb_highlight_sort_column_alpha", Default: "0.5"}
 )
 
-var qtvr *qtvr_t
-
-var sb_open bool
-var sb_default_settings = true
-var sb_qw_server []*QWServer
-var sb_qw_server_count uint
-
-var sb_help_prev = -1
-var sb_active_help_window int
-
 const SB_HELP_WINDOWS = 4
-
-var sb_check_serverscanner bool
-
-// general display
-var sb_active_window int
-var sb_selected_filter int
-var sb_status_bar string
-
-// server display
-var sb_server_insert bool
-var sb_server_count_width = 1
-
-// filter display
-var sb_filter_insert bool
-var sb_filter_delete bool
-
-// inserting filter
-var sb_filter_insert_selected_key int
-var sb_filter_insert_selected_type int
-var sb_filter_insert_value [512]byte
-var sb_filter_insert_value_position int
-var sb_filter_insert_selected_box int
-
-// player filter
-var sb_player_filter bool
-var sb_player_filter_entry [512]byte
-var sb_player_filter_entry_position int
-var sb_player_filter_blink_time float64
-
-// text filter
-var sb_text_filter bool
-var sb_text_filter_entry [512]byte
-var sb_text_filter_entry_position int
-var sb_text_filter_blink_time float64
-
-var sb_server_insert_selected_box int
-var sb_server_insert_ip [512]byte
-var sb_server_insert_ip_position int
-var sb_server_insert_port [512]byte
-var sb_server_insert_port_position int
 
 const SB_MAX_TABS = 10
 const SB_SERVER = 0
 const SB_FILTER = 1
 const SB_HELP = 2
-
-var current_selected_server *QWServer
-
-var friend_name_max_len int
 
 type column_type int
 
@@ -178,10 +200,6 @@ type tab_t struct {
 	columns      int
 	column_types []tab_column_type
 }
-
-var tab_first *tab_t
-var tab_last *tab_t
-var tab_active *tab_t
 
 var column_names = []string{
 	"players",
@@ -284,22 +302,20 @@ var filter_types = [SB_FILTER_TYPE_MAX]filter_type_t{
 	{0, "ping", "ping to the server", filter_ping_check},
 }
 
-var old_keydest input.Dest
-
-func SB_Proxy_Connect(server *QWServer, now float64) {
-	if qtvr != nil {
-		QTVR_Destroy(qtvr)
+func (b *Browser) SB_Proxy_Connect(server *QWServer, now float64) {
+	if b.qtvr != nil {
+		QTVR_Destroy(b.qtvr)
 	}
 
-	qtvr = QTVR_Create(sb_qtv_lookup.String(), server.addr.String())
-	if qtvr == nil {
+	b.qtvr = QTVR_Create(sb_qtv_lookup.String(), server.addr.String())
+	if b.qtvr == nil {
 		console.Printf("QTV Retriever not running.\n")
 		return
 	}
 
 	console.Printf("Retrieving proxy for %s\n", server.addr.String())
-	qtv_connect_pending = true
-	qtv_connect_time = now
+	b.qtv_connect_pending = true
+	b.qtv_connect_time = now
 }
 
 func Filter_Type_String(type_ int) string {
@@ -318,27 +334,27 @@ func Filter_Type_String(type_ int) string {
 	return ""
 }
 
-func sb_add_tab(name string) *tab_t {
+func (b *Browser) sb_add_tab(name string) *tab_t {
 	tab := &tab_t{}
 
 	tab.column_types = make([]tab_column_type, 4)
 
 	tab.name = name
 
-	if tab_first == nil {
-		tab_first = tab
+	if b.tab_first == nil {
+		b.tab_first = tab
 	}
 
-	if tab_last == nil {
-		tab_last = tab
+	if b.tab_last == nil {
+		b.tab_last = tab
 	} else {
-		tab_last.next = tab
-		tab.prev = tab_last
-		tab_last = tab_last.next
+		b.tab_last.next = tab
+		tab.prev = b.tab_last
+		b.tab_last = b.tab_last.next
 	}
 
-	if tab_active == nil {
-		tab_active = tab
+	if b.tab_active == nil {
+		b.tab_active = tab
 	}
 
 	if name == "friends" {
@@ -357,34 +373,34 @@ func sb_add_tab(name string) *tab_t {
 	return tab
 }
 
-func sb_del_tab(tab *tab_t) {
+func (b *Browser) sb_del_tab(tab *tab_t) {
 	if tab.next == nil && tab.prev == nil {
-		tab_first, tab_last, tab_active = nil, nil, nil
+		b.tab_first, b.tab_last, b.tab_active = nil, nil, nil
 	} else if tab.next != nil && tab.prev == nil {
-		tab_first = tab.next
+		b.tab_first = tab.next
 		tab.next.prev = nil
-		if tab == tab_active {
-			tab_active = tab.next
+		if tab == b.tab_active {
+			b.tab_active = tab.next
 		}
 	} else if tab.next == nil && tab.prev != nil {
 		tab.prev.next = nil
-		tab_last = tab.prev
-		if tab == tab_active {
-			tab_active = tab.prev
+		b.tab_last = tab.prev
+		if tab == b.tab_active {
+			b.tab_active = tab.prev
 		}
 	} else {
 		tab.prev.next = tab.next
 		tab.next.prev = tab.prev
-		if tab == tab_active {
-			tab_active = tab.next
+		if tab == b.tab_active {
+			b.tab_active = tab.next
 		}
 	}
 }
 
-func sb_del_tab_by_name(name string) {
-	for tab := tab_first; tab != nil; tab = tab.next {
+func (b *Browser) sb_del_tab_by_name(name string) {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
 		if tab.name == name {
-			sb_del_tab(tab)
+			b.sb_del_tab(tab)
 			return
 		}
 	}
@@ -392,27 +408,27 @@ func sb_del_tab_by_name(name string) {
 	console.Printf("tab \"%s\" not found.\n", name)
 }
 
-func SB_Set_Statusbar(format string, a ...any) {
-	sb_status_bar = qtext.Snprintf(512, format, a...)
+func (b *Browser) SB_Set_Statusbar(format string, a ...any) {
+	b.sb_status_bar = qtext.Snprintf(512, format, a...)
 }
 
-func SB_Refresh() {
-	sb_full_refresh_pending = true
+func (b *Browser) SB_Refresh() {
+	b.sb_full_refresh_pending = true
 
-	if serverscanner != nil {
-		ServerScanner_FreeServers(serverscanner, sb_qw_server)
-		ServerScanner_Delete(serverscanner)
+	if b.serverscanner != nil {
+		ServerScanner_FreeServers(b.serverscanner, b.sb_qw_server)
+		ServerScanner_Delete(b.serverscanner)
 	}
-	serverscanner = nil
-	sb_qw_server = nil
-	current_selected_server = nil
-	sb_qw_server_count = 0
-	serverscanner = ServerScanner_Create(sb_masterserver.String(), sb_masterserver_http.String())
-	if serverscanner == nil {
-		SB_Set_Statusbar("error creating server scanner!")
+	b.serverscanner = nil
+	b.sb_qw_server = nil
+	b.current_selected_server = nil
+	b.sb_qw_server_count = 0
+	b.serverscanner = ServerScanner_Create(sb_masterserver.String(), sb_masterserver_http.String())
+	if b.serverscanner == nil {
+		b.SB_Set_Statusbar("error creating server scanner!")
 	}
 
-	for tab := tab_first; tab != nil; tab = tab.next {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
 		tab.sb_position = 0
 		tab.changed = false
 	}
@@ -577,9 +593,9 @@ func check_text(tab *tab_t, server *QWServer) bool {
 
 // the comparators take indices into sb_qw_server
 
-func activity_then_ping_compare(i, j int) int {
-	x := sb_qw_server[i]
-	y := sb_qw_server[j]
+func (b *Browser) activity_then_ping_compare(i, j int) int {
+	x := b.sb_qw_server[i]
+	y := b.sb_qw_server[j]
 
 	x_empty, y_empty := 1, 1
 	if x.numplayers > 0 {
@@ -601,10 +617,10 @@ func activity_then_ping_compare(i, j int) int {
 	return qtext.CompareFold(*x.hostname, *y.hostname)
 }
 
-func sort_tab(tab *tab_t) {
+func (b *Browser) sort_tab(tab *tab_t) {
 	idx := tab.server_index[:tab.server_count]
 	sort.SliceStable(idx, func(i, j int) bool {
-		return activity_then_ping_compare(idx[i], idx[j]) < 0
+		return b.activity_then_ping_compare(idx[i], idx[j]) < 0
 	})
 }
 
@@ -612,13 +628,13 @@ func stubby(tab *tab_t, server *QWServer) bool {
 	return true
 }
 
-func update_friends_tab(tab *tab_t) {
+func (b *Browser) update_friends_tab(tab *tab_t) {
 	tab.max_hostname_length = 0
 
 	count := 0
-	for s := friends; s != nil; s = s.next {
-		for x := uint(0); x < sb_qw_server_count; x++ {
-			if check_player_name(s.name, sb_qw_server[x]) {
+	for s := b.friends; s != nil; s = s.next {
+		for x := uint(0); x < b.sb_qw_server_count; x++ {
+			if check_player_name(s.name, b.sb_qw_server[x]) {
 				count++
 			}
 		}
@@ -639,9 +655,9 @@ func update_friends_tab(tab *tab_t) {
 	tab.server_count = count
 
 	i := 0
-	for s := friends; s != nil; s = s.next {
-		for x := uint(0); x < sb_qw_server_count; x++ {
-			if check_player_name(s.name, sb_qw_server[x]) {
+	for s := b.friends; s != nil; s = s.next {
+		for x := uint(0); x < b.sb_qw_server_count; x++ {
+			if check_player_name(s.name, b.sb_qw_server[x]) {
 				tab.friend_links[i] = s
 				tab.server_index[i] = int(x)
 				i++
@@ -650,13 +666,13 @@ func update_friends_tab(tab *tab_t) {
 	}
 }
 
-func update_tab(tab *tab_t) {
+func (b *Browser) update_tab(tab *tab_t) {
 	var cf func(tab *tab_t, server *QWServer) bool
 
 	tab.max_hostname_length = 0
 
 	if tab.friends {
-		update_friends_tab(tab)
+		b.update_friends_tab(tab)
 		return
 	}
 
@@ -673,8 +689,8 @@ func update_tab(tab *tab_t) {
 	tab.server_index = nil
 
 	count := 0
-	for x := uint(0); x < sb_qw_server_count; x++ {
-		if cf(tab, sb_qw_server[x]) {
+	for x := uint(0); x < b.sb_qw_server_count; x++ {
+		if cf(tab, b.sb_qw_server[x]) {
 			count++
 		}
 	}
@@ -690,8 +706,8 @@ func update_tab(tab *tab_t) {
 	tab.server_count = count
 
 	i := 0
-	for x := uint(0); x < sb_qw_server_count; x++ {
-		if cf(tab, sb_qw_server[x]) {
+	for x := uint(0); x < b.sb_qw_server_count; x++ {
+		if cf(tab, b.sb_qw_server[x]) {
 			tab.server_index[i] = int(x)
 			i++
 		}
@@ -704,7 +720,7 @@ func update_tab(tab *tab_t) {
 		tab.sb_position = 0
 	}
 
-	sort_tab(tab)
+	b.sort_tab(tab)
 
 	for x := 0; x < tab.columns; x++ {
 		tab.column_types[x].length = 0
@@ -715,7 +731,7 @@ func update_tab(tab *tab_t) {
 		for x := 0; x < tab.columns; x++ {
 			switch tab.column_types[x].type_ {
 			case SBCT_PING:
-				temp := sbDigits(int32(sb_qw_server[i].pingtime / 1000))
+				temp := sbDigits(int32(b.sb_qw_server[i].pingtime / 1000))
 				if temp < 4 {
 					temp = 4
 				}
@@ -725,15 +741,15 @@ func update_tab(tab *tab_t) {
 			case SBCT_PLAYERS:
 				tab.column_types[x].length = 7
 			case SBCT_MAP:
-				if sb_qw_server[i].map_ != nil {
-					temp := len(*sb_qw_server[i].map_)
+				if b.sb_qw_server[i].map_ != nil {
+					temp := len(*b.sb_qw_server[i].map_)
 					if temp > tab.column_types[x].length {
 						tab.column_types[x].length = temp
 					}
 				}
 			case SBCT_HOSTNAME:
-				if sb_qw_server[i].hostname != nil {
-					temp := len(*sb_qw_server[i].hostname)
+				if b.sb_qw_server[i].hostname != nil {
+					temp := len(*b.sb_qw_server[i].hostname)
 					if temp > tab.column_types[x].length {
 						tab.column_types[x].length = temp
 					}
@@ -746,11 +762,11 @@ func update_tab(tab *tab_t) {
 		return
 	}
 
-	if tab == tab_active {
-		if current_selected_server != nil {
+	if tab == b.tab_active {
+		if b.current_selected_server != nil {
 			i := 0
 			for ; i < tab.server_count; i++ {
-				if current_selected_server == sb_qw_server[tab.server_index[i]] {
+				if b.current_selected_server == b.sb_qw_server[tab.server_index[i]] {
 					break
 				}
 			}
@@ -760,47 +776,47 @@ func update_tab(tab *tab_t) {
 			tab.sb_position = i
 		} else {
 			i := tab.server_index[tab.sb_position]
-			current_selected_server = sb_qw_server[i]
+			b.current_selected_server = b.sb_qw_server[i]
 		}
 	}
 }
 
-func SB_Update_Tabs() {
-	for tab := tab_first; tab != nil; tab = tab.next {
-		update_tab(tab)
+func (b *Browser) SB_Update_Tabs() {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
+		b.update_tab(tab)
 	}
 }
 
-func SB_Help_Handler(key int) {
+func (b *Browser) SB_Help_Handler(key int) {
 	if key == int(input.KeyEscape) {
-		sb_active_window = sb_help_prev
+		b.sb_active_window = b.sb_help_prev
 		return
 	}
 
 	if key == int(input.KeyRightArrow) {
-		sb_active_help_window++
-		if sb_active_help_window >= SB_HELP_WINDOWS {
-			sb_active_help_window = 0
+		b.sb_active_help_window++
+		if b.sb_active_help_window >= SB_HELP_WINDOWS {
+			b.sb_active_help_window = 0
 		}
 		return
 	}
 
 	if key == int(input.KeyLeftArrow) {
-		sb_active_help_window--
-		if sb_active_help_window <= 0 {
-			sb_active_help_window = SB_HELP_WINDOWS - 1
+		b.sb_active_help_window--
+		if b.sb_active_help_window <= 0 {
+			b.sb_active_help_window = SB_HELP_WINDOWS - 1
 		}
 		return
 	}
 }
 
-func SB_Close() {
-	input.KeyDest = old_keydest
-	sb_open = false
+func (b *Browser) SB_Close() {
+	input.KeyDest = b.old_keydest
+	b.sb_open = false
 }
 
 // The server under the cursor; nil where C would read past the list.
-func sb_selected_server(tab *tab_t) *QWServer {
+func (b *Browser) sb_selected_server(tab *tab_t) *QWServer {
 	i := tab.sb_position
 	if tab.server_index != nil {
 		if i < 0 || i >= len(tab.server_index) {
@@ -808,13 +824,13 @@ func sb_selected_server(tab *tab_t) *QWServer {
 		}
 		i = tab.server_index[i]
 	}
-	if i < 0 || i >= len(sb_qw_server) {
+	if i < 0 || i >= len(b.sb_qw_server) {
 		return nil
 	}
-	return sb_qw_server[i]
+	return b.sb_qw_server[i]
 }
 
-func SB_Key(key int, now float64) {
+func (b *Browser) SB_Key(key int, now float64) {
 	if key >= int(input.KeyF1) && key <= int(input.KeyF12) {
 		if kb, ok := input.Binding(input.Key(key)); ok {
 			if len(kb) > 0 && kb[0] == '+' { // button commands add keynum as a parm
@@ -829,50 +845,50 @@ func SB_Key(key int, now float64) {
 		return
 	}
 
-	if sb_active_window == SB_HELP {
-		SB_Help_Handler(key)
+	if b.sb_active_window == SB_HELP {
+		b.SB_Help_Handler(key)
 		return
 	}
 
 	if key == 'h' && input.Down(input.KeyCtrl) {
-		sb_help_prev = sb_active_window
-		sb_active_window = SB_HELP
+		b.sb_help_prev = b.sb_active_window
+		b.sb_active_window = SB_HELP
 		return
 	}
 
-	if sb_active_window == SB_FILTER {
-		if sb_filter_delete {
+	if b.sb_active_window == SB_FILTER {
+		if b.sb_filter_delete {
 			if key == 'y' {
-				SB_Filter_Delete_Filter()
-				SB_Update_Tabs()
+				b.SB_Filter_Delete_Filter()
+				b.SB_Update_Tabs()
 			}
-			sb_filter_delete = false
+			b.sb_filter_delete = false
 			return
 		}
 
-		if sb_filter_insert {
-			SB_Filter_Insert_Handler(key)
+		if b.sb_filter_insert {
+			b.SB_Filter_Insert_Handler(key)
 			return
 		}
 
 		if key == int(input.KeyDownArrow) {
-			sb_selected_filter++
-			if sb_selected_filter >= len(tab_active.filters) {
-				sb_selected_filter = 0
+			b.sb_selected_filter++
+			if b.sb_selected_filter >= len(b.tab_active.filters) {
+				b.sb_selected_filter = 0
 			}
 			return
 		}
 
 		if key == int(input.KeyUpArrow) {
-			sb_selected_filter--
-			if sb_selected_filter < 0 {
-				sb_selected_filter = len(tab_active.filters)
+			b.sb_selected_filter--
+			if b.sb_selected_filter < 0 {
+				b.sb_selected_filter = len(b.tab_active.filters)
 			}
 			return
 		}
 
 		if key == int(input.KeyIns) {
-			sb_filter_insert = true
+			b.sb_filter_insert = true
 			return
 		}
 
@@ -881,37 +897,37 @@ func SB_Key(key int, now float64) {
 		}
 
 		if key == int(input.KeyDel) {
-			sb_filter_delete = true
+			b.sb_filter_delete = true
 			return
 		}
 	}
 
-	if sb_active_window == SB_SERVER {
-		tab := tab_active
+	if b.sb_active_window == SB_SERVER {
+		tab := b.tab_active
 
-		if sb_player_filter {
+		if b.sb_player_filter {
 			tab.changed = true
 			update := false
 			if key == int(input.KeyEscape) {
-				sb_player_filter = false
+				b.sb_player_filter = false
 				return
 			}
 
 			if key == int(input.KeyEnter) {
-				sb_player_filter = false
+				b.sb_player_filter = false
 			}
 
-			handle_textbox(key, sb_player_filter_entry[:], &sb_player_filter_entry_position)
+			handle_textbox(key, b.sb_player_filter_entry[:], &b.sb_player_filter_entry_position)
 			if tab.player_filter != "" {
 				tab.player_filter = ""
 				update = true
 			}
-			if entry := qtext.BufString(sb_player_filter_entry[:], 0); len(entry) > 0 {
+			if entry := qtext.BufString(b.sb_player_filter_entry[:], 0); len(entry) > 0 {
 				tab.player_filter = entry
-				update_tab(tab)
+				b.update_tab(tab)
 			}
 			if update {
-				update_tab(tab)
+				b.update_tab(tab)
 			}
 
 			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
@@ -919,29 +935,29 @@ func SB_Key(key int, now float64) {
 			}
 		}
 
-		if sb_text_filter {
+		if b.sb_text_filter {
 			tab.changed = true
 			update := false
 			if key == int(input.KeyEscape) {
-				sb_text_filter = false
+				b.sb_text_filter = false
 				return
 			}
 
 			if key == int(input.KeyEnter) {
-				sb_text_filter = false
+				b.sb_text_filter = false
 			}
 
-			handle_textbox(key, sb_text_filter_entry[:], &sb_text_filter_entry_position)
+			handle_textbox(key, b.sb_text_filter_entry[:], &b.sb_text_filter_entry_position)
 			if tab.text_filter != "" {
 				tab.text_filter = ""
 				update = true
 			}
-			if entry := qtext.BufString(sb_text_filter_entry[:], 0); len(entry) > 0 {
+			if entry := qtext.BufString(b.sb_text_filter_entry[:], 0); len(entry) > 0 {
 				tab.text_filter = entry
-				update_tab(tab)
+				b.update_tab(tab)
 			}
 			if update {
-				update_tab(tab)
+				b.update_tab(tab)
 			}
 
 			if key != int(input.KeyUpArrow) && key != int(input.KeyDownArrow) && key != int(input.KeyEnter) {
@@ -949,20 +965,20 @@ func SB_Key(key int, now float64) {
 			}
 		}
 
-		if sb_server_insert {
-			SB_Server_Insert_Handler(key)
+		if b.sb_server_insert {
+			b.SB_Server_Insert_Handler(key)
 			return
 		}
 
 		if key == int(input.KeyIns) {
-			if tab_active.friends {
+			if b.tab_active.friends {
 				return
 			}
-			sb_server_insert = true
+			b.sb_server_insert = true
 		}
 
 		if key == int(input.KeyUpArrow) {
-			if sb_qw_server == nil {
+			if b.sb_qw_server == nil {
 				return
 			}
 
@@ -979,18 +995,18 @@ func SB_Key(key int, now float64) {
 			}
 
 			if tab.server_count == 0 || tab.sb_position > tab.server_count {
-				current_selected_server = nil
+				b.current_selected_server = nil
 				return
 			}
 
 			i := tab.server_index[tab.sb_position]
-			current_selected_server = sb_qw_server[i]
+			b.current_selected_server = b.sb_qw_server[i]
 			tab.changed = true
 			return
 		}
 
 		if key == int(input.KeyDownArrow) {
-			if sb_qw_server == nil {
+			if b.sb_qw_server == nil {
 				return
 			}
 
@@ -1006,22 +1022,22 @@ func SB_Key(key int, now float64) {
 			}
 
 			if tab.server_count == 0 || tab.sb_position > tab.server_count {
-				current_selected_server = nil
+				b.current_selected_server = nil
 				return
 			}
 
 			i := tab.server_index[tab.sb_position]
-			current_selected_server = sb_qw_server[i]
+			b.current_selected_server = b.sb_qw_server[i]
 			tab.changed = true
 			return
 		}
 
 		if key == int(input.KeyEnter) {
-			if sb_qw_server == nil {
+			if b.sb_qw_server == nil {
 				return
 			}
 
-			server := sb_selected_server(tab)
+			server := b.sb_selected_server(tab)
 			if server == nil {
 				return
 			}
@@ -1029,13 +1045,13 @@ func SB_Key(key int, now float64) {
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText("spectator 1\n")
 				cmd.AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
-				SB_Close()
+				b.SB_Close()
 				return
 			}
 
 			if input.Down(input.KeyShift) {
-				SB_Proxy_Connect(server, now)
-				SB_Close()
+				b.SB_Proxy_Connect(server, now)
+				b.SB_Close()
 				return
 			}
 
@@ -1046,46 +1062,46 @@ func SB_Key(key int, now float64) {
 			}
 
 			cmd.AddText(fmt.Sprintf("connect %s\n", server.addr.String()))
-			SB_Close()
+			b.SB_Close()
 			return
 		}
 
 		if key == 'f' && input.Down(input.KeyCtrl) {
-			sb_player_filter = true
+			b.sb_player_filter = true
 			return
 		}
 
 		if key == '/' {
-			sb_text_filter = true
+			b.sb_text_filter = true
 			return
 		}
 
 		if key == 'r' {
 			if input.Down(input.KeyCtrl) {
-				if sb_ctrlr_count_in_session == 0 && serverscanner != nil {
-					ServerScanner_RescanAll(serverscanner)
+				if b.sb_ctrlr_count_in_session == 0 && b.serverscanner != nil {
+					ServerScanner_RescanAll(b.serverscanner)
 				} else {
-					SB_Refresh()
+					b.SB_Refresh()
 				}
-				sb_ctrlr_count_in_session++
+				b.sb_ctrlr_count_in_session++
 				return
 			}
 
-			if now-sb_last_rescan_time < 0.5 {
+			if now-b.sb_last_rescan_time < 0.5 {
 				return
 			}
 
-			if sb_qw_server != nil {
-				if server := sb_selected_server(tab); server != nil {
-					ServerScanner_RescanServer(serverscanner, server)
-					sb_last_rescan_time = now
+			if b.sb_qw_server != nil {
+				if server := b.sb_selected_server(tab); server != nil {
+					ServerScanner_RescanServer(b.serverscanner, server)
+					b.sb_last_rescan_time = now
 				}
 			}
 		}
 	}
 
 	if key == int(input.KeyEscape) {
-		SB_Close()
+		b.SB_Close()
 		return
 	}
 }
@@ -1121,45 +1137,45 @@ func SB_Add_Filter_To_Tab(tab *tab_t, key, type_ int, value string) {
 	}
 }
 
-func sb_default_tabs() {
-	sb_add_tab("all")
-	tab := sb_add_tab("duel")
+func (b *Browser) sb_default_tabs() {
+	b.sb_add_tab("all")
+	tab := b.sb_add_tab("duel")
 	SB_Add_Filter_To_Tab(tab, 0, 2, "1")
 	SB_Add_Filter_To_Tab(tab, 4, 0, "2")
-	tab = sb_add_tab("2on2")
+	tab = b.sb_add_tab("2on2")
 	SB_Add_Filter_To_Tab(tab, 0, 2, "1")
 	SB_Add_Filter_To_Tab(tab, 4, 0, "4")
-	tab = sb_add_tab("4on4")
+	tab = b.sb_add_tab("4on4")
 	SB_Add_Filter_To_Tab(tab, 0, 2, "1")
 	SB_Add_Filter_To_Tab(tab, 4, 0, "8")
-	sb_add_tab("friends")
+	b.sb_add_tab("friends")
 }
 
-func SB_Activate_f() {
-	if sb_open {
+func (b *Browser) SB_Activate_f() {
+	if b.sb_open {
 		return
 	}
 
-	old_keydest = input.KeyDest
+	b.old_keydest = input.KeyDest
 	input.KeyDest = input.DestBrowser
-	sb_open = true
-	sb_ctrlr_count_in_session = 0
+	b.sb_open = true
+	b.sb_ctrlr_count_in_session = 0
 
-	if tab_first == nil {
-		sb_default_tabs()
-		tab_active = tab_first
+	if b.tab_first == nil {
+		b.sb_default_tabs()
+		b.tab_active = b.tab_first
 	}
 
-	if sb_refresh_on_activate.Float() == 1 || serverscanner == nil {
-		SB_Refresh()
+	if sb_refresh_on_activate.Float() == 1 || b.serverscanner == nil {
+		b.SB_Refresh()
 	}
-	SB_Update_Tabs()
+	b.SB_Update_Tabs()
 }
 
-func check_selected_type(type_ int) int {
+func (b *Browser) check_selected_type(type_ int) int {
 	var max int
 
-	if filter_types[sb_filter_insert_selected_key].type_ == 0 {
+	if filter_types[b.sb_filter_insert_selected_key].type_ == 0 {
 		max = 3
 	} else {
 		max = 2
@@ -1175,107 +1191,107 @@ func check_selected_type(type_ int) int {
 	return type_
 }
 
-func SB_Filter_Insert_Handler(key int) {
+func (b *Browser) SB_Filter_Insert_Handler(key int) {
 	if key == int(input.KeyEnter) {
-		SB_Add_Filter_To_Tab(tab_active, sb_filter_insert_selected_key, sb_filter_insert_selected_type, qtext.BufString(sb_filter_insert_value[:], 0))
-		sb_filter_insert = false
-		sb_filter_insert_value_position = 0
-		update_tab(tab_active)
-		sb_default_settings = false
+		SB_Add_Filter_To_Tab(b.tab_active, b.sb_filter_insert_selected_key, b.sb_filter_insert_selected_type, qtext.BufString(b.sb_filter_insert_value[:], 0))
+		b.sb_filter_insert = false
+		b.sb_filter_insert_value_position = 0
+		b.update_tab(b.tab_active)
+		b.sb_default_settings = false
 		return
 	}
 
 	if key == int(input.KeyTab) {
-		sb_filter_insert_selected_box++
-		if sb_filter_insert_selected_box > 2 {
-			sb_filter_insert_selected_box = 0
+		b.sb_filter_insert_selected_box++
+		if b.sb_filter_insert_selected_box > 2 {
+			b.sb_filter_insert_selected_box = 0
 		}
 
 		return
 	}
 
 	if key == int(input.KeyEscape) {
-		sb_filter_insert = false
+		b.sb_filter_insert = false
 		return
 	}
 
-	if sb_filter_insert_selected_box == 1 {
+	if b.sb_filter_insert_selected_box == 1 {
 		if key == int(input.KeyDownArrow) {
-			sb_filter_insert_selected_type--
+			b.sb_filter_insert_selected_type--
 		} else if key == int(input.KeyUpArrow) {
-			sb_filter_insert_selected_type++
+			b.sb_filter_insert_selected_type++
 		}
 
-		sb_filter_insert_selected_type = check_selected_type(sb_filter_insert_selected_type)
+		b.sb_filter_insert_selected_type = b.check_selected_type(b.sb_filter_insert_selected_type)
 		return
 	}
 
-	if sb_filter_insert_selected_box == 2 {
-		handle_textbox(key, sb_filter_insert_value[:], &sb_filter_insert_value_position)
+	if b.sb_filter_insert_selected_box == 2 {
+		handle_textbox(key, b.sb_filter_insert_value[:], &b.sb_filter_insert_value_position)
 		return
 	}
 
-	if sb_filter_insert_selected_box == 0 {
+	if b.sb_filter_insert_selected_box == 0 {
 		if key == int(input.KeyDownArrow) {
-			sb_filter_insert_selected_key--
+			b.sb_filter_insert_selected_key--
 		} else if key == int(input.KeyUpArrow) {
-			sb_filter_insert_selected_key++
+			b.sb_filter_insert_selected_key++
 		}
 
-		if sb_filter_insert_selected_key < 0 {
-			sb_filter_insert_selected_key = SB_FILTER_TYPE_MAX - 1
+		if b.sb_filter_insert_selected_key < 0 {
+			b.sb_filter_insert_selected_key = SB_FILTER_TYPE_MAX - 1
 		}
-		if sb_filter_insert_selected_key >= SB_FILTER_TYPE_MAX {
-			sb_filter_insert_selected_key = 0
+		if b.sb_filter_insert_selected_key >= SB_FILTER_TYPE_MAX {
+			b.sb_filter_insert_selected_key = 0
 		}
 
-		sb_filter_insert_selected_type = check_selected_type(sb_filter_insert_selected_type)
+		b.sb_filter_insert_selected_type = b.check_selected_type(b.sb_filter_insert_selected_type)
 		return
 	}
 }
 
-func SB_Filter_Delete_Filter() {
-	if sb_selected_filter < 0 || sb_selected_filter >= len(tab_active.filters) {
+func (b *Browser) SB_Filter_Delete_Filter() {
+	if b.sb_selected_filter < 0 || b.sb_selected_filter >= len(b.tab_active.filters) {
 		return
 	}
-	tab_active.filters = append(tab_active.filters[:sb_selected_filter], tab_active.filters[sb_selected_filter+1:]...)
+	b.tab_active.filters = append(b.tab_active.filters[:b.sb_selected_filter], b.tab_active.filters[b.sb_selected_filter+1:]...)
 }
 
-func SB_Server_Insert_Handler(key int) {
+func (b *Browser) SB_Server_Insert_Handler(key int) {
 	if key == int(input.KeyTab) {
-		sb_server_insert_selected_box++
-		if sb_server_insert_selected_box > 1 {
-			sb_server_insert_selected_box = 0
+		b.sb_server_insert_selected_box++
+		if b.sb_server_insert_selected_box > 1 {
+			b.sb_server_insert_selected_box = 0
 		}
 		return
 	}
 
 	if key == int(input.KeyEscape) {
-		sb_server_insert = false
+		b.sb_server_insert = false
 		return
 	}
 
 	if key == int(input.KeyEnter) {
 		// SB_Server_Add does nothing
-		sb_server_insert = false
+		b.sb_server_insert = false
 		return
 	}
 
-	if sb_server_insert_selected_box == 0 {
-		handle_textbox(key, sb_server_insert_ip[:], &sb_server_insert_ip_position)
+	if b.sb_server_insert_selected_box == 0 {
+		handle_textbox(key, b.sb_server_insert_ip[:], &b.sb_server_insert_ip_position)
 		return
 	}
 
-	if sb_server_insert_selected_box == 1 {
-		handle_textbox(key, sb_server_insert_port[:], &sb_server_insert_port_position)
+	if b.sb_server_insert_selected_box == 1 {
+		handle_textbox(key, b.sb_server_insert_port[:], &b.sb_server_insert_port_position)
 		return
 	}
 }
 
-func SB_Draw_Tabs() {
-	width := int(renderer.ConWidth) / 8
+func (b *Browser) SB_Draw_Tabs() {
+	width := int(b.renderer.ConWidth) / 8
 
-	x := len(tab_active.name)
+	x := len(b.tab_active.name)
 	if x%2 != 0 {
 		x++
 	}
@@ -1283,88 +1299,88 @@ func SB_Draw_Tabs() {
 	l := x
 	x = x/2 + 1
 
-	renderer.DrawColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, tab_active.name), 1)
+	b.renderer.DrawColoredString((width/2-x)*8, 0, fmt.Sprintf("&cf44<%-*s>", l, b.tab_active.name), 1)
 	l = width/2 - x - 1
 	r := width/2 + x + 1
 
 	i := l
-	for tab := tab_active.prev; tab != nil; tab = tab.prev {
+	for tab := b.tab_active.prev; tab != nil; tab = tab.prev {
 		x = len(tab.name)
 		i -= x
-		renderer.DrawString(i*8, 0, tab.name)
+		b.renderer.DrawString(i*8, 0, tab.name)
 		i--
 	}
 
 	i = r
-	for tab := tab_active.next; tab != nil; tab = tab.next {
+	for tab := b.tab_active.next; tab != nil; tab = tab.next {
 		x = len(tab.name)
-		renderer.DrawString(i*8, 0, tab.name)
+		b.renderer.DrawString(i*8, 0, tab.name)
 		i += x
 		i++
 	}
 }
 
-func SB_Draw_Background() {
-	renderer.Fill(0, 0, int(renderer.ConWidth), int(renderer.ConHeight), int(sb_bg_color.Float()))
+func (b *Browser) SB_Draw_Background() {
+	b.renderer.Fill(0, 0, int(b.renderer.ConWidth), int(b.renderer.ConHeight), int(sb_bg_color.Float()))
 }
 
-func SB_Draw_Filter_Insert() {
+func (b *Browser) SB_Draw_Filter_Insert() {
 	i := 0
-	renderer.DrawString(8, 24, filter_types[sb_filter_insert_selected_key].name)
-	renderer.DrawString(0, 24+sb_filter_insert_selected_box*8, ">")
-	renderer.DrawString(8, 48+8*i, "press arrow up/down to switch trough available options")
+	b.renderer.DrawString(8, 24, filter_types[b.sb_filter_insert_selected_key].name)
+	b.renderer.DrawString(0, 24+b.sb_filter_insert_selected_box*8, ">")
+	b.renderer.DrawString(8, 48+8*i, "press arrow up/down to switch trough available options")
 	i++
-	renderer.DrawString(8, 48+8*i, "tab to switch trough the entry fields")
+	b.renderer.DrawString(8, 48+8*i, "tab to switch trough the entry fields")
 	i++
-	renderer.DrawString(8, 48+8*i, "esc to leave")
+	b.renderer.DrawString(8, 48+8*i, "esc to leave")
 	i++
 
-	if sb_filter_insert_selected_box == 0 {
-		renderer.DrawString(8, 48+8*i, filter_types[sb_filter_insert_selected_key].description)
+	if b.sb_filter_insert_selected_box == 0 {
+		b.renderer.DrawString(8, 48+8*i, filter_types[b.sb_filter_insert_selected_key].description)
 		i++
 	}
 
-	if sb_filter_insert_selected_box == 1 {
+	if b.sb_filter_insert_selected_box == 1 {
 		// both branches show the numeric operators in C
-		renderer.DrawString(8, 48+8*i, filter_num_operators[sb_filter_insert_selected_type])
+		b.renderer.DrawString(8, 48+8*i, filter_num_operators[b.sb_filter_insert_selected_type])
 	}
 
-	if filter_types[sb_filter_insert_selected_key].type_ == 0 {
-		renderer.DrawString(8, 32, filter_num_operators[sb_filter_insert_selected_type])
+	if filter_types[b.sb_filter_insert_selected_key].type_ == 0 {
+		b.renderer.DrawString(8, 32, filter_num_operators[b.sb_filter_insert_selected_type])
 	} else {
-		renderer.DrawString(8, 32, filter_char_operators[sb_filter_insert_selected_type])
+		b.renderer.DrawString(8, 32, filter_char_operators[b.sb_filter_insert_selected_type])
 	}
 
-	renderer.DrawString(8, 40, qtext.BufString(sb_filter_insert_value[:], 0))
-	if sb_filter_insert_selected_box == 2 {
-		renderer.DrawString(8+8*sb_filter_insert_value_position, 40, "_")
+	b.renderer.DrawString(8, 40, qtext.BufString(b.sb_filter_insert_value[:], 0))
+	if b.sb_filter_insert_selected_box == 2 {
+		b.renderer.DrawString(8+8*b.sb_filter_insert_value_position, 40, "_")
 	}
 }
 
-func SB_Draw_Filter() {
-	if sb_filter_insert {
-		SB_Draw_Filter_Insert()
+func (b *Browser) SB_Draw_Filter() {
+	if b.sb_filter_insert {
+		b.SB_Draw_Filter_Insert()
 		return
 	}
 
-	renderer.DrawString(8, 16, "Filter:")
-	for i, filter := range tab_active.filters {
-		if i == sb_selected_filter {
-			renderer.DrawString(0, 24+i*8, ">")
+	b.renderer.DrawString(8, 16, "Filter:")
+	for i, filter := range b.tab_active.filters {
+		if i == b.sb_selected_filter {
+			b.renderer.DrawString(0, 24+i*8, ">")
 		}
-		renderer.DrawString(8, 24+i*8, fmt.Sprintf("%*s %5s %s", tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
+		b.renderer.DrawString(8, 24+i*8, fmt.Sprintf("%*s %5s %s", b.tab_active.max_filter_keyword_length, filter.keyword, Filter_Type_String(filter.type_), filter.value))
 	}
 }
 
-func SB_Draw_Server_Insert() {
-	renderer.DrawString(8, 24, fmt.Sprintf("ip: %s", qtext.BufString(sb_server_insert_ip[:], 0)))
-	if sb_server_insert_selected_box == 0 {
-		renderer.DrawString(8+8*(sb_server_insert_ip_position+3), 24, "_")
+func (b *Browser) SB_Draw_Server_Insert() {
+	b.renderer.DrawString(8, 24, fmt.Sprintf("ip: %s", qtext.BufString(b.sb_server_insert_ip[:], 0)))
+	if b.sb_server_insert_selected_box == 0 {
+		b.renderer.DrawString(8+8*(b.sb_server_insert_ip_position+3), 24, "_")
 	}
 
-	renderer.DrawString(8, 32, fmt.Sprintf("port: %s", qtext.BufString(sb_server_insert_port[:], 0)))
-	if sb_server_insert_selected_box == 1 {
-		renderer.DrawString(8+8*(sb_server_insert_port_position+6), 32, "_")
+	b.renderer.DrawString(8, 32, fmt.Sprintf("port: %s", qtext.BufString(b.sb_server_insert_port[:], 0)))
+	if b.sb_server_insert_selected_box == 1 {
+		b.renderer.DrawString(8+8*(b.sb_server_insert_port_position+6), 32, "_")
 	}
 }
 
@@ -1384,38 +1400,32 @@ func sort_players(x, y *QWPlayer) int {
 	return int(int32(y.frags - x.frags))
 }
 
-// k += snprintf(string + k, sizeof(string) - k, ...) on a 512 byte buffer that
-// C keeps on the stack; here it lives between frames so drawing allocates nothing.
-var sbRow []byte
-
-var sb_sorted_players []*QWPlayer // kept between frames
-
-func sbRowString() string {
-	if len(sbRow) == 0 {
+func (b *Browser) sbRowString() string {
+	if len(b.sbRow) == 0 {
 		return ""
 	}
-	return unsafe.String(&sbRow[0], len(sbRow))
+	return unsafe.String(&b.sbRow[0], len(b.sbRow))
 }
 
 // "%-*.*s " with width as both the precision and the field width
-func sbRowStr(k *int, s string, width int) {
+func (b *Browser) sbRowStr(k *int, s string, width int) {
 	if len(s) > width {
 		s = s[:width]
 	}
 	*k += width + 1
-	sbRow = append(sbRow, s...)
+	b.sbRow = append(b.sbRow, s...)
 	for n := len(s); n < width; n++ {
-		sbRow = append(sbRow, ' ')
+		b.sbRow = append(b.sbRow, ' ')
 	}
-	sbRow = append(sbRow, ' ')
-	sbRow = sbRow[:min(len(sbRow), 511)]
+	b.sbRow = append(b.sbRow, ' ')
+	b.sbRow = b.sbRow[:min(len(b.sbRow), 511)]
 }
 
 // "%*d" followed by sep
-func sbRowInt(k *int, v int32, width int, sep byte) {
+func (b *Browser) sbRowInt(k *int, v int32, width int, sep byte) {
 	*k += max(sbDigits(v), width) + 1
-	sbRow = append(qtext.AppendPadInt(sbRow, int64(v), width), sep)
-	sbRow = sbRow[:min(len(sbRow), 511)]
+	b.sbRow = append(qtext.AppendPadInt(b.sbRow, int64(v), width), sep)
+	b.sbRow = b.sbRow[:min(len(b.sbRow), 511)]
 }
 
 func sbDigits(v int32) int {
@@ -1423,22 +1433,22 @@ func sbDigits(v int32) int {
 	return len(strconv.AppendInt(tmp[:0], int64(v), 10))
 }
 
-func SB_Draw_Server(now float64) {
+func (b *Browser) SB_Draw_Server(now float64) {
 	var k, i, x, y, z int
 	var offset int
 	var hostname, map_ string
 	var server *QWServer
 
-	if sb_server_insert {
-		SB_Draw_Server_Insert()
+	if b.sb_server_insert {
+		b.SB_Draw_Server_Insert()
 		return
 	}
 
-	if sb_qw_server_count == 0 {
+	if b.sb_qw_server_count == 0 {
 		return
 	}
 
-	tab := tab_active
+	tab := b.tab_active
 	if tab == nil {
 		return
 	}
@@ -1446,25 +1456,25 @@ func SB_Draw_Server(now float64) {
 
 	// Header
 	var str string
-	sbRow = sbRow[:0]
+	b.sbRow = b.sbRow[:0]
 	k = 0
 	for x = 0; x < tab.columns; x++ {
-		sbRowStr(&k, column_names[tab.column_types[x].type_], tab.column_types[x].length)
+		b.sbRowStr(&k, column_names[tab.column_types[x].type_], tab.column_types[x].length)
 
 		if k >= 512 {
 			break
 		}
 	}
-	renderer.DrawColoredString(8, 16, sbRowString(), 0)
+	b.renderer.DrawColoredString(8, 16, b.sbRowString(), 0)
 
-	if sb_player_filter || sb_text_filter {
+	if b.sb_player_filter || b.sb_text_filter {
 		kind := "player search"
-		if sb_text_filter {
+		if b.sb_text_filter {
 			kind = "text search"
 		}
-		str = qtext.Snprintf(512, "Server: %*d/%*d - %s: ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count, kind)
+		str = qtext.Snprintf(512, "Server: %*d/%*d - %s: ", b.sb_server_count_width, tab.sb_position+1, b.sb_server_count_width, tab.server_count, kind)
 		i = len(str)
-		renderer.DrawString(8, 8, str)
+		b.renderer.DrawString(8, 8, str)
 		x = 1
 		if tab.player_filter != "" || tab.text_filter != "" {
 			s := tab.player_filter
@@ -1478,44 +1488,44 @@ func SB_Draw_Server(now float64) {
 				x += 1
 			}
 
-			if sb_player_filter || sb_text_filter {
-				renderer.Fill(8+i*8, 8, x*8, 8, 55)
+			if b.sb_player_filter || b.sb_text_filter {
+				b.renderer.Fill(8+i*8, 8, x*8, 8, 55)
 			}
-			renderer.DrawString(8+i*8, 8, s)
+			b.renderer.DrawString(8+i*8, 8, s)
 		} else {
-			if sb_player_filter || sb_text_filter {
-				renderer.Fill(8+i*8, 8, x*8, 8, 55)
+			if b.sb_player_filter || b.sb_text_filter {
+				b.renderer.Fill(8+i*8, 8, x*8, 8, 55)
 			}
 		}
 
-		if sb_player_filter && !sb_text_filter {
-			if sb_player_filter_blink_time < now {
-				renderer.DrawCharacter(8+i*8+sb_player_filter_entry_position*8, 8, 11)
+		if b.sb_player_filter && !b.sb_text_filter {
+			if b.sb_player_filter_blink_time < now {
+				b.renderer.DrawCharacter(8+i*8+b.sb_player_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_player_filter_blink_time+float64(float32(0.2)) < now {
-				sb_player_filter_blink_time = now + float64(float32(0.2))
+			if b.sb_player_filter_blink_time+float64(float32(0.2)) < now {
+				b.sb_player_filter_blink_time = now + float64(float32(0.2))
 			}
 		}
 
-		if sb_text_filter {
-			if sb_text_filter_blink_time < now {
-				renderer.DrawCharacter(8+i*8+sb_text_filter_entry_position*8, 8, 11)
+		if b.sb_text_filter {
+			if b.sb_text_filter_blink_time < now {
+				b.renderer.DrawCharacter(8+i*8+b.sb_text_filter_entry_position*8, 8, 11)
 			}
 
-			if sb_text_filter_blink_time+float64(float32(0.2)) < now {
-				sb_text_filter_blink_time = now + float64(float32(0.2))
+			if b.sb_text_filter_blink_time+float64(float32(0.2)) < now {
+				b.sb_text_filter_blink_time = now + float64(float32(0.2))
 			}
 		}
 	} else {
-		renderer.DrawString(8, 8, qtext.Scratchf(1024, "Server: %*d/%*d ", sb_server_count_width, tab.sb_position+1, sb_server_count_width, tab.server_count))
+		b.renderer.DrawString(8, 8, qtext.Scratchf(1024, "Server: %*d/%*d ", b.sb_server_count_width, tab.sb_position+1, b.sb_server_count_width, tab.server_count))
 	}
 
 	if tab.server_count == 0 {
 		return
 	}
 
-	line_space := int(renderer.ConHeight)/8 - 4
+	line_space := int(b.renderer.ConHeight)/8 - 4
 	if sb_player_drawing.Float() == 1 {
 		if tab.server_index == nil {
 			z = tab.sb_position
@@ -1523,8 +1533,8 @@ func SB_Draw_Server(now float64) {
 			z = tab.server_index[tab.sb_position]
 		}
 
-		if sb_qw_server[z].numplayers != 0 || sb_qw_server[z].numspectators != 0 {
-			player_space = int(sb_qw_server[z].numspectators + sb_qw_server[z].numplayers + 1)
+		if b.sb_qw_server[z].numplayers != 0 || b.sb_qw_server[z].numspectators != 0 {
+			player_space = int(b.sb_qw_server[z].numspectators + b.sb_qw_server[z].numplayers + 1)
 		}
 		z = 0
 	}
@@ -1554,7 +1564,7 @@ func SB_Draw_Server(now float64) {
 		} else {
 			z = tab.server_index[x]
 		}
-		server = sb_qw_server[z]
+		server = b.sb_qw_server[z]
 
 		if server.hostname == nil {
 			hostname = server.addr.String()
@@ -1571,36 +1581,36 @@ func SB_Draw_Server(now float64) {
 		if sb_color_bg.Float() == 1 {
 			if server.maxclients == server.numplayers {
 				if server.maxspectators == server.numspectators {
-					renderer.Fill(0, 24+i*8, int(renderer.ConWidth), 8, int(sb_color_bg_full.Float()))
+					b.renderer.Fill(0, 24+i*8, int(b.renderer.ConWidth), 8, int(sb_color_bg_full.Float()))
 				} else {
-					renderer.Fill(0, 24+i*8, int(renderer.ConWidth), 8, int(sb_color_bg_specable.Float()))
+					b.renderer.Fill(0, 24+i*8, int(b.renderer.ConWidth), 8, int(sb_color_bg_specable.Float()))
 				}
 			} else if server.maxclients > server.numplayers && server.numplayers > 0 {
-				renderer.Fill(0, 24+i*8, int(renderer.ConWidth), 8, int(sb_color_bg_free.Float()))
+				b.renderer.Fill(0, 24+i*8, int(b.renderer.ConWidth), 8, int(sb_color_bg_free.Float()))
 			} else if server.numplayers == 0 {
-				renderer.Fill(0, 24+i*8, int(renderer.ConWidth), 8, int(sb_color_bg_empty.Float()))
+				b.renderer.Fill(0, 24+i*8, int(b.renderer.ConWidth), 8, int(sb_color_bg_empty.Float()))
 			}
 		}
 
-		if server == current_selected_server {
-			renderer.Fill(0, 24+i*8, int(renderer.ConWidth), 9, 171)
+		if server == b.current_selected_server {
+			b.renderer.Fill(0, 24+i*8, int(b.renderer.ConWidth), 9, 171)
 		}
 
-		sbRow = sbRow[:0]
+		b.sbRow = b.sbRow[:0]
 
 		k = 0
 		for tab_type := 0; tab_type < tab.columns; tab_type++ {
 			length := tab.column_types[tab_type].length
 			switch tab.column_types[tab_type].type_ {
 			case SBCT_PING:
-				sbRowInt(&k, int32(server.pingtime/1000), length, ' ')
+				b.sbRowInt(&k, int32(server.pingtime/1000), length, ' ')
 			case SBCT_PLAYERS:
-				sbRowInt(&k, int32(server.numplayers), 3, '/')
-				sbRowInt(&k, int32(server.maxclients), 3, ' ')
+				b.sbRowInt(&k, int32(server.numplayers), 3, '/')
+				b.sbRowInt(&k, int32(server.maxclients), 3, ' ')
 			case SBCT_MAP:
-				sbRowStr(&k, map_, length)
+				b.sbRowStr(&k, map_, length)
 			case SBCT_HOSTNAME:
-				sbRowStr(&k, hostname, length)
+				b.sbRowStr(&k, hostname, length)
 			}
 
 			if k >= 512 {
@@ -1608,13 +1618,13 @@ func SB_Draw_Server(now float64) {
 			}
 		}
 
-		renderer.DrawString(8, 24+i*8, sbRowString())
+		b.renderer.DrawString(8, 24+i*8, b.sbRowString())
 
 		y++
 	}
-	renderer.DrawString(0, 24+offset*8, ">")
+	b.renderer.DrawString(0, 24+offset*8, ">")
 
-	if sb_qw_server_count == 0 {
+	if b.sb_qw_server_count == 0 {
 		return
 	}
 
@@ -1625,15 +1635,15 @@ func SB_Draw_Server(now float64) {
 	if tab.server_index != nil {
 		x = tab.sb_position
 		x = tab.server_index[x]
-		if x > int(sb_qw_server_count) {
+		if x > int(b.sb_qw_server_count) {
 			return
 		}
-		server = sb_qw_server[x]
+		server = b.sb_qw_server[x]
 	} else {
-		if tab.sb_position > int(sb_qw_server_count) {
+		if tab.sb_position > int(b.sb_qw_server_count) {
 			return
 		}
-		server = sb_qw_server[tab.sb_position]
+		server = b.sb_qw_server[tab.sb_position]
 	}
 
 	if server == nil {
@@ -1649,16 +1659,16 @@ func SB_Draw_Server(now float64) {
 			y = offset + 1 + 3
 		}
 
-		renderer.Fill(0, y*8, int(renderer.ConWidth), player_space*8, 113)
-		renderer.Fill(0, y*8, int(renderer.ConWidth), 8, 20)
-		renderer.DrawString(0, y*8, "ping time frags team")
+		b.renderer.Fill(0, y*8, int(b.renderer.ConWidth), player_space*8, 113)
+		b.renderer.Fill(0, y*8, int(b.renderer.ConWidth), 8, 20)
+		b.renderer.DrawString(0, y*8, "ping time frags team")
 		y++
 
-		sorted_players := sb_sorted_players[:0]
+		sorted_players := b.sb_sorted_players[:0]
 		for i := range int(server.numplayers) {
 			sorted_players = append(sorted_players, &server.players[i])
 		}
-		sb_sorted_players = sorted_players
+		b.sb_sorted_players = sorted_players
 
 		if server.teamplay > 0 {
 			slices.SortStableFunc(sorted_players, sort_players_team)
@@ -1668,13 +1678,13 @@ func SB_Draw_Server(now float64) {
 
 		for _, player := range sorted_players {
 			if player.name != nil {
-				renderer.Fill((5+5)*8, y*8, 5*8, 4, Color_For_Map(int(int32(player.topcolor))))
-				renderer.Fill((5+5)*8, y*8+4, 5*8, 4, Color_For_Map(int(int32(player.bottomcolor))))
+				b.renderer.Fill((5+5)*8, y*8, 5*8, 4, Color_For_Map(int(int32(player.topcolor))))
+				b.renderer.Fill((5+5)*8, y*8+4, 5*8, 4, Color_For_Map(int(int32(player.bottomcolor))))
 				team := " "
 				if player.team != nil {
 					team = *player.team
 				}
-				renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
+				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
 				y++
 			}
 		}
@@ -1682,43 +1692,43 @@ func SB_Draw_Server(now float64) {
 		for i := range server.spectators {
 			spectator := &server.spectators[i]
 			if spectator.name != nil {
-				renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
+				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
 				y++
 			}
 		}
 	}
 }
 
-func SB_Draw_Status_Bar() {
+func (b *Browser) SB_Draw_Status_Bar() {
 	var hint string
 
-	if sb_ctrlr_count_in_session == 0 {
+	if b.sb_ctrlr_count_in_session == 0 {
 		hint = "Ctrl+R: refresh   R: update selected"
 	} else {
 		hint = "Ctrl+R: full rescan   R: update selected"
 	}
 
-	line := qtext.Scratchf(512, "%-24s%s", sb_status_bar, hint)
-	renderer.DrawString(0, int(renderer.ConHeight)-8, line)
+	line := qtext.Scratchf(512, "%-24s%s", b.sb_status_bar, hint)
+	b.renderer.DrawString(0, int(b.renderer.ConHeight)-8, line)
 }
 
-func SB_Draw_Help() {
+func (b *Browser) SB_Draw_Help() {
 	i := 0
 
 	lines := func(y0 int, texts ...string) {
 		for _, text := range texts {
-			renderer.DrawString(8, y0+8*i, text)
+			b.renderer.DrawString(8, y0+8*i, text)
 			i++
 		}
 	}
 
 	lines(0, "press arrow left/right to switch help screens", "esc to quit")
-	if sb_active_help_window == 0 {
+	if b.sb_active_help_window == 0 {
 		lines(8, "general controls:",
 			" 1->0, arrow left/right -  to switch tabs",
 			" arrow up/down - to scroll, use shift/ctrl to modify jump length",
 			" esc - will quit submenus, browser")
-	} else if sb_active_help_window == 1 {
+	} else if b.sb_active_help_window == 1 {
 		lines(8, "server screen:",
 			" ctrl + r - rescan all server",
 			" r - rescan selected server",
@@ -1727,155 +1737,155 @@ func SB_Draw_Help() {
 			" shift + enter - to join via qtv",
 			" ctrl + f - start player search",
 			" tab - to switch through sort mode")
-	} else if sb_active_help_window == 2 {
+	} else if b.sb_active_help_window == 2 {
 		lines(8, "filter screen:",
 			" insert - to add filter")
-	} else if sb_active_help_window == 3 {
+	} else if b.sb_active_help_window == 3 {
 		lines(8, "insert filter screen:",
 			" tab - to switch through entry boxes",
 			" arrow up/down - to select compare type")
 	}
 }
 
-func SB_Frame(now float64) {
-	if qtv_connect_pending {
-		if !QTVR_Waiting(qtvr) {
-			proxy_stream, ok := QTVR_Get_Retval(qtvr)
-			qtv_connect_pending = false
+func (b *Browser) SB_Frame(now float64) {
+	if b.qtv_connect_pending {
+		if !QTVR_Waiting(b.qtvr) {
+			proxy_stream, ok := QTVR_Get_Retval(b.qtvr)
+			b.qtv_connect_pending = false
 			if ok {
 				cmd.AddText(fmt.Sprintf("alias f_qtv \"say .qtv %s\"; connect %s; echo qtv will buffer for 10 seconds please be patient", proxy_stream, sb_qtv_proxy.String()))
 			} else {
 				console.Printf("Sorry could not get a qtv reply.\n")
 			}
 
-			QTVR_Destroy(qtvr)
-			qtvr = nil
+			QTVR_Destroy(b.qtvr)
+			b.qtvr = nil
 		}
 
 		// C destroys the retriever a second time when the reply and the
 		// timeout fall in the same frame
-		if qtvr != nil && float64(sb_qtv_connect_timeout.Float())+qtv_connect_time < now {
+		if b.qtvr != nil && float64(sb_qtv_connect_timeout.Float())+b.qtv_connect_time < now {
 			console.Printf("Sorry qtv lookup timed out.\n")
-			qtv_connect_pending = false
-			QTVR_Destroy(qtvr)
-			qtvr = nil
+			b.qtv_connect_pending = false
+			QTVR_Destroy(b.qtvr)
+			b.qtvr = nil
 		}
 	}
 
 	if input.KeyDest != input.DestBrowser {
-		sb_open = false
+		b.sb_open = false
 	}
 
-	if !sb_open {
+	if !b.sb_open {
 		return
 	}
 
-	if serverscanner != nil {
-		ServerScanner_DoStuff(serverscanner)
+	if b.serverscanner != nil {
+		ServerScanner_DoStuff(b.serverscanner)
 	}
 
-	if serverscanner != nil && sb_check_serverscanner {
-		sss := ServerScanner_GetStatus(serverscanner)
+	if b.serverscanner != nil && b.sb_check_serverscanner {
+		sss := ServerScanner_GetStatus(b.serverscanner)
 		if sss == SSS_IDLE {
-			SB_Set_Statusbar("All done.")
-			sb_check_serverscanner = false
-			if sb_full_refresh_pending && tab_active != nil && tab_active.server_count > 0 && tab_active.server_index != nil {
-				tab_active.sb_position = 0
-				current_selected_server = sb_qw_server[tab_active.server_index[0]]
-				tab_active.changed = true
+			b.SB_Set_Statusbar("All done.")
+			b.sb_check_serverscanner = false
+			if b.sb_full_refresh_pending && b.tab_active != nil && b.tab_active.server_count > 0 && b.tab_active.server_index != nil {
+				b.tab_active.sb_position = 0
+				b.current_selected_server = b.sb_qw_server[b.tab_active.server_index[0]]
+				b.tab_active.changed = true
 			}
-			sb_full_refresh_pending = false
+			b.sb_full_refresh_pending = false
 		} else if sss == SSS_SCANNING {
-			SB_Set_Statusbar("Scanning servers...")
+			b.SB_Set_Statusbar("Scanning servers...")
 		} else if sss == SSS_PINGING {
-			SB_Set_Statusbar("Pinging servers...")
+			b.SB_Set_Statusbar("Pinging servers...")
 		} else if sss == SSS_ERROR {
-			SB_Set_Statusbar("Server scanner error.")
+			b.SB_Set_Statusbar("Server scanner error.")
 		}
 	}
 
-	if serverscanner != nil {
-		if ServerScanner_DataUpdated(serverscanner) {
-			if sb_qw_server != nil {
-				ServerScanner_FreeServers(serverscanner, sb_qw_server)
+	if b.serverscanner != nil {
+		if ServerScanner_DataUpdated(b.serverscanner) {
+			if b.sb_qw_server != nil {
+				ServerScanner_FreeServers(b.serverscanner, b.sb_qw_server)
 			}
-			sb_qw_server = ServerScanner_GetServers(serverscanner, &sb_qw_server_count)
-			sb_server_count_width = 1
-			for x := sb_qw_server_count / 10; x != 0; x /= 10 {
-				sb_server_count_width++
+			b.sb_qw_server = ServerScanner_GetServers(b.serverscanner, &b.sb_qw_server_count)
+			b.sb_server_count_width = 1
+			for x := b.sb_qw_server_count / 10; x != 0; x /= 10 {
+				b.sb_server_count_width++
 			}
-			SB_Update_Tabs()
+			b.SB_Update_Tabs()
 		}
 	}
 
-	if !sb_open {
+	if !b.sb_open {
 		return
 	}
 
-	SB_Draw_Background()
-	if sb_active_window == SB_SERVER && serverscanner != nil {
-		SB_Draw_Server(now)
+	b.SB_Draw_Background()
+	if b.sb_active_window == SB_SERVER && b.serverscanner != nil {
+		b.SB_Draw_Server(now)
 	}
-	if sb_active_window == SB_FILTER {
-		SB_Draw_Filter()
+	if b.sb_active_window == SB_FILTER {
+		b.SB_Draw_Filter()
 	}
-	if sb_active_window == SB_HELP {
-		SB_Draw_Help()
+	if b.sb_active_window == SB_HELP {
+		b.SB_Draw_Help()
 	}
-	SB_Draw_Status_Bar()
-	sb_check_serverscanner = true
+	b.SB_Draw_Status_Bar()
+	b.sb_check_serverscanner = true
 }
 
-func SB_Quit() {
-	if serverscanner != nil {
-		ServerScanner_FreeServers(serverscanner, sb_qw_server)
-		ServerScanner_Delete(serverscanner)
-		serverscanner = nil
+func (b *Browser) SB_Quit() {
+	if b.serverscanner != nil {
+		ServerScanner_FreeServers(b.serverscanner, b.sb_qw_server)
+		ServerScanner_Delete(b.serverscanner)
+		b.serverscanner = nil
 	}
 
-	if qtvr != nil {
-		QTVR_Destroy(qtvr)
-		qtvr = nil
+	if b.qtvr != nil {
+		QTVR_Destroy(b.qtvr)
+		b.qtvr = nil
 	}
 
-	for friends != nil {
-		friends = friends.next
+	for b.friends != nil {
+		b.friends = b.friends.next
 	}
 
-	for tab_first != nil {
-		sb_del_tab(tab_first)
+	for b.tab_first != nil {
+		b.sb_del_tab(b.tab_first)
 	}
 }
 
-func SB_List_Tabs_f() {
-	for tab := tab_first; tab != nil; tab = tab.next {
+func (b *Browser) SB_List_Tabs_f() {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
 		console.Printf("%s\n", tab.name)
 	}
 }
 
-func SB_Add_Tab_f() {
+func (b *Browser) SB_Add_Tab_f() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s [tab name]\n", qtext.Argv(0))
 	}
 
-	sb_default_settings = false
-	sb_add_tab(qtext.Argv(1))
+	b.sb_default_settings = false
+	b.sb_add_tab(qtext.Argv(1))
 }
 
-func SB_Del_Tab_f() {
+func (b *Browser) SB_Del_Tab_f() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s [tab name]\n", qtext.Argv(0))
 	}
 
-	sb_del_tab_by_name(qtext.Argv(1))
+	b.sb_del_tab_by_name(qtext.Argv(1))
 }
 
-func SB_Add_Filter_f() {
+func (b *Browser) SB_Add_Filter_f() {
 	if qtext.Argc() != 5 {
 		console.Printf("Usage: %s [tab name] [filter name] [filter operator] [value]\n", qtext.Argv(0))
 	}
 
-	tab := tab_first
+	tab := b.tab_first
 	for tab != nil {
 		if tab.name == qtext.Argv(1) {
 			break
@@ -1925,12 +1935,12 @@ func SB_Add_Filter_f() {
 		return
 	}
 
-	sb_default_settings = false
+	b.sb_default_settings = false
 
 	SB_Add_Filter_To_Tab(tab, filter, operator, qtext.Argv(4))
 }
 
-func SB_Write_Config() {
+func (b *Browser) SB_Write_Config() {
 	file := fmt.Sprintf("%s/qw/%s.cfg", fs.BaseDir, qtext.Argv(1))
 
 	f, err := os.Create(file)
@@ -1938,12 +1948,12 @@ func SB_Write_Config() {
 		return
 	}
 
-	Dump_SB_Config(f)
+	b.Dump_SB_Config(f)
 
 	f.Close()
 }
 
-func SB_Set_Clipboard_f() {
+func (b *Browser) SB_Set_Clipboard_f() {
 	if qtext.Argc() < 2 {
 		console.Printf("Usage: %s [clip bord text]\n", qtext.Argv(0))
 	}
@@ -1959,26 +1969,26 @@ func SB_Set_Clipboard_f() {
 		text[i] = qtext.Readable[text[i]] & 127
 	}
 
-	renderer.SetClipboardText(string(text))
+	b.renderer.SetClipboardText(string(text))
 }
 
-func SB_Update_Friend_Name_Length() {
-	if friends == nil {
-		friend_name_max_len = 0
+func (b *Browser) SB_Update_Friend_Name_Length() {
+	if b.friends == nil {
+		b.friend_name_max_len = 0
 	} else {
-		for s := friends; s != nil; s = s.next {
-			if i := len(s.name); i > friend_name_max_len {
-				friend_name_max_len = i
+		for s := b.friends; s != nil; s = s.next {
+			if i := len(s.name); i > b.friend_name_max_len {
+				b.friend_name_max_len = i
 			}
 		}
 	}
 }
 
-func SB_Add_Friend(name string) int {
+func (b *Browser) SB_Add_Friend(name string) int {
 	var s *sb_friend
 
-	if friends != nil {
-		s = friends
+	if b.friends != nil {
+		s = b.friends
 		for s != nil {
 			if s.name == name {
 				console.Printf("A friend with the name \"%s\" already exists.\n", name)
@@ -1998,27 +2008,27 @@ func SB_Add_Friend(name string) int {
 		s = s.next
 	} else {
 		s = &sb_friend{}
-		friends = s
+		b.friends = s
 	}
 
 	s.name = name
-	SB_Update_Friend_Name_Length()
+	b.SB_Update_Friend_Name_Length()
 	return 0
 }
 
-func SB_Remove_Friend(name string) {
-	if friends == nil {
+func (b *Browser) SB_Remove_Friend(name string) {
+	if b.friends == nil {
 		console.Printf("no friends in the friend list\n")
 		return
 	}
 
-	for s := friends; s != nil; s = s.next {
+	for s := b.friends; s != nil; s = s.next {
 		if s.name == name {
-			if s == friends {
+			if s == b.friends {
 				if s.next != nil {
 					s.next.prev = nil
 				}
-				friends = s.next
+				b.friends = s.next
 			} else {
 				if s.next != nil {
 					s.next.prev = s.prev
@@ -2027,36 +2037,36 @@ func SB_Remove_Friend(name string) {
 					s.prev.next = s.next
 				}
 			}
-			SB_Update_Friend_Name_Length()
+			b.SB_Update_Friend_Name_Length()
 			return
 		}
 	}
 }
 
-func SB_Add_Friend_f() {
+func (b *Browser) SB_Add_Friend_f() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s friend\n", qtext.Argv(0))
 		return
 	}
 
-	SB_Add_Friend(qtext.Argv(1))
+	b.SB_Add_Friend(qtext.Argv(1))
 }
 
-func SB_Remove_Friend_f() {
+func (b *Browser) SB_Remove_Friend_f() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s friend\n", qtext.Argv(0))
 		return
 	}
 
-	SB_Remove_Friend(qtext.Argv(1))
+	b.SB_Remove_Friend(qtext.Argv(1))
 }
 
-func SB_Init() {
-	SB_Set_Statusbar("Loading...")
+func (b *Browser) SB_Init() {
+	b.SB_Set_Statusbar("Loading...")
 }
 
-func Get_Tab_By_Name(name string) *tab_t {
-	for tab := tab_first; tab != nil; tab = tab.next {
+func (b *Browser) Get_Tab_By_Name(name string) *tab_t {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
 		if tab.name == name {
 			return tab
 		}
@@ -2064,13 +2074,13 @@ func Get_Tab_By_Name(name string) *tab_t {
 	return nil
 }
 
-func SB_Tab_Layout_f() {
+func (b *Browser) SB_Tab_Layout_f() {
 	if qtext.Argc() < 3 {
 		console.Printf("Usage: %s tab_name [ping players map hostname]\n", qtext.Argv(0))
 		return
 	}
 
-	tab := Get_Tab_By_Name(qtext.Argv(1))
+	tab := b.Get_Tab_By_Name(qtext.Argv(1))
 	if tab == nil {
 		console.Printf("could not find a tab with the name \"%s\"\n", qtext.Argv(1))
 		return
@@ -2103,22 +2113,22 @@ func SB_Tab_Layout_f() {
 			tab.column_types[i].type_ = SBCT_HOSTNAME
 		}
 	}
-	update_tab(tab)
+	b.update_tab(tab)
 }
 
-func SB_CvarInit() {
-	cmd.AddCommand("sb_activate", SB_Activate_f)
-	cmd.AddCommand("sb_list", SB_List_Tabs_f)
-	cmd.AddCommand("sb_tablayout", SB_Tab_Layout_f)
-	cmd.AddCommand("sb_add_tab", SB_Add_Tab_f)
-	cmd.AddCommand("sb_del_tab", SB_Del_Tab_f)
-	cmd.AddCommand("sb_add_filter", SB_Add_Filter_f)
-	cmd.AddCommand("sb_write_config", SB_Write_Config)
-	cmd.AddCommand("sb_set_clipboard", SB_Set_Clipboard_f)
-	cmd.AddCommand("sb_add_friend", SB_Add_Friend_f)
-	cmd.AddCommand("sb_remove_friend", SB_Remove_Friend_f)
+func (b *Browser) SB_CvarInit() {
+	cmd.AddCommand("sb_activate", b.SB_Activate_f)
+	cmd.AddCommand("sb_list", b.SB_List_Tabs_f)
+	cmd.AddCommand("sb_tablayout", b.SB_Tab_Layout_f)
+	cmd.AddCommand("sb_add_tab", b.SB_Add_Tab_f)
+	cmd.AddCommand("sb_del_tab", b.SB_Del_Tab_f)
+	cmd.AddCommand("sb_add_filter", b.SB_Add_Filter_f)
+	cmd.AddCommand("sb_write_config", b.SB_Write_Config)
+	cmd.AddCommand("sb_set_clipboard", b.SB_Set_Clipboard_f)
+	cmd.AddCommand("sb_add_friend", b.SB_Add_Friend_f)
+	cmd.AddCommand("sb_remove_friend", b.SB_Remove_Friend_f)
 
-	SB_AddMacros()
+	b.SB_AddMacros()
 
 	cvar.Register(&sb_masterserver)
 	cvar.Register(&sb_masterserver_http)
@@ -2139,16 +2149,16 @@ func SB_CvarInit() {
 	cvar.Register(&sb_highlight_sort_column_alpha)
 }
 
-func Dump_SB_Config(f io.Writer) {
+func (b *Browser) Dump_SB_Config(f io.Writer) {
 	if f == nil {
 		return
 	}
 
-	if sb_default_settings {
+	if b.sb_default_settings {
 		return
 	}
 
-	for tab := tab_first; tab != nil; tab = tab.next {
+	for tab := b.tab_first; tab != nil; tab = tab.next {
 		fmt.Fprintf(f, "sb_add_tab %s\n", tab.name)
 
 		if tab.name != "friends" {
@@ -2169,60 +2179,60 @@ func Dump_SB_Config(f io.Writer) {
 	}
 }
 
-func SB_Macro_Ip() string {
-	if current_selected_server != nil {
-		return current_selected_server.addr.String()
+func (b *Browser) SB_Macro_Ip() string {
+	if b.current_selected_server != nil {
+		return b.current_selected_server.addr.String()
 	}
 	return "none"
 }
 
-func SB_Macro_Hostname() string {
-	if current_selected_server != nil {
-		if current_selected_server.hostname != nil {
-			return *current_selected_server.hostname
+func (b *Browser) SB_Macro_Hostname() string {
+	if b.current_selected_server != nil {
+		if b.current_selected_server.hostname != nil {
+			return *b.current_selected_server.hostname
 		}
 		return "none"
 	}
 	return "none"
 }
 
-func SB_Macro_Map() string {
-	if current_selected_server != nil {
-		if current_selected_server.map_ != nil {
-			return *current_selected_server.map_
+func (b *Browser) SB_Macro_Map() string {
+	if b.current_selected_server != nil {
+		if b.current_selected_server.map_ != nil {
+			return *b.current_selected_server.map_
 		}
 		return "none"
 	}
 	return "none"
 }
 
-func SB_Macro_Player() string {
-	if current_selected_server != nil {
-		return qtext.Snprintf(512, "%d", int32(current_selected_server.numplayers))
+func (b *Browser) SB_Macro_Player() string {
+	if b.current_selected_server != nil {
+		return qtext.Snprintf(512, "%d", int32(b.current_selected_server.numplayers))
 	}
 	return qtext.Snprintf(512, "%d", -1)
 }
 
-func SB_Macro_Max_Player() string {
-	if current_selected_server != nil {
-		return qtext.Snprintf(512, "%d", int32(current_selected_server.maxclients))
+func (b *Browser) SB_Macro_Max_Player() string {
+	if b.current_selected_server != nil {
+		return qtext.Snprintf(512, "%d", int32(b.current_selected_server.maxclients))
 	}
 	return qtext.Snprintf(512, "%d", -1)
 }
 
-func SB_Macro_Ping() string {
-	if current_selected_server != nil {
-		return qtext.Snprintf(512, "%d", int32(current_selected_server.pingtime/1000))
+func (b *Browser) SB_Macro_Ping() string {
+	if b.current_selected_server != nil {
+		return qtext.Snprintf(512, "%d", int32(b.current_selected_server.pingtime/1000))
 	}
 	return qtext.Snprintf(512, "%d", -1)
 }
 
-func SB_Macro_Player_Names() string {
-	if current_selected_server != nil {
-		if current_selected_server.numplayers > 0 {
+func (b *Browser) SB_Macro_Player_Names() string {
+	if b.current_selected_server != nil {
+		if b.current_selected_server.numplayers > 0 {
 			buf := ""
-			for i := uint32(0); i < current_selected_server.numplayers; i++ {
-				player := &current_selected_server.players[i]
+			for i := uint32(0); i < b.current_selected_server.numplayers; i++ {
+				player := &b.current_selected_server.players[i]
 				if i != 0 {
 					buf = qtext.Append(buf, " - ", 512)
 				}
@@ -2237,12 +2247,12 @@ func SB_Macro_Player_Names() string {
 	return "none"
 }
 
-func SB_AddMacros() {
-	cmd.AddMacro("sb_player_names", SB_Macro_Player_Names)
-	cmd.AddMacro("sb_max_player", SB_Macro_Max_Player)
-	cmd.AddMacro("sb_hostname", SB_Macro_Hostname)
-	cmd.AddMacro("sb_player", SB_Macro_Player)
-	cmd.AddMacro("sb_ping", SB_Macro_Ping)
-	cmd.AddMacro("sb_map", SB_Macro_Map)
-	cmd.AddMacro("sb_ip", SB_Macro_Ip)
+func (b *Browser) SB_AddMacros() {
+	cmd.AddMacro("sb_player_names", b.SB_Macro_Player_Names)
+	cmd.AddMacro("sb_max_player", b.SB_Macro_Max_Player)
+	cmd.AddMacro("sb_hostname", b.SB_Macro_Hostname)
+	cmd.AddMacro("sb_player", b.SB_Macro_Player)
+	cmd.AddMacro("sb_ping", b.SB_Macro_Ping)
+	cmd.AddMacro("sb_map", b.SB_Macro_Map)
+	cmd.AddMacro("sb_ip", b.SB_Macro_Ip)
 }

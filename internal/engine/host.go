@@ -56,6 +56,9 @@ var mouse = input.Mouse{Motion: renderer.MouseMovement}
 // statusBar draws the status bar and the scoreboards.
 var statusBar = NewHUD(&renderer, &cl)
 
+// serverBrowser is the server browser screen.
+var serverBrowser = NewBrowser(&renderer)
+
 var host_inerror = false
 
 // This shuts down both the client and server
@@ -276,7 +279,7 @@ func Host_Init(argv []string) {
 	M_CvarInit()
 	cl.RegisterFileChecks()
 	cl.RegisterChecks()
-	SB_CvarInit()
+	serverBrowser.SB_CvarInit()
 	client.RegisterRuleset()
 
 	cvar.Sealed = true
@@ -321,7 +324,7 @@ func Host_Init(argv []string) {
 
 	netchan.Init()
 	model.Init(modelHost{})
-	SB_Init()
+	serverBrowser.SB_Init()
 
 	Key_Init()
 	cl.Init()
@@ -362,7 +365,7 @@ func Host_Shutdown() {
 	}
 	host_isdown = true
 
-	SB_Quit()
+	serverBrowser.SB_Quit()
 	M_Shutdown()
 	cl.Shutdown()
 	if cl.VideoInitialized {
