@@ -124,20 +124,20 @@ func (m *Model) loadSpriteGroup(pin []byte, pgroup **SpriteGroup, framenum int) 
 
 	*pgroup = pspritegroup
 
-	pin_intervals := pin[spriteGroupSize:]
+	intervals := pin[spriteGroupSize:]
 
 	poutintervals := make([]float32, numframes)
 
 	pspritegroup.Intervals = poutintervals
 
 	for i := range numframes {
-		poutintervals[i] = leFloat(pin_intervals[i*spriteIntervalSize:])
+		poutintervals[i] = leFloat(intervals[i*spriteIntervalSize:])
 		if poutintervals[i] <= 0.0 {
 			qerr.Errorf("Mod_LoadSpriteGroup: interval <= 0")
 		}
 	}
 
-	ptemp := pin_intervals[numframes*spriteIntervalSize:]
+	ptemp := intervals[numframes*spriteIntervalSize:]
 
 	for i := range numframes {
 		ptemp = m.loadSpriteFrame(ptemp, &pspritegroup.Frames[i], framenum*100+i)

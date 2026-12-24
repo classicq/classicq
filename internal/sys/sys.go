@@ -122,9 +122,9 @@ func ExeDir() string {
 	}
 	path = path[:p]
 	if runtime.GOOS == "darwin" {
-		const bundle_suffix = "/Contents/MacOS"
-		if len(path) > len(bundle_suffix) && strings.HasSuffix(path, bundle_suffix) {
-			path = path[:len(path)-len(bundle_suffix)]
+		const bundleSuffix = "/Contents/MacOS"
+		if len(path) > len(bundleSuffix) && strings.HasSuffix(path, bundleSuffix) {
+			path = path[:len(path)-len(bundleSuffix)]
 			if slash := strings.LastIndexByte(path, '/'); slash >= 0 {
 				path = path[:slash]
 			}

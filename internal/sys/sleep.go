@@ -128,9 +128,9 @@ func PreciseSleep(d time.Duration) {
 	endtime += uint64(sleeptime)
 
 	if sleeptime >= sleepGranularity {
-		real_sleep_time := sleeptime - sleepGranularity
+		coarse := sleeptime - sleepGranularity
 
-		Sleep(time.Duration(real_sleep_time) * time.Microsecond)
+		Sleep(time.Duration(coarse) * time.Microsecond)
 	}
 
 	for Micros() < endtime {

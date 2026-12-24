@@ -11,41 +11,41 @@ func tokenChar(s string, i int) byte {
 // Split cuts a string into tokens at spaces, keeping quoted strings whole.
 func Split(str string) []string {
 	var tokens []string
-	var end_token byte
+	var closing byte
 
-	p_start := 0
-	p_end := p_start
+	start := 0
+	end := start
 
-	len_ := len(str)
+	n := len(str)
 
 	i := 0
 
-	for tokenChar(str, p_start) != 0 && i < len_ {
-		for tokenChar(str, p_start) == ' ' {
-			p_start++
+	for tokenChar(str, start) != 0 && i < n {
+		for tokenChar(str, start) == ' ' {
+			start++
 			i++
 		}
 
-		if tokenChar(str, p_start) == '"' {
-			end_token = '"'
-			p_start++
+		if tokenChar(str, start) == '"' {
+			closing = '"'
+			start++
 			i++
 		} else {
-			end_token = ' '
+			closing = ' '
 		}
 
-		p_end = p_start
-		for tokenChar(str, p_end) != end_token && i < len_ {
-			p_end++
+		end = start
+		for tokenChar(str, end) != closing && i < n {
+			end++
 			i++
 		}
 
-		tokens = append(tokens, str[p_start:p_end])
+		tokens = append(tokens, str[start:end])
 
-		p_start = p_end
+		start = end
 
-		if end_token == '"' {
-			p_start++
+		if closing == '"' {
+			start++
 			i++
 		}
 

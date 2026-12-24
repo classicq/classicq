@@ -426,7 +426,7 @@ func (c *Client) sendChunkRequest(chunknum int) {
 }
 
 func (c *Client) sendChunkedDownloadRequests() {
-	const chunks_per_tick = 30 // matches mvdsv sv_downloadchunksperframe cap
+	const chunksPerTick = 30 // matches mvdsv sv_downloadchunksperframe cap
 
 	if c.Session.Download == nil {
 		return
@@ -444,7 +444,7 @@ func (c *Client) sendChunkedDownloadRequests() {
 		c.chunkedLastPushTime = now
 	}
 
-	for range chunks_per_tick {
+	for range chunksPerTick {
 		i := c.nextChunkToRequest()
 		if i < 0 {
 			c.sendChunkRequest(-1)

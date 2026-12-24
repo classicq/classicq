@@ -177,19 +177,19 @@ func (cbuf *Buffer) AddText(text string) {
 		return
 	}
 
-	new_bufsize := cbuf.end - cbuf.start + n
-	if new_bufsize > maxBuf {
+	newSize := cbuf.end - cbuf.start + n
+	if newSize > maxBuf {
 		console.Printf("Cbuf_AddText: overflow\n")
 		return
 	}
 
 	// Calculate optimal position of text in buffer
-	new_start := (maxBuf - new_bufsize) >> 1
+	newStart := (maxBuf - newSize) >> 1
 
-	copy(cbuf.buf[new_start:], cbuf.buf[cbuf.start:cbuf.end])
-	copy(cbuf.buf[new_start+cbuf.end-cbuf.start:], text)
-	cbuf.start = new_start
-	cbuf.end = cbuf.start + new_bufsize
+	copy(cbuf.buf[newStart:], cbuf.buf[cbuf.start:cbuf.end])
+	copy(cbuf.buf[newStart+cbuf.end-cbuf.start:], text)
+	cbuf.start = newStart
+	cbuf.end = cbuf.start + newSize
 }
 
 // InsertText queues text at the front of the buffer, to run next.
@@ -202,19 +202,19 @@ func (cbuf *Buffer) InsertText(text string) {
 		return
 	}
 
-	new_bufsize := cbuf.end - cbuf.start + n
-	if new_bufsize > maxBuf {
+	newSize := cbuf.end - cbuf.start + n
+	if newSize > maxBuf {
 		console.Printf("Cbuf_InsertText: overflow\n")
 		return
 	}
 
 	// Calculate optimal position of text in buffer
-	new_start := (maxBuf - new_bufsize) >> 1
+	newStart := (maxBuf - newSize) >> 1
 
-	copy(cbuf.buf[new_start+n:], cbuf.buf[cbuf.start:cbuf.end])
-	copy(cbuf.buf[new_start:], text)
-	cbuf.start = new_start
-	cbuf.end = cbuf.start + new_bufsize
+	copy(cbuf.buf[newStart+n:], cbuf.buf[cbuf.start:cbuf.end])
+	copy(cbuf.buf[newStart:], text)
+	cbuf.start = newStart
+	cbuf.end = cbuf.start + newSize
 }
 
 const maxRunaway = 1000
@@ -449,17 +449,17 @@ func CompareAliases(a1, a2 *Alias) int {
 const maxSortedAliases = 512
 
 func aliasListCommand() {
-	var sorted_aliases []*Alias
-	for a := Aliases; a != nil && len(sorted_aliases) < maxSortedAliases; a = a.Next {
-		sorted_aliases = append(sorted_aliases, a)
+	var sorted []*Alias
+	for a := Aliases; a != nil && len(sorted) < maxSortedAliases; a = a.Next {
+		sorted = append(sorted, a)
 	}
-	slices.SortFunc(sorted_aliases, CompareAliases)
+	slices.SortFunc(sorted, CompareAliases)
 
-	for _, a := range sorted_aliases {
+	for _, a := range sorted {
 		console.Printf("\x02%s :", a.Name)
 		console.Printf(" %s\n\n", a.Value)
 	}
-	console.Printf("----------\n%d aliases\n", len(sorted_aliases))
+	console.Printf("----------\n%d aliases\n", len(sorted))
 }
 
 // Creates a new command that executes a command string (possibly ; separated)
@@ -668,28 +668,28 @@ var Commands *Command
 
 // AddCommand registers a command. One with a nil function is forwarded
 // to the server.
-func AddCommand(cmd_name string, function Handler) {
+func AddCommand(name string, function Handler) {
 	if cvar.Sealed {
-		fmt.Printf("Command \"%s\" registered too late\n", cmd_name)
+		fmt.Printf("Command \"%s\" registered too late\n", name)
 	}
 
 	// fail if the command is a variable name
-	if cvar.Find(cmd_name) != nil {
-		console.Printf("Cmd_AddCommand: %s already defined as a var\n", cmd_name)
+	if cvar.Find(name) != nil {
+		console.Printf("Cmd_AddCommand: %s already defined as a var\n", name)
 		return
 	}
 
-	key := qtext.Hash(cmd_name)
+	key := qtext.Hash(name)
 
 	// fail if the command already exists
 	for cmd := hash[key]; cmd != nil; cmd = cmd.hashNext {
-		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
-			console.Printf("Cmd_AddCommand: %s already defined\n", cmd_name)
+		if qtext.CompareFold(name, cmd.Name) == 0 {
+			console.Printf("Cmd_AddCommand: %s already defined\n", name)
 			return
 		}
 	}
 
-	cmd := &Command{Name: cmd_name, fn: function}
+	cmd := &Command{Name: name, fn: function}
 	cmd.Next = Commands
 	Commands = cmd
 	cmd.hashNext = hash[key]
@@ -700,10 +700,10 @@ func init() {
 	cvar.CmdExists = exists
 }
 
-func exists(cmd_name string) bool {
-	key := qtext.Hash(cmd_name)
+func exists(name string) bool {
+	key := qtext.Hash(name)
 	for cmd := hash[key]; cmd != nil; cmd = cmd.hashNext {
-		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
+		if qtext.CompareFold(name, cmd.Name) == 0 {
 			return true
 		}
 	}
@@ -711,10 +711,10 @@ func exists(cmd_name string) bool {
 }
 
 // Find returns the command with that name, nil when there is none.
-func Find(cmd_name string) *Command {
-	key := qtext.Hash(cmd_name)
+func Find(name string) *Command {
+	key := qtext.Hash(name)
 	for cmd := hash[key]; cmd != nil; cmd = cmd.hashNext {
-		if qtext.CompareFold(cmd_name, cmd.Name) == 0 {
+		if qtext.CompareFold(name, cmd.Name) == 0 {
 			return cmd
 		}
 	}
@@ -787,16 +787,16 @@ func AliasCompleteCount(partial string) int {
 }
 
 func cmdListCommand() {
-	var sorted_cmds []*Command
+	var sorted []*Command
 	for cmd := Commands; cmd != nil; cmd = cmd.Next {
-		sorted_cmds = append(sorted_cmds, cmd)
+		sorted = append(sorted, cmd)
 	}
-	slices.SortFunc(sorted_cmds, func(a, b *Command) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(sorted, func(a, b *Command) int { return strings.Compare(a.Name, b.Name) })
 
-	for _, cmd := range sorted_cmds {
+	for _, cmd := range sorted {
 		console.Printf("%s\n", cmd.Name)
 	}
-	console.Printf("------------\n%d commands\n", len(sorted_cmds))
+	console.Printf("------------\n%d commands\n", len(sorted))
 }
 
 const maxMacros = 64
@@ -829,19 +829,19 @@ func AddMacro(s string, f func() string) {
 }
 
 // MacroValue returns the text of the macro s starts with and whether
-// there is one; macro_length receives the length of its name.
-func MacroValue(s string, macro_length *int) (string, bool) {
+// there is one; nameLen receives the length of its name.
+func MacroValue(s string, nameLen *int) (string, bool) {
 	for i := 0; i < numMacros; i++ {
 		macro := &macros[i]
 		if qtext.CompareFoldN(s, macro.name, uint(len(macro.name))) == 0 {
 			if CurrentBuffer == MainBuffer && macro.teamplay {
 				CurrentBuffer = commsBuffer
 			}
-			*macro_length = len(macro.name)
+			*nameLen = len(macro.name)
 			return macro.function(), true
 		}
 	}
-	*macro_length = 0
+	*nameLen = 0
 	return "", false
 }
 
@@ -905,22 +905,22 @@ func Expand(data string, maxlen int) string {
 				}
 			}
 
-			var macro_length int
-			str, have := MacroValue(string(buf), &macro_length)
-			name_length := macro_length
-			if bestvar != nil && (!have || len(bestvar.Name) > macro_length) {
+			var macroLen int
+			str, have := MacroValue(string(buf), &macroLen)
+			nameLen := macroLen
+			if bestvar != nil && (!have || len(bestvar.Name) > macroLen) {
 				str = bestvar.String()
 				have = true
-				name_length = len(bestvar.Name)
+				nameLen = len(bestvar.Name)
 			}
 
 			if have {
 				// check buffer size
-				if len(dest)+len(str)+len(buf)-name_length >= maxlen-1 {
+				if len(dest)+len(str)+len(buf)-nameLen >= maxlen-1 {
 					break
 				}
 				dest = append(dest, str...)
-				dest = append(dest, buf[name_length:]...)
+				dest = append(dest, buf[nameLen:]...)
 			} else {
 				// no matching cvar or macro
 				dest = append(dest, '$')

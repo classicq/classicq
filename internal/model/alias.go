@@ -161,11 +161,11 @@ func (a *Alias) loadFrameGroup(pin []byte, frame *AliasFrame) []byte {
 	}
 	frame.Radius = radiusFromBounds(frame.BBoxMin, frame.BBoxMax)
 
-	pin_intervals := pin[aliasGroupSize:]
+	intervals := pin[aliasGroupSize:]
 
-	frame.Interval = leFloat(pin_intervals)
+	frame.Interval = leFloat(intervals)
 
-	ptemp := pin_intervals[numframes*aliasIntervalSize:]
+	ptemp := intervals[numframes*aliasIntervalSize:]
 
 	for range numframes {
 		poseVerts[poseNum] = ptemp[aliasFrameSize:]
@@ -237,7 +237,7 @@ func floodFillSkin(skin []byte, skinwidth, skinheight int) {
 }
 
 func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte {
-	var gl_texnum, fb_texnum int
+	var texNum, fbTexNum int
 
 	// taken once, as in the original: every flood fill works on the first skin
 	skin := pskintype[4:]
@@ -261,11 +261,11 @@ func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte
 
 			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", basename, i), 64)
 
-			gl_texnum, fb_texnum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[4:4+s])
+			texNum, fbTexNum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[4:4+s])
 
 			for k := range 4 {
-				pheader.Tex[i][k] = gl_texnum
-				pheader.Fullbright[i][k] = fb_texnum
+				pheader.Tex[i][k] = texNum
+				pheader.Fullbright[i][k] = fbTexNum
 			}
 
 			pskintype = pskintype[4+s:]
@@ -283,10 +283,10 @@ func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte
 
 				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
 
-				gl_texnum, fb_texnum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[:s])
+				texNum, fbTexNum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[:s])
 
-				pheader.Tex[i][j&3] = gl_texnum
-				pheader.Fullbright[i][j&3] = fb_texnum
+				pheader.Tex[i][j&3] = texNum
+				pheader.Fullbright[i][j&3] = fbTexNum
 
 				pskintype = pskintype[s:]
 			}

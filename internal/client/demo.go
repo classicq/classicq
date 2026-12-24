@@ -1140,7 +1140,7 @@ func demoSetSpeedCommand() {
 }
 
 func (c *Client) demoJumpCommand() {
-	const usage_message = "Usage: %s [+|-][m:]<s> (seconds)\n"
+	const usage = "Usage: %s [+|-][m:]<s> (seconds)\n"
 	seconds := 0
 	relative := 0
 
@@ -1155,7 +1155,7 @@ func (c *Client) demoJumpCommand() {
 	}
 
 	if qtext.Argc() != 2 {
-		console.Printf(usage_message, qtext.Argv(0))
+		console.Printf(usage, qtext.Argv(0))
 		return
 	}
 
@@ -1167,7 +1167,7 @@ func (c *Client) demoJumpCommand() {
 		text = text[1:]
 		relative = 1
 	} else if !qtext.IsDigit(qtext.At(text, 0)) {
-		console.Printf(usage_message, qtext.Argv(0))
+		console.Printf(usage, qtext.Argv(0))
 		return
 	}
 
@@ -1176,11 +1176,11 @@ func (c *Client) demoJumpCommand() {
 		if text[i] == ':' {
 			seenCol++
 		} else if !qtext.IsDigit(text[i]) {
-			console.Printf(usage_message, qtext.Argv(0))
+			console.Printf(usage, qtext.Argv(0))
 			return
 		}
 		if seenCol >= 2 {
-			console.Printf(usage_message, qtext.Argv(0))
+			console.Printf(usage, qtext.Argv(0))
 			return
 		}
 	}

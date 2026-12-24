@@ -257,16 +257,16 @@ func (m *Model) loadTextures(l *lump) {
 			}
 		}
 
-		const ANIM_CYCLE = 2
+		const animCycle = 2
 		// link them all together
 		for j := 0; j < max; j++ {
 			tx2 := anims[j]
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.AnimTotal = max * ANIM_CYCLE
-			tx2.AnimMin = j * ANIM_CYCLE
-			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimTotal = max * animCycle
+			tx2.AnimMin = j * animCycle
+			tx2.AnimMax = (j + 1) * animCycle
 			tx2.AnimNext = anims[(j+1)%max]
 			if altmax != 0 {
 				tx2.AltAnims = altanims[0]
@@ -277,9 +277,9 @@ func (m *Model) loadTextures(l *lump) {
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.AnimTotal = altmax * ANIM_CYCLE
-			tx2.AnimMin = j * ANIM_CYCLE
-			tx2.AnimMax = (j + 1) * ANIM_CYCLE
+			tx2.AnimTotal = altmax * animCycle
+			tx2.AnimMin = j * animCycle
+			tx2.AnimMax = (j + 1) * animCycle
 			tx2.AnimNext = altanims[(j+1)%altmax]
 			if max != 0 {
 				tx2.AltAnims = anims[0]

@@ -212,10 +212,10 @@ var viewDefault = Var{Name: "cvar_viewdefault", str: "1"}
 
 // Find returns the variable with the given name, nil when there is none.
 // Names are case-insensitive.
-func Find(var_name string) *Var {
-	key := qtext.Hash(var_name)
+func Find(name string) *Var {
+	key := qtext.Hash(name)
 	for v := hash[key]; v != nil; v = v.hashNext {
-		if qtext.CompareFold(var_name, v.Name) == 0 {
+		if qtext.CompareFold(name, v.Name) == 0 {
 			return v
 		}
 	}
@@ -269,8 +269,8 @@ func (v *Var) SetDefault(value float32) {
 }
 
 // FloatOf returns the value of the named variable, 0 when there is none.
-func FloatOf(var_name string) float32 {
-	v := Find(var_name)
+func FloatOf(name string) float32 {
+	v := Find(name)
 	if v == nil {
 		return 0
 	}
@@ -278,8 +278,8 @@ func FloatOf(var_name string) float32 {
 }
 
 // StringOf returns the value of the named variable, "" when there is none.
-func StringOf(var_name string) string {
-	v := Find(var_name)
+func StringOf(name string) string {
+	v := Find(name)
 	if v == nil {
 		return ""
 	}
@@ -384,10 +384,10 @@ func (v *Var) ForceSet(value string) {
 	if v == nil {
 		return
 	}
-	saved_flags := v.Flags
+	saved := v.Flags
 	v.Flags &^= ROM
 	v.Set(value)
-	v.Flags = saved_flags
+	v.Flags = saved
 }
 
 // SetFloat is Set with the number printed without trailing zeros.
@@ -561,11 +561,11 @@ func ToggleCommand() {
 
 // ListCommand is the cvarlist command.
 func ListCommand() {
-	var sorted_cvars []*Var
+	var sorted []*Var
 	for v := Vars; v != nil; v = v.Next {
-		sorted_cvars = append(sorted_cvars, v)
+		sorted = append(sorted, v)
 	}
-	slices.SortFunc(sorted_cvars, func(a, b *Var) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(sorted, func(a, b *Var) int { return strings.Compare(a.Name, b.Name) })
 
 	flag := func(set bool, c byte) byte {
 		if set {
@@ -573,14 +573,14 @@ func ListCommand() {
 		}
 		return ' '
 	}
-	for _, v := range sorted_cvars {
+	for _, v := range sorted {
 		console.Printf("%c%c%c %s\n",
 			flag(v.Flags&(Archive|UserArchive) != 0, '*'),
 			flag(v.Flags&UserInfo != 0, 'u'),
 			flag(v.Flags&ServerInfo != 0, 's'),
 			v.Name)
 	}
-	console.Printf("-------------\n%d variables\n", len(sorted_cvars))
+	console.Printf("-------------\n%d variables\n", len(sorted))
 }
 
 // Create makes a variable that has no declaration in the code, or returns
@@ -660,17 +660,17 @@ func SetCommand() {
 		return
 	}
 
-	var_name := qtext.Argv(1)
-	v := Find(var_name)
+	name := qtext.Argv(1)
+	v := Find(name)
 
 	if v != nil {
 		v.Set(qtext.Argv(2))
 	} else {
-		if CmdExists != nil && CmdExists(var_name) {
-			console.Printf("\"%s\" is a command\n", var_name)
+		if CmdExists != nil && CmdExists(name) {
+			console.Printf("\"%s\" is a command\n", name)
 			return
 		}
-		v = Create(var_name, qtext.Argv(2), UserCreated|Changed)
+		v = Create(name, qtext.Argv(2), UserCreated|Changed)
 	}
 
 	if seta {

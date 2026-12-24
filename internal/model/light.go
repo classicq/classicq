@@ -74,8 +74,8 @@ func loadLitFile(name string, litfilename *string, litlength *int) []byte {
 
 		if _, err := io.ReadFull(f, buf[:]); flen <= 8 || err != nil || string(buf[:4]) != "QLIT" {
 			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litfilename))
-		} else if lit_ver := leLong(buf[4:]); lit_ver != 1 {
-			console.Printf("Unknown .lit file version (v%d)\n", lit_ver)
+		} else if version := leLong(buf[4:]); version != 1 {
+			console.Printf("Unknown .lit file version (v%d)\n", version)
 		} else {
 			*litlength = flen - 8
 

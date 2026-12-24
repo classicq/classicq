@@ -190,13 +190,13 @@ func Ext(in string) string {
 }
 
 // DefaultExt appends extension, dot included, when path has none.
-func DefaultExt(path, extension string, path_size int) string {
+func DefaultExt(path, extension string, size int) string {
 	for i := len(path) - 1; i > 0 && path[i] != '/'; i-- {
 		if path[i] == '.' {
 			return path // it has an extension
 		}
 	}
-	return Append(path, extension, path_size)
+	return Append(path, extension, size)
 }
 
 // ForceExt appends extension, dot included, unless path already ends with

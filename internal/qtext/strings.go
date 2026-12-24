@@ -185,20 +185,20 @@ var hourBuf [8]byte
 
 // HourString formats seconds as hh:mm:ss. The HUD asks every frame, so the
 // result shares one buffer and is valid until the next call.
-func HourString(print_time int) string {
-	tens_hours := (print_time / 36000) % 10
-	hours := (print_time / 3600) % 10
-	tens_minutes := (print_time / 600) % 6
-	minutes := (print_time / 60) % 10
-	tens_seconds := (print_time / 10) % 6
-	seconds := print_time % 10
-	b := strconv.AppendInt(hourBuf[:0], int64(tens_hours), 10)
+func HourString(total int) string {
+	tensHours := (total / 36000) % 10
+	hours := (total / 3600) % 10
+	tensMinutes := (total / 600) % 6
+	minutes := (total / 60) % 10
+	tensSeconds := (total / 10) % 6
+	seconds := total % 10
+	b := strconv.AppendInt(hourBuf[:0], int64(tensHours), 10)
 	b = strconv.AppendInt(b, int64(hours), 10)
 	b = append(b, ':')
-	b = strconv.AppendInt(b, int64(tens_minutes), 10)
+	b = strconv.AppendInt(b, int64(tensMinutes), 10)
 	b = strconv.AppendInt(b, int64(minutes), 10)
 	b = append(b, ':')
-	b = strconv.AppendInt(b, int64(tens_seconds), 10)
+	b = strconv.AppendInt(b, int64(tensSeconds), 10)
 	b = strconv.AppendInt(b, int64(seconds), 10)
 	return unsafe.String(&b[0], len(b))
 }

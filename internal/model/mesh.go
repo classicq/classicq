@@ -31,16 +31,16 @@ func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]
 	for tri := 0; tri < a.NumTris; tri++ {
 		for i := range 3 {
 			vert := triangles[tri].vertIndex[i]
-			var new_ byte
+			var side byte
 			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 {
-				new_ = 1
+				side = 1
 			} else {
-				new_ = 0
+				side = 0
 			}
 
 			if backside[vert] == 3 {
-				backside[vert] = new_
-			} else if backside[vert] != 2 && backside[vert] != new_ {
+				backside[vert] = side
+			} else if backside[vert] != 2 && backside[vert] != side {
 				collisionmap[collisions] = uint16(vert)
 				collisionrevmap[vert] = uint16(a.NumVerts + int(collisions))
 				backside[vert] = 2
@@ -61,8 +61,8 @@ func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]
 func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
 	indices := make([]uint16, a.NumTris*3)
 
-	min_ := uint16(65535)
-	max_ := uint16(0)
+	lo := uint16(65535)
+	hi := uint16(0)
 	for tri := 0; tri < a.NumTris; tri++ {
 		for i := range 3 {
 			vert := uint16(triangles[tri].vertIndex[i])
@@ -73,18 +73,18 @@ func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
 
 			indices[tri*3+i] = vert
 
-			if vert > max_ {
-				max_ = vert
+			if vert > hi {
+				hi = vert
 			}
-			if vert < min_ {
-				min_ = vert
+			if vert < lo {
+				lo = vert
 			}
 		}
 	}
 
 	a.Indices = indices
-	a.IndexMin = min_
-	a.IndexMax = max_
+	a.IndexMin = lo
+	a.IndexMax = hi
 }
 
 func (a *Alias) makeTexCoords(backside []byte) {
