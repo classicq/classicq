@@ -108,10 +108,7 @@ func (r *Renderer) setConSize() {
 
 	// integer multiplier; >=720p uses N >= 2, lower keeps native raster
 	if r.displayHeight >= 720 {
-		N = (int(r.displayHeight) + 180) / 360
-		if N < 2 {
-			N = 2
-		}
+		N = max((int(r.displayHeight)+180)/360, 2)
 		autoW = int(r.displayWidth) / N
 		autoH = int(r.displayHeight) / N
 	} else {
@@ -131,10 +128,7 @@ func (r *Renderer) setConSize() {
 	}
 
 	if r.conHeightSet {
-		conheight := int(VideoConHeight.Float())
-		if conheight < 200 {
-			conheight = 200
-		}
+		conheight := max(int(VideoConHeight.Float()), 200)
 		r.ConHeight = uint32(conheight)
 	} else if r.conWidthSet {
 		r.ConHeight = uint32(int(r.ConWidth) * int(r.displayHeight) / int(r.displayWidth))

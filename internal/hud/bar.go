@@ -114,10 +114,7 @@ func (h *HUD) drawInventory() {
 	for i = 0; i < 7; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			time = h.client.Game.ItemGetTime[i]
-			flashOn = int((h.client.Game.Time - float64(time)) * 10)
-			if flashOn < 0 {
-				flashOn = 0
-			}
+			flashOn = max(int((h.client.Game.Time-float64(time))*10), 0)
 			if flashOn >= 10 {
 				if h.client.PreselectedWeapon == i+2 || (h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
 					flashOn = 1
@@ -199,7 +196,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// sigils
-	for i = 0; i < 4; i++ {
+	for i = range 4 {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
 			time = h.client.Game.ItemGetTime[28+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
@@ -442,7 +439,7 @@ func (h *HUD) drawCompact() {
 			h.drawString(align*8*(3-len(str))+174+32*i, 3, string(str))
 		}
 	}
-	for i = 0; i < 7; i++ {
+	for i = range 7 {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			if h.client.PreselectedWeapon == i+2 {
 				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
@@ -480,7 +477,7 @@ func (h *HUD) drawCompactTF() {
 		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
 	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
-	for i = 0; i < 4; i++ {
+	for i = range 4 {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		y := 3
 		if i >= 2 {

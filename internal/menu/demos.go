@@ -97,7 +97,7 @@ func (m *Menu) readDemoDirectory() {
 	m.demoBase = 0
 	m.demoCursor = 0
 
-	for i = 0; i < maxDemoFiles; i++ {
+	for i = range maxDemoFiles {
 		m.demoData[i].name = ""
 	}
 
@@ -340,7 +340,7 @@ func (m *Menu) drawDemos() {
 			m.printWhite(160-len(nameScroll)*4, 40+8*demoMaxLines, nameScroll)
 		} else {
 			b := make([]byte, 38)
-			for i = 0; i < 38; i++ {
+			for i = range 38 {
 				b[i] = m.lastDemoName[(scrollIndex+i)%m.lastDemoLength]
 			}
 			nameScroll = string(b)

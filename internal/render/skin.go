@@ -228,16 +228,16 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 		top := topcolour * 16
 		bottom := bottomcolour * 16
 
-		for i := uint(0); i < 16; i++ {
+		for i := range uint(16) {
 			table[i] = byte(i)
 		}
 
 		if top < 128 {
-			for i := uint(0); i < 16; i++ {
+			for i := range uint(16) {
 				table[i+16] = byte(top + i)
 			}
 		} else {
-			for i := uint(0); i < 16; i++ {
+			for i := range uint(16) {
 				table[i+16] = byte(top + 15 - i)
 			}
 		}
@@ -247,11 +247,11 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 		}
 
 		if bottom < 128 {
-			for i := uint(0); i < 16; i++ {
+			for i := range uint(16) {
 				table[i+96] = byte(bottom + i)
 			}
 		} else {
-			for i := uint(0); i < 16; i++ {
+			for i := range uint(16) {
 				table[i+96] = byte(bottom + 15 - i)
 			}
 		}
@@ -263,15 +263,9 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 		src := 0
 		dst := 0
 
-		width := source.width
-		if width > 296 {
-			width = 296
-		}
+		width := min(source.width, 296)
 
-		height := source.height
-		if height > 194 {
-			height = 194
-		}
+		height := min(source.height, 194)
 
 		y := 0
 		for y = 0; y < height; y++ {
@@ -327,7 +321,7 @@ func (r *Renderer) SetDefaultSkin(data []byte, width, height int) {
 	src := 0
 	dst := 0
 
-	for y := 0; y < 194; y++ {
+	for range 194 {
 		copy(r.defaultSkin[dst:dst+296], data[src:src+296])
 
 		src += width

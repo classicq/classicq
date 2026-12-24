@@ -35,7 +35,7 @@ func RegisterKeys() {
 // InitKeys empties the console line and its history and marks the keys the
 // console and the menu take.
 func (s *Screen) InitKeys() {
-	for i := 0; i < 32; i++ {
+	for i := range 32 {
 		s.keyLines[i][0] = ']'
 		s.keyLines[i][1] = 0
 	}
@@ -158,7 +158,7 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 
 // ClearKeyStates releases every key that is down.
 func (s *Screen) ClearKeyStates() {
-	for key := input.Key(0); key < 256; key++ {
+	for key := range input.Key(256) {
 		if input.Down(key) {
 			s.KeyEvent(key, false)
 		}

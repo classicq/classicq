@@ -84,7 +84,7 @@ func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath
 
 	v[0].pos = *center
 	v[0].rgba = ccol
-	for j := 0; j < numedges; j++ {
+	for j := range numedges {
 		v[1+j].pos = edges[j]
 		v[1+j].rgba = ecol
 	}
@@ -112,7 +112,7 @@ func (r *Renderer) emitQuad(corners []qmath.Vec3, texrect []float32, col [4]byte
 		return
 	}
 
-	for j := 0; j < 4; j++ {
+	for j := range 4 {
 		v[j].pos = corners[j]
 		v[j].rgba = col
 		v[j].lm = [2]float32{}
@@ -179,7 +179,7 @@ func (r *Renderer) drawParticle(p *particle) {
 	(*qmath.Vec3)(&v[2].pos).SetMA(&p.org, scale, &r.partRight)
 	v[2].st = [2]float32{0, 1}
 
-	for j := 0; j < 3; j++ {
+	for j := range 3 {
 		v[j].lm = [2]float32{}
 		v[j].rgba = [4]uint8{at[0], at[1], at[2], theAlpha}
 	}
@@ -433,7 +433,7 @@ func (r *Renderer) initParticleTextures() {
 	r.addParticleTexture(partTexSmoke, particlefont, 0, 1, 96, 96, 192, 192)
 	r.addParticleTexture(partTexBlood3, particlefont, 0, 1, 192, 96, 256, 160)
 	r.addParticleTexture(partTexBubble, particlefont, 0, 1, 192, 160, 224, 192)
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		r.addParticleTexture(partTexDPSmoke, particlefont, i, 8, i*32, 64, (i+1)*32, 96)
 	}
 
@@ -518,7 +518,7 @@ func (r *Renderer) updateQMB() {
 	grav := float32(float64(r.scene.Gravity) / 800.0)
 	frametime := r.scene.FrameTime
 
-	for i := 0; i < int(numPartTypes); i++ {
+	for i := range int(numPartTypes) {
 		pt := &r.qmbTypes[i]
 
 		// C aliases pt->start as the previous particle's next; a link pointer does the same
@@ -626,7 +626,7 @@ func pipeForBlend(SrcBlend, DstBlend int) int {
 func (r *Renderer) billboardParticle(ptex *qmbTexture, p *qmbParticle, coord []qmath.Vec3) {
 	var newcoord [4]qmath.Vec3
 
-	for j := 0; j < 4; j++ {
+	for j := range 4 {
 		newcoord[j].SetMA(&p.org, p.size, &coord[j])
 	}
 
@@ -637,7 +637,7 @@ func (r *Renderer) billboardParticleRotated(ptex *qmbTexture, p *qmbParticle, co
 	var rotated qmath.Vec3
 	var newcoord [4]qmath.Vec3
 
-	for j := 0; j < 4; j++ {
+	for j := range 4 {
 		rotated = qmath.RotateAround(vpn, coord[j], p.rotAngle)
 		newcoord[j].SetMA(&p.org, p.size, &rotated)
 	}
@@ -666,7 +666,7 @@ func (r *Renderer) drawQMB() {
 	billboard[0] = qmath.Neg(billboard[2])
 	billboard[1] = qmath.Neg(billboard[3])
 
-	for i := 0; i < int(numPartTypes); i++ {
+	for i := range int(numPartTypes) {
 		pt := &r.qmbTypes[i]
 		if pt.start == nil {
 			continue
@@ -687,7 +687,7 @@ func (r *Renderer) drawQMB() {
 				edgecolor[2] = p.color[2] >> 1
 				edgecolor[3] = 0
 				for j := 7; j >= 0; j-- {
-					for k := 0; k < 3; k++ {
+					for k := range 3 {
 						v[k] = p.org[k] - p.vel[k]/8 + r.ViewRight[k]*cosTable[j%7]*p.size + r.ViewUp[k]*sinTable[j%7]*p.size
 					}
 					edges[7-j] = v
@@ -710,7 +710,7 @@ func (r *Renderer) drawQMB() {
 				edgecolor[2] = p.color[2] >> 1
 				edgecolor[3] = 0
 				for j := 7; j >= 0; j-- {
-					for k := 0; k < 3; k++ {
+					for k := range 3 {
 						v[k] = neworg[k] + r.ViewRight[k]*cosTable[j%7]*p.size + r.ViewUp[k]*sinTable[j%7]*p.size
 					}
 					edges[7-j] = v
@@ -810,15 +810,15 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 			p.vel[1] = float32((sys.Rand() % int(tempSize)) - (int(tempSize) / 2))
 			p.vel[2] = float32((sys.Rand() % int(tempSize)) - (int(tempSize) / 3))
 		case partSmoke:
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = float32(float64(org[j]) + float64((sys.Rand()&31)-16)/2.0)
 			}
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32(float64((sys.Rand()%10)-5) / 20.0)
 			}
 		case partFire:
 			p.org = org
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32(float64((sys.Rand()%160)-80) * (float64(size) / 25.0))
 			}
 		case partBubble:
@@ -845,10 +845,10 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 			p.org = org
 			p.vel = dir
 		case partInfernoTrail:
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32(sys.Rand()&15) - 8
 			}
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32((sys.Rand() & 3) - 2)
 			}
 			p.growth = -1.5
@@ -859,7 +859,7 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 		case partSparkRay:
 			p.endOrg = org
 			p.org = dir
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32((sys.Rand() & 127) - 64)
 			}
 			p.growth = -16
@@ -871,16 +871,16 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 			p.vel = dir
 			p.growth = 1.75
 		case partBlood1, partBlood2:
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32(sys.Rand()&15) - 8
 			}
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32((sys.Rand() & 63) - 32)
 			}
 		case partBlood3:
 			p.size = float32(float64(size*float32(sys.Rand()%20)) / 5.0)
 			p.org = org
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.vel[j] = float32((sys.Rand() % 40) - 20)
 			}
 		default:
@@ -949,17 +949,17 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 					p.growth = -size / time
 				case partBlood3:
 					p.org = point
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = float32(float64(p.org[j]) + float64((sys.Rand()&15)-8)/8.0)
 					}
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.vel[j] = float32(float64((sys.Rand()&15)-8) / 2.0)
 					}
 					p.size = float32(float64(size*float32(sys.Rand()%20)) / 10.0)
 					p.growth = 6
 				case partSmoke:
 					p.org = point
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = float32(float64(p.org[j]) + float64((sys.Rand()&7)-4)/8.0)
 					}
 					p.vel[0], p.vel[1] = 0, 0
@@ -968,14 +968,14 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 					p.rotSpeed = float32((sys.Rand() & 63) + 96)
 				case partDPSmoke:
 					p.org = point
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.vel[j] = float32((sys.Rand() % 10) - 5)
 					}
 					p.growth = 3
 					p.rotSpeed = float32((sys.Rand() & 63) + 96)
 				case partDPFire:
 					p.org = point
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.vel[j] = float32((sys.Rand() % 40) - 20)
 					}
 				default:
@@ -1080,7 +1080,7 @@ func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int
 		// with fewer particles than chunks every particle gets one
 		every := max(1, particlecount/chunkcount)
 		r.addParticle(now, partGunBlast, org, blastcount, float32(blastsize), blasttime, nil, zeroDir)
-		for i := 0; i < particlecount; i++ {
+		for i := range particlecount {
 			neworg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
 			neworg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
 			neworg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
@@ -1201,9 +1201,9 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 
 	color[0], color[1], color[2] = 140, 140, 255
 	angle = qmath.Vec3{}
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		angle[2] = 0
-		for j := 0; j < 5; j++ {
+		for range 5 {
 			qmath.AngleVectors(angle, nil, nil, &neworg)
 			neworg = qmath.MA(org, 70, neworg)
 			r.addParticle(now, partSparkRay, org, 1, float32(6+(i&3)), 5, &color, neworg)
@@ -1229,9 +1229,9 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 		r.addParticle(now, partFire, org, 14, 33, 0.75, &flame, zeroDir)
 	}
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		angle[2] = 0
-		for j := 0; j < 5; j++ {
+		for range 5 {
 			qmath.AngleVectors(angle, nil, nil, &neworg)
 			neworg = qmath.MA(org, 90, neworg)
 			r.addParticle(now, partSparkRay, org, 1, float32(9+(i&3)), 0.75, nil, neworg)
@@ -1336,7 +1336,7 @@ func (r *Renderer) renderLight(light *Light) {
 	ecol = [4]byte{0, 0, 0, 255}
 
 	for i := 16; i >= 0; i-- {
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			edges[16-i][j] = light.Origin[j] + (right[j]*bubbleCos[16-i]+up[j]*bubbleSin[16-i])*rad
 		}
 	}
@@ -1354,9 +1354,9 @@ func (r *Renderer) renderLights() {
 
 	r.lightFrameCount = r.frameCount + 1 // because the count hasn't advanced yet for this frame
 
-	for i := uint(0); i < MaxLights/32; i++ {
+	for i := range uint(MaxLights / 32) {
 		if r.scene.ActiveLights[i] != 0 {
-			for j := uint(0); j < 32; j++ {
+			for j := range uint(32) {
 				if r.scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MaxLights {
 					l := &r.scene.Lights[i*32+j]
 

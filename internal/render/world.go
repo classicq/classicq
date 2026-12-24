@@ -95,7 +95,7 @@ func (r *Renderer) shutdownWorld() {
 	r.numWorldVBs = 0
 	r.currentVB = nil
 
-	for i := 0; i < maxLightmaps; i++ {
+	for i := range maxLightmaps {
 		if r.lightmapPages[i] != nil {
 			r.releaseTexture(r.lightmapPages[i])
 			r.lightmapPages[i] = nil
@@ -187,7 +187,7 @@ func (r *Renderer) buildLightList(surf *model.Surface) int {
 
 		iminlight = irad - iminlight
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			impact[i] = lights[lnum].Origin[i] - surf.Plane.Normal[i]*dist
 		}
 
@@ -196,19 +196,13 @@ func (r *Renderer) buildLightList(surf *model.Surface) int {
 
 		// check if this dlight will touch the surface
 		if local[1] > 0 {
-			tdmin = local[1] - (tmax << 4)
-			if tdmin < 0 {
-				tdmin = 0
-			}
+			tdmin = max(local[1]-(tmax<<4), 0)
 		} else {
 			tdmin = -local[1]
 		}
 
 		if local[0] > 0 {
-			sdmin = local[0] - (smax << 4)
-			if sdmin < 0 {
-				sdmin = 0
-			}
+			sdmin = max(local[0]-(smax<<4), 0)
 		} else {
 			sdmin = -local[0]
 		}
@@ -254,7 +248,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 	smax := (int(surf.Extents[0]) >> 4) + 1
 	tmax := (int(surf.Extents[1]) >> 4) + 1
 
-	for i := 0; i < numdlights; i++ {
+	for i := range numdlights {
 		light := &r.lightList[i]
 		if colorLights.Float() != 0 {
 			color = lightColors[light.kind]
@@ -267,7 +261,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 
 		tdSigned := light.local[1]
 		dest := 0
-		for t := 0; t < tmax; t++ {
+		for range tmax {
 			td := tdSigned
 			if td < 0 {
 				td = -td
@@ -275,7 +269,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 			tdSigned -= 16
 			sdSigned := light.local[0]
 
-			for s := 0; s < smax; s++ {
+			for range smax {
 				sd := sdSigned
 				if sdSigned < 0 {
 					sd = -sdSigned
@@ -304,7 +298,7 @@ func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blocksi
 		for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
 			scale := uint32(r.lightStyleValue[surf.Styles[maps]])
 			surf.CachedLight[maps] = int(scale) // 8.8 fraction
-			for i := 0; i < blocksize; i++ {
+			for i := range blocksize {
 				r.blockLights[i] += uint32(lightmap[i]) * scale
 			}
 			lightmap = lightmap[blocksize:] // skip to next lightmap
@@ -315,25 +309,16 @@ func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blocksi
 func (r *Renderer) storeLightmapMode2(stride, smax, tmax int, dest []byte) {
 	bl := 0
 	d := 0
-	for i := 0; i < tmax; i++ {
+	for range tmax {
 		for j := smax; j != 0; j-- {
 			t := int(r.blockLights[bl+0])
-			t = (t >> 8) + (t >> 9)
-			if t > 255 {
-				t = 255
-			}
+			t = min((t>>8)+(t>>9), 255)
 			dest[d+0] = byte(t)
 			t = int(r.blockLights[bl+1])
-			t = (t >> 8) + (t >> 9)
-			if t > 255 {
-				t = 255
-			}
+			t = min((t>>8)+(t>>9), 255)
 			dest[d+1] = byte(t)
 			t = int(r.blockLights[bl+2])
-			t = (t >> 8) + (t >> 9)
-			if t > 255 {
-				t = 255
-			}
+			t = min((t>>8)+(t>>9), 255)
 			dest[d+2] = byte(t)
 			dest[d+3] = 255
 			bl += 3
@@ -346,25 +331,16 @@ func (r *Renderer) storeLightmapMode2(stride, smax, tmax int, dest []byte) {
 func (r *Renderer) storeLightmapMode0(stride, smax, tmax int, dest []byte) {
 	bl := 0
 	d := 0
-	for i := 0; i < tmax; i++ {
+	for range tmax {
 		for j := smax; j != 0; j-- {
 			t := int(r.blockLights[bl+0])
-			t = t >> 7
-			if t > 255 {
-				t = 255
-			}
+			t = min(t>>7, 255)
 			dest[d+0] = byte(t)
 			t = int(r.blockLights[bl+1])
-			t = t >> 7
-			if t > 255 {
-				t = 255
-			}
+			t = min(t>>7, 255)
 			dest[d+1] = byte(t)
 			t = int(r.blockLights[bl+2])
-			t = t >> 7
-			if t > 255 {
-				t = 255
-			}
+			t = min(t>>7, 255)
 			dest[d+2] = byte(t)
 			dest[d+3] = 255
 			bl += 3
@@ -395,12 +371,12 @@ func (r *Renderer) buildLightmap(surf *model.Surface, dest []byte, stride int, n
 
 	// set to full bright if no light data
 	if r.world.LightData == nil {
-		for i := 0; i < blocksize; i++ {
+		for i := range blocksize {
 			r.blockLights[i] = 255 << 8
 		}
 	} else {
 		// clear to no light
-		for i := 0; i < blocksize; i++ {
+		for i := range blocksize {
 			r.blockLights[i] = 0
 		}
 
@@ -511,7 +487,7 @@ func (r *Renderer) renderAllDynamicLightmaps(mod *model.Model) {
 			continue
 		}
 
-		for waterline := 0; waterline < 2; waterline++ {
+		for waterline := range 2 {
 			for s := mod.Textures[i].Chain[waterline]; s != nil; s = s.ChainNext {
 				r.renderDynamicLightmaps(s)
 			}
@@ -533,7 +509,7 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 		return
 	}
 
-	for i := 0; i < maxLightmaps; i++ {
+	for i := range maxLightmaps {
 		if r.lightmapPages[i] == nil || !r.lightmapModified[i] {
 			continue
 		}
@@ -586,11 +562,11 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe int, next func(*model.Poly) *model.Poly) {
 	var firstindex uint32
 
-	for j := 0; j < (maxNamedTextures+31)/32; j++ {
+	for j := range (maxNamedTextures + 31) / 32 {
 		if used[j] == 0 {
 			continue
 		}
-		for i := 0; i < 32; i++ {
+		for i := range 32 {
 			if used[j]&(1<<uint(i)) == 0 {
 				continue
 			}
@@ -808,7 +784,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 		runfirst := uint32(0)
 		runpage := -1
 
-		for waterline := 0; waterline < 2; waterline++ {
+		for waterline := range 2 {
 			for s := mod.Textures[i].Chain[waterline]; s != nil; s = s.ChainNext {
 				if s.Polys == nil {
 					continue
@@ -1027,8 +1003,8 @@ func boundPoly(numverts int, verts []float32, mins, maxs *qmath.Vec3) {
 	mins[0], mins[1], mins[2] = 9999, 9999, 9999
 	maxs[0], maxs[1], maxs[2] = -9999, -9999, -9999
 	v := 0
-	for i := 0; i < numverts; i++ {
-		for j := 0; j < 3; j++ {
+	for range numverts {
+		for j := range 3 {
 			if verts[v] < mins[j] {
 				mins[j] = verts[v]
 			}
@@ -1054,7 +1030,7 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 
 	boundPoly(numverts, verts, &mins, &maxs)
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		m := (mins[i] + maxs[i]) * 0.5
 		m = float32(float64(subdivide) * math.Floor(float64(m/subdivide)+0.5))
 		if maxs[i]-m < 8 {
@@ -1075,7 +1051,7 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 		copy(verts[numverts*3:numverts*3+3], verts[0:3])
 
 		f, b := 0, 0
-		for j = 0; j < numverts; j++ {
+		for j = range numverts {
 			v := verts[j*3:]
 			if dist[j] >= 0 {
 				copy(front[f*3:f*3+3], v[0:3])
@@ -1091,7 +1067,7 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 			if (dist[j] > 0) != (dist[j+1] > 0) {
 				// clip point
 				frac := dist[j] / (dist[j] - dist[j+1])
-				for k := 0; k < 3; k++ {
+				for k := range 3 {
 					e := v[k] + frac*(v[3+k]-v[k])
 					front[f*3+k] = e
 					back[b*3+k] = e
@@ -1109,7 +1085,7 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 	poly := &model.WarpPoly{NumVerts: numverts, Verts: make([][model.WarpVertexSize]float32, numverts)}
 	poly.Next = warpface.WarpPolys
 	warpface.WarpPolys = poly
-	for i := 0; i < numverts; i++ {
+	for i := range numverts {
 		v := qmath.Vec3{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
 		poly.Verts[i][0] = v[0]
 		poly.Verts[i][1] = v[1]
@@ -1164,7 +1140,7 @@ func (r *Renderer) setSky(skyname string) int {
 	var data [6][]byte
 	var imagewidth, imageheight int
 
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
 		if data[i] == nil {
 			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
@@ -1187,7 +1163,7 @@ func (r *Renderer) setSky(skyname string) int {
 		r.nextTexNum += 6
 	}
 
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		r.bind(r.skyboxTextures + i)
 		r.upload32(data[i], imagewidth, imageheight, texNoCompress)
 		r.setTexturePrefs(r.skyboxTextures+i, prefLinear|prefClamp)
@@ -1263,8 +1239,8 @@ func (r *Renderer) initSky(texturedata []byte) {
 
 	// make an average value for the back to avoid a fringe on the top level
 	red, green, blue := 0, 0, 0
-	for i := 0; i < 128; i++ {
-		for j := 0; j < 128; j++ {
+	for i := range 128 {
+		for j := range 128 {
 			p := int(src[i*256+j+128])
 			rgba := r.paletteRGBA[p]
 			trans[(i*128)+j] = rgba
@@ -1280,8 +1256,8 @@ func (r *Renderer) initSky(texturedata []byte) {
 	tex := r.createTextureRGBA(transBytes, 128, 128, 0)
 	r.setTexture(r.solidSkyTexture, tex, 128, 128, prefLinear)
 
-	for i := 0; i < 128; i++ {
-		for j := 0; j < 128; j++ {
+	for i := range 128 {
+		for j := range 128 {
 			p := int(src[i*256+j])
 			if p != 0 {
 				trans[(i*128)+j] = r.paletteRGBA[p]
@@ -1381,7 +1357,7 @@ func (r *Renderer) drawSkyPolygon(nump int, vecs []float32) {
 	var axis int
 
 	// decide which face it maps to
-	for i := 0; i < nump; i++ {
+	for i := range nump {
 		v[0] += vecs[i*3+0]
 		v[1] += vecs[i*3+1]
 		v[2] += vecs[i*3+2]
@@ -1407,7 +1383,7 @@ func (r *Renderer) drawSkyPolygon(nump int, vecs []float32) {
 	}
 
 	// project new texture coords
-	for i := 0; i < nump; i++ {
+	for i := range nump {
 		vv := vecs[i*3:]
 		j := vecToST[axis][2]
 		if j > 0 {
@@ -1511,7 +1487,7 @@ func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
 	copy(vecs[i*3:i*3+3], vecs[0:3])
 	newc[0], newc[1] = 0, 0
 
-	for i = 0; i < nump; i++ {
+	for i = range nump {
 		v := vecs[i*3:]
 		switch sides[i] {
 		case sideFront:
@@ -1532,7 +1508,7 @@ func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
 		}
 
 		d := dists[i] / (dists[i] - dists[i+1])
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			e := v[j] + d*(v[j+3]-v[j])
 			newv[0][newc[0]*3+j] = e
 			newv[1][newc[1]*3+j] = e
@@ -1561,7 +1537,7 @@ func (r *Renderer) addSkyBoxSurface(fa *model.Surface) {
 }
 
 func (r *Renderer) clearSkyBox() {
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		r.skyMins[0][i], r.skyMins[1][i] = 9999, 9999
 		r.skyMaxs[0][i], r.skyMaxs[1][i] = -9999, -9999
 	}
@@ -1575,7 +1551,7 @@ func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
 	b[1] = t * float32(farclip>>1)
 	b[2] = float32(farclip >> 1)
 
-	for j := 0; j < 3; j++ {
+	for j := range 3 {
 		k := stToVec[axis][j]
 		if k < 0 {
 			v[j] = -b[-k-1]
@@ -1616,7 +1592,7 @@ func (r *Renderer) drawSkyBox() {
 		r.addSkyBoxSurface(fa)
 	}
 
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		if r.skyMins[0][i] >= r.skyMaxs[0][i] || r.skyMins[1][i] >= r.skyMaxs[1][i] {
 			continue
 		}
@@ -1699,9 +1675,9 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 
 	// calculate dynamic lighting for bmodel if it's not an instanced model
 	if clmodel.FirstModelSurface != 0 {
-		for li := uint(0); li < MaxLights/32; li++ {
+		for li := range uint(MaxLights / 32) {
 			if r.scene.ActiveLights[li] != 0 {
-				for lj := uint(0); lj < 32; lj++ {
+				for lj := range uint(32) {
 					if (r.scene.ActiveLights[li]&(1<<lj)) != 0 && li*32+lj < MaxLights {
 						k := int(li*32 + lj)
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
@@ -1798,7 +1774,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 
 	if clipflags != 0 {
 		mins, maxs := (*qmath.Vec3)(minmaxs[:3]), (*qmath.Vec3)(minmaxs[3:])
-		for c := 0; c < 4; c++ {
+		for c := range 4 {
 			if clipflags&(1<<c) == 0 {
 				continue // don't need to clip against it
 			}
@@ -1962,7 +1938,7 @@ func (r *Renderer) markLeaves() {
 			count := (r.world.NumLeafs + 7) >> 3
 			copy(solid[:count], vis)
 			src := r.world.LeafPVS(r.viewLeaf2)
-			for i := 0; i < count; i++ {
+			for i := range count {
 				solid[i] |= src[i]
 			}
 			vis = solid[:]
@@ -2002,7 +1978,7 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 		sys.Fatalf("AllocBlock: Bad dimensions")
 	}
 
-	for texnum := 0; texnum < maxLightmaps; texnum++ {
+	for texnum := range maxLightmaps {
 		best := blockHeight + 1
 
 		for i := 0; i < blockWidth-w; i++ {
@@ -2030,7 +2006,7 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 			continue
 		}
 
-		for i := 0; i < w; i++ {
+		for i := range w {
 			r.lightmapAllocated[texnum][*x+i] = best + h
 		}
 
@@ -2049,7 +2025,7 @@ func buildSurfaceDisplayList(mod *model.Model, fa *model.Surface) {
 	poly := &model.Poly{NumVerts: lnumverts, Verts: make([][model.VertexSize]float32, lnumverts)}
 	fa.Polys = poly
 
-	for i := 0; i < lnumverts; i++ {
+	for i := range lnumverts {
 		lindex := mod.SurfEdges[fa.FirstEdge+i]
 
 		var vec qmath.Vec3
@@ -2248,7 +2224,7 @@ func (r *Renderer) buildLightmaps(models []*model.Model) {
 	}
 
 	// create pages for the used slots, first upload sends whole pages
-	for i := 0; i < maxLightmaps; i++ {
+	for i := range maxLightmaps {
 		if r.lightmapAllocated[i][0] == 0 {
 			break // no more used
 		}

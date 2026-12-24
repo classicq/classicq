@@ -67,7 +67,7 @@ func (c *Client) dumpFrame() {
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(c.Game.simOrigin), hv(c.Game.SimVelocity), hv(c.Game.simAngles), hv(c.Game.viewAngles))
 
 	fmt.Fprintf(w, "S")
-	for i := 0; i < protocol.MaxStats; i++ {
+	for i := range protocol.MaxStats {
 		fmt.Fprintf(w, " %d", c.Game.Stats[i])
 	}
 	fmt.Fprintf(w, "\n")
@@ -81,7 +81,7 @@ func (c *Client) dumpFrame() {
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		s := &frame.Players[i]
 		if s.MessageNum != c.Game.ParseCount {
 			continue

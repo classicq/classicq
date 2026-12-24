@@ -29,7 +29,7 @@ func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]
 	}
 
 	for tri := 0; tri < a.NumTris; tri++ {
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			vert := triangles[tri].vertIndex[i]
 			var new_ byte
 			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 {
@@ -64,7 +64,7 @@ func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
 	min_ := uint16(65535)
 	max_ := uint16(0)
 	for tri := 0; tri < a.NumTris; tri++ {
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			vert := uint16(triangles[tri].vertIndex[i])
 
 			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 && backside[vert] != 1 {

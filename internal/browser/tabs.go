@@ -244,10 +244,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 		for x := 0; x < tab.columnCount; x++ {
 			switch tab.columns[x].kind {
 			case columnPing:
-				temp := decimalWidth(int32(b.servers[i].pingTime / 1000))
-				if temp < 4 {
-					temp = 4
-				}
+				temp := max(decimalWidth(int32(b.servers[i].pingTime/1000)), 4)
 				if temp > tab.columns[x].width {
 					tab.columns[x].width = temp
 				}

@@ -420,7 +420,7 @@ func (s *Screen) setupAutoID() {
 	visitem.Up = s.renderer.ViewUp
 	visitem.ViewOrigin = s.renderer.ViewOrigin
 
-	for j := 0; j < protocol.MaxClients; j++ {
+	for j := range protocol.MaxClients {
 		state := &s.client.Game.Frames[s.client.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info := &s.client.Game.Players[j]
 
@@ -476,11 +476,11 @@ func projectPoint(objx, objy, objz float32, model, proj []float32, view []int, w
 	in[2] = objz
 	in[3] = 1.0
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		out[i] = in[0]*model[0*4+i] + in[1]*model[1*4+i] + in[2]*model[2*4+i] + in[3]*model[3*4+i]
 	}
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		in[i] = out[0]*proj[0*4+i] + out[1]*proj[1*4+i] + out[2]*proj[2*4+i] + out[3]*proj[3*4+i]
 	}
 

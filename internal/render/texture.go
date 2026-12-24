@@ -72,10 +72,7 @@ var textureMode = cvar.Var{Name: "gl_texturemode", Default: "gl_nearest"}
 
 func mipLevels(w, h uint32) uint32 {
 	levels := uint32(1)
-	m := w
-	if h > w {
-		m = h
-	}
+	m := max(h, w)
 
 	for m > 1 {
 		m >>= 1
@@ -277,7 +274,7 @@ func (r *Renderer) initTextureTable() {
 func (r *Renderer) shutdownTextureTable() {
 	device := r.device
 
-	for i := 0; i < maxTextures; i++ {
+	for i := range maxTextures {
 		if r.texTable[i].tex != nil && device != nil {
 			sdl.ReleaseGPUTexture(device, r.texTable[i].tex)
 		}
@@ -374,7 +371,7 @@ func (r *Renderer) upload8(data []byte, width, height int, mode int) {
 
 	if mode&texFullbright != 0 {
 		mode |= texAlpha
-		for i := 0; i < size; i++ {
+		for i := range size {
 			if data[i] < 224 {
 				put(i, table[data[i]]&colourMaskRGBA) // zero alpha
 			} else {
@@ -382,7 +379,7 @@ func (r *Renderer) upload8(data []byte, width, height int, mode int) {
 			}
 		}
 	} else {
-		for i := 0; i < size; i++ {
+		for i := range size {
 			put(i, table[data[i]])
 			if data[i] == 255 {
 				hasAlpha = 1
@@ -492,7 +489,7 @@ func (r *Renderer) loadTexturePixels(data []byte, identifier string, width, heig
 	imageSize := width * height
 
 	if mode&texLuma == 0 && r.Gamma != 1 {
-		for i := 0; i < imageSize; i++ {
+		for i := range imageSize {
 			data[4*i+0] = r.gammaTable[data[4*i+0]]
 			data[4*i+1] = r.gammaTable[data[4*i+1]]
 			data[4*i+2] = r.gammaTable[data[4*i+2]]
@@ -501,7 +498,7 @@ func (r *Renderer) loadTexturePixels(data []byte, identifier string, width, heig
 
 	if mode&texAlpha != 0 {
 		mode &^= texAlpha
-		for j := 0; j < imageSize; j++ {
+		for j := range imageSize {
 			if data[4*j+3] < 255 {
 				mode |= texAlpha
 				break
@@ -546,7 +543,7 @@ func (r *Renderer) loadCharsetImage(filename, identifier string) int {
 
 	src := 0
 	dest := 0
-	for i := 0; i < 16; i++ {
+	for range 16 {
 		copy(buf[dest:dest+imageSize>>2], pixels[src:src+imageSize>>2])
 		src += imageSize >> 2
 		dest += imageSize >> 1

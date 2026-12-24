@@ -73,7 +73,7 @@ func (c *Client) ClearTempEntities() {
 	c.explosionsHead.next = &c.explosionsHead
 	c.explosionsHead.prev = &c.explosionsHead
 
-	for i := 0; i < maxExplosions-1; i++ {
+	for i := range maxExplosions - 1 {
 		c.explosions[i].next = &c.explosions[i+1]
 	}
 }
@@ -129,7 +129,7 @@ func (c *Client) parseBeam(m *model.Model) {
 	}
 
 	// override any beam with the same entity
-	for i := 0; i < maxBeams; i++ {
+	for i := range maxBeams {
 		b := &c.beams[i]
 		if b.entity == ent {
 			b.model = m
@@ -141,7 +141,7 @@ func (c *Client) parseBeam(m *model.Model) {
 	}
 
 	// find a free beam
-	for i := 0; i < maxBeams; i++ {
+	for i := range maxBeams {
 		b := &c.beams[i]
 		if b.model == nil || float64(b.endTime) < c.Game.Time {
 			b.entity = ent
@@ -299,7 +299,7 @@ func (c *Client) updateBeams() {
 	truelightning := qtext.Bound(float32(0), trueLightning.Float(), c.Game.trueLightning)
 
 	// update lightning
-	for i := 0; i < maxBeams; i++ {
+	for i := range maxBeams {
 		b := &c.beams[i]
 		if b.model == nil || float64(b.endTime) < c.Game.Time {
 			continue

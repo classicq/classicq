@@ -181,13 +181,7 @@ func (s *Screen) drawConsoleLines(pixellines int) {
 	}
 
 	edit := qtext.CString(s.keyLines[s.editIndex][s.lineScroll:])
-	linelength := uint32(len(edit))
-	if linelength > columns {
-		linelength = columns
-	}
-	if linelength > 2048-1 {
-		linelength = 2048 - 1
-	}
+	linelength := min(min(uint32(len(edit)), columns), 2048-1)
 	tmpline := make([]byte, linelength+1)
 	copy(tmpline, edit)
 

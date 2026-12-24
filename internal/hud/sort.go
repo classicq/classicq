@@ -197,7 +197,7 @@ func (h *HUD) sortTeams() {
 				return
 			}
 
-			for j = 0; j < protocol.MaxClients; j++ {
+			for j = range protocol.MaxClients {
 				s = &h.client.Game.Players[j]
 				if s.Name == "" || s.Spectator != 0 || playerTeam[j] != i {
 					continue

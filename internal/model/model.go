@@ -223,9 +223,9 @@ func Clear() {
 func find(name string) *Model {
 	var searchname string
 
-	p := strings.IndexByte(name, '*')
-	if p >= 0 {
-		searchname = name[:p]
+	before, after, ok := strings.Cut(name, "*")
+	if ok {
+		searchname = before
 	} else {
 		searchname = name
 	}
@@ -243,12 +243,12 @@ func find(name string) *Model {
 		mod = mod.next
 	}
 
-	if p >= 0 {
+	if ok {
 		if mod == nil {
 			sys.Fatalf("Mod_FindName: Submodel for non-existant model %s requested\n", searchname)
 		}
 
-		submodel := qtext.Atoi(name[p+1:])
+		submodel := qtext.Atoi(after)
 		if !(submodel > 0 && submodel < mod.NumSubmodels) {
 			sys.Fatalf("Mod_FindName: Requested submodel %d out of range\n", submodel)
 		}
@@ -324,7 +324,7 @@ func leShort(b []byte) int16   { return int16(binary.LittleEndian.Uint16(b)) }
 func radiusFromBounds(mins, maxs qmath.Vec3) float32 {
 	var corner qmath.Vec3
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if math.Abs(float64(mins[i])) > math.Abs(float64(maxs[i])) {
 			corner[i] = float32(math.Abs(float64(mins[i])))
 		} else {

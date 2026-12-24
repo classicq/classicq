@@ -256,7 +256,7 @@ func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	cx := x
 	cy := y
 	r.DrawPicture(r.boxTL, cx, cy, 8, 8)
-	for n := 0; n < lines; n++ {
+	for range lines {
 		cy += 8
 		r.DrawPicture(r.boxML, cx, cy, 8, 8)
 	}
@@ -281,7 +281,7 @@ func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	// draw right side
 	cy = y
 	r.DrawPicture(r.boxTR, cx, cy, 8, 8)
-	for n := 0; n < lines; n++ {
+	for range lines {
 		cy += 8
 		r.DrawPicture(r.boxMR, cx, cy, 8, 8)
 	}

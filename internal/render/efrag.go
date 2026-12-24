@@ -31,7 +31,7 @@ func (r *Renderer) ClearEfrags() {
 
 	// chain them together into a free list
 	r.freeEfrags = &r.efrags[0]
-	for i := 0; i < maxEfrags-1; i++ {
+	for i := range maxEfrags - 1 {
 		r.efrags[i].entNext = &r.efrags[i+1]
 	}
 	r.efrags[maxEfrags-1].entNext = nil
@@ -113,7 +113,7 @@ func (r *Renderer) AddEfrags(ent *Entity) {
 
 	entmodel := ent.Model
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		r.addMins[i] = ent.Origin[i] + entmodel.Mins[i]
 		r.addMaxs[i] = ent.Origin[i] + entmodel.Maxs[i]
 	}

@@ -13,7 +13,7 @@ func init() {
 	}
 	Readable[127] = '_'
 	Readable[128+127] = '_'
-	for i := 0; i < 32; i++ {
+	for i := range 32 {
 		Readable[128+i] = Readable[i]
 	}
 	Readable[128] = '_'

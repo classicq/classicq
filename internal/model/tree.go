@@ -168,10 +168,10 @@ func (m *Model) loadNodes(l *lump) {
 	m.Nodes = out
 	m.NumNodes = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*nodeSize:]
 		o := &out[i]
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			o.MinMaxs[j] = float32(leShort(b[8+j*2:]))
 			o.MinMaxs[3+j] = float32(leShort(b[14+j*2:]))
 		}
@@ -181,7 +181,7 @@ func (m *Model) loadNodes(l *lump) {
 		o.FirstSurface = uint32(uint16(leShort(b[20:])))
 		o.NumSurfaces = uint32(uint16(leShort(b[22:])))
 
-		for j := 0; j < 2; j++ {
+		for j := range 2 {
 			p := int(leShort(b[4+j*2:]))
 			if p >= 0 {
 				o.Children[j] = uint32(p)
@@ -205,10 +205,10 @@ func (m *Model) loadNodesBSP2(l *lump) {
 	m.Nodes = out
 	m.NumNodes = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*nodeSizeBSP2:]
 		o := &out[i]
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			o.MinMaxs[j] = leFloat(b[12+j*4:])
 			o.MinMaxs[3+j] = leFloat(b[24+j*4:])
 		}
@@ -218,7 +218,7 @@ func (m *Model) loadNodesBSP2(l *lump) {
 		o.FirstSurface = uint32(leLong(b[36:]))
 		o.NumSurfaces = uint32(leLong(b[40:]))
 
-		for j := 0; j < 2; j++ {
+		for j := range 2 {
 			p := int(leLong(b[4+j*4:]))
 			if p >= 0 {
 				o.Children[j] = uint32(p)
@@ -242,10 +242,10 @@ func (m *Model) loadLeafs(l *lump) {
 
 	m.Leafs = out
 	m.NumLeafs = count
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*leafSize:]
 		o := &out[i]
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			o.MinMaxs[j] = float32(leShort(b[8+j*2:]))
 			o.MinMaxs[3+j] = float32(leShort(b[14+j*2:]))
 		}
@@ -267,7 +267,7 @@ func (m *Model) loadLeafs(l *lump) {
 			o.compressedVis = m.visData[p:]
 		}
 
-		for j := 0; j < 4; j++ {
+		for j := range 4 {
 			o.AmbientLevel[j] = b[24+j]
 		}
 
@@ -290,10 +290,10 @@ func (m *Model) loadLeafsBSP2(l *lump) {
 
 	m.Leafs = out
 	m.NumLeafs = count
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*leafSizeBSP2:]
 		o := &out[i]
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			o.MinMaxs[j] = leFloat(b[8+j*4:])
 			o.MinMaxs[3+j] = leFloat(b[20+j*4:])
 		}
@@ -315,7 +315,7 @@ func (m *Model) loadLeafsBSP2(l *lump) {
 			o.compressedVis = m.visData[p:]
 		}
 
-		for j := 0; j < 4; j++ {
+		for j := range 4 {
 			o.AmbientLevel[j] = b[40+j]
 		}
 

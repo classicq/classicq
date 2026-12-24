@@ -108,7 +108,7 @@ func md4Block(m *md4, X *[16]uint32) {
 }
 
 func load64(M *[16]uint32, in []byte) {
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		M[i] = uint32(in[i*4+3])<<24 | uint32(in[i*4+2])<<16 | uint32(in[i*4+1])<<8 | uint32(in[i*4+0])
 	}
 }

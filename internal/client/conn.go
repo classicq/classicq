@@ -276,7 +276,7 @@ func (nq *Conn) generateFrames() {
 			nq.normalImpulse = 0
 		}
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			hej.Angles[i] = float32(float64(qmath.Rint(float64(hej.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 		}
 
@@ -382,7 +382,7 @@ func (nq *Conn) disconnect() {
 	var disconnectmessage [10 + 6]byte
 
 	if nq.state.Load() == stateConnected {
-		for i := 0; i < 3; i++ {
+		for range 3 {
 			binary.LittleEndian.PutUint32(disconnectmessage[0:], nq.outgoingSequence)
 			binary.LittleEndian.PutUint32(disconnectmessage[4:], nq.incomingSequence)
 
@@ -417,10 +417,7 @@ func (nq *Conn) handlePacket(netpacket *netPacket) {
 		nq.replyReceived[sequenceNumber%packetLossHistory] = 1
 
 		lostpackets := uint32(0)
-		j := nq.outgoingSequence
-		if j > packetLossHistory {
-			j = packetLossHistory
-		}
+		j := min(nq.outgoingSequence, packetLossHistory)
 
 		j -= nq.outgoingSequence - sequenceNumber + 1
 
@@ -928,10 +925,7 @@ func (nq *Conn) setFPS(fps uint) {
 	if fps != 0 {
 		nq.mu.Lock()
 
-		nq.frameMicros = uint32(1000000 / fps)
-		if nq.frameMicros < 1000 {
-			nq.frameMicros = 1000
-		}
+		nq.frameMicros = max(uint32(1000000/fps), 1000)
 
 		if clampToIntegerMs != 0 {
 			nq.frameMicros += 999

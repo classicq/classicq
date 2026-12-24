@@ -144,8 +144,8 @@ func (m *Mixer) paint(endtime int) {
 func initScaleTable() {
 	var i, j int
 
-	for i = 0; i < 32; i++ {
-		for j = 0; j < 256; j++ {
+	for i = range 32 {
+		for j = range 256 {
 			scaleTable[i][j] = int32(int8(j)) * int32(i) * 8
 		}
 	}
@@ -168,7 +168,7 @@ func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
 	rscale = &scaleTable[ch.rightVol>>3]
 	sfx = sc.data[ch.pos:]
 
-	for i = 0; i < count; i++ {
+	for i = range count {
 		data = int(sfx[i])
 		m.paintBuffer[i].left += lscale[data]
 		m.paintBuffer[i].right += rscale[data]
@@ -188,7 +188,7 @@ func (m *Mixer) paintFrom16(ch *channel, sc *cache, count int) {
 	rightvol = int32(ch.rightVol)
 	sfx = sc.data[2*ch.pos:]
 
-	for i = 0; i < count; i++ {
+	for i = range count {
 		data = int32(int16(uint16(sfx[2*i]) | uint16(sfx[2*i+1])<<8))
 		left = (data * leftvol) >> 8
 		right = (data * rightvol) >> 8

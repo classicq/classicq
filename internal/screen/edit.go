@@ -491,7 +491,7 @@ func removeColors(name string) string {
 func (s *Screen) findBestNick(partial string) int {
 	bestplayer, best := -1, -1
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if s.client.Game.Players[i].Name != "" {
 			name := qtext.Truncate(s.client.Game.Players[i].Name, client.MaxScoreboardName)
 			name = removeColors(name)

@@ -102,7 +102,7 @@ func (c *Client) matchPlayerTeam() string {
 func (c *Client) enemyName() string {
 	myname := c.matchPlayerName()
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			name := c.Game.Players[i].userInfo.Value("name")
 			if name != myname {
@@ -117,7 +117,7 @@ func (c *Client) enemyName() string {
 func (c *Client) enemyTeam() string {
 	myteam := c.matchPlayerTeam()
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			team := c.Game.Players[i].Team
 			if team != "" && team != myteam {
@@ -136,7 +136,7 @@ func (c *Client) matchCountPlayers() int {
 func (c *Client) countTeamMembers(team string) int {
 	count := 0
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}
@@ -151,7 +151,7 @@ func (c *Client) countTeamMembers(team string) int {
 func (c *Client) nameAndCleanTeamMembers(team string) string {
 	namebuf := ""
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}
@@ -175,7 +175,7 @@ func matchMapName() string {
 func (c *Client) playerNames() (name1, name2 string) {
 	var s1, s2 *string
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}
@@ -205,7 +205,7 @@ func (c *Client) teamNames(teams *[protocol.MaxClients]string, max int) int {
 	// caller's array as it was
 	*teams = [protocol.MaxClients]string{}
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}
@@ -409,7 +409,7 @@ func (c *Client) readMatchInfo() *matchInfo {
 	matchinfo.team1 = qtext.Truncate(cleanString(matchinfo.team1, false), protocol.MaxInfoString)
 	matchinfo.team2 = qtext.Truncate(cleanString(matchinfo.team2, false), protocol.MaxInfoString)
 
-	for i := 0; i < numteams; i++ {
+	for i := range numteams {
 		matchinfo.multiTeamNames = qtext.Append(matchinfo.multiTeamNames, cleanString(teamnames[i], false), maxStaticString)
 		if i < numteams-1 {
 			matchinfo.multiTeamNames = qtext.Append(matchinfo.multiTeamNames, matchNameVersus.String(), maxStaticString)
@@ -417,7 +417,7 @@ func (c *Client) readMatchInfo() *matchInfo {
 	}
 
 	maxteamsize := 0
-	for i := 0; i < numteams; i++ {
+	for i := range numteams {
 		teamsize := c.countTeamMembers(teamnames[i])
 		if teamnames[i] != "" {
 			maxteamsize = max(maxteamsize, teamsize)
@@ -828,7 +828,7 @@ func (c *Client) takeScreenshot() {
 
 	// make sure there are actually some frags on the board, and somebody besides us
 	haveOpponent := false
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}

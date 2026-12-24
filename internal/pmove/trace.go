@@ -56,7 +56,7 @@ func init() {
 	boxHull.FirstClipNode = 0
 	boxHull.LastClipNode = 5
 
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		boxClipNodes[i].PlaneNum = i
 
 		side := i & 1
@@ -198,7 +198,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	frac = qtext.Bound(0, frac, 1)
 
 	midf = p1f + (p2f-p1f)*frac
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		mid[i] = p1[i] + frac*(p2[i]-p1[i])
 	}
 
@@ -238,7 +238,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 			return false
 		}
 		midf = p1f + (p2f-p1f)*frac
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			mid[i] = p1[i] + frac*(p2[i]-p1[i])
 		}
 	}

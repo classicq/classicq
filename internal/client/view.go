@@ -101,7 +101,7 @@ func (c *Client) parseDamage() {
 
 	armor := c.netMessage.ReadUint8()
 	blood := c.netMessage.ReadUint8()
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		from[i] = c.readCoord()
 	}
 
@@ -113,13 +113,7 @@ func (c *Client) parseDamage() {
 	c.Game.FaceAnimTime = float32(c.Game.Time + 0.2) // but sbar face into pain frame
 
 	dmg := &c.Game.colorShifts[shiftDamage]
-	dmg.percent = int(float32(dmg.percent) + 3*count)
-	if dmg.percent < 0 {
-		dmg.percent = 0
-	}
-	if dmg.percent > 150 {
-		dmg.percent = 150
-	}
+	dmg.percent = min(max(int(float32(dmg.percent)+3*count), 0), 150)
 
 	fraction := DamageShift.Float()
 	if fraction < 0 {
@@ -202,7 +196,7 @@ func (c *Client) setupRGBMap(rgbmap []byte, size uint) {
 
 		if size >= 768+1+numboxes {
 			counts := uint(0)
-			for i := uint(0); i < numboxes; i++ {
+			for i := range numboxes {
 				counts += uint(uc[i])
 			}
 
@@ -213,7 +207,7 @@ func (c *Client) setupRGBMap(rgbmap []byte, size uint) {
 
 				counts = 0
 
-				for i := uint(0); i < numboxes; i++ {
+				for i := range numboxes {
 					c.rgbMapOffsets[i] = uint32(counts)
 					counts += uint(uc[i])
 				}
@@ -417,18 +411,12 @@ func (c *Client) calcBlend() {
 	}
 
 	// drop the damage value
-	c.Game.colorShifts[shiftDamage].percent = int(float64(c.Game.colorShifts[shiftDamage].percent) - c.Session.FrameTime*150)
-	if c.Game.colorShifts[shiftDamage].percent <= 0 {
-		c.Game.colorShifts[shiftDamage].percent = 0
-	}
+	c.Game.colorShifts[shiftDamage].percent = max(int(float64(c.Game.colorShifts[shiftDamage].percent)-c.Session.FrameTime*150), 0)
 
 	// drop the bonus value
-	c.Game.colorShifts[shiftBonus].percent = int(float64(c.Game.colorShifts[shiftBonus].percent) - c.Session.FrameTime*100)
-	if c.Game.colorShifts[shiftBonus].percent <= 0 {
-		c.Game.colorShifts[shiftBonus].percent = 0
-	}
+	c.Game.colorShifts[shiftBonus].percent = max(int(float64(c.Game.colorShifts[shiftBonus].percent)-c.Session.FrameTime*100), 0)
 
-	for j := 0; j < numShifts; j++ {
+	for j := range numShifts {
 		if (shiftPercent.Float() == 0 || render.PolyBlend.Float() == 0) && j != shiftContents {
 			continue
 		}

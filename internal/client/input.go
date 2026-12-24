@@ -553,7 +553,7 @@ func (c *Client) finishMove(cmd *protocol.UserCmd) {
 	cmd.SideMove = makeShort(int(cmd.SideMove))
 	cmd.UpMove = makeShort(int(cmd.UpMove))
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		cmd.Angles[i] = float32(float64(qmath.Rint(float64(cmd.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 	}
 }

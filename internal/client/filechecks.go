@@ -139,7 +139,7 @@ func (c *Client) modifiedReply() {
 	buf := "modified:"
 
 	count := 0
-	for i := 0; i < numCheckedFiles; i++ {
+	for i := range numCheckedFiles {
 		if c.fileChecks[i].checked && c.fileChecks[i].modified {
 			if len(buf) < 240 {
 				buf += fmt.Sprintf(" %s", qtext.FileName(checkedFiles[i].name))

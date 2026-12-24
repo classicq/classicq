@@ -50,10 +50,7 @@ func encodeByte(table *[256]encEntry, b byte, dst []byte, length *uint) {
 	code := table[b].code
 
 	for size != 0 {
-		n := size
-		if bitsLeft < size {
-			n = bitsLeft
-		}
+		n := min(bitsLeft, size)
 		// incompressible input runs past the end before the caller falls
 		// back to a raw copy; C has slack in its buffers, Go needs the check
 		if o < uint(len(dst)) {

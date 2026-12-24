@@ -44,7 +44,7 @@ func parseDecimal(s string, limit uint32) (int, uint32) {
 
 func parseIPv4(s string, a *sys.Addr) int {
 	pos := 0
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		r, value := parseDecimal(s[pos:], 255)
 		if r == 0 {
 			return 0

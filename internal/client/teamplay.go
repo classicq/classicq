@@ -209,7 +209,7 @@ func (c *Client) execTrigger(trigger string) {
 		}
 
 		numteammates = 0
-		for j = 0; j < protocol.MaxClients; j++ {
+		for j = range protocol.MaxClients {
 			if c.Game.Players[j].Name != "" && c.Game.Players[j].Spectator == 0 && j != c.Game.PlayerNum {
 				if c.Game.Players[j].Team == c.Game.Players[c.Game.PlayerNum].Team {
 					numteammates++
@@ -992,7 +992,7 @@ func (c *Client) countNearbyPlayers(dead bool) {
 		return
 	}
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		state = &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask].Players[i]
 		info = &c.Game.Players[i]
 		if i != c.Game.PlayerNum && state.MessageNum == c.Game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
@@ -1499,7 +1499,7 @@ func (c *Client) calculateColorsForPlayer(slot uint) {
 func (c *Client) recalculateSkins() {
 	var i uint
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			c.calculateSkinForPlayer(i)
 		}
@@ -1509,7 +1509,7 @@ func (c *Client) recalculateSkins() {
 func (c *Client) recalculateColors() {
 	var i uint
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			c.calculateColorsForPlayer(i)
 		}
@@ -1683,7 +1683,7 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 		}
 
 		// parse three ints
-		for i = 0; i < 3; i++ {
+		for i = range 3 {
 			n = 0
 			sign = 1
 		parse:

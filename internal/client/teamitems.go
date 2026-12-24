@@ -214,7 +214,7 @@ func (c *Client) CountPlayers() int {
 	var i int
 	count := 0
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			count++
 		}
@@ -292,7 +292,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 		return 0
 	}
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		player = &c.Game.Players[i]
 		if player.Name == "" {
 			continue
@@ -415,7 +415,7 @@ func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
 		fmt.Fprintf(f, "players ")
 		flags &^= itemPlayers
 	}
-	for i = 0; i < numItemFlags; i++ {
+	for i = range numItemFlags {
 		if flags&(1<<i) != 0 {
 			fmt.Fprintf(f, "%s ", pickupNames[i])
 		}
@@ -441,7 +441,7 @@ func (c *Client) flagCommand(flags *int, defaultflags int) {
 		if *flags == 0 {
 			str = "none"
 		}
-		for i = 0; i < numItemFlags; i++ {
+		for i = range numItemFlags {
 			if *flags&(1<<i) != 0 {
 				if str != "" {
 					str = qtext.Append(str, " ", 255)
@@ -473,7 +473,7 @@ func (c *Client) flagCommand(flags *int, defaultflags int) {
 		}
 
 		flag = 0
-		for j = 0; j < numItemFlags; j++ {
+		for j = range numItemFlags {
 			if qtext.CompareFoldN(p, pickupNames[j], 3) == 0 {
 				flag = 1 << j
 				break
@@ -578,13 +578,13 @@ func (c *Client) findModelNumbers() {
 	var i, j int
 	var s string
 
-	for i = 0; i < protocol.MaxModels; i++ {
+	for i = range protocol.MaxModels {
 		c.modelItems[i] = nil
 		s = c.Game.ModelNames[i]
 		if s == "" {
 			continue
 		}
-		for j = 0; j < numItems; j++ {
+		for j = range numItems {
 			if s == items[j].modelName {
 				c.modelItems[i] = &items[j]
 			}
@@ -676,7 +676,7 @@ func (c *Client) checkTrigger() bool {
 
 	count = 0
 	myteam = c.Game.Players[c.Game.PlayerNum].Team
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i = range protocol.MaxClients {
 		player = &c.Game.Players[i]
 		if player.Name != "" && player.Spectator == 0 && i != c.Game.PlayerNum && player.Team == myteam {
 			count++
@@ -1016,7 +1016,7 @@ func (c *Client) findPoint() {
 		}
 	}
 
-	for j = 0; j < protocol.MaxClients; j++ {
+	for j = range protocol.MaxClients {
 		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info = &c.Game.Players[j]
 		if state.MessageNum != c.Game.ParseCount || j == c.Game.PlayerNum || info.Spectator != 0 {

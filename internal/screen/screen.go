@@ -295,7 +295,7 @@ func (s *Screen) TimeRefresh() {
 	}
 
 	start := float32(sys.Seconds())
-	for i := 0; i < 128; i++ {
+	for i := range 128 {
 		s.client.Scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
 		s.Update()
 	}

@@ -130,7 +130,7 @@ func clipVelocity(in, normal, out *qmath.Vec3, overbounce float32) int {
 
 	backoff := qmath.Dot(in, normal) * overbounce
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		change := normal[i] * backoff
 		out[i] = in[i] - change
 		if float64(out[i]) > -stopEpsilon && float64(out[i]) < stopEpsilon {
@@ -159,7 +159,7 @@ func (pm *State) slideMove() int {
 
 	timeLeft := pm.frameTime
 
-	for bumpcount := 0; bumpcount < numbumps; bumpcount++ {
+	for range numbumps {
 		end.SetMA(&pm.Origin, timeLeft, &pm.Velocity)
 		trace = pm.PlayerTrace(&pm.Origin, &end)
 
@@ -487,7 +487,7 @@ func (pm *State) waterMove() {
 	var wishvel, wishdir qmath.Vec3
 
 	// user intentions
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		wishvel[i] = pm.forward[i]*float32(pm.Cmd.ForwardMove) + pm.right[i]*float32(pm.Cmd.SideMove)
 	}
 
@@ -515,7 +515,7 @@ func (pm *State) waterMove() {
 func (pm *State) flyMove() {
 	var wishvel, wishdir qmath.Vec3
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		wishvel[i] = pm.forward[i]*float32(pm.Cmd.ForwardMove) + pm.right[i]*float32(pm.Cmd.SideMove)
 	}
 
@@ -545,7 +545,7 @@ func (pm *State) airMove() {
 	pm.forward.Normalize()
 	pm.right.Normalize()
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		wishvel[i] = pm.forward[i]*fmove + pm.right[i]*smove
 	}
 	wishvel[2] = 0
@@ -763,7 +763,7 @@ var nudgeSign = [3]int{0, -1, 1}
 func (pm *State) nudgePosition() {
 	base := pm.Origin
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		pm.Origin[i] = float32(float64(int(pm.Origin[i]*8)) * 0.125)
 	}
 
@@ -816,7 +816,7 @@ func (pm *State) spectatorMove() {
 	pm.forward.Normalize()
 	pm.right.Normalize()
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		wishvel[i] = pm.forward[i]*fmove + pm.right[i]*smove
 	}
 	wishvel[2] += float32(pm.Cmd.UpMove)

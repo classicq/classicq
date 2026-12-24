@@ -107,7 +107,7 @@ func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHei
 				lerpLine(in[inRow+inRowBytes:], row2, inWidth, outWidth)
 				oldY = yi
 			}
-			for k := 0; k < outRowBytes; k++ {
+			for k := range outRowBytes {
 				r := int(row1[k])
 				out[op+k] = byte((((int(row2[k]) - r) * lerp) >> 16) + r)
 			}
@@ -136,10 +136,10 @@ func resample32(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeigh
 
 	op := 0
 	fracStep := uint32(inWidth) * 0x10000 / uint32(outWidth)
-	for i := 0; i < outHeight; i++ {
+	for i := range outHeight {
 		inRow := inWidth * 4 * (i * inHeight / outHeight)
 		frac := fracStep >> 1
-		for j := 0; j < outWidth; j++ {
+		for range outWidth {
 			p := inRow + int(frac>>16)*4
 			copy(out[op:op+4], in[p:p+4])
 			frac += fracStep
@@ -156,10 +156,10 @@ func resample24(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeigh
 
 	op := 0
 	fracStep := uint32(inWidth) * 0x10000 / uint32(outWidth)
-	for i := 0; i < outHeight; i++ {
+	for i := range outHeight {
 		inRow := inWidth * 3 * (i * inHeight / outHeight)
 		frac := fracStep >> 1
-		for j := 0; j < outWidth; j++ {
+		for range outWidth {
 			p := inRow + int(frac>>16)*3
 			copy(out[op:op+3], in[p:p+3])
 			frac += fracStep

@@ -200,7 +200,7 @@ func (h *HUD) LoadPictures() {
 	h.weapons[1][5] = h.renderer.LoadPicture("wad:inv2_srlaunch", render.DummyFallback)
 	h.weapons[1][6] = h.renderer.LoadPicture("wad:inv2_lightng", render.DummyFallback)
 
-	for i = 0; i < 5; i++ {
+	for i = range 5 {
 		h.weapons[2+i][0] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1), render.DummyFallback)
 		h.weapons[2+i][1] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1), render.DummyFallback)
 		h.weapons[2+i][2] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1), render.DummyFallback)

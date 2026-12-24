@@ -71,7 +71,7 @@ func (b *Browser) addFilterCommand() {
 
 	filter := -1
 
-	for i := 0; i < numFilterFields; i++ {
+	for i := range numFilterFields {
 		if filterFields[i].name == qtext.Argv(2) {
 			filter = i
 			break
@@ -138,7 +138,7 @@ func (b *Browser) tabLayoutCommand() {
 
 	tab.columns = make([]column, c)
 
-	for i := 0; i < c; i++ {
+	for i := range c {
 		switch qtext.Argv(2 + i) {
 		case "ping":
 			tab.columns[i].kind = columnPing

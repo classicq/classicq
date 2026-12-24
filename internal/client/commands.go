@@ -350,7 +350,7 @@ func (c *Client) userCommand() {
 
 	uid := qtext.Atoi(qtext.Argv(1))
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" {
 			continue
 		}
@@ -366,7 +366,7 @@ func (c *Client) usersCommand() {
 	count := 0
 	console.Printf("userid frags name\n")
 	console.Printf("------ ----- ----\n")
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" {
 			console.Printf("%6d %4d %s\n", c.Game.Players[i].userID, c.Game.Players[i].Frags, c.Game.Players[i].Name)
 			count++

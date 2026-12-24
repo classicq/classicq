@@ -51,7 +51,7 @@ type File struct {
 func cleanName(name string) string {
 	var out []byte
 
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		c := qtext.At(name, i)
 		if c == 0 {
 			break
@@ -105,7 +105,7 @@ func Load(filename string) *File {
 	}
 
 	f.lumps = make([]entry, numLumps)
-	for i := 0; i < numLumps; i++ {
+	for i := range numLumps {
 		f.lumps[i] = readEntry(f.data[dirOffset+i*entrySize:])
 		f.lumps[i].name = cleanName(f.lumps[i].name)
 	}

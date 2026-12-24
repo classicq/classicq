@@ -121,7 +121,7 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	}
 
 	// search for known bindings
-	for i = 0; i < len(names); i++ {
+	for i = range names {
 		y = 48 + 8*i
 
 		if names[i][0] == "" {
@@ -236,7 +236,7 @@ func findKeysForCommand(command string, pair *[2]input.Key) {
 	pair[1] = -1
 	count = 0
 
-	for j := input.Key(0); j < 256; j++ {
+	for j := range input.Key(256) {
 		b, ok := input.Binding(j)
 		if !ok {
 			continue
@@ -263,7 +263,7 @@ func findKeysForCommand(command string, pair *[2]input.Key) {
 }
 
 func unbindCommand(command string) {
-	for j := input.Key(0); j < 256; j++ {
+	for j := range input.Key(256) {
 		b, ok := input.Binding(j)
 		if !ok {
 			continue

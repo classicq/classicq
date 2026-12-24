@@ -68,10 +68,10 @@ var ocranaLEDs = [4][8][8]byte{
 
 // insertOcranaLEDs draws the LED glyphs into a charset of 128 by 128 pixels.
 func insertOcranaLEDs(data []byte) {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		pos := (0x80 >> 4 << 10) + (0x06 << 3) + (i << 3)
-		for y := 0; y < 8; y++ {
-			for x := 0; x < 8; x++ {
+		for y := range 8 {
+			for x := range 8 {
 				data[pos] = ocranaLEDs[i][y][x]
 				pos++
 			}

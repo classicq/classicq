@@ -453,7 +453,7 @@ func (r *Renderer) createPipelines() int {
 	if !ok {
 		console.Printf("GPU: ui/post pipeline creation failed\n")
 	}
-	for i := 0; i < numPipes; i++ {
+	for i := range numPipes {
 		if r.scenePipes[i] == nil {
 			console.Printf("GPU: scene pipeline %d creation failed\n", i)
 			ok = false
@@ -477,7 +477,7 @@ func (r *Renderer) destroySceneTargets() {
 		sdl.ReleaseGPUTexture(r.device, r.sceneDepth)
 		r.sceneDepth = nil
 	}
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if r.crtTex[i] != nil {
 			sdl.ReleaseGPUTexture(r.device, r.crtTex[i])
 			r.crtTex[i] = nil
@@ -608,7 +608,7 @@ func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
 
 		{
 			ok := true
-			for p := 0; p < 16; p++ {
+			for p := range 16 {
 				if p&prefMipNearest != 0 && p&prefMipLinear != 0 {
 					continue
 				}
@@ -677,13 +677,7 @@ func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
 	}
 
 	{
-		frames := int(framesInFlight.Float())
-		if frames < 1 {
-			frames = 1
-		}
-		if frames > 3 {
-			frames = 3
-		}
+		frames := min(max(int(framesInFlight.Float()), 1), 3)
 		sdl.SetGPUAllowedFramesInFlight(r.device, uint32(frames))
 	}
 
@@ -735,7 +729,7 @@ func (r *Renderer) shutdownDeviceAll() {
 	}
 	r.uiPipe, r.uiAlphaTestPipe, r.postPipe, r.crtBloomPipe, r.crtPhosphorPipe = nil, nil, nil, nil, nil
 
-	for i := 0; i < numPipes; i++ {
+	for i := range numPipes {
 		if r.scenePipes[i] != nil {
 			sdl.ReleaseGPUGraphicsPipeline(r.device, r.scenePipes[i])
 		}
@@ -767,7 +761,7 @@ func (r *Renderer) shutdownDeviceAll() {
 	}
 	r.nearestSampler, r.linearSampler, r.nearestClampSampler, r.linearClampSampler = nil, nil, nil, nil
 
-	for i := 0; i < 12; i++ {
+	for i := range 12 {
 		if r.texSamplers[i] != nil {
 			sdl.ReleaseGPUSampler(r.device, r.texSamplers[i])
 		}
@@ -1174,7 +1168,7 @@ func (r *Renderer) recordScenePass() {
 		vb := sdl.GPUBufferBinding{Buffer: r.uiVertexBuffer}
 		sdl.BindGPUVertexBuffers(pass, 0, &vb, 1)
 
-		for i := uint32(0); i < numbatches; i++ {
+		for i := range numbatches {
 			b := &batches[i]
 			var tsb sdl.GPUTextureSamplerBinding
 			var ortho [16]float32
@@ -1261,7 +1255,7 @@ func (r *Renderer) ensureCRTTargets() int {
 	info.NumLevels = 1
 	info.SampleCount = sdl.GPU_SAMPLECOUNT_1
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if r.crtTex[i] == nil {
 			r.crtTex[i] = sdl.CreateGPUTexture(r.device, &info)
 		}
@@ -1293,10 +1287,7 @@ func (r *Renderer) recordCRTPass(cb *sdl.GPUCommandBuffer, pipe *sdl.GPUGraphics
 
 	// mask density tracks ~480 logical pixels across, not the physical resolution;
 	// scale 1 would alias the mask away, so small windows get a coarser grid instead
-	scale := int(float32(r.sceneWidth)/480.0 + 0.5)
-	if scale < 2 {
-		scale = 2
-	}
+	scale := max(int(float32(r.sceneWidth)/480.0+0.5), 2)
 	ubo.res[0] = float32(r.sceneWidth) / float32(scale)
 	ubo.res[1] = float32(r.sceneHeight) / float32(scale)
 
@@ -1459,10 +1450,10 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 	pixels := unsafe.Slice((*byte)(mapped), needed)
 
 	// flip to bottom-up and drop alpha, glReadPixels convention
-	for y := uint32(0); y < height; y++ {
+	for y := range height {
 		src := pixels[(height-1-y)*width*4:]
 		dst := rgb[y*width*3:]
-		for x := uint32(0); x < width; x++ {
+		for x := range width {
 			dst[x*3+0] = src[x*4+0]
 			dst[x*3+1] = src[x*4+1]
 			dst[x*3+2] = src[x*4+2]

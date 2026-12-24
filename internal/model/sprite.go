@@ -130,7 +130,7 @@ func (m *Model) loadSpriteGroup(pin []byte, pgroup **SpriteGroup, framenum int) 
 
 	pspritegroup.Intervals = poutintervals
 
-	for i := 0; i < numframes; i++ {
+	for i := range numframes {
 		poutintervals[i] = leFloat(pin_intervals[i*spriteIntervalSize:])
 		if poutintervals[i] <= 0.0 {
 			qerr.Errorf("Mod_LoadSpriteGroup: interval <= 0")
@@ -139,7 +139,7 @@ func (m *Model) loadSpriteGroup(pin []byte, pgroup **SpriteGroup, framenum int) 
 
 	ptemp := pin_intervals[numframes*spriteIntervalSize:]
 
-	for i := 0; i < numframes; i++ {
+	for i := range numframes {
 		ptemp = m.loadSpriteFrame(ptemp, &pspritegroup.Frames[i], framenum*100+i)
 	}
 
@@ -188,7 +188,7 @@ func (m *Model) loadSprite(buffer []byte) {
 
 	pframetype := pin[spriteHeaderSize:]
 
-	for i := 0; i < numframes; i++ {
+	for i := range numframes {
 		frametype := SpriteFrameType(leLong(pframetype))
 		psprite.Frames[i].Type = frametype
 

@@ -126,7 +126,7 @@ func (t *Textures) Open(filename string) {
 		return
 	}
 
-	for i := 0; i < numLumps; i++ {
+	for i := range numLumps {
 		e := readEntry(dir[i*entrySize:])
 		e.name = cleanName(e.name)
 		j := 0
@@ -158,7 +158,7 @@ func miptexRGBA(tex []byte) []byte {
 	in := tex[offset:]
 	data := make([]byte, size*4)
 	pal := in[((size*85)>>6)+2:]
-	for i := 0; i < size; i++ {
+	for i := range size {
 		p := int(in[i])
 		if tex[0] == '{' && p == 255 {
 			data[i*4+0] = 0

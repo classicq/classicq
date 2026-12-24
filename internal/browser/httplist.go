@@ -37,7 +37,7 @@ func parseIPv4(token string, addr *sys.Addr) bool {
 	p := 0
 	digit := func() bool { return p < len(token) && token[p] >= '0' && token[p] <= '9' }
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if !digit() {
 			return false
 		}

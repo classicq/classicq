@@ -183,7 +183,7 @@ func (c *Client) lerpMove() {
 		c.lerpOff[0] = c.lerpOffNext
 		c.lerpOffNext = false
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			if math.Abs(float64(c.lerpOrigin[0][i]-c.lerpOrigin[1][i])) > 100 {
 				c.lerpOff[0] = true
 				break
@@ -222,7 +222,7 @@ func (c *Client) lerpMove() {
 		return
 	}
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		c.Game.simOrigin[i] = float32(float64(c.lerpOrigin[from][i]) +
 			float64(c.lerpOrigin[to][i]-c.lerpOrigin[from][i])*qtext.Bound(0.0, (simtime-c.lerpTimes[from])/span, 1.0))
 	}

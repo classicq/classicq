@@ -256,7 +256,7 @@ func (cbuf *Buffer) Execute() {
 		// Copy text to line, skipping carriage return chars
 		j := min(i, 1400-1)
 		line := make([]byte, 0, j)
-		for k := 0; k < j; k++ {
+		for k := range j {
 			if text[k] != '\r' {
 				line = append(line, text[k])
 			}

@@ -60,7 +60,7 @@ func (t *Table) print() {
 	widths := make([]uint, numitems)
 	stringlengths := make([]uint, numitems)
 
-	for i := uint(0); i < numitems; i++ {
+	for i := range numitems {
 		stringlengths[i] = uint(len(t.items[i]))
 	}
 

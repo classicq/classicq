@@ -49,7 +49,7 @@ func measureSleepGranularity() int {
 
 	samples := uint(numSamples)
 
-	for i := 0; i < numSamples; i++ {
+	for i := range numSamples {
 		Sleep(time.Microsecond)
 		basetime := Micros()
 		Sleep(time.Microsecond)

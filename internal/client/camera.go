@@ -442,7 +442,7 @@ func (c *Client) camTryLock() {
 	oldSpecTrack := c.SpecTrack
 
 	state := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 ||
 			state[i].MessageNum != c.Game.ParseCount {
 			continue

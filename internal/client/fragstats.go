@@ -522,7 +522,7 @@ func (c *Client) statsParsePrintLine(s string) {
 				if qtext.EqualN(s[p1len:], fragmsg.msg1, msg1len) {
 					if fragmsg.kind == msgFragged || fragmsg.kind == msgFrags ||
 						fragmsg.kind == msgTeamKills || fragmsg.kind == msgTeamKilled {
-						for k = 0; k < protocol.MaxClients; k++ {
+						for k = range protocol.MaxClients {
 							start := p1len + msg1len
 							player2 = &c.Game.Players[k]
 							if player2.Name == "" || player2.Spectator != 0 {
@@ -668,7 +668,7 @@ func (c *Client) statsEnterSlot(num int) {
 
 	c.fragStats[num] = fragStats{}
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}

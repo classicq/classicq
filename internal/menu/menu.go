@@ -246,7 +246,7 @@ func (m *Menu) LoadPictures() {
 
 	m.videoTitlePic = m.renderer.LoadPicture("gfx/vidmodes.lmp", render.DummyFallback)
 
-	for i = 0; i < numHelpPages; i++ {
+	for i = range numHelpPages {
 		buf = fmt.Sprintf("gfx/help%d.lmp", i)
 		m.helpPics[i] = m.renderer.LoadPicture(buf, render.DummyFallback)
 	}
@@ -286,7 +286,7 @@ func (m *Menu) FreePictures() {
 
 	m.renderer.FreePicture(m.optionsTitlePic)
 
-	for i = 0; i < 6; i++ {
+	for i = range 6 {
 		m.renderer.FreePicture(m.dotPics[i])
 	}
 

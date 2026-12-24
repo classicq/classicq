@@ -84,7 +84,7 @@ func newNoTexture() *Texture {
 	tx.offsets[2] = tx.offsets[1] + 8*8
 	tx.offsets[3] = tx.offsets[2] + 4*4
 
-	for m := 0; m < 4; m++ {
+	for m := range 4 {
 		dest := tx.offsets[m]
 		for y := 0; y < (16 >> m); y++ {
 			for x := 0; x < (16 >> m); x++ {
@@ -145,7 +145,7 @@ func (m *Model) loadTextures(l *lump) {
 		txblock = make([]Texture, nummiptex)
 	}
 
-	for i := 0; i < nummiptex; i++ {
+	for i := range nummiptex {
 		var offsets [MipLevels]uint32
 
 		dataofs := leLong(data[4+i*4:])
@@ -178,7 +178,7 @@ func (m *Model) loadTextures(l *lump) {
 		}
 
 		if nodata == 0 {
-			for j := 0; j < MipLevels; j++ {
+			for j := range MipLevels {
 				offsets[j] = uint32(leLong(mt[24+j*4:]))
 			}
 		}
@@ -195,7 +195,7 @@ func (m *Model) loadTextures(l *lump) {
 	}
 
 	// sequence the animations
-	for i := 0; i < nummiptex; i++ {
+	for i := range nummiptex {
 		tx := m.Textures[i]
 		if tx == nil || qtext.At(tx.Name, 0) != '+' {
 			continue
@@ -301,11 +301,11 @@ func (m *Model) loadTexInfo(l *lump) {
 	m.texInfo = out
 	m.NumTexInfo = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*texInfoSize:]
 		o := &out[i]
-		for j := 0; j < 2; j++ {
-			for k := 0; k < 4; k++ {
+		for j := range 2 {
+			for k := range 4 {
 				o.Vecs[j][k] = leFloat(b[(j*4+k)*4:])
 			}
 		}

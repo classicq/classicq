@@ -34,7 +34,7 @@ const (
 )
 
 func mat4Scale(m []float32, x, y, z float32) {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		m[i] *= x
 		m[4+i] *= y
 		m[8+i] *= z
@@ -126,7 +126,7 @@ func (r *Renderer) drawSprite(e *Entity) {
 	(*qmath.Vec3)(&v[3].pos).SetMA(&pointdown, frame.Right, &right)
 	v[3].st = [2]float32{1, 1}
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		v[i].lm = [2]float32{}
 		v[i].rgba = [4]uint8{255, 255, 255, 255}
 	}
@@ -170,9 +170,9 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 	r.ambientLight = float32(r.lightPoint(&ent.Origin))
 	r.shadeLight = r.ambientLight
 
-	for i := uint(0); i < MaxLights/32; i++ {
+	for i := range uint(MaxLights / 32) {
 		if r.scene.ActiveLights[i] != 0 {
-			for j := uint(0); j < 32; j++ {
+			for j := range uint(32) {
 				if r.scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MaxLights {
 					lnum := int(i*32 + j)
 
@@ -273,7 +273,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 				mins.SetAdd(&ent.Origin, &frame.BBoxMin)
 				maxs.SetAdd(&ent.Origin, &frame.BBoxMax)
 			} else {
-				for i := 0; i < 3; i++ {
+				for i := range 3 {
 					mins[i] = ent.Origin[i] + min(oldframe.BBoxMin[i], frame.BBoxMin[i])
 					maxs[i] = ent.Origin[i] + max(oldframe.BBoxMax[i], frame.BBoxMax[i])
 				}
@@ -368,7 +368,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 
 	alphabyte := byte(qtext.Bound(0, modelalpha*255, 255))
 
-	for i := 0; i < numverts; i++ {
+	for i := range numverts {
 		lerpfrac := r.frameLerp
 		if ent.Flags&FlagLimitLerp != 0 {
 			if trivertxL2Compare(verts1[i].V, verts2[i].V, r.lerpDistance) {
@@ -378,7 +378,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 			}
 		}
 
-		for k := 0; k < 3; k++ {
+		for k := range 3 {
 			v[i].pos[k] = float32(verts1[i].V[k]) + lerpfrac*float32(int(verts2[i].V[k])-int(verts1[i].V[k]))
 		}
 
@@ -472,8 +472,8 @@ func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo int) *skin
 
 	dofullbright := false
 	src, dst := 0, 0
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for range height {
+		for x := range width {
 			if data[src+x] >= 224 {
 				dofullbright = true
 			}
@@ -492,8 +492,8 @@ func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo int) *skin
 
 	if dofullbright {
 		src, dst = 0, 0
-		for y := 0; y < height; y++ {
-			for x := 0; x < width; x++ {
+		for range height {
+			for x := range width {
 				if data[src+x] < 224 {
 					skinmem[dst+x] = 0
 				}

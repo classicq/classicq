@@ -133,7 +133,7 @@ func (a *Alias) loadFrame(pin []byte, frame *AliasFrame) []byte {
 	frame.FirstPose = poseNum
 	frame.NumPoses = 1
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		// these are byte values, so we don't have to worry about endianness
 		frame.BBoxMin[i] = float32(pin[i])*a.Scale[i] + a.ScaleOrigin[i]
 		frame.BBoxMax[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
@@ -154,7 +154,7 @@ func (a *Alias) loadFrameGroup(pin []byte, frame *AliasFrame) []byte {
 	frame.FirstPose = poseNum
 	frame.NumPoses = numframes
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		// these are byte values, so we don't have to worry about endianness
 		frame.BBoxMin[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
 		frame.BBoxMax[i] = float32(pin[8+i])*a.Scale[i] + a.ScaleOrigin[i]
@@ -167,7 +167,7 @@ func (a *Alias) loadFrameGroup(pin []byte, frame *AliasFrame) []byte {
 
 	ptemp := pin_intervals[numframes*aliasIntervalSize:]
 
-	for i := 0; i < numframes; i++ {
+	for range numframes {
 		poseVerts[poseNum] = ptemp[aliasFrameSize:]
 		poseNum++
 
@@ -250,7 +250,7 @@ func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte
 
 	basename := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
-	for i := 0; i < numskins; i++ {
+	for i := range numskins {
 		if leLong(pskintype) == aliasSkinSingle {
 			floodFillSkin(skin, pheader.skinWidth, pheader.skinHeight)
 
@@ -263,7 +263,7 @@ func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte
 
 			gl_texnum, fb_texnum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[4:4+s])
 
-			for k := 0; k < 4; k++ {
+			for k := range 4 {
 				pheader.Tex[i][k] = gl_texnum
 				pheader.Fullbright[i][k] = fb_texnum
 			}
@@ -368,7 +368,7 @@ func (m *Model) loadAlias(buffer []byte) {
 	m.sync = syncType(leLong(pinmodel[72:]))
 	m.NumFrames = pheader.NumFrames
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		pheader.Scale[i] = leFloat(pinmodel[8+i*4:])
 		pheader.ScaleOrigin[i] = leFloat(pinmodel[20+i*4:])
 		pheader.eyePosition[i] = leFloat(pinmodel[36+i*4:])
@@ -395,7 +395,7 @@ func (m *Model) loadAlias(buffer []byte) {
 		b := pintriangles[i*triangleSize:]
 		triangles[i].facesFront = int(leLong(b))
 
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			triangles[i].vertIndex[j] = int(leLong(b[4+j*4:]))
 		}
 	}
@@ -407,7 +407,7 @@ func (m *Model) loadAlias(buffer []byte) {
 	m.Mins = qmath.Vec3{255, 255, 255}
 	m.Maxs = qmath.Vec3{0, 0, 0}
 
-	for i := 0; i < numframes; i++ {
+	for i := range numframes {
 		frametype := leLong(pframetype)
 
 		if frametype == aliasSingle {
@@ -416,7 +416,7 @@ func (m *Model) loadAlias(buffer []byte) {
 			pframetype = pheader.loadFrameGroup(pframetype[4:], &pheader.Frames[i])
 		}
 
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			m.Mins[j] = min(m.Mins[j], pheader.Frames[i].BBoxMin[j])
 			m.Maxs[j] = max(m.Maxs[j], pheader.Frames[i].BBoxMax[j])
 		}

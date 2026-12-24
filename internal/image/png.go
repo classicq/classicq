@@ -71,11 +71,11 @@ func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	data := make([]byte, width*height*4)
 	switch im := img.(type) {
 	case *image.NRGBA:
-		for y := 0; y < height; y++ {
+		for y := range height {
 			copy(data[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
 	case *image.RGBA: // opaque truecolor, so premultiplied makes no difference
-		for y := 0; y < height; y++ {
+		for y := range height {
 			copy(data[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
 	default:
@@ -137,9 +137,9 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) bo
 	defer fp.Close()
 
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
-	for i := 0; i < height; i++ {
+	for i := range height {
 		row := pixels[(height-1-i)*width*bpp:]
-		for x := 0; x < width; x++ {
+		for x := range width {
 			img.Pix[i*img.Stride+x*4+0] = row[x*3+0]
 			img.Pix[i*img.Stride+x*4+1] = row[x*3+1]
 			img.Pix[i*img.Stride+x*4+2] = row[x*3+2]

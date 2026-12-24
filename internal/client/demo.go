@@ -70,7 +70,7 @@ const userCmdSize = 24
 func userCmdBytes(cmd *protocol.UserCmd) []byte {
 	b := make([]byte, userCmdSize)
 	b[0] = cmd.Msec
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		binary.LittleEndian.PutUint32(b[4+4*i:], math.Float32bits(cmd.Angles[i]))
 	}
 	binary.LittleEndian.PutUint16(b[16:], uint16(cmd.ForwardMove))
@@ -83,7 +83,7 @@ func userCmdBytes(cmd *protocol.UserCmd) []byte {
 
 func userCmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 	cmd.Msec = b[0]
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		cmd.Angles[i] = lef32(b[4+4*i:])
 	}
 	cmd.ForwardMove = int16(binary.LittleEndian.Uint16(b[16:]))
@@ -160,7 +160,7 @@ func (c *Client) writeDemoCmd(pcmd *protocol.UserCmd) {
 	c.demoWrite(userCmdBytes(pcmd))
 
 	var t [12]byte
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(c.Game.viewAngles[i]))
 	}
 	c.demoWrite(t[:])
@@ -371,7 +371,7 @@ func (c *Client) writeStartupData() {
 			buf.WriteUint8(ent.Frame)
 			buf.WriteUint8(0)
 			buf.WriteUint8(ent.SkinNum)
-			for k := 0; k < 3; k++ {
+			for k := range 3 {
 				c.writeCoord(&buf, ent.Origin[k])
 				c.writeAngle(&buf, ent.Angles[k])
 			}
@@ -388,7 +388,7 @@ func (c *Client) writeStartupData() {
 
 	// baselines
 	var blankes protocol.EntityState
-	for i := 0; i < maxEntities; i++ {
+	for i := range maxEntities {
 		es := &c.entities[i].baseline
 
 		if *es != blankes {
@@ -405,7 +405,7 @@ func (c *Client) writeStartupData() {
 				buf.WriteUint8(es.Frame)
 				buf.WriteUint8(es.Colormap)
 				buf.WriteUint8(es.SkinNum)
-				for j := 0; j < 3; j++ {
+				for j := range 3 {
 					c.writeCoord(&buf, es.Origin[j])
 					c.writeAngle(&buf, es.Angles[j])
 				}
@@ -429,7 +429,7 @@ func (c *Client) writeStartupData() {
 	}
 
 	// send current status of all other players
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		player := &c.Game.Players[i]
 
 		buf.WriteUint8(protocol.SvcUpdateFrags)
@@ -461,7 +461,7 @@ func (c *Client) writeStartupData() {
 	}
 
 	// send all current light styles
-	for i := 0; i < protocol.MaxLightStyles; i++ {
+	for i := range protocol.MaxLightStyles {
 		if c.Scene.LightStyles[i].Length == 0 {
 			continue // don't send empty lightstyle strings
 		}
@@ -470,7 +470,7 @@ func (c *Client) writeStartupData() {
 		buf.WriteString(c.Scene.LightStyles[i].Map)
 	}
 
-	for i := 0; i < protocol.MaxStats; i++ {
+	for i := range protocol.MaxStats {
 		if c.Game.Stats[i] == 0 {
 			continue // no need to send zero values
 		}
@@ -624,7 +624,7 @@ func (c *Client) getDemoMessage() bool {
 			c.Session.NetChan.OutgoingSequence++
 			angles := c.demoScratch[:12]
 			c.demoRead(angles)
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				c.Game.viewAngles[j] = lef32(angles[4*j:])
 			}
 			if c.Game.Spectator != 0 {

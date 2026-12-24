@@ -48,7 +48,7 @@ func NextFreeSuffix(filename string, ext []string) int {
 		return -1
 	}
 
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		taken := false
 		for _, e := range ext {
 			f, err := os.Open(fmt.Sprintf("%s_%03d.%s", base, i, e))

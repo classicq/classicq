@@ -104,7 +104,7 @@ func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool, ext uint32)
 	bits := 0
 	more := 0
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		miss := to.Origin[i] - from.Origin[i]
 		if float64(miss) < -0.1 || float64(miss) > 0.1 {
 			bits |= UOrigin1 << i

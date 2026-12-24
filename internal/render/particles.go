@@ -64,13 +64,13 @@ func (r *Renderer) loadClassicTextures() {
 	r.bind(r.particleTexture)
 
 	// clear to transparent white
-	for i := 0; i < 32*32; i++ {
+	for i := range 32 * 32 {
 		data[i] = colourMaskRGBA
 	}
 
 	// draw a square in the top left corner
-	for x := 0; x < 16; x++ {
-		for y := 0; y < 16; y++ {
+	for x := range 16 {
+		for y := range 16 {
 			data[y*32+x] = 0xFFFFFFFF // solid white
 		}
 	}
@@ -109,7 +109,7 @@ func (r *Renderer) classicExplosion(now float64, org qmath.Vec3) {
 		return
 	}
 
-	for i := 0; i < 1024; i++ {
+	for i := range 1024 {
 		if r.freeParticles == nil {
 			return
 		}
@@ -123,13 +123,13 @@ func (r *Renderer) classicExplosion(now float64, org qmath.Vec3) {
 		p.ramp = float32(sys.Rand() & 3)
 		if i&1 != 0 {
 			p.kind = classicExplode
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32((sys.Rand()%32)-16)
 				p.vel[j] = float32((sys.Rand() % 512) - 256)
 			}
 		} else {
 			p.kind = classicExplode2
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32((sys.Rand()%32)-16)
 				p.vel[j] = float32((sys.Rand() % 512) - 256)
 			}
@@ -138,7 +138,7 @@ func (r *Renderer) classicExplosion(now float64, org qmath.Vec3) {
 }
 
 func (r *Renderer) classicBlobExplosion(now float64, org qmath.Vec3) {
-	for i := 0; i < 1024; i++ {
+	for i := range 1024 {
 		if r.freeParticles == nil {
 			return
 		}
@@ -152,14 +152,14 @@ func (r *Renderer) classicBlobExplosion(now float64, org qmath.Vec3) {
 		if i&1 != 0 {
 			p.kind = classicBlob
 			p.color = float32(66 + sys.Rand()%6)
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32((sys.Rand()%32)-16)
 				p.vel[j] = float32((sys.Rand() % 512) - 256)
 			}
 		} else {
 			p.kind = classicBlob2
 			p.color = float32(150 + sys.Rand()%6)
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				p.org[j] = org[j] + float32((sys.Rand()%32)-16)
 				p.vel[j] = float32((sys.Rand() % 512) - 256)
 			}
@@ -175,7 +175,7 @@ func (r *Renderer) classicRunEffect(now float64, org, dir qmath.Vec3, color, cou
 		scale = 2
 	}
 
-	for i := 0; i < count; i++ {
+	for range count {
 		if r.freeParticles == nil {
 			return
 		}
@@ -187,7 +187,7 @@ func (r *Renderer) classicRunEffect(now float64, org, dir qmath.Vec3, color, cou
 		p.die = float32(now + 0.1*float64(sys.Rand()%5))
 		p.color = float32((color &^ 7) + (sys.Rand() & 7))
 		p.kind = classicGrav
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			p.org[j] = org[j] + float32(scale*((sys.Rand()&15)-8))
 			p.vel[j] = dir[j] * 15
 		}
@@ -199,7 +199,7 @@ func (r *Renderer) classicLavaSplash(now float64, org qmath.Vec3) {
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
-			for k := 0; k < 1; k++ {
+			for range 1 {
 				if r.freeParticles == nil {
 					return
 				}
@@ -298,19 +298,19 @@ func (r *Renderer) classicTrail(now float64, start, end qmath.Vec3, trailOrigin 
 					p.ramp = float32((sys.Rand() & 3) + 2)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.kind = classicFire
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				case TrailBlood:
 					p.kind = classicSlowGrav
 					p.color = float32(67 + (sys.Rand() & 3))
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				case TrailBigBlood:
 					p.kind = classicSlowGrav
 					p.color = float32(67 + (sys.Rand() & 3))
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				case TrailTracer1, TrailTracer2:
@@ -336,21 +336,21 @@ func (r *Renderer) classicTrail(now float64, start, end qmath.Vec3, trailOrigin 
 					p.color = float32(9*16 + 8 + (sys.Rand() & 3))
 					p.kind = classicStatic
 					p.die = float32(now + 0.3)
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()&15)-8)
 					}
 				case TrailAltRocket:
 					p.ramp = float32(sys.Rand() & 3)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.kind = classicFire
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				default: // TrailRocket
 					p.ramp = float32(sys.Rand() & 3)
 					p.color = float32(ramp3[int(p.ramp)])
 					p.kind = classicFire
-					for j := 0; j < 3; j++ {
+					for j := range 3 {
 						p.org[j] = point[j] + float32((sys.Rand()%6)-3)
 					}
 				}
@@ -427,7 +427,7 @@ func (r *Renderer) drawClassic() {
 			} else {
 				p.color = float32(ramp1[int(p.ramp)])
 			}
-			for i := 0; i < 3; i++ {
+			for i := range 3 {
 				p.vel[i] += p.vel[i] * dvel
 			}
 			p.vel[2] -= grav * 30
@@ -439,19 +439,19 @@ func (r *Renderer) drawClassic() {
 			} else {
 				p.color = float32(ramp2[int(p.ramp)])
 			}
-			for i := 0; i < 3; i++ {
+			for i := range 3 {
 				p.vel[i] -= p.vel[i] * frametime
 			}
 			p.vel[2] -= grav * 30
 
 		case classicBlob:
-			for i := 0; i < 3; i++ {
+			for i := range 3 {
 				p.vel[i] += p.vel[i] * dvel
 			}
 			p.vel[2] -= grav
 
 		case classicBlob2:
-			for i := 0; i < 2; i++ {
+			for i := range 2 {
 				p.vel[i] -= p.vel[i] * dvel
 			}
 			p.vel[2] -= grav

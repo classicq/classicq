@@ -87,8 +87,8 @@ func (r *Renderer) loadExternalTexture(mod *model.Model, tx *model.Texture, mode
 // mip level
 func checkerboard(width, height, step int) []byte {
 	d := make([]byte, width*height)
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for y := range height {
+		for x := range width {
 			if (qmath.Btoi(x&step != 0) ^ qmath.Btoi(y&step != 0)) != 0 {
 				d[y*width+x] = 0x0e
 			} else {
@@ -176,7 +176,7 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 }
 
 func hasFullbrights(pixels []byte, size int) bool {
-	for i := 0; i < size; i++ {
+	for i := range size {
 		if pixels[i] >= 224 {
 			return true
 		}

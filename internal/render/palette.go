@@ -38,7 +38,7 @@ func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
 	}
 
 	if r.Gamma != 1 {
-		for i := 0; i < 256; i++ {
+		for i := range 256 {
 			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(r.Gamma)) + 0.5)
 			if inf > 255 {
 				inf = 255
@@ -47,12 +47,12 @@ func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
 			r.gammaTable[i] = byte(inf)
 		}
 	} else {
-		for i := 0; i < 256; i++ {
+		for i := range 256 {
 			r.gammaTable[i] = byte(i)
 		}
 	}
 
-	for i := 0; i < 768; i++ {
+	for i := range 768 {
 		palette[i] = r.gammaTable[pal[i]]
 	}
 
@@ -64,7 +64,7 @@ func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
 func (r *Renderer) setPalette(palette []byte) {
 	// 8 8 8 encoding
 	pal := palette
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		red := uint32(pal[0])
 		green := uint32(pal[1])
 		blue := uint32(pal[2])
@@ -76,19 +76,10 @@ func (r *Renderer) setPalette(palette []byte) {
 
 	// Tonik: create a brighter palette for bmodel textures
 	pal = palette
-	for i := 0; i < 256; i++ {
-		red := uint32(float64(pal[0]) * (2.0 / 1.5))
-		if red > 255 {
-			red = 255
-		}
-		green := uint32(float64(pal[1]) * (2.0 / 1.5))
-		if green > 255 {
-			green = 255
-		}
-		blue := uint32(float64(pal[2]) * (2.0 / 1.5))
-		if blue > 255 {
-			blue = 255
-		}
+	for i := range 256 {
+		red := min(uint32(float64(pal[0])*(2.0/1.5)), 255)
+		green := min(uint32(float64(pal[1])*(2.0/1.5)), 255)
+		blue := min(uint32(float64(pal[2])*(2.0/1.5)), 255)
 		pal = pal[3:]
 		r.paletteRGBABright[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
 	}

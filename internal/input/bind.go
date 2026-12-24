@@ -247,7 +247,7 @@ func unbindCommand() {
 }
 
 func unbindAllCommand() {
-	for k := Key(0); k < 256; k++ {
+	for k := range Key(256) {
 		if bindings[k] != nil {
 			Unbind(k)
 		}

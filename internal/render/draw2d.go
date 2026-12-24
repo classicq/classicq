@@ -323,7 +323,7 @@ func (r *Renderer) loadCharset(name string) int {
 		}
 		src := 0
 		dest := 0
-		for i := 0; i < 16; i++ {
+		for range 16 {
 			copy(buf[dest:dest+128*8], r.drawChars[src:src+128*8])
 			src += 128 * 8
 			dest += 128 * 8 * 2
@@ -362,7 +362,7 @@ func loadCharsetCommand() {
 
 func (r *Renderer) initCharset() {
 	r.drawChars = r.Wad.Lump("conchars")
-	for i := 0; i < 256*64; i++ {
+	for i := range 256 * 64 {
 		if r.drawChars[i] == 0 {
 			r.drawChars[i] = 255
 		}
@@ -424,7 +424,7 @@ func (r *Renderer) deleteDummyPicture() {
 func (r *Renderer) init2D() {
 	r.initCharset()
 
-	for i := 0; i < numCrosshairs; i++ {
+	for i := range numCrosshairs {
 		r.crosshairTextures[i] = r.loadTexture("", 8, 8, crosshairData[i][:], texAlpha, 1)
 		r.setTexturePrefs(r.crosshairTextures[i], 0)
 	}
@@ -659,7 +659,7 @@ func (r *Renderer) paletteToRGBA(source []byte, width, height int) []byte {
 
 	n := width * height
 	dst := make([]byte, n*4)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		v := r.paletteRGBA[source[i]]
 		dst[i*4+0] = byte(v)
 		dst[i*4+1] = byte(v >> 8)
@@ -711,33 +711,33 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 		return pic
 	}
 
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		trans[i] = byte(i)
 	}
 
 	if top < 128 {
-		for i := 0; i < 16; i++ {
+		for i := range 16 {
 			trans[16+i] = byte(top + i)
 		}
 	} else {
 		// id palette skin ranges run backwards; mirror for slider direction
-		for i := 0; i < 16; i++ {
+		for i := range 16 {
 			trans[16+i] = byte(top + 15 - i)
 		}
 	}
 
 	if bottom < 128 {
-		for i := 0; i < 16; i++ {
+		for i := range 16 {
 			trans[96+i] = byte(bottom + i)
 		}
 	} else {
-		for i := 0; i < 16; i++ {
+		for i := range 16 {
 			trans[96+i] = byte(bottom + 15 - i)
 		}
 	}
 
 	n := r.menuPlayerW * r.menuPlayerH
-	for i := 0; i < n; i++ {
+	for i := range n {
 		t := trans[r.menuPlayerSrc[i]]
 
 		if t == 255 {
@@ -922,13 +922,13 @@ func (r *Renderer) lineGraph(x, h int) {
 // DrawNetGraph draws the latency of the last packets above the line bottom,
 // the packet numbered sequence at the right edge.
 func (r *Renderer) DrawNetGraph(latency *[netGraphWidth]int, sequence, lost, bottom int) {
-	for a := 0; a < netGraphWidth; a++ {
+	for a := range netGraphWidth {
 		i := (sequence - a) & (netGraphWidth - 1)
 		r.lineGraph(netGraphWidth-1-a, latency[i])
 	}
 
-	for y := 0; y < netGraphHeight; y++ {
-		for x := 0; x < netGraphWidth; x++ {
+	for y := range netGraphHeight {
+		for x := range netGraphWidth {
 			v := r.paletteRGBA[r.netGraphTexels[y][x]]
 			p := (y*netGraphWidth + x) * 4
 			r.netGraphPixels[p+0] = byte(v)

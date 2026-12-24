@@ -198,7 +198,7 @@ func (m *Mixer) Register() {
 	cmd.AddCommand("soundlist", m.listCommand)
 	cmd.AddCommand("soundinfo", m.infoCommand)
 
-	for i = 0; i < len(drivers); i++ {
+	for i = range len(drivers) {
 		drivers[i].registerVars()
 	}
 
@@ -339,16 +339,10 @@ func (m *Mixer) spatialize(ch *channel) {
 
 	// add in distance effect
 	scale = float32((1.0 - float64(dist)) * float64(rscale))
-	ch.rightVol = int(float32(ch.masterVol) * scale)
-	if ch.rightVol < 0 {
-		ch.rightVol = 0
-	}
+	ch.rightVol = max(int(float32(ch.masterVol)*scale), 0)
 
 	scale = float32((1.0 - float64(dist)) * float64(lscale))
-	ch.leftVol = int(float32(ch.masterVol) * scale)
-	if ch.leftVol < 0 {
-		ch.leftVol = 0
-	}
+	ch.leftVol = max(int(float32(ch.masterVol)*scale), 0)
 }
 
 // Start plays a sound at origin for an entity, in place of the sound the
@@ -429,7 +423,7 @@ func (m *Mixer) Stop(entity, entChannel int) {
 
 	// the scan C does: from the ambient channels on, short of the last
 	// dynamic ones
-	for i = 0; i < maxDynamicChannels; i++ {
+	for i = range maxDynamicChannels {
 		if m.channels[i].entity == entity && m.channels[i].entChannel == entChannel {
 			m.channels[i].end = 0
 			m.channels[i].sfx = nil
@@ -503,13 +497,13 @@ func (m *Mixer) updateAmbients(world *model.Model, frametime float64) {
 
 	l = world.PointInLeaf(m.listenerOrigin)
 	if l == nil || ambientLevel.Float() == 0 {
-		for amb = 0; amb < model.NumAmbients; amb++ {
+		for amb = range model.NumAmbients {
 			m.channels[amb].sfx = nil
 		}
 		return
 	}
 
-	for amb = 0; amb < model.NumAmbients; amb++ {
+	for amb = range model.NumAmbients {
 		ch = &m.channels[amb]
 		ch.sfx = m.ambients[amb]
 

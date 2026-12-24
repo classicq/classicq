@@ -18,6 +18,8 @@
 package client
 
 import (
+	"slices"
+
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
@@ -56,7 +58,7 @@ func (c *Client) isIgnored(slot int) bool {
 func (c *Client) displayIgnoreList() {
 	console.Printf("\x02" + "User Ignore List:\n")
 	tp := console.NewTable(true)
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].ignored {
 			tp.Add(c.Game.Players[i].Name)
 		}
@@ -222,7 +224,7 @@ func (c *Client) ignoreTeamCommand() {
 		return
 	}
 	arg := qtext.Argv(1)
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 && arg == c.Game.Players[i].Team {
 			j := 0
 			for ; j < maxTeamIgnoreList && c.ignoreTeamList[j] != ""; j++ {
@@ -292,7 +294,7 @@ func (c *Client) unignoreAllCommand() {
 		return
 	}
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		c.Game.Players[i].ignored = false
 	}
 
@@ -334,7 +336,7 @@ func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
 	if !c.Session.DemoPlayback && name == c.myName() {
 		return noIgnoreNoAdd
 	}
-	for i := 0; i < floodListSize; i++ {
+	for i := range floodListSize {
 		if c.floodList[i].data != "" && qtext.EqualN(c.floodList[i].data, s, 2047) && c.Session.RealTime-float64(c.floodList[i].time) < float64(ignoreFloodDuration.Float()) {
 			return ignoreNoAdd
 		}
@@ -412,7 +414,7 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 }
 
 func (c *Client) ignoreResetFloodList() {
-	for i := 0; i < floodListSize; i++ {
+	for i := range floodListSize {
 		c.floodList[i].data = ""
 	}
 
@@ -442,7 +444,7 @@ func (c *Client) RegisterIgnore() {
 }
 
 func (c *Client) initIgnore() {
-	for i := 0; i < maxTeamIgnoreList; i++ {
+	for i := range maxTeamIgnoreList {
 		c.ignoreTeamList[i] = ""
 	}
 
@@ -450,7 +452,7 @@ func (c *Client) initIgnore() {
 }
 
 func (c *Client) ignorePreNewMap() {
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].ignored {
 			c.ignoredNames = append(c.ignoredNames, c.Game.Players[i].Name)
 		}
@@ -458,8 +460,8 @@ func (c *Client) ignorePreNewMap() {
 }
 
 func (c *Client) ignorePostNewMap() {
-	for i := len(c.ignoredNames) - 1; i >= 0; i-- {
-		slot := c.playerStringToSlot(c.ignoredNames[i])
+	for _, v := range slices.Backward(c.ignoredNames) {
+		slot := c.playerStringToSlot(v)
 
 		if slot != playerIDNoMatch && slot != playerNameNoMatch {
 			c.ignoreListAdd(slot)

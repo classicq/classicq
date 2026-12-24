@@ -154,7 +154,7 @@ func (c *Client) playerCompare(p1, p2 int) int {
 
 func (c *Client) playerNumToSlot(num int) int {
 	players := make([]int, 0, protocol.MaxClients)
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" {
 			players = append(players, i)
 		}
@@ -170,7 +170,7 @@ func (c *Client) playerNumToSlot(num int) int {
 }
 
 func (c *Client) playerIDToSlot(id int) int {
-	for j := 0; j < protocol.MaxClients; j++ {
+	for j := range protocol.MaxClients {
 		if c.Game.Players[j].Name != "" && c.Game.Players[j].userID == id {
 			return j
 		}
@@ -179,7 +179,7 @@ func (c *Client) playerIDToSlot(id int) int {
 }
 
 func (c *Client) playerStringToSlot(arg string) int {
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && qtext.EqualN(arg, c.Game.Players[i].Name, MaxScoreboardName-1) {
 			return i
 		}
@@ -201,7 +201,7 @@ func (c *Client) playerStringToSlot(arg string) int {
 }
 
 func (c *Client) playerNameToSlot(name string) int {
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && qtext.EqualN(c.Game.Players[i].userInfo.Value("name"), name, 31) {
 			return i
 		}

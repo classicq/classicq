@@ -211,7 +211,7 @@ func (c *Client) imitateClientChanged(v *cvar.Var, str string) bool {
 
 	if i == len(validClientNames) {
 		console.Printf("Client name \"%s\" is invalid. Valid client names are:\n", str)
-		for i := 0; i < len(validClientNames); i++ {
+		for i := range validClientNames {
 			console.Printf(" - %s\n", validClientNames[i])
 		}
 		return true
@@ -240,7 +240,7 @@ func (c *Client) imitateOSChanged(v *cvar.Var, str string) bool {
 
 	if i == len(validOSNames) {
 		console.Printf("OS name \"%s\" is invalid. Valid OS names are:\n", str)
-		for i := 0; i < len(validOSNames); i++ {
+		for i := range validOSNames {
 			console.Printf(" - %s\n", validOSNames[i])
 		}
 		return true
@@ -799,7 +799,7 @@ func (c *Client) readPackets() {
 
 // SaveArgv keeps the command line for the cl_cmdline variable.
 func SaveArgv(argv []string) {
-	savedArgs := ""
+	var savedArgs strings.Builder
 	totalLength := 0
 	first := true
 
@@ -809,19 +809,19 @@ func SaveArgv(argv []string) {
 		}
 
 		if !first && totalLength+1 < 512 {
-			savedArgs += " "
+			savedArgs.WriteString(" ")
 			totalLength++
 		}
 		first = false
 
 		length := len(arg)
 		if totalLength+length < 512 {
-			savedArgs += arg
+			savedArgs.WriteString(arg)
 			totalLength += length
 		}
 	}
 
-	CmdLine.ForceSet(savedArgs)
+	CmdLine.ForceSet(savedArgs.String())
 }
 
 // Register registers the variables and commands of the client proper; the

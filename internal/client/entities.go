@@ -87,7 +87,7 @@ func (c *Client) initEntities() bool {
 	c.modelNames[modelVMedi] = "progs/v_medi.mdl"
 	c.modelNames[modelVSpan] = "progs/v_span.mdl"
 
-	for i := 0; i < int(numKnownModels); i++ {
+	for i := range int(numKnownModels) {
 		if c.modelNames[i] == "" {
 			sys.Fatalf("cl_modelnames[%d] not initialized", i)
 		}
@@ -137,7 +137,7 @@ func lightColor(f float32, def render.LightType, random bool) render.LightType {
 func (c *Client) allocLight(key int) *render.Light {
 	// first look for an exact key match
 	if key != 0 {
-		for i := 0; i < render.MaxLights; i++ {
+		for i := range render.MaxLights {
 			dl := &c.Scene.Lights[i]
 			if dl.Key == key {
 				*dl = render.Light{}
@@ -149,9 +149,9 @@ func (c *Client) allocLight(key int) *render.Light {
 	}
 
 	// then look for anything else
-	for i := 0; i < render.MaxLights/32; i++ {
+	for i := range render.MaxLights / 32 {
 		if c.Scene.ActiveLights[i] != 0xffffffff {
-			for j := 0; j < 32; j++ {
+			for j := range 32 {
 				if c.Scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
 					dl := &c.Scene.Lights[i*32+j]
 					*dl = render.Light{}
@@ -184,9 +184,9 @@ func (c *Client) decayLights() {
 		return
 	}
 
-	for i := 0; i < render.MaxLights/32; i++ {
+	for i := range render.MaxLights / 32 {
 		if c.Scene.ActiveLights[i] != 0 {
-			for j := 0; j < 32; j++ {
+			for j := range 32 {
 				if c.Scene.ActiveLights[i]&(1<<uint(j)) != 0 && i*32+j < render.MaxLights {
 					dl := &c.Scene.Lights[i*32+j]
 					dl.Radius = float32(float64(dl.Radius) - c.Session.FrameTime*float64(dl.Decay))
@@ -800,13 +800,13 @@ func (c *Client) parseProjectiles(indexed bool) {
 
 	count := c.netMessage.ReadUint8()
 
-	for i := 0; i < count; i++ {
+	for range count {
 		num := 0
 		if indexed {
 			num = c.netMessage.ReadUint8()
 		}
 
-		for j := 0; j < 6; j++ {
+		for j := range 6 {
 			bits[j] = c.netMessage.ReadUint8()
 		}
 
@@ -931,13 +931,13 @@ func (c *Client) parsePlayerInfo() {
 		state.stateTime = c.parseCountTime
 		state.command.Msec = 0
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			if flags&(protocol.DFOrigin<<uint(i)) != 0 {
 				state.Origin[i] = c.readCoord()
 			}
 		}
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			if flags&(protocol.DFAngles<<uint(i)) != 0 {
 				state.command.Angles[i] = c.netMessage.ReadAngle16()
 			}
@@ -986,7 +986,7 @@ func (c *Client) parsePlayerInfo() {
 			c.netMessage.ReadDeltaUserCmd(&nullCmd, &state.command, c.Game.protoVersion)
 		}
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			if flags&(protocol.PFVelocity1<<uint(i)) != 0 {
 				state.Velocity[i] = float32(c.netMessage.ReadInt16())
 			} else {
@@ -1123,7 +1123,7 @@ func (c *Client) addFlagModels(ent *render.Entity, team int) {
 
 	qmath.AngleVectors(ent.Angles, &forward, &right, nil)
 	forward[2] = -forward[2] // reverse z component
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		newent.Origin[i] = ent.Origin[i] - f*forward[i] + 22*right[i]
 	}
 	newent.Origin[2] -= 16
@@ -1146,7 +1146,7 @@ func (c *Client) linkPlayers() {
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 
-	for j := 0; j < protocol.MaxClients; j++ {
+	for j := range protocol.MaxClients {
 		info := &c.Game.Players[j]
 		state := &frame.Players[j]
 		cent := &c.entities[j+1]
@@ -1306,7 +1306,7 @@ func (c *Client) setUpPlayerPrediction(dopred bool) {
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 
-	for j := 0; j < protocol.MaxClients; j++ {
+	for j := range protocol.MaxClients {
 		pplayer := &c.predictedPlayers[j]
 		state := &frame.Players[j]
 
@@ -1354,7 +1354,7 @@ func (c *Client) setSolidPlayers(playernum int) {
 		return
 	}
 
-	for j := 0; j < protocol.MaxClients; j++ {
+	for j := range protocol.MaxClients {
 		pplayer := &c.predictedPlayers[j]
 
 		if c.moveState.NumPhysEnts == pmove.MaxPhysEnts {
@@ -1451,7 +1451,7 @@ func (c *Client) mvdInitInterpolation() {
 	oldframe := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
 	// clients
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		pplayer := &c.predictedPlayers[i]
 		state := &frame.Players[i]
 		oldstate := &oldframe.Players[i]
@@ -1558,19 +1558,19 @@ func (c *Client) mvdInterpolate() {
 		}
 
 		old := &c.oldProjectiles[c.Game.projectileLerps[i].oldIndex]
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			c.projectiles[i].origin[j] = old.origin[j] + f*(c.Game.projectileLerps[i].origin[j]-old.origin[j])
 		}
 	}
 
 	// interpolate clients
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		pplayer := &c.predictedPlayers[i]
 		state := &frame.Players[i]
 		oldstate := &oldframe.Players[i]
 
 		if pplayer.predict {
-			for j := 0; j < 3; j++ {
+			for j := range 3 {
 				state.viewAngles[j] = mvdAdjustAngle(oldstate.command.Angles[j], pplayer.oldAngles[j], f)
 				state.Origin[j] = oldstate.Origin[j] + f*(pplayer.oldOrigin[j]-oldstate.Origin[j])
 				state.Velocity[j] = oldstate.Velocity[j] + f*(pplayer.oldVelocity[j]-oldstate.Velocity[j])

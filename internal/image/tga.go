@@ -227,7 +227,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 				if in+bpp <= end {
 					switch kind {
 					case pixMapped:
-						for i := 0; i < 4; i++ {
+						for i := range 4 {
 							rgba[i] = palette[int(buf[in])*4+i]
 						}
 					case pixRGB15:

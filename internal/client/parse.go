@@ -159,7 +159,7 @@ func (c *Client) CalcNet() int {
 	}
 
 	lost, packetcount := 0, 0
-	for a := 0; a < netTimings; a++ {
+	for a := range netTimings {
 		if oldPL.Float() == 0 && a < protocol.UpdateBackup && (c.Session.RealTime-
 			c.Game.Frames[(c.Session.NetChan.OutgoingSequence-a)&protocol.UpdateMask].sentTime) < float64(c.Session.latency) {
 			continue
@@ -398,7 +398,7 @@ const (
 
 func (c *Client) nextChunkToRequest() int {
 	totalBlocks := (c.chunkedSize + chunkSize - 1) / chunkSize
-	for i := 0; i < maxChunks; i++ {
+	for range maxChunks {
 		c.chunkedBlockCycle++
 		b := (c.chunkedBlockCycle & (maxChunks - 1)) + c.chunkedFirstBlock
 		if b >= totalBlocks {
@@ -444,7 +444,7 @@ func (c *Client) sendChunkedDownloadRequests() {
 		c.chunkedLastPushTime = now
 	}
 
-	for j := 0; j < chunks_per_tick; j++ {
+	for range chunks_per_tick {
 		i := c.nextChunkToRequest()
 		if i < 0 {
 			c.sendChunkRequest(-1)
@@ -824,7 +824,7 @@ func (c *Client) parseServerData() {
 		c.Session.NetChan.LastReceived = c.oldDemoTime
 		c.Game.PlayerNum = protocol.MaxClients - 1
 		c.Game.Spectator = 1
-		for i := 0; i < protocol.UpdateBackup; i++ {
+		for i := range protocol.UpdateBackup {
 			c.Game.Frames[i].Players[c.Game.PlayerNum].moveType = pmove.Spectator
 		}
 	} else {
@@ -927,7 +927,7 @@ func (c *Client) parseModelList(extended int) {
 			c.Game.ModelNames[nummodels] = qtext.Truncate(c.Game.ModelNames[1]+str, qtext.MaxQPath)
 		} else {
 			c.Game.ModelNames[nummodels] = qtext.Truncate(str, qtext.MaxQPath)
-			for i := 0; i < int(numKnownModels); i++ {
+			for i := range int(numKnownModels) {
 				if c.modelNames[i] == c.Game.ModelNames[nummodels] {
 					c.ModelIndices[i] = nummodels
 					break
@@ -962,7 +962,7 @@ func (c *Client) parseBaseline(es *protocol.EntityState) {
 	es.Frame = c.netMessage.ReadUint8()
 	es.Colormap = c.netMessage.ReadUint8()
 	es.SkinNum = c.netMessage.ReadUint8()
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		es.Origin[i] = c.readCoord()
 		es.Angles[i] = c.readAngle()
 	}
@@ -1011,7 +1011,7 @@ func (c *Client) parseStatic() bool {
 func (c *Client) parseStaticSound() {
 	var org qmath.Vec3
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		org[i] = c.readCoord()
 	}
 	soundNum := c.netMessage.ReadUint8()
@@ -1046,7 +1046,7 @@ func (c *Client) parseStartSoundPacket() {
 
 	soundNum := c.netMessage.ReadUint8()
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		pos[i] = c.readCoord()
 	}
 
@@ -1559,7 +1559,7 @@ func (c *Client) setStat(stat int, value int) {
 	if stat == protocol.StatItems {
 		// set flash times
 		c.StatusBarUpdates = 0
-		for j := 0; j < 32; j++ {
+		for j := range 32 {
 			if value&(1<<j) != 0 && c.Game.Stats[stat]&(1<<j) == 0 {
 				c.Game.ItemGetTime[j] = float32(c.Game.Time)
 			}
@@ -1592,7 +1592,7 @@ func (c *Client) muzzleFlash() {
 	if uint32(i-1) >= protocol.MaxClients {
 		// a monster firing
 		numEnt := c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities.Count
-		for j := 0; j < numEnt; j++ {
+		for j := range numEnt {
 			ent := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities.Entities[j]
 			if ent.Number == i {
 				dl := c.allocLight(-i)
@@ -1655,7 +1655,7 @@ func (c *Client) parseQizmoVoice() {
 	c.netMessage.ReadUint8() // 2-bit sample number, 4 unknown bits
 
 	// 32 bytes of voice data follow
-	for i := 0; i < 32; i++ {
+	for range 32 {
 		c.netMessage.ReadUint8()
 	}
 }
@@ -1750,13 +1750,13 @@ func (c *Client) parseServerMessage() {
 				j = c.netMessage.ReadUint8()
 				c.mvdFixAngle |= 1 << uint(j)
 				if j != c.TrackNum() {
-					for i = 0; i < 3; i++ {
+					for i = range 3 {
 						c.readAngle()
 					}
 				}
 			}
 			if !c.Session.mvdPlayback || (c.Session.mvdPlayback && j == c.TrackNum()) {
-				for i = 0; i < 3; i++ {
+				for i = range 3 {
 					c.Game.viewAngles[i] = c.readAngle()
 				}
 				c.mouse.SetAngles(c.Game.viewAngles)
@@ -1860,7 +1860,7 @@ func (c *Client) parseServerMessage() {
 			for i = 0; i < 3; i++ {
 				c.Game.simOrigin[i] = c.readCoord()
 			}
-			for i = 0; i < 3; i++ {
+			for i = range 3 {
 				c.Game.simAngles[i] = c.readAngle()
 			}
 			c.Game.SimVelocity = qmath.Vec3{}

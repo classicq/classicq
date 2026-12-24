@@ -131,7 +131,7 @@ func readHeader(b []byte) header {
 	var h header
 
 	h.version = int32(binary.LittleEndian.Uint32(b))
-	for i := 0; i < headerLumps; i++ {
+	for i := range headerLumps {
 		h.lumps[i].offset = int32(binary.LittleEndian.Uint32(b[4+i*8:]))
 		h.lumps[i].length = int32(binary.LittleEndian.Uint32(b[8+i*8:]))
 	}
@@ -168,15 +168,15 @@ func (m *Model) loadSubmodels(l *lump) []submodel {
 	in := lumpData(l)
 	out := make([]submodel, count)
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*submodelSize:]
 		o := &out[i]
-		for j := 0; j < 3; j++ { // spread the mins / maxs by a pixel
+		for j := range 3 { // spread the mins / maxs by a pixel
 			o.mins[j] = leFloat(b[j*4:]) - 1
 			o.maxs[j] = leFloat(b[12+j*4:]) + 1
 			o.origin[j] = leFloat(b[24+j*4:])
 		}
-		for j := 0; j < maxMapHulls; j++ {
+		for j := range maxMapHulls {
 			o.headNode[j] = leLong(b[36+j*4:])
 		}
 		o.visLeafs = leLong(b[52:])
@@ -203,11 +203,11 @@ func (m *Model) loadPlanes(l *lump) {
 	m.Planes = out
 	m.numPlanes = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		b := in[i*planeSize:]
 		o := &out[i]
 		bits := 0
-		for j := 0; j < 3; j++ {
+		for j := range 3 {
 			o.Normal[j] = leFloat(b[j*4:])
 			if o.Normal[j] < 0 {
 				bits |= 1 << j
@@ -244,7 +244,7 @@ func loadBSPX(filesize int, data []byte) *bspxHeader {
 	header := readHeader(data)
 
 	xofs := 0
-	for i := 0; i < headerLumps; i++ {
+	for i := range headerLumps {
 		end := int(header.lumps[i].offset + header.lumps[i].length)
 		if end > xofs {
 			xofs = end
@@ -332,7 +332,7 @@ func (m *Model) loadBrush(buffer []byte) {
 	m.checksum = 0
 	m.Checksum2 = 0
 
-	for i := 0; i < headerLumps; i++ {
+	for i := range headerLumps {
 		if i == lumpEntities {
 			continue
 		}

@@ -38,8 +38,8 @@ func mat4Identity(m []float32) {
 func mat4Multiply(a, b, out []float32) {
 	var tmp [16]float32
 
-	for col := 0; col < 4; col++ {
-		for row := 0; row < 4; row++ {
+	for col := range 4 {
+		for row := range 4 {
 			tmp[col*4+row] = a[0*4+row]*b[col*4+0] +
 				a[1*4+row]*b[col*4+1] +
 				a[2*4+row]*b[col*4+2] +
@@ -63,7 +63,7 @@ func mat4RotateX(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		t := m[4+i]
 		m[4+i] = t*c + m[8+i]*s
 		m[8+i] = m[8+i]*c - t*s
@@ -74,7 +74,7 @@ func mat4RotateY(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		t := m[i]
 		m[i] = t*c - m[8+i]*s
 		m[8+i] = t*s + m[8+i]*c
@@ -85,7 +85,7 @@ func mat4RotateZ(m []float32, deg float32) {
 	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
 	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		t := m[i]
 		m[i] = t*c + m[4+i]*s
 		m[4+i] = m[4+i]*c - t*s
@@ -94,7 +94,7 @@ func mat4RotateZ(m []float32, deg float32) {
 
 // Returns true if the box is completely outside the frustum
 func (r *Renderer) cullBox(mins, maxs *qmath.Vec3) bool {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if r.frustum[i].BoxSide(mins, maxs) == 2 {
 			return true
 		}
@@ -105,7 +105,7 @@ func (r *Renderer) cullBox(mins, maxs *qmath.Vec3) bool {
 // CullSphere reports whether the sphere is completely outside the view
 // frustum.
 func (r *Renderer) CullSphere(centre *qmath.Vec3, radius float32) bool {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if r.frustum[i].Diff(centre) <= -radius {
 			return true
 		}
@@ -117,7 +117,7 @@ func (r *Renderer) CullSphere(centre *qmath.Vec3, radius float32) bool {
 func signbitsForPlane(out *qmath.Plane) int {
 	// for fast box on planeside test
 	bits := 0
-	for j := 0; j < 3; j++ {
+	for j := range 3 {
 		if out.Normal[j] < 0 {
 			bits |= 1 << j
 		}
@@ -135,7 +135,7 @@ func (r *Renderer) setFrustum() {
 	// rotate VPN down by FOV_Y/2 degrees
 	r.frustum[3].Normal = qmath.RotateAround(r.ViewRight, r.ViewForward, -(90 - r.scene.View.FovY/2))
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		r.frustum[i].Type = model.PlaneAnyZ
 		r.frustum[i].Dist = qmath.Dot(&r.ViewOrigin, &r.frustum[i].Normal)
 		r.frustum[i].SignBits = byte(signbitsForPlane(&r.frustum[i]))
@@ -145,7 +145,7 @@ func (r *Renderer) setFrustum() {
 func (r *Renderer) animateLight() {
 	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
 	i := int(r.scene.Time * 10)
-	for j := 0; j < protocol.MaxLightStyles; j++ {
+	for j := range protocol.MaxLightStyles {
 		if r.scene.LightStyles[j].Length == 0 {
 			r.lightStyleValue[j] = 256
 			continue
@@ -200,9 +200,9 @@ func (r *Renderer) pushLights() {
 
 	r.lightFrameCount = r.frameCount + 1 // because the count hasn't advanced yet for this frame
 
-	for i := uint(0); i < MaxLights/32; i++ {
+	for i := range uint(MaxLights / 32) {
 		if r.scene.ActiveLights[i] != 0 {
-			for j := uint(0); j < 32; j++ {
+			for j := range uint(32) {
 				if (r.scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MaxLights {
 					l := &r.scene.Lights[i*32+j]
 
@@ -533,7 +533,7 @@ func (r *Renderer) PreMapLoad() {
 func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
 	r.world = world
 
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		r.lightStyleValue[i] = 264 // normal light value
 	}
 
@@ -551,7 +551,7 @@ func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
 		if r.world.Textures[i] == nil {
 			continue
 		}
-		for waterline := 0; waterline < 2; waterline++ {
+		for waterline := range 2 {
 			r.world.Textures[i].Chain[waterline] = nil
 			r.world.Textures[i].ChainTail[waterline] = &r.world.Textures[i].Chain[waterline]
 		}

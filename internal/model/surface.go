@@ -113,7 +113,7 @@ func (m *Model) loadVertexes(l *lump) {
 	m.Vertexes = out
 	m.NumVertexes = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		out[i].Position[0] = leFloat(in[i*12:])
 		out[i].Position[1] = leFloat(in[i*12+4:])
 		out[i].Position[2] = leFloat(in[i*12+8:])
@@ -131,7 +131,7 @@ func (m *Model) loadEdges(l *lump) {
 	m.Edges = out
 	m.NumEdges = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		out[i].V[0] = uint32(uint16(leShort(in[i*4:])))
 		out[i].V[1] = uint32(uint16(leShort(in[i*4+2:])))
 	}
@@ -148,7 +148,7 @@ func (m *Model) loadEdgesBSP2(l *lump) {
 	m.Edges = out
 	m.NumEdges = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		out[i].V[0] = uint32(leLong(in[i*8:]))
 		out[i].V[1] = uint32(leLong(in[i*8+4:]))
 	}
@@ -181,7 +181,7 @@ func (m *Model) calcSurfaceExtents(s *Surface) {
 			v = &m.Vertexes[m.Edges[-e].V[1]]
 		}
 
-		for j := 0; j < 2; j++ {
+		for j := range 2 {
 			val := v.Position[0]*tex.Vecs[j][0] +
 				v.Position[1]*tex.Vecs[j][1] +
 				v.Position[2]*tex.Vecs[j][2] +
@@ -195,7 +195,7 @@ func (m *Model) calcSurfaceExtents(s *Surface) {
 		}
 	}
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		bmins[i] = int(math.Floor(float64(mins[i] / 16)))
 		bmaxs[i] = int(math.Ceil(float64(maxs[i] / 16)))
 
@@ -220,7 +220,7 @@ func (m *Model) surfaceFlags(out *Surface, flags byte) byte {
 
 	if m.IsTurbTexture(out.TexInfo.Texture.Name) { // turbulent
 		flags |= SurfDrawTurb | SurfDrawTiled
-		for i := 0; i < 2; i++ {
+		for i := range 2 {
 			out.Extents[i] = 16384
 			out.TextureMins[i] = -8192
 		}
@@ -253,7 +253,7 @@ func (m *Model) loadFaces(l *lump) {
 	m.Surfaces = out
 	m.NumSurfaces = count
 
-	for surfnum := 0; surfnum < count; surfnum++ {
+	for surfnum := range count {
 		b := in[surfnum*faceSize:]
 		o := &out[surfnum]
 		var flags byte
@@ -274,7 +274,7 @@ func (m *Model) loadFaces(l *lump) {
 		m.calcSurfaceExtents(o)
 
 		// lighting info
-		for i := 0; i < MaxLightmaps; i++ {
+		for i := range MaxLightmaps {
 			o.Styles[i] = b[12+i]
 		}
 		o.Samples = m.lightSamples(leLong(b[16:]))
@@ -297,7 +297,7 @@ func (m *Model) loadFacesBSP2(l *lump) {
 	m.Surfaces = out
 	m.NumSurfaces = count
 
-	for surfnum := 0; surfnum < count; surfnum++ {
+	for surfnum := range count {
 		b := in[surfnum*faceSizeBSP2:]
 		o := &out[surfnum]
 		var flags byte
@@ -317,7 +317,7 @@ func (m *Model) loadFacesBSP2(l *lump) {
 
 		m.calcSurfaceExtents(o)
 
-		for i := 0; i < MaxLightmaps; i++ {
+		for i := range MaxLightmaps {
 			o.Styles[i] = b[20+i]
 		}
 		o.Samples = m.lightSamples(leLong(b[24:]))
@@ -337,7 +337,7 @@ func (m *Model) loadSurfEdges(l *lump) {
 	m.SurfEdges = out
 	m.NumSurfEdges = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		out[i] = int(leLong(in[i*4:]))
 	}
 }
@@ -353,7 +353,7 @@ func (m *Model) loadMarkSurfaces(l *lump) {
 	m.MarkSurfaces = out
 	m.numMarkSurfaces = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		j := int(uint16(leShort(in[i*2:])))
 		if j >= m.NumSurfaces {
 			qerr.Errorf("Mod_LoadMarksurfaces: bad surface number")
@@ -373,7 +373,7 @@ func (m *Model) loadMarkSurfacesBSP2(l *lump) {
 	m.MarkSurfaces = out
 	m.numMarkSurfaces = count
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		j := uint32(leLong(in[i*4:]))
 		if int(j) >= m.NumSurfaces {
 			qerr.Errorf("Mod_LoadMarksurfacesBSP2: bad surface number")
