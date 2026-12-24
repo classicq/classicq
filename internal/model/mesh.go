@@ -17,7 +17,7 @@
 
 package model
 
-func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]byte) {
+func (a *Alias) makeCollisionMap() ([]uint16, []byte) {
 	collisionmap := make([]uint16, a.NumVerts)
 	collisionrevmap := make([]uint16, a.NumVerts)
 	backside := make([]byte, a.NumVerts)
@@ -54,8 +54,7 @@ func (a *Alias) makeCollisionMap(collisionrevmap_ret *[]uint16, backside_ret *[]
 	a.CollisionMap = make([]uint16, collisions)
 	copy(a.CollisionMap, collisionmap[:collisions])
 
-	*collisionrevmap_ret = collisionrevmap
-	*backside_ret = backside
+	return collisionrevmap, backside
 }
 
 func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
@@ -117,10 +116,7 @@ func (a *Alias) makeTexCoords(backside []byte) {
 // buildMesh turns the triangles of the model being loaded into the vertex,
 // index and texture coordinate arrays it is drawn from.
 func (a *Alias) buildMesh() {
-	var collisionrevmap []uint16
-	var backside []byte
-
-	a.makeCollisionMap(&collisionrevmap, &backside)
+	collisionrevmap, backside := a.makeCollisionMap()
 	a.makeIndices(collisionrevmap, backside)
 	a.makeTexCoords(backside)
 
