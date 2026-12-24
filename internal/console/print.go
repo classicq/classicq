@@ -28,8 +28,8 @@ var mu sync.Mutex
 
 const maxPrint = 4096
 
-// Redirect, when set, receives every printed line instead of the console
-// and the log; the tests capture output through it.
+// Redirect receives every printed line instead of the console and the log
+// when it is set; the tests capture output through it.
 var Redirect func(string)
 
 // Printf prints to the console, to standard output and to the log. It may

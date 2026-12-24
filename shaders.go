@@ -20,7 +20,7 @@ package classicq
 
 import "embed"
 
-// Compiled shader blobs.
+// Shaders holds the compiled shader blobs.
 //
 //go:embed shaders/compiled/*.spv shaders/compiled/*.dxil shaders/compiled/*.msl
 var Shaders embed.FS
