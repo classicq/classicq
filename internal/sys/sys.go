@@ -94,15 +94,16 @@ func RandomBytes(target []byte) {
 	crand.Read(target)
 }
 
-var userSubdir = map[string]string{
-	"windows": "\\classicQ",
-	"darwin":  "/Library/Application Support/classicQ",
-}[runtime.GOOS]
-
-func init() {
-	if userSubdir == "" {
-		userSubdir = "/.classicq"
+// userSubdir is the place of the user data under the home directory, on
+// Windows under the application data.
+func userSubdir() string {
+	switch runtime.GOOS {
+	case "windows":
+		return `\classicQ`
+	case "darwin":
+		return "/Library/Application Support/classicQ"
 	}
+	return "/.classicq"
 }
 
 // ExeDir returns the directory holding the executable, on macOS the one
@@ -144,13 +145,13 @@ func UserDir() string {
 		if err != nil {
 			return ""
 		}
-		return base + userSubdir
+		return base + userSubdir()
 	}
 	home := os.Getenv("HOME")
 	if home == "" {
 		return ""
 	}
-	return home + userSubdir
+	return home + userSubdir()
 }
 
 // LegacyDir returns the working directory, where older installs kept
