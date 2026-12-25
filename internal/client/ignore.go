@@ -148,10 +148,10 @@ func (c *Client) ignoreIDCommand() {
 			return
 		}
 	}
-	userid := qtext.ParseInt(arg)
-	slot := c.playerIDToSlot(userid)
+	userID := qtext.ParseInt(arg)
+	slot := c.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
-		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
+		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
 	}
 	if c.ignoreListAdd(slot) {
@@ -201,10 +201,10 @@ func (c *Client) unignoreIDCommand() {
 			return
 		}
 	}
-	userid := qtext.ParseInt(arg)
-	slot := c.playerIDToSlot(userid)
+	userID := qtext.ParseInt(arg)
+	slot := c.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
-		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userid)
+		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
 	}
 	if c.ignoreListDel(slot) {

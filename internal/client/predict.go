@@ -30,9 +30,9 @@ var noPredict = cvar.Var{Name: "cl_nopred", Default: "0"}
 var pushLatency = cvar.Var{Name: "pushlatency", Default: "-999", OnChange: pushLatencyChanged}
 
 func pushLatencyChanged(v *cvar.Var, value string) bool {
-	newvalue := qtext.ParseFloat(value)
-	newvalue = min(newvalue, 0)
-	v.SetFloat(newvalue)
+	newValue := qtext.ParseFloat(value)
+	newValue = min(newValue, 0)
+	v.SetFloat(newValue)
 	return true
 }
 
@@ -154,7 +154,7 @@ func (c *Client) lerpMove() {
 	var from, to int
 
 	seq := c.Session.NetChan.OutgoingSequence
-	physframe := seq != c.lerpLastSeq
+	physFrame := seq != c.lerpLastSeq
 
 	if seq < c.lerpLastSeq || seq-c.lerpLastSeq > protocol.UpdateBackup/2 {
 		c.lerpLastSeq = seq
@@ -168,7 +168,7 @@ func (c *Client) lerpMove() {
 		return
 	}
 
-	if physframe {
+	if physFrame {
 		c.lerpLastSeq = seq
 
 		c.lerpTimes[2] = c.lerpTimes[1]
@@ -195,17 +195,17 @@ func (c *Client) lerpMove() {
 		return
 	}
 
-	simtime := c.Session.RealTime - c.lerpLatency
+	simTime := c.Session.RealTime - c.lerpLatency
 
-	if simtime > c.lerpTimes[0] {
+	if simTime > c.lerpTimes[0] {
 		c.lerpLatency = c.Session.RealTime - c.lerpTimes[0]
-	} else if simtime < c.lerpTimes[2] {
+	} else if simTime < c.lerpTimes[2] {
 		c.lerpLatency = c.Session.RealTime - c.lerpTimes[2]
-	} else if physframe {
+	} else if physFrame {
 		c.lerpLatency -= min((c.lerpTimes[0]-c.lerpTimes[1])*0.005, 0.001)
 	}
 
-	if simtime > c.lerpTimes[1] {
+	if simTime > c.lerpTimes[1] {
 		from = 1
 		to = 0
 	} else {
@@ -224,7 +224,7 @@ func (c *Client) lerpMove() {
 
 	for i := range 3 {
 		c.Game.simOrigin[i] = float32(float64(c.lerpOrigin[from][i]) +
-			float64(c.lerpOrigin[to][i]-c.lerpOrigin[from][i])*qtext.Bound(0.0, (simtime-c.lerpTimes[from])/span, 1.0))
+			float64(c.lerpOrigin[to][i]-c.lerpOrigin[from][i])*qtext.Bound(0.0, (simTime-c.lerpTimes[from])/span, 1.0))
 	}
 }
 
@@ -274,7 +274,7 @@ func (c *Client) predictMove() {
 		return
 	}
 
-	oldphysent := c.moveState.NumPhysEnts
+	oldPhysEnt := c.moveState.NumPhysEnts
 	c.setSolidPlayers(c.Game.PlayerNum)
 
 	// run frames until to->senttime >= playertime
@@ -288,7 +288,7 @@ func (c *Client) predictMove() {
 	}
 
 	to = &c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask]
-	c.moveState.NumPhysEnts = oldphysent
+	c.moveState.NumPhysEnts = oldPhysEnt
 	c.Game.simOrigin = to.Players[c.Game.PlayerNum].Origin
 	c.Game.SimVelocity = to.Players[c.Game.PlayerNum].Velocity
 	c.Game.onGround = c.moveState.OnGround

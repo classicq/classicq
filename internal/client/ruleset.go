@@ -28,8 +28,8 @@ type ruleset struct {
 	allowRJScripts       func() bool
 	allowTimeRefresh     func() bool
 	allowPacketCmd       func() bool
-	validateCvarChange   func(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool
-	allowFTrigger        func(triggername string) bool
+	validateCvarChange   func(cvar *cvar.Var, newString string, newFloat float32) bool
+	allowFTrigger        func(triggerName string) bool
 	allowMsgTriggers     func() bool
 	allowMovementScripts func() bool
 }
@@ -51,11 +51,11 @@ func defaultAllowPacketCmd() bool {
 	return true
 }
 
-func defaultValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+func defaultValidateCvarChange(cvar *cvar.Var, newString string, newFloat float32) bool {
 	return true
 }
 
-func defaultAllowFTrigger(triggername string) bool {
+func defaultAllowFTrigger(triggerName string) bool {
 	return true
 }
 
@@ -98,7 +98,7 @@ func eqlAllowPacketCmd() bool {
 	return false
 }
 
-func eqlValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
+func eqlValidateCvarChange(cvar *cvar.Var, newString string, newFloat float32) bool {
 	if cvar.Name == "r_aliasstats" ||
 		cvar.Name == "cl_imitate_client" ||
 		cvar.Name == "cl_imitate_os" {
@@ -107,11 +107,11 @@ func eqlValidateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue 
 	return true
 }
 
-func eqlAllowFTrigger(triggername string) bool {
-	if triggername == "f_took" ||
-		triggername == "f_respawn" ||
-		triggername == "f_death" ||
-		triggername == "f_flagdeath" {
+func eqlAllowFTrigger(triggerName string) bool {
+	if triggerName == "f_took" ||
+		triggerName == "f_respawn" ||
+		triggerName == "f_death" ||
+		triggerName == "f_flagdeath" {
 		return false
 	}
 	return true
@@ -156,12 +156,12 @@ func (c *Client) allowPacketCmd() bool {
 	return c.ruleset.allowPacketCmd()
 }
 
-func (c *Client) validateCvarChange(cvar *cvar.Var, newstringvalue string, newfloatvalue float32) bool {
-	return c.ruleset.validateCvarChange(cvar, newstringvalue, newfloatvalue)
+func (c *Client) validateCvarChange(cvar *cvar.Var, newString string, newFloat float32) bool {
+	return c.ruleset.validateCvarChange(cvar, newString, newFloat)
 }
 
-func (c *Client) allowFTrigger(triggername string) bool {
-	return c.ruleset.allowFTrigger(triggername)
+func (c *Client) allowFTrigger(triggerName string) bool {
+	return c.ruleset.allowFTrigger(triggerName)
 }
 
 func (c *Client) allowMsgTriggers() bool {

@@ -1546,10 +1546,10 @@ func (r *Renderer) clearSkyBox() {
 func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
 	var v, b qmath.Vec3
 
-	farClip := max(int(farClip.Float()), 4096)
-	b[0] = s * float32(farClip>>1)
-	b[1] = t * float32(farClip>>1)
-	b[2] = float32(farClip >> 1)
+	far := max(int(farClip.Float()), 4096)
+	b[0] = s * float32(far>>1)
+	b[1] = t * float32(far>>1)
+	b[2] = float32(far >> 1)
 
 	for j := range 3 {
 		k := stToVec[axis][j]

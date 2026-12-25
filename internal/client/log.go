@@ -83,13 +83,13 @@ func logDirChanged(v *cvar.Var, str string) bool {
 	return false
 }
 
-func logOpen(fullname string) (*os.File, error) {
-	templog, err := os.Create(fullname)
+func logOpen(fullName string) (*os.File, error) {
+	tempLog, err := os.Create(fullName)
 	if err != nil {
-		fs.CreatePath(fullname)
-		templog, err = os.Create(fullname)
+		fs.CreatePath(fullName)
+		tempLog, err = os.Create(fullName)
 	}
-	return templog, err
+	return tempLog, err
 }
 
 func (c *Client) logCommand() {
@@ -140,8 +140,8 @@ func (c *Client) logCommand() {
 		}
 
 		c.logFilename = qtext.ForceExt(c.logFilename, ".log")
-		fulllogname := fmt.Sprintf("%s/%s", c.logDirectory(), c.logFilename)
-		templog, err := logOpen(fulllogname)
+		fullLogName := fmt.Sprintf("%s/%s", c.logDirectory(), c.logFilename)
+		tempLog, err := logOpen(fullLogName)
 		if err != nil {
 			console.Printf("Error: Couldn't open %s\n", c.logFilename)
 
@@ -149,8 +149,8 @@ func (c *Client) logCommand() {
 		}
 
 		console.Printf("Logging to %s\n", c.logFilename)
-		c.logFile = templog
-		c.logWriter = bufio.NewWriter(templog)
+		c.logFile = tempLog
+		c.logWriter = bufio.NewWriter(tempLog)
 		console.Log = c.logWriter
 	default:
 		console.Printf("Usage: %s [filename | stop]\n", qtext.Argv(0))
@@ -214,7 +214,7 @@ func (c *Client) autoLogCancelMatch() {
 	}
 }
 
-func (c *Client) autoLogStartMatch(logname string) {
+func (c *Client) autoLogStartMatch(logName string) {
 	c.tempLogReady = false
 
 	if matchAutoLogConsole.Float() == 0 {
@@ -231,21 +231,21 @@ func (c *Client) autoLogStartMatch(logname string) {
 		}
 	}
 
-	c.logAutoMatchName = qtext.Truncate(logname, 2*qtext.MaxOSPath)
+	c.logAutoMatchName = qtext.Truncate(logName, 2*qtext.MaxOSPath)
 
-	extendedname := qtext.ForceExt(qtext.Truncate(tempLogName, qtext.MaxOSPath*2), ".log")
-	fullname := fmt.Sprintf("%s/%s", c.matchTempDirectory(), extendedname)
+	extendedName := qtext.ForceExt(qtext.Truncate(tempLogName, qtext.MaxOSPath*2), ".log")
+	fullName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), extendedName)
 
-	templog, err := logOpen(fullname)
+	tempLog, err := logOpen(fullName)
 	if err != nil {
-		console.Printf("Error: Couldn't open %s\n", fullname)
+		console.Printf("Error: Couldn't open %s\n", fullName)
 		return
 	}
 
 	console.Printf("Auto console logging commenced\n")
 
-	c.logFile = templog
-	c.logWriter = bufio.NewWriter(templog)
+	c.logFile = tempLog
+	c.logWriter = bufio.NewWriter(tempLog)
 	console.Log = c.logWriter
 	c.autoLogging = true
 	c.logAutoStartTime = float32(c.Session.RealTime)
@@ -271,31 +271,31 @@ func (c *Client) autoLogSaveMatch() {
 	c.tempLogReady = false
 
 	dir := c.logDirectory()
-	tempname := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempLogName)
+	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempLogName)
 
-	fullsavedname := fmt.Sprintf("%s/%s", dir, c.logAutoMatchName)
-	num := fs.NextFreeSuffix(fullsavedname, exts)
+	fullSavedName := fmt.Sprintf("%s/%s", dir, c.logAutoMatchName)
+	num := fs.NextFreeSuffix(fullSavedName, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Snprintf(2*qtext.MaxOSPath, "%s_%03d.log", c.logAutoMatchName, num)
+	savedName := qtext.Snprintf(2*qtext.MaxOSPath, "%s_%03d.log", c.logAutoMatchName, num)
 
-	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
+	fullSavedName = fmt.Sprintf("%s/%s", dir, savedName)
 
-	f, err := os.Open(tempname)
+	f, err := os.Open(tempName)
 	if err != nil {
 		return
 	}
 
 	f.Close()
 
-	if err = sys.Rename(tempname, fullsavedname); err != nil {
-		fs.CreatePath(fullsavedname)
-		err = sys.Rename(tempname, fullsavedname)
+	if err = sys.Rename(tempName, fullSavedName); err != nil {
+		fs.CreatePath(fullSavedName)
+		err = sys.Rename(tempName, fullSavedName)
 	}
 
 	if err == nil {
-		console.Printf("Match console log saved to %s\n", savedname)
+		console.Printf("Match console log saved to %s\n", savedName)
 	}
 }

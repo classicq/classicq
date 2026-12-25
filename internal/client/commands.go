@@ -227,7 +227,7 @@ func (c *Client) pauseCommand() {
 // packet <destination> <contents>
 // Contents allows \n escape character
 func (c *Client) packetCommand() {
-	var adr sys.Addr
+	var addr sys.Addr
 
 	if qtext.Argc() != 3 {
 		console.Printf("packet <destination> <contents>\n")
@@ -239,16 +239,16 @@ func (c *Client) packetCommand() {
 		return
 	}
 
-	if !netchan.ResolveAddr(qtext.Argv(1), &adr) {
+	if !netchan.ResolveAddr(qtext.Argv(1), &addr) {
 		console.Printf("Bad address\n")
 		return
 	}
 
-	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
-	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
+	if addr.Type == sys.IPv4 && addr.V4.Port == 0 {
+		addr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
+	} else if addr.Type == sys.IPv6 && addr.V6.Port == 0 {
 		// C tests the ipv4 half of the union here
-		adr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
+		addr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 	}
 
 	send := make([]byte, 4, 2048)
@@ -275,7 +275,7 @@ func (c *Client) packetCommand() {
 		}
 	}
 
-	netchan.Send(netchan.ClientSide, send, &adr)
+	netchan.Send(netchan.ClientSide, send, &addr)
 }
 
 // Send the rest of the command line over as an unconnected command.

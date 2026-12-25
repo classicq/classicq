@@ -84,9 +84,9 @@ func (c *Client) camDrawViewModel() bool {
 }
 
 // returns true if we should draw this player, we don't if we are chase camming
-func (c *Client) camDrawPlayer(playernum int) bool {
+func (c *Client) camDrawPlayer(playerNum int) bool {
 	if c.Game.Spectator != 0 && c.AutoCam != 0 && c.camLocked && chaseCam.Float() != 0 &&
-		c.SpecTrack == playernum {
+		c.SpecTrack == playerNum {
 		return false
 	}
 	return true
@@ -110,22 +110,22 @@ func (c *Client) camUnlock() {
 	c.StatusBarUpdates = 0
 }
 
-func (c *Client) camLock(playernum int) {
+func (c *Client) camLock(playerNum int) {
 	if c.Session.mvdPlayback {
-		c.Game.Stats = c.Game.Players[playernum].stats
-		c.idealTrack = playernum
+		c.Game.Stats = c.Game.Players[playerNum].stats
+		c.idealTrack = playerNum
 	}
 	c.lastLock = float32(c.Session.RealTime)
 
 	if c.Session.Conn != nil {
-		st := fmt.Sprintf("%cptrack %d", protocol.ClcStringCmd, playernum)
+		st := fmt.Sprintf("%cptrack %d", protocol.ClcStringCmd, playerNum)
 		if len(st) < 40 {
 			c.Session.Conn.AppendReliable(append([]byte(st), 0))
 		}
 		c.Session.Conn.lockMovement()
 	}
 
-	c.SpecTrack = playernum
+	c.SpecTrack = playerNum
 	c.camLocked = false
 	c.StatusBarUpdates = 0
 }
@@ -137,7 +137,7 @@ func (c *Client) camDoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
 
 // Returns distance or 9999 if invalid for some reason; vec comes back as
 // the end position of the trace.
-func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkvis bool) float32 {
+func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkVis bool) float32 {
 	var v qmath.Vec3
 
 	vecToAngles(*vec, &v)
@@ -156,7 +156,7 @@ func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkvi
 	if length < 32 || length > 800 {
 		return 9999
 	}
-	if checkvis {
+	if checkVis {
 		v = qmath.Sub(trace.EndPos, self.Origin)
 		length = v.Length()
 
@@ -181,7 +181,7 @@ func (c *Client) camIsVisible(player *PlayerState, vec qmath.Vec3) bool {
 	return v[0]*v[0]+v[1]*v[1]+v[2]*v[2] >= 256
 }
 
-func (c *Client) initFlyby(self, player *PlayerState, checkvis bool) bool {
+func (c *Client) initFlyby(self, player *PlayerState, checkVis bool) bool {
 	var vec, vec2 qmath.Vec3
 	var forward, right, up qmath.Vec3
 
@@ -192,7 +192,7 @@ func (c *Client) initFlyby(self, player *PlayerState, checkvis bool) bool {
 	var max float32 = 1000
 
 	try := func() {
-		if f := c.camTryFlyby(self, player, &vec2, checkvis); f < max {
+		if f := c.camTryFlyby(self, player, &vec2, checkVis); f < max {
 			max = f
 			vec = vec2
 		}

@@ -387,11 +387,11 @@ func (c *Client) writeStartupData() {
 	// static sounds are skipped in demos, life is hard
 
 	// baselines
-	var blankes protocol.EntityState
+	var blank protocol.EntityState
 	for i := range maxEntities {
 		es := &c.entities[i].baseline
 
-		if *es != blankes {
+		if *es != blank {
 			if es.ModelIndex > 255 && i < 512 && c.Session.Extensions&protocol.FTEXSpawnBaseline2 != 0 {
 				e := *es
 				e.Number = i
@@ -525,7 +525,7 @@ func (c *Client) demoReadFloat32() float32 {
 // the demo file: whenever the game time gets past the last one, another
 // is read.
 func (c *Client) getDemoMessage() bool {
-	var demotime float32
+	var demoTime float32
 
 	if qwzUnpacking {
 		return false
@@ -549,34 +549,34 @@ func (c *Client) getDemoMessage() bool {
 		sizeofDemotime := int64(4)
 		if c.Session.mvdPlayback {
 			sizeofDemotime = 1
-			newtime := c.demoReadByte()
-			demotime = float32(float64(c.demoPrevTime) + float64(newtime)*0.001)
-			if c.Session.DemoTime-float64(c.nextDemoTime) > 0.0001 && c.nextDemoTime != demotime {
+			newTime := c.demoReadByte()
+			demoTime = float32(float64(c.demoPrevTime) + float64(newTime)*0.001)
+			if c.Session.DemoTime-float64(c.nextDemoTime) > 0.0001 && c.nextDemoTime != demoTime {
 				c.oldDemoTime = c.nextDemoTime
 				c.Session.NetChan.IncomingSequence++
 				c.Session.NetChan.IncomingAcknowledged++
 				c.Session.NetChan.FrameLatency = 0
 				c.Session.NetChan.LastReceived = float32(c.Session.DemoTime) // just to happy timeout check
-				c.nextDemoTime = demotime
+				c.nextDemoTime = demoTime
 			}
 		} else {
-			demotime = c.demoReadFloat32()
+			demoTime = c.demoReadFloat32()
 		}
 
 		if c.Session.firstDemoStamp == -1 {
-			c.Session.firstDemoStamp = float64(demotime)
+			c.Session.firstDemoStamp = float64(demoTime)
 		}
 
-		c.Session.actualDemoTime = float64(demotime) - c.Session.firstDemoStamp
+		c.Session.actualDemoTime = float64(demoTime) - c.Session.firstDemoStamp
 
-		c.playbackRecordTime = demotime
+		c.playbackRecordTime = demoTime
 
 		// decide if it is time to grab the next message
 		if c.Session.timeDemo {
 			if c.timeDemoLastFrame < 0 {
-				c.timeDemoLastFrame = demotime
-			} else if demotime > c.timeDemoLastFrame {
-				c.timeDemoLastFrame = demotime
+				c.timeDemoLastFrame = demoTime
+			} else if demoTime > c.timeDemoLastFrame {
+				c.timeDemoLastFrame = demoTime
 				c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 				return false                                         // already read this frame's message
 			}
@@ -584,33 +584,33 @@ func (c *Client) getDemoMessage() bool {
 				c.timeDemoStartTime = float32(sys.Seconds())
 				c.timeDemoStartFrame = c.Session.FrameCount
 			}
-			c.Session.DemoTime = float64(demotime) // warp
+			c.Session.DemoTime = float64(demoTime) // warp
 		} else if c.Game.Paused&pausedServer == 0 && c.Session.State == Active { // always grab until fully connected
 			if c.Session.mvdPlayback {
-				if c.nextDemoTime < demotime {
+				if c.nextDemoTime < demoTime {
 					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 					return false                                         // don't need another message yet
 				}
 			} else {
-				if c.Session.DemoTime < float64(demotime) {
-					if c.Session.DemoTime+1.0 < float64(demotime) {
-						c.Session.DemoTime = float64(demotime) - 1.0 // too far back
+				if c.Session.DemoTime < float64(demoTime) {
+					if c.Session.DemoTime+1.0 < float64(demoTime) {
+						c.Session.DemoTime = float64(demoTime) - 1.0 // too far back
 					}
 					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
 					return false                                         // don't need another message yet
 				}
 			}
 		} else {
-			c.Session.DemoTime = float64(demotime) // we're warping
+			c.Session.DemoTime = float64(demoTime) // we're warping
 		}
 
 		if c.Session.mvdPlayback {
-			c.demoPrevTime = demotime
+			c.demoPrevTime = demoTime
 		}
 
 		kind := c.demoReadByte() // get the msg type
 
-		readit := false
+		read := false
 		switch kind & 7 {
 		case protocol.DemCmd:
 			// user sent input
@@ -636,7 +636,7 @@ func (c *Client) getDemoMessage() bool {
 			continue
 
 		case protocol.DemRead:
-			readit = true
+			read = true
 
 		case protocol.DemSet:
 			c.Session.NetChan.OutgoingSequence = c.demoReadInt32()
@@ -649,29 +649,29 @@ func (c *Client) getDemoMessage() bool {
 		case protocol.DemMultiple:
 			c.Session.lastTo = c.demoReadInt32()
 			c.Session.lastType = protocol.DemMultiple
-			readit = true
+			read = true
 
 		case protocol.DemSingle:
 			c.Session.lastTo = int(kind >> 3)
 			c.Session.lastType = protocol.DemSingle
-			readit = true
+			read = true
 
 		case protocol.DemStats:
 			c.Session.lastTo = int(kind >> 3)
 			c.Session.lastType = protocol.DemStats
-			readit = true
+			read = true
 
 		case protocol.DemAll:
 			c.Session.lastTo = 0
 			c.Session.lastType = protocol.DemAll
-			readit = true
+			read = true
 
 		default:
 			qerr.Errorf("Corrupted demo")
 			return false
 		}
 
-		if readit {
+		if read {
 			// get the next message
 			c.netMessage.Size = c.demoReadInt32()
 			if c.netMessage.Size > c.netMessage.MaxSize {
@@ -690,13 +690,13 @@ func (c *Client) getDemoMessage() bool {
 			if c.Session.mvdPlayback {
 				switch c.Session.lastType {
 				case protocol.DemMultiple:
-					tracknum := c.TrackNum()
-					if tracknum == -1 || c.Session.lastTo&(1<<uint(tracknum)) == 0 {
+					trackNum := c.TrackNum()
+					if trackNum == -1 || c.Session.lastTo&(1<<uint(trackNum)) == 0 {
 						continue
 					}
 				case protocol.DemSingle:
-					tracknum := c.TrackNum()
-					if tracknum == -1 || c.Session.lastTo != c.SpecTrack {
+					trackNum := c.TrackNum()
+					if trackNum == -1 || c.Session.lastTo != c.SpecTrack {
 						continue
 					}
 				}
@@ -799,9 +799,9 @@ func (c *Client) recordCommand() {
 		}
 
 		// open the demo file
-		nameext := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
-		nameext = qtext.ForceExt(nameext, ".qwd")
-		name := qtext.Truncate(c.Session.gameDir+"/"+nameext, qtext.MaxOSPath*2)
+		nameExt := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
+		nameExt = qtext.ForceExt(nameExt, ".qwd")
+		name := qtext.Truncate(c.Session.gameDir+"/"+nameExt, qtext.MaxOSPath*2)
 		if !c.demoOpen(name) {
 			console.Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
@@ -810,14 +810,14 @@ func (c *Client) recordCommand() {
 		if c.Session.State == Active {
 			c.writeStartupData()
 		}
-		c.demoName = qtext.Truncate(nameext, 2*qtext.MaxOSPath)
-		console.Printf("Recording to %s\n", nameext)
+		c.demoName = qtext.Truncate(nameExt, 2*qtext.MaxOSPath)
+		console.Printf("Recording to %s\n", nameExt)
 	default:
 		console.Printf("Usage: %s [demoname]\n", qtext.Argv(0))
 	}
 }
 
-func (c *Client) recordDemo(dir, name string, autorecord bool) bool {
+func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
 	exts := []string{"qwd", "qwz"}
 
 	if c.Session.State != Active {
@@ -842,27 +842,27 @@ func (c *Client) recordDemo(dir, name string, autorecord bool) bool {
 
 	name = qtext.ForceExt(name, ".qwd")
 
-	var extendedname string
-	if autorecord {
-		extendedname = qtext.Truncate(name, qtext.MaxOSPath*2)
+	var extendedName string
+	if autoRecord {
+		extendedName = qtext.Truncate(name, qtext.MaxOSPath*2)
 	} else {
-		strippedname := qtext.TruncateStripExt(name, qtext.MaxOSPath*2)
-		fullname := fmt.Sprintf("%s/%s", dir, strippedname)
-		num := fs.NextFreeSuffix(fullname, exts)
+		strippedName := qtext.TruncateStripExt(name, qtext.MaxOSPath*2)
+		fullName := fmt.Sprintf("%s/%s", dir, strippedName)
+		num := fs.NextFreeSuffix(fullName, exts)
 		if num == -1 {
 			console.Printf("Error: no available filenames\n")
 			return false
 		}
-		extendedname = qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", strippedname, num), qtext.MaxOSPath*2)
+		extendedName = qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", strippedName, num), qtext.MaxOSPath*2)
 	}
 
-	fullname := fmt.Sprintf("%s/%s", dir, extendedname)
+	fullName := fmt.Sprintf("%s/%s", dir, extendedName)
 
 	// open the demo file
-	if !c.demoOpen(fullname) {
-		fs.CreatePath(fullname)
-		if !c.demoOpen(fullname) {
-			console.Printf("Error: Couldn't open %s\n", fullname)
+	if !c.demoOpen(fullName) {
+		fs.CreatePath(fullName)
+		if !c.demoOpen(fullName) {
+			console.Printf("Error: Couldn't open %s\n", fullName)
 			return false
 		}
 	}
@@ -870,9 +870,9 @@ func (c *Client) recordDemo(dir, name string, autorecord bool) bool {
 	c.Session.demoRecording = true
 	c.writeStartupData()
 
-	if !autorecord {
-		console.Printf("Recording to %s\n", extendedname)
-		c.demoName = qtext.Truncate(extendedname, 2*qtext.MaxOSPath)
+	if !autoRecord {
+		console.Printf("Recording to %s\n", extendedName)
+		c.demoName = qtext.Truncate(extendedName, 2*qtext.MaxOSPath)
 	}
 
 	return true
@@ -932,7 +932,7 @@ func (c *Client) autoRecordCancelMatch() {
 	}
 }
 
-func (c *Client) autoRecordStartMatch(demoname string) {
+func (c *Client) autoRecordStartMatch(demoName string) {
 	c.tempDemoReady = false
 
 	if matchAutoRecord.Float() == 0 {
@@ -949,7 +949,7 @@ func (c *Client) autoRecordStartMatch(demoname string) {
 		}
 	}
 
-	c.demoAutoMatchName = qtext.Truncate(demoname, 2*qtext.MaxOSPath)
+	c.demoAutoMatchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
 
 	if !c.recordDemo(c.matchTempDirectory(), tempDemoName, true) {
 		console.Printf("Auto demo recording failed to start!\n")
@@ -981,29 +981,29 @@ func (c *Client) autoRecordSaveMatch() {
 	c.tempDemoReady = false
 
 	dir := c.demoDirectory()
-	tempname := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempDemoName)
-	fullsavedname := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
-	num := fs.NextFreeSuffix(fullsavedname, exts)
+	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempDemoName)
+	fullSavedName := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
+	num := fs.NextFreeSuffix(fullSavedName, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.demoAutoMatchName, num), 2*qtext.MaxOSPath)
-	fullsavedname = fmt.Sprintf("%s/%s", dir, savedname)
+	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.demoAutoMatchName, num), 2*qtext.MaxOSPath)
+	fullSavedName = fmt.Sprintf("%s/%s", dir, savedName)
 
-	f, err := os.Open(tempname)
+	f, err := os.Open(tempName)
 	if err != nil {
 		return
 	}
 	f.Close()
 
-	if err = sys.Rename(tempname, fullsavedname); err != nil {
-		fs.CreatePath(fullsavedname)
-		err = sys.Rename(tempname, fullsavedname)
+	if err = sys.Rename(tempName, fullSavedName); err != nil {
+		fs.CreatePath(fullSavedName)
+		err = sys.Rename(tempName, fullSavedName)
 	}
 
 	if err == nil {
-		console.Printf("Match demo saved to %s\n", savedname)
+		console.Printf("Match demo saved to %s\n", savedName)
 	}
 }
 
@@ -1191,19 +1191,19 @@ func (c *Client) demoJumpCommand() {
 	}
 	seconds += qtext.Atoi(text)
 
-	var newdemotime float64
+	var newDemoTime float64
 	if relative != 0 {
-		newdemotime = c.Session.DemoTime + float64(relative*seconds)
+		newDemoTime = c.Session.DemoTime + float64(relative*seconds)
 	} else {
-		newdemotime = c.DemoStartTime + float64(seconds)
+		newDemoTime = c.DemoStartTime + float64(seconds)
 	}
 
-	if newdemotime < c.Session.DemoTime {
+	if newDemoTime < c.Session.DemoTime {
 		console.Printf("Error: cannot demo_jump backwards\n")
 		return
 	}
 
-	c.Session.DemoTime = newdemotime
+	c.Session.DemoTime = newDemoTime
 }
 
 // RegisterDemo registers the variables of recording and playback.

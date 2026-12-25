@@ -392,9 +392,9 @@ func (r *Renderer) setupScene() {
 	r.setViewport(float32(x), float32(y), float32(w), float32(h))
 
 	aspect := float32(r.scene.View.Rect.Width) / float32(r.scene.View.Rect.Height)
-	farClip := max(int(farClip.Float()), 4096)
+	far := max(int(farClip.Float()), 4096)
 	zNear := float32(4)
-	zfar := float32(farClip)
+	zfar := float32(far)
 	f := float32(1 / math.Tan(float64(r.scene.View.FovY)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1

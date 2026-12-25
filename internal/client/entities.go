@@ -243,7 +243,7 @@ func (c *Client) setupPacketEntity(number int, state *protocol.EntityState, chan
 
 // Can go from either a baseline or a previous packet_entity
 func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
-	var morebits uint16
+	var moreBits uint16
 
 	// set everything to the state we are delta'ing from
 	*to = *from
@@ -257,25 +257,25 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 	}
 
 	if bits&protocol.FTEUEvenMore != 0 {
-		morebits = uint16(c.netMessage.ReadUint8())
-		if morebits&protocol.FTEU2YetMore != 0 {
-			morebits |= uint16(c.netMessage.ReadUint8() << 8)
+		moreBits = uint16(c.netMessage.ReadUint8())
+		if moreBits&protocol.FTEU2YetMore != 0 {
+			moreBits |= uint16(c.netMessage.ReadUint8() << 8)
 		}
-		if morebits&(protocol.FTEU2Unused1|protocol.FTEU2DrawFlags|protocol.FTEU2AbsLight|protocol.FTEU2DPFlags|protocol.FTEU2TagInfo|protocol.FTEU2Light|protocol.FTEU2Effect16|protocol.FTEU2FarMore) != 0 {
-			qerr.Errorf("Unsupported FTE delta morebits 0x%02x\n", morebits)
+		if moreBits&(protocol.FTEU2Unused1|protocol.FTEU2DrawFlags|protocol.FTEU2AbsLight|protocol.FTEU2DPFlags|protocol.FTEU2TagInfo|protocol.FTEU2Light|protocol.FTEU2Effect16|protocol.FTEU2FarMore) != 0 {
+			qerr.Errorf("Unsupported FTE delta morebits 0x%02x\n", moreBits)
 		}
 	} else {
-		morebits = 0
+		moreBits = 0
 	}
 
-	if morebits&protocol.FTEU2EntityDbl != 0 {
+	if moreBits&protocol.FTEU2EntityDbl != 0 {
 		if c.Session.Extensions&protocol.FTEXEntityDbl == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_ENTITYDBL")
 		}
 		to.Number += 512
 	}
 
-	if morebits&protocol.FTEU2EntityDbl2 != 0 {
+	if moreBits&protocol.FTEU2EntityDbl2 != 0 {
 		if c.Session.Extensions&protocol.FTEXEntityDbl2 == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_ENTITYDBL2")
 		}
@@ -288,7 +288,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 		to.ModelIndex = c.netMessage.ReadUint8()
 	}
 
-	if morebits&protocol.FTEU2ModelDbl != 0 {
+	if moreBits&protocol.FTEU2ModelDbl != 0 {
 		if c.Session.Extensions&protocol.FTEXModelDouble == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_MODELDBL bit")
 		}
@@ -343,28 +343,28 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 		// FIXME
 	}
 
-	if morebits&protocol.FTEU2Scale != 0 {
+	if moreBits&protocol.FTEU2Scale != 0 {
 		if c.Session.Extensions&protocol.FTEXScale == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_SCALE")
 		}
 		c.netMessage.ReadUint8()
 	}
 
-	if morebits&protocol.FTEU2Trans != 0 {
+	if moreBits&protocol.FTEU2Trans != 0 {
 		if c.Session.Extensions&protocol.FTEXTrans == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_TRANS")
 		}
 		c.netMessage.ReadUint8()
 	}
 
-	if morebits&protocol.FTEU2Fatness != 0 {
+	if moreBits&protocol.FTEU2Fatness != 0 {
 		if c.Session.Extensions&protocol.FTEXFatness == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_FATNESS")
 		}
 		c.netMessage.ReadUint8()
 	}
 
-	if morebits&protocol.FTEU2ColourMod != 0 {
+	if moreBits&protocol.FTEU2ColourMod != 0 {
 		if c.Session.Extensions&protocol.FTEXColourMod == 0 {
 			qerr.Errorf("Got unexpected FTE_U2_COLOURMOD")
 		}
@@ -407,17 +407,17 @@ func (c *Client) parsePacketEntities(delta bool) {
 	var dummy protocol.PacketEntities
 	var full bool
 
-	newpacket := c.Session.NetChan.IncomingSequence & protocol.UpdateMask
-	newp := &c.Game.Frames[newpacket].packetEntities
-	c.Game.Frames[newpacket].invalid = false
+	newPacket := c.Session.NetChan.IncomingSequence & protocol.UpdateMask
+	newp := &c.Game.Frames[newPacket].packetEntities
+	c.Game.Frames[newPacket].invalid = false
 
 	if delta {
 		from := byte(c.netMessage.ReadUint8())
 
-		oldpacket := c.Game.Frames[newpacket].deltaSequence
+		oldPacket := c.Game.Frames[newPacket].deltaSequence
 		if c.Session.mvdPlayback {
-			oldpacket = c.Session.NetChan.IncomingSequence - 1
-			from = byte(oldpacket)
+			oldPacket = c.Session.NetChan.IncomingSequence - 1
+			from = byte(oldPacket)
 		}
 
 		if c.Session.NetChan.OutgoingSequence-c.Session.NetChan.IncomingSequence >= protocol.UpdateBackup-1 {
@@ -427,14 +427,14 @@ func (c *Client) parsePacketEntities(delta bool) {
 			return
 		}
 
-		if int(from&protocol.UpdateMask) != oldpacket&protocol.UpdateMask {
+		if int(from&protocol.UpdateMask) != oldPacket&protocol.UpdateMask {
 			console.DPrintf("WARNING: from mismatch\n")
 			c.flushEntityPacket()
 			c.Game.ValidSequence = 0
 			return
 		}
 
-		if c.Session.NetChan.OutgoingSequence-oldpacket >= protocol.UpdateBackup-1 {
+		if c.Session.NetChan.OutgoingSequence-oldPacket >= protocol.UpdateBackup-1 {
 			// we can't use this, it is too old
 			c.flushEntityPacket()
 			// don't clear the valid sequence, so that frames can still be rendered;
@@ -443,7 +443,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 			return
 		}
 
-		oldp = &c.Game.Frames[oldpacket&protocol.UpdateMask].packetEntities
+		oldp = &c.Game.Frames[oldPacket&protocol.UpdateMask].packetEntities
 		full = false
 	} else {
 		// this is a full update that we can start delta compressing from now
@@ -454,14 +454,14 @@ func (c *Client) parsePacketEntities(delta bool) {
 
 	c.Game.oldValidSequence = c.Game.ValidSequence
 	c.Game.ValidSequence = c.Session.NetChan.IncomingSequence
-	deltasequence := uint32(c.Game.ValidSequence)
+	deltaSequence := uint32(c.Game.ValidSequence)
 
-	oldindex := 0
-	newindex := 0
+	oldIndex := 0
+	newIndex := 0
 	newp.Count = 0
 
 	tooMany := func() bool {
-		return newindex >= protocol.MaxMVDPacketEntities || (newindex >= protocol.MaxPacketEntities && !c.Session.mvdPlayback)
+		return newIndex >= protocol.MaxMVDPacketEntities || (newIndex >= protocol.MaxPacketEntities && !c.Session.mvdPlayback)
 	}
 
 	for {
@@ -473,26 +473,26 @@ func (c *Client) parsePacketEntities(delta bool) {
 		}
 
 		if word == 0 {
-			for oldindex < oldp.Count {
+			for oldIndex < oldp.Count {
 				// copy all the rest of the entities from the old packet
 				if tooMany() {
 					qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 				}
-				newp.Entities[newindex] = oldp.Entities[oldindex]
-				c.setupPacketEntity(newp.Entities[newindex].Number, &newp.Entities[newindex], false)
-				newindex++
-				oldindex++
+				newp.Entities[newIndex] = oldp.Entities[oldIndex]
+				c.setupPacketEntity(newp.Entities[newIndex].Number, &newp.Entities[newIndex], false)
+				newIndex++
+				oldIndex++
 			}
 			break
 		}
 
-		newnum := word & 511
-		oldnum := 9999
-		if oldindex < oldp.Count {
-			oldnum = oldp.Entities[oldindex].Number
+		newNum := word & 511
+		oldNum := 9999
+		if oldIndex < oldp.Count {
+			oldNum = oldp.Entities[oldIndex].Number
 		}
 
-		for newnum > oldnum {
+		for newNum > oldNum {
 			if full {
 				console.Printf("WARNING: oldcopy on full update")
 				c.flushEntityPacket()
@@ -504,17 +504,17 @@ func (c *Client) parsePacketEntities(delta bool) {
 			if tooMany() {
 				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
-			newp.Entities[newindex] = oldp.Entities[oldindex]
-			c.setupPacketEntity(oldnum, &newp.Entities[newindex], word > 511)
-			newindex++
-			oldindex++
-			oldnum = 9999
-			if oldindex < oldp.Count {
-				oldnum = oldp.Entities[oldindex].Number
+			newp.Entities[newIndex] = oldp.Entities[oldIndex]
+			c.setupPacketEntity(oldNum, &newp.Entities[newIndex], word > 511)
+			newIndex++
+			oldIndex++
+			oldNum = 9999
+			if oldIndex < oldp.Count {
+				oldNum = oldp.Entities[oldIndex].Number
 			}
 		}
 
-		if newnum < oldnum {
+		if newNum < oldNum {
 			// new from baseline
 			if word&protocol.URemove != 0 {
 				if full {
@@ -529,38 +529,38 @@ func (c *Client) parsePacketEntities(delta bool) {
 			if tooMany() {
 				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
 			}
-			c.parseDelta(&c.entities[newnum].baseline, &newp.Entities[newindex], word)
-			c.setupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
-			newindex++
+			c.parseDelta(&c.entities[newNum].baseline, &newp.Entities[newIndex], word)
+			c.setupPacketEntity(newNum, &newp.Entities[newIndex], word > 511)
+			newIndex++
 			continue
 		}
 
-		if newnum == oldnum {
+		if newNum == oldNum {
 			// delta from previous
 			if full {
 				c.Game.ValidSequence = 0
-				deltasequence = 0
+				deltaSequence = 0
 				console.Printf("WARNING: delta on full update")
 			}
 			if word&protocol.URemove != 0 {
-				oldindex++
+				oldIndex++
 				continue
 			}
-			c.parseDelta(&oldp.Entities[oldindex], &newp.Entities[newindex], word)
-			c.setupPacketEntity(newnum, &newp.Entities[newindex], word > 511)
-			newindex++
-			oldindex++
+			c.parseDelta(&oldp.Entities[oldIndex], &newp.Entities[newIndex], word)
+			c.setupPacketEntity(newNum, &newp.Entities[newIndex], word > 511)
+			newIndex++
+			oldIndex++
 		}
 	}
 
-	newp.Count = newindex
+	newp.Count = newIndex
 
 	if noDelta.Float() != 0 {
-		deltasequence = 0
+		deltaSequence = 0
 	}
 	if c.Session.Conn != nil {
-		if deltasequence != 0 {
-			c.Session.Conn.setDeltaPoint(int(deltasequence))
+		if deltaSequence != 0 {
+			c.Session.Conn.setDeltaPoint(int(deltaSequence))
 		} else {
 			c.Session.Conn.setDeltaPoint(-1)
 		}
@@ -576,7 +576,7 @@ func (c *Client) linkPacketEntities() {
 
 	pack := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
 
-	autorotate := float32(qmath.AngleMod(100 * c.Game.Time))
+	autoRotate := float32(qmath.AngleMod(100 * c.Game.Time))
 
 	for pnum := 0; pnum < pack.Count; pnum++ {
 		state := &pack.Entities[pnum]
@@ -600,15 +600,15 @@ func (c *Client) linkPacketEntities() {
 				tmp[2] += 16
 				c.newLight(state.Number, tmp, float32(400+flicker), 0.1, render.LightDefault, 0)
 			} else if state.Effects&effectDimLight != 0 {
-				var dimlightcolor render.LightType
+				var dimLightColor render.LightType
 				if c.Game.TeamFortress && (state.ModelIndex == c.ModelIndices[modelTFFlag] || state.ModelIndex == c.ModelIndices[modelTFStan]) {
-					dimlightcolor = lightColor(flagColor.Float(), render.LightDefault, false)
+					dimLightColor = lightColor(flagColor.Float(), render.LightDefault, false)
 				} else if state.ModelIndex == c.ModelIndices[modelFlag] {
-					dimlightcolor = lightColor(flagColor.Float(), render.LightDefault, false)
+					dimLightColor = lightColor(flagColor.Float(), render.LightDefault, false)
 				} else {
-					dimlightcolor = render.LightDefault
+					dimLightColor = render.LightDefault
 				}
-				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, dimlightcolor, 0)
+				c.newLight(state.Number, state.Origin, float32(200+flicker), 0.1, dimLightColor, 0)
 			}
 		}
 
@@ -683,9 +683,9 @@ func (c *Client) linkPacketEntities() {
 		if ent.Model.Flags&model.FlagRotate != 0 {
 			ent.Angles[0] = 0
 			ent.Angles[2] = 0
-			ent.Angles[1] = autorotate
+			ent.Angles[1] = autoRotate
 			if modelBobbing.Float() != 0 {
-				ent.Origin[2] = float32(float64(ent.Origin[2]) + math.Sin(float64(autorotate/90)*math.Pi)*5 + 5)
+				ent.Origin[2] = float32(float64(ent.Origin[2]) + math.Sin(float64(autoRotate/90)*math.Pi)*5 + 5)
 			}
 		} else {
 			if lerp != -1 {
@@ -744,9 +744,9 @@ func (c *Client) linkPacketEntities() {
 				}
 
 				if RocketLight.Float() != 0 {
-					rocketlightcolor := lightColor(rocketLightColor.Float(), render.LightRocket, false)
-					rocketlightsize := int(100 * (1 + qtext.Bound(float32(0), RocketLight.Float(), float32(1))))
-					c.newLight(state.Number, ent.Origin, float32(rocketlightsize), 0.1, rocketlightcolor, 1)
+					color := lightColor(rocketLightColor.Float(), render.LightRocket, false)
+					rocketLightSize := int(100 * (1 + qtext.Bound(float32(0), RocketLight.Float(), float32(1))))
+					c.newLight(state.Number, ent.Origin, float32(rocketLightSize), 0.1, color, 1)
 				}
 			} else if mod.Flags&model.FlagGrenade != 0 {
 				if grenadeTrail.Float() != 0 {
@@ -904,14 +904,14 @@ func (c *Client) parsePlayerInfo() {
 	cent := &c.entities[num+1]
 
 	if c.Session.mvdPlayback {
-		var prevstate *PlayerState
+		var prevState *PlayerState
 		if c.Game.ParseCount == 0 || cent.sequence > c.Game.ParseCount || c.Game.ParseCount-cent.sequence >= protocol.UpdateBackup-1 {
-			prevstate = &dummy
+			prevState = &dummy
 		} else {
-			prevstate = &c.Game.Frames[cent.sequence&protocol.UpdateMask].Players[num]
+			prevState = &c.Game.Frames[cent.sequence&protocol.UpdateMask].Players[num]
 		}
 
-		*state = *prevstate
+		*state = *prevState
 
 		if c.Session.findTrack && info.stats[protocol.StatHealth] > 0 {
 			c.AutoCam = CamTrack
@@ -1067,7 +1067,7 @@ func (c *Client) parsePlayerInfo() {
 // Called when the CTF flags are set
 func (c *Client) addFlagModels(ent *render.Entity, team int) {
 	var forward, right qmath.Vec3
-	var newent render.Entity
+	var newEnt render.Entity
 
 	if c.ModelIndices[modelFlag] == -1 {
 		return
@@ -1118,20 +1118,20 @@ func (c *Client) addFlagModels(ent *render.Entity, team int) {
 		}
 	}
 
-	newent.Model = c.Game.Models[c.ModelIndices[modelFlag]]
-	newent.SkinNum = team
+	newEnt.Model = c.Game.Models[c.ModelIndices[modelFlag]]
+	newEnt.SkinNum = team
 
 	qmath.AngleVectors(ent.Angles, &forward, &right, nil)
 	forward[2] = -forward[2] // reverse z component
 	for i := range 3 {
-		newent.Origin[i] = ent.Origin[i] - f*forward[i] + 22*right[i]
+		newEnt.Origin[i] = ent.Origin[i] - f*forward[i] + 22*right[i]
 	}
-	newent.Origin[2] -= 16
+	newEnt.Origin[2] -= 16
 
-	newent.Angles = ent.Angles
-	newent.Angles[2] -= 45
+	newEnt.Angles = ent.Angles
+	newEnt.Angles[2] -= 45
 
-	c.Scene.Add(&newent)
+	c.Scene.Add(&newEnt)
 }
 
 // Create visible entities in the correct position for all current players
@@ -1139,9 +1139,9 @@ func (c *Client) linkPlayers() {
 	var ent render.Entity
 	var exact PlayerState
 
-	playertime := c.Session.RealTime - float64(c.Session.latency) + 0.02
-	if playertime > c.Session.RealTime {
-		playertime = c.Session.RealTime
+	playerTime := c.Session.RealTime - float64(c.Session.latency) + 0.02
+	if playerTime > c.Session.RealTime {
+		playerTime = c.Session.RealTime
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
@@ -1176,15 +1176,15 @@ func (c *Client) linkPlayers() {
 				tmp[2] += 16
 				c.newLight(j+1, tmp, float32(400+flicker), 0.1, render.LightDefault, 0)
 			} else if state.effects&effectDimLight != 0 {
-				var dimlightcolor render.LightType
+				var dimLightColor render.LightType
 				if c.Game.TeamFortress {
-					dimlightcolor = lightColor(flagColor.Float(), render.LightDefault, false)
+					dimLightColor = lightColor(flagColor.Float(), render.LightDefault, false)
 				} else if state.effects&(effectFlag1|effectFlag2) != 0 {
-					dimlightcolor = lightColor(flagColor.Float(), render.LightDefault, false)
+					dimLightColor = lightColor(flagColor.Float(), render.LightDefault, false)
 				} else {
-					dimlightcolor = render.LightDefault
+					dimLightColor = render.LightDefault
 				}
-				c.newLight(j+1, org, float32(200+flicker), 0.1, dimlightcolor, 0)
+				c.newLight(j+1, org, float32(200+flicker), 0.1, dimLightColor, 0)
 			}
 		}
 
@@ -1236,7 +1236,7 @@ func (c *Client) linkPlayers() {
 		ent.Angles[qmath.Roll] = 4 * calcRoll(ent.Angles, state.Velocity)
 
 		// only predict half the move to minimize overruns
-		msec := int(500 * (playertime - state.stateTime))
+		msec := int(500 * (playerTime - state.stateTime))
 		if msec <= 0 || predictPlayers.Float() == 0 || c.Session.mvdPlayback {
 			ent.Origin = state.Origin
 		} else {
@@ -1246,10 +1246,10 @@ func (c *Client) linkPlayers() {
 			}
 			state.command.Msec = byte(msec)
 
-			oldphysent := c.moveState.NumPhysEnts
+			oldPhysEnt := c.moveState.NumPhysEnts
 			c.setSolidPlayers(j)
 			c.predictUserCmd(state, &exact, &state.command)
-			c.moveState.NumPhysEnts = oldphysent
+			c.moveState.NumPhysEnts = oldPhysEnt
 			ent.Origin = exact.Origin
 		}
 
@@ -1296,21 +1296,21 @@ func (c *Client) SetSolidEntities() {
 
 // Players are predicted twice, first without clipping against other
 // players, then with it. This is the first phase.
-func (c *Client) setUpPlayerPrediction(dopred bool) {
+func (c *Client) setUpPlayerPrediction(predict bool) {
 	var exact PlayerState
 
-	playertime := c.Session.RealTime - float64(c.Session.latency) + 0.02
-	if playertime > c.Session.RealTime {
-		playertime = c.Session.RealTime
+	playerTime := c.Session.RealTime - float64(c.Session.latency) + 0.02
+	if playerTime > c.Session.RealTime {
+		playerTime = c.Session.RealTime
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 
 	for j := range protocol.MaxClients {
-		pplayer := &c.predictedPlayers[j]
+		predicted := &c.predictedPlayers[j]
 		state := &frame.Players[j]
 
-		pplayer.active = false
+		predicted.active = false
 
 		if state.MessageNum != c.Game.ParseCount {
 			continue // not present this frame
@@ -1320,18 +1320,18 @@ func (c *Client) setUpPlayerPrediction(dopred bool) {
 			continue
 		}
 
-		pplayer.active = true
-		pplayer.flags = state.flags
+		predicted.active = true
+		predicted.flags = state.flags
 
 		// note that the local player is special, since he moves locally
 		// we use his last predicted postition
 		if j == c.Game.PlayerNum {
-			pplayer.origin = c.Game.Frames[c.Session.NetChan.OutgoingSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
+			predicted.origin = c.Game.Frames[c.Session.NetChan.OutgoingSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
 		} else {
 			// only predict half the move to minimize overruns
-			msec := int(500 * (playertime - state.stateTime))
-			if msec <= 0 || predictPlayers.Float() == 0 || !dopred || c.Session.mvdPlayback {
-				pplayer.origin = state.Origin
+			msec := int(500 * (playerTime - state.stateTime))
+			if msec <= 0 || predictPlayers.Float() == 0 || !predict || c.Session.mvdPlayback {
+				predicted.origin = state.Origin
 			} else {
 				// predict players movement
 				if msec > 255 {
@@ -1340,7 +1340,7 @@ func (c *Client) setUpPlayerPrediction(dopred bool) {
 				state.command.Msec = byte(msec)
 
 				c.predictUserCmd(state, &exact, &state.command)
-				pplayer.origin = exact.Origin
+				predicted.origin = exact.Origin
 			}
 		}
 	}
@@ -1349,36 +1349,36 @@ func (c *Client) setUpPlayerPrediction(dopred bool) {
 // Adds the players to the pmove physents of the current frame.
 // setUpPlayerPrediction must be called first, and pmove must hold the world
 // and the solid entities already (predictMove sees to that).
-func (c *Client) setSolidPlayers(playernum int) {
+func (c *Client) setSolidPlayers(playerNum int) {
 	if solidPlayers.Float() == 0 {
 		return
 	}
 
 	for j := range protocol.MaxClients {
-		pplayer := &c.predictedPlayers[j]
+		predicted := &c.predictedPlayers[j]
 
 		if c.moveState.NumPhysEnts == pmove.MaxPhysEnts {
 			break
 		}
 
-		if !pplayer.active {
+		if !predicted.active {
 			continue // not present this frame
 		}
 
 		// the player object never gets added
-		if j == playernum {
+		if j == playerNum {
 			continue
 		}
 
-		if pplayer.flags&protocol.PFDead != 0 {
+		if predicted.flags&protocol.PFDead != 0 {
 			continue // dead players aren't solid
 		}
 
-		pent := &c.moveState.PhysEnts[c.moveState.NumPhysEnts]
-		pent.Model = nil
-		pent.Origin = pplayer.origin
-		pent.Mins = pmove.PlayerMins
-		pent.Maxs = pmove.PlayerMaxs
+		ent := &c.moveState.PhysEnts[c.moveState.NumPhysEnts]
+		ent.Model = nil
+		ent.Origin = predicted.origin
+		ent.Mins = pmove.PlayerMins
+		ent.Maxs = pmove.PlayerMaxs
 		c.moveState.NumPhysEnts++
 	}
 }
@@ -1448,31 +1448,31 @@ func (c *Client) mvdInitInterpolation() {
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
-	oldframe := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
+	oldFrame := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
 	// clients
 	for i := range protocol.MaxClients {
-		pplayer := &c.predictedPlayers[i]
+		predicted := &c.predictedPlayers[i]
 		state := &frame.Players[i]
-		oldstate := &oldframe.Players[i]
+		oldState := &oldFrame.Players[i]
 
-		if pplayer.predict {
-			oldstate.Origin = pplayer.oldOrigin
-			oldstate.command.Angles = pplayer.oldAngles
-			oldstate.Velocity = pplayer.oldVelocity
+		if predicted.predict {
+			oldState.Origin = predicted.oldOrigin
+			oldState.command.Angles = predicted.oldAngles
+			oldState.Velocity = predicted.oldVelocity
 		}
 
-		pplayer.predict = false
+		predicted.predict = false
 
-		tracknum := c.TrackNum()
+		trackNum := c.TrackNum()
 		if c.mvdFixAngle&(1<<uint(i)) != 0 {
-			if i == tracknum {
+			if i == trackNum {
 				state.command.Angles = c.Game.viewAngles
 				state.viewAngles = c.Game.viewAngles
 			}
 
 			// no angle interpolation
-			oldstate.command.Angles = state.command.Angles
+			oldState.command.Angles = state.command.Angles
 
 			c.mvdFixAngle &^= 1 << uint(i)
 		}
@@ -1488,25 +1488,25 @@ func (c *Client) mvdInitInterpolation() {
 			continue // not present this frame
 		}
 
-		if oldstate.MessageNum != c.Game.oldParseCount || oldstate.MessageNum == 0 {
+		if oldState.MessageNum != c.Game.oldParseCount || oldState.MessageNum == 0 {
 			continue // not present last frame
 		}
 
-		if !IsDead(state.Frame) && IsDead(oldstate.Frame) {
+		if !IsDead(state.Frame) && IsDead(oldState.Frame) {
 			continue
 		}
 
-		dist.SetSub(&state.Origin, &oldstate.Origin)
+		dist.SetSub(&state.Origin, &oldState.Origin)
 		if qmath.Dot(&dist, &dist) > 22500 {
 			continue
 		}
 
-		pplayer.oldVelocity.SetScale(&dist, 1/(c.nextDemoTime-c.oldDemoTime))
-		pplayer.oldOrigin = state.Origin
-		pplayer.oldAngles = state.command.Angles
+		predicted.oldVelocity.SetScale(&dist, 1/(c.nextDemoTime-c.oldDemoTime))
+		predicted.oldOrigin = state.Origin
+		predicted.oldAngles = state.command.Angles
 
-		pplayer.oldState = oldstate
-		pplayer.predict = true
+		predicted.oldState = oldState
+		predicted.predict = true
 	}
 
 	// nails
@@ -1521,13 +1521,13 @@ func (c *Client) mvdInitInterpolation() {
 
 func (c *Client) mvdInterpolate() {
 	self := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[c.Game.PlayerNum]
-	oldself := &c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask].Players[c.Game.PlayerNum]
+	oldSelf := &c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask].Players[c.Game.PlayerNum]
 
 	self.MessageNum = c.Game.ParseCount
 
-	self.Origin = oldself.Origin
-	self.Velocity = oldself.Velocity
-	self.viewAngles = oldself.viewAngles
+	self.Origin = oldSelf.Origin
+	self.Velocity = oldSelf.Velocity
+	self.viewAngles = oldSelf.viewAngles
 
 	if c.mvdInterpolateOld != c.nextDemoTime {
 		c.mvdInterpolateOld = c.nextDemoTime
@@ -1547,7 +1547,7 @@ func (c *Client) mvdInterpolate() {
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
-	oldframe := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
+	oldFrame := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
 	f := float32(qtext.Bound(0.0, (c.Session.DemoTime-float64(c.oldDemoTime))/float64(c.nextDemoTime-c.oldDemoTime), 1.0))
 
@@ -1565,15 +1565,15 @@ func (c *Client) mvdInterpolate() {
 
 	// interpolate clients
 	for i := range protocol.MaxClients {
-		pplayer := &c.predictedPlayers[i]
+		predicted := &c.predictedPlayers[i]
 		state := &frame.Players[i]
-		oldstate := &oldframe.Players[i]
+		oldState := &oldFrame.Players[i]
 
-		if pplayer.predict {
+		if predicted.predict {
 			for j := range 3 {
-				state.viewAngles[j] = mvdAdjustAngle(oldstate.command.Angles[j], pplayer.oldAngles[j], f)
-				state.Origin[j] = oldstate.Origin[j] + f*(pplayer.oldOrigin[j]-oldstate.Origin[j])
-				state.Velocity[j] = oldstate.Velocity[j] + f*(pplayer.oldVelocity[j]-oldstate.Velocity[j])
+				state.viewAngles[j] = mvdAdjustAngle(oldState.command.Angles[j], predicted.oldAngles[j], f)
+				state.Origin[j] = oldState.Origin[j] + f*(predicted.oldOrigin[j]-oldState.Origin[j])
+				state.Velocity[j] = oldState.Velocity[j] + f*(predicted.oldVelocity[j]-oldState.Velocity[j])
 			}
 		}
 	}

@@ -185,44 +185,44 @@ func (c *Client) bonusFlashCommand() {
 	c.Game.colorShifts[shiftBonus].percent = 50
 }
 
-func (c *Client) setupRGBMap(rgbmap []byte, size uint) {
+func (c *Client) setupRGBMap(rgbMap []byte, size uint) {
 	if size >= 768+1 {
-		uc := rgbmap[768:]
+		uc := rgbMap[768:]
 
-		numbits := uint(uc[0])
+		numBits := uint(uc[0])
 		uc = uc[1:]
 
-		numboxes := uint((1 << numbits) * (1 << numbits) * (1 << numbits) * 2)
+		numBoxes := uint((1 << numBits) * (1 << numBits) * (1 << numBits) * 2)
 
-		if size >= 768+1+numboxes {
+		if size >= 768+1+numBoxes {
 			counts := uint(0)
-			for i := range numboxes {
+			for i := range numBoxes {
 				counts += uint(uc[i])
 			}
 
-			if size >= 768+1+numboxes+counts {
-				c.rgbMapCounts = make([]byte, numboxes)
-				c.rgbMapOffsets = make([]uint32, numboxes)
+			if size >= 768+1+numBoxes+counts {
+				c.rgbMapCounts = make([]byte, numBoxes)
+				c.rgbMapOffsets = make([]uint32, numBoxes)
 				c.rgbMapColors = make([]byte, counts)
 
 				counts = 0
 
-				for i := range numboxes {
+				for i := range numBoxes {
 					c.rgbMapOffsets[i] = uint32(counts)
 					counts += uint(uc[i])
 				}
 
-				copy(c.rgbMapCounts, rgbmap[768+1:768+1+numboxes])
-				copy(c.rgbMapColors, rgbmap[768+1+numboxes:768+1+numboxes+counts])
+				copy(c.rgbMapCounts, rgbMap[768+1:768+1+numBoxes])
+				copy(c.rgbMapColors, rgbMap[768+1+numBoxes:768+1+numBoxes+counts])
 			}
 		}
 	}
 }
 
 func (c *Client) initView() {
-	rgbmap := fs.Load("gfx/rgbmap")
-	if rgbmap != nil {
-		c.setupRGBMap(rgbmap, uint(fs.FileSize))
+	rgbMap := fs.Load("gfx/rgbmap")
+	if rgbMap != nil {
+		c.setupRGBMap(rgbMap, uint(fs.FileSize))
 	}
 }
 
@@ -510,14 +510,14 @@ func (c *Client) addIdle() {
 // Roll is induced by movement and damage
 func (c *Client) calcViewRoll() {
 	side := calcRoll(c.Game.simAngles, c.Game.SimVelocity)
-	adjspeed := float32(20 * qtext.Bound(2, math.Abs(float64(rollAngle.Float())), 45))
+	adjSpeed := float32(20 * qtext.Bound(2, math.Abs(float64(rollAngle.Float())), 45))
 	if side > c.Game.rollAngle {
-		c.Game.rollAngle = float32(float64(c.Game.rollAngle) + c.Session.FrameTime*float64(adjspeed))
+		c.Game.rollAngle = float32(float64(c.Game.rollAngle) + c.Session.FrameTime*float64(adjSpeed))
 		if c.Game.rollAngle > side {
 			c.Game.rollAngle = side
 		}
 	} else if side < c.Game.rollAngle {
-		c.Game.rollAngle = float32(float64(c.Game.rollAngle) - c.Session.FrameTime*float64(adjspeed))
+		c.Game.rollAngle = float32(float64(c.Game.rollAngle) - c.Session.FrameTime*float64(adjSpeed))
 		if c.Game.rollAngle < side {
 			c.Game.rollAngle = side
 		}

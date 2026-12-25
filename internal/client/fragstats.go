@@ -163,29 +163,29 @@ func (c *Client) initFragDefs() {
 
 func (c *Client) loadFragFile(filename string, quiet bool) {
 	var argc, i int
-	var msgtype fragMsgType
+	var msgType fragMsgType
 	var token string
-	gotversion, warnedFlagmsgOverflow := false, false
+	gotVersion, warnedFlagmsgOverflow := false, false
 
 	c.initFragDefs()
 
-	fragfilename := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
-	buffer := fs.Load(fragfilename)
+	fragFileName := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
+	buffer := fs.Load(fragFileName)
 	if buffer == nil {
 		if !quiet {
-			console.Printf("Couldn't load fragfile \"%s\"\n", fragfilename)
+			console.Printf("Couldn't load fragfile \"%s\"\n", fragFileName)
 		}
 		return
 	}
 
-	checkargs := func(line, x int) bool {
+	checkArgs := func(line, x int) bool {
 		if argc != x {
 			console.Printf("Fragfile warning (line %d): %d tokens expected\n", line, x)
 			return false
 		}
 		return true
 	}
-	checkargs2 := func(line, x, y int) bool {
+	checkArgs2 := func(line, x, y int) bool {
 		if argc != x && argc != y {
 			console.Printf("Fragfile warning (line %d): %d or %d tokens expected\n", line, x, y)
 			return false
@@ -193,16 +193,16 @@ func (c *Client) loadFragFile(filename string, quiet bool) {
 		return true
 	}
 	checkVersionDefined := func() bool {
-		if !gotversion {
+		if !gotVersion {
 			console.Printf("Fragfile error: #FRAGFILE VERSION must be defined at the head of the file\n")
 		}
-		return gotversion
+		return gotVersion
 	}
 
 	aborted := false
-nextline:
-	for lineidx, text := range strings.Split(string(buffer), "\n") {
-		line := lineidx + 1
+nextLine:
+	for lineIndex, text := range strings.Split(string(buffer), "\n") {
+		line := lineIndex + 1
 		qtext.Tokenize(text)
 
 		if argc = qtext.Argc(); argc == 0 {
@@ -210,11 +210,11 @@ nextline:
 		}
 
 		if qtext.CompareFold(qtext.Argv(0), "#FRAGFILE") == 0 {
-			if !checkargs(line, 3) {
+			if !checkArgs(line, 3) {
 				continue
 			}
 			if qtext.CompareFold(qtext.Argv(1), "VERSION") == 0 {
-				if gotversion {
+				if gotVersion {
 					console.Printf("Fragfile error (line %d): VERSION redefined\n", line)
 					aborted = true
 					break
@@ -222,7 +222,7 @@ nextline:
 				token = qtext.Argv(2)
 				if qtext.CompareFold(token, fragFileVersion) == 0 {
 					c.fragFile.version = int(100 * qtext.ParseFloat(token))
-					gotversion = true
+					gotVersion = true
 				} else {
 					console.Printf("Error: fragfile version (\"%s\") unsupported \n", token)
 					aborted = true
@@ -251,7 +251,7 @@ nextline:
 				aborted = true
 				break
 			}
-			if !checkargs(line, 3) {
+			if !checkArgs(line, 3) {
 				continue
 			}
 			if qtext.CompareFold(qtext.Argv(1), "TITLE") == 0 {
@@ -274,7 +274,7 @@ nextline:
 				break
 			}
 			if qtext.CompareFold(qtext.Argv(1), "WEAPON_CLASS") == 0 || qtext.CompareFold(qtext.Argv(1), "WC") == 0 {
-				if !checkargs2(line, 4, 5) {
+				if !checkArgs2(line, 4, 5) {
 					continue
 				}
 				token = qtext.Argv(2)
@@ -285,7 +285,7 @@ nextline:
 				for i = 1; i < c.numWeaponClasses; i++ {
 					if qtext.CompareFold(token, c.weaponClasses[i].keyword) == 0 {
 						console.Printf("Fragfile warning (line %d): WEAPON_CLASS \"%s\" already defined\n", line, c.weaponClasses[i].keyword)
-						continue nextline
+						continue nextLine
 					}
 				}
 				if c.numWeaponClasses == maxWeaponClasses {
@@ -301,45 +301,45 @@ nextline:
 				c.numWeaponClasses++
 			} else if qtext.CompareFold(qtext.Argv(1), "OBITUARY") == 0 || qtext.CompareFold(qtext.Argv(1), "OBIT") == 0 {
 				if qtext.CompareFold(qtext.Argv(2), "PLAYER_DEATH") == 0 {
-					if !checkargs(line, 5) {
+					if !checkArgs(line, 5) {
 						continue
 					}
-					msgtype = msgDeath
+					msgType = msgDeath
 				} else if qtext.CompareFold(qtext.Argv(2), "PLAYER_SUICIDE") == 0 {
-					if !checkargs(line, 5) {
+					if !checkArgs(line, 5) {
 						continue
 					}
-					msgtype = msgSuicide
+					msgType = msgSuicide
 				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGS_UNKNOWN") == 0 {
-					if !checkargs(line, 5) {
+					if !checkArgs(line, 5) {
 						continue
 					}
-					msgtype = msgFrag
+					msgType = msgFrag
 				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLS_UNKNOWN") == 0 {
-					if !checkargs(line, 5) {
+					if !checkArgs(line, 5) {
 						continue
 					}
-					msgtype = msgTeamKill
+					msgType = msgTeamKill
 				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGS_Y") == 0 {
-					if !checkargs2(line, 5, 6) {
+					if !checkArgs2(line, 5, 6) {
 						continue
 					}
-					msgtype = msgFrags
+					msgType = msgFrags
 				} else if qtext.CompareFold(qtext.Argv(2), "X_FRAGGED_BY_Y") == 0 {
-					if !checkargs2(line, 5, 6) {
+					if !checkArgs2(line, 5, 6) {
 						continue
 					}
-					msgtype = msgFragged
+					msgType = msgFragged
 				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLS_Y") == 0 {
-					if !checkargs2(line, 5, 6) {
+					if !checkArgs2(line, 5, 6) {
 						continue
 					}
-					msgtype = msgTeamKills
+					msgType = msgTeamKills
 				} else if qtext.CompareFold(qtext.Argv(2), "X_TEAMKILLED_BY_Y") == 0 {
-					if !checkargs2(line, 5, 6) {
+					if !checkArgs2(line, 5, 6) {
 						continue
 					}
-					msgtype = msgTeamKilled
+					msgType = msgTeamKilled
 				} else {
 					console.Printf("Fragfile warning (line %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
@@ -375,7 +375,7 @@ nextline:
 					}
 				}
 
-				c.fragFile.msgData[c.fragFile.numMsgs].kind = msgtype
+				c.fragFile.msgData[c.fragFile.numMsgs].kind = msgType
 				c.fragFile.msgData[c.fragFile.numMsgs].msg1 = qtext.Argv(4)
 				c.fragFile.msgData[c.fragFile.numMsgs].msg2 = ""
 				c.fragFile.msgData[c.fragFile.numMsgs].hasMsg2 = argc == 6
@@ -384,21 +384,21 @@ nextline:
 				}
 				c.fragFile.numMsgs++
 			} else if qtext.CompareFold(qtext.Argv(1), "FLAG_ALERT") == 0 || qtext.CompareFold(qtext.Argv(1), "FLAG_MSG") == 0 {
-				if !checkargs(line, 4) {
+				if !checkArgs(line, 4) {
 					continue
 				}
 				if qtext.CompareFold(qtext.Argv(2), "X_TOUCHES_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_GETS_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_TAKES_FLAG") == 0 {
-					msgtype = msgFlagTouch
+					msgType = msgFlagTouch
 				} else if qtext.CompareFold(qtext.Argv(2), "X_DROPS_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_FUMBLES_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_LOSES_FLAG") == 0 {
-					msgtype = msgFlagDrop
+					msgType = msgFlagDrop
 				} else if qtext.CompareFold(qtext.Argv(2), "X_CAPTURES_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_CAPS_FLAG") == 0 ||
 					qtext.CompareFold(qtext.Argv(2), "X_SCORES") == 0 {
-					msgtype = msgFlagCap
+					msgType = msgFlagCap
 				} else {
 					console.Printf("Fragfile warning (line/ %d): unexpected token \"%s\"\n", line, qtext.Argv(2))
 					continue
@@ -412,7 +412,7 @@ nextline:
 					warnedFlagmsgOverflow = true
 					continue
 				}
-				c.fragFile.msgData[c.fragFile.numMsgs].kind = msgtype
+				c.fragFile.msgData[c.fragFile.numMsgs].kind = msgType
 				c.fragFile.msgData[c.fragFile.numMsgs].msg1 = qtext.Argv(3)
 				c.fragFile.msgData[c.fragFile.numMsgs].msg2 = ""
 				c.fragFile.msgData[c.fragFile.numMsgs].hasMsg2 = false
@@ -444,11 +444,11 @@ nextline:
 
 		c.fragFile.active = true
 		if !quiet {
-			console.Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragfilename, c.fragFile.numMsgs)
+			console.Printf("Loaded fragfile \"%s\" (%d frag defs)\n", fragFileName, c.fragFile.numMsgs)
 		}
 	} else {
 		if !quiet {
-			console.Printf("Fragfile \"%s\" was empty\n", fragfilename)
+			console.Printf("Fragfile \"%s\" was empty\n", fragFileName)
 		}
 	}
 }
@@ -481,8 +481,8 @@ type fragStats struct {
 }
 
 func (c *Client) statsParsePrintLine(s string) {
-	var startSearch, endSearch, i, j, k, p1len, msg1len, msg2len, p2len, killer, victim int
-	var fragmsg *fragMsg
+	var startSearch, endSearch, i, j, k, p1Len, msg1Len, msg2Len, p2Len, killer, victim int
+	var entry *fragMsg
 	var player1, player2 *Player
 
 	for i = 0; i < protocol.MaxClients; i++ {
@@ -491,9 +491,9 @@ func (c *Client) statsParsePrintLine(s string) {
 			continue
 		}
 		name1 := player1.userInfo.Value("name")
-		p1len = min(len(name1), 31)
-		if qtext.EqualN(s, name1, p1len) {
-			t := p1len
+		p1Len = min(len(name1), 31)
+		if qtext.EqualN(s, name1, p1Len) {
+			t := p1Len
 			for t < len(s) && qtext.IsSpace(s[t]&127) {
 				t++
 			}
@@ -517,37 +517,37 @@ func (c *Client) statsParsePrintLine(s string) {
 			}
 
 			for j = startSearch; j < endSearch; j++ {
-				fragmsg = c.fragFile.msgs[j]
-				msg1len = len(fragmsg.msg1)
-				if qtext.EqualN(s[p1len:], fragmsg.msg1, msg1len) {
-					if fragmsg.kind == msgFragged || fragmsg.kind == msgFrags ||
-						fragmsg.kind == msgTeamKills || fragmsg.kind == msgTeamKilled {
+				entry = c.fragFile.msgs[j]
+				msg1Len = len(entry.msg1)
+				if qtext.EqualN(s[p1Len:], entry.msg1, msg1Len) {
+					if entry.kind == msgFragged || entry.kind == msgFrags ||
+						entry.kind == msgTeamKills || entry.kind == msgTeamKilled {
 						for k = range protocol.MaxClients {
-							start := p1len + msg1len
+							start := p1Len + msg1Len
 							player2 = &c.Game.Players[k]
 							if player2.Name == "" || player2.Spectator != 0 {
 								continue
 							}
 							name2 := player2.userInfo.Value("name")
-							p2len = min(len(name2), 31)
-							if qtext.EqualN(s[start:], name2, p2len) {
-								if fragmsg.hasMsg2 {
-									start = p1len + msg1len + p2len
+							p2Len = min(len(name2), 31)
+							if qtext.EqualN(s[start:], name2, p2Len) {
+								if entry.hasMsg2 {
+									start = p1Len + msg1Len + p2Len
 									if start >= len(s) {
 										continue
 									}
 
-									msg2len = len(fragmsg.msg2)
-									if qtext.EqualN(s[start:], fragmsg.msg2, msg2len) {
-										goto foundmatch
+									msg2Len = len(entry.msg2)
+									if qtext.EqualN(s[start:], entry.msg2, msg2Len) {
+										goto foundMatch
 									}
 								} else {
-									goto foundmatch
+									goto foundMatch
 								}
 							}
 						}
 					} else {
-						goto foundmatch
+						goto foundMatch
 					}
 				}
 			}
@@ -556,23 +556,23 @@ func (c *Client) statsParsePrintLine(s string) {
 
 	return
 
-foundmatch:
+foundMatch:
 	i = c.playerSlot(player1)
 	if player2 != nil {
 		j = c.playerSlot(player2)
 	}
 
-	switch fragmsg.kind {
+	switch entry.kind {
 	case msgDeath:
 		c.fragStats[i].totalDeaths++
-		c.fragStats[i].weaponDeaths[fragmsg.weaponClass]++
+		c.fragStats[i].weaponDeaths[entry.weaponClass]++
 
 	case msgSuicide:
 		c.fragStats[i].totalSuicides++
 		c.fragStats[i].totalDeaths++
 
 	case msgFragged, msgFrags:
-		if fragmsg.kind == msgFragged {
+		if entry.kind == msgFragged {
 			killer, victim = j, i
 		} else {
 			killer, victim = i, j
@@ -580,18 +580,18 @@ foundmatch:
 
 		c.fragStats[killer].kills[victim]++
 		c.fragStats[killer].totalFrags++
-		c.fragStats[killer].weaponKills[fragmsg.weaponClass]++
+		c.fragStats[killer].weaponKills[entry.weaponClass]++
 
 		c.fragStats[victim].deaths[killer]++
 		c.fragStats[victim].totalDeaths++
-		c.fragStats[victim].weaponDeaths[fragmsg.weaponClass]++
+		c.fragStats[victim].weaponDeaths[entry.weaponClass]++
 
 	case msgFrag:
 		c.fragStats[i].totalFrags++
-		c.fragStats[i].weaponKills[fragmsg.weaponClass]++
+		c.fragStats[i].weaponKills[entry.weaponClass]++
 
 	case msgTeamKilled, msgTeamKills:
-		if fragmsg.kind == msgTeamKilled {
+		if entry.kind == msgTeamKilled {
 			killer, victim = j, i
 		} else {
 			killer, victim = i, j

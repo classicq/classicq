@@ -158,7 +158,7 @@ func (c *Client) CalcNet() int {
 		}
 	}
 
-	lost, packetcount := 0, 0
+	lost, packetCount := 0, 0
 	for a := range netTimings {
 		if oldPL.Float() == 0 && a < protocol.UpdateBackup && (c.Session.RealTime-
 			c.Game.Frames[(c.Session.NetChan.OutgoingSequence-a)&protocol.UpdateMask].sentTime) < float64(c.Session.latency) {
@@ -169,11 +169,11 @@ func (c *Client) CalcNet() int {
 			lost++
 		}
 		if c.PacketLatency[i] != -1 { // don't count packets choked by c2spps
-			packetcount++
+			packetCount++
 		}
 	}
-	if packetcount != 0 {
-		return lost * 100 / packetcount
+	if packetCount != 0 {
+		return lost * 100 / packetCount
 	}
 	return 100
 }
@@ -236,8 +236,8 @@ func (c *Client) nextModelDownload() {
 	}
 
 	if !c.ServerActive {
-		mapnamestr := qtext.TruncateStripExt(qtext.FileName(c.Game.ModelNames[1]), qtext.MaxQPath)
-		MapName.ForceSet(mapnamestr)
+		base := qtext.TruncateStripExt(qtext.FileName(c.Game.ModelNames[1]), qtext.MaxQPath)
+		MapName.ForceSet(base)
 		c.renderer.PreMapLoad()
 	}
 
@@ -411,13 +411,13 @@ func (c *Client) nextChunkToRequest() int {
 	return -1
 }
 
-func (c *Client) sendChunkRequest(chunknum int) {
+func (c *Client) sendChunkRequest(chunkNum int) {
 	if c.Session.Conn == nil {
 		return
 	}
-	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunknum, c.Session.DownloadPercent, c.chunkedDownloadNumber)
+	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunkNum, c.Session.DownloadPercent, c.chunkedDownloadNumber)
 	if len(buf) < 64 {
-		if chunknum < 0 {
+		if chunkNum < 0 {
 			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		} else {
 			c.Session.Conn.appendUnreliable(append([]byte(buf), 0))
@@ -456,9 +456,9 @@ func (c *Client) sendChunkedDownloadRequests() {
 	}
 }
 
-func (c *Client) chunkedDownloadHeader(filesize int, filename string) {
+func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
 	if c.Session.Download != nil {
-		if filesize != -3 {
+		if fileSize != -3 {
 			console.Printf("cls.download shouldn't have been set\n")
 		}
 		c.Session.Download.Close()
@@ -470,8 +470,8 @@ func (c *Client) chunkedDownloadHeader(filesize int, filename string) {
 		return
 	}
 
-	if filesize < 0 {
-		switch filesize {
+	if fileSize < 0 {
+		switch fileSize {
 		case -3:
 			console.DPrintf("Server cancelled download of \"%s\"\n", filename)
 		case -2:
@@ -490,14 +490,14 @@ func (c *Client) chunkedDownloadHeader(filesize int, filename string) {
 
 	c.Session.DownloadPercent = 0
 	c.chunkedDownloadNumber++
-	c.chunkedSize = filesize
+	c.chunkedSize = fileSize
 	c.chunkedReceivedBytes = 0
 	c.chunkedFirstBlock = 0
 	c.chunkedBlockCycle = -1 // first request asks for block 0
 	c.chunkedReceived = [maxChunks]int{}
 }
 
-func (c *Client) chunkedDownloadData(chunknum int) {
+func (c *Client) chunkedDownloadData(chunkNum int) {
 	var data [chunkSize]byte
 
 	c.netMessage.ReadBytes(data[:])
@@ -505,29 +505,29 @@ func (c *Client) chunkedDownloadData(chunknum int) {
 	if c.Session.Download == nil || c.Session.DemoPlayback {
 		return
 	}
-	if chunknum < c.chunkedFirstBlock {
+	if chunkNum < c.chunkedFirstBlock {
 		return
 	}
-	if chunknum-c.chunkedFirstBlock >= maxChunks {
+	if chunkNum-c.chunkedFirstBlock >= maxChunks {
 		return
 	}
-	if int64(chunknum)*chunkSize >= int64(c.chunkedSize) {
+	if int64(chunkNum)*chunkSize >= int64(c.chunkedSize) {
 		return
 	}
-	if c.chunkedReceived[chunknum&(maxChunks-1)] != 0 {
+	if c.chunkedReceived[chunkNum&(maxChunks-1)] != 0 {
 		return
 	}
 
 	c.chunkedReceivedBytes += chunkSize
-	c.chunkedReceived[chunknum&(maxChunks-1)] = 1
+	c.chunkedReceived[chunkNum&(maxChunks-1)] = 1
 	for c.chunkedReceived[c.chunkedFirstBlock&(maxChunks-1)] != 0 {
 		c.chunkedReceived[c.chunkedFirstBlock&(maxChunks-1)] = 0
 		c.chunkedFirstBlock++
 	}
 
-	c.Session.Download.Seek(int64(chunknum)*chunkSize, io.SeekStart)
-	if c.chunkedSize-chunknum*chunkSize < chunkSize {
-		c.Session.Download.Write(data[:c.chunkedSize-chunknum*chunkSize])
+	c.Session.Download.Seek(int64(chunkNum)*chunkSize, io.SeekStart)
+	if c.chunkedSize-chunkNum*chunkSize < chunkSize {
+		c.Session.Download.Write(data[:c.chunkedSize-chunkNum*chunkSize])
 	} else {
 		c.Session.Download.Write(data[:])
 	}
@@ -543,14 +543,14 @@ func (c *Client) chunkedDownloadData(chunknum int) {
 }
 
 func (c *Client) parseChunkedDownload() {
-	chunknum := c.netMessage.ReadInt32()
-	if chunknum < 0 {
-		filesize := c.netMessage.ReadInt32()
+	chunkNum := c.netMessage.ReadInt32()
+	if chunkNum < 0 {
+		fileSize := c.netMessage.ReadInt32()
 		filename := c.netMessage.ReadString()
-		c.chunkedDownloadHeader(filesize, filename)
+		c.chunkedDownloadHeader(fileSize, filename)
 		return
 	}
-	c.chunkedDownloadData(chunknum)
+	c.chunkedDownloadData(chunkNum)
 }
 
 // OOB chunks (mvdsv burst format)
@@ -558,9 +558,9 @@ func (c *Client) parseChunkedDownloadOOB() {
 	if c.netMessage.ReadPos+4 > c.netMessage.Size {
 		return
 	}
-	dlnum := c.netMessage.ReadInt32()
-	if dlnum != c.chunkedDownloadNumber {
-		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", dlnum, c.chunkedDownloadNumber)
+	number := c.netMessage.ReadInt32()
+	if number != c.chunkedDownloadNumber {
+		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", number, c.chunkedDownloadNumber)
 		return
 	}
 	if c.netMessage.ReadPos+1 > c.netMessage.Size {
@@ -714,7 +714,7 @@ func (c *Client) startUpload(filename string) {
 */
 
 func (c *Client) parseServerData() {
-	cflag := false
+	gameDirChanged := false
 
 	console.DPrintf("Serverdata packet received.\n")
 
@@ -725,14 +725,14 @@ func (c *Client) parseServerData() {
 
 	// parse protocol version number
 	// allow 2.2 and 2.29 demos to play
-	var protover int
+	var protoVer int
 	for {
-		protover = c.netMessage.ReadInt32()
-		if protover == protocol.ExtFTEX {
+		protoVer = c.netMessage.ReadInt32()
+		if protoVer == protocol.ExtFTEX {
 			c.Session.Extensions = uint32(c.netMessage.ReadInt32()) & protocol.FTEXSupported
-		} else if protover == protocol.ExtFTE2 {
+		} else if protoVer == protocol.ExtFTE2 {
 			c.Session.extensions2 = uint32(c.netMessage.ReadInt32()) & protocol.FTE2Supported
-		} else if protover == protocol.ExtMVD1 {
+		} else if protoVer == protocol.ExtMVD1 {
 			c.Session.mvdExtensions = uint32(c.netMessage.ReadInt32()) & protocol.MVD1Supported
 		} else {
 			break
@@ -747,12 +747,12 @@ func (c *Client) parseServerData() {
 		console.Printf("Protocol: vanilla 2.40\n")
 	}
 
-	if protover != protocol.Version &&
-		!(c.Session.DemoPlayback && (protover == 26 || protover == 27 || protover == 28)) {
-		qerr.Errorf("Server returned version %d (0x%08x), not %d\nYou probably need to upgrade.\nCheck https://classicq.github.io/", protover, uint32(protover), protocol.Version)
+	if protoVer != protocol.Version &&
+		!(c.Session.DemoPlayback && (protoVer == 26 || protoVer == 27 || protoVer == 28)) {
+		qerr.Errorf("Server returned version %d (0x%08x), not %d\nYou probably need to upgrade.\nCheck https://classicq.github.io/", protoVer, uint32(protoVer), protocol.Version)
 	}
 
-	c.Game.protoVersion = protover
+	c.Game.protoVersion = protoVer
 
 	c.Game.serverCount = c.netMessage.ReadInt32()
 
@@ -776,7 +776,7 @@ func (c *Client) parseServerData() {
 		c.writeConfiguration()
 		c.Session.GameDirFile = qtext.Truncate(str, qtext.MaxQPath)
 		c.Session.gameDir = qtext.Truncate(fs.BaseDir+"/"+c.Session.GameDirFile, qtext.MaxOSPath)
-		cflag = true
+		gameDirChanged = true
 	}
 
 	if !c.ServerActive {
@@ -784,7 +784,7 @@ func (c *Client) parseServerData() {
 	}
 
 	// run config.cfg and frontend.cfg in the gamedir if they exist
-	if LegacyExec.Float() != 0 && (cflag || LegacyExec.Float() >= 2) {
+	if LegacyExec.Float() != 0 && (gameDirChanged || LegacyExec.Float() >= 2) {
 		fn := qtext.Truncate(c.Session.gameDir+"/config.cfg", qtext.MaxOSPath)
 		cmd.AddText("cl_warncmd 0\n")
 		if f, err := os.Open(fn); err == nil {
@@ -871,18 +871,18 @@ func (c *Client) parseServerData() {
 
 func (c *Client) parseSoundList() {
 	// precache sounds
-	numsounds := c.netMessage.ReadUint8()
+	numSounds := c.netMessage.ReadUint8()
 
 	for {
 		str := c.netMessage.ReadString()
 		if str == "" {
 			break
 		}
-		numsounds++
-		if numsounds == protocol.MaxSounds {
+		numSounds++
+		if numSounds == protocol.MaxSounds {
 			qerr.Errorf("Server sent too many sound_precache")
 		}
-		c.Game.soundNames[numsounds] = qtext.Truncate(str, qtext.MaxQPath)
+		c.Game.soundNames[numSounds] = qtext.Truncate(str, qtext.MaxQPath)
 	}
 
 	n := c.netMessage.ReadUint8()
@@ -904,11 +904,11 @@ func (c *Client) parseSoundList() {
 
 func (c *Client) parseModelList(extended int) {
 	// precache models and note certain default indexes
-	var nummodels int
+	var numModels int
 	if extended != 0 {
-		nummodels = int(uint16(c.netMessage.ReadInt16()))
+		numModels = int(uint16(c.netMessage.ReadInt16()))
 	} else {
-		nummodels = c.netMessage.ReadUint8()
+		numModels = c.netMessage.ReadUint8()
 	}
 
 	for {
@@ -916,33 +916,33 @@ func (c *Client) parseModelList(extended int) {
 		if str == "" {
 			break
 		}
-		nummodels++
-		if nummodels >= protocol.MaxModels {
+		numModels++
+		if numModels >= protocol.MaxModels {
 			qerr.Errorf("Server sent too many model_precache")
 		}
 		if str[0] == '*' {
-			if nummodels == 1 {
+			if numModels == 1 {
 				qerr.Errorf("Server sent submodel too soon")
 			}
-			c.Game.ModelNames[nummodels] = qtext.Truncate(c.Game.ModelNames[1]+str, qtext.MaxQPath)
+			c.Game.ModelNames[numModels] = qtext.Truncate(c.Game.ModelNames[1]+str, qtext.MaxQPath)
 		} else {
-			c.Game.ModelNames[nummodels] = qtext.Truncate(str, qtext.MaxQPath)
+			c.Game.ModelNames[numModels] = qtext.Truncate(str, qtext.MaxQPath)
 			for i := range int(numKnownModels) {
-				if c.modelNames[i] == c.Game.ModelNames[nummodels] {
-					c.ModelIndices[i] = nummodels
+				if c.modelNames[i] == c.Game.ModelNames[numModels] {
+					c.ModelIndices[i] = numModels
 					break
 				}
 			}
 		}
 	}
 
-	if nummodels+1 < protocol.MaxModels {
-		c.Game.ModelNames[nummodels+1] = ""
+	if numModels+1 < protocol.MaxModels {
+		c.Game.ModelNames[numModels+1] = ""
 	}
 
 	if n := c.netMessage.ReadUint8(); n != 0 {
 		// preserve high byte for MODELDBL resume past 255
-		nextIndex := (nummodels & 0xff00) + n
+		nextIndex := (numModels & 0xff00) + n
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, nextIndex)
 			if len(buf) < 128 {
@@ -1058,8 +1058,8 @@ func (c *Client) parseStartSoundPacket() {
 	}
 
 	if c.Session.mvdPlayback {
-		tracknum := c.TrackNum()
-		if c.Game.Spectator != 0 && tracknum != -1 && ent == tracknum+1 {
+		trackNum := c.TrackNum()
+		if c.Game.Spectator != 0 && trackNum != -1 && ent == trackNum+1 {
 			ent = c.Game.PlayerNum + 1
 		}
 	}
@@ -1076,13 +1076,13 @@ func (c *Client) parseClientData() {
 	// calculate simulated time of message
 	c.oldParseCountMod = c.parseCountMod
 
-	newparsecount := c.Session.NetChan.IncomingAcknowledged
+	newParseCount := c.Session.NetChan.IncomingAcknowledged
 	if c.Session.mvdPlayback {
-		c.Game.oldParseCount = newparsecount - 1
+		c.Game.oldParseCount = newParseCount - 1
 	} else {
 		c.Game.oldParseCount = c.Game.ParseCount
 	}
-	c.Game.ParseCount = newparsecount
+	c.Game.ParseCount = newParseCount
 	c.parseCountMod = c.Game.ParseCount & protocol.UpdateMask
 	frame := &c.Game.Frames[c.parseCountMod]
 
@@ -1108,7 +1108,7 @@ func (c *Client) parseClientData() {
 }
 
 // allkeys stands for the NULL key of C: everything changed
-func (c *Client) processUserInfo(slot int, player *Player, key string, allkeys bool) {
+func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys bool) {
 	player.Name = qtext.Truncate(player.userInfo.Value("name"), MaxScoreboardName)
 
 	if player.Name == "" && player.userID != 0 && len(player.userInfo) >= protocol.MaxInfoString-17 {
@@ -1135,14 +1135,14 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allkeys b
 
 	c.StatusBarUpdates = 0
 
-	colourschanged := allkeys || key == "topcolor" || key == "bottomcolor"
-	teamchanged := allkeys || key == "team"
+	coloursChanged := allKeys || key == "topcolor" || key == "bottomcolor"
+	teamChanged := allKeys || key == "team"
 
-	updateSkin := allkeys ||
-		(player.Spectator == 0 && (key == "skin" || colourschanged || teamchanged))
+	updateSkin := allKeys ||
+		(player.Spectator == 0 && (key == "skin" || coloursChanged || teamChanged))
 
 	if (c.Game.Spectator != 0 && c.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
-		if teamchanged {
+		if teamChanged {
 			c.recalculateSkins()
 			c.recalculateColors()
 		}
@@ -1150,7 +1150,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allkeys b
 		if updateSkin {
 			c.calculateSkinForPlayer(uint(slot))
 		}
-		if colourschanged || teamchanged {
+		if coloursChanged || teamChanged {
 			c.calculateColorsForPlayer(uint(slot))
 		}
 	}
@@ -1234,18 +1234,18 @@ func (c *Client) processServerInfo() {
 
 	// server side fps restriction
 	c.Game.maxFPS = qtext.ParseFloat(c.Game.ServerInfo.Value("maxfps"))
-	maxfps := c.Game.maxFPS
-	if maxfps == 0 {
-		maxfps = 72
+	maxFPS := c.Game.maxFPS
+	if maxFPS == 0 {
+		maxFPS = 72
 	}
-	if netMaxFPS.Float() != 0 && netMaxFPS.Float() < maxfps {
-		maxfps = netMaxFPS.Float()
+	if netMaxFPS.Float() != 0 && netMaxFPS.Float() < maxFPS {
+		maxFPS = netMaxFPS.Float()
 	}
-	if maxfps < 30 {
-		maxfps = 30
+	if maxFPS < 30 {
+		maxFPS = 30
 	}
 	if c.Session.Conn != nil {
-		c.Session.Conn.setFPS(uint(maxfps))
+		c.Session.Conn.setFPS(uint(maxFPS))
 	}
 
 	if c.Session.DemoPlayback {
@@ -1263,19 +1263,19 @@ func (c *Client) processServerInfo() {
 	} else {
 		c.Game.waterVis = qtext.Atoi(c.Game.ServerInfo.Value("watervis")) != 0
 		c.Game.allowLumas = c.Game.ServerInfo.Value("24bit_fbs") == "1"
-		if fbskins := c.Game.ServerInfo.Value("fbskins"); fbskins != "" {
-			c.Game.fullbrightSkins = qtext.Bound(float32(0), qtext.ParseFloat(fbskins), float32(1))
+		if fbSkins := c.Game.ServerInfo.Value("fbskins"); fbSkins != "" {
+			c.Game.fullbrightSkins = qtext.Bound(float32(0), qtext.ParseFloat(fbSkins), float32(1))
 		} else if c.Game.TeamFortress {
 			c.Game.fullbrightSkins = 0
 		} else {
 			c.Game.fullbrightSkins = 1
 		}
-		truelightning := c.Game.ServerInfo.Value("fakeshaft")
-		if truelightning == "" {
-			truelightning = c.Game.ServerInfo.Value("truelightning")
+		value := c.Game.ServerInfo.Value("fakeshaft")
+		if value == "" {
+			value = c.Game.ServerInfo.Value("truelightning")
 		}
-		if truelightning != "" {
-			c.Game.trueLightning = qtext.Bound(float32(0), qtext.ParseFloat(truelightning), float32(1))
+		if value != "" {
+			c.Game.trueLightning = qtext.Bound(float32(0), qtext.ParseFloat(value), float32(1))
 		} else {
 			c.Game.trueLightning = 1
 		}
@@ -1294,8 +1294,8 @@ func (c *Client) processServerInfo() {
 	c.Game.Standby = standby
 	c.Game.Countdown = countdown
 
-	if minlight := c.Game.ServerInfo.Value("minlight"); minlight != "" {
-		c.Game.minLight = qtext.Bound(0, qtext.ParseInt(minlight), 255)
+	if minLight := c.Game.ServerInfo.Value("minlight"); minLight != "" {
+		c.Game.minLight = qtext.Bound(0, qtext.ParseInt(minLight), 255)
 	} else {
 		c.Game.minLight = 4
 	}
@@ -1417,15 +1417,15 @@ func (c *Client) parsePrint() {
 			name = qtext.Truncate(qtvtmp, qtext.Bound(1, col+1, 1024))
 		}
 
-		var qtvstr string
+		var line string
 		if strings.HasPrefix(s, "#0:qtv_say_game:") {
-			qtvstr = fmt.Sprintf("%s%s%s\n", parseFunChars(qtvGameChatPrefix.String(), false), name, column)
+			line = fmt.Sprintf("%s%s%s\n", parseFunChars(qtvGameChatPrefix.String(), false), name, column)
 		} else if strings.HasPrefix(s, "#0:qtv_say_team_game:") {
-			qtvstr = fmt.Sprintf("%s(%s)%s\n", parseFunChars(qtvGameChatPrefix.String(), false), name, column)
+			line = fmt.Sprintf("%s(%s)%s\n", parseFunChars(qtvGameChatPrefix.String(), false), name, column)
 		} else {
-			qtvstr = fmt.Sprintf("%s%s%s\n", parseFunChars(qtvChatPrefix.String(), false), name, column)
+			line = fmt.Sprintf("%s%s%s\n", parseFunChars(qtvChatPrefix.String(), false), name, column)
 		}
-		s = qtext.Truncate(qtvstr, 2048)
+		s = qtext.Truncate(line, 2048)
 	}
 
 	if level == protocol.PrintChat {
@@ -1669,7 +1669,7 @@ func (c *Client) showNetLine(x string) {
 func (c *Client) parseServerMessage() {
 	var i, j int
 
-	prevcmd := -1
+	prevCmd := -1
 
 	if showNet.Float() == 1 {
 		console.Printf("%d ", c.netMessage.Size)
@@ -1687,7 +1687,7 @@ func (c *Client) parseServerMessage() {
 	// parse the message
 	for {
 		if c.netMessage.BadRead {
-			qerr.Errorf("CL_ParseServerMessage: Bad server message (while parsing %d)", prevcmd)
+			qerr.Errorf("CL_ParseServerMessage: Bad server message (while parsing %d)", prevCmd)
 			break
 		}
 

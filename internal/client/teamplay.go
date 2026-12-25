@@ -187,7 +187,7 @@ var fTriggers = []fTrigger{
 var numFTriggers = len(fTriggers)
 
 func (c *Client) execTrigger(trigger string) {
-	var i, j, numteammates int
+	var i, j, numTeammates int
 	var alias *cmd.Alias
 
 	if useTriggers.Float() == 0 || c.Session.DemoPlayback || c.Game.Spectator != 0 {
@@ -208,16 +208,16 @@ func (c *Client) execTrigger(trigger string) {
 			return
 		}
 
-		numteammates = 0
+		numTeammates = 0
 		for j = range protocol.MaxClients {
 			if c.Game.Players[j].Name != "" && c.Game.Players[j].Spectator == 0 && j != c.Game.PlayerNum {
 				if c.Game.Players[j].Team == c.Game.Players[c.Game.PlayerNum].Team {
-					numteammates++
+					numTeammates++
 				}
 			}
 		}
 
-		if numteammates == 0 {
+		if numTeammates == 0 {
 			return
 		}
 	}
@@ -619,20 +619,20 @@ func (c *Client) macroWeapons() string {
 	return c.macroBuf
 }
 
-func (c *Client) skinToTFSkin(myskin string) string {
-	if !c.Game.TeamFortress || c.Game.Spectator != 0 || qtext.CompareFoldN(myskin, "tf_", 3) != 0 {
-		c.macroBuf = qtext.Truncate(myskin, maxMacroValue)
+func (c *Client) skinToTFSkin(mySkin string) string {
+	if !c.Game.TeamFortress || c.Game.Spectator != 0 || qtext.CompareFoldN(mySkin, "tf_", 3) != 0 {
+		c.macroBuf = qtext.Truncate(mySkin, maxMacroValue)
 	} else {
-		if qtext.CompareFold(myskin, "tf_demo") == 0 {
+		if qtext.CompareFold(mySkin, "tf_demo") == 0 {
 			c.macroBuf = qtext.Truncate("demoman", maxMacroValue)
-		} else if qtext.CompareFold(myskin, "tf_eng") == 0 {
+		} else if qtext.CompareFold(mySkin, "tf_eng") == 0 {
 			c.macroBuf = qtext.Truncate("engineer", maxMacroValue)
-		} else if qtext.CompareFold(myskin, "tf_snipe") == 0 {
+		} else if qtext.CompareFold(mySkin, "tf_snipe") == 0 {
 			c.macroBuf = qtext.Truncate("sniper", maxMacroValue)
-		} else if qtext.CompareFold(myskin, "tf_sold") == 0 {
+		} else if qtext.CompareFold(mySkin, "tf_sold") == 0 {
 			c.macroBuf = qtext.Truncate("soldier", maxMacroValue)
 		} else {
-			c.macroBuf = qtext.Truncate(myskin[3:], maxMacroValue)
+			c.macroBuf = qtext.Truncate(mySkin[3:], maxMacroValue)
 		}
 	}
 	return c.macroBuf
@@ -665,8 +665,8 @@ func (c *Client) macroLastDropTime() string {
 
 func (c *Client) macroNeed() string {
 	var i, weapon int
-	var needammo string
-	var haveammo bool
+	var needAmmo string
+	var haveAmmo bool
 
 	c.macroBuf = ""
 
@@ -747,28 +747,28 @@ func (c *Client) macroNeed() string {
 		switch weapon {
 		case 2, 3:
 			if float32(c.Game.Stats[protocol.StatShells]) < needShells.Float() {
-				needammo = nameShells.String()
-				haveammo = true
+				needAmmo = nameShells.String()
+				haveAmmo = true
 			}
 		case 4, 5:
 			if float32(c.Game.Stats[protocol.StatNails]) < needNails.Float() {
-				needammo = nameNails.String()
-				haveammo = true
+				needAmmo = nameNails.String()
+				haveAmmo = true
 			}
 		case 6, 7:
 			if float32(c.Game.Stats[protocol.StatRockets]) < needRockets.Float() {
-				needammo = nameRockets.String()
-				haveammo = true
+				needAmmo = nameRockets.String()
+				haveAmmo = true
 			}
 		case 8:
 			if float32(c.Game.Stats[protocol.StatCells]) < needCells.Float() {
-				needammo = nameCells.String()
-				haveammo = true
+				needAmmo = nameCells.String()
+				haveAmmo = true
 			}
 		}
 
-		if haveammo {
-			c.macroAppend(needammo)
+		if haveAmmo {
+			c.macroAppend(needAmmo)
 		}
 	}
 
@@ -1102,10 +1102,10 @@ const maxMacroString = 2048
 func parseWhiteText(s string, team bool, offset int) string {
 	var out []byte
 
-	parsewhite := whiteText.Float() == 1 || (whiteText.Float() == 2 && team)
+	parseWhite := whiteText.Float() == 1 || (whiteText.Float() == 2 && team)
 
 	for p := 0; p < len(s); p++ {
-		if parsewhite && s[p] == '{' && p >= offset {
+		if parseWhite && s[p] == '{' && p >= offset {
 			if p1 := strings.IndexByte(s[p+1:], '}'); p1 != -1 {
 				p1 += p + 1
 				out = append(out, s[p+1:p1]...)
@@ -1393,8 +1393,8 @@ func parseFunChars(s string, chat bool) string {
 /************************* SKIN FORCING & REFRESHING *************************/
 
 func (c *Client) calculateSkinForPlayer(slot uint) {
-	var ourplayernum int
-	var isteam bool
+	var ourPlayerNum int
+	var isTeam bool
 	var skin string
 	var state *PlayerState
 	var effects uint
@@ -1402,27 +1402,27 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 	skin = c.Game.Players[slot].userInfo.Value("skin")
 
 	if c.Game.Spectator != 0 {
-		ourplayernum = c.TrackNum()
+		ourPlayerNum = c.TrackNum()
 	} else {
-		ourplayernum = c.Game.PlayerNum
+		ourPlayerNum = c.Game.PlayerNum
 	}
 
 	if !c.Game.TeamFortress && c.Game.fpd&fpdNoForceSkin == 0 {
-		if ourplayernum == -1 {
-			ourplayernum = c.ourLastPlayerNum
+		if ourPlayerNum == -1 {
+			ourPlayerNum = c.ourLastPlayerNum
 		} else {
-			c.ourLastPlayerNum = ourplayernum
+			c.ourLastPlayerNum = ourPlayerNum
 		}
 
-		if ourplayernum == -1 {
-			isteam = false
+		if ourPlayerNum == -1 {
+			isTeam = false
 		} else {
-			isteam = c.Game.Teamplay != 0 && c.Game.Players[ourplayernum].Team == c.Game.Players[slot].Team
+			isTeam = c.Game.Teamplay != 0 && c.Game.Players[ourPlayerNum].Team == c.Game.Players[slot].Team
 		}
 
-		if isteam && teamSkin.String() != "" {
+		if isTeam && teamSkin.String() != "" {
 			skin = teamSkin.String()
-		} else if !isteam && enemySkin.String() != "" {
+		} else if !isTeam && enemySkin.String() != "" {
 			skin = enemySkin.String()
 		}
 
@@ -1431,21 +1431,21 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 			effects = uint(state.effects)
 
 			if effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
-				if isteam && teamBothSkin.String() != "" {
+				if isTeam && teamBothSkin.String() != "" {
 					skin = teamBothSkin.String()
-				} else if !isteam && enemyBothSkin.String() != "" {
+				} else if !isTeam && enemyBothSkin.String() != "" {
 					skin = enemyBothSkin.String()
 				}
 			} else if effects&effectBlue != 0 {
-				if isteam && teamQuadSkin.String() != "" {
+				if isTeam && teamQuadSkin.String() != "" {
 					skin = teamQuadSkin.String()
-				} else if !isteam && enemyQuadSkin.String() != "" {
+				} else if !isTeam && enemyQuadSkin.String() != "" {
 					skin = enemyQuadSkin.String()
 				}
 			} else if effects&effectRed != 0 {
-				if isteam && teamPentSkin.String() != "" {
+				if isTeam && teamPentSkin.String() != "" {
 					skin = teamPentSkin.String()
-				} else if !isteam && enemyPentSkin.String() != "" {
+				} else if !isTeam && enemyPentSkin.String() != "" {
 					skin = enemyPentSkin.String()
 				}
 			}
@@ -1456,28 +1456,28 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 }
 
 func (c *Client) calculateColorsForPlayer(slot uint) {
-	var ourplayernum int
-	var isteam bool
+	var ourPlayerNum int
+	var isTeam bool
 
 	if c.Game.Spectator != 0 {
-		ourplayernum = c.TrackNum()
+		ourPlayerNum = c.TrackNum()
 	} else {
-		ourplayernum = c.Game.PlayerNum
+		ourPlayerNum = c.Game.PlayerNum
 	}
 
-	if ourplayernum == -1 {
-		ourplayernum = c.ourLastPlayerNum
+	if ourPlayerNum == -1 {
+		ourPlayerNum = c.ourLastPlayerNum
 	} else {
-		c.ourLastPlayerNum = ourplayernum
+		c.ourLastPlayerNum = ourPlayerNum
 	}
 
-	if ourplayernum == -1 {
-		isteam = false
+	if ourPlayerNum == -1 {
+		isTeam = false
 	} else {
-		isteam = c.Game.Teamplay != 0 && c.Game.Players[ourplayernum].Team == c.Game.Players[slot].Team
+		isTeam = c.Game.Teamplay != 0 && c.Game.Players[ourPlayerNum].Team == c.Game.Players[slot].Team
 	}
 
-	if isteam {
+	if isTeam {
 		if c.TeamTopColor != -1 {
 			c.Game.Players[slot].TopColor = byte(c.TeamTopColor)
 			c.Game.Players[slot].BottomColor = byte(c.TeamBottomColor)
@@ -1532,20 +1532,20 @@ func (c *Client) teamplayFrame() {
 	}
 }
 
-func (c *Client) colorForcing(topcolor, bottomcolor *int) {
+func (c *Client) colorForcing(topColor, bottomColor *int) {
 	var top, bottom int
 
 	if qtext.Argc() == 1 {
-		if *topcolor < 0 {
+		if *topColor < 0 {
 			console.Printf("\"%s\" is \"off\"\n", qtext.Argv(0))
 		} else {
-			console.Printf("\"%s\" is \"%d %d\"\n", qtext.Argv(0), *topcolor, *bottomcolor)
+			console.Printf("\"%s\" is \"%d %d\"\n", qtext.Argv(0), *topColor, *bottomColor)
 		}
 		return
 	}
 
 	if qtext.CompareFold(qtext.Argv(1), "off") == 0 {
-		*topcolor = -1
+		*topColor = -1
 
 		c.recalculateColors()
 		return
@@ -1564,8 +1564,8 @@ func (c *Client) colorForcing(topcolor, bottomcolor *int) {
 	bottom &= 15
 	bottom = min(13, bottom)
 
-	*topcolor = top
-	*bottomcolor = bottom
+	*topColor = top
+	*bottomColor = bottom
 
 	c.recalculateColors()
 }
@@ -1591,22 +1591,22 @@ func (c *Client) clearLocs() {
 }
 
 func (c *Client) addLocNode(coord qmath.Vec3, name string) {
-	var newnode, node *location
+	var newNode, node *location
 
-	newnode = &location{}
-	newnode.name = name
-	newnode.next = nil
-	newnode.coord = coord
+	newNode = &location{}
+	newNode.name = name
+	newNode.next = nil
+	newNode.coord = coord
 
 	if c.locations == nil {
-		c.locations = newnode
+		c.locations = newNode
 		return
 	}
 
 	for node = c.locations; node.next != nil; node = node.next {
 	}
 
-	node.next = newnode
+	node.next = newNode
 }
 
 func locSkipBlanks(buf []byte, p *int) {
@@ -1635,7 +1635,7 @@ func byteAt(b []byte, i int) byte {
 func (c *Client) loadLocFile(path string, quiet bool) bool {
 	var buf []byte
 	var p int
-	var locname string
+	var locName string
 	var location []byte
 	var i, n, sign, line, numEntries int
 	var overflow bool
@@ -1645,17 +1645,17 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 		return false
 	}
 
-	locname = "locs/"
-	if len(path)+len(locname)+2+4 > qtext.MaxOSPath {
+	locName = "locs/"
+	if len(path)+len(locName)+2+4 > qtext.MaxOSPath {
 		console.Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
 		return false
 	}
-	locname = qtext.Append(locname, path, qtext.MaxOSPath)
-	locname = qtext.DefaultExt(locname, ".loc", qtext.MaxOSPath)
+	locName = qtext.Append(locName, path, qtext.MaxOSPath)
+	locName = qtext.DefaultExt(locName, ".loc", qtext.MaxOSPath)
 
-	if buf = fs.Load(locname); buf == nil {
+	if buf = fs.Load(locName); buf == nil {
 		if !quiet {
-			console.Printf("Could not load %s\n", locname)
+			console.Printf("Could not load %s\n", locName)
 		}
 
 		return false
@@ -1752,12 +1752,12 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 
 	if numEntries != 0 {
 		if !quiet {
-			console.Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.FileName(locname), numEntries)
+			console.Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.FileName(locName), numEntries)
 		}
 	} else {
 		c.clearLocs()
 		if !quiet {
-			console.Printf("Locfile \"%s\" was empty\n", qtext.FileName(locname))
+			console.Printf("Locfile \"%s\" was empty\n", qtext.FileName(locName))
 		}
 	}
 
@@ -1803,7 +1803,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 	var out []byte
 	var value string
 	var i int
-	var dist, mindist float32
+	var dist, minDist float32
 	var vec qmath.Vec3
 	var node, best *location
 	var v *cvar.Var
@@ -1817,14 +1817,14 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 	}
 
 	best = nil
-	mindist = 0
+	minDist = 0
 
 	for node = c.locations; node != nil; node = node.next {
 		vec = qmath.Sub(origin, node.coord)
 		dist = vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
-		if best == nil || dist < mindist {
+		if best == nil || dist < minDist {
 			best = node
-			mindist = dist
+			minDist = dist
 		}
 	}
 

@@ -332,15 +332,15 @@ func (c *Client) weaponDown() {
 		return
 	}
 
-	idleindex := 0
+	idleIndex := 0
 	weapon := 0
 
 	for index, max := 1, qtext.Argc(); index < max; index++ {
 		num := qtext.ParseInt(qtext.Argv(index))
 		if num < 0 {
-			if idleindex < len(c.idleWeaponList) {
-				c.idleWeaponList[idleindex] = byte(-num)
-				idleindex++
+			if idleIndex < len(c.idleWeaponList) {
+				c.idleWeaponList[idleIndex] = byte(-num)
+				idleIndex++
 			}
 		} else {
 			if weapon == 0 {
@@ -355,19 +355,19 @@ func (c *Client) weaponDown() {
 		return
 	}
 
-	if idleindex == 0 {
+	if idleIndex == 0 {
 		qtext.Tokenize(weaponSwitch.String())
 		for index, max := 0, qtext.Argc(); index < max; index++ {
 			num := qtext.ParseInt(qtext.Argv(index))
-			if idleindex < len(c.idleWeaponList) {
-				c.idleWeaponList[idleindex] = byte(num)
-				idleindex++
+			if idleIndex < len(c.idleWeaponList) {
+				c.idleWeaponList[idleIndex] = byte(num)
+				idleIndex++
 			}
 		}
 	}
 
-	if idleindex < len(c.idleWeaponList) {
-		c.idleWeaponList[idleindex] = 0
+	if idleIndex < len(c.idleWeaponList) {
+		c.idleWeaponList[idleIndex] = 0
 	}
 
 	if weaponFire.Float() != 0 {
@@ -501,16 +501,16 @@ func makeShort(i int) int16 {
 }
 
 func (c *Client) finishMove(cmd *protocol.UserCmd) {
-	var frametime float32
+	var frameTime float32
 
 	if c.movieCapturing() && movieSteadyCam.Float() != 0 {
 		if movieFPS.Float() > 0 {
-			frametime = float32(1.0 / float64(movieFPS.Float()))
+			frameTime = float32(1.0 / float64(movieFPS.Float()))
 		} else {
-			frametime = float32(1 / 30.0)
+			frameTime = float32(1 / 30.0)
 		}
 	} else {
-		frametime = float32(c.Session.TrueFrameTime)
+		frameTime = float32(c.Session.TrueFrameTime)
 	}
 
 	// figure button bits
@@ -530,7 +530,7 @@ func (c *Client) finishMove(cmd *protocol.UserCmd) {
 	c.UseButton.State &^= 2
 
 	// send milliseconds of time to apply the move
-	c.extraMsec += float64(frametime * 1000)
+	c.extraMsec += float64(frameTime * 1000)
 	ms := int(c.extraMsec)
 	c.extraMsec -= float64(ms)
 	if ms > 250 {

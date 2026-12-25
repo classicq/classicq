@@ -296,7 +296,7 @@ func (c *Client) updateBeams() {
 	var dist, org qmath.Vec3
 	var yaw, pitch float32
 
-	truelightning := qtext.Bound(float32(0), trueLightning.Float(), c.Game.trueLightning)
+	factor := qtext.Bound(float32(0), trueLightning.Float(), c.Game.trueLightning)
 
 	// update lightning
 	for i := range maxBeams {
@@ -311,21 +311,21 @@ func (c *Client) updateBeams() {
 			b.start[2] += c.Game.crouch + qtext.Bound(float32(-7), viewHeight.Float(), float32(4))
 			if trueLightning.Float() != 0 {
 				var forward, v, org, ang qmath.Vec3
-				var destangles qmath.Vec3
+				var destAngles qmath.Vec3
 
 				// a demo has no connection to take the frame time from
 				if trueLightning.Float() == 2 && c.Session.Conn != nil {
-					frametime := c.Session.Conn.frameTime()
+					frameTime := c.Session.Conn.frameTime()
 					if uint(c.Session.NetChan.OutgoingSequence) > c.attackOutgoingSequence {
-						mytime := uint64(uint(c.Session.NetChan.OutgoingSequence-1)-c.attackOutgoingSequence) * frametime
-						mytime = mytime - (mytime % 100000) + (frametime - 1)
-						myseqnum := c.attackOutgoingSequence + uint(mytime/frametime)
-						destangles = c.Game.Frames[myseqnum&protocol.UpdateMask].cmd.Angles
+						myTime := uint64(uint(c.Session.NetChan.OutgoingSequence-1)-c.attackOutgoingSequence) * frameTime
+						myTime = myTime - (myTime % 100000) + (frameTime - 1)
+						mySeqNum := c.attackOutgoingSequence + uint(myTime/frameTime)
+						destAngles = c.Game.Frames[mySeqNum&protocol.UpdateMask].cmd.Angles
 					} else {
-						destangles = c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask].cmd.Angles
+						destAngles = c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask].cmd.Angles
 					}
 				} else {
-					destangles = c.Game.simAngles
+					destAngles = c.Game.simAngles
 				}
 
 				v = qmath.Sub(c.playerBeamEnd, c.Game.simOrigin)
@@ -337,17 +337,17 @@ func (c *Client) updateBeams() {
 				if ang[0] < -180 {
 					ang[0] += 360
 				}
-				ang[0] += (destangles[0] - ang[0]) * truelightning
+				ang[0] += (destAngles[0] - ang[0]) * factor
 
 				// lerp yaw
-				delta := destangles[1] - ang[1]
+				delta := destAngles[1] - ang[1]
 				if delta > 180 {
 					delta -= 360
 				}
 				if delta < -180 {
 					delta += 360
 				}
-				ang[1] += delta * truelightning
+				ang[1] += delta * factor
 				ang[2] = 0
 
 				qmath.AngleVectors(ang, &forward, nil, nil)
@@ -407,8 +407,8 @@ func (c *Client) updateBeams() {
 func (c *Client) updateExplosions() {
 	var ent render.Entity
 
-	hnode := &c.explosionsHead
-	for ex := hnode.next; ex != hnode; {
+	head := &c.explosionsHead
+	for ex := head.next; ex != head; {
 		next := ex.next
 		f := int(10 * (c.Game.Time - float64(ex.start)))
 		if f >= ex.model.NumFrames {

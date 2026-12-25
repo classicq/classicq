@@ -40,23 +40,23 @@ func (c *Client) versionReply() {
 }
 
 func (c *Client) serverReply() {
-	var adr sys.Addr
+	var addr sys.Addr
 
-	if !netchan.ResolveAddr(c.Session.serverName, &adr) {
+	if !netchan.ResolveAddr(c.Session.serverName, &addr) {
 		return
 	}
 
-	if adr.Type == sys.IPv4 && adr.V4.Port == 0 {
-		adr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
-	} else if adr.Type == sys.IPv6 && adr.V6.Port == 0 {
-		adr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
+	if addr.Type == sys.IPv4 && addr.V4.Port == 0 {
+		addr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
+	} else if addr.Type == sys.IPv6 && addr.V6.Port == 0 {
+		addr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 	}
 
-	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", adr.String()))
+	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", addr.String()))
 }
 
-func skinsReply(fbskins float32) {
-	cmd.AddText(fmt.Sprintf("say All skins %d%% fullbright\n", int(fbskins*100)))
+func skinsReply(fbSkins float32) {
+	cmd.AddText(fmt.Sprintf("say All skins %d%% fullbright\n", int(fbSkins*100)))
 }
 
 func (c *Client) versionRequest(s string) bool {
@@ -73,13 +73,13 @@ func (c *Client) versionRequest(s string) bool {
 }
 
 func (c *Client) skinsRequest(s string) bool {
-	fbskins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Game.fullbrightSkins)
-	if c.Game.Spectator != 0 || fbskins == 0 || (c.skinsReplyTime != 0 && c.Session.RealTime-float64(c.skinsReplyTime) < 20) {
+	fbSkins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Game.fullbrightSkins)
+	if c.Game.Spectator != 0 || fbSkins == 0 || (c.skinsReplyTime != 0 && c.Session.RealTime-float64(c.skinsReplyTime) < 20) {
 		return false
 	}
 
 	if c.fMatch(s, "f_skins") {
-		skinsReply(fbskins)
+		skinsReply(fbSkins)
 		c.skinsReplyTime = float32(c.Session.RealTime)
 		return true
 	}
@@ -100,13 +100,13 @@ func (c *Client) checkModRequest(s string) bool {
 }
 
 func (c *Client) checkServerRequest(s string) bool {
-	var adr sys.Addr
+	var addr sys.Addr
 
 	if c.Game.Spectator != 0 || (c.serverReplyTime != 0 && c.Session.RealTime-float64(c.serverReplyTime) < 20) {
 		return false
 	}
 
-	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &adr) {
+	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
 		c.serverReply()
 		c.serverReplyTime = float32(c.Session.RealTime)
 		return true

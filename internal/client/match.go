@@ -59,14 +59,14 @@ var (
 )
 
 func cleanString(str string, allowSpacesAndSlashes bool) string {
-	badchars := " \\/?*:<>\"|"
+	badChars := " \\/?*:<>\"|"
 
-	disallowed := badchars
+	disallowed := badChars
 	if allowSpacesAndSlashes {
-		disallowed = badchars[3:]
+		disallowed = badChars[3:]
 	}
 
-	cleanchar := func(c byte) byte {
+	cleanChar := func(c byte) byte {
 		r := qtext.Readable[c]
 		if r < ' ' || strings.IndexByte(disallowed, r) >= 0 {
 			return '_'
@@ -79,10 +79,10 @@ func cleanString(str string, allowSpacesAndSlashes bool) string {
 	for in < len(str) && len(out) < maxStaticString-1 {
 		c := str[in]
 		in++
-		d := cleanchar(c)
+		d := cleanChar(c)
 		out = append(out, d)
 		if d == '_' {
-			for in < len(str) && cleanchar(str[in]) == '_' {
+			for in < len(str) && cleanChar(str[in]) == '_' {
 				in++
 			}
 		}
@@ -100,12 +100,12 @@ func (c *Client) matchPlayerTeam() string {
 }
 
 func (c *Client) enemyName() string {
-	myname := c.matchPlayerName()
+	myName := c.matchPlayerName()
 
 	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			name := c.Game.Players[i].userInfo.Value("name")
-			if name != myname {
+			if name != myName {
 				return name
 			}
 		}
@@ -115,12 +115,12 @@ func (c *Client) enemyName() string {
 }
 
 func (c *Client) enemyTeam() string {
-	myteam := c.matchPlayerTeam()
+	myTeam := c.matchPlayerTeam()
 
 	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			team := c.Game.Players[i].Team
-			if team != "" && team != myteam {
+			if team != "" && team != myTeam {
 				return team
 			}
 		}
@@ -149,7 +149,7 @@ func (c *Client) countTeamMembers(team string) int {
 }
 
 func (c *Client) nameAndCleanTeamMembers(team string) string {
-	namebuf := ""
+	nameBuf := ""
 
 	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
@@ -157,15 +157,15 @@ func (c *Client) nameAndCleanTeamMembers(team string) string {
 		}
 
 		if c.Game.Players[i].Team == team {
-			if namebuf != "" {
-				namebuf = qtext.Append(namebuf, matchNameAnd.String(), maxStaticString)
+			if nameBuf != "" {
+				nameBuf = qtext.Append(nameBuf, matchNameAnd.String(), maxStaticString)
 			}
 
-			namebuf = qtext.Append(namebuf, cleanString(c.Game.Players[i].Name, false), maxStaticString)
+			nameBuf = qtext.Append(nameBuf, cleanString(c.Game.Players[i].Name, false), maxStaticString)
 		}
 	}
 
-	return namebuf
+	return nameBuf
 }
 
 func matchMapName() string {
@@ -285,7 +285,7 @@ var matchVars = [numMatchTypes]matchVar{
 
 type matchInfo struct {
 	spectator       bool
-	myname          string
+	myName          string
 	player1         string
 	player2         string
 	team1           string
@@ -315,56 +315,56 @@ type matchInfo struct {
 	second          string
 }
 
-func (c *Client) currentMatchType(matchinfo *matchInfo) matchType {
-	if matchinfo.numPlayers < 1 {
+func (c *Client) currentMatchType(info *matchInfo) matchType {
+	if info.numPlayers < 1 {
 		return matchEmpty
 	}
 
-	if qtext.CompareFold(matchinfo.gameDir, "qw") == 0 && c.serverInfoRace() == matchinfo.mapName {
+	if qtext.CompareFold(info.gameDir, "qw") == 0 && c.serverInfoRace() == info.mapName {
 		return matchRace
 	}
 
-	if matchinfo.numPlayers < 2 {
+	if info.numPlayers < 2 {
 		return matchSolo
 	}
 
 	if c.Game.TeamFortress {
-		if matchinfo.numPlayers == 2 {
+		if info.numPlayers == 2 {
 			return matchTFDuel
 		}
-		if matchinfo.numTeams < 2 {
+		if info.numTeams < 2 {
 			return matchUnknown
 		}
 		return matchTFClanWar
 	}
 
-	if strings.Contains(matchinfo.gameDir, "arena") {
+	if strings.Contains(info.gameDir, "arena") {
 		return matchArena
 	}
 
-	if matchinfo.deathmatch == 0 {
+	if info.deathmatch == 0 {
 		return matchCoop
 	}
 
-	if matchinfo.numPlayers == 2 {
-		if matchinfo.teamplay == 0 || matchinfo.numTeams == 2 {
+	if info.numPlayers == 2 {
+		if info.teamplay == 0 || info.numTeams == 2 {
 			return matchDuel
 		}
 		return matchUnknown
 	}
 
-	if matchinfo.teamplay == 0 || matchinfo.maxTeamSize <= 1 {
+	if info.teamplay == 0 || info.maxTeamSize <= 1 {
 		return matchFFA
 	}
 
-	if matchinfo.numTeams != 2 {
-		if matchinfo.numTeams > 2 {
+	if info.numTeams != 2 {
+		if info.numTeams > 2 {
 			return matchMultiTeam
 		}
 		return matchUnknown
 	}
 
-	switch matchinfo.maxTeamSize {
+	switch info.maxTeamSize {
 	case 2:
 		return match2on2
 	case 3:
@@ -377,81 +377,81 @@ func (c *Client) currentMatchType(matchinfo *matchInfo) matchType {
 }
 
 func (c *Client) readMatchInfo() *matchInfo {
-	var teamnames [protocol.MaxClients]string
+	var teamNames [protocol.MaxClients]string
 
 	c.matchInfo = matchInfo{}
-	matchinfo := &c.matchInfo
-	numteams := c.teamNames(&teamnames, protocol.MaxClients)
+	info := &c.matchInfo
+	numTeams := c.teamNames(&teamNames, protocol.MaxClients)
 
-	matchinfo.spectator = c.Game.Spectator != 0
-	matchinfo.myname = qtext.Truncate(c.matchPlayerName(), protocol.MaxInfoString)
+	info.spectator = c.Game.Spectator != 0
+	info.myName = qtext.Truncate(c.matchPlayerName(), protocol.MaxInfoString)
 
 	if c.Game.Spectator != 0 {
-		matchinfo.player1, matchinfo.player2 = c.playerNames()
-		matchinfo.team1 = qtext.Truncate(teamnames[0], protocol.MaxInfoString)
-		matchinfo.team2 = qtext.Truncate(teamnames[1], protocol.MaxInfoString)
+		info.player1, info.player2 = c.playerNames()
+		info.team1 = qtext.Truncate(teamNames[0], protocol.MaxInfoString)
+		info.team2 = qtext.Truncate(teamNames[1], protocol.MaxInfoString)
 	} else {
-		matchinfo.player1 = qtext.Truncate(c.matchPlayerName(), protocol.MaxInfoString)
-		matchinfo.player2 = qtext.Truncate(c.enemyName(), protocol.MaxInfoString)
-		matchinfo.team1 = qtext.Truncate(c.matchPlayerTeam(), protocol.MaxInfoString)
-		matchinfo.team2 = qtext.Truncate(c.enemyTeam(), protocol.MaxInfoString)
+		info.player1 = qtext.Truncate(c.matchPlayerName(), protocol.MaxInfoString)
+		info.player2 = qtext.Truncate(c.enemyName(), protocol.MaxInfoString)
+		info.team1 = qtext.Truncate(c.matchPlayerTeam(), protocol.MaxInfoString)
+		info.team2 = qtext.Truncate(c.enemyTeam(), protocol.MaxInfoString)
 	}
 
-	matchinfo.team1Count = c.countTeamMembers(matchinfo.team1)
-	matchinfo.team2Count = c.countTeamMembers(matchinfo.team2)
-	matchinfo.numTeams = numteams
-	matchinfo.team1Names = qtext.Truncate(c.nameAndCleanTeamMembers(matchinfo.team1), maxStaticString)
-	matchinfo.team2Names = qtext.Truncate(c.nameAndCleanTeamMembers(matchinfo.team2), maxStaticString)
+	info.team1Count = c.countTeamMembers(info.team1)
+	info.team2Count = c.countTeamMembers(info.team2)
+	info.numTeams = numTeams
+	info.team1Names = qtext.Truncate(c.nameAndCleanTeamMembers(info.team1), maxStaticString)
+	info.team2Names = qtext.Truncate(c.nameAndCleanTeamMembers(info.team2), maxStaticString)
 
-	matchinfo.myname = qtext.Truncate(cleanString(matchinfo.myname, false), protocol.MaxInfoString)
-	matchinfo.player1 = qtext.Truncate(cleanString(matchinfo.player1, false), protocol.MaxInfoString)
-	matchinfo.player2 = qtext.Truncate(cleanString(matchinfo.player2, false), protocol.MaxInfoString)
-	matchinfo.team1 = qtext.Truncate(cleanString(matchinfo.team1, false), protocol.MaxInfoString)
-	matchinfo.team2 = qtext.Truncate(cleanString(matchinfo.team2, false), protocol.MaxInfoString)
+	info.myName = qtext.Truncate(cleanString(info.myName, false), protocol.MaxInfoString)
+	info.player1 = qtext.Truncate(cleanString(info.player1, false), protocol.MaxInfoString)
+	info.player2 = qtext.Truncate(cleanString(info.player2, false), protocol.MaxInfoString)
+	info.team1 = qtext.Truncate(cleanString(info.team1, false), protocol.MaxInfoString)
+	info.team2 = qtext.Truncate(cleanString(info.team2, false), protocol.MaxInfoString)
 
-	for i := range numteams {
-		matchinfo.multiTeamNames = qtext.Append(matchinfo.multiTeamNames, cleanString(teamnames[i], false), maxStaticString)
-		if i < numteams-1 {
-			matchinfo.multiTeamNames = qtext.Append(matchinfo.multiTeamNames, matchNameVersus.String(), maxStaticString)
+	for i := range numTeams {
+		info.multiTeamNames = qtext.Append(info.multiTeamNames, cleanString(teamNames[i], false), maxStaticString)
+		if i < numTeams-1 {
+			info.multiTeamNames = qtext.Append(info.multiTeamNames, matchNameVersus.String(), maxStaticString)
 		}
 	}
 
-	maxteamsize := 0
-	for i := range numteams {
-		teamsize := c.countTeamMembers(teamnames[i])
-		if teamnames[i] != "" {
-			maxteamsize = max(maxteamsize, teamsize)
+	maxTeamSize := 0
+	for i := range numTeams {
+		teamSize := c.countTeamMembers(teamNames[i])
+		if teamNames[i] != "" {
+			maxTeamSize = max(maxTeamSize, teamSize)
 		}
-		matchinfo.multiTeamCounts = qtext.Append(matchinfo.multiTeamCounts, fmt.Sprintf("%d", teamsize), 128)
-		if i < numteams-1 {
-			matchinfo.multiTeamCounts = qtext.Append(matchinfo.multiTeamCounts, matchNameOn.String(), 128)
+		info.multiTeamCounts = qtext.Append(info.multiTeamCounts, fmt.Sprintf("%d", teamSize), 128)
+		if i < numTeams-1 {
+			info.multiTeamCounts = qtext.Append(info.multiTeamCounts, matchNameOn.String(), 128)
 		}
 	}
-	matchinfo.maxTeamSize = maxteamsize
+	info.maxTeamSize = maxTeamSize
 
-	matchinfo.numPlayers = c.matchCountPlayers()
+	info.numPlayers = c.matchCountPlayers()
 
-	matchinfo.timeLimit = qtext.ParseInt(c.Game.ServerInfo.Value("timelimit"))
-	matchinfo.fragLimit = qtext.ParseInt(c.Game.ServerInfo.Value("fraglimit"))
-	matchinfo.teamplay = qtext.ParseInt(c.Game.ServerInfo.Value("teamplay"))
-	matchinfo.deathmatch = c.Game.deathmatch
+	info.timeLimit = qtext.ParseInt(c.Game.ServerInfo.Value("timelimit"))
+	info.fragLimit = qtext.ParseInt(c.Game.ServerInfo.Value("fraglimit"))
+	info.teamplay = qtext.ParseInt(c.Game.ServerInfo.Value("teamplay"))
+	info.deathmatch = c.Game.deathmatch
 
-	matchinfo.mapName = qtext.Truncate(matchMapName(), qtext.MaxOSPath)
-	matchinfo.gameDir = qtext.Truncate(c.Session.GameDirFile, qtext.MaxOSPath)
+	info.mapName = qtext.Truncate(matchMapName(), qtext.MaxOSPath)
+	info.gameDir = qtext.Truncate(c.Session.GameDirFile, qtext.MaxOSPath)
 
-	matchinfo.matchType = c.currentMatchType(matchinfo)
+	info.matchType = c.currentMatchType(info)
 
 	// strftime with %d %m %y %Y %H %M %S
 	now := time.Now()
-	matchinfo.day = now.Format("02")
-	matchinfo.month = now.Format("01")
-	matchinfo.year = now.Format("06")
-	matchinfo.bigYear = now.Format("2006")
-	matchinfo.hour = now.Format("15")
-	matchinfo.minute = now.Format("04")
-	matchinfo.second = now.Format("05")
+	info.day = now.Format("02")
+	info.month = now.Format("01")
+	info.year = now.Format("06")
+	info.bigYear = now.Format("2006")
+	info.hour = now.Format("15")
+	info.minute = now.Format("04")
+	info.second = now.Format("05")
 
-	return matchinfo
+	return info
 }
 
 func matchMacroListCommand() {
@@ -519,7 +519,7 @@ func matchMacroListCommand() {
 	console.Printf(" - year (with century)\n")
 }
 
-func (c *Client) parseFormat(format string, matchinfo *matchInfo) string {
+func (c *Client) parseFormat(format string, info *matchInfo) string {
 	buf := make([]byte, 0, maxStaticString)
 	in := 0
 
@@ -537,71 +537,71 @@ func (c *Client) parseFormat(format string, matchinfo *matchInfo) string {
 				if matchNameNick.String() != "" {
 					temp = matchNameNick.String()
 				} else {
-					temp = matchinfo.myname
+					temp = info.myName
 				}
 				if c.Game.Spectator != 0 {
 					temp = fmt.Sprintf("%s%s", temp, matchNameSpec.String())
 				}
 			case 'p':
-				temp = matchinfo.player1
+				temp = info.player1
 			case 't':
-				temp = matchinfo.team1
+				temp = info.team1
 			case 'e':
-				if matchinfo.numPlayers == 2 {
-					temp = matchinfo.player2
+				if info.numPlayers == 2 {
+					temp = info.player2
 				} else {
-					temp = matchinfo.team2
+					temp = info.team2
 				}
 			case 'k':
-				temp = matchinfo.team1Names
+				temp = info.team1Names
 			case 'l':
-				temp = matchinfo.team2Names
+				temp = info.team2Names
 			case 'O':
-				if matchinfo.teamplay != 0 {
-					temp = fmt.Sprintf("%d", matchinfo.team1Count)
+				if info.teamplay != 0 {
+					temp = fmt.Sprintf("%d", info.team1Count)
 				} else {
 					temp = "1"
 				}
 			case 'E':
-				if matchinfo.teamplay != 0 {
-					temp = fmt.Sprintf("%d", matchinfo.team2Count)
+				if info.teamplay != 0 {
+					temp = fmt.Sprintf("%d", info.team2Count)
 				} else {
-					temp = fmt.Sprintf("%d", matchinfo.numPlayers-1)
+					temp = fmt.Sprintf("%d", info.numPlayers-1)
 				}
 			case 'C':
-				temp = fmt.Sprintf("%d", matchinfo.numPlayers)
+				temp = fmt.Sprintf("%d", info.numPlayers)
 			case 'a':
-				temp = matchinfo.multiTeamCounts
+				temp = info.multiTeamCounts
 			case 'b':
-				temp = matchinfo.multiTeamNames
+				temp = info.multiTeamNames
 			case 'v':
 				temp = matchNameVersus.String()
 			case 'T':
-				temp = fmt.Sprintf("%d", matchinfo.timeLimit)
+				temp = fmt.Sprintf("%d", info.timeLimit)
 			case 'F':
-				temp = fmt.Sprintf("%d", matchinfo.fragLimit)
+				temp = fmt.Sprintf("%d", info.fragLimit)
 			case 'N':
-				temp = fmt.Sprintf("%d", matchinfo.teamplay)
+				temp = fmt.Sprintf("%d", info.teamplay)
 			case 'D':
-				temp = fmt.Sprintf("%d", matchinfo.deathmatch)
+				temp = fmt.Sprintf("%d", info.deathmatch)
 			case 'M':
-				temp = matchinfo.mapName
+				temp = info.mapName
 			case 'G':
-				temp = matchinfo.gameDir
+				temp = info.gameDir
 			case 'd':
-				temp = matchinfo.day
+				temp = info.day
 			case 'm':
-				temp = matchinfo.month
+				temp = info.month
 			case 'y':
-				temp = matchinfo.year
+				temp = info.year
 			case 'Y':
-				temp = matchinfo.bigYear
+				temp = info.bigYear
 			case 'H':
-				temp = matchinfo.hour
+				temp = info.hour
 			case 'Q':
-				temp = matchinfo.minute
+				temp = info.minute
 			case 'S':
-				temp = matchinfo.second
+				temp = info.second
 			default:
 				temp = fmt.Sprintf("%%%c", ch)
 			}
@@ -614,10 +614,10 @@ func (c *Client) parseFormat(format string, matchinfo *matchInfo) string {
 	return string(buf)
 }
 
-func (c *Client) nameForMatchInfo(matchinfo *matchInfo) string {
+func (c *Client) nameForMatchInfo(info *matchInfo) string {
 	var format string
 
-	switch matchinfo.matchType {
+	switch info.matchType {
 	case matchEmpty:
 		format = "%n - [%M]"
 	case matchUnknownGameDir:
@@ -625,17 +625,17 @@ func (c *Client) nameForMatchInfo(matchinfo *matchInfo) string {
 	case matchUnknown:
 		format = "%n - [Unknown Game, gamedir - %G, %C players] - [%M]"
 	default:
-		if matchinfo.matchType >= 0 && matchinfo.matchType < numMatchTypes {
-			if matchVars[matchinfo.matchType].format == nil {
+		if info.matchType >= 0 && info.matchType < numMatchTypes {
+			if matchVars[info.matchType].format == nil {
 				sys.Fatalf("MT_NameForMatchInfo: NULL format")
 			}
-			format = matchVars[matchinfo.matchType].format.String()
+			format = matchVars[info.matchType].format.String()
 		} else {
-			sys.Fatalf("Macro_Matchdesc : Unknown match type %d", matchinfo.matchType)
+			sys.Fatalf("Macro_Matchdesc : Unknown match type %d", info.matchType)
 		}
 	}
 
-	return cleanString(c.parseFormat(format, matchinfo), true)
+	return cleanString(c.parseFormat(format, info), true)
 }
 
 func (c *Client) macroMatchName() string {
@@ -722,9 +722,9 @@ func (c *Client) startMatch() {
 		c.matchState.matchType = matchEmpty
 		c.matchState.matchName = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
 	} else {
-		matchinfo := c.readMatchInfo()
-		c.matchState.matchType = matchinfo.matchType
-		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
+		info := c.readMatchInfo()
+		c.matchState.matchType = info.matchType
+		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
 	}
 
 	c.autoRecordStartMatch(c.matchState.matchName)
@@ -842,17 +842,17 @@ func (c *Client) takeScreenshot() {
 	}
 
 	if c.matchState.status == 0 {
-		matchinfo := c.readMatchInfo()
-		c.matchState.matchType = matchinfo.matchType
-		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(matchinfo), 2*qtext.MaxOSPath)
+		info := c.readMatchInfo()
+		c.matchState.matchType = info.matchType
+		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
 	}
 	c.autoScreenshot(c.matchState.matchName)
 }
 
-func (c *Client) autoScreenshot(matchname string) {
+func (c *Client) autoScreenshot(matchName string) {
 	if c.Game.Intermission == 1 {
 		c.AutoShotCountdown = c.renderer.NumPages
-		c.AutoMatchName = qtext.Truncate(matchname, 2*qtext.MaxOSPath)
+		c.AutoMatchName = qtext.Truncate(matchName, 2*qtext.MaxOSPath)
 	}
 }
 
@@ -873,9 +873,9 @@ func (c *Client) firstUserGroup() *mapGroup {
 	return c.mapGroups
 }
 
-func (c *Client) groupWithName(groupname string) *mapGroup {
+func (c *Client) groupWithName(groupName string) *mapGroup {
 	for node := c.mapGroups; node != nil; node = node.next {
-		if qtext.CompareFold(node.name, groupname) == 0 {
+		if qtext.CompareFold(node.name, groupName) == 0 {
 			return node
 		}
 	}
@@ -966,7 +966,7 @@ func addGroupMember(group *mapGroup, member string) {
 }
 
 func (c *Client) mapGroupCommand() {
-	removeflag := false
+	removeFlag := false
 
 	argc := qtext.Argc()
 	if argc == 1 {
@@ -984,29 +984,29 @@ func (c *Client) mapGroupCommand() {
 		return
 	}
 
-	groupname := qtext.Argv(1)
+	groupName := qtext.Argv(1)
 
-	if argc == 2 && qtext.CompareFold(groupname, "clear") == 0 {
-		var tempnode *mapGroup
-		for node := c.firstUserGroup(); node != nil; node = tempnode {
-			tempnode = node.next
+	if argc == 2 && qtext.CompareFold(groupName, "clear") == 0 {
+		var tempNode *mapGroup
+		for node := c.firstUserGroup(); node != nil; node = tempNode {
+			tempNode = node.next
 			c.deleteMapGroup(node)
 		}
 		return
 	}
 
-	if !qtext.ValidFileName(groupname) {
-		console.Printf("Error: %s is not a valid map group name\n", groupname)
+	if !qtext.ValidFileName(groupName) {
+		console.Printf("Error: %s is not a valid map group name\n", groupName)
 		return
 	}
 
-	group := c.groupWithName(groupname)
+	group := c.groupWithName(groupName)
 
 	if argc == 2 {
 		if group == nil {
-			console.Printf("No map group named \"%s\"\n", groupname)
+			console.Printf("No map group named \"%s\"\n", groupName)
 		} else {
-			console.Printf("\x02%s: ", groupname)
+			console.Printf("\x02%s: ", groupName)
 			for j := 0; j < group.numMembers; j++ {
 				console.Printf("%s ", group.members[j])
 			}
@@ -1016,13 +1016,13 @@ func (c *Client) mapGroupCommand() {
 	}
 
 	if group != nil && group.system {
-		console.Printf("Cannot modify system group \"%s\"\n", groupname)
+		console.Printf("Cannot modify system group \"%s\"\n", groupName)
 		return
 	}
 
 	if argc == 3 && qtext.CompareFold(qtext.Argv(2), "clear") == 0 {
 		if group == nil {
-			console.Printf("\"%s\" is not a map group name\n", groupname)
+			console.Printf("\"%s\" is not a map group name\n", groupName)
 		} else {
 			c.deleteMapGroup(group)
 		}
@@ -1031,14 +1031,14 @@ func (c *Client) mapGroupCommand() {
 
 	if group == nil {
 		group = &mapGroup{}
-		group.name = qtext.Truncate(groupname, qtext.MaxQPath)
+		group.name = qtext.Truncate(groupName, qtext.MaxQPath)
 		group.system = !c.mapGroupsInit
 		if c.mapGroups != nil {
-			tempnode := c.mapGroups
-			for ; tempnode.next != nil; tempnode = tempnode.next {
+			tempNode := c.mapGroups
+			for ; tempNode.next != nil; tempNode = tempNode.next {
 			}
-			tempnode.next = group
-			group.prev = tempnode
+			tempNode.next = group
+			group.prev = tempNode
 		} else {
 			c.mapGroups = group
 		}
@@ -1052,23 +1052,23 @@ func (c *Client) mapGroupCommand() {
 	for i := 2; i < argc; i++ {
 		member := qtext.Argv(i)
 		if qtext.At(member, 0) == '+' {
-			removeflag = false
+			removeFlag = false
 			member = member[1:]
 		} else if qtext.At(member, 0) == '-' {
-			removeflag = true
+			removeFlag = true
 			member = member[1:]
 		}
 
-		if !removeflag {
-			if tempnode := c.groupWithMember(member); tempnode != nil && tempnode != group {
+		if !removeFlag {
+			if tempNode := c.groupWithMember(member); tempNode != nil && tempNode != group {
 				if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
-					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempnode.name)
+					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempNode.name)
 				}
 				continue
 			}
 		}
 
-		if removeflag {
+		if removeFlag {
 			deleteGroupMember(group, member)
 		} else {
 			addGroupMember(group, member)
@@ -1084,10 +1084,10 @@ func (c *Client) addMapGroups() {
 	qtext.Tokenize("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
 	c.mapGroupCommand()
 
-	tempnode := c.mapGroups
-	for ; tempnode.next != nil; tempnode = tempnode.next {
+	tempNode := c.mapGroups
+	for ; tempNode.next != nil; tempNode = tempNode.next {
 	}
-	c.lastSystemMapGroup = tempnode
+	c.lastSystemMapGroup = tempNode
 
 	c.mapGroupsInit = true
 }
@@ -1123,9 +1123,9 @@ func (c *Client) macroMatchType() string {
 		return "No match in progress"
 	}
 
-	matchinfo := c.readMatchInfo()
+	info := c.readMatchInfo()
 
-	return matchVars[matchinfo.matchType].nickname
+	return matchVars[info.matchType].nickname
 }
 
 // RegisterMatch registers the variables and commands of the match tools.

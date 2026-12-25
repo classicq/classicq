@@ -129,18 +129,18 @@ var (
 
 func (c *Client) netMaxFPSChanged(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
-	maxfps := c.Game.maxFPS
-	if maxfps == 0 {
-		maxfps = 72
+	maxFPS := c.Game.maxFPS
+	if maxFPS == 0 {
+		maxFPS = 72
 	}
-	if value != 0 && value < maxfps {
-		maxfps = value
+	if value != 0 && value < maxFPS {
+		maxFPS = value
 	}
-	if maxfps < 30 {
-		maxfps = 30
+	if maxFPS < 30 {
+		maxFPS = 30
 	}
 	if c.Session.Conn != nil {
-		c.Session.Conn.setFPS(uint(maxfps))
+		c.Session.Conn.setFPS(uint(maxFPS))
 	}
 	return false
 }
@@ -658,7 +658,7 @@ func (c *Client) connectionlessPacket() {
 			return
 		}
 
-		cmdtext := qtext.Truncate(c.netMessage.ReadString(), 2048)
+		cmdText := qtext.Truncate(c.netMessage.ReadString(), 2048)
 
 		s := strings.Trim(c.netMessage.ReadString(), " \t\n\v\f\r")
 
@@ -679,7 +679,7 @@ func (c *Client) connectionlessPacket() {
 				localID.Set("")
 			}
 		} else {
-			cmd.AddText(cmdtext)
+			cmd.AddText(cmdText)
 			cmd.AddText("\n")
 			c.allowRemoteCmd = false
 		}
@@ -704,21 +704,21 @@ func (c *Client) connectionlessPacket() {
 }
 
 func (c *Client) runConnection() {
-	var startframe, numframes uint
+	var startFrame, numFrames uint
 
 	c.Session.Conn.generateFrames()
-	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startframe, &numframes)
+	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startFrame, &numFrames)
 
-	for numframes != 0 {
-		c.camFinishMove(&c.Game.Frames[startframe].cmd)
+	for numFrames != 0 {
+		c.camFinishMove(&c.Game.Frames[startFrame].cmd)
 
 		if c.Session.demoRecording {
-			c.writeDemoCmd(&c.Game.Frames[startframe].cmd)
+			c.writeDemoCmd(&c.Game.Frames[startFrame].cmd)
 		}
 
-		startframe++
-		startframe &= protocol.UpdateMask
-		numframes--
+		startFrame++
+		startFrame &= protocol.UpdateMask
+		numFrames--
 	}
 }
 
@@ -1077,18 +1077,18 @@ func (c *Client) minFrameTime() float64 {
 func (c *Client) BeginFrame(dt float64) bool {
 	c.extraTime += dt
 
-	minframetime := c.minFrameTime()
+	minFrameTime := c.minFrameTime()
 
-	if c.extraTime < minframetime {
-		sys.PreciseSleep(time.Duration((minframetime-c.extraTime)*1e6) * time.Microsecond)
+	if c.extraTime < minFrameTime {
+		sys.PreciseSleep(time.Duration((minFrameTime-c.extraTime)*1e6) * time.Microsecond)
 		return false
 	}
 
-	c.Session.TrueFrameTime = minframetime
-	c.extraTime -= minframetime
-	if c.extraTime > minframetime {
-		c.Session.TrueFrameTime += c.extraTime - minframetime
-		c.extraTime = minframetime
+	c.Session.TrueFrameTime = minFrameTime
+	c.extraTime -= minFrameTime
+	if c.extraTime > minFrameTime {
+		c.Session.TrueFrameTime += c.extraTime - minFrameTime
+		c.extraTime = minFrameTime
 	}
 
 	c.Session.FrameDev = c.extraTime
