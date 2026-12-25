@@ -125,8 +125,6 @@ func (c *Client) TFTeamToColor(team string) int {
 	return 0
 }
 
-/************************************* Player Utils *************************************/
-
 // qsort comparator over player pointers; the pointer difference is the slot
 // difference
 func (c *Client) playerCompare(p1, p2 int) int {
