@@ -184,15 +184,11 @@ func (c *Client) CountPlayers() int {
 	return count
 }
 
-func mapName() string {
-	return MapName.String()
-}
-
 func (c *Client) teamplayNewMap() {
 	c.teamVars = teamVars{}
 	c.findModelNumbers()
 
-	level := mapName()
+	level := MapName.String()
 	if level != c.lastMap { // map name has changed
 		c.clearLocs() // clear loc file
 		if loadLocs.Float() != 0 && c.Game.deathmatch != 0 && !c.Session.DemoPlayback {

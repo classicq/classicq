@@ -169,7 +169,7 @@ func (c *Client) nameAndCleanTeamMembers(team string) string {
 }
 
 func matchMapName() string {
-	return qtext.Truncate(mapName(), qtext.MaxOSPath)
+	return qtext.Truncate(MapName.String(), qtext.MaxOSPath)
 }
 
 func (c *Client) playerNames() (name1, name2 string) {
