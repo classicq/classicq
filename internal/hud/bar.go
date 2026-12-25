@@ -111,7 +111,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// weapons
-	for i := 0; i < 7; i++ {
+	for i := range 7 {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			time = h.client.Game.ItemGetTime[i]
 			flashOn = max(int((h.client.Game.Time-float64(time))*10), 0)
@@ -152,7 +152,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// ammo counts
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		num := qtext.AppendPadInt(buf[:0], int64(h.client.Game.Stats[protocol.StatShells+i]), 3)
 		num = num[:min(len(num), 5)]
 		for j, c := range num[:3] {
@@ -179,7 +179,7 @@ func (h *HUD) drawInventory() {
 
 	flashOn = 0
 	// items
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
 			time = h.client.Game.ItemGetTime[17+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
@@ -431,7 +431,7 @@ func (h *HUD) drawCompact() {
 	h.renderer.BeginText()
 
 	align = qmath.Btoi(compactHUDAlign.Float() != 0)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
 			h.drawAltString(align*8*(3-len(str))+174+32*i, 3, string(str))

@@ -171,7 +171,7 @@ func (h *HUD) Invalidate() {
 // LoadPictures loads the pictures of the bar. The host calls it when the
 // display opens.
 func (h *HUD) LoadPictures() {
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		h.numbers[0][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:num_%d", i))
 		h.numbers[1][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:anum_%d", i))
 	}

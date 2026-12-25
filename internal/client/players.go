@@ -39,7 +39,7 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 	best := -1
 	var teams [protocol.MaxClients]string
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}

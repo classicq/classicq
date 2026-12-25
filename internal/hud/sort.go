@@ -72,7 +72,7 @@ func (h *HUD) sortFrags(spec bool) {
 
 	// sort by frags
 	h.scoreboardLines = 0
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if h.client.Game.Players[i].Name != "" && (spec || h.client.Game.Players[i].Spectator == 0) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
@@ -110,19 +110,19 @@ func (h *HUD) sortTeams() {
 
 	h.scoreboardTeams = 0
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		playerTeam[i] = -1
 	}
 
 	// sort the teams
 	h.teams = [protocol.MaxClients]teamScore{}
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		h.teams[i].pingLow = 999
 	}
 
 	myNum = h.playerNum()
 
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		s = &h.client.Game.Players[i]
 		if s.Name == "" || s.Spectator != 0 {
 			continue
@@ -278,7 +278,7 @@ func (h *HUD) sortTeamsAndFrags(specs bool) {
 	}
 
 	h.scoreboardLines = 0
-	for i := 0; i < protocol.MaxClients; i++ {
+	for i := range protocol.MaxClients {
 		if h.client.Game.Players[i].Name != "" && (specs || h.client.Game.Players[i].Spectator == 0) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
