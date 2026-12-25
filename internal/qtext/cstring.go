@@ -179,20 +179,15 @@ func Snprintf(size int, format string, a ...any) string {
 
 var scratchBuf []byte
 
-// Scratchfb is Snprintf into one reused buffer, for the frame paths. The
-// bytes are valid until the next call, so use them right away.
-func Scratchfb(size int, format string, a ...any) []byte {
+// Scratchf is Snprintf into one reused buffer, for the frame paths. The
+// string is a view of that buffer, valid until the next call, so use it
+// right away.
+func Scratchf(size int, format string, a ...any) string {
 	scratchBuf = fmt.Appendf(scratchBuf[:0], format, a...)
 	if len(scratchBuf) > size-1 {
 		scratchBuf = scratchBuf[:size-1]
 	}
-	return scratchBuf
-}
-
-// Scratchf is Scratchfb returning a string over the same buffer.
-func Scratchf(size int, format string, a ...any) string {
-	b := Scratchfb(size, format, a...)
-	return unsafe.String(unsafe.SliceData(b), len(b))
+	return unsafe.String(unsafe.SliceData(scratchBuf), len(scratchBuf))
 }
 
 // AppendPadInt appends v in decimal to b, right-justified in width columns
