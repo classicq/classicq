@@ -1795,8 +1795,8 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 
 		if c != 0 {
 			for {
-				surfnum := mod.MarkSurfaces[mark]
-				r.world.SurfVisible[surfnum/32] |= 1 << (surfnum % 32)
+				surfNum := mod.MarkSurfaces[mark]
+				r.world.SurfVisible[surfNum/32] |= 1 << (surfNum % 32)
 				mark++
 				c--
 				if c == 0 {
@@ -1826,7 +1826,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 		c := int(node.NumSurfaces)
 
 		if c != 0 {
-			surfnum := node.FirstSurface
+			surfNum := node.FirstSurface
 
 			if float64(dot) < -backfaceEpsilon {
 				side = model.SurfPlaneBack
@@ -1834,14 +1834,14 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 				side = 0
 			}
 
-			for ; c != 0; c, surfnum = c-1, surfnum+1 {
-				surf := &r.world.Surfaces[surfnum]
+			for ; c != 0; c, surfNum = c-1, surfNum+1 {
+				surf := &r.world.Surfaces[surfNum]
 
-				if r.world.SurfVisible[surfnum/32]&(1<<(surfnum%32)) == 0 {
+				if r.world.SurfVisible[surfNum/32]&(1<<(surfNum%32)) == 0 {
 					continue
 				}
 
-				flags := r.world.SurfFlags[surfnum]
+				flags := r.world.SurfFlags[surfNum]
 
 				if (dot < 0) != (flags&model.SurfPlaneBack != 0) {
 					continue // wrong side

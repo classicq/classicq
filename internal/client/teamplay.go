@@ -1840,7 +1840,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 						value = locMacros[i].val
 					}
 					if len(out) >= maxLocName-len(value)-1 {
-						goto done_locmacros
+						goto doneLocMacros
 					}
 					out = append(out, value...)
 					ii += len(locMacros[i].macro)
@@ -1849,7 +1849,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 			}
 			if i == numLocMacros {
 				if len(out) >= maxLocName-10-1 {
-					goto done_locmacros
+					goto doneLocMacros
 				}
 				out = append(out, "$loc_name_"...)
 			}
@@ -1858,7 +1858,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 			ii++
 		}
 	}
-done_locmacros:
+doneLocMacros:
 
 	c.locationNameRecursive = true
 	buf := cmd.Expand(string(out), 1024)
