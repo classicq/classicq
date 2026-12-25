@@ -61,9 +61,9 @@ var crcTable = [256]uint16{
 
 // CRC is the 16 bit CRC of Quake: CCITT polynomial, not reflected,
 // initial value 0xffff.
-func CRC(start []byte) uint16 {
+func CRC(data []byte) uint16 {
 	var crc uint16 = crcInit
-	for _, b := range start {
+	for _, b := range data {
 		crc = (crc << 8) ^ crcTable[byte(crc>>8)^b]
 	}
 	return crc

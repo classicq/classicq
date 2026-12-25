@@ -190,7 +190,7 @@ var (
 var (
 	CmdExists  func(name string) bool
 	OnUserinfo func(key, value string)
-	Validate   func(v *Var, value string, floatvalue float32) bool
+	Validate   func(v *Var, value string, number float32) bool
 )
 
 // Variables read by the layers below the client.
@@ -585,7 +585,7 @@ func ListCommand() {
 
 // Create makes a variable that has no declaration in the code, or returns
 // the existing one with that name.
-func Create(name, str string, flags Flag) *Var {
+func Create(name, value string, flags Flag) *Var {
 	if v := Find(name); v != nil {
 		return v
 	}
@@ -600,8 +600,8 @@ func Create(name, str string, flags Flag) *Var {
 	hash[key] = v
 
 	v.Name = name
-	v.str = str
-	v.Default = str
+	v.str = value
+	v.Default = value
 	v.live = true
 	v.Flags = flags
 	v.val = qtext.ParseFloat(v.str)
@@ -719,6 +719,6 @@ func Shutdown() {
 }
 
 // CompareNames orders two variables by name, for sorting.
-func CompareNames(v1, v2 *Var) int {
-	return strings.Compare(v1.Name, v2.Name)
+func CompareNames(a, b *Var) int {
+	return strings.Compare(a.Name, b.Name)
 }

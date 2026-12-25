@@ -35,8 +35,8 @@ func NewTable(sorted bool) *Table {
 }
 
 // Add appends an item.
-func (t *Table) Add(txt string) {
-	t.items = append(t.items, txt)
+func (t *Table) Add(item string) {
+	t.items = append(t.items, item)
 }
 
 // Print lays the items out in columns and prints them.

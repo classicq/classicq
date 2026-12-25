@@ -268,8 +268,8 @@ func Shutdown() {
 }
 
 // Resize sets the text width from the width of the console in pixels.
-func Resize(pixelwidth uint32) {
-	newtextcolumns := pixelwidth / 8
+func Resize(pixels uint32) {
+	newtextcolumns := pixels / 8
 	if newtextcolumns > 2 {
 		newtextcolumns -= 2
 	} else {
@@ -389,9 +389,9 @@ func clearSpace(n uint32) {
 }
 
 // Print adds text to the console and to the log, when one is open.
-func Print(txt string) {
+func Print(text string) {
 	if Log != nil {
-		io.WriteString(Log, txt)
+		io.WriteString(Log, text)
 	}
 
 	if suppressed {
@@ -399,33 +399,33 @@ func Print(txt string) {
 	}
 
 	if lines == nil {
-		fmt.Printf("%s\n", txt)
+		fmt.Printf("%s\n", text)
 		return
 	}
 
-	if uint32(len(txt)) >= size {
+	if uint32(len(text)) >= size {
 		return
 	}
 
-	if qtext.At(txt, 0) == 1 || qtext.At(txt, 0) == 2 {
+	if qtext.At(text, 0) == 1 || qtext.At(text, 0) == 2 {
 		// OMGWTFBBQ
-		b := []byte(txt[1:])
+		b := []byte(text[1:])
 		for k := range b {
 			if b[k] != '\n' {
 				b[k] |= 128
 			}
 		}
-		txt = string(b)
+		text = string(b)
 	}
 
 	for {
-		newline := strings.IndexByte(txt, '\n')
+		newline := strings.IndexByte(text, '\n')
 		if newline < 0 {
 			break
 		}
 
-		if cr := strings.IndexByte(txt, '\r'); cr >= 0 && cr < newline {
-			txt = txt[cr+1:]
+		if cr := strings.IndexByte(text, '\r'); cr >= 0 && cr < newline {
+			text = text[cr+1:]
 			newline -= cr + 1
 		}
 
@@ -441,7 +441,7 @@ func Print(txt string) {
 				linebegin = tail
 			}
 
-			copyIn([]byte(txt[:i]))
+			copyIn([]byte(text[:i]))
 
 			var j uint32
 			if tail == 0 {
@@ -459,45 +459,45 @@ func Print(txt string) {
 		}
 
 		partialLine = 0
-		txt = txt[i:]
+		text = text[i:]
 	}
 
-	if txt != "" {
-		i := uint32(len(txt))
+	if text != "" {
+		i := uint32(len(text))
 		if i+partialLine < size {
 			if partialLine == 0 {
 				partialLine = tail
 			}
 			clearSpace(i + 1)
-			copyIn([]byte(txt))
+			copyIn([]byte(text))
 			buf[tail] = 0
 		}
 	}
 }
 
-// ScrollUp moves the view back by up to numlines.
-func ScrollUp(numlines uint32) {
+// ScrollUp moves the view back by at most lines.
+func ScrollUp(lines uint32) {
 	distance := int32(display - first)
 	if distance < 0 {
 		distance += int32(maxLines)
 	}
-	if numlines > uint32(distance) {
-		numlines = uint32(distance)
+	if lines > uint32(distance) {
+		lines = uint32(distance)
 	}
-	display -= numlines
+	display -= lines
 	display %= maxLines
 }
 
-// ScrollDown moves the view forward by up to numlines.
-func ScrollDown(numlines uint32) {
+// ScrollDown moves the view forward by at most lines.
+func ScrollDown(lines uint32) {
 	distance := int32(last - display)
 	if distance < 0 {
 		distance += int32(maxLines)
 	}
-	if numlines > uint32(distance) {
-		numlines = uint32(distance)
+	if lines > uint32(distance) {
+		lines = uint32(distance)
 	}
-	display += numlines
+	display += lines
 	display %= maxLines
 }
 

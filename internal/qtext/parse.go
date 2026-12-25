@@ -28,12 +28,12 @@ const (
 
 // ParseInt parses a number the way Quake does: decimal, hex after 0x, or
 // a character after a quote. It stops at the first byte that does not fit.
-func ParseInt(str string) int {
+func ParseInt(s string) int {
 	var val int32
 	var sign int32
 	i := 0
 
-	if At(str, i) == '-' {
+	if At(s, i) == '-' {
 		sign = -1
 		i++
 	} else {
@@ -41,10 +41,10 @@ func ParseInt(str string) int {
 	}
 
 	// check for hex
-	if At(str, i) == '0' && (At(str, i+1) == 'x' || At(str, i+1) == 'X') {
+	if At(s, i) == '0' && (At(s, i+1) == 'x' || At(s, i+1) == 'X') {
 		i += 2
 		for {
-			c := At(str, i)
+			c := At(s, i)
 			i++
 			if c >= '0' && c <= '9' {
 				val = (val << 4) + int32(c) - '0'
@@ -59,13 +59,13 @@ func ParseInt(str string) int {
 	}
 
 	// check for character
-	if At(str, i) == '\'' {
-		return int(sign * int32(At(str, i+1)))
+	if At(s, i) == '\'' {
+		return int(sign * int32(At(s, i+1)))
 	}
 
 	// assume decimal
 	for {
-		c := At(str, i)
+		c := At(s, i)
 		i++
 		if c < '0' || c > '9' {
 			return int(val * sign)
@@ -75,12 +75,12 @@ func ParseInt(str string) int {
 }
 
 // ParseFloat parses like ParseInt and also takes a decimal point.
-func ParseFloat(str string) float32 {
+func ParseFloat(s string) float32 {
 	var val float64
 	var sign int
 	i := 0
 
-	if At(str, i) == '-' {
+	if At(s, i) == '-' {
 		sign = -1
 		i++
 	} else {
@@ -88,10 +88,10 @@ func ParseFloat(str string) float32 {
 	}
 
 	// check for hex
-	if At(str, i) == '0' && (At(str, i+1) == 'x' || At(str, i+1) == 'X') {
+	if At(s, i) == '0' && (At(s, i+1) == 'x' || At(s, i+1) == 'X') {
 		i += 2
 		for {
-			c := At(str, i)
+			c := At(s, i)
 			i++
 			if c >= '0' && c <= '9' {
 				val = (val * 16) + float64(c) - '0'
@@ -106,15 +106,15 @@ func ParseFloat(str string) float32 {
 	}
 
 	// check for character
-	if At(str, i) == '\'' {
-		return float32(sign * int(At(str, i+1)))
+	if At(s, i) == '\'' {
+		return float32(sign * int(At(s, i+1)))
 	}
 
 	// assume decimal
 	decimal := -1
 	total := 0
 	for {
-		c := At(str, i)
+		c := At(s, i)
 		i++
 		if c == '.' {
 			decimal = total
@@ -149,14 +149,14 @@ func Hash(name string) int {
 }
 
 // FileName returns the part of pathname after the last slash.
-func FileName(pathname string) string {
+func FileName(path string) string {
 	last := 0
-	for i := 0; i < len(pathname); i++ {
-		if pathname[i] == '/' {
+	for i := 0; i < len(path); i++ {
+		if path[i] == '/' {
 			last = i + 1
 		}
 	}
-	return pathname[last:]
+	return path[last:]
 }
 
 // StripExt returns s without its extension.
@@ -168,21 +168,21 @@ func StripExt(s string) string {
 }
 
 // TruncateStripExt is StripExt with the result cut to fit a buffer of
-// maxlength bytes including the NUL.
-func TruncateStripExt(in string, maxlength int) string {
-	if dot := strings.LastIndexByte(in, '.'); dot >= 0 && dot+1 < maxlength {
-		maxlength = dot + 1
+// size bytes including the NUL.
+func TruncateStripExt(s string, size int) string {
+	if dot := strings.LastIndexByte(s, '.'); dot >= 0 && dot+1 < size {
+		size = dot + 1
 	}
-	return Truncate(in, maxlength)
+	return Truncate(s, size)
 }
 
 // Ext returns the extension without the dot, "" when there is none.
-func Ext(in string) string {
-	dot := strings.LastIndexByte(in, '.')
+func Ext(path string) string {
+	dot := strings.LastIndexByte(path, '.')
 	if dot < 0 {
 		return ""
 	}
-	ext := in[dot+1:]
+	ext := path[dot+1:]
 	if len(ext) > 7 {
 		ext = ext[:7]
 	}

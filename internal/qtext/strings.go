@@ -99,16 +99,16 @@ func ColoredLen(s string) int {
 	return count
 }
 
-// ColoredOffset returns the byte offset after maxlen visible characters;
-// lastcolour, when not nil, receives the colour in effect there.
-func ColoredOffset(s string, maxlen uint, lastcolour *uint16) int {
+// ColoredOffset returns the byte offset after maxLen visible characters;
+// lastColour, when not nil, receives the colour in effect there.
+func ColoredOffset(s string, maxLen uint, lastColour *uint16) int {
 	count := uint(0)
 	i := 0
 	var colour uint16 = 0x0fff
 
-	for At(s, i) != 0 && count != maxlen {
+	for At(s, i) != 0 && count != maxLen {
 		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
-			if lastcolour != nil {
+			if lastColour != nil {
 				colour = uint16(hexVal(s[i+2])<<8 | hexVal(s[i+3])<<4 | hexVal(s[i+4]))
 			}
 			i += 5
@@ -120,8 +120,8 @@ func ColoredOffset(s string, maxlen uint, lastcolour *uint16) int {
 		}
 	}
 
-	if lastcolour != nil {
-		*lastcolour = colour
+	if lastColour != nil {
+		*lastColour = colour
 	}
 
 	return i
@@ -203,10 +203,10 @@ func HourString(total int) string {
 	return unsafe.String(&b[0], len(b))
 }
 
-// IndexFold returns the index of little in big, ignoring ASCII case,
+// IndexFold returns the index of substr in s, ignoring ASCII case,
 // or -1.
-func IndexFold(big, little string) int {
-	if little == "" {
+func IndexFold(s, substr string) int {
+	if substr == "" {
 		return 0
 	}
 
@@ -217,14 +217,14 @@ func IndexFold(big, little string) int {
 		return c
 	}
 
-	for pos := 0; pos < len(big); pos++ {
-		if up(big[pos]) == up(little[0]) {
+	for pos := 0; pos < len(s); pos++ {
+		if up(s[pos]) == up(substr[0]) {
 			i, j := pos+1, 1
-			for i < len(big) && j < len(little) && up(big[i]) == up(little[j]) {
+			for i < len(s) && j < len(substr) && up(s[i]) == up(substr[j]) {
 				i++
 				j++
 			}
-			if j == len(little) {
+			if j == len(substr) {
 				return pos
 			}
 		}

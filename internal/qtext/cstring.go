@@ -135,18 +135,18 @@ func Atof(s string) float64 {
 	return f
 }
 
-// Bound clamps b to [a, c]. When the limits cross, a wins.
-func Bound[T cmp.Ordered](a, b, c T) T {
-	if a >= c {
-		return a
+// Bound clamps v to [lo, hi]. When the limits cross, lo wins.
+func Bound[T cmp.Ordered](lo, v, hi T) T {
+	if lo >= hi {
+		return lo
 	}
-	if b < a {
-		return a
+	if v < lo {
+		return lo
 	}
-	if b > c {
-		return c
+	if v > hi {
+		return hi
 	}
-	return b
+	return v
 }
 
 // IsAlnum reports whether c is an ASCII letter or digit.

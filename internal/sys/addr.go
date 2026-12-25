@@ -33,12 +33,12 @@ const (
 	NumAddrTypes // not a real type
 )
 
-type addrV4 struct {
+type AddrV4 struct {
 	IP   [4]byte
 	Port uint16
 }
 
-type addrV6 struct {
+type AddrV6 struct {
 	IP   [16]byte
 	Port uint16
 }
@@ -46,8 +46,8 @@ type addrV6 struct {
 // Addr is a network address. Only the part named by Type counts.
 type Addr struct {
 	Type AddrType
-	V4   addrV4
-	V6   addrV6
+	V4   AddrV4
+	V6   AddrV6
 }
 
 const loopbackIP = 0x7f000001

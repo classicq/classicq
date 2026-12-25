@@ -34,17 +34,17 @@ func Argc() int {
 }
 
 // Argv returns one token, "" past the last.
-func Argv(arg int) string {
-	if arg >= tokArgc {
+func Argv(i int) string {
+	if i >= tokArgc {
 		return ""
 	}
-	return tokArgv[arg]
+	return tokArgv[i]
 }
 
 // SetArgv replaces one token; the client lowercases the command it forwards.
-func SetArgv(arg int, s string) {
-	if arg < tokArgc {
-		tokArgv[arg] = s
+func SetArgv(i int, s string) {
+	if i < tokArgc {
+		tokArgv[i] = s
 	}
 }
 

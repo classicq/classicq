@@ -31,11 +31,11 @@ func Args() []string {
 	return argv[:argc]
 }
 
-// Param returns the position of parm among the program arguments, or 0
+// Param returns the position of name among the program arguments, or 0
 // when it is not there.
-func Param(parm string) int {
+func Param(name string) int {
 	for i := 1; i < argc; i++ {
-		if parm == argv[i] {
+		if name == argv[i] {
 			return i
 		}
 	}

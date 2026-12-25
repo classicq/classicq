@@ -168,16 +168,16 @@ func (cbuf *Buffer) Clear() {
 }
 
 // AddText queues text at the end of the buffer.
-func (cbuf *Buffer) AddText(text string) {
+func (b *Buffer) AddText(text string) {
 	n := len(text)
 
-	if cbuf.end+n <= maxBuf {
-		copy(cbuf.buf[cbuf.end:], text)
-		cbuf.end += n
+	if b.end+n <= maxBuf {
+		copy(b.buf[b.end:], text)
+		b.end += n
 		return
 	}
 
-	newSize := cbuf.end - cbuf.start + n
+	newSize := b.end - b.start + n
 	if newSize > maxBuf {
 		console.Printf("Cbuf_AddText: overflow\n")
 		return
@@ -186,10 +186,10 @@ func (cbuf *Buffer) AddText(text string) {
 	// Calculate optimal position of text in buffer
 	newStart := (maxBuf - newSize) >> 1
 
-	copy(cbuf.buf[newStart:], cbuf.buf[cbuf.start:cbuf.end])
-	copy(cbuf.buf[newStart+cbuf.end-cbuf.start:], text)
-	cbuf.start = newStart
-	cbuf.end = cbuf.start + newSize
+	copy(b.buf[newStart:], b.buf[b.start:b.end])
+	copy(b.buf[newStart+b.end-b.start:], text)
+	b.start = newStart
+	b.end = b.start + newSize
 }
 
 // InsertText queues text at the front of the buffer, to run next.
@@ -427,23 +427,23 @@ func viewAliasCommand() {
 
 // CompareAliases orders aliases for listing: +names first, then -names,
 // then the rest.
-func CompareAliases(a1, a2 *Alias) int {
-	if qtext.At(a1.Name, 0) == '+' {
-		if qtext.At(a2.Name, 0) == '+' {
-			return qtext.CompareFold(a1.Name[1:], a2.Name[1:])
+func CompareAliases(a, b *Alias) int {
+	if qtext.At(a.Name, 0) == '+' {
+		if qtext.At(b.Name, 0) == '+' {
+			return qtext.CompareFold(a.Name[1:], b.Name[1:])
 		}
 		return -1
-	} else if qtext.At(a1.Name, 0) == '-' {
-		if qtext.At(a2.Name, 0) == '+' {
+	} else if qtext.At(a.Name, 0) == '-' {
+		if qtext.At(b.Name, 0) == '+' {
 			return 1
-		} else if qtext.At(a2.Name, 0) == '-' {
-			return qtext.CompareFold(a1.Name[1:], a2.Name[1:])
+		} else if qtext.At(b.Name, 0) == '-' {
+			return qtext.CompareFold(a.Name[1:], b.Name[1:])
 		}
 		return -1
-	} else if qtext.At(a2.Name, 0) == '+' || qtext.At(a2.Name, 0) == '-' {
+	} else if qtext.At(b.Name, 0) == '+' || qtext.At(b.Name, 0) == '-' {
 		return 1
 	}
-	return qtext.CompareFold(a1.Name, a2.Name)
+	return qtext.CompareFold(a.Name, b.Name)
 }
 
 const maxSortedAliases = 512
@@ -552,7 +552,7 @@ func DeleteAlias(name string) bool {
 	return false
 }
 
-func unAliasCommand() {
+func unaliasCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("unalias <alias>: erase an existing alias\n")
 		return
@@ -567,8 +567,8 @@ func unAliasCommand() {
 	DeleteAlias(s)
 }
 
-// UnAliasAll removes every alias.
-func UnAliasAll() {
+// UnaliasAll removes every alias.
+func UnaliasAll() {
 	Aliases = nil
 
 	// clear hash
@@ -608,18 +608,18 @@ type legacy struct {
 
 var legacies *legacy
 
-// AddLegacy makes oldname run as newname, for commands and variables
+// AddLegacy makes oldName run as newName, for commands and variables
 // that were renamed.
-func AddLegacy(oldname, newname string) {
-	cmd := &legacy{oldname: oldname, newname: newname}
+func AddLegacy(oldName, newName string) {
+	cmd := &legacy{oldname: oldName, newname: newName}
 	cmd.next = legacies
 	legacies = cmd
 }
 
-// IsLegacy reports whether oldname was added with AddLegacy.
-func IsLegacy(oldname string) bool {
+// IsLegacy reports whether name was added with AddLegacy.
+func IsLegacy(name string) bool {
 	for cmd := legacies; cmd != nil; cmd = cmd.next {
-		if qtext.CompareFold(cmd.oldname, oldname) == 0 {
+		if qtext.CompareFold(cmd.oldname, name) == 0 {
 			return true
 		}
 	}
@@ -813,19 +813,19 @@ var numMacros = 0
 // AddMacroFlags registers a $macro; f gives its text when a line is
 // expanded. A line that uses a teamplay macro may only run the commands
 // meant for team messages.
-func AddMacroFlags(s string, f func() string, teamplay bool) {
+func AddMacroFlags(name string, f func() string, teamplay bool) {
 	if numMacros == maxMacros {
 		sys.Fatalf("Cmd_AddMacro: macro_count == MAX_MACROS")
 	}
-	macros[numMacros].name = qtext.Truncate(s, 32)
+	macros[numMacros].name = qtext.Truncate(name, 32)
 	macros[numMacros].function = f
 	macros[numMacros].teamplay = teamplay
 	numMacros++
 }
 
 // AddMacro registers a $macro that is not a teamplay one.
-func AddMacro(s string, f func() string) {
-	AddMacroFlags(s, f, false)
+func AddMacro(name string, f func() string) {
+	AddMacroFlags(name, f, false)
 }
 
 // MacroValue returns the text of the macro s starts with and whether
@@ -868,7 +868,7 @@ func macroListCommand() {
 
 // Expand replaces the $cvar and $macro expressions of a command line with
 // their values.
-func Expand(data string, maxlen int) string {
+func Expand(data string, maxLen int) string {
 	dest := make([]byte, 0, len(data))
 	quotes := 0
 
@@ -916,7 +916,7 @@ func Expand(data string, maxlen int) string {
 
 			if have {
 				// check buffer size
-				if len(dest)+len(str)+len(buf)-nameLen >= maxlen-1 {
+				if len(dest)+len(str)+len(buf)-nameLen >= maxLen-1 {
 					break
 				}
 				dest = append(dest, str...)
@@ -924,7 +924,7 @@ func Expand(data string, maxlen int) string {
 			} else {
 				// no matching cvar or macro
 				dest = append(dest, '$')
-				if len(dest)+len(buf) >= maxlen-1 {
+				if len(dest)+len(buf) >= maxLen-1 {
 					break
 				}
 				dest = append(dest, buf...)
@@ -932,7 +932,7 @@ func Expand(data string, maxlen int) string {
 		} else {
 			dest = append(dest, c)
 			i++
-			if len(dest) >= maxlen-1 {
+			if len(dest) >= maxLen-1 {
 				break
 			}
 		}
@@ -1165,8 +1165,8 @@ func Init() {
 	AddCommand("alias", aliasCommand)
 	AddCommand("tempalias", aliasCommand)
 	AddCommand("viewalias", viewAliasCommand)
-	AddCommand("unaliasall", UnAliasAll)
-	AddCommand("unalias", unAliasCommand)
+	AddCommand("unaliasall", UnaliasAll)
+	AddCommand("unalias", unaliasCommand)
 	AddCommand("wait", waitCommand)
 	AddCommand("cmdlist", cmdListCommand)
 	AddCommand("if", ifCommand)

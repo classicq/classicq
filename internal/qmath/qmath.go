@@ -434,15 +434,15 @@ func FloorDivMod(numer, denom float64) (quotient, rem int) {
 }
 
 // GCD returns the greatest common divisor.
-func GCD(i1, i2 int) int {
-	if i1 > i2 {
-		if i2 == 0 {
-			return i1
+func GCD(a, b int) int {
+	if a > b {
+		if b == 0 {
+			return a
 		}
-		return GCD(i2, i1%i2)
+		return GCD(b, a%b)
 	}
-	if i1 == 0 {
-		return i2
+	if a == 0 {
+		return b
 	}
-	return GCD(i1, i2%i1)
+	return GCD(a, b%a)
 }

@@ -25,7 +25,7 @@ var packetPool = sync.Pool{New: func() any { return new([packetBuf]byte) }}
 
 // Socket is a UDP socket that never blocks on receive.
 type Socket struct {
-	Conn       *net.UDPConn
+	conn       *net.UDPConn
 	domain     AddrType
 	packets    chan packet
 	closed     chan struct{}
@@ -135,7 +135,7 @@ func listen(s *Socket, port int) bool {
 		return false
 	}
 
-	s.Conn = conn
+	s.conn = conn
 	s.packets = make(chan packet, 256)
 	s.closed = make(chan struct{})
 	s.pending = nil
@@ -145,20 +145,20 @@ func listen(s *Socket, port int) bool {
 }
 
 func closeSocket(s *Socket) {
-	if s.Conn != nil {
+	if s.conn != nil {
 		close(s.closed)
-		s.Conn.Close()
-		s.Conn = nil
+		s.conn.Close()
+		s.conn = nil
 	}
 }
 
 // NewSocket opens a UDP socket on any free port, nil on failure.
-func NewSocket(addrtype AddrType) *Socket {
-	if addrtype != IPv4 && addrtype != IPv6 {
+func NewSocket(family AddrType) *Socket {
+	if family != IPv4 && family != IPv6 {
 		return nil
 	}
 
-	s := &Socket{domain: addrtype}
+	s := &Socket{domain: family}
 	if !listen(s, 0) {
 		return nil
 	}
@@ -180,11 +180,11 @@ func (s *Socket) Bind(port uint16) bool {
 
 // Send sends one packet and returns the bytes sent, -1 on error.
 func (s *Socket) Send(data []byte, to *Addr) int {
-	if s.Conn == nil || to == nil {
+	if s.conn == nil || to == nil {
 		return -1
 	}
 
-	r, err := s.Conn.WriteToUDP(data, udpAddr(to))
+	r, err := s.conn.WriteToUDP(data, udpAddr(to))
 	if err != nil {
 		return -1
 	}
