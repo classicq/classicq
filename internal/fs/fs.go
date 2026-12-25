@@ -85,12 +85,12 @@ type searchpath struct {
 	next     *searchpath
 }
 
-// SearchPaths is the head of the search path, the place looked in first.
-var SearchPaths *searchpath
+// searchPaths is the head of the search path, the place looked in first.
+var searchPaths *searchpath
 
-// BaseSearchPaths is the part of the search path that stays when the game
+// baseSearchPaths is the part of the search path that stays when the game
 // directory changes.
-var BaseSearchPaths *searchpath
+var baseSearchPaths *searchpath
 
 func fileLength(f *os.File) int {
 	pos, _ := f.Seek(0, io.SeekCurrent)
@@ -151,7 +151,7 @@ func Open(filename string) (*os.File, int) {
 	NetPath = ""
 
 	// search through the path, one element at a time
-	for search := SearchPaths; search != nil; search = search.next {
+	for search := searchPaths; search != nil; search = search.next {
 
 		// is the element a pak file?
 		if search.pack != nil {
@@ -195,7 +195,7 @@ func Open(filename string) (*os.File, int) {
 // Exists reports whether the search path has the file.
 func Exists(filename string) bool {
 	// search through the path, one element at a time
-	for search := SearchPaths; search != nil; search = search.next {
+	for search := searchPaths; search != nil; search = search.next {
 		// is the element a pak file?
 		if search.pack != nil {
 			// look through all the pak file elements
@@ -301,10 +301,10 @@ func freeSearchPaths(searchpaths *searchpath) {
 	}
 }
 
-// BaseDirs lists the directories that may hold game directories: next to
+// baseDirs lists the directories that may hold game directories: next to
 // the executable, the working directory and the user's. The last one is
 // where files are written.
-var BaseDirs []string
+var baseDirs []string
 
 // Makes dir the game directory and puts it at the head of the search path,
 // with its pak files in front of it.
@@ -327,7 +327,7 @@ func addDir(dir string) {
 	GameDirName = dir[p+1:]
 	GameDir = dir
 
-	for search := SearchPaths; search != nil; search = search.next {
+	for search := searchPaths; search != nil; search = search.next {
 		// Path already exists
 		if search.filename == dir {
 			return
@@ -335,7 +335,7 @@ func addDir(dir string) {
 	}
 
 	// add the directory to the search path
-	firstsearch := &searchpath{filename: dir, next: SearchPaths}
+	firstsearch := &searchpath{filename: dir, next: searchPaths}
 
 	// add any pak files in the format pak0.pak pak1.pak, ...
 	for i := 0; ; i++ {
@@ -353,13 +353,13 @@ func addDir(dir string) {
 		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
 	}
 
-	SearchPaths = firstsearch
+	searchPaths = firstsearch
 }
 
 // AddGameDir adds the game directory of that name under every base
 // directory to the search path.
 func AddGameDir(dir string) {
-	for _, base := range BaseDirs {
+	for _, base := range baseDirs {
 		addDir(fmt.Sprintf("%s/%s", base, dir))
 	}
 }
@@ -377,14 +377,14 @@ func SetGameDir(dir string) {
 	}
 
 	// free up any current game dir info
-	if SearchPaths != BaseSearchPaths {
-		search := SearchPaths
-		for search.next != BaseSearchPaths {
+	if searchPaths != baseSearchPaths {
+		search := searchPaths
+		for search.next != baseSearchPaths {
 			search = search.next
 		}
 		search.next = nil
-		freeSearchPaths(SearchPaths)
-		SearchPaths = BaseSearchPaths
+		freeSearchPaths(searchPaths)
+		searchPaths = baseSearchPaths
 	}
 
 	AddGameDir(dir)
@@ -445,31 +445,31 @@ func Init() {
 		sys.Fatalf("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.\n", orNone(legacyDir), orNone(userDir))
 	}
 
-	BaseDirs = nil
+	baseDirs = nil
 
 	if ReadOnlyDir != "" {
-		BaseDirs = append(BaseDirs, ReadOnlyDir)
+		baseDirs = append(baseDirs, ReadOnlyDir)
 	}
 
 	if userDir != "" && preferlegacy {
-		BaseDirs = append(BaseDirs, userDir)
+		baseDirs = append(baseDirs, userDir)
 	}
 
 	if legacyDir != "" {
-		BaseDirs = append(BaseDirs, legacyDir)
+		baseDirs = append(baseDirs, legacyDir)
 	}
 
 	if userDir != "" && !preferlegacy {
-		BaseDirs = append(BaseDirs, userDir)
+		baseDirs = append(baseDirs, userDir)
 	}
 
 	// -basedir has been a no-op for a long time; C adds the user path again.
 	if i := sys.Param("-basedir"); i != 0 && i < len(sys.Args())-1 && userDir != "" {
 		BaseDir = strings.ReplaceAll(BaseDir, "\\", "/")
-		BaseDirs = append(BaseDirs, userDir)
+		baseDirs = append(baseDirs, userDir)
 	}
 
-	BaseDir = qtext.Truncate(BaseDirs[len(BaseDirs)-1], qtext.MaxOSPath)
+	BaseDir = qtext.Truncate(baseDirs[len(baseDirs)-1], qtext.MaxOSPath)
 
 	AddGameDir("id1")
 	AddGameDir("classicq")
@@ -480,7 +480,7 @@ func Init() {
 	}
 
 	// any set gamedirs will be freed up to here
-	BaseSearchPaths = SearchPaths
+	baseSearchPaths = searchPaths
 
 	// the user might want to override default game directory
 	i := sys.Param("-game")
@@ -494,15 +494,15 @@ func Init() {
 
 // Shutdown closes the pak files.
 func Shutdown() {
-	freeSearchPaths(SearchPaths)
-	SearchPaths = nil
+	freeSearchPaths(searchPaths)
+	searchPaths = nil
 }
 
 // PathCommand is the path command: it prints the search path.
 func PathCommand() {
 	console.Printf("Current search path:\n")
-	for s := SearchPaths; s != nil; s = s.next {
-		if s == BaseSearchPaths {
+	for s := searchPaths; s != nil; s = s.next {
+		if s == baseSearchPaths {
 			console.Printf("----------\n")
 		}
 		if s.pack != nil {
