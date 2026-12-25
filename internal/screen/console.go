@@ -168,10 +168,10 @@ func (s *Screen) drawConsole() {
 	}
 }
 
-func (s *Screen) drawConsoleLines(pixellines int) {
-	s.renderer.DrawConsoleBackground(pixellines, s.needConsoleBackground())
+func (s *Screen) drawConsoleLines(pixelLines int) {
+	s.renderer.DrawConsoleBackground(pixelLines, s.needConsoleBackground())
 
-	s.drawTextLines(uint32(pixellines+2)%8, uint32(pixellines-22)/8, true)
+	s.drawTextLines(uint32(pixelLines+2)%8, uint32(pixelLines-22)/8, true)
 
 	columns := console.Columns()
 	if s.linePos != 0 && uint32(s.linePos-1) < s.lineScroll {
@@ -181,19 +181,19 @@ func (s *Screen) drawConsoleLines(pixellines int) {
 	}
 
 	edit := qtext.CString(s.keyLines[s.editIndex][s.lineScroll:])
-	linelength := min(min(uint32(len(edit)), columns), 2048-1)
-	tmpline := make([]byte, linelength+1)
-	copy(tmpline, edit)
+	lineLength := min(min(uint32(len(edit)), columns), 2048-1)
+	tmpLine := make([]byte, lineLength+1)
+	copy(tmpLine, edit)
 
 	if int(sys.Seconds()*float64(s.cursorSpeed))&1 != 0 {
 		pos := uint32(s.linePos) - s.lineScroll
-		if tmpline[pos] == 0 {
-			linelength++
+		if tmpLine[pos] == 0 {
+			lineLength++
 		}
-		tmpline[pos] = 11
+		tmpLine[pos] = 11
 	}
 
-	s.renderer.DrawStringLen(8, pixellines-22, string(tmpline[:linelength]), int(linelength))
+	s.renderer.DrawStringLen(8, pixelLines-22, string(tmpLine[:lineLength]), int(lineLength))
 }
 
 // drawTextLines draws the last rows lines of the console up from y, ending
@@ -247,11 +247,11 @@ func (s *Screen) drawNotify() uint32 {
 	return rows
 }
 
-func (s *Screen) drawDownload(vislines uint) {
-	var dlbar []byte
-	var dotlength, barlength int
+func (s *Screen) drawDownload(visLines uint) {
+	var bar []byte
+	var dotLength, barLength int
 
-	linewidth := int(s.renderer.ConWidth>>3) - 2
+	lineWidth := int(s.renderer.ConWidth>>3) - 2
 
 	// draw the download bar
 	// figure out width
@@ -260,55 +260,55 @@ func (s *Screen) drawDownload(vislines uint) {
 		text = text[slash+1:]
 	}
 
-	x := linewidth - ((linewidth * 7) / 40)
-	i := linewidth / 3
+	x := lineWidth - ((lineWidth * 7) / 40)
+	i := lineWidth / 3
 
 	if x-i < 20 {
 		return
 	}
 
-	textlength := len(text)
+	textLength := len(text)
 
 	if len(text) > i {
-		barlength = x - i - 20
-		dotlength = 3
-		textlength = i
+		barLength = x - i - 20
+		dotLength = 3
+		textLength = i
 	} else {
-		barlength = x - len(text) - 17
-		dotlength = 0
+		barLength = x - len(text) - 17
+		dotLength = 0
 	}
 
-	if textlength+dotlength+2+1+barlength+1+14+1 > 1024 {
+	if textLength+dotLength+2+1+barLength+1+14+1 > 1024 {
 		return
 	}
 
-	dlbar = append(dlbar, text[:textlength]...)
-	if dotlength != 0 {
-		dlbar = append(dlbar, "..."...)
+	bar = append(bar, text[:textLength]...)
+	if dotLength != 0 {
+		bar = append(bar, "..."...)
 	}
 
-	dlbar = append(dlbar, ": \x80"...)
+	bar = append(bar, ": \x80"...)
 
 	// where's the dot go?
-	n := barlength * s.client.Session.DownloadPercent / 100
+	n := barLength * s.client.Session.DownloadPercent / 100
 
-	for j := 0; j < barlength; j++ {
+	for j := 0; j < barLength; j++ {
 		if j == n {
-			dlbar = append(dlbar, '\x83')
+			bar = append(bar, '\x83')
 		} else {
-			dlbar = append(dlbar, '\x81')
+			bar = append(bar, '\x81')
 		}
 	}
-	dlbar = append(dlbar, '\x82')
+	bar = append(bar, '\x82')
 
 	if s.client.Session.Extensions&protocol.FTEXChunkedDownloads != 0 {
-		dlbar = append(dlbar, fmt.Sprintf(" %4d KB/s", s.client.Session.DownloadRate)...)
+		bar = append(bar, fmt.Sprintf(" %4d KB/s", s.client.Session.DownloadRate)...)
 	} else {
-		dlbar = append(dlbar, fmt.Sprintf(" %02d%%\x87", s.client.Session.DownloadPercent)...)
+		bar = append(bar, fmt.Sprintf(" %02d%%\x87", s.client.Session.DownloadPercent)...)
 	}
 
 	// draw it
-	s.renderer.DrawString(8, int(vislines)-22+8, string(dlbar))
+	s.renderer.DrawString(8, int(visLines)-22+8, string(bar))
 }
 
 func (s *Screen) drawMessageMode(y uint) {

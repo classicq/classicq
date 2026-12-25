@@ -97,9 +97,9 @@ func (s *Screen) Screenshot(name string) int {
 	}
 	format := screenshotFormatForName(name)
 	name = qtext.ForceExt(name, screenshotExt(format))
-	buffersize := s.renderer.FrameWidth * s.renderer.FrameHeight * 3
+	bufferSize := s.renderer.FrameWidth * s.renderer.FrameHeight * 3
 
-	buffer := make([]byte, buffersize)
+	buffer := make([]byte, bufferSize)
 
 	s.renderer.ReadPixels(buffer, uint32(s.renderer.FrameWidth), uint32(s.renderer.FrameHeight))
 
@@ -114,7 +114,7 @@ func (s *Screen) Screenshot(name string) int {
 
 	if format == imageTGA {
 		// swap rgb to bgr
-		for i := 0; i < buffersize; i += 3 {
+		for i := 0; i < bufferSize; i += 3 {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
 		s.client.ApplyPost(buffer)
@@ -211,17 +211,17 @@ func (s *Screen) checkAutoScreenshot() {
 	}
 	ext := screenshotExt(screenshotFormatForName(filename))
 
-	fullsavedname := fmt.Sprintf("%s/%s", shotDir, s.client.AutoMatchName)
-	num := fs.NextFreeSuffix(fullsavedname, exts)
+	fullSavedName := fmt.Sprintf("%s/%s", shotDir, s.client.AutoMatchName)
+	num := fs.NextFreeSuffix(fullSavedName, exts)
 	if num == -1 {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
 
-	savedname := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
-	fullsavedname = fmt.Sprintf("%s/%s", shotDir, savedname)
+	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
+	fullSavedName = fmt.Sprintf("%s/%s", shotDir, savedName)
 
-	if s.Screenshot(fullsavedname) == client.ShotSuccess {
-		console.Printf("Match scoreboard saved to %s\n", savedname)
+	if s.Screenshot(fullSavedName) == client.ShotSuccess {
+		console.Printf("Match scoreboard saved to %s\n", savedName)
 	}
 }

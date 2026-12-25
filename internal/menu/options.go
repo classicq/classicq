@@ -43,20 +43,20 @@ func saveConfiguration() {
 }
 
 func (m *Menu) drawOptions() {
-	var newfs int
+	var fullscreen int
 
 	m.drawPic(m.plaquePic, 16, 4, 32, 144)
 	m.drawPic(m.optionsTitlePic, (320-144)/2, 4, 144, 24)
 
-	newfs = qmath.Btoi(m.renderer.Fullscreen())
-	if newfs != m.optionsFullscreen {
-		if newfs != 0 {
+	fullscreen = qmath.Btoi(m.renderer.Fullscreen())
+	if fullscreen != m.optionsFullscreen {
+		if fullscreen != 0 {
 			m.optionsPage.hide(m.useMouseItem)
 		} else {
 			m.optionsPage.show(m.useMouseItem)
 		}
 
-		m.optionsFullscreen = newfs
+		m.optionsFullscreen = fullscreen
 	}
 
 	m.drawPage(m.optionsPage)

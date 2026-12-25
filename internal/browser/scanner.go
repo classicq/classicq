@@ -168,17 +168,17 @@ func (s *scanner) lookUpMasters() {
 
 func (s *scanner) openSockets() {
 	for i := range s.masters {
-		addrtype := s.masters[i].addr.Type
+		family := s.masters[i].addr.Type
 
-		if addrtype == sys.Loopback {
+		if family == sys.Loopback {
 			continue
 		}
 
-		if s.sockets[addrtype] == nil {
-			s.sockets[addrtype] = sys.NewSocket(addrtype)
+		if s.sockets[family] == nil {
+			s.sockets[family] = sys.NewSocket(family)
 		}
 
-		if s.sockets[addrtype] == nil {
+		if s.sockets[family] == nil {
 			s.numValidMasters--
 		}
 	}
@@ -193,11 +193,11 @@ func (s *scanner) closeSockets() {
 }
 
 func (s *scanner) queryMasters() {
-	querystring := []byte("c\n\x00")
+	queryString := []byte("c\n\x00")
 
 	for i := range s.masters {
 		if s.sockets[s.masters[i].addr.Type] != nil {
-			s.sockets[s.masters[i].addr.Type].Send(querystring, &s.masters[i].addr)
+			s.sockets[s.masters[i].addr.Type].Send(queryString, &s.masters[i].addr)
 		}
 	}
 }
@@ -219,13 +219,13 @@ func unwantedServer(server *serverInfo) bool {
 }
 
 // parseStatusReply fills the server from the reply to a status request.
-func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
+func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 	var name, team [32]*string
 	var spectator [32]bool
 	var frags, playTime [32]int32
-	var ping, topcolour, bottomcolour [32]uint32
+	var ping, topColour, bottomColour [32]uint32
 
-	qwserver.info.status = serverFailed
+	scanned.info.status = serverFailed
 
 	if len(data) < 2 || data[0] != 'n' {
 		return
@@ -270,20 +270,20 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 		k = strings.TrimPrefix(k, "*")
 		switch k {
 		case "maxclients":
-			qwserver.info.maxClients = uint32(qtext.ParseUint(v, 0))
+			scanned.info.maxClients = uint32(qtext.ParseUint(v, 0))
 		case "maxspectators":
-			qwserver.info.maxSpectators = uint32(qtext.ParseUint(v, 0))
+			scanned.info.maxSpectators = uint32(qtext.ParseUint(v, 0))
 		case "teamplay":
-			qwserver.info.teamplay = uint32(qtext.ParseUint(v, 0))
+			scanned.info.teamplay = uint32(qtext.ParseUint(v, 0))
 		case "map":
 			s := v
-			qwserver.info.mapName = &s
+			scanned.info.mapName = &s
 		case "hostname":
 			s := v
-			qwserver.info.hostname = &s
+			scanned.info.hostname = &s
 		case "gamedir":
 			s := v
-			qwserver.info.gameDir = &s
+			scanned.info.gameDir = &s
 		}
 	}
 
@@ -297,21 +297,21 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 
 	data = data[p+1:]
 
-	if unwantedServer(&qwserver.info) {
-		qwserver.info.mapName = nil
-		qwserver.info.hostname = nil
-		qwserver.info.gameDir = nil
+	if unwantedServer(&scanned.info) {
+		scanned.info.mapName = nil
+		scanned.info.hostname = nil
+		scanned.info.gameDir = nil
 		return
 	}
 
-	qwserver.info.status = serverDone
+	scanned.info.status = serverDone
 
-	numplayers := uint32(0)
-	numspectators := uint32(0)
+	numPlayers := uint32(0)
+	numSpectators := uint32(0)
 
 	i := 0
 	for {
-		if numplayers+numspectators >= 32 {
+		if numPlayers+numSpectators >= 32 {
 			break
 		}
 
@@ -361,7 +361,7 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 		}
 
 		p2++
-		nameat := p2
+		nameAt := p2
 
 		p2 = qtext.BufIndexByte(data, p2, '"')
 		if p2 < 0 {
@@ -392,7 +392,7 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 			p2++
 		}
 
-		topcolour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
+		topColour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
 
 		p2 = qtext.BufIndexByte(data, p2, ' ')
 		if p2 < 0 {
@@ -400,7 +400,7 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 		}
 
 		p2++
-		bottomcolour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
+		bottomColour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
 
 		p2 = qtext.BufIndexByte(data, p2, ' ')
 		if p2 >= 0 {
@@ -409,7 +409,7 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 
 		if p2 >= 0 && qtext.BufAt(data, p2) == '"' {
 			p2++
-			teamat := p2
+			teamAt := p2
 
 			p2 = qtext.BufIndexByte(data, p2, '"')
 			if p2 < 0 {
@@ -417,20 +417,20 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 			}
 
 			data[p2] = 0
-			t := qtext.BufString(data, teamat)
+			t := qtext.BufString(data, teamAt)
 			team[i] = &t
 		} else {
 			team[i] = nil
 		}
 
-		n := qtext.BufString(data, nameat)
+		n := qtext.BufString(data, nameAt)
 		if strings.HasPrefix(n, "\\s\\") {
-			numspectators++
+			numSpectators++
 			spectator[i] = true
 			playTime[i] = -playTime[i]
 			n = n[3:]
 		} else {
-			numplayers++
+			numPlayers++
 			spectator[i] = false
 		}
 		name[i] = &n
@@ -440,96 +440,96 @@ func (s *scanner) parseStatusReply(qwserver *scannedServer, data []byte) {
 		i++
 	}
 
-	qwplayers := make([]playerInfo, 0, numplayers)
-	qwspectators := make([]spectatorInfo, 0, numspectators)
+	qwPlayers := make([]playerInfo, 0, numPlayers)
+	qwSpectators := make([]spectatorInfo, 0, numSpectators)
 
-	for i := uint32(0); i < numplayers+numspectators; i++ {
+	for i := uint32(0); i < numPlayers+numSpectators; i++ {
 		if spectator[i] {
-			qwspectators = append(qwspectators, spectatorInfo{
+			qwSpectators = append(qwSpectators, spectatorInfo{
 				name: name[i],
 				team: team[i],
 				time: uint32(playTime[i]),
 				ping: ping[i],
 			})
 		} else {
-			qwplayers = append(qwplayers, playerInfo{
+			qwPlayers = append(qwPlayers, playerInfo{
 				name:        name[i],
 				team:        team[i],
 				frags:       uint32(frags[i]),
 				time:        uint32(playTime[i]),
 				ping:        ping[i],
-				topColor:    topcolour[i],
-				bottomColor: bottomcolour[i],
+				topColor:    topColour[i],
+				bottomColor: bottomColour[i],
 			})
 		}
 	}
 
-	qwserver.info.players = qwplayers
-	qwserver.info.numPlayers = numplayers
-	qwserver.info.spectators = qwspectators
-	qwserver.info.numSpectators = numspectators
+	scanned.info.players = qwPlayers
+	scanned.info.numPlayers = numPlayers
+	scanned.info.spectators = qwSpectators
+	scanned.info.numSpectators = numSpectators
 }
 
-func (s *scanner) sendStatusRequest(qwserver *scannedServer) {
-	querystring := []byte("\xff\xff\xff\xffstatus 23\n\x00")
+func (s *scanner) sendStatusRequest(scanned *scannedServer) {
+	queryString := []byte("\xff\xff\xff\xffstatus 23\n\x00")
 
-	qwserver.sendTime = sys.Micros()
-	s.sockets[sys.IPv4].Send(querystring, &qwserver.info.addr)
-	if qwserver.info.status != serverRequestSent {
-		qwserver.info.status = serverRequestSent
+	scanned.sendTime = sys.Micros()
+	s.sockets[sys.IPv4].Send(queryString, &scanned.info.addr)
+	if scanned.info.status != serverRequestSent {
+		scanned.info.status = serverRequestSent
 		s.numScanning++
-		qwserver.nextScanning = s.scanning
-		s.scanning = qwserver
+		scanned.nextScanning = s.scanning
+		s.scanning = scanned
 	}
 }
 
-func (s *scanner) sendPingRequest(qwserver *scannedServer) {
-	querystring := []byte("\xff\xff\xff\xffk\x00")
+func (s *scanner) sendPingRequest(scanned *scannedServer) {
+	queryString := []byte("\xff\xff\xff\xffk\x00")
 
-	curtime := sys.Micros()
+	now := sys.Micros()
 
-	qwserver.sendTime = curtime
-	s.sockets[sys.IPv4].Send(querystring, &qwserver.info.addr)
+	scanned.sendTime = now
+	s.sockets[sys.IPv4].Send(queryString, &scanned.info.addr)
 
 	s.numPinging++
-	qwserver.nextPinging = s.pinging
-	s.pinging = qwserver
+	scanned.nextPinging = s.pinging
+	s.pinging = scanned
 
-	s.lastPingTime = curtime
+	s.lastPingTime = now
 }
 
 /* Caller must hold the mutex */
-func (s *scanner) addServer(newaddr *sys.Addr) *scannedServer {
+func (s *scanner) addServer(newAddr *sys.Addr) *scannedServer {
 	if s.numServers > 10000 {
 		return nil
 	}
 
-	for qwserver := s.servers; qwserver != nil; qwserver = qwserver.next {
-		if newaddr.Equal(&qwserver.info.addr) {
+	for scanned := s.servers; scanned != nil; scanned = scanned.next {
+		if newAddr.Equal(&scanned.info.addr) {
 			return nil
 		}
 	}
 
-	qwserver := &scannedServer{}
+	scanned := &scannedServer{}
 
-	qwserver.info.addr = *newaddr
-	qwserver.info.status = serverWaiting
+	scanned.info.addr = *newAddr
+	scanned.info.status = serverWaiting
 
-	qwserver.next = s.servers
-	s.servers = qwserver
+	scanned.next = s.servers
+	s.servers = scanned
 	s.numServers++
 
-	return qwserver
+	return scanned
 }
 
 func (s *scanner) runHTTP() {
 	deadline := sys.Micros() + httpFetchDeadline
 
-	numaddrs := uint(0)
+	numAddrs := uint(0)
 	addrs := make([]sys.Addr, maxHTTPAddrs)
 
 	p := s.httpSources
-	for len(p) > 0 && s.quit.Load() == 0 && numaddrs < maxHTTPAddrs && sys.Micros() < deadline {
+	for len(p) > 0 && s.quit.Load() == 0 && numAddrs < maxHTTPAddrs && sys.Micros() < deadline {
 		p2 := strings.IndexByte(p, ' ')
 		if p2 < 0 {
 			p2 = len(p)
@@ -538,11 +538,11 @@ func (s *scanner) runHTTP() {
 		if p2 != 0 && p2 < 512 {
 			url := p[:p2]
 
-			urladdrs := fetchHTTPList(url, addrs[numaddrs:], &s.quit, deadline)
-			numaddrs += urladdrs
+			urlAddrs := fetchHTTPList(url, addrs[numAddrs:], &s.quit, deadline)
+			numAddrs += urlAddrs
 
 			if debug.Float() != 0 {
-				console.Printf("SB: t=%dms    http source %s: %d addresses\n", s.debugElapsedMs(), url, urladdrs)
+				console.Printf("SB: t=%dms    http source %s: %d addresses\n", s.debugElapsedMs(), url, urlAddrs)
 			}
 		}
 
@@ -555,40 +555,40 @@ func (s *scanner) runHTTP() {
 	s.mu.Lock()
 
 	s.httpAddrs = addrs
-	s.numHTTPAddrs = numaddrs
+	s.numHTTPAddrs = numAddrs
 	s.httpDone = true
 
 	s.mu.Unlock()
 }
 
 func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
-	var newaddr sys.Addr
+	var newAddr sys.Addr
 
 	if len(data) > 0 && data[0] == 'l' {
-		var prevqwserver *scannedServer
-		for qwserver := s.pinging; qwserver != nil; qwserver = qwserver.nextPinging {
-			if qwserver.info.addr.Equal(addr) {
+		var prev *scannedServer
+		for scanned := s.pinging; scanned != nil; scanned = scanned.nextPinging {
+			if scanned.info.addr.Equal(addr) {
 				s.mu.Lock()
 
-				qwserver.info.pingTime = uint32(sys.Micros() - qwserver.sendTime)
+				scanned.info.pingTime = uint32(sys.Micros() - scanned.sendTime)
 
 				s.updated = true
 
 				s.mu.Unlock()
 
-				if prevqwserver != nil {
-					prevqwserver.nextPinging = qwserver.nextPinging
+				if prev != nil {
+					prev.nextPinging = scanned.nextPinging
 				} else {
-					s.pinging = qwserver.nextPinging
+					s.pinging = scanned.nextPinging
 				}
 
-				qwserver.nextPinging = nil
+				scanned.nextPinging = nil
 				s.numPinging--
 
 				return
 			}
 
-			prevqwserver = qwserver
+			prev = scanned
 		}
 
 		return
@@ -623,21 +623,21 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 			s.masterReplied = true
 
 			for i := 0; i < len(data); i += 6 {
-				newaddr = sys.Addr{}
-				newaddr.Type = sys.IPv4
-				newaddr.V4.IP[0] = data[i+0]
-				newaddr.V4.IP[1] = data[i+1]
-				newaddr.V4.IP[2] = data[i+2]
-				newaddr.V4.IP[3] = data[i+3]
-				newaddr.V4.Port = uint16(data[i+4])<<8 | uint16(data[i+5])
+				newAddr = sys.Addr{}
+				newAddr.Type = sys.IPv4
+				newAddr.V4.IP[0] = data[i+0]
+				newAddr.V4.IP[1] = data[i+1]
+				newAddr.V4.IP[2] = data[i+2]
+				newAddr.V4.IP[3] = data[i+3]
+				newAddr.V4.Port = uint16(data[i+4])<<8 | uint16(data[i+5])
 
-				qwserver := s.addServer(&newaddr)
-				if qwserver != nil {
+				scanned := s.addServer(&newAddr)
+				if scanned != nil {
 					if s.numScanning < maxConcurrentScans {
-						s.sendStatusRequest(qwserver)
+						s.sendStatusRequest(scanned)
 					} else {
-						qwserver.nextScanWaiting = s.scanWaiting
-						s.scanWaiting = qwserver
+						scanned.nextScanWaiting = s.scanWaiting
+						s.scanWaiting = scanned
 					}
 				}
 			}
@@ -650,9 +650,9 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 		}
 	}
 
-	var prevqwserver *scannedServer
-	for qwserver := s.scanning; qwserver != nil; qwserver = qwserver.nextScanning {
-		if qwserver.info.addr.Equal(addr) && qwserver.info.status == serverRequestSent {
+	var prev *scannedServer
+	for scanned := s.scanning; scanned != nil; scanned = scanned.nextScanning {
+		if scanned.info.addr.Equal(addr) && scanned.info.status == serverRequestSent {
 			if !s.debugFirstStatus && debug.Float() != 0 {
 				console.Printf("SB: t=%dms    first status reply\n", s.debugElapsedMs())
 				s.debugFirstStatus = true
@@ -662,64 +662,64 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 
 			s.updated = true
 
-			s.parseStatusReply(qwserver, data)
+			s.parseStatusReply(scanned, data)
 
 			s.mu.Unlock()
 
-			if prevqwserver != nil {
-				prevqwserver.nextScanning = qwserver.nextScanning
+			if prev != nil {
+				prev.nextScanning = scanned.nextScanning
 			} else {
-				s.scanning = qwserver.nextScanning
+				s.scanning = scanned.nextScanning
 			}
 
-			qwserver.nextScanning = nil
+			scanned.nextScanning = nil
 			s.numScanning--
 
-			qwserver.nextPingWaiting = s.pingWaiting
-			s.pingWaiting = qwserver
+			scanned.nextPingWaiting = s.pingWaiting
+			s.pingWaiting = scanned
 
 			return
 		}
 
-		prevqwserver = qwserver
+		prev = scanned
 	}
 }
 
 func (s *scanner) checkTimeouts() {
-	curtime := sys.Micros()
+	now := sys.Micros()
 
-	var prevqwserver *scannedServer
-	for qwserver := s.scanning; qwserver != nil; qwserver = qwserver.nextScanning {
-		if qwserver.sendTime+serverTimeout <= curtime {
-			qwserver.info.status = serverFailed
+	var prev *scannedServer
+	for scanned := s.scanning; scanned != nil; scanned = scanned.nextScanning {
+		if scanned.sendTime+serverTimeout <= now {
+			scanned.info.status = serverFailed
 
-			if prevqwserver != nil {
-				prevqwserver.nextScanning = qwserver.nextScanning
+			if prev != nil {
+				prev.nextScanning = scanned.nextScanning
 			} else {
-				s.scanning = qwserver.nextScanning
+				s.scanning = scanned.nextScanning
 			}
 
 			s.numScanning--
 		} else {
-			prevqwserver = qwserver
+			prev = scanned
 		}
 	}
 
-	prevqwserver = nil
-	for qwserver := s.pinging; qwserver != nil; qwserver = qwserver.nextPinging {
-		if qwserver.sendTime+serverTimeout <= curtime {
-			qwserver.info.pingTime = 999999
-			qwserver.info.status = serverFailed
+	prev = nil
+	for scanned := s.pinging; scanned != nil; scanned = scanned.nextPinging {
+		if scanned.sendTime+serverTimeout <= now {
+			scanned.info.pingTime = 999999
+			scanned.info.status = serverFailed
 
-			if prevqwserver != nil {
-				prevqwserver.nextPinging = qwserver.nextPinging
+			if prev != nil {
+				prev.nextPinging = scanned.nextPinging
 			} else {
-				s.pinging = qwserver.nextPinging
+				s.pinging = scanned.nextPinging
 			}
 
 			s.numPinging--
 		} else {
-			prevqwserver = qwserver
+			prev = scanned
 		}
 	}
 }
@@ -793,10 +793,10 @@ func (s *scanner) step() uint {
 
 		if s.numServers == 0 && s.numHTTPAddrs != 0 {
 			for i := uint(0); i < s.numHTTPAddrs; i++ {
-				qwserver := s.addServer(&s.httpAddrs[i])
-				if qwserver != nil {
-					qwserver.nextScanWaiting = s.scanWaiting
-					s.scanWaiting = qwserver
+				scanned := s.addServer(&s.httpAddrs[i])
+				if scanned != nil {
+					scanned.nextScanWaiting = s.scanWaiting
+					s.scanWaiting = scanned
 				}
 			}
 
@@ -842,39 +842,39 @@ func (s *scanner) step() uint {
 		}
 	}
 
-	curtime := sys.Micros()
+	now := sys.Micros()
 
 	for s.status() == scannerScanning && s.numScanning < maxConcurrentScans && s.scanWaiting != nil {
-		qwserver := s.scanWaiting
-		s.sendStatusRequest(qwserver)
-		s.scanWaiting = qwserver.nextScanWaiting
-		qwserver.nextScanWaiting = nil
+		scanned := s.scanWaiting
+		s.sendStatusRequest(scanned)
+		s.scanWaiting = scanned.nextScanWaiting
+		scanned.nextScanWaiting = nil
 	}
 
-	for s.status() == scannerPinging && s.numPinging < maxConcurrentPings && s.pingWaiting != nil && s.lastPingTime+pingInterval <= curtime {
-		qwserver := s.pingWaiting
-		s.sendPingRequest(qwserver)
-		s.pingWaiting = qwserver.nextPingWaiting
-		qwserver.nextPingWaiting = nil
+	for s.status() == scannerPinging && s.numPinging < maxConcurrentPings && s.pingWaiting != nil && s.lastPingTime+pingInterval <= now {
+		scanned := s.pingWaiting
+		s.sendPingRequest(scanned)
+		s.pingWaiting = scanned.nextPingWaiting
+		scanned.nextPingWaiting = nil
 	}
 
 	timeout := uint(50000)
 	if s.status() == scannerScanning {
-		for qwserver := s.scanning; qwserver != nil; qwserver = qwserver.nextScanning {
-			if qwserver.sendTime+serverTimeout >= curtime && uint(qwserver.sendTime+serverTimeout-curtime) < timeout {
-				timeout = uint(qwserver.sendTime + serverTimeout - curtime)
+		for scanned := s.scanning; scanned != nil; scanned = scanned.nextScanning {
+			if scanned.sendTime+serverTimeout >= now && uint(scanned.sendTime+serverTimeout-now) < timeout {
+				timeout = uint(scanned.sendTime + serverTimeout - now)
 			}
 		}
 	} else if s.status() == scannerPinging {
-		for qwserver := s.pinging; qwserver != nil; qwserver = qwserver.nextPinging {
-			if qwserver.sendTime+serverTimeout >= curtime && uint(qwserver.sendTime+serverTimeout-curtime) < timeout {
-				timeout = uint(qwserver.sendTime + serverTimeout - curtime)
+		for scanned := s.pinging; scanned != nil; scanned = scanned.nextPinging {
+			if scanned.sendTime+serverTimeout >= now && uint(scanned.sendTime+serverTimeout-now) < timeout {
+				timeout = uint(scanned.sendTime + serverTimeout - now)
 			}
 		}
 
-		if s.pingWaiting != nil && s.lastPingTime+pingInterval >= curtime {
-			if uint(s.lastPingTime+pingInterval-curtime) < timeout {
-				timeout = uint(s.lastPingTime + pingInterval - curtime)
+		if s.pingWaiting != nil && s.lastPingTime+pingInterval >= now {
+			if uint(s.lastPingTime+pingInterval-now) < timeout {
+				timeout = uint(s.lastPingTime + pingInterval - now)
 			}
 		}
 	}
@@ -903,8 +903,8 @@ func (s *scanner) run() {
 	s.closeSockets()
 }
 
-func newScanner(masters, httpsources string) *scanner {
-	nummasterservers := uint(0)
+func newScanner(masters, httpSources string) *scanner {
+	numMasters := uint(0)
 	p := masters
 	for len(p) > 0 {
 		p2 := strings.IndexByte(p, ' ')
@@ -913,7 +913,7 @@ func newScanner(masters, httpsources string) *scanner {
 		}
 
 		if p2 != 0 {
-			nummasterservers++
+			numMasters++
 		}
 
 		p = p[p2:]
@@ -922,29 +922,29 @@ func newScanner(masters, httpsources string) *scanner {
 		}
 	}
 
-	if nummasterservers == 0 {
+	if numMasters == 0 {
 		return nil
 	}
 
-	if nummasterservers > 1000 {
+	if numMasters > 1000 {
 		return nil
 	}
 
-	serverscanner := &scanner{}
+	sc := &scanner{}
 
-	serverscanner.httpSources = httpsources
+	sc.httpSources = httpSources
 
-	serverscanner.masters = make([]masterServer, nummasterservers)
+	sc.masters = make([]masterServer, numMasters)
 
 	p = masters
-	for i := uint(0); i < nummasterservers; {
+	for i := uint(0); i < numMasters; {
 		p2 := strings.IndexByte(p, ' ')
 		if p2 < 0 {
 			p2 = len(p)
 		}
 
 		if p2 != 0 {
-			serverscanner.masters[i].hostname = p[:p2]
+			sc.masters[i].hostname = p[:p2]
 			i++
 		}
 
@@ -954,17 +954,17 @@ func newScanner(masters, httpsources string) *scanner {
 		}
 	}
 
-	serverscanner.setStatus(scannerScanning)
-	serverscanner.numMasters = nummasterservers
-	serverscanner.numValidMasters = nummasterservers
+	sc.setStatus(scannerScanning)
+	sc.numMasters = numMasters
+	sc.numValidMasters = numMasters
 
-	serverscanner.thread = make(chan struct{})
+	sc.thread = make(chan struct{})
 	go func() {
-		serverscanner.run()
-		close(serverscanner.thread)
+		sc.run()
+		close(sc.thread)
 	}()
 
-	return serverscanner
+	return sc
 }
 
 func (s *scanner) close() {
@@ -999,7 +999,7 @@ func (s *scanner) dataUpdated() bool {
 
 // serverList returns the servers that answered and clears the update flag.
 // Past 10000 known servers it returns nothing and leaves numservers alone.
-func (s *scanner) serverList(numservers *uint) []*serverInfo {
+func (s *scanner) serverList(numServers *uint) []*serverInfo {
 	var servers []*serverInfo
 
 	s.mu.Lock()
@@ -1007,16 +1007,16 @@ func (s *scanner) serverList(numservers *uint) []*serverInfo {
 	if s.numServers <= 10000 {
 		servers = make([]*serverInfo, 0, s.numServers)
 
-		qwserver := s.servers
+		scanned := s.servers
 		for i := uint(0); i < s.numServers; i++ {
-			if qwserver.info.status == serverDone && qwserver.info.hostname != nil && qwserver.info.mapName != nil {
-				servers = append(servers, &qwserver.info)
+			if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
+				servers = append(servers, &scanned.info)
 			}
 
-			qwserver = qwserver.next
+			scanned = scanned.next
 		}
 
-		*numservers = uint(len(servers))
+		*numServers = uint(len(servers))
 
 		s.updated = false
 	}

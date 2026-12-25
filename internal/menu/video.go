@@ -88,12 +88,12 @@ func (m *Menu) videoCommand() {
 }
 
 func (m *Menu) drawVideo() {
-	var modestring string
+	var modeString string
 	var i uint
 	var j uint
-	var maxwidth uint
+	var maxWidth uint
 	var bottom uint
-	var modelines uint
+	var modeLines uint
 
 	if centerMenu.Float() != 0 {
 		bottom = 200
@@ -105,17 +105,17 @@ func (m *Menu) drawVideo() {
 
 	m.print(160-(6*8)-4, 36, "Current mode:")
 	if m.renderer.Fullscreen() {
-		modestring = fmt.Sprintf("Fullscreen, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
+		modeString = fmt.Sprintf("Fullscreen, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
 	} else {
-		modestring = fmt.Sprintf("Windowed, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
+		modeString = fmt.Sprintf("Windowed, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
 	}
 
-	m.print(160-(len(modestring)*4), 44, modestring)
+	m.print(160-(len(modeString)*4), 44, modeString)
 
 	m.print(160-(6*8)-4, 60, "Display type:")
 	m.print(160-((len(videoDisplayTypes[m.videoType])*8)/2), 68, videoDisplayTypes[m.videoType])
 
-	modelines = (bottom - 32 - 92) / 8
+	modeLines = (bottom - 32 - 92) / 8
 
 	if m.videoType == 0 {
 		if m.videoWindowCursor >= numWindowedResolutions {
@@ -124,27 +124,27 @@ func (m *Menu) drawVideo() {
 
 		if m.videoWindowCursor < m.videoWindowBegin {
 			m.videoWindowBegin = m.videoWindowCursor
-		} else if m.videoWindowCursor >= modelines+m.videoWindowBegin {
-			m.videoWindowBegin = m.videoWindowCursor - modelines + 1
+		} else if m.videoWindowCursor >= modeLines+m.videoWindowBegin {
+			m.videoWindowBegin = m.videoWindowCursor - modeLines + 1
 		}
 
-		maxwidth = 0 /* 16 */
+		maxWidth = 0 /* 16 */
 		for i = 0; i < numWindowedResolutions; i++ {
-			if uint(len(windowedResolutionNames[i])) > maxwidth {
-				maxwidth = uint(len(windowedResolutionNames[i]))
+			if uint(len(windowedResolutionNames[i])) > maxWidth {
+				maxWidth = uint(len(windowedResolutionNames[i]))
 			}
 		}
 
 		m.print(160-((16*8)/2), 84, "Available modes:")
-		for i, j = m.videoWindowBegin, 0; i < numWindowedResolutions && j < modelines; i, j = i+1, j+1 {
+		for i, j = m.videoWindowBegin, 0; i < numWindowedResolutions && j < modeLines; i, j = i+1, j+1 {
 			if !m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedResolutions[i].width && m.renderer.WindowHeight() == windowedResolutions[i].height {
-				m.printWhite(160-int((maxwidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
+				m.printWhite(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
 			} else {
-				m.print(160-int((maxwidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
+				m.print(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
 			}
 		}
 
-		m.drawCharacter(160-int((maxwidth*8)/2)-16, 92+int(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
+		m.drawCharacter(160-int((maxWidth*8)/2)-16, 92+int(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
 	}
 
 	m.print(160-(37*4), int(bottom)-24, "Left/right arrows change display type")

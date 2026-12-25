@@ -303,16 +303,16 @@ func (m *Menu) Visible() bool {
 // Draw draws the screen the menu is on. What goes behind it is up to the
 // caller.
 func (m *Menu) Draw() {
-	var oldconwidth int
-	var oldconheight int
+	var oldConWidth int
+	var oldConHeight int
 
 	if !m.Visible() {
 		return
 	}
 
 	if scaleMenu.Float() != 0 {
-		oldconwidth = int(m.renderer.ConWidth)
-		oldconheight = int(m.renderer.ConHeight)
+		oldConWidth = int(m.renderer.ConWidth)
+		oldConHeight = int(m.renderer.ConHeight)
 
 		if float64(m.renderer.ConWidth)/320 > float64(m.renderer.ConHeight)/200 {
 			m.width = int(float64(m.renderer.ConWidth) * (200.0 / float64(m.renderer.ConHeight)))
@@ -376,8 +376,8 @@ func (m *Menu) Draw() {
 	}
 
 	if scaleMenu.Float() != 0 {
-		m.renderer.ConWidth = uint32(oldconwidth)
-		m.renderer.ConHeight = uint32(oldconheight)
+		m.renderer.ConWidth = uint32(oldConWidth)
+		m.renderer.ConHeight = uint32(oldConHeight)
 	}
 
 	if m.enterSound {

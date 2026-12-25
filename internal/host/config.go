@@ -558,14 +558,14 @@ func resetConfig(resetAll bool) {
 func writeConfig(name string) {
 	var fh *os.File
 	var err error
-	var outfile string
-	newlines := "\n\n\n\n"
+	var outFile string
+	newLines := "\n\n\n\n"
 
-	outfile = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, name)
+	outFile = fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, name)
 
-	if fh, err = os.Create(outfile); err != nil {
-		fs.CreatePath(outfile)
-		if fh, err = os.Create(outfile); err != nil {
+	if fh, err = os.Create(outFile); err != nil {
+		fs.CreatePath(outFile)
+		if fh, err = os.Create(outFile); err != nil {
 			console.ErrorPrintf("Couldn't write \"%s\".\n", name)
 			return
 		}
@@ -577,33 +577,33 @@ func writeConfig(name string) {
 	if saveCmdLine.Float() != 0 {
 		writeHeading(f, "C O M M A N D   L I N E")
 		writeCmdLine(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 	}
 
 	if saveVars.Float() != 0 {
 		writeHeading(f, "V A R I A B L E S")
 		writeVariables(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 	}
 
 	if saveAliases.Float() != 0 {
 		writeHeading(f, "A L I A S E S")
 		writeAliases(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 	}
 
 	if saveCommands.Float() != 0 {
 		writeHeading(f, "T E A M P L A Y   C O M M A N D S")
 		writeTeamplay(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 
 		writeHeading(f, "M I S C E L L A N E O U S   C O M M A N D S")
 		writeMisc(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 
 		writeHeading(f, "P L U S   C O M M A N D S")
 		writeButtons(f)
-		fmt.Fprint(f, newlines)
+		fmt.Fprint(f, newLines)
 	}
 
 	if saveBinds.Float() != 0 {
@@ -621,7 +621,7 @@ var saveCalls = 0
 // before it overwrites default.cfg.
 func saveConfigCommand() {
 	var filename, path, backup string
-	var namebuf string
+	var nameBuf string
 
 	if qtext.Argc() > 2 {
 		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
@@ -629,9 +629,9 @@ func saveConfigCommand() {
 	}
 
 	if qtext.Argc() == 2 {
-		namebuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
-		namebuf = qtext.ForceExt(namebuf, ".cfg")
-		filename = namebuf
+		nameBuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
+		nameBuf = qtext.ForceExt(nameBuf, ".cfg")
+		filename = nameBuf
 		saveCalls = 0
 	} else {
 		if saveCalls == 0 {
@@ -672,16 +672,16 @@ func resetConfigCommand() {
 
 func loadConfigCommand() {
 	var filename string
-	var namebuf string
+	var nameBuf string
 
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <filename>\n", qtext.Argv(0))
 		return
 	}
 
-	namebuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
-	namebuf = qtext.ForceExt(namebuf, ".cfg")
-	filename = namebuf
+	nameBuf = qtext.Truncate(qtext.FileName(qtext.Argv(1)), qtext.MaxOSPath)
+	nameBuf = qtext.ForceExt(nameBuf, ".cfg")
+	filename = nameBuf
 
 	fh, err := os.Open(fmt.Sprintf("%s/classicq/configs/%s", fs.BaseDir, filename))
 	if err != nil {

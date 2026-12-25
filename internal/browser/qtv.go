@@ -77,17 +77,17 @@ func (q *qtvRequest) waiting() bool {
 
 func (q *qtvRequest) run() {
 	var buf [128]byte
-	var serveraddr, addr sys.Addr
+	var serverAddr, addr sys.Addr
 
-	if !netchan.ResolveAddr(q.server, &serveraddr) {
+	if !netchan.ResolveAddr(q.server, &serverAddr) {
 		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
 	} else {
-		socket := sys.NewSocket(serveraddr.Type)
+		socket := sys.NewSocket(serverAddr.Type)
 
 		if socket == nil {
 			console.Printf("QTVR_Create: could not create socket.\n")
 		} else {
-			socket.Send([]byte(q.request), &serveraddr)
+			socket.Send([]byte(q.request), &serverAddr)
 
 			for q.quit.Load() == 0 {
 				socket.Wait(time.Duration(50000) * time.Microsecond)

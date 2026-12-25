@@ -245,7 +245,7 @@ func (s *Screen) drawFrameStdDev() {
 
 func (s *Screen) drawSpeed() {
 	var vel qmath.Vec3
-	var mynum int
+	var myNum int
 
 	if showSpeed.Float() == 0 {
 		return
@@ -254,22 +254,22 @@ func (s *Screen) drawSpeed() {
 	t := sys.Seconds()
 
 	if s.client.Game.Spectator == 0 {
-		mynum = s.client.Game.PlayerNum
-	} else if mynum = s.client.TrackNum(); mynum == -1 {
-		mynum = s.client.Game.PlayerNum
+		myNum = s.client.Game.PlayerNum
+	} else if myNum = s.client.TrackNum(); myNum == -1 {
+		myNum = s.client.Game.PlayerNum
 	}
 
-	if mynum != s.speedLastPlayer {
-		s.speedLastPlayer = mynum
+	if myNum != s.speedLastPlayer {
+		s.speedLastPlayer = myNum
 		s.speedLastTime = t
 		s.speedShown = -1
 		s.speedMax = 0
 	}
 
-	if s.client.Game.Spectator == 0 || s.client.Session.DemoPlayback || mynum == s.client.Game.PlayerNum {
+	if s.client.Game.Spectator == 0 || s.client.Session.DemoPlayback || myNum == s.client.Game.PlayerNum {
 		vel = s.client.Game.SimVelocity
 	} else {
-		vel = s.client.Game.Frames[s.client.Game.ValidSequence&protocol.UpdateMask].Players[mynum].Velocity
+		vel = s.client.Game.Frames[s.client.Game.ValidSequence&protocol.UpdateMask].Players[myNum].Velocity
 	}
 
 	vel[2] = 0
@@ -328,23 +328,23 @@ func (s *Screen) drawClock() {
 
 func (s *Screen) drawGameClock() {
 	var str, text string
-	var timelimit float32
+	var timeLimit float32
 
 	if gameClock.Float() == 0 {
 		return
 	}
 
 	if gameClock.Float() == 2 || gameClock.Float() == 4 {
-		timelimit = 60 * qtext.ParseFloat(s.client.Game.ServerInfo.Value("timelimit"))
+		timeLimit = 60 * qtext.ParseFloat(s.client.Game.ServerInfo.Value("timelimit"))
 	} else {
-		timelimit = 0
+		timeLimit = 0
 	}
 
 	if s.client.Game.Countdown || s.client.Game.Standby {
-		str = qtext.HourString(int(timelimit))
+		str = qtext.HourString(int(timeLimit))
 	} else {
 		// the difference is cut to whole seconds before the sign goes
-		d := int(float64(timelimit) - s.client.Game.GameTime)
+		d := int(float64(timeLimit) - s.client.Game.GameTime)
 		if d < 0 {
 			d = -d
 		}
@@ -389,8 +389,8 @@ func (s *Screen) setupAutoID() {
 	var view [4]int
 	var model, project [16]float32
 	var winz float32
-	var visitem client.ItemVis
-	tracknum := -1
+	var visItem client.ItemVis
+	trackNum := -1
 
 	s.autoIDCount = 0
 
@@ -411,19 +411,19 @@ func (s *Screen) setupAutoID() {
 	}
 
 	if s.client.Game.Spectator != 0 {
-		tracknum = s.client.TrackNum()
+		trackNum = s.client.TrackNum()
 	}
 
-	visitem.Forward = s.renderer.ViewForward
-	visitem.Right = s.renderer.ViewRight
-	visitem.Up = s.renderer.ViewUp
-	visitem.ViewOrigin = s.renderer.ViewOrigin
+	visItem.Forward = s.renderer.ViewForward
+	visItem.Right = s.renderer.ViewRight
+	visItem.Up = s.renderer.ViewUp
+	visItem.ViewOrigin = s.renderer.ViewOrigin
 
 	for j := range protocol.MaxClients {
 		state := &s.client.Game.Frames[s.client.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info := &s.client.Game.Players[j]
 
-		if state.MessageNum != s.client.Game.ParseCount || j == s.client.Game.PlayerNum || j == tracknum || info.Spectator != 0 {
+		if state.MessageNum != s.client.Game.ParseCount || j == s.client.Game.PlayerNum || j == trackNum || info.Spectator != 0 {
 			continue
 		}
 
@@ -436,13 +436,13 @@ func (s *Screen) setupAutoID() {
 			continue
 		}
 
-		visitem.EntityOrigin = state.Origin
-		visitem.EntityOrigin[2] += 27
-		visitem.Dir = qmath.Sub(visitem.EntityOrigin, visitem.ViewOrigin)
-		visitem.Dist = qmath.Dot(&visitem.Dir, &visitem.Forward)
-		visitem.Radius = 25
+		visItem.EntityOrigin = state.Origin
+		visItem.EntityOrigin[2] += 27
+		visItem.Dir = qmath.Sub(visItem.EntityOrigin, visItem.ViewOrigin)
+		visItem.Dist = qmath.Dot(&visItem.Dir, &visItem.Forward)
+		visItem.Radius = 25
 
-		if !s.client.ItemVisible(&visitem) {
+		if !s.client.ItemVisible(&visItem) {
 			continue
 		}
 

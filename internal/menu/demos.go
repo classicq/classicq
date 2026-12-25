@@ -215,11 +215,11 @@ func (m *Menu) sortDemos() {
 }
 
 func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
-	var retval int
+	var order int
 	var sign int
 
-	if retval = int(d2.kind - d1.kind); retval != 0 || d1.kind > entryDir {
-		return retval
+	if order = int(d2.kind - d1.kind); order != 0 || d1.kind > entryDir {
+		return order
 	}
 
 	if d1.kind == entryDir {
@@ -272,10 +272,10 @@ const demoNameWidth = 29
 func (m *Menu) drawDemos() {
 	var i, y int
 	var d *dirEntry
-	var demoname, demosize string
+	var demoName, demoSize string
 
 	var nameScroll string
-	var demoindex, scrollIndex int
+	var demoIndex, scrollIndex int
 	var frac, stamp, elapsed float32
 
 	m.print(140, 8, "DEMOS")
@@ -290,26 +290,26 @@ func (m *Menu) drawDemos() {
 	for i = 0; i < m.demoCount-m.demoBase && i < demoMaxLines; i++ {
 		d = m.demoList[m.demoBase+i]
 		y = 32 + 8*i
-		demoname = qtext.Truncate(d.name, demoNameWidth)
+		demoName = qtext.Truncate(d.name, demoNameWidth)
 
 		switch d.kind {
 		case entryFile:
-			m.print(24, y, demoname)
+			m.print(24, y, demoName)
 			if d.size > 99999*1024 {
-				demosize = qtext.Snprintf(36-demoNameWidth, "%5dM", d.size>>20)
+				demoSize = qtext.Snprintf(36-demoNameWidth, "%5dM", d.size>>20)
 			} else {
-				demosize = qtext.Snprintf(36-demoNameWidth, "%5dK", d.size>>10)
+				demoSize = qtext.Snprintf(36-demoNameWidth, "%5dK", d.size>>10)
 			}
-			demosize = formatDemoSize(demosize)
-			m.printWhite(24+8*demoNameWidth, y, demosize)
+			demoSize = formatDemoSize(demoSize)
+			m.printWhite(24+8*demoNameWidth, y, demoSize)
 		case entryDir:
-			m.printWhite(24, y, demoname)
+			m.printWhite(24, y, demoName)
 			m.printWhite(24+8*demoNameWidth, y, "folder")
 		case entryUp:
-			m.printWhite(24, y, demoname)
+			m.printWhite(24, y, demoName)
 			m.printWhite(24+8*demoNameWidth, y, "    up")
 		case entryMessage:
-			m.print(24, y, demoname)
+			m.print(24, y, demoName)
 		default:
 			sys.Fatalf("M_Demos_Draw: unknown d->type (%d)", d.kind)
 		}
@@ -317,15 +317,15 @@ func (m *Menu) drawDemos() {
 
 	m.drawCharacter(8, 32+m.demoCursor*8, 12+(int(sys.CurTime*4)&1))
 
-	demoindex = m.demoBase + m.demoCursor
-	if m.demoList[demoindex].kind == entryFile {
+	demoIndex = m.demoBase + m.demoCursor
+	if m.demoList[demoIndex].kind == entryFile {
 		stamp = float32(sys.Seconds())
-		if m.lastDemoTime == 0 || m.lastDemoIndex != demoindex {
-			m.lastDemoIndex = demoindex
+		if m.lastDemoTime == 0 || m.lastDemoIndex != demoIndex {
+			m.lastDemoIndex = demoIndex
 			m.lastDemoTime = stamp
 			frac = 0
 			scrollIndex = 0
-			m.lastDemoName = qtext.Snprintf(maxDemoName+7, "%s  ***  ", m.demoList[demoindex].name)
+			m.lastDemoName = qtext.Snprintf(maxDemoName+7, "%s  ***  ", m.demoList[demoIndex].name)
 			m.lastDemoLength = len(m.lastDemoName)
 		} else {
 
@@ -336,7 +336,7 @@ func (m *Menu) drawDemos() {
 		}
 
 		if m.lastDemoLength <= 38+7 {
-			nameScroll = qtext.Truncate(m.demoList[demoindex].name, 38+1)
+			nameScroll = qtext.Truncate(m.demoList[demoIndex].name, 38+1)
 			m.printWhite(160-len(nameScroll)*4, 40+8*demoMaxLines, nameScroll)
 		} else {
 			b := make([]byte, 38)

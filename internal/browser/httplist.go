@@ -94,10 +94,10 @@ func parseIPv4(token string, addr *sys.Addr) bool {
 func parseHTTPList(body string, addrs []sys.Addr) uint {
 	var addr sys.Addr
 	count := uint(0)
-	maxaddrs := uint(len(addrs))
+	maxAddrs := uint(len(addrs))
 
 	p := 0
-	for p < len(body) && count < maxaddrs {
+	for p < len(body) && count < maxAddrs {
 		for p < len(body) && !(body[p] >= '0' && body[p] <= '9') {
 			p++
 		}
@@ -128,7 +128,7 @@ func parseHTTPList(body string, addrs []sys.Addr) uint {
 }
 
 func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline uint64) uint {
-	var hostaddr sys.Addr
+	var hostAddr sys.Addr
 
 	if !strings.HasPrefix(url, "http://") {
 		return 0
@@ -137,32 +137,32 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 	url = url[7:]
 
 	path := "/"
-	hostlen := len(url)
+	hostLen := len(url)
 	if i := strings.IndexByte(url, '/'); i >= 0 {
-		hostlen = i
+		hostLen = i
 		if i+1 < len(url) {
 			path = url[i:]
 		}
 	}
 
-	if hostlen == 0 || hostlen >= 256 {
+	if hostLen == 0 || hostLen >= 256 {
 		return 0
 	}
 
-	host := url[:hostlen]
+	host := url[:hostLen]
 
-	var resolvehost string
+	var resolveHost string
 	if strings.IndexByte(host, ':') >= 0 {
-		resolvehost = qtext.Snprintf(264, "%s", host)
+		resolveHost = qtext.Snprintf(264, "%s", host)
 	} else {
-		resolvehost = qtext.Snprintf(264, "%s:80", host)
+		resolveHost = qtext.Snprintf(264, "%s:80", host)
 	}
 
 	if quit.Load() != 0 || sys.Micros() >= deadline {
 		return 0
 	}
 
-	if !netchan.ResolveAddr(resolvehost, &hostaddr) {
+	if !netchan.ResolveAddr(resolveHost, &hostAddr) {
 		return 0
 	}
 
@@ -170,7 +170,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		return 0
 	}
 
-	s := sys.DialTCP(&hostaddr, time.Duration(httpListTimeout)*time.Microsecond)
+	s := sys.DialTCP(&hostAddr, time.Duration(httpListTimeout)*time.Microsecond)
 	if s == nil {
 		return 0
 	}
@@ -203,21 +203,21 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 
 		if total > 12 && strings.HasPrefix(text, "HTTP/1.") {
 			sp := strings.IndexByte(text, ' ')
-			bodyat := strings.Index(text, "\r\n\r\n")
-			if sp >= 0 && strings.HasPrefix(text[sp+1:], "200") && bodyat >= 0 {
-				headers := text[:bodyat]
-				body := text[bodyat+4:]
+			bodyAt := strings.Index(text, "\r\n\r\n")
+			if sp >= 0 && strings.HasPrefix(text[sp+1:], "200") && bodyAt >= 0 {
+				headers := text[:bodyAt]
+				body := text[bodyAt+4:]
 
-				havecontentlength := false
-				contentlength := uint64(0)
+				haveContentLength := false
+				contentLength := uint64(0)
 				if i := qtext.IndexFold(headers, "\ncontent-length:"); i >= 0 {
-					havecontentlength = true
-					contentlength = qtext.ParseUint(headers[i+16:], 10)
+					haveContentLength = true
+					contentLength = qtext.ParseUint(headers[i+16:], 10)
 				}
 
 				complete := closed
-				if havecontentlength {
-					complete = uint64(total-(bodyat+4)) == contentlength
+				if haveContentLength {
+					complete = uint64(total-(bodyAt+4)) == contentLength
 				}
 				if complete {
 					count = parseHTTPList(body, addrs)

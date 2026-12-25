@@ -489,7 +489,7 @@ func removeColors(name string) string {
 }
 
 func (s *Screen) findBestNick(partial string) int {
-	bestplayer, best := -1, -1
+	bestPlayer, best := -1, -1
 
 	for i := range protocol.MaxClients {
 		if s.client.Game.Players[i].Name != "" {
@@ -502,11 +502,11 @@ func (s *Screen) findBestNick(partial string) int {
 			name = string(b)
 			if match := strings.Index(name, partial); match >= 0 && (best == -1 || match < best) {
 				best = match
-				bestplayer = i
+				bestPlayer = i
 			}
 		}
 	}
-	return bestplayer
+	return bestPlayer
 }
 
 func (s *Screen) completeName() {
