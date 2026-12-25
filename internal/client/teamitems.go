@@ -226,28 +226,19 @@ func mapName() string {
 	return MapName.String()
 }
 
-// MapGroupName is the group a map belongs to, or "". system tells whether
-// the group is a built-in one.
-func (c *Client) MapGroupName(mapName string, system *bool) string {
-	return c.mapGroupName(mapName, system)
-}
-
 /****************************** PUBLIC FUNCTIONS ******************************/
 
 func (c *Client) teamplayNewMap() {
-	var groupname, level string
-	var system bool
-
 	c.teamVars = teamVars{}
 	c.findModelNumbers()
 
-	level = mapName()
+	level := mapName()
 	if level != c.lastMap { // map name has changed
 		c.clearLocs() // clear loc file
 		if loadLocs.Float() != 0 && c.Game.deathmatch != 0 && !c.Session.DemoPlayback {
 			if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
-				if groupname = c.MapGroupName(level, &system); groupname != "" && !system {
-					c.loadLocFile(fmt.Sprintf("%s.loc", groupname), true)
+				if group, system := c.MapGroupName(level); group != "" && !system {
+					c.loadLocFile(fmt.Sprintf("%s.loc", group), true)
 				}
 			}
 			c.lastMap = qtext.Truncate(level, qtext.MaxQPath)

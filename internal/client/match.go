@@ -1092,16 +1092,14 @@ func (c *Client) addMapGroups() {
 	c.mapGroupsInit = true
 }
 
-// "" stands for the NULL of C
-func (c *Client) mapGroupName(mapname string, system *bool) string {
-	group := c.groupWithMember(mapname)
-	if group != nil && mapname != group.name {
-		if system != nil {
-			*system = group.system
-		}
-		return group.name
+// MapGroupName returns the group a map belongs to, or "", and whether that
+// group is a built-in one.
+func (c *Client) MapGroupName(mapName string) (name string, system bool) {
+	group := c.groupWithMember(mapName)
+	if group != nil && mapName != group.name {
+		return group.name, group.system
 	}
-	return ""
+	return "", false
 }
 
 // WriteMapGroups writes the map groups of the user as commands, for the
