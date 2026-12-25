@@ -182,8 +182,8 @@ const (
 	DFModel       = 1 << 11
 )
 
-// a sound with no channel is a local only sound
-// the sound field has bits 0-2: channel, 3-12: entity
+// Flags of SvcSound. The word they sit in has the channel in bits 0-2 and
+// the entity in bits 3-12; a sound with no channel is a local one.
 const (
 	SndVolume      = 1 << 15 // a byte
 	SndAttenuation = 1 << 14 // a byte
@@ -192,7 +192,7 @@ const (
 	DefaultSoundAttenuation = 1.0
 )
 
-// temp entity events
+// Temp entity events of SvcTempEntity.
 const (
 	TESpike          = 0
 	TESuperSpike     = 1
@@ -227,7 +227,7 @@ const (
 	GameDeathmatch
 )
 
-// ZQuake protocol extensions (*z_ext serverinfo key)
+// ZQuake protocol extensions, the bits of the *z_ext serverinfo key.
 const (
 	ZExtPMType      = 1 << 0
 	ZExtPMTypeNew   = 1 << 1

@@ -288,8 +288,8 @@ func (r *Renderer) DrawTextBox(x, y int, width, lines int) {
 	r.DrawPicture(r.boxBR, cx, cy+8, 8, 8)
 }
 
-// DrawConsoleBackground draws the console picture down to the line lines, see-
-// through unless opaque.
+// DrawConsoleBackground draws the console picture down to the line lines,
+// translucent unless opaque.
 func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 	if opaque {
 		r.DrawPicture(r.conBack, 0, lines-int(r.ConHeight), int(r.ConWidth), int(r.ConHeight))

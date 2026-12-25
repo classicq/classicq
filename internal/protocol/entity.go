@@ -58,7 +58,7 @@ const (
 	URemove   = 1 << 14 // REMOVE this entity, don't add it
 	UMoreBits = 1 << 15
 
-	// if MOREBITS is set, these additional flags are read in next
+	// the second byte, sent when UMoreBits is set
 	UAngle1   = 1 << 0
 	UAngle3   = 1 << 1
 	UModel    = 1 << 2

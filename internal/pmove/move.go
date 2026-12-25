@@ -40,6 +40,7 @@ type PhysEnt struct {
 // Type is the kind of movement a State is in.
 type Type int
 
+// The movement types.
 const (
 	Normal       Type = iota // normal ground movement
 	OldSpectator             // fly, no clip to world (QW bug)
@@ -103,7 +104,7 @@ type Vars struct {
 // PlayerMins is the low corner of the player's bounding box.
 var PlayerMins = qmath.Vec3{-16, -16, -24}
 
-// PlayerMaxs is its high corner.
+// PlayerMaxs is the high corner of the player's bounding box.
 var PlayerMaxs = qmath.Vec3{16, 16, 32}
 
 const (

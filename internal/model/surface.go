@@ -48,8 +48,11 @@ type Edge struct {
 	V [2]uint32
 }
 
-const WarpVertexSize = 5 // xyz s1t1
-const VertexSize = 9     // xyz s1t1 s2t2 s3t3
+// Floats in a vertex of a WarpPoly and of a Poly.
+const (
+	WarpVertexSize = 5 // xyz s1t1
+	VertexSize     = 9 // xyz s1t1 s2t2 s3t3
+)
 
 // WarpPoly is a piece of a sky or water surface.
 type WarpPoly struct {

@@ -101,19 +101,19 @@ func newNoTexture() *Texture {
 	return tx
 }
 
-// IsTurbTexture tells whether the name is that of a liquid in the format of
+// IsTurbTexture reports whether the name is that of a liquid in the format of
 // the map.
 func (m *Model) IsTurbTexture(name string) bool {
 	return (m.BSPVersion == BSPVersionQ1 && qtext.At(name, 0) == '*') ||
 		(m.BSPVersion == BSPVersionHL && qtext.At(name, 0) == '!')
 }
 
-// IsSkyTexture tells whether the name is that of a sky.
+// IsSkyTexture reports whether the name is that of a sky.
 func IsSkyTexture(name string) bool {
 	return qtext.At(name, 0) == 's' && qtext.At(name, 1) == 'k' && qtext.At(name, 2) == 'y'
 }
 
-// IsAlphaTexture tells whether the name is that of a fence texture, where
+// IsAlphaTexture reports whether the name is that of a fence texture, where
 // palette index 255 is transparent.
 func IsAlphaTexture(name string) bool {
 	return qtext.At(name, 0) == '{'

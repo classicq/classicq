@@ -108,8 +108,8 @@ type Screen struct {
 	chatPos    int
 }
 
-// New returns a screen that draws the game of c through r, with hud,
-// menu and b on top.
+// New returns a screen that draws the game of c through r, with h, m and b
+// on top.
 func New(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
 	return &Screen{
 		renderer:        r,

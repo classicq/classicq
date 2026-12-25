@@ -53,7 +53,7 @@ type Leaf struct {
 	VisFrame         int        // node needs to be traversed if current
 	MinMaxs          [6]float32 // for bounding box culling
 	ParentNum        uint32
-	Contents         int16 // wil be a negative contents number
+	Contents         int16 // one of the Contents values
 	compressedVis    []byte
 	FirstMarkSurface uint32
 	NumMarkSurfaces  int

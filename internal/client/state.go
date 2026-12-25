@@ -36,8 +36,8 @@ import (
 
 const maxProjectiles = 32
 
-// PlayerState is the information needed by a player entity
-// to do move prediction and to generate a drawable entity
+// PlayerState is what a player entity needs for move prediction and for
+// drawing.
 type PlayerState struct {
 	MessageNum int // all players won't be updated each frame
 
@@ -152,11 +152,12 @@ type staticEntity struct {
 // State is how far the connection has got.
 type State int
 
+// The connection states, in the order a connection goes through them.
 const (
 	Disconnected State = iota // full screen console with no connection
 	demoStart                 // starting up a demo
-	Connected                 // netchan_t established, waiting for svc_serverdata
-	onServer                  // processing data lists, donwloading, etc
+	Connected                 // the channel is up, waiting for SvcServerData
+	onServer                  // processing data lists, downloading, etc
 	Active                    // everything is in, so frames can be rendered
 )
 
@@ -255,7 +256,7 @@ type Game struct {
 
 	ParseCount       int // server message counter
 	oldParseCount    int
-	ValidSequence    int // this is the sequence number of the last good packetentity_t we got. If this is 0, we can't render a frame yet
+	ValidSequence    int // sequence of the last good entity update; no frame is drawn while it is 0
 	oldValidSequence int
 
 	Spectator int
@@ -374,7 +375,7 @@ type Client struct {
 	imitatedClientNum int
 	imitatedOSNum     int
 	ServerActive      bool
-	// sb_updates counts the frames the status bar was drawn in since it last
+	// StatusBarUpdates counts the frames the status bar was drawn in since it last
 	// changed; past the number of video pages it is left alone.
 	StatusBarUpdates int
 
@@ -442,7 +443,7 @@ type Client struct {
 
 	// entities
 	modelNames            [numKnownModels]string
-	ModelIndices          [numKnownModels]int // model numbers, typed as the enum in C
+	ModelIndices          [numKnownModels]int // model numbers by knownModel
 	numProjectiles        int
 	numOldProjectiles     int
 	projectilesParseCount int

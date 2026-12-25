@@ -17,7 +17,7 @@
 
 package protocol
 
-// stats are integers communicated to the client by the server
+// Stats are integers the server keeps the client informed of.
 const (
 	MaxStats          = 32
 	StatHealth        = 0
