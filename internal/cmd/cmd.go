@@ -828,21 +828,19 @@ func AddMacro(name string, f func() string) {
 	AddMacroFlags(name, f, false)
 }
 
-// MacroValue returns the text of the macro s starts with and whether
-// there is one; nameLen receives the length of its name.
-func MacroValue(s string, nameLen *int) (string, bool) {
+// MacroValue returns the text of the macro s starts with, the length of
+// its name and whether there is one.
+func MacroValue(s string) (value string, nameLen int, ok bool) {
 	for i := 0; i < numMacros; i++ {
 		macro := &macros[i]
 		if qtext.CompareFoldN(s, macro.name, uint(len(macro.name))) == 0 {
 			if CurrentBuffer == MainBuffer && macro.teamplay {
 				CurrentBuffer = commsBuffer
 			}
-			*nameLen = len(macro.name)
-			return macro.function(), true
+			return macro.function(), len(macro.name), true
 		}
 	}
-	*nameLen = 0
-	return "", false
+	return "", 0, false
 }
 
 var sortedMacros []*macro
@@ -905,8 +903,7 @@ func Expand(data string, maxLen int) string {
 				}
 			}
 
-			var macroLen int
-			str, have := MacroValue(string(buf), &macroLen)
+			str, macroLen, have := MacroValue(string(buf))
 			nameLen := macroLen
 			if bestvar != nil && (!have || len(bestvar.Name) > macroLen) {
 				str = bestvar.String()
