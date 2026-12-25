@@ -29,7 +29,7 @@ import (
 // the textures of the models: replacement images, the pixels from the model
 // files and their fullbright masks
 
-func (r *Renderer) loadExternalTexture(mod *model.Model, tx *model.Texture, mode int, mapname, groupname string) int {
+func (r *Renderer) loadExternalTexture(mod *model.Model, tx *model.Texture, mode int, mapName, groupName string) int {
 	if mod.BSPVersion == model.BSPVersionHL {
 		return 0
 	}
@@ -47,15 +47,15 @@ func (r *Renderer) loadExternalTexture(mod *model.Model, tx *model.Texture, mode
 	name := tx.Name
 
 	if mod.IsWorld {
-		if tx.Tex = r.loadTextureImage(fmt.Sprintf("textures/%s/%s", mapname, name), name, 0, 0, mode); tx.Tex != 0 {
+		if tx.Tex = r.loadTextureImage(fmt.Sprintf("textures/%s/%s", mapName, name), name, 0, 0, mode); tx.Tex != 0 {
 			if !mod.IsTurbTexture(name) {
-				tx.Fullbright = r.loadTextureImage(fmt.Sprintf("textures/%s/%s_luma", mapname, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|texLuma)
+				tx.Fullbright = r.loadTextureImage(fmt.Sprintf("textures/%s/%s_luma", mapName, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|texLuma)
 			}
 		} else {
-			if groupname != "" {
-				if tx.Tex = r.loadTextureImage(fmt.Sprintf("textures/%s/%s", groupname, name), name, 0, 0, mode); tx.Tex != 0 {
+			if groupName != "" {
+				if tx.Tex = r.loadTextureImage(fmt.Sprintf("textures/%s/%s", groupName, name), name, 0, 0, mode); tx.Tex != 0 {
 					if !mod.IsTurbTexture(name) {
-						tx.Fullbright = r.loadTextureImage(fmt.Sprintf("textures/%s/%s_luma", groupname, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|texLuma)
+						tx.Fullbright = r.loadTextureImage(fmt.Sprintf("textures/%s/%s_luma", groupName, name), fmt.Sprintf("@fb_%s", name), 0, 0, mode|texLuma)
 					}
 				}
 			}
@@ -123,13 +123,13 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 		(scaleTurbTextures.Float() == 0 && mod.IsTurbTexture(tx.Name)) {
 		noScaleFlag = texNoScale
 	}
-	texmode := texMipmap | noScaleFlag
+	texMode := texMipmap | noScaleFlag
 	mipTexLevel := 0
 	if noScaleFlag == 0 {
 		mipTexLevel = int(miptexLevel.Float())
 	}
 
-	if r.loadExternalTexture(mod, tx, texmode, mapName, groupName) != 0 {
+	if r.loadExternalTexture(mod, tx, texMode, mapName, groupName) != 0 {
 		return
 	}
 
@@ -140,23 +140,23 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 			if model.IsAlphaTexture(tx.Name) {
 				alphaFlag = texAlpha
 			}
-			tx.Tex = r.loadTexturePixels(data, tx.Name, int(tx.Width), int(tx.Height), texmode|alphaFlag)
+			tx.Tex = r.loadTexturePixels(data, tx.Name, int(tx.Width), int(tx.Height), texMode|alphaFlag)
 			return
 		}
 	}
 
-	var texname string
+	var texName string
 	var width, height int
 	var data []byte
 
 	if !noData && offsets[0] != 0 {
-		texname = tx.Name
+		texName = tx.Name
 		width = int(tx.Width) >> mipTexLevel
 		height = int(tx.Height) >> mipTexLevel
 		data = mt[offsets[mipTexLevel]:]
 	} else {
 		// C points at the checkerboard mip and then draws a fresh one over it
-		texname = model.NoTexture.Name
+		texName = model.NoTexture.Name
 		width = 32 >> mipTexLevel
 		height = 32 >> mipTexLevel
 		data = checkerboard(width, height, 16/(1<<mipTexLevel))
@@ -169,9 +169,9 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 	if model.IsAlphaTexture(tx.Name) {
 		alphaFlag = texAlpha
 	}
-	tx.Tex = r.loadTexture(texname, width, height, data, texmode|brightenFlag|alphaFlag, 1)
+	tx.Tex = r.loadTexture(texName, width, height, data, texMode|brightenFlag|alphaFlag, 1)
 	if !mod.IsTurbTexture(tx.Name) && hasFullbrights(data, width*height) {
-		tx.Fullbright = r.loadTexture(fmt.Sprintf("@fb_%s", texname), width, height, data, texmode|texFullbright, 1)
+		tx.Fullbright = r.loadTexture(fmt.Sprintf("@fb_%s", texName), width, height, data, texMode|texFullbright, 1)
 	}
 }
 
@@ -191,36 +191,36 @@ func (r *Renderer) loadExternalSkin(mod *model.Model, identifier string, fbTexNu
 		return 0
 	}
 
-	texmode := texMipmap
+	texMode := texMipmap
 	if scaleModelTextures.Float() == 0 {
-		texmode |= texNoScale
+		texMode |= texNoScale
 	}
 
-	loadpath := qtext.Truncate(fmt.Sprintf("textures/models/%s", identifier), 64)
-	texnum := r.loadTextureImage(loadpath, identifier, 0, 0, texmode)
+	loadPath := qtext.Truncate(fmt.Sprintf("textures/models/%s", identifier), 64)
+	texNum := r.loadTextureImage(loadPath, identifier, 0, 0, texMode)
 
-	if texnum == 0 {
-		loadpath = qtext.Truncate(fmt.Sprintf("textures/%s", identifier), 64)
-		texnum = r.loadTextureImage(loadpath, identifier, 0, 0, texmode)
+	if texNum == 0 {
+		loadPath = qtext.Truncate(fmt.Sprintf("textures/%s", identifier), 64)
+		texNum = r.loadTextureImage(loadPath, identifier, 0, 0, texMode)
 	}
 
 	*fbTexNum = 0
-	return texnum
+	return texNum
 }
 
 // LoadModelSkin returns the texture of an alias model skin and its fullbright
 // mask, or 0.
 func (r *Renderer) LoadModelSkin(mod *model.Model, identifier string, width, height int, pixels []byte) (texNum, fbTexNum int) {
-	texmode := texMipmap
+	texMode := texMipmap
 	if scaleModelTextures.Float() == 0 && !mod.IsWorld {
-		texmode |= texNoScale
+		texMode |= texNoScale
 	}
 
 	if texNum = r.loadExternalSkin(mod, identifier, &fbTexNum); texNum == 0 {
-		texNum = r.loadTexture(identifier, width, height, pixels, texmode, 1)
+		texNum = r.loadTexture(identifier, width, height, pixels, texMode, 1)
 
 		if hasFullbrights(pixels, width*height) {
-			fbTexNum = r.loadTexture(fmt.Sprintf("@fb_%s", identifier), width, height, pixels, texmode|texFullbright, 1)
+			fbTexNum = r.loadTexture(fmt.Sprintf("@fb_%s", identifier), width, height, pixels, texMode|texFullbright, 1)
 		}
 	}
 
@@ -228,33 +228,33 @@ func (r *Renderer) LoadModelSkin(mod *model.Model, identifier string, width, hei
 }
 
 func (r *Renderer) loadExternalSpriteSkin(mod *model.Model, identifier string) int {
-	texmode := texMipmap | texAlpha
+	texMode := texMipmap | texAlpha
 	if scaleModelTextures.Float() == 0 && !mod.IsWorld {
-		texmode |= texNoScale
+		texMode |= texNoScale
 	}
 
-	loadpath := qtext.Truncate(fmt.Sprintf("textures/sprites/%s", identifier), 64)
-	texnum := r.loadTextureImage(loadpath, identifier, 0, 0, texmode)
+	loadPath := qtext.Truncate(fmt.Sprintf("textures/sprites/%s", identifier), 64)
+	texNum := r.loadTextureImage(loadPath, identifier, 0, 0, texMode)
 
-	if texnum == 0 {
-		loadpath = qtext.Truncate(fmt.Sprintf("textures/%s", identifier), 64)
-		texnum = r.loadTextureImage(loadpath, identifier, 0, 0, texmode)
+	if texNum == 0 {
+		loadPath = qtext.Truncate(fmt.Sprintf("textures/%s", identifier), 64)
+		texNum = r.loadTextureImage(loadPath, identifier, 0, 0, texMode)
 	}
 
-	return texnum
+	return texNum
 }
 
 // LoadSpriteFrame returns the texture of a sprite frame.
 func (r *Renderer) LoadSpriteFrame(mod *model.Model, identifier string, width, height int, pixels []byte) int {
-	texmode := texMipmap | texAlpha
+	texMode := texMipmap | texAlpha
 	if scaleModelTextures.Float() == 0 && !mod.IsWorld {
-		texmode |= texNoScale
+		texMode |= texNoScale
 	}
 
-	texnum := r.loadExternalSpriteSkin(mod, identifier)
-	if texnum == 0 {
-		texnum = r.loadTexture(identifier, width, height, pixels, texmode, 1)
+	texNum := r.loadExternalSpriteSkin(mod, identifier)
+	if texNum == 0 {
+		texNum = r.loadTexture(identifier, width, height, pixels, texMode, 1)
 	}
 
-	return texnum
+	return texNum
 }

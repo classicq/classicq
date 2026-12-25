@@ -158,15 +158,15 @@ func (r *Renderer) animateLight() {
 	}
 }
 
-func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodenum uint32) {
-	if nodenum >= uint32(mod.NumNodes) {
+func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodeNum uint32) {
+	if nodeNum >= uint32(mod.NumNodes) {
 		return
 	}
 
-	node := &mod.Nodes[nodenum]
+	node := &mod.Nodes[nodeNum]
 
-	splitplane := &mod.Planes[node.PlaneNum]
-	dist := splitplane.Diff(&light.Origin)
+	splitPlane := &mod.Planes[node.PlaneNum]
+	dist := splitPlane.Diff(&light.Origin)
 
 	if dist > light.Radius {
 		r.markLights(mod, light, bit, node.Children[0])
@@ -177,14 +177,14 @@ func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodenum u
 		return
 	}
 
-	dlightframecount := r.lightFrameCount
+	dlightFrameCount := r.lightFrameCount
 
 	// mark the polygons
 	for i := uint32(0); i < node.NumSurfaces; i++ {
 		surf := &r.world.Surfaces[node.FirstSurface+i]
-		if surf.DlightFrame != dlightframecount {
+		if surf.DlightFrame != dlightFrameCount {
 			surf.DlightBits = 0
-			surf.DlightFrame = dlightframecount
+			surf.DlightFrame = dlightFrameCount
 		}
 		surf.DlightBits |= bit
 	}
@@ -214,18 +214,18 @@ func (r *Renderer) pushLights() {
 	}
 }
 
-func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodenum uint32, start, end *qmath.Vec3) bool {
+func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodeNum uint32, start, end *qmath.Vec3) bool {
 	var node *model.Node
 	var plane *qmath.Plane
 	var front, back float32
 	var mid qmath.Vec3
 
 	for {
-		if nodenum >= uint32(mod.NumNodes) {
+		if nodeNum >= uint32(mod.NumNodes) {
 			return false // didn't hit anything
 		}
 
-		node = &mod.Nodes[nodenum]
+		node = &mod.Nodes[nodeNum]
 
 		plane = &mod.Planes[node.PlaneNum]
 
@@ -241,7 +241,7 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 		if (back < 0) != (front < 0) {
 			break
 		}
-		nodenum = node.Children[qmath.Btoi(front < 0)]
+		nodeNum = node.Children[qmath.Btoi(front < 0)]
 	}
 
 	frac := front / (front - back)
@@ -332,7 +332,7 @@ func (r *Renderer) lightPoint(p *qmath.Vec3) int {
 }
 
 func (r *Renderer) setupFrame() {
-	var testorigin qmath.Vec3
+	var testOrigin qmath.Vec3
 
 	// don't allow cheats in multiplayer
 	fullbright.SetFloatRaw(0)
@@ -356,17 +356,17 @@ func (r *Renderer) setupFrame() {
 	// check above and below so crossing solid water doesn't draw wrong
 	if r.viewLeaf.Contents <= model.ContentsWater && r.viewLeaf.Contents >= model.ContentsLava {
 		// look up a bit
-		testorigin = r.ViewOrigin
-		testorigin[2] += 10
-		leaf := r.world.PointInLeaf(testorigin)
+		testOrigin = r.ViewOrigin
+		testOrigin[2] += 10
+		leaf := r.world.PointInLeaf(testOrigin)
 		if leaf.Contents == model.ContentsEmpty {
 			r.viewLeaf2 = leaf
 		}
 	} else if r.viewLeaf.Contents == model.ContentsEmpty {
 		// look down a bit
-		testorigin = r.ViewOrigin
-		testorigin[2] -= 10
-		leaf := r.world.PointInLeaf(testorigin)
+		testOrigin = r.ViewOrigin
+		testOrigin[2] -= 10
+		leaf := r.world.PointInLeaf(testOrigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
 			r.viewLeaf2 = leaf
 		}
@@ -378,7 +378,7 @@ func (r *Renderer) setupFrame() {
 
 // projection and view matrices, replaces R_SetupGL
 func (r *Renderer) setupScene() {
-	var proj, glproj, view [16]float32
+	var proj, glProj, view [16]float32
 	var vp [4]int
 
 	// viewport, top-left origin for SDL_GPU
@@ -392,17 +392,17 @@ func (r *Renderer) setupScene() {
 	r.setViewport(float32(x), float32(y), float32(w), float32(h))
 
 	aspect := float32(r.scene.View.Rect.Width) / float32(r.scene.View.Rect.Height)
-	farclip := max(int(farClip.Float()), 4096)
-	znear := float32(4)
-	zfar := float32(farclip)
+	farClip := max(int(farClip.Float()), 4096)
+	zNear := float32(4)
+	zfar := float32(farClip)
 	f := float32(1 / math.Tan(float64(r.scene.View.FovY)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1
 	proj[0] = f / aspect
 	proj[5] = f
-	proj[10] = zfar / (znear - zfar)
+	proj[10] = zfar / (zNear - zfar)
 	proj[11] = -1
-	proj[14] = znear * zfar / (znear - zfar)
+	proj[14] = zNear * zfar / (zNear - zfar)
 
 	// view, rotation rows vright / vup / -vpn
 	mat4Identity(view[:])
@@ -416,15 +416,15 @@ func (r *Renderer) setupScene() {
 	mat4Multiply(proj[:], view[:], r.viewProj[:])
 
 	// GL-convention projection and bottom-left viewport for qglProject
-	glproj = proj
-	glproj[10] = -(zfar + znear) / (zfar - znear)
-	glproj[14] = -2 * zfar * znear / (zfar - znear)
+	glProj = proj
+	glProj[10] = -(zfar + zNear) / (zfar - zNear)
+	glProj[14] = -2 * zfar * zNear / (zfar - zNear)
 
 	vp[0] = x
 	vp[1] = r.FrameHeight - (y + h)
 	vp[2] = w
 	vp[3] = h
-	r.setSceneMatrices(view[:], glproj[:], vp[:])
+	r.setSceneMatrices(view[:], glProj[:], vp[:])
 }
 
 func (r *Renderer) drawEntityList(list []Entity) {

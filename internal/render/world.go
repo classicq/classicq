@@ -105,31 +105,31 @@ func (r *Renderer) shutdownWorld() {
 }
 
 // triangle fan over a contiguous vertex range, returns index count
-func (r *Renderer) allocFanIndices(firstvert uint32, numverts int, firstindex *uint32) uint32 {
-	if numverts < 3 {
+func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int, firstIndex *uint32) uint32 {
+	if numVerts < 3 {
 		return 0
 	}
-	n := uint32(numverts-2) * 3
-	idx := r.allocIndices(n, firstindex)
+	n := uint32(numVerts-2) * 3
+	idx := r.allocIndices(n, firstIndex)
 	if idx == nil {
 		return 0
 	}
-	for k := uint32(0); k < uint32(numverts)-2; k++ {
-		idx[k*3+0] = firstvert
-		idx[k*3+1] = firstvert + k + 1
-		idx[k*3+2] = firstvert + k + 2
+	for k := uint32(0); k < uint32(numVerts)-2; k++ {
+		idx[k*3+0] = firstVert
+		idx[k*3+1] = firstVert + k + 1
+		idx[k*3+2] = firstVert + k + 2
 	}
 	return n
 }
 
 // streamed flat-coloured fan from a surface's fastpolys (fastsky, fastturb)
 func (r *Renderer) emitFastPolyColoured(fa *model.Surface, rgb []byte) {
-	var firstvert, firstindex uint32
+	var firstVert, firstIndex uint32
 
 	if fa.FastPolys == nil || fa.NumEdges < 3 {
 		return
 	}
-	v := r.allocVerts(uint32(fa.NumEdges), &firstvert)
+	v := r.allocVerts(uint32(fa.NumEdges), &firstVert)
 	if v == nil {
 		return
 	}
@@ -144,9 +144,9 @@ func (r *Renderer) emitFastPolyColoured(fa *model.Surface, rgb []byte) {
 		v[i].rgba[2] = rgb[2]
 		v[i].rgba[3] = 255
 	}
-	n := r.allocFanIndices(firstvert, fa.NumEdges, &firstindex)
+	n := r.allocFanIndices(firstVert, fa.NumEdges, &firstIndex)
 	if n != 0 {
-		r.addBatch(pipeTex, r.whiteTexture(), nil, r.dynamicVertexBuffer(), firstindex, n, r.currentMVP)
+		r.addBatch(pipeTex, r.whiteTexture(), nil, r.dynamicVertexBuffer(), firstIndex, n, r.currentMVP)
 	}
 }
 
@@ -160,32 +160,32 @@ type lightInfo struct {
 func (r *Renderer) buildLightList(surf *model.Surface) int {
 	var impact qmath.Vec3
 	var local [2]int
-	var tdmin, sdmin, distmin int
+	var tdmin, sdmin, distMin int
 
-	numdlights := 0
+	numDlights := 0
 
 	smax := (int(surf.Extents[0]) >> 4) + 1
 	tmax := (int(surf.Extents[1]) >> 4) + 1
 	tex := surf.TexInfo
 
-	dlightbits := uint32(surf.DlightBits)
+	dlightBits := uint32(surf.DlightBits)
 	lights := &r.scene.Lights
 
-	for lnum := 0; lnum < MaxLights && dlightbits != 0; lnum++ {
-		if dlightbits&(uint32(1)<<uint(lnum)) == 0 {
+	for lnum := 0; lnum < MaxLights && dlightBits != 0; lnum++ {
+		if dlightBits&(uint32(1)<<uint(lnum)) == 0 {
 			continue // not lit by this light
 		}
 
-		dlightbits &^= uint32(1) << uint(lnum)
+		dlightBits &^= uint32(1) << uint(lnum)
 
 		dist := surf.Plane.Diff(&lights[lnum].Origin)
 		irad := int((float64(lights[lnum].Radius) - math.Abs(float64(dist))) * 256)
-		iminlight := int(lights[lnum].MinLight * 256)
-		if irad < iminlight {
+		minLight := int(lights[lnum].MinLight * 256)
+		if irad < minLight {
 			continue
 		}
 
-		iminlight = irad - iminlight
+		minLight = irad - minLight
 
 		for i := range 3 {
 			impact[i] = lights[lnum].Origin[i] - surf.Plane.Normal[i]*dist
@@ -208,24 +208,24 @@ func (r *Renderer) buildLightList(surf *model.Surface) int {
 		}
 
 		if sdmin > tdmin {
-			distmin = (sdmin << 8) + (tdmin << 7)
+			distMin = (sdmin << 8) + (tdmin << 7)
 		} else {
-			distmin = (tdmin << 8) + (sdmin << 7)
+			distMin = (tdmin << 8) + (sdmin << 7)
 		}
 
-		if distmin < iminlight {
+		if distMin < minLight {
 			// save dlight info
-			light := &r.lightList[numdlights]
-			light.minLight = iminlight
+			light := &r.lightList[numDlights]
+			light.minLight = minLight
 			light.rad = irad
 			light.local[0] = local[0]
 			light.local[1] = local[1]
 			light.kind = lights[lnum].Type
-			numdlights++
+			numDlights++
 		}
 	}
 
-	return numdlights
+	return numDlights
 }
 
 var lightColors = [NumLightTypes][3]int{
@@ -241,14 +241,14 @@ var lightColors = [NumLightTypes][3]int{
 }
 
 // buildLightList must be called first!
-func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
+func (r *Renderer) addDynamicLights(surf *model.Surface, numDlights int) {
 	var color [3]int
 	var idist int
 
 	smax := (int(surf.Extents[0]) >> 4) + 1
 	tmax := (int(surf.Extents[1]) >> 4) + 1
 
-	for i := range numdlights {
+	for i := range numDlights {
 		light := &r.lightList[i]
 		if colorLights.Float() != 0 {
 			color = lightColors[light.kind]
@@ -257,7 +257,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 		}
 
 		irad := light.rad
-		iminlight := light.minLight
+		minLight := light.minLight
 
 		tdSigned := light.local[1]
 		dest := 0
@@ -280,7 +280,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 				} else {
 					idist = (td << 8) + (sd << 7)
 				}
-				if idist < iminlight {
+				if idist < minLight {
 					tmp := (irad - idist) >> 7
 					r.blockLights[dest+0] += uint32(tmp * color[0])
 					r.blockLights[dest+1] += uint32(tmp * color[1])
@@ -292,16 +292,16 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numdlights int) {
 	}
 }
 
-func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blocksize int) {
+func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blockSize int) {
 	// add all the lightmaps
 	if lightmap != nil {
 		for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
 			scale := uint32(r.lightStyleValue[surf.Styles[maps]])
 			surf.CachedLight[maps] = int(scale) // 8.8 fraction
-			for i := range blocksize {
+			for i := range blockSize {
 				r.blockLights[i] += uint32(lightmap[i]) * scale
 			}
-			lightmap = lightmap[blocksize:] // skip to next lightmap
+			lightmap = lightmap[blockSize:] // skip to next lightmap
 		}
 	}
 }
@@ -359,32 +359,32 @@ func (r *Renderer) storeLightmap(stride, smax, tmax int, dest []byte) {
 }
 
 // Combine and scale multiple lightmaps into the 8.8 format in blocklights
-func (r *Renderer) buildLightmap(surf *model.Surface, dest []byte, stride int, numdlights int) {
-	surf.CachedDlight = numdlights != 0
+func (r *Renderer) buildLightmap(surf *model.Surface, dest []byte, stride int, numDlights int) {
+	surf.CachedDlight = numDlights != 0
 
 	smax := (int(surf.Extents[0]) >> 4) + 1
 	tmax := (int(surf.Extents[1]) >> 4) + 1
 	size := smax * tmax
 	stride -= smax * 4
-	blocksize := size * 3
+	blockSize := size * 3
 	lightmap := surf.Samples
 
 	// set to full bright if no light data
 	if r.world.LightData == nil {
-		for i := range blocksize {
+		for i := range blockSize {
 			r.blockLights[i] = 255 << 8
 		}
 	} else {
 		// clear to no light
-		for i := range blocksize {
+		for i := range blockSize {
 			r.blockLights[i] = 0
 		}
 
-		r.addAllLightmaps(lightmap, surf, blocksize)
+		r.addAllLightmaps(lightmap, surf, blockSize)
 
 		// add all the dynamic lights
-		if numdlights != 0 {
-			r.addDynamicLights(surf, numdlights)
+		if numDlights != 0 {
+			r.addDynamicLights(surf, numDlights)
 		}
 	}
 
@@ -423,7 +423,7 @@ func (r *Renderer) textureAnimation(base *model.Texture) *model.Texture {
 
 func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 	styleModified := false
-	var numdlights int
+	var numDlights int
 
 	r.brushPolys++
 
@@ -441,16 +441,16 @@ func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 
 	if DynamicLights.Float() != 0 {
 		if fa.DlightFrame == r.frameCount {
-			numdlights = r.buildLightList(fa)
+			numDlights = r.buildLightList(fa)
 		} else {
-			numdlights = 0
+			numDlights = 0
 		}
 
-		if numdlights == 0 && !fa.CachedDlight && !styleModified {
+		if numDlights == 0 && !fa.CachedDlight && !styleModified {
 			return
 		}
 	} else {
-		numdlights = 0
+		numDlights = 0
 	}
 
 	r.lightmapModified[fa.LightmapNum] = true
@@ -477,7 +477,7 @@ func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 	}
 	base := fa.LightmapNum * blockWidth * blockHeight * 4
 	base += (fa.LightT*blockWidth + fa.LightS) * 4
-	r.buildLightmap(fa, r.lightmaps[base:], blockWidth*4, numdlights)
+	r.buildLightmap(fa, r.lightmaps[base:], blockWidth*4, numDlights)
 }
 
 // uploads happen later in uploadLightmaps, only the CPU copy is touched here
@@ -560,7 +560,7 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 }
 
 func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe int, next func(*model.Poly) *model.Poly) {
-	var firstindex uint32
+	var firstIndex uint32
 
 	for j := range (maxNamedTextures + 31) / 32 {
 		if used[j] == 0 {
@@ -570,20 +570,20 @@ func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe in
 			if used[j]&(1<<uint(i)) == 0 {
 				continue
 			}
-			runcount := uint32(0)
-			runfirst := uint32(0)
+			runCount := uint32(0)
+			runFirst := uint32(0)
 			for p := polys[j*32+i]; p != nil; p = next(p) {
-				n := r.allocFanIndices(uint32(p.FirstIndex), p.NumVerts, &firstindex)
+				n := r.allocFanIndices(uint32(p.FirstIndex), p.NumVerts, &firstIndex)
 				if n == 0 {
 					continue
 				}
-				if runcount == 0 {
-					runfirst = firstindex
+				if runCount == 0 {
+					runFirst = firstIndex
 				}
-				runcount += n
+				runCount += n
 			}
-			if runcount != 0 {
-				r.addBatch(pipe, j*32+i, nil, r.currentVB.buf, runfirst, runcount, r.currentMVP)
+			if runCount != 0 {
+				r.addBatch(pipe, j*32+i, nil, r.currentVB.buf, runFirst, runCount, r.currentMVP)
 			}
 		}
 		used[j] = 0
@@ -624,13 +624,13 @@ var turbSin = [turbSinSize]byte{
 
 func sinTableApprox(time float32) float32 {
 	// TURBSCALE is a double in C, (float)turbSinSize / (2 * M_PI)
-	sinlerpf := float32(float64(time) * (float64(turbSinSize) / (2 * float64(math.Pi))))
-	sinlerp1 := int(math.Floor(float64(sinlerpf)))
-	sinlerp2 := sinlerp1 + 1
-	lerptime := sinlerpf - float32(sinlerp1)
+	sinLerpF := float32(float64(time) * (float64(turbSinSize) / (2 * float64(math.Pi))))
+	sinLerp1 := int(math.Floor(float64(sinLerpF)))
+	sinLerp2 := sinLerp1 + 1
+	lerpTime := sinLerpF - float32(sinLerp1)
 
-	lerp := float32(turbSin[sinlerp1&(turbSinSize-1)])*(1-lerptime) +
-		float32(turbSin[sinlerp2&(turbSinSize-1)])*lerptime
+	lerp := float32(turbSin[sinLerp1&(turbSinSize-1)])*(1-lerpTime) +
+		float32(turbSin[sinLerp2&(turbSinSize-1)])*lerpTime
 	return float32(-8 + float64(16*lerp)/255.0)
 }
 
@@ -646,9 +646,9 @@ func causticTexCoords(v []float32, time float64, s, t *float32) {
 }
 
 // emits one decal batch over the chained polys with per-frame CPU texcoords
-func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texnum int) {
-	var firstvert, firstindex uint32
-	var batchfirst, total uint32
+func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texNum int) {
+	var firstVert, firstIndex uint32
+	var batchFirst, total uint32
 	var s, t float32
 
 	time := r.scene.Time
@@ -662,8 +662,8 @@ func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texnum int)
 			}
 			continue
 		}
-		out := r.allocVerts(uint32(p.NumVerts), &firstvert)
-		idx := r.allocIndices(uint32(p.NumVerts-2)*3, &firstindex)
+		out := r.allocVerts(uint32(p.NumVerts), &firstVert)
+		idx := r.allocIndices(uint32(p.NumVerts-2)*3, &firstIndex)
 		if out == nil || idx == nil {
 			break
 		}
@@ -688,12 +688,12 @@ func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texnum int)
 			out[i].rgba[3] = 255
 		}
 		for j := 0; j < p.NumVerts-2; j++ {
-			idx[j*3+0] = firstvert
-			idx[j*3+1] = firstvert + uint32(j) + 1
-			idx[j*3+2] = firstvert + uint32(j) + 2
+			idx[j*3+0] = firstVert
+			idx[j*3+1] = firstVert + uint32(j) + 1
+			idx[j*3+2] = firstVert + uint32(j) + 2
 		}
 		if total == 0 {
-			batchfirst = firstindex
+			batchFirst = firstIndex
 		}
 		total += uint32(p.NumVerts-2) * 3
 
@@ -705,8 +705,8 @@ func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texnum int)
 	}
 
 	if total != 0 {
-		r.addBatch(pipeModNoDepthWrite, texnum, nil,
-			r.dynamicVertexBuffer(), batchfirst, total, r.currentMVP)
+		r.addBatch(pipeModNoDepthWrite, texNum, nil,
+			r.dynamicVertexBuffer(), batchFirst, total, r.currentMVP)
 	}
 }
 
@@ -731,12 +731,12 @@ func (r *Renderer) initOtherTextures() {
 	r.detailTexture = r.loadTextureImage("textures/detail", "", 256, 256, flags)
 }
 
-func (r *Renderer) clearTextureChains(clmodel *model.Model) {
+func (r *Renderer) clearTextureChains(mdl *model.Model) {
 	r.fullbrightUsed = [(maxNamedTextures + 31) / 32]uint32{}
 	r.lumaUsed = [(maxNamedTextures + 31) / 32]uint32{}
 
-	for i := 0; i < clmodel.NumTextures; i++ {
-		if texture := clmodel.Textures[i]; texture != nil {
+	for i := 0; i < mdl.NumTextures; i++ {
+		if texture := mdl.Textures[i]; texture != nil {
 			texture.Chain[0] = nil
 			texture.Chain[1] = nil
 			texture.ChainTail[0] = &texture.Chain[0]
@@ -751,7 +751,7 @@ func (r *Renderer) clearTextureChains(clmodel *model.Model) {
 
 	r.skyChain = nil
 	r.skyChainTail = &r.skyChain
-	if clmodel == r.world {
+	if mdl == r.world {
 		r.waterChain = nil
 		r.waterChainTail = &r.waterChain
 	}
@@ -761,7 +761,7 @@ func (r *Renderer) clearTextureChains(clmodel *model.Model) {
 }
 
 func (r *Renderer) drawTextureChains(mod *model.Model) {
-	var firstindex uint32
+	var firstIndex uint32
 
 	drawLumasGlowing := r.scene.AllowLumas && fullbrightBModels.Float() != 0
 	drawCaustics := r.underwaterTexture != 0 && caustics.Float() != 0
@@ -780,9 +780,9 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 
 		drawFullbrights := t.IsLuma != 0 || fullbrightBModels.Float() != 0
 
-		runcount := uint32(0)
-		runfirst := uint32(0)
-		runpage := -1
+		runCount := uint32(0)
+		runFirst := uint32(0)
+		runPage := -1
 
 		for waterline := range 2 {
 			for s := mod.Textures[i].Chain[waterline]; s != nil; s = s.ChainNext {
@@ -791,19 +791,19 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 				}
 
 				// batch breaks on lightmap page change
-				if runcount != 0 && s.LightmapNum != runpage {
-					r.addBatch(pipeWorld, t.Tex, r.lightmapPages[runpage],
-						r.currentVB.buf, runfirst, runcount, r.currentMVP)
-					runcount = 0
+				if runCount != 0 && s.LightmapNum != runPage {
+					r.addBatch(pipeWorld, t.Tex, r.lightmapPages[runPage],
+						r.currentVB.buf, runFirst, runCount, r.currentMVP)
+					runCount = 0
 				}
 
-				n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+				n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
 				if n != 0 {
-					if runcount == 0 {
-						runfirst = firstindex
-						runpage = s.LightmapNum
+					if runCount == 0 {
+						runFirst = firstIndex
+						runPage = s.LightmapNum
 					}
-					runcount += n
+					runCount += n
 				}
 
 				if waterline != 0 && drawCaustics {
@@ -845,9 +845,9 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 			}
 		}
 
-		if runcount != 0 {
-			r.addBatch(pipeWorld, t.Tex, r.lightmapPages[runpage],
-				r.currentVB.buf, runfirst, runcount, r.currentMVP)
+		if runCount != 0 {
+			r.addBatch(pipeWorld, t.Tex, r.lightmapPages[runPage],
+				r.currentVB.buf, runFirst, runCount, r.currentMVP)
 		}
 	}
 
@@ -881,17 +881,17 @@ func (r *Renderer) updateFlatColours(mod *model.Model) {
 	}
 
 	// rare, a full rebuild keeps the buffer static
-	newbuf := r.createVertexBuffer(vb.verts)
-	if newbuf != nil {
+	newBuf := r.createVertexBuffer(vb.verts)
+	if newBuf != nil {
 		r.releaseBuffer(vb.buf)
-		vb.buf = newbuf
+		vb.buf = newBuf
 	}
 
 	mod.ColorsDirty = false
 }
 
 func (r *Renderer) drawFlatChain(mod *model.Model) {
-	var firstindex uint32
+	var firstIndex uint32
 
 	if FlatEnable.Float() == 0 {
 		return
@@ -901,40 +901,40 @@ func (r *Renderer) drawFlatChain(mod *model.Model) {
 		return
 	}
 
-	runcount := uint32(0)
-	runfirst := uint32(0)
-	runpage := -1
+	runCount := uint32(0)
+	runFirst := uint32(0)
+	runPage := -1
 
 	for s := r.flatChain; s != nil; s = s.ChainNext {
 		if s.Polys == nil {
 			continue
 		}
 
-		if runcount != 0 && s.LightmapNum != runpage {
-			r.addBatch(pipeWorld, r.whiteTexture(), r.lightmapPages[runpage],
-				r.currentVB.buf, runfirst, runcount, r.currentMVP)
-			runcount = 0
+		if runCount != 0 && s.LightmapNum != runPage {
+			r.addBatch(pipeWorld, r.whiteTexture(), r.lightmapPages[runPage],
+				r.currentVB.buf, runFirst, runCount, r.currentMVP)
+			runCount = 0
 		}
 
-		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
 		if n != 0 {
-			if runcount == 0 {
-				runfirst = firstindex
-				runpage = s.LightmapNum
+			if runCount == 0 {
+				runFirst = firstIndex
+				runPage = s.LightmapNum
 			}
-			runcount += n
+			runCount += n
 		}
 	}
 
-	if runcount != 0 {
-		r.addBatch(pipeWorld, r.whiteTexture(), r.lightmapPages[runpage],
-			r.currentVB.buf, runfirst, runcount, r.currentMVP)
+	if runCount != 0 {
+		r.addBatch(pipeWorld, r.whiteTexture(), r.lightmapPages[runPage],
+			r.currentVB.buf, runFirst, runCount, r.currentMVP)
 	}
 }
 
 // draws transparent textures for HL world and nonworld models
 func (r *Renderer) drawAlphaChain() {
-	var firstindex uint32
+	var firstIndex uint32
 
 	if r.alphaChain == nil {
 		return
@@ -948,10 +948,10 @@ func (r *Renderer) drawAlphaChain() {
 		if s.Polys == nil || r.currentVB == nil {
 			continue
 		}
-		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstindex)
+		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
 		if n != 0 {
 			r.addBatch(pipeWorldAlphaTest, t.Tex, r.lightmapPages[s.LightmapNum],
-				r.currentVB.buf, firstindex, n, r.currentMVP)
+				r.currentVB.buf, firstIndex, n, r.currentMVP)
 		}
 	}
 
@@ -960,7 +960,7 @@ func (r *Renderer) drawAlphaChain() {
 
 // Emits a water batch from the pre-built fastpoly range, shader does the warp
 func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
-	var firstindex uint32
+	var firstIndex uint32
 
 	if fastTurb.Float() != 0 {
 		c := fa.TexInfo.Texture.Color
@@ -973,12 +973,12 @@ func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
 		return
 	}
 
-	n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+	n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
 	if n == 0 {
 		return
 	}
 
-	b := r.addBatch(pipeWater, fa.TexInfo.Texture.Tex, nil, vb.buf, firstindex, n, r.currentMVP)
+	b := r.addBatch(pipeWater, fa.TexInfo.Texture.Tex, nil, vb.buf, firstIndex, n, r.currentMVP)
 	if b != nil {
 		b.params[0] = float32(r.scene.Time * (20.0 / 64.0))
 	}
@@ -999,11 +999,11 @@ func (r *Renderer) drawWaterSurfaces() {
 	r.waterChainTail = &r.waterChain
 }
 
-func boundPoly(numverts int, verts []float32, mins, maxs *qmath.Vec3) {
+func boundPoly(numVerts int, verts []float32, mins, maxs *qmath.Vec3) {
 	mins[0], mins[1], mins[2] = 9999, 9999, 9999
 	maxs[0], maxs[1], maxs[2] = -9999, -9999, -9999
 	v := 0
-	for range numverts {
+	for range numVerts {
 		for j := range 3 {
 			if verts[v] < mins[j] {
 				mins[j] = verts[v]
@@ -1017,18 +1017,18 @@ func boundPoly(numverts int, verts []float32, mins, maxs *qmath.Vec3) {
 }
 
 // verts is a flat xyz list with room for one wrap-around vertex past numverts
-func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
+func subdividePolygon(warpFace *model.Surface, numVerts int, verts []float32) {
 	var mins, maxs qmath.Vec3
 	var front, back [64 * 3]float32
 	var dist [64]float32
 
-	if numverts > 60 {
-		sys.Fatalf("numverts = %d", numverts)
+	if numVerts > 60 {
+		sys.Fatalf("numverts = %d", numVerts)
 	}
 
 	subdivide := max(float32(1), subdivideSize.Float())
 
-	boundPoly(numverts, verts, &mins, &maxs)
+	boundPoly(numVerts, verts, &mins, &maxs)
 
 	for i := range 3 {
 		m := (mins[i] + maxs[i]) * 0.5
@@ -1042,16 +1042,16 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 
 		// cut it
 		var j int
-		for j = 0; j < numverts; j++ {
+		for j = 0; j < numVerts; j++ {
 			dist[j] = verts[j*3+i] - m
 		}
 
 		// wrap cases
 		dist[j] = dist[0]
-		copy(verts[numverts*3:numverts*3+3], verts[0:3])
+		copy(verts[numVerts*3:numVerts*3+3], verts[0:3])
 
 		f, b := 0, 0
-		for j = range numverts {
+		for j = range numVerts {
 			v := verts[j*3:]
 			if dist[j] >= 0 {
 				copy(front[f*3:f*3+3], v[0:3])
@@ -1077,21 +1077,21 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 			}
 		}
 
-		subdividePolygon(warpface, f, front[:])
-		subdividePolygon(warpface, b, back[:])
+		subdividePolygon(warpFace, f, front[:])
+		subdividePolygon(warpFace, b, back[:])
 		return
 	}
 
-	poly := &model.WarpPoly{NumVerts: numverts, Verts: make([][model.WarpVertexSize]float32, numverts)}
-	poly.Next = warpface.WarpPolys
-	warpface.WarpPolys = poly
-	for i := range numverts {
+	poly := &model.WarpPoly{NumVerts: numVerts, Verts: make([][model.WarpVertexSize]float32, numVerts)}
+	poly.Next = warpFace.WarpPolys
+	warpFace.WarpPolys = poly
+	for i := range numVerts {
 		v := qmath.Vec3{verts[i*3+0], verts[i*3+1], verts[i*3+2]}
 		poly.Verts[i][0] = v[0]
 		poly.Verts[i][1] = v[1]
 		poly.Verts[i][2] = v[2]
-		s := qmath.Dot(&v, (*qmath.Vec3)(warpface.TexInfo.Vecs[0][:]))
-		t := qmath.Dot(&v, (*qmath.Vec3)(warpface.TexInfo.Vecs[1][:]))
+		s := qmath.Dot(&v, (*qmath.Vec3)(warpFace.TexInfo.Vecs[0][:]))
+		t := qmath.Dot(&v, (*qmath.Vec3)(warpFace.TexInfo.Vecs[1][:]))
 		poly.Verts[i][3] = s
 		poly.Verts[i][4] = t
 	}
@@ -1136,23 +1136,23 @@ func SubdivideSurface(mod *model.Model, surface *model.Surface) {
 
 var skyboxExt = [6]string{"rt", "bk", "lf", "ft", "up", "dn"}
 
-func (r *Renderer) setSky(skyname string) int {
+func (r *Renderer) setSky(skyName string) int {
 	var data [6][]byte
-	var imagewidth, imageheight int
+	var imageWidth, imageHeight int
 
 	for i := range 6 {
-		data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
+		data[i], imageWidth, imageHeight = loadImagePixels(fmt.Sprintf("env/%s%s", skyName, skyboxExt[i]), 0, 0, 0)
 		if data[i] == nil {
-			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyname, skyboxExt[i]), 0, 0, 0)
+			data[i], imageWidth, imageHeight = loadImagePixels(fmt.Sprintf("gfx/env/%s%s", skyName, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
-			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("env/%s_%s", skyname, skyboxExt[i]), 0, 0, 0)
+			data[i], imageWidth, imageHeight = loadImagePixels(fmt.Sprintf("env/%s_%s", skyName, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
-			data[i], imagewidth, imageheight = loadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyname, skyboxExt[i]), 0, 0, 0)
+			data[i], imageWidth, imageHeight = loadImagePixels(fmt.Sprintf("gfx/env/%s_%s", skyName, skyboxExt[i]), 0, 0, 0)
 		}
 		if data[i] == nil {
-			console.Printf("Couldn't load skybox \"%s\"\n", skyname)
+			console.Printf("Couldn't load skybox \"%s\"\n", skyName)
 			return 1
 		}
 	}
@@ -1165,7 +1165,7 @@ func (r *Renderer) setSky(skyname string) int {
 
 	for i := range 6 {
 		r.bind(r.skyboxTextures + i)
-		r.upload32(data[i], imagewidth, imageheight, texNoCompress)
+		r.upload32(data[i], imageWidth, imageHeight, texNoCompress)
 		r.setTexturePrefs(r.skyboxTextures+i, prefLinear|prefClamp)
 	}
 
@@ -1174,30 +1174,30 @@ func (r *Renderer) setSky(skyname string) int {
 	return 0
 }
 
-func (r *Renderer) skyNameChanged(skyname string) {
+func (r *Renderer) skyNameChanged(skyName string) {
 	if !r.skyInitialised {
 		return
 	}
 
-	if skyname == "" {
+	if skyName == "" {
 		r.skyboxLoaded = false
 		return
 	}
 
-	r.setSky(skyname)
+	r.setSky(skyName)
 }
 
-func (r *Renderer) onSkyName(v *cvar.Var, skyname string) bool {
+func (r *Renderer) onSkyName(v *cvar.Var, skyName string) bool {
 	if !r.skyInitialised {
 		return false
 	}
 
-	if skyname == "" {
+	if skyName == "" {
 		r.skyboxLoaded = false
 		return false
 	}
 
-	return r.setSky(skyname) != 0
+	return r.setSky(skyName) != 0
 }
 
 // SkyName is the skybox to load over the sky of the map, if any.
@@ -1223,10 +1223,10 @@ func (r *Renderer) loadSkyCommand() {
 }
 
 // A sky texture is 256 * 128, with the right side being a masked overlay
-func (r *Renderer) initSky(texturedata []byte) {
+func (r *Renderer) initSky(textureData []byte) {
 	var trans [128 * 128]uint32
 
-	src := texturedata
+	src := textureData
 
 	if r.solidSkyTexture == 0 {
 		r.solidSkyTexture = r.nextTexNum
@@ -1250,7 +1250,7 @@ func (r *Renderer) initSky(texturedata []byte) {
 		}
 	}
 
-	transpix := uint32(red/(128*128)) | uint32(green/(128*128))<<8 | uint32(blue/(128*128))<<16
+	pix := uint32(red/(128*128)) | uint32(green/(128*128))<<8 | uint32(blue/(128*128))<<16
 
 	transBytes := unsafe.Slice((*byte)(unsafe.Pointer(&trans[0])), 128*128*4)
 	tex := r.createTextureRGBA(transBytes, 128, 128, 0)
@@ -1262,7 +1262,7 @@ func (r *Renderer) initSky(texturedata []byte) {
 			if p != 0 {
 				trans[(i*128)+j] = r.paletteRGBA[p]
 			} else {
-				trans[(i*128)+j] = transpix
+				trans[(i*128)+j] = pix
 			}
 		}
 	}
@@ -1276,7 +1276,7 @@ func (r *Renderer) initSky(texturedata []byte) {
 }
 
 func (r *Renderer) drawSkyChain() {
-	var firstindex uint32
+	var firstIndex uint32
 
 	if r.skyChain == nil {
 		return
@@ -1288,28 +1288,28 @@ func (r *Renderer) drawSkyChain() {
 			r.emitFastPolyColoured(fa, col[:])
 		}
 	} else if r.currentVB != nil {
-		speedscale := float32(r.scene.Time * 8)
-		speedscale -= float32(int(speedscale) &^ 127)
-		speedscale2 := float32(r.scene.Time * 16)
-		speedscale2 -= float32(int(speedscale2) &^ 127)
+		speedScale := float32(r.scene.Time * 8)
+		speedScale -= float32(int(speedScale) &^ 127)
+		speedScale2 := float32(r.scene.Time * 16)
+		speedScale2 -= float32(int(speedScale2) &^ 127)
 
-		alphatex := r.lookupTexture(r.alphaSkyTexture, nil)
+		alphaTex := r.lookupTexture(r.alphaSkyTexture, nil)
 
 		for fa := r.skyChain; fa != nil; fa = fa.ChainNext {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
 			if n == 0 {
 				continue
 			}
-			b := r.addBatch(pipeSky, r.solidSkyTexture, alphatex, r.currentVB.buf, firstindex, n, r.currentMVP)
+			b := r.addBatch(pipeSky, r.solidSkyTexture, alphaTex, r.currentVB.buf, firstIndex, n, r.currentMVP)
 			if b != nil {
 				b.params[0] = r.ViewOrigin[0]
 				b.params[1] = r.ViewOrigin[1]
 				b.params[2] = r.ViewOrigin[2]
-				b.params[3] = speedscale
-				b.params[4] = speedscale2
+				b.params[3] = speedScale
+				b.params[4] = speedScale2
 			}
 		}
 	}
@@ -1351,13 +1351,13 @@ var vecToST = [6][3]int{
 	{-2, 1, -3},
 }
 
-func (r *Renderer) drawSkyPolygon(nump int, vecs []float32) {
+func (r *Renderer) drawSkyPolygon(numPoints int, vecs []float32) {
 	var v, av qmath.Vec3
 	var s, t, dv float32
 	var axis int
 
 	// decide which face it maps to
-	for i := range nump {
+	for i := range numPoints {
 		v[0] += vecs[i*3+0]
 		v[1] += vecs[i*3+1]
 		v[2] += vecs[i*3+2]
@@ -1383,7 +1383,7 @@ func (r *Renderer) drawSkyPolygon(nump int, vecs []float32) {
 	}
 
 	// project new texture coords
-	for i := range nump {
+	for i := range numPoints {
 		vv := vecs[i*3:]
 		j := vecToST[axis][2]
 		if j > 0 {
@@ -1439,17 +1439,17 @@ type skyClipBuf struct {
 const onEpsilon = 0.1 // point on plane side epsilon
 
 // vecs is a flat xyz list with room for one wrap-around vertex past nump
-func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
+func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
 	var newc [2]int
 	var i int
 
-	if nump > maxClipVerts-2 {
+	if numPoints > maxClipVerts-2 {
 		sys.Fatalf("ClipSkyPolygon: nump > MAX_CLIP_VERTS - 2")
 	}
 
 	if stage == 6 {
 		// fully clipped, so draw it
-		r.drawSkyPolygon(nump, vecs)
+		r.drawSkyPolygon(numPoints, vecs)
 		return
 	}
 
@@ -1460,7 +1460,7 @@ func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
 
 	front, back := false, false
 	norm := skyClipPlanes[stage]
-	for i = 0; i < nump; i++ {
+	for i = 0; i < numPoints; i++ {
 		v := qmath.Vec3{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
 		d := qmath.Dot(&v, &norm)
 		if float64(d) > onEpsilon {
@@ -1477,7 +1477,7 @@ func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
 
 	if !front || !back {
 		// not clipped
-		r.clipSkyPolygon(nump, vecs, stage+1)
+		r.clipSkyPolygon(numPoints, vecs, stage+1)
 		return
 	}
 
@@ -1487,7 +1487,7 @@ func (r *Renderer) clipSkyPolygon(nump int, vecs []float32, stage int) {
 	copy(vecs[i*3:i*3+3], vecs[0:3])
 	newc[0], newc[1] = 0, 0
 
-	for i = range nump {
+	for i = range numPoints {
 		v := vecs[i*3:]
 		switch sides[i] {
 		case sideFront:
@@ -1546,10 +1546,10 @@ func (r *Renderer) clearSkyBox() {
 func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
 	var v, b qmath.Vec3
 
-	farclip := max(int(farClip.Float()), 4096)
-	b[0] = s * float32(farclip>>1)
-	b[1] = t * float32(farclip>>1)
-	b[2] = float32(farclip >> 1)
+	farClip := max(int(farClip.Float()), 4096)
+	b[0] = s * float32(farClip>>1)
+	b[1] = t * float32(farClip>>1)
+	b[2] = float32(farClip >> 1)
 
 	for j := range 3 {
 		k := stToVec[axis][j]
@@ -1581,7 +1581,7 @@ func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
 var skyTexOrder = [6]int{0, 2, 1, 3, 4, 5}
 
 func (r *Renderer) drawSkyBox() {
-	var firstvert, firstindex uint32
+	var firstVert, firstIndex uint32
 
 	if r.skyChain == nil {
 		return
@@ -1597,11 +1597,11 @@ func (r *Renderer) drawSkyBox() {
 			continue
 		}
 
-		v := r.allocVerts(4, &firstvert)
+		v := r.allocVerts(4, &firstVert)
 		if v == nil {
 			break
 		}
-		idx := r.allocIndices(6, &firstindex)
+		idx := r.allocIndices(6, &firstIndex)
 		if idx == nil {
 			break
 		}
@@ -1611,14 +1611,14 @@ func (r *Renderer) drawSkyBox() {
 		r.makeSkyVec(r.skyMaxs[0][i], r.skyMaxs[1][i], i, &v[2])
 		r.makeSkyVec(r.skyMaxs[0][i], r.skyMins[1][i], i, &v[3])
 
-		idx[0] = firstvert
-		idx[1] = firstvert + 1
-		idx[2] = firstvert + 2
-		idx[3] = firstvert
-		idx[4] = firstvert + 2
-		idx[5] = firstvert + 3
+		idx[0] = firstVert
+		idx[1] = firstVert + 1
+		idx[2] = firstVert + 2
+		idx[3] = firstVert
+		idx[4] = firstVert + 2
+		idx[5] = firstVert + 3
 
-		r.addBatch(pipeTex, r.skyboxTextures+skyTexOrder[i], nil, r.dynamicVertexBuffer(), firstindex, 6, r.currentMVP)
+		r.addBatch(pipeTex, r.skyboxTextures+skyTexOrder[i], nil, r.dynamicVertexBuffer(), firstIndex, 6, r.currentMVP)
 	}
 
 	// z fill so world geometry occludes the sky quads
@@ -1627,9 +1627,9 @@ func (r *Renderer) drawSkyBox() {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstindex)
+			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
 			if n != 0 {
-				r.addBatch(pipeDepthFill, r.whiteTexture(), nil, r.currentVB.buf, firstindex, n, r.currentMVP)
+				r.addBatch(pipeDepthFill, r.whiteTexture(), nil, r.currentVB.buf, firstIndex, n, r.currentMVP)
 			}
 		}
 	}
@@ -1641,22 +1641,22 @@ func (r *Renderer) drawSkyBox() {
 func (r *Renderer) drawBrushModel(e *Entity) {
 	var mins, maxs qmath.Vec3
 	var rotated bool
-	var entmatrix [16]float32
+	var entMatrix [16]float32
 
 	r.currentEntity = e
 	r.boundTexture = -1
 
-	clmodel := e.Model
+	mdl := e.Model
 
 	if e.Angles[0] != 0 || e.Angles[1] != 0 || e.Angles[2] != 0 {
 		rotated = true
-		if r.CullSphere(&e.Origin, clmodel.Radius) {
+		if r.CullSphere(&e.Origin, mdl.Radius) {
 			return
 		}
 	} else {
 		rotated = false
-		mins.SetAdd(&e.Origin, &clmodel.Mins)
-		maxs.SetAdd(&e.Origin, &clmodel.Maxs)
+		mins.SetAdd(&e.Origin, &mdl.Mins)
+		maxs.SetAdd(&e.Origin, &mdl.Maxs)
 		if r.cullBox(&mins, &maxs) {
 			return
 		}
@@ -1674,7 +1674,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 	}
 
 	// calculate dynamic lighting for bmodel if it's not an instanced model
-	if clmodel.FirstModelSurface != 0 {
+	if mdl.FirstModelSurface != 0 {
 		for li := range uint(MaxLights / 32) {
 			if r.scene.ActiveLights[li] != 0 {
 				for lj := range uint(32) {
@@ -1682,7 +1682,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 						k := int(li*32 + lj)
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
 						if FlashBlend.Float() == 0 || (r.scene.Lights[k].Bubble != 0 && FlashBlend.Float() != 2) {
-							r.markLights(clmodel, &r.scene.Lights[k], 1<<(k&31), uint32(clmodel.Hulls[0].FirstClipNode))
+							r.markLights(mdl, &r.scene.Lights[k], 1<<(k&31), uint32(mdl.Hulls[0].FirstClipNode))
 						}
 					}
 				}
@@ -1691,52 +1691,52 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 	}
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
-	mat4Identity(entmatrix[:])
-	mat4Translate(entmatrix[:], e.Origin[0], e.Origin[1], e.Origin[2])
-	mat4RotateZ(entmatrix[:], e.Angles[1])
-	mat4RotateY(entmatrix[:], e.Angles[0])
-	mat4RotateX(entmatrix[:], e.Angles[2])
-	mat4Multiply(r.viewProj[:], entmatrix[:], r.brushMVP[:])
+	mat4Identity(entMatrix[:])
+	mat4Translate(entMatrix[:], e.Origin[0], e.Origin[1], e.Origin[2])
+	mat4RotateZ(entMatrix[:], e.Angles[1])
+	mat4RotateY(entMatrix[:], e.Angles[0])
+	mat4RotateX(entMatrix[:], e.Angles[2])
+	mat4Multiply(r.viewProj[:], entMatrix[:], r.brushMVP[:])
 	r.currentMVP = r.brushMVP[:]
-	r.currentVB = r.findWorldVB(clmodel)
+	r.currentVB = r.findWorldVB(mdl)
 
-	r.clearTextureChains(clmodel)
+	r.clearTextureChains(mdl)
 
-	for i := 0; i < clmodel.NumModelSurfaces; i++ {
-		psurf := &clmodel.Surfaces[clmodel.FirstModelSurface+i]
+	for i := 0; i < mdl.NumModelSurfaces; i++ {
+		surf := &mdl.Surfaces[mdl.FirstModelSurface+i]
 
 		// find which side of the node we are on
-		pplane := psurf.Plane
-		dot := pplane.Diff(&r.modelOrg)
+		plane := surf.Plane
+		dot := plane.Diff(&r.modelOrg)
 
-		flags := clmodel.SurfFlags[clmodel.FirstModelSurface+i]
+		flags := mdl.SurfFlags[mdl.FirstModelSurface+i]
 
 		// draw the water surfaces now, and setup sky/normal chains
 		if (flags&model.SurfPlaneBack != 0 && float64(dot) < -backfaceEpsilon) ||
 			(flags&model.SurfPlaneBack == 0 && float64(dot) > backfaceEpsilon) {
 			if flags&model.SurfDrawSky != 0 {
-				chainSurfB2F(psurf, &r.skyChain)
+				chainSurfB2F(surf, &r.skyChain)
 			} else if flags&model.SurfDrawTurb != 0 {
-				r.emitWaterPolys(clmodel, psurf)
+				r.emitWaterPolys(mdl, surf)
 			} else if flags&model.SurfDrawAlpha != 0 {
-				chainSurfB2F(psurf, &r.alphaChain)
-			} else if FlatEnable.Float() == 1 && psurf.IsDrawFlat != 0 {
-				chainSurfB2F(psurf, &r.flatChain)
+				chainSurfB2F(surf, &r.alphaChain)
+			} else if FlatEnable.Float() == 1 && surf.IsDrawFlat != 0 {
+				chainSurfB2F(surf, &r.flatChain)
 			} else {
 				underwater := 0
 				if flags&model.SurfUnderwater != 0 {
 					underwater = 1
 				}
-				chainSurfB2F(psurf, &psurf.TexInfo.Texture.Chain[underwater])
+				chainSurfB2F(surf, &surf.TexInfo.Texture.Chain[underwater])
 			}
 		}
 	}
 
 	// draw the textures chains for the model
-	r.renderAllDynamicLightmaps(clmodel)
-	r.updateFlatColours(clmodel)
-	r.drawTextureChains(clmodel)
-	r.drawFlatChain(clmodel)
+	r.renderAllDynamicLightmaps(mdl)
+	r.updateFlatColours(mdl)
+	r.drawTextureChains(mdl)
+	r.drawFlatChain(mdl)
 	r.drawSkyChain()
 	r.drawAlphaChain()
 
@@ -1748,34 +1748,34 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 	}
 }
 
-func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflags int) {
-	var pleaf *model.Leaf
+func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlags int) {
+	var leaf *model.Leaf
 	var node *model.Node
-	var visframe int
-	var minmaxs *[6]float32
+	var visFrame int
+	var minMaxs *[6]float32
 
-	if nodenum >= uint32(mod.NumNodes) {
-		leafnum := nodenum - uint32(mod.NumNodes)
-		if mod.LeafSolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
+	if nodeNum >= uint32(mod.NumNodes) {
+		leafNum := nodeNum - uint32(mod.NumNodes)
+		if mod.LeafSolid[leafNum/32]&(1<<(leafNum%32)) != 0 {
 			return // solid
 		}
-		pleaf = &mod.Leafs[leafnum]
-		visframe = pleaf.VisFrame
-		minmaxs = &pleaf.MinMaxs
+		leaf = &mod.Leafs[leafNum]
+		visFrame = leaf.VisFrame
+		minMaxs = &leaf.MinMaxs
 	} else {
-		node = &mod.Nodes[nodenum]
-		visframe = node.VisFrame
-		minmaxs = &node.MinMaxs
+		node = &mod.Nodes[nodeNum]
+		visFrame = node.VisFrame
+		minMaxs = &node.MinMaxs
 	}
 
-	if visframe != r.visFrameCount {
+	if visFrame != r.visFrameCount {
 		return
 	}
 
-	if clipflags != 0 {
-		mins, maxs := (*qmath.Vec3)(minmaxs[:3]), (*qmath.Vec3)(minmaxs[3:])
+	if clipFlags != 0 {
+		mins, maxs := (*qmath.Vec3)(minMaxs[:3]), (*qmath.Vec3)(minMaxs[3:])
 		for c := range 4 {
-			if clipflags&(1<<c) == 0 {
+			if clipFlags&(1<<c) == 0 {
 				continue // don't need to clip against it
 			}
 
@@ -1783,15 +1783,15 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 			if clipped == 2 {
 				return
 			} else if clipped == 1 {
-				clipflags &^= 1 << c // node is entirely on screen
+				clipFlags &^= 1 << c // node is entirely on screen
 			}
 		}
 	}
 
 	// if a leaf node, draw stuff
-	if pleaf != nil {
-		mark := pleaf.FirstMarkSurface
-		c := pleaf.NumMarkSurfaces
+	if leaf != nil {
+		mark := leaf.FirstMarkSurface
+		c := leaf.NumMarkSurfaces
 
 		if c != 0 {
 			for {
@@ -1806,7 +1806,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 		}
 
 		// deal with model fragments in this leaf
-		if ef := r.leafEfrags[nodenum-uint32(mod.NumNodes)]; ef != nil {
+		if ef := r.leafEfrags[nodeNum-uint32(mod.NumNodes)]; ef != nil {
 			r.storeEfrags(ef)
 		}
 	} else {
@@ -1820,7 +1820,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 		}
 
 		// recurse down the children, front side first
-		r.recursiveWorldNode(mod, node.Children[side], clipflags)
+		r.recursiveWorldNode(mod, node.Children[side], clipFlags)
 
 		// draw stuff
 		c := int(node.NumSurfaces)
@@ -1867,7 +1867,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodenum uint32, clipflag
 		}
 
 		// recurse down the back side
-		r.recursiveWorldNode(mod, node.Children[qmath.Btoi(side == 0)], clipflags)
+		r.recursiveWorldNode(mod, node.Children[qmath.Btoi(side == 0)], clipFlags)
 	}
 }
 
@@ -1956,9 +1956,9 @@ func (r *Renderer) markLeaves() {
 			if leaf.ParentNum == 0xffffffff {
 				continue
 			}
-			nodenum := leaf.ParentNum
+			nodeNum := leaf.ParentNum
 			for {
-				node := &r.world.Nodes[nodenum]
+				node := &r.world.Nodes[nodeNum]
 				if node.VisFrame == r.visFrameCount {
 					break
 				}
@@ -1966,7 +1966,7 @@ func (r *Renderer) markLeaves() {
 				if node.ParentNum == 0xffffffff {
 					break
 				}
-				nodenum = node.ParentNum
+				nodeNum = node.ParentNum
 			}
 		}
 	}
@@ -1978,7 +1978,7 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 		sys.Fatalf("AllocBlock: Bad dimensions")
 	}
 
-	for texnum := range maxLightmaps {
+	for texNum := range maxLightmaps {
 		best := blockHeight + 1
 
 		for i := 0; i < blockWidth-w; i++ {
@@ -1986,12 +1986,12 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 
 			var j int
 			for j = i; j < i+w; j++ {
-				if r.lightmapAllocated[texnum][j] >= best {
+				if r.lightmapAllocated[texNum][j] >= best {
 					i = j
 					break
 				}
-				if r.lightmapAllocated[texnum][j] > best2 {
-					best2 = r.lightmapAllocated[texnum][j]
+				if r.lightmapAllocated[texNum][j] > best2 {
+					best2 = r.lightmapAllocated[texNum][j]
 				}
 			}
 			if j == i+w {
@@ -2007,10 +2007,10 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 		}
 
 		for i := range w {
-			r.lightmapAllocated[texnum][*x+i] = best + h
+			r.lightmapAllocated[texNum][*x+i] = best + h
 		}
 
-		return texnum
+		return texNum
 	}
 
 	sys.Fatalf("AllocBlock: full")
@@ -2019,13 +2019,13 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 
 func buildSurfaceDisplayList(mod *model.Model, fa *model.Surface) {
 	// reconstruct the polygon
-	lnumverts := fa.NumEdges
+	numVerts := fa.NumEdges
 
 	// draw texture
-	poly := &model.Poly{NumVerts: lnumverts, Verts: make([][model.VertexSize]float32, lnumverts)}
+	poly := &model.Poly{NumVerts: numVerts, Verts: make([][model.VertexSize]float32, numVerts)}
 	fa.Polys = poly
 
-	for i := range lnumverts {
+	for i := range numVerts {
 		lindex := mod.SurfEdges[fa.FirstEdge+i]
 
 		var vec qmath.Vec3
@@ -2094,17 +2094,17 @@ func (r *Renderer) createSurfaceLightmap(surf *model.Surface) {
 
 // one interleaved static buffer per model: lit poly verts first, then turb/sky fastpoly verts
 func (r *Renderer) buildModelBuffer(m *model.Model) {
-	litverts := uint32(0)
-	warpverts := uint32(0)
+	litVerts := uint32(0)
+	warpVerts := uint32(0)
 	for i := 0; i < m.NumSurfaces; i++ {
 		if m.Surfaces[i].Polys != nil {
-			litverts += uint32(m.Surfaces[i].Polys.NumVerts)
+			litVerts += uint32(m.Surfaces[i].Polys.NumVerts)
 		}
 		if m.Surfaces[i].FastPolys != nil {
-			warpverts += uint32(m.Surfaces[i].NumEdges)
+			warpVerts += uint32(m.Surfaces[i].NumEdges)
 		}
 	}
-	total := litverts + warpverts
+	total := litVerts + warpVerts
 	if total == 0 {
 		return
 	}
@@ -2119,11 +2119,11 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 
 	verts := make([]vertex, total)
 
-	m.NumVerts = litverts
-	if litverts != 0 {
+	m.NumVerts = litVerts
+	if litVerts != 0 {
 		// the flat colours reach the vertex colours through the surfaces
-		m.VertCoords = make([]float32, 3*litverts)
-		m.VertColors = make([]float32, 3*litverts)
+		m.VertCoords = make([]float32, 3*litVerts)
+		m.VertColors = make([]float32, 3*litVerts)
 	}
 
 	vert := uint32(0)
@@ -2188,7 +2188,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 	vb.buf = buf
 	vb.verts = verts
 	vb.numVerts = total
-	vb.litVerts = litverts
+	vb.litVerts = litVerts
 }
 
 // Builds the lightmap data and vertex buffers for all brush models

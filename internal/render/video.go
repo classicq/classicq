@@ -117,19 +117,19 @@ func (r *Renderer) setConSize() {
 	}
 
 	if r.conWidthSet {
-		conwidth := int(VideoConWidth.Float())
-		conwidth &^= 7
-		if conwidth < 320 {
-			conwidth = 320
+		conWidth := int(VideoConWidth.Float())
+		conWidth &^= 7
+		if conWidth < 320 {
+			conWidth = 320
 		}
-		r.ConWidth = uint32(conwidth)
+		r.ConWidth = uint32(conWidth)
 	} else {
 		r.ConWidth = uint32(autoW)
 	}
 
 	if r.conHeightSet {
-		conheight := max(int(VideoConHeight.Float()), 200)
-		r.ConHeight = uint32(conheight)
+		conHeight := max(int(VideoConHeight.Float()), 200)
+		r.ConHeight = uint32(conHeight)
 	} else if r.conWidthSet {
 		r.ConHeight = uint32(int(r.ConWidth) * int(r.displayHeight) / int(r.displayWidth))
 	} else {
@@ -190,14 +190,14 @@ func (r *Renderer) refreshMouseGrab() {
 		return
 	}
 
-	newstate := 0
+	newState := 0
 
 	if displayFullscreen(r.display) || (r.mouseGrabWanted != 0 && GrabWindowedMouse.Float() != 0) {
-		newstate = 1
+		newState = 1
 	}
 
-	if newstate != r.mouseGrabbed {
-		r.mouseGrabbed = newstate
+	if newState != r.mouseGrabbed {
+		r.mouseGrabbed = newState
 		grabMouse(r.display, r.mouseGrabbed)
 	}
 }

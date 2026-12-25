@@ -203,9 +203,9 @@ func FlatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surf
 		return
 	}
 
-	marksurface := leaf.FirstMarkSurface
-	for i := 0; i < leaf.NumMarkSurfaces; i, marksurface = i+1, marksurface+1 {
-		surface := &mod.Surfaces[mod.MarkSurfaces[marksurface]]
+	mark := leaf.FirstMarkSurface
+	for i := 0; i < leaf.NumMarkSurfaces; i, mark = i+1, mark+1 {
+		surface := &mod.Surfaces[mod.MarkSurfaces[mark]]
 
 		points := make([]qmath.Vec3, surface.NumEdges)
 		for x := 0; x < surface.NumEdges; x++ {

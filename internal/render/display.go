@@ -222,7 +222,7 @@ func displayKeyEvent(d *display) (key input.Key, down, ok bool) {
 	return key, down, ok
 }
 
-func displayMouseMovement(display *display) (mousex, mousey int) {
+func displayMouseMovement(display *display) (mouseX, mouseY int) {
 	d := display
 	if d == nil {
 		return 0, 0
@@ -230,10 +230,10 @@ func displayMouseMovement(display *display) (mousex, mousey int) {
 	return d.input.Motion()
 }
 
-func grabMouse(display *display, dograb int) {
+func grabMouse(display *display, grab int) {
 	d := display
 	if d != nil && d.window != nil {
-		sdl.SetWindowRelativeMouseMode(d.window, dograb != 0)
+		sdl.SetWindowRelativeMouseMode(d.window, grab != 0)
 	}
 }
 

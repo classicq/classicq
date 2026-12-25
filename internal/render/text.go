@@ -304,36 +304,36 @@ func (r *Renderer) DrawConsoleBackground(lines int, opaque bool) {
 // TileClear fills a rectangle with the tile shown around a view smaller than
 // the screen.
 func (r *Renderer) TileClear(x, y int, width, height int) {
-	yoffset := y % 64
+	yOffset := y % 64
 	dsty := y
-	dstheight := height
-	tileheight := 64 - yoffset
-	for dstheight != 0 {
-		if tileheight > dstheight {
-			tileheight = dstheight
+	dstHeight := height
+	tileHeight := 64 - yOffset
+	for dstHeight != 0 {
+		if tileHeight > dstHeight {
+			tileHeight = dstHeight
 		}
 
-		xoffset := x % 64
+		xOffset := x % 64
 		dstx := x
-		dstwidth := width
-		tilewidth := 64 - xoffset
-		for dstwidth != 0 {
-			if tilewidth > dstwidth {
-				tilewidth = dstwidth
+		dstWidth := width
+		tileWidth := 64 - xOffset
+		for dstWidth != 0 {
+			if tileWidth > dstWidth {
+				tileWidth = dstWidth
 			}
 
-			r.DrawSubPicture(r.backTile, float32(float64(xoffset)/64), float32(float64(yoffset)/64),
-				float32(float64(tilewidth)/64), float32(float64(tileheight)/64), dstx, dsty, tilewidth, tileheight)
+			r.DrawSubPicture(r.backTile, float32(float64(xOffset)/64), float32(float64(yOffset)/64),
+				float32(float64(tileWidth)/64), float32(float64(tileHeight)/64), dstx, dsty, tileWidth, tileHeight)
 
-			dstx += tilewidth
-			dstwidth -= tilewidth
-			xoffset = 0
-			tilewidth = 64
+			dstx += tileWidth
+			dstWidth -= tileWidth
+			xOffset = 0
+			tileWidth = 64
 		}
 
-		dsty += tileheight
-		dstheight -= tileheight
-		yoffset = 0
-		tileheight = 64
+		dsty += tileHeight
+		dstHeight -= tileHeight
+		yOffset = 0
+		tileHeight = 64
 	}
 }

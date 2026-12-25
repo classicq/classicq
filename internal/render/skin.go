@@ -105,14 +105,14 @@ func (s *skinSource) loadPCX(name string) bool {
 	return s.data != nil
 }
 
-func (r *Renderer) findSkinSource(skinname string) *skinSource {
-	if skinname == "" || noSkins.Float() == 1 {
-		skinname = baseSkin.String()
+func (r *Renderer) findSkinSource(skinName string) *skinSource {
+	if skinName == "" || noSkins.Float() == 1 {
+		skinName = baseSkin.String()
 	}
 
 	source := r.skinSources
 	for source != nil {
-		if source.name == skinname {
+		if source.name == skinName {
 			return source
 		}
 
@@ -120,19 +120,19 @@ func (r *Renderer) findSkinSource(skinname string) *skinSource {
 	}
 
 	source = &skinSource{}
-	source.name = skinname
+	source.name = skinName
 
 	ok := true
 
-	if qtext.ParseRGB(skinname, &source.colours) {
+	if qtext.ParseRGB(skinName, &source.colours) {
 		source.kind = sourceSolidColour
-	} else if skinname != "" && source.loadPNG(fmt.Sprintf("skins/%s.png", skinname)) {
+	} else if skinName != "" && source.loadPNG(fmt.Sprintf("skins/%s.png", skinName)) {
 		source.kind = sourceTruecolour
-	} else if skinname != "" && source.loadPCX(fmt.Sprintf("skins/%s.pcx", skinname)) {
+	} else if skinName != "" && source.loadPCX(fmt.Sprintf("skins/%s.pcx", skinName)) {
 		setupSkinTexture(source)
 	} else if source.loadPCX("skins/base.pcx") {
 		setupSkinTexture(source)
-	} else if skinname == "base" {
+	} else if skinName == "base" {
 		if r.defaultSkin != nil {
 			source.data = make([]byte, 296*194)
 			copy(source.data, r.defaultSkin)
@@ -156,7 +156,7 @@ func (r *Renderer) findSkinSource(skinname string) *skinSource {
 		return source
 	}
 
-	if skinname != "base" {
+	if skinName != "base" {
 		return r.findSkinSource("base")
 	}
 
@@ -187,25 +187,25 @@ func (r *Renderer) deleteSkinSource(source *skinSource) {
 	}
 }
 
-func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint) *skinTex {
-	var skinimp *skinTex
+func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint) *skinTex {
+	var skin *skinTex
 
-	source := r.findSkinSource(skinname)
+	source := r.findSkinSource(skinName)
 	if source == nil {
 		return nil
 	}
 
-	if topcolour > 13 {
-		topcolour = 13
+	if topColour > 13 {
+		topColour = 13
 	}
 
-	if bottomcolour > 13 {
-		bottomcolour = 13
+	if bottomColour > 13 {
+		bottomColour = 13
 	}
 
 	translation := source.translations
 	for translation != nil {
-		if (translation.top == topcolour && translation.bottom == bottomcolour) ||
+		if (translation.top == topColour && translation.bottom == bottomColour) ||
 			source.kind == sourceSolidColour ||
 			source.kind == sourcePaletted {
 			return translation.tex
@@ -217,16 +217,16 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 	translation = &skinTranslation{}
 
 	if source.kind == sourceSolidColour {
-		skinimp = r.newSolidSkin(source.colours[:])
+		skin = r.newSolidSkin(source.colours[:])
 	} else if source.kind == sourcePaletted {
-		skinimp = r.newPalettedSkin(source.data, 296, 194, source.width)
+		skin = r.newPalettedSkin(source.data, 296, 194, source.width)
 	} else if source.kind == sourcePalettedTranslated {
 		var table [256]byte
 
 		translated := make([]byte, 296*194)
 
-		top := topcolour * 16
-		bottom := bottomcolour * 16
+		top := topColour * 16
+		bottom := bottomColour * 16
 
 		for i := range uint(16) {
 			table[i] = byte(i)
@@ -288,20 +288,20 @@ func (r *Renderer) translatedSkin(skinname string, topcolour, bottomcolour uint)
 			}
 		}
 
-		skinimp = r.newPalettedSkin(translated, 296, 194, 296)
+		skin = r.newPalettedSkin(translated, 296, 194, 296)
 	} else if source.kind == sourceTruecolour {
-		skinimp = r.newTruecolourSkin(source.data, source.width, source.height)
+		skin = r.newTruecolourSkin(source.data, source.width, source.height)
 	}
 
-	if skinimp != nil {
-		translation.top = topcolour
-		translation.bottom = bottomcolour
-		translation.tex = skinimp
+	if skin != nil {
+		translation.top = topColour
+		translation.bottom = bottomColour
+		translation.tex = skin
 
 		translation.next = source.translations
 		source.translations = translation
 
-		return skinimp
+		return skin
 	}
 
 	return nil

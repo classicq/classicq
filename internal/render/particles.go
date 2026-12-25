@@ -368,15 +368,15 @@ func (r *Renderer) drawClassic() {
 
 	r.beginParticles()
 
-	frametime := float32(r.scene.FrameTime)
+	frameTime := float32(r.scene.FrameTime)
 	if r.scene.Paused {
-		frametime = 0
+		frameTime = 0
 	}
-	time3 := frametime * 15
-	time2 := frametime * 10 // 15;
-	time1 := frametime * 5
-	grav := float32(float64(frametime*800) * 0.05)
-	dvel := 4 * frametime
+	time3 := frameTime * 15
+	time2 := frameTime * 10 // 15;
+	time1 := frameTime * 5
+	grav := float32(float64(frameTime*800) * 0.05)
+	dvel := 4 * frameTime
 	now := r.scene.Time
 
 	for {
@@ -404,9 +404,9 @@ func (r *Renderer) drawClassic() {
 
 		r.drawParticle(p)
 
-		p.org[0] += p.vel[0] * frametime
-		p.org[1] += p.vel[1] * frametime
-		p.org[2] += p.vel[2] * frametime
+		p.org[0] += p.vel[0] * frameTime
+		p.org[1] += p.vel[1] * frameTime
+		p.org[2] += p.vel[2] * frameTime
 
 		switch p.kind {
 		case classicStatic:
@@ -440,7 +440,7 @@ func (r *Renderer) drawClassic() {
 				p.color = float32(ramp2[int(p.ramp)])
 			}
 			for i := range 3 {
-				p.vel[i] -= p.vel[i] * frametime
+				p.vel[i] -= p.vel[i] * frameTime
 			}
 			p.vel[2] -= grav * 30
 

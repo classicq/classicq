@@ -41,7 +41,7 @@ func (r *Renderer) resetUI() {
 	r.warnedOverflow = 0
 }
 
-func (r *Renderer) uiQuad(texnum, alphatest int,
+func (r *Renderer) uiQuad(texNum, alphaTest int,
 	x0, y0, x1, y1 float32,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
@@ -60,12 +60,12 @@ func (r *Renderer) uiQuad(texnum, alphatest int,
 	if r.numUIBatches != 0 {
 		b = &r.uiBatches[r.numUIBatches-1]
 	}
-	if b == nil || b.texNum != texnum || b.alphaTest != alphatest ||
+	if b == nil || b.texNum != texNum || b.alphaTest != alphaTest ||
 		b.orthoW != ow || b.orthoH != oh {
 		b = &r.uiBatches[r.numUIBatches]
 		r.numUIBatches++
-		b.texNum = texnum
-		b.alphaTest = alphatest
+		b.texNum = texNum
+		b.alphaTest = alphaTest
 		b.firstVert = r.numUIVerts
 		b.numVerts = 0
 		b.orthoW = ow
@@ -265,12 +265,12 @@ func (r *Renderer) initCustomCrosshair() {
 
 	r.loadCrosshairImage(crosshairImage.String())
 
-	f, flen := fs.Open("crosshairs/crosshair.txt")
-	if flen == -1 {
+	f, size := fs.Open("crosshairs/crosshair.txt")
+	if size == -1 {
 		return
 	}
 
-	data := make([]byte, flen)
+	data := make([]byte, size)
 	n, _ := io.ReadFull(f, data)
 	f.Close()
 	data = data[:n]
@@ -323,8 +323,8 @@ func (r *Renderer) loadCharset(name string) int {
 			dest += 128 * 8 * 2
 		}
 		r.charTexture = r.loadTexture("pic:charset", 128, 256, buf[:], texAlpha, 1)
-	} else if texnum := r.loadCharsetImage(fmt.Sprintf("textures/charsets/%s", name), "pic:charset"); texnum != 0 {
-		r.charTexture = texnum
+	} else if texNum := r.loadCharsetImage(fmt.Sprintf("textures/charsets/%s", name), "pic:charset"); texNum != 0 {
+		r.charTexture = texNum
 	} else {
 		console.Printf("Couldn't load charset \"%s\"\n", name)
 		return 1
@@ -613,9 +613,9 @@ func (r *Renderer) loadWadPicture(name string) (pixels []byte, width, height int
 		height := int(int16(binary.LittleEndian.Uint16(data[4:])))
 
 		if validPictureSize(width, height) {
-			newdata := make([]byte, width*height)
-			copy(newdata, data[8:8+width*height])
-			return newdata, width, height
+			newData := make([]byte, width*height)
+			copy(newData, data[8:8+width*height])
+			return newData, width, height
 		}
 	}
 
@@ -671,7 +671,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	var rgba [8192 * 4]byte
 
 	if r.menuPlayerState == 0 {
-		if fh, flen := fs.Open("gfx/menuplyr.lmp"); flen != -1 {
+		if fh, size := fs.Open("gfx/menuplyr.lmp"); size != -1 {
 			data, w, h := loadLmpPicture(fh)
 			fh.Close()
 
@@ -779,7 +779,7 @@ func (r *Renderer) LoadPicture(name string) *Picture {
 func (r *Renderer) findPicture(name string) *Picture {
 	var picture *Picture
 	var width, height int
-	var data, newdata []byte
+	var data, newData []byte
 
 	if strings.HasPrefix(name, "wad:") {
 		picture = r.findPicture("textures/wad/" + name[4:])
@@ -792,22 +792,22 @@ func (r *Renderer) findPicture(name string) *Picture {
 		}
 		data, width, height = r.loadWadPicture(name[4:])
 	} else {
-		namelen := len(name)
+		nameLen := len(name)
 
-		newname := qtext.TruncateStripExt(name, namelen+1)
+		newName := qtext.TruncateStripExt(name, nameLen+1)
 
-		newdata, width, height = image.LoadTGA(newname+".tga", 0, 0)
-		if newdata == nil {
-			newdata, width, height = image.LoadPNG(newname+".png", 0, 0)
+		newData, width, height = image.LoadTGA(newName+".tga", 0, 0)
+		if newData == nil {
+			newData, width, height = image.LoadPNG(newName+".png", 0, 0)
 		}
 
-		if newdata == nil {
-			data, width, height = image.LoadPCX(newname+".pcx", 0, 0)
+		if newData == nil {
+			data, width, height = image.LoadPCX(newName+".pcx", 0, 0)
 		}
 
-		if newdata == nil && data == nil {
-			if namelen > 4 && name[namelen-4:] == ".lmp" {
-				if fh, flen := fs.Open(name); flen != -1 {
+		if newData == nil && data == nil {
+			if nameLen > 4 && name[nameLen-4:] == ".lmp" {
+				if fh, size := fs.Open(name); size != -1 {
 					data, width, height = loadLmpPicture(fh)
 
 					fh.Close()
@@ -817,17 +817,17 @@ func (r *Renderer) findPicture(name string) *Picture {
 	}
 
 	if data != nil {
-		newdata = r.paletteToRGBA(data, width, height)
+		newData = r.paletteToRGBA(data, width, height)
 	}
 
-	if newdata != nil {
+	if newData != nil {
 		picture = &Picture{}
 		picture.texNum = r.nextTexNum
 		r.nextTexNum++
 		picture.widthScale = 1
 		picture.heightScale = 1
 
-		tex := r.createTextureRGBA(newdata, uint32(width), uint32(height), 0)
+		tex := r.createTextureRGBA(newData, uint32(width), uint32(height), 0)
 		r.setTexture(picture.texNum, tex, uint32(width), uint32(height), prefLinear|prefClamp)
 
 		picture.texCoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
@@ -869,11 +869,11 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y, width, height in
 
 // DrawSubPicture draws a part of a picture, given in pixels of the image,
 // stretched to width by height.
-func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, swidth, sheight float32, x, y, width, height int) {
+func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, sw, sh float32, x, y, width, height int) {
 	r.uiQuad(picture.texNum, 1,
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		sx*picture.widthScale, sy*picture.heightScale,
-		(sx+swidth)*picture.widthScale, (sy+sheight)*picture.heightScale,
+		(sx+sw)*picture.widthScale, (sy+sh)*picture.heightScale,
 		colourWhite)
 }
 

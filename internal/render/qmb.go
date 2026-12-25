@@ -56,54 +56,54 @@ func (r *Renderer) selectRun(pipe, tex int) {
 }
 
 func (r *Renderer) runIndices(count uint32) []uint32 {
-	var firstindex uint32
+	var firstIndex uint32
 
-	idx := r.allocIndices(count, &firstindex)
+	idx := r.allocIndices(count, &firstIndex)
 	if idx == nil {
 		return nil
 	}
 	if r.runNumIndices == 0 {
-		r.runFirstIndex = firstindex
+		r.runFirstIndex = firstIndex
 	}
 	r.runNumIndices += count
 	return idx
 }
 
 // untextured triangle fan, center + ring
-func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numedges int) {
-	var firstvert uint32
+func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numEdges int) {
+	var firstVert uint32
 
-	v := r.allocVerts(uint32(1+numedges), &firstvert)
+	v := r.allocVerts(uint32(1+numEdges), &firstVert)
 	if v == nil {
 		return
 	}
-	idx := r.runIndices(uint32(3 * (numedges - 1)))
+	idx := r.runIndices(uint32(3 * (numEdges - 1)))
 	if idx == nil {
 		return
 	}
 
 	v[0].pos = *center
 	v[0].rgba = ccol
-	for j := range numedges {
+	for j := range numEdges {
 		v[1+j].pos = edges[j]
 		v[1+j].rgba = ecol
 	}
-	for j := 0; j < 1+numedges; j++ {
+	for j := 0; j < 1+numEdges; j++ {
 		v[j].st = [2]float32{}
 		v[j].lm = [2]float32{}
 	}
-	for j := 0; j < numedges-1; j++ {
-		idx[j*3+0] = firstvert
-		idx[j*3+1] = firstvert + 1 + uint32(j)
-		idx[j*3+2] = firstvert + 2 + uint32(j)
+	for j := 0; j < numEdges-1; j++ {
+		idx[j*3+0] = firstVert
+		idx[j*3+1] = firstVert + 1 + uint32(j)
+		idx[j*3+2] = firstVert + 2 + uint32(j)
 	}
 }
 
 // texrect = {s1, t1, s2, t2}; uv order matches the GL quad
-func (r *Renderer) emitQuad(corners []qmath.Vec3, texrect []float32, col [4]byte) {
-	var firstvert uint32
+func (r *Renderer) emitQuad(corners []qmath.Vec3, texRect []float32, col [4]byte) {
+	var firstVert uint32
 
-	v := r.allocVerts(4, &firstvert)
+	v := r.allocVerts(4, &firstVert)
 	if v == nil {
 		return
 	}
@@ -117,17 +117,17 @@ func (r *Renderer) emitQuad(corners []qmath.Vec3, texrect []float32, col [4]byte
 		v[j].rgba = col
 		v[j].lm = [2]float32{}
 	}
-	v[0].st = [2]float32{texrect[0], texrect[3]}
-	v[1].st = [2]float32{texrect[0], texrect[1]}
-	v[2].st = [2]float32{texrect[2], texrect[1]}
-	v[3].st = [2]float32{texrect[2], texrect[3]}
+	v[0].st = [2]float32{texRect[0], texRect[3]}
+	v[1].st = [2]float32{texRect[0], texRect[1]}
+	v[2].st = [2]float32{texRect[2], texRect[1]}
+	v[3].st = [2]float32{texRect[2], texRect[3]}
 
-	idx[0] = firstvert
-	idx[1] = firstvert + 1
-	idx[2] = firstvert + 2
-	idx[3] = firstvert
-	idx[4] = firstvert + 2
-	idx[5] = firstvert + 3
+	idx[0] = firstVert
+	idx[1] = firstVert + 1
+	idx[2] = firstVert + 2
+	idx[3] = firstVert
+	idx[4] = firstVert + 2
+	idx[5] = firstVert + 3
 }
 
 func (r *Renderer) beginParticles() {
@@ -141,19 +141,19 @@ func (r *Renderer) beginParticles() {
 }
 
 func (r *Renderer) drawParticle(p *particle) {
-	var firstvert uint32
+	var firstVert uint32
 
 	if r.partFull {
 		return
 	}
 
-	v := r.allocVerts(3, &firstvert)
+	v := r.allocVerts(3, &firstVert)
 	if v == nil {
 		r.partFull = true
 		return
 	}
 	if r.partNumVerts == 0 {
-		r.partFirstVert = firstvert
+		r.partFirstVert = firstVert
 	}
 	r.partNumVerts += 3
 
@@ -186,13 +186,13 @@ func (r *Renderer) drawParticle(p *particle) {
 }
 
 func (r *Renderer) endParticles() {
-	var firstindex uint32
+	var firstIndex uint32
 
 	if r.partNumVerts == 0 {
 		return
 	}
 
-	idx := r.allocIndices(r.partNumVerts, &firstindex)
+	idx := r.allocIndices(r.partNumVerts, &firstIndex)
 	if idx == nil {
 		return
 	}
@@ -200,7 +200,7 @@ func (r *Renderer) endParticles() {
 		idx[i] = r.partFirstVert + i
 	}
 
-	r.addBatch(pipeTexBlend, r.particleTexture, nil, r.dynamicVertexBuffer(), firstindex, r.partNumVerts, r.viewProj[:])
+	r.addBatch(pipeTexBlend, r.particleTexture, nil, r.dynamicVertexBuffer(), firstIndex, r.partNumVerts, r.viewProj[:])
 }
 
 const (
@@ -393,13 +393,13 @@ func colourForParticle(kind partType) partColour {
 	return color
 }
 
-func (r *Renderer) addParticleTexture(ptex partTex, texnum, texindex, components, s1, t1, s2, t2 int) {
-	r.qmbTextures[ptex].texNum = texnum
-	r.qmbTextures[ptex].components = components
-	r.qmbTextures[ptex].coords[texindex][0] = float32(float64(s1+1) / 256.0)
-	r.qmbTextures[ptex].coords[texindex][1] = float32(float64(t1+1) / 256.0)
-	r.qmbTextures[ptex].coords[texindex][2] = float32(float64(s2-1) / 256.0)
-	r.qmbTextures[ptex].coords[texindex][3] = float32(float64(t2-1) / 256.0)
+func (r *Renderer) addParticleTexture(tex partTex, texNum, texIndex, components, s1, t1, s2, t2 int) {
+	r.qmbTextures[tex].texNum = texNum
+	r.qmbTextures[tex].components = components
+	r.qmbTextures[tex].coords[texIndex][0] = float32(float64(s1+1) / 256.0)
+	r.qmbTextures[tex].coords[texIndex][1] = float32(float64(t1+1) / 256.0)
+	r.qmbTextures[tex].coords[texIndex][2] = float32(float64(s2-1) / 256.0)
+	r.qmbTextures[tex].coords[texIndex][3] = float32(float64(t2-1) / 256.0)
 }
 
 func registerParticles() {
@@ -416,8 +416,8 @@ var negZero = float32(math.Copysign(0, -1))
 func (r *Renderer) initParticleTextures() {
 	count := 0
 
-	particlefont := r.loadTextureImage("textures/particles/particlefont", "qmb:particlefont", 256, 256, texAlpha|texComplain)
-	if particlefont == 0 {
+	particleFont := r.loadTextureImage("textures/particles/particlefont", "qmb:particlefont", 256, 256, texAlpha|texComplain)
+	if particleFont == 0 {
 		r.QMBLoaded = false
 		return
 	}
@@ -425,26 +425,26 @@ func (r *Renderer) initParticleTextures() {
 	r.QMBLoaded = true
 
 	r.addParticleTexture(partTexNone, 0, 0, 1, 0, 0, 0, 0)
-	r.addParticleTexture(partTexBlood1, particlefont, 0, 1, 0, 0, 64, 64)
-	r.addParticleTexture(partTexBlood2, particlefont, 0, 1, 64, 0, 128, 64)
-	r.addParticleTexture(partTexLava, particlefont, 0, 1, 128, 0, 192, 64)
-	r.addParticleTexture(partTexBlueFlare, particlefont, 0, 1, 192, 0, 256, 64)
-	r.addParticleTexture(partTexGeneric, particlefont, 0, 1, 0, 96, 96, 192)
-	r.addParticleTexture(partTexSmoke, particlefont, 0, 1, 96, 96, 192, 192)
-	r.addParticleTexture(partTexBlood3, particlefont, 0, 1, 192, 96, 256, 160)
-	r.addParticleTexture(partTexBubble, particlefont, 0, 1, 192, 160, 224, 192)
+	r.addParticleTexture(partTexBlood1, particleFont, 0, 1, 0, 0, 64, 64)
+	r.addParticleTexture(partTexBlood2, particleFont, 0, 1, 64, 0, 128, 64)
+	r.addParticleTexture(partTexLava, particleFont, 0, 1, 128, 0, 192, 64)
+	r.addParticleTexture(partTexBlueFlare, particleFont, 0, 1, 192, 0, 256, 64)
+	r.addParticleTexture(partTexGeneric, particleFont, 0, 1, 0, 96, 96, 192)
+	r.addParticleTexture(partTexSmoke, particleFont, 0, 1, 96, 96, 192, 192)
+	r.addParticleTexture(partTexBlood3, particleFont, 0, 1, 192, 96, 256, 160)
+	r.addParticleTexture(partTexBubble, particleFont, 0, 1, 192, 160, 224, 192)
 	for i := range 8 {
-		r.addParticleTexture(partTexDPSmoke, particlefont, i, 8, i*32, 64, (i+1)*32, 96)
+		r.addParticleTexture(partTexDPSmoke, particleFont, i, 8, i*32, 64, (i+1)*32, 96)
 	}
 
-	add := func(id partType, drawtype partDraw, SrcBlend, DstBlend int, texture partTex, startalpha, grav, accel float32, move partMove, custom float32) {
+	add := func(id partType, drawType partDraw, SrcBlend, DstBlend int, texture partTex, startAlpha, grav, accel float32, move partMove, custom float32) {
 		pt := &r.qmbTypes[count]
 		pt.id = id
-		pt.drawType = drawtype
+		pt.drawType = drawType
 		pt.srcBlend = SrcBlend
 		pt.dstBlend = DstBlend
 		pt.texture = texture
-		pt.startAlpha = startalpha
+		pt.startAlpha = startAlpha
 		pt.grav = float32(9.8 * float64(grav))
 		pt.accel = accel
 		pt.move = move
@@ -513,19 +513,19 @@ func (r *Renderer) clearQMB() {
 }
 
 func (r *Renderer) updateQMB() {
-	var oldorg, stop, normal qmath.Vec3
+	var oldOrg, stop, normal qmath.Vec3
 
 	grav := float32(float64(r.scene.Gravity) / 800.0)
-	frametime := r.scene.FrameTime
+	frameTime := r.scene.FrameTime
 
 	for i := range int(numPartTypes) {
 		pt := &r.qmbTypes[i]
 
 		// C aliases pt->start as the previous particle's next; a link pointer does the same
 		link := &pt.start
-		nextp := pt.start
-		for p := nextp; p != nil; p = nextp {
-			nextp = p.next
+		next := pt.start
+		for p := next; p != nil; p = next {
+			next = p.next
 
 			if p.die <= r.particleTime {
 				*link = p.next
@@ -541,7 +541,7 @@ func (r *Renderer) updateQMB() {
 				continue
 			}
 
-			p.size = float32(float64(p.size) + float64(p.growth)*frametime)
+			p.size = float32(float64(p.size) + float64(p.growth)*frameTime)
 
 			if p.size <= 0 {
 				p.die = 0
@@ -550,28 +550,28 @@ func (r *Renderer) updateQMB() {
 
 			p.color[3] = byte(pt.startAlpha * ((p.die - r.particleTime) / (p.die - p.start)))
 
-			p.rotAngle = float32(float64(p.rotAngle) + float64(p.rotSpeed)*frametime)
+			p.rotAngle = float32(float64(p.rotAngle) + float64(p.rotSpeed)*frameTime)
 
 			if p.hit != 0 {
 				continue
 			}
 
-			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*frametime)
+			p.vel[2] = float32(float64(p.vel[2]) + float64(pt.grav*grav)*frameTime)
 
-			p.vel.SetScale(&p.vel, float32(1+float64(pt.accel)*frametime))
+			p.vel.SetScale(&p.vel, float32(1+float64(pt.accel)*frameTime))
 
 			switch pt.move {
 			case partMoveStatic:
 			case partMoveNormal:
-				oldorg = p.org
-				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				oldOrg = p.org
+				p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 				if model.ContentsSolid == r.pointContents(&p.org) {
 					p.hit = 1
-					p.org = oldorg
+					p.org = oldOrg
 					p.vel = qmath.Vec3{}
 				}
 			case partMoveFloat:
-				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 				p.org[2] += p.size + 1
 				contents := r.pointContents(&p.org)
 				if !isUnderwater(contents) {
@@ -579,23 +579,23 @@ func (r *Renderer) updateQMB() {
 				}
 				p.org[2] -= p.size + 1
 			case partMoveNoPhysics:
-				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 			case partMoveDie:
-				p.org.SetMA(&p.org, float32(frametime), &p.vel)
+				p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 				if model.ContentsSolid == r.pointContents(&p.org) {
 					p.die = 0
 				}
 			case partMoveBounce:
 				if bounceParticles.Float() == 0 || p.bounces != 0 {
-					p.org.SetMA(&p.org, float32(frametime), &p.vel)
+					p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 					if model.ContentsSolid == r.pointContents(&p.org) {
 						p.die = 0
 					}
 				} else {
-					oldorg = p.org
-					p.org.SetMA(&p.org, float32(frametime), &p.vel)
+					oldOrg = p.org
+					p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 					if model.ContentsSolid == r.pointContents(&p.org) {
-						if r.traceLine(&oldorg, &p.org, &stop, &normal) {
+						if r.traceLine(&oldOrg, &p.org, &stop, &normal) {
 							p.org = stop
 							bounce := -pt.custom * qmath.Dot(&p.vel, &normal)
 							p.vel.SetMA(&p.vel, bounce, &normal)
@@ -623,33 +623,33 @@ func pipeForBlend(SrcBlend, DstBlend int) int {
 	return pipeAddAlphaNoDepthWrite
 }
 
-func (r *Renderer) billboardParticle(ptex *qmbTexture, p *qmbParticle, coord []qmath.Vec3) {
-	var newcoord [4]qmath.Vec3
+func (r *Renderer) billboardParticle(tex *qmbTexture, p *qmbParticle, coord []qmath.Vec3) {
+	var newCoord [4]qmath.Vec3
 
 	for j := range 4 {
-		newcoord[j].SetMA(&p.org, p.size, &coord[j])
+		newCoord[j].SetMA(&p.org, p.size, &coord[j])
 	}
 
-	r.emitQuad(newcoord[:], ptex.coords[p.texIndex][:], p.color)
+	r.emitQuad(newCoord[:], tex.coords[p.texIndex][:], p.color)
 }
 
-func (r *Renderer) billboardParticleRotated(ptex *qmbTexture, p *qmbParticle, coord []qmath.Vec3, vpn qmath.Vec3) {
+func (r *Renderer) billboardParticleRotated(tex *qmbTexture, p *qmbParticle, coord []qmath.Vec3, vpn qmath.Vec3) {
 	var rotated qmath.Vec3
-	var newcoord [4]qmath.Vec3
+	var newCoord [4]qmath.Vec3
 
 	for j := range 4 {
 		rotated = qmath.RotateAround(vpn, coord[j], p.rotAngle)
-		newcoord[j].SetMA(&p.org, p.size, &rotated)
+		newCoord[j].SetMA(&p.org, p.size, &rotated)
 	}
 
-	r.emitQuad(newcoord[:], ptex.coords[p.texIndex][:], p.color)
+	r.emitQuad(newCoord[:], tex.coords[p.texIndex][:], p.color)
 }
 
 func (r *Renderer) drawQMB() {
-	var v, neworg qmath.Vec3
+	var v, newOrg qmath.Vec3
 	var billboard [4]qmath.Vec3
 	var edges [8]qmath.Vec3
-	var edgecolor partColour
+	var edgeColor partColour
 
 	if !r.QMBLoaded {
 		return
@@ -682,17 +682,17 @@ func (r *Renderer) drawQMB() {
 					continue
 				}
 
-				edgecolor[0] = p.color[0] >> 1
-				edgecolor[1] = p.color[1] >> 1
-				edgecolor[2] = p.color[2] >> 1
-				edgecolor[3] = 0
+				edgeColor[0] = p.color[0] >> 1
+				edgeColor[1] = p.color[1] >> 1
+				edgeColor[2] = p.color[2] >> 1
+				edgeColor[3] = 0
 				for j := 7; j >= 0; j-- {
 					for k := range 3 {
 						v[k] = p.org[k] - p.vel[k]/8 + r.ViewRight[k]*cosTable[j%7]*p.size + r.ViewUp[k]*sinTable[j%7]*p.size
 					}
 					edges[7-j] = v
 				}
-				r.emitFan(&p.org, p.color, edgecolor, edges[:], 8)
+				r.emitFan(&p.org, p.color, edgeColor, edges[:], 8)
 			}
 		case partDrawSparkRay:
 			r.selectRun(pipe, r.whiteTexture())
@@ -701,51 +701,51 @@ func (r *Renderer) drawQMB() {
 					continue
 				}
 
-				if !r.traceLine(&p.endOrg, &p.org, &neworg, nil) {
-					neworg = p.org
+				if !r.traceLine(&p.endOrg, &p.org, &newOrg, nil) {
+					newOrg = p.org
 				}
 
-				edgecolor[0] = p.color[0] >> 1
-				edgecolor[1] = p.color[1] >> 1
-				edgecolor[2] = p.color[2] >> 1
-				edgecolor[3] = 0
+				edgeColor[0] = p.color[0] >> 1
+				edgeColor[1] = p.color[1] >> 1
+				edgeColor[2] = p.color[2] >> 1
+				edgeColor[3] = 0
 				for j := 7; j >= 0; j-- {
 					for k := range 3 {
-						v[k] = neworg[k] + r.ViewRight[k]*cosTable[j%7]*p.size + r.ViewUp[k]*sinTable[j%7]*p.size
+						v[k] = newOrg[k] + r.ViewRight[k]*cosTable[j%7]*p.size + r.ViewUp[k]*sinTable[j%7]*p.size
 					}
 					edges[7-j] = v
 				}
-				r.emitFan(&p.endOrg, p.color, edgecolor, edges[:], 8)
+				r.emitFan(&p.endOrg, p.color, edgeColor, edges[:], 8)
 			}
 		case partDrawBillboard:
-			ptex := &r.qmbTextures[pt.texture]
-			r.selectRun(pipe, ptex.texNum)
-			drawncount := 0
+			tex := &r.qmbTextures[pt.texture]
+			r.selectRun(pipe, tex.texNum)
+			drawnCount := 0
 			for p := pt.start; p != nil; p = p.next {
 				if r.particleTime < p.start || r.particleTime >= p.die {
 					continue
 				}
 
 				if clipParticles.Float() != 0 {
-					if drawncount >= 3 && qmath.SupCompare(&p.org, &r.ViewOrigin, 30) {
+					if drawnCount >= 3 && qmath.SupCompare(&p.org, &r.ViewOrigin, 30) {
 						continue
 					}
-					drawncount++
+					drawnCount++
 				}
-				r.billboardParticle(ptex, p, billboard[:])
+				r.billboardParticle(tex, p, billboard[:])
 			}
 		case partDrawBillboardVel:
-			ptex := &r.qmbTextures[pt.texture]
-			r.selectRun(pipe, ptex.texNum)
+			tex := &r.qmbTextures[pt.texture]
+			r.selectRun(pipe, tex.texNum)
 			for p := pt.start; p != nil; p = p.next {
 				if r.particleTime < p.start || r.particleTime >= p.die {
 					continue
 				}
 
 				if p.rotSpeed != 0 {
-					r.billboardParticleRotated(ptex, p, billboard[:], r.ViewForward)
+					r.billboardParticleRotated(tex, p, billboard[:], r.ViewForward)
 				} else {
-					r.billboardParticle(ptex, p, billboard[:])
+					r.billboardParticle(tex, p, billboard[:])
 				}
 			}
 		default:
@@ -1012,12 +1012,12 @@ func (r *Renderer) qmbExplosion(now float64, org qmath.Vec3) {
 
 func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int) {
 	var color partColour
-	var neworg qmath.Vec3
+	var newOrg qmath.Vec3
 
 	if col == 73 {
-		bloodcount := qmath.Rint(float64(count) / 28.0)
-		bloodcount = qtext.Bound(2, bloodcount, 8)
-		for i := 0; i < bloodcount; i++ {
+		bloodCount := qmath.Rint(float64(count) / 28.0)
+		bloodCount = qtext.Bound(2, bloodCount, 8)
+		for i := 0; i < bloodCount; i++ {
 			r.addParticle(now, partBlood1, org, 1, 4.5, float32(2+float64(sys.Rand()&15)/16.0), nil, zeroDir)
 			r.addParticle(now, partBlood2, org, 1, 4.5, float32(2+float64(sys.Rand()&15)/16.0), nil, zeroDir)
 		}
@@ -1032,9 +1032,9 @@ func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int
 		}
 		scale = int(float64(scale) * 0.758)
 		for i := 0; i < (count >> 1); i++ {
-			neworg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
-			neworg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
-			neworg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
+			newOrg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
+			newOrg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
+			newOrg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
 			color[0] = byte(50 + (sys.Rand() & 63))
 			r.addParticle(now, partBlood3, org, 1, 1, 2.3, nil, zeroDir)
 		}
@@ -1061,32 +1061,32 @@ func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int
 		r.addParticle(now, partSpark, org, 8, 105, 0.9, nil, zeroDir)
 	default:
 		// C stores 2.274, 1.516 and 0.758 into an int scale; the spark values it also sets are never read
-		var scale, blastcount, blastsize, chunkcount int
-		var blasttime float32
+		var scale, blastCount, blastSize, chunkCount int
+		var blastTime float32
 		if count > 130 {
 			scale = 2
-			blastcount, blastsize, blasttime = 50, 50, 0.4
-			chunkcount = 14
+			blastCount, blastSize, blastTime = 50, 50, 0.4
+			chunkCount = 14
 		} else if count > 20 {
 			scale = 1
-			blastcount, blastsize, blasttime = 30, 35, 0.25
-			chunkcount = 7
+			blastCount, blastSize, blastTime = 30, 35, 0.25
+			chunkCount = 7
 		} else {
 			scale = 0
-			blastcount, blastsize, blasttime = 15, 5, 0.15
-			chunkcount = 3
+			blastCount, blastSize, blastTime = 15, 5, 0.15
+			chunkCount = 3
 		}
-		particlecount := max(1, count>>1)
+		particleCount := max(1, count>>1)
 		// with fewer particles than chunks every particle gets one
-		every := max(1, particlecount/chunkcount)
-		r.addParticle(now, partGunBlast, org, blastcount, float32(blastsize), blasttime, nil, zeroDir)
-		for i := range particlecount {
-			neworg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
-			neworg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
-			neworg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
-			r.addParticle(now, partSmoke, neworg, 1, 4, float32(float64(float32(0.825))+float64((sys.Rand()%10)-5)/40.0), nil, zeroDir)
+		every := max(1, particleCount/chunkCount)
+		r.addParticle(now, partGunBlast, org, blastCount, float32(blastSize), blastTime, nil, zeroDir)
+		for i := range particleCount {
+			newOrg[0] = org[0] + float32(scale*((sys.Rand()&15)-8))
+			newOrg[1] = org[1] + float32(scale*((sys.Rand()&15)-8))
+			newOrg[2] = org[2] + float32(scale*((sys.Rand()&15)-8))
+			r.addParticle(now, partSmoke, newOrg, 1, 4, float32(float64(float32(0.825))+float64((sys.Rand()%10)-5)/40.0), nil, zeroDir)
 			if i%every == 0 {
-				r.addParticle(now, partChunk, neworg, 1, 0.75, 3.75, nil, zeroDir)
+				r.addParticle(now, partChunk, newOrg, 1, 0.75, 3.75, nil, zeroDir)
 			}
 		}
 	}
@@ -1127,7 +1127,7 @@ func (r *Renderer) qmbTrail(now float64, start, end qmath.Vec3, trailOrigin *qma
 
 func (r *Renderer) qmbBlobExplosion(now float64, org qmath.Vec3) {
 	var color partColour
-	var neworg, vel qmath.Vec3
+	var newOrg, vel qmath.Vec3
 
 	color[0], color[1], color[2] = 60, 100, 240
 	r.addParticle(now, partSpark, org, 44, 250, 1.15, &color, zeroDir)
@@ -1143,24 +1143,24 @@ func (r *Renderer) qmbBlobExplosion(now float64, org qmath.Vec3) {
 
 		vel[0] = float32(math.Cos(float64(theta)) * 125)
 		vel[1] = float32(math.Sin(float64(theta)) * 125)
-		neworg[0] = float32(float64(org[0]) + math.Cos(float64(theta))*6)
-		neworg[1] = float32(float64(org[1]) + math.Sin(float64(theta))*6)
-		neworg[2] = org[2] + 0 - 10
-		r.addParticle(now, partShockwave, neworg, 1, 4, 0.8, &color, vel)
-		neworg[2] = org[2] + 0 + 10
-		r.addParticle(now, partShockwave, neworg, 1, 4, 0.8, &color, vel)
+		newOrg[0] = float32(float64(org[0]) + math.Cos(float64(theta))*6)
+		newOrg[1] = float32(float64(org[1]) + math.Sin(float64(theta))*6)
+		newOrg[2] = org[2] + 0 - 10
+		r.addParticle(now, partShockwave, newOrg, 1, 4, 0.8, &color, vel)
+		newOrg[2] = org[2] + 0 + 10
+		r.addParticle(now, partShockwave, newOrg, 1, 4, 0.8, &color, vel)
 
 		vel[0] = float32(float64(vel[0]) * 1.15)
 		vel[1] = float32(float64(vel[1]) * 1.15)
-		neworg[0] = float32(float64(org[0]) + math.Cos(float64(theta))*13)
-		neworg[1] = float32(float64(org[1]) + math.Sin(float64(theta))*13)
-		neworg[2] = org[2] + 0
-		r.addParticle(now, partShockwave, neworg, 1, 6, 1.0, &color, vel)
+		newOrg[0] = float32(float64(org[0]) + math.Cos(float64(theta))*13)
+		newOrg[1] = float32(float64(org[1]) + math.Sin(float64(theta))*13)
+		newOrg[2] = org[2] + 0
+		r.addParticle(now, partShockwave, newOrg, 1, 6, 1.0, &color, vel)
 	}
 }
 
 func (r *Renderer) qmbLavaSplash(now float64, org qmath.Vec3) {
-	var dir, neworg qmath.Vec3
+	var dir, newOrg qmath.Vec3
 
 	for i := -16; i < 16; i++ {
 		for j := -16; j < 16; j++ {
@@ -1168,33 +1168,33 @@ func (r *Renderer) qmbLavaSplash(now float64, org qmath.Vec3) {
 			dir[1] = float32(i*8 + (sys.Rand() & 7))
 			dir[2] = 256
 
-			neworg[0] = org[0] + dir[0]
-			neworg[1] = org[1] + dir[1]
-			neworg[2] = org[2] + float32(sys.Rand()&63)
+			newOrg[0] = org[0] + dir[0]
+			newOrg[1] = org[1] + dir[1]
+			newOrg[2] = org[2] + float32(sys.Rand()&63)
 
 			dir.NormalizeFast()
 			vel := float32(50 + (sys.Rand() & 63))
 			dir = qmath.Scale(dir, vel)
 
-			r.addParticle(now, partLavaSplash, neworg, 1, 4.5, float32(2.6+float64(sys.Rand()&31)*0.02), nil, dir)
+			r.addParticle(now, partLavaSplash, newOrg, 1, 4.5, float32(2.6+float64(sys.Rand()&31)*0.02), nil, dir)
 		}
 	}
 }
 
 func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
-	var neworg, angle qmath.Vec3
+	var newOrg, angle qmath.Vec3
 	var color partColour
 
 	for i := -12; i <= 12; i += 6 {
 		for j := -12; j <= 12; j += 6 {
 			for k := -24; k <= 32; k += 8 {
-				neworg[0] = org[0] + float32(i) + float32(sys.Rand()&3) - 1
-				neworg[1] = org[1] + float32(j) + float32(sys.Rand()&3) - 1
-				neworg[2] = org[2] + float32(k) + float32(sys.Rand()&3) - 1
+				newOrg[0] = org[0] + float32(i) + float32(sys.Rand()&3) - 1
+				newOrg[1] = org[1] + float32(j) + float32(sys.Rand()&3) - 1
+				newOrg[2] = org[2] + float32(k) + float32(sys.Rand()&3) - 1
 				angle[0] = float32((sys.Rand() & 15) - 7)
 				angle[1] = float32((sys.Rand() & 15) - 7)
 				angle[2] = float32((sys.Rand() % 160) - 80)
-				r.addParticle(now, partTeleFlare, neworg, 1, 1.8, float32(0.30+float64(sys.Rand()&7)*0.02), nil, angle)
+				r.addParticle(now, partTeleFlare, newOrg, 1, 1.8, float32(0.30+float64(sys.Rand()&7)*0.02), nil, angle)
 			}
 		}
 	}
@@ -1204,9 +1204,9 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 	for i := range 5 {
 		angle[2] = 0
 		for range 5 {
-			qmath.AngleVectors(angle, nil, nil, &neworg)
-			neworg = qmath.MA(org, 70, neworg)
-			r.addParticle(now, partSparkRay, org, 1, float32(6+(i&3)), 5, &color, neworg)
+			qmath.AngleVectors(angle, nil, nil, &newOrg)
+			newOrg = qmath.MA(org, 70, newOrg)
+			r.addParticle(now, partSparkRay, org, 1, float32(6+(i&3)), 5, &color, newOrg)
 			angle[2] += 360 / 5
 		}
 		angle[0] += 180 / 5
@@ -1215,7 +1215,7 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 
 // DetpackExplosion is the blast of a detpack.
 func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
-	var neworg qmath.Vec3
+	var newOrg qmath.Vec3
 	angle := qmath.Vec3{0, 0, 0}
 
 	flame := colourForParticle(partInfernoFlame)
@@ -1232,9 +1232,9 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	for i := range 5 {
 		angle[2] = 0
 		for range 5 {
-			qmath.AngleVectors(angle, nil, nil, &neworg)
-			neworg = qmath.MA(org, 90, neworg)
-			r.addParticle(now, partSparkRay, org, 1, float32(9+(i&3)), 0.75, nil, neworg)
+			qmath.AngleVectors(angle, nil, nil, &newOrg)
+			newOrg = qmath.MA(org, 90, newOrg)
+			r.addParticle(now, partSparkRay, org, 1, float32(9+(i&3)), 0.75, nil, newOrg)
 			angle[2] += 360 / 5
 		}
 		angle[0] += 180 / 5

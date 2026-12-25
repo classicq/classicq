@@ -143,18 +143,18 @@ func (r *Renderer) loadShader(stage sdl.GPUShaderStage, name string, numSamplers
 		console.Printf("GPU: shader %s.%s missing from the build\n", name, ext)
 		return nil
 	}
-	entrypoint := append([]byte(entry), 0)
+	entryPoint := append([]byte(entry), 0)
 
 	ci.Code = &code[0]
 	ci.CodeSize = uintptr(len(code))
-	ci.Entrypoint = &entrypoint[0]
+	ci.Entrypoint = &entryPoint[0]
 	ci.Stage = stage
 	ci.NumSamplers = numSamplers
 	ci.NumUniformBuffers = numUniformBuffers
 
 	shader := sdl.CreateGPUShader(r.device, &ci)
 	runtime.KeepAlive(code)
-	runtime.KeepAlive(entrypoint)
+	runtime.KeepAlive(entryPoint)
 	return shader
 }
 
@@ -589,10 +589,10 @@ func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
 	}
 
 	r.deviceWindow = window
-	newformat := sdl.GetGPUSwapchainTextureFormat(r.device, r.deviceWindow)
+	newFormat := sdl.GetGPUSwapchainTextureFormat(r.device, r.deviceWindow)
 
 	if created {
-		r.swapchainFormat = newformat
+		r.swapchainFormat = newFormat
 
 		if sdl.GPUTextureSupportsFormat(r.device, sdl.GPU_TEXTUREFORMAT_D24_UNORM,
 			sdl.GPU_TEXTURETYPE_2D, sdl.GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET) {
@@ -668,8 +668,8 @@ func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
 		}
 
 		console.Printf("GPU driver: %s\n", sdl.GetGPUDeviceDriver(r.device))
-	} else if newformat != r.swapchainFormat {
-		r.swapchainFormat = newformat
+	} else if newFormat != r.swapchainFormat {
+		r.swapchainFormat = newFormat
 		if r.rebuildPostPipeline() == 0 {
 			console.Printf("GPU: post pipeline rebuild failed: %s\n", sdl.GetError())
 			return 0
@@ -875,15 +875,15 @@ func (r *Renderer) createVertexBuffer(verts []vertex) *sdl.GPUBuffer {
 		sdl.UnmapGPUTransferBuffer(r.device, tbuf)
 	}
 
-	cmdbuf := sdl.AcquireGPUCommandBuffer(r.device)
-	if cmdbuf != nil {
-		copyPass := sdl.BeginGPUCopyPass(cmdbuf)
+	cmdBuf := sdl.AcquireGPUCommandBuffer(r.device)
+	if cmdBuf != nil {
+		copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 		src.TransferBuffer = tbuf
 		dst.Buffer = buf
 		dst.Size = bci.Size
 		sdl.UploadToGPUBuffer(copyPass, &src, &dst, false)
 		sdl.EndGPUCopyPass(copyPass)
-		sdl.SubmitGPUCommandBuffer(cmdbuf)
+		sdl.SubmitGPUCommandBuffer(cmdBuf)
 	}
 
 	sdl.ReleaseGPUTransferBuffer(r.device, tbuf)
@@ -933,31 +933,31 @@ func (r *Renderer) resetBatches() {
 }
 
 // Returns the slice to fill, nil when the frame is full.
-func (r *Renderer) allocIndices(count uint32, firstindex *uint32) []uint32 {
+func (r *Renderer) allocIndices(count uint32, firstIndex *uint32) []uint32 {
 	if r.numIndices+count > maxIndices {
 		return nil
 	}
-	*firstindex = r.numIndices
+	*firstIndex = r.numIndices
 	r.numIndices += count
-	return r.indices[*firstindex : *firstindex+count]
+	return r.indices[*firstIndex : *firstIndex+count]
 }
 
-func (r *Renderer) allocVerts(count uint32, firstvert *uint32) []vertex {
+func (r *Renderer) allocVerts(count uint32, firstVert *uint32) []vertex {
 	if r.numDynVerts+count > maxDynVerts {
 		return nil
 	}
-	*firstvert = r.numDynVerts
+	*firstVert = r.numDynVerts
 	r.numDynVerts += count
-	return r.dynVerts[*firstvert : *firstvert+count]
+	return r.dynVerts[*firstVert : *firstVert+count]
 }
 
 func (r *Renderer) dynamicVertexBuffer() *sdl.GPUBuffer {
 	return r.dynVertexBuffer
 }
 
-func (r *Renderer) addBatch(pipe, texnum int, tex2 *sdl.GPUTexture, vbuf *sdl.GPUBuffer,
-	firstindex, numindices uint32, mvp []float32) *batch {
-	if r.numBatches >= maxBatches || numindices == 0 {
+func (r *Renderer) addBatch(pipe, texNum int, tex2 *sdl.GPUTexture, vbuf *sdl.GPUBuffer,
+	firstIndex, numIndices uint32, mvp []float32) *batch {
+	if r.numBatches >= maxBatches || numIndices == 0 {
 		return nil
 	}
 
@@ -965,11 +965,11 @@ func (r *Renderer) addBatch(pipe, texnum int, tex2 *sdl.GPUTexture, vbuf *sdl.GP
 	r.numBatches++
 	*b = batch{}
 	b.pipe = pipe
-	b.texNum = texnum
+	b.texNum = texNum
 	b.tex2 = tex2
 	b.vbuf = vbuf
-	b.firstIndex = firstindex
-	b.numIndices = numindices
+	b.firstIndex = firstIndex
+	b.numIndices = numIndices
 	b.depthMin = 0.0
 	b.depthMax = 1.0
 	copy(b.mvp[:], mvp[:16])
@@ -988,8 +988,8 @@ func (r *Renderer) setSceneUploader(fn func(copy *sdl.GPUCopyPass)) {
 	r.sceneUploader = fn
 }
 
-func (r *Renderer) setSceneMatrices(modelview, projection []float32, viewport []int) {
-	copy(r.autoidModelView[:], modelview[:16])
+func (r *Renderer) setSceneMatrices(modelView, projection []float32, viewport []int) {
+	copy(r.autoidModelView[:], modelView[:16])
 	copy(r.autoidProjection[:], projection[:16])
 	copy(r.autoidViewport[:], viewport[:4])
 	r.autoidValid = 1
@@ -1002,17 +1002,17 @@ func (r *Renderer) recordScenePass() {
 
 	verts := r.usedUIVerts()
 	batches := r.usedUIBatches()
-	numverts := uint32(len(verts))
-	numbatches := uint32(len(batches))
+	numVerts := uint32(len(verts))
+	numBatches := uint32(len(batches))
 
-	if numverts != 0 || r.numIndices != 0 || r.sceneUploader != nil {
+	if numVerts != 0 || r.numIndices != 0 || r.sceneUploader != nil {
 		var src sdl.GPUTransferBufferLocation
 		var dst sdl.GPUBufferRegion
 
-		if numverts != 0 {
+		if numVerts != 0 {
 			mapped := sdl.MapGPUTransferBuffer(r.device, r.uiVertexTransfer, true)
 			if mapped != nil {
-				copy(unsafe.Slice((*uiVertex)(mapped), numverts), verts)
+				copy(unsafe.Slice((*uiVertex)(mapped), numVerts), verts)
 				sdl.UnmapGPUTransferBuffer(r.device, r.uiVertexTransfer)
 			}
 		}
@@ -1035,9 +1035,9 @@ func (r *Renderer) recordScenePass() {
 
 		copyPass := sdl.BeginGPUCopyPass(r.frameCmd)
 
-		if numverts != 0 {
+		if numVerts != 0 {
 			src = sdl.GPUTransferBufferLocation{TransferBuffer: r.uiVertexTransfer}
-			dst = sdl.GPUBufferRegion{Buffer: r.uiVertexBuffer, Size: numverts * uiVertexSize}
+			dst = sdl.GPUBufferRegion{Buffer: r.uiVertexBuffer, Size: numVerts * uiVertexSize}
 			sdl.UploadToGPUBuffer(copyPass, &src, &dst, true)
 		}
 
@@ -1142,7 +1142,7 @@ func (r *Renderer) recordScenePass() {
 
 			tsb[0].Texture = tex
 			tsb[0].Sampler = r.samplerForPrefs(prefs)
-			numtex := uint32(1)
+			numTex := uint32(1)
 			if b.pipe == pipeWorld || b.pipe == pipeWorldAlphaTest ||
 				b.pipe == pipeSky || b.pipe == pipeAliasFullbright {
 				if b.tex2 != nil {
@@ -1151,9 +1151,9 @@ func (r *Renderer) recordScenePass() {
 					tsb[1].Texture = tex
 				}
 				tsb[1].Sampler = r.linearSampler
-				numtex = 2
+				numTex = 2
 			}
-			sdl.BindGPUFragmentSamplers(pass, 0, &tsb[0], numtex)
+			sdl.BindGPUFragmentSamplers(pass, 0, &tsb[0], numTex)
 
 			sdl.DrawGPUIndexedPrimitives(pass, b.numIndices, 1, b.firstIndex, 0, 0)
 		}
@@ -1164,11 +1164,11 @@ func (r *Renderer) recordScenePass() {
 		}
 	}
 
-	if numbatches != 0 {
+	if numBatches != 0 {
 		vb := sdl.GPUBufferBinding{Buffer: r.uiVertexBuffer}
 		sdl.BindGPUVertexBuffers(pass, 0, &vb, 1)
 
-		for i := range numbatches {
+		for i := range numBatches {
 			b := &batches[i]
 			var tsb sdl.GPUTextureSamplerBinding
 			var ortho [16]float32
@@ -1373,11 +1373,11 @@ func (r *Renderer) endDeviceFrame() bool {
 
 // SceneMatrices copies out the matrices and the viewport of the 3D view drawn
 // last and reports whether there was one.
-func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int) bool {
+func (r *Renderer) SceneMatrices(modelView, projection []float32, viewport []int) bool {
 	if r.autoidValid == 0 {
 		return false
 	}
-	copy(modelview, r.autoidModelView[:])
+	copy(modelView, r.autoidModelView[:])
 	copy(projection, r.autoidProjection[:])
 	copy(viewport, r.autoidViewport[:])
 	return true
@@ -1386,7 +1386,7 @@ func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int
 // ReadPixels reads the scene of the frame into rgb: 3 bytes a pixel, rows
 // bottom-up, and reports whether it could.
 func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) bool {
-	var cmdbuf *sdl.GPUCommandBuffer
+	var cmdBuf *sdl.GPUCommandBuffer
 	var region sdl.GPUTextureRegion
 	var transfer sdl.GPUTextureTransferInfo
 
@@ -1413,18 +1413,18 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) bool {
 	// mid-frame: flush the open cmdbuf so the shot has this frame, skipping its presentation
 	if r.frameCmd != nil {
 		r.recordScenePass()
-		cmdbuf = r.frameCmd
+		cmdBuf = r.frameCmd
 		r.frameCmd = nil
 	} else {
-		cmdbuf = sdl.AcquireGPUCommandBuffer(r.device)
-		if cmdbuf == nil {
+		cmdBuf = sdl.AcquireGPUCommandBuffer(r.device)
+		if cmdBuf == nil {
 			return false
 		}
 	}
 
-	readTex := r.recordCRTChain(cmdbuf)
+	readTex := r.recordCRTChain(cmdBuf)
 
-	copyPass := sdl.BeginGPUCopyPass(cmdbuf)
+	copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 
 	region.Texture = readTex
 	region.W = width
@@ -1436,7 +1436,7 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) bool {
 	sdl.DownloadFromGPUTexture(copyPass, &region, &transfer)
 	sdl.EndGPUCopyPass(copyPass)
 
-	fence := sdl.SubmitGPUCommandBufferAndAcquireFence(cmdbuf)
+	fence := sdl.SubmitGPUCommandBufferAndAcquireFence(cmdBuf)
 	if fence == nil {
 		return false
 	}

@@ -37,18 +37,18 @@ func (r *Renderer) ClearEfrags() {
 	r.efrags[maxEfrags-1].entNext = nil
 }
 
-func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
+func (r *Renderer) splitEntityOnNode(mod *model.Model, nodeNum uint32) {
 	// add an efrag if the node is a leaf
 
-	if nodenum >= uint32(mod.NumNodes) {
-		leafnum := nodenum - uint32(mod.NumNodes)
+	if nodeNum >= uint32(mod.NumNodes) {
+		leafNum := nodeNum - uint32(mod.NumNodes)
 
-		if mod.LeafSolid[leafnum/32]&(1<<(leafnum%32)) != 0 {
+		if mod.LeafSolid[leafNum/32]&(1<<(leafNum%32)) != 0 {
 			return
 		}
 
 		if r.addTopNode == 0xffffffff {
-			r.addTopNode = nodenum
+			r.addTopNode = nodeNum
 		}
 
 		// grab an efrag off the free list
@@ -67,25 +67,25 @@ func (r *Renderer) splitEntityOnNode(mod *model.Model, nodenum uint32) {
 		ef.entNext = nil
 
 		// set the leaf links
-		ef.leafNum = leafnum
-		ef.leafNext = r.leafEfrags[leafnum]
-		r.leafEfrags[leafnum] = ef
+		ef.leafNum = leafNum
+		ef.leafNext = r.leafEfrags[leafNum]
+		r.leafEfrags[leafNum] = ef
 
 		return
 	}
 
 	// NODE_MIXED
 
-	node := &mod.Nodes[nodenum]
+	node := &mod.Nodes[nodeNum]
 
-	splitplane := &mod.Planes[node.PlaneNum]
-	sides := splitplane.BoxSide(&r.addMins, &r.addMaxs)
+	splitPlane := &mod.Planes[node.PlaneNum]
+	sides := splitPlane.BoxSide(&r.addMins, &r.addMaxs)
 
 	if sides == 3 {
 		// split on this plane
 		// if this is the first splitter of this bmodel, remember it
 		if r.addTopNode == 0xffffffff {
-			r.addTopNode = nodenum
+			r.addTopNode = nodeNum
 		}
 	}
 
@@ -111,11 +111,11 @@ func (r *Renderer) AddEfrags(ent *Entity) {
 	r.lastLink = &ent.efrag
 	r.addTopNode = 0xffffffff
 
-	entmodel := ent.Model
+	entModel := ent.Model
 
 	for i := range 3 {
-		r.addMins[i] = ent.Origin[i] + entmodel.Mins[i]
-		r.addMaxs[i] = ent.Origin[i] + entmodel.Maxs[i]
+		r.addMins[i] = ent.Origin[i] + entModel.Mins[i]
+		r.addMaxs[i] = ent.Origin[i] + entModel.Maxs[i]
 	}
 
 	r.splitEntityOnNode(r.world, 0)
@@ -123,10 +123,10 @@ func (r *Renderer) AddEfrags(ent *Entity) {
 	ent.topNode = r.addTopNode
 }
 
-func (r *Renderer) storeEfrags(pefrag *efrag) {
-	for ; pefrag != nil; pefrag = pefrag.leafNext {
-		pent := pefrag.entity
-		mod := pent.Model
+func (r *Renderer) storeEfrags(ef *efrag) {
+	for ; ef != nil; ef = ef.leafNext {
+		ent := ef.entity
+		mod := ent.Model
 
 		if mod.Hint == model.HintFlame && DrawFlame.Float() == 0 {
 			continue
@@ -134,9 +134,9 @@ func (r *Renderer) storeEfrags(pefrag *efrag) {
 
 		switch mod.Type {
 		case model.TypeAlias, model.TypeBrush, model.TypeSprite:
-			if pent.visFrame != r.frameCount {
-				r.scene.Add(pent)
-				pent.visFrame = r.frameCount // mark that we've recorded this entity for this frame
+			if ent.visFrame != r.frameCount {
+				r.scene.Add(ent)
+				ent.visFrame = r.frameCount // mark that we've recorded this entity for this frame
 			}
 
 		default:

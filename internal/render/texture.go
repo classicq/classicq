@@ -66,7 +66,7 @@ type namedTexture struct {
 	bpp                       int
 }
 
-var picmip = cvar.Var{Name: "gl_picmip", Default: "0"}
+var picMip = cvar.Var{Name: "gl_picmip", Default: "0"}
 var lerpImages = cvar.Var{Name: "gl_lerpimages", Default: "1"}
 var textureMode = cvar.Var{Name: "gl_texturemode", Default: "gl_nearest"}
 
@@ -130,14 +130,14 @@ func (r *Renderer) createTextureRGBA(rgba []byte, width, height uint32, mipmap i
 	copy(unsafe.Slice((*byte)(mapped), width*height*4), rgba)
 	sdl.UnmapGPUTransferBuffer(device, tbuf)
 
-	cmdbuf := sdl.AcquireGPUCommandBuffer(device)
-	if cmdbuf == nil {
+	cmdBuf := sdl.AcquireGPUCommandBuffer(device)
+	if cmdBuf == nil {
 		sdl.ReleaseGPUTransferBuffer(device, tbuf)
 		sdl.ReleaseGPUTexture(device, tex)
 		return nil
 	}
 
-	copyPass := sdl.BeginGPUCopyPass(cmdbuf)
+	copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 
 	transfer.TransferBuffer = tbuf
 
@@ -150,57 +150,57 @@ func (r *Renderer) createTextureRGBA(rgba []byte, width, height uint32, mipmap i
 	sdl.EndGPUCopyPass(copyPass)
 
 	if mipmap != 0 && ci.NumLevels > 1 {
-		sdl.GenerateMipmapsForGPUTexture(cmdbuf, tex)
+		sdl.GenerateMipmapsForGPUTexture(cmdBuf, tex)
 	}
 
-	sdl.SubmitGPUCommandBuffer(cmdbuf)
+	sdl.SubmitGPUCommandBuffer(cmdBuf)
 	sdl.ReleaseGPUTransferBuffer(device, tbuf)
 	r.trackUpload(width * height * 4)
 
 	return tex
 }
 
-func (r *Renderer) setTexture(texnum int, tex *sdl.GPUTexture, width, height uint32, prefs int) {
+func (r *Renderer) setTexture(texNum int, tex *sdl.GPUTexture, width, height uint32, prefs int) {
 	device := r.device
 
-	if texnum < 0 || texnum >= maxTextures {
-		console.Printf("GPU: texnum %d out of range\n", texnum)
+	if texNum < 0 || texNum >= maxTextures {
+		console.Printf("GPU: texnum %d out of range\n", texNum)
 		if tex != nil && device != nil {
 			sdl.ReleaseGPUTexture(device, tex)
 		}
 		return
 	}
 
-	if r.texTable[texnum].tex != nil && device != nil {
-		sdl.ReleaseGPUTexture(device, r.texTable[texnum].tex)
+	if r.texTable[texNum].tex != nil && device != nil {
+		sdl.ReleaseGPUTexture(device, r.texTable[texNum].tex)
 	}
 
-	r.texTable[texnum].tex = tex
-	r.texTable[texnum].width = width
-	r.texTable[texnum].height = height
-	r.texTable[texnum].prefs = prefs
+	r.texTable[texNum].tex = tex
+	r.texTable[texNum].width = width
+	r.texTable[texNum].height = height
+	r.texTable[texNum].prefs = prefs
 }
 
-func (r *Renderer) setTexturePrefs(texnum int, prefs int) {
-	if texnum >= 0 && texnum < maxTextures {
-		r.texTable[texnum].prefs = prefs
+func (r *Renderer) setTexturePrefs(texNum int, prefs int) {
+	if texNum >= 0 && texNum < maxTextures {
+		r.texTable[texNum].prefs = prefs
 	}
 }
 
 // per-frame refresh (netgraph); reuses the texture when dimensions match
-func (r *Renderer) updateTextureRGBA(texnum int, rgba []byte, width, height uint32, prefs int) {
+func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint32, prefs int) {
 	device := r.device
 	var tci sdl.GPUTransferBufferCreateInfo
 	var transfer sdl.GPUTextureTransferInfo
 	var region sdl.GPUTextureRegion
 
-	if device == nil || texnum < 0 || texnum >= maxTextures {
+	if device == nil || texNum < 0 || texNum >= maxTextures {
 		return
 	}
 
-	e := &r.texTable[texnum]
+	e := &r.texTable[texNum]
 	if e.tex == nil || e.width != width || e.height != height {
-		r.setTexture(texnum, r.createTextureRGBA(rgba, width, height, 0), width, height, prefs)
+		r.setTexture(texNum, r.createTextureRGBA(rgba, width, height, 0), width, height, prefs)
 		return
 	}
 
@@ -221,13 +221,13 @@ func (r *Renderer) updateTextureRGBA(texnum int, rgba []byte, width, height uint
 	copy(unsafe.Slice((*byte)(mapped), width*height*4), rgba)
 	sdl.UnmapGPUTransferBuffer(device, tbuf)
 
-	cmdbuf := sdl.AcquireGPUCommandBuffer(device)
-	if cmdbuf == nil {
+	cmdBuf := sdl.AcquireGPUCommandBuffer(device)
+	if cmdBuf == nil {
 		sdl.ReleaseGPUTransferBuffer(device, tbuf)
 		return
 	}
 
-	copyPass := sdl.BeginGPUCopyPass(cmdbuf)
+	copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 
 	transfer.TransferBuffer = tbuf
 
@@ -239,19 +239,19 @@ func (r *Renderer) updateTextureRGBA(texnum int, rgba []byte, width, height uint
 	// cycle avoids stalling on the previous frame still sampling it
 	sdl.UploadToGPUTexture(copyPass, &transfer, &region, true)
 	sdl.EndGPUCopyPass(copyPass)
-	sdl.SubmitGPUCommandBuffer(cmdbuf)
+	sdl.SubmitGPUCommandBuffer(cmdBuf)
 	sdl.ReleaseGPUTransferBuffer(device, tbuf)
 	r.trackUpload(width * height * 4)
 }
 
-func (r *Renderer) lookupTexture(texnum int, prefs *int) *sdl.GPUTexture {
-	if texnum < 0 || texnum >= maxTextures || r.texTable[texnum].tex == nil {
+func (r *Renderer) lookupTexture(texNum int, prefs *int) *sdl.GPUTexture {
+	if texNum < 0 || texNum >= maxTextures || r.texTable[texNum].tex == nil {
 		return nil
 	}
 	if prefs != nil {
-		*prefs = r.texTable[texnum].prefs
+		*prefs = r.texTable[texNum].prefs
 	}
-	return r.texTable[texnum].tex
+	return r.texTable[texNum].tex
 }
 
 func (r *Renderer) whiteTexture() int {
@@ -282,8 +282,8 @@ func (r *Renderer) shutdownTextureTable() {
 	}
 }
 
-func (r *Renderer) bind(texnum int) {
-	r.boundTexture = texnum
+func (r *Renderer) bind(texNum int) {
+	r.boundTexture = texNum
 }
 
 func scaleDimensions(width, height int, scaledWidth, scaledHeight *int, mode int) {
@@ -291,7 +291,7 @@ func scaleDimensions(width, height int, scaledWidth, scaledHeight *int, mode int
 
 	// NPOT is native now, only picmip and the size cap remain
 	if mode&texMipmap != 0 && mode&texNoScale == 0 {
-		shift := int(qtext.Bound(float32(0), picmip.Float(), float32(16)))
+		shift := int(qtext.Bound(float32(0), picMip.Float(), float32(16)))
 		w >>= shift
 		h >>= shift
 		if float32(w) > maxSize.Float() {
@@ -458,22 +458,22 @@ func (r *Renderer) loadTexture(identifier string, width, height int, data []byte
 	return glt.texNum
 }
 
-func loadImagePixels(filename string, matchwidth, matchheight, mode int) (pixels []byte, width, height int) {
-	basename := []byte(qtext.TruncateStripExt(filename, qtext.MaxQPath))
-	for i := range basename {
-		if basename[i] == '*' {
-			basename[i] = '#'
+func loadImagePixels(filename string, matchWidth, matchHeight, mode int) (pixels []byte, width, height int) {
+	baseName := []byte(qtext.TruncateStripExt(filename, qtext.MaxQPath))
+	for i := range baseName {
+		if baseName[i] == '*' {
+			baseName[i] = '#'
 		}
 	}
 
-	name := qtext.Truncate(string(basename)+".tga", qtext.MaxQPath)
-	pixels, width, height = image.LoadTGA(name, matchwidth, matchheight)
+	name := qtext.Truncate(string(baseName)+".tga", qtext.MaxQPath)
+	pixels, width, height = image.LoadTGA(name, matchWidth, matchHeight)
 	if pixels != nil {
 		return pixels, width, height
 	}
 
-	name = qtext.Truncate(string(basename)+".png", qtext.MaxQPath)
-	pixels, width, height = image.LoadPNG(name, matchwidth, matchheight)
+	name = qtext.Truncate(string(baseName)+".png", qtext.MaxQPath)
+	pixels, width, height = image.LoadPNG(name, matchWidth, matchHeight)
 	if pixels != nil {
 		return pixels, width, height
 	}
@@ -509,12 +509,12 @@ func (r *Renderer) loadTexturePixels(data []byte, identifier string, width, heig
 	return r.loadTexture(identifier, width, height, data, mode, 4)
 }
 
-func (r *Renderer) loadTextureImage(filename, identifier string, matchwidth, matchheight, mode int) int {
+func (r *Renderer) loadTextureImage(filename, identifier string, matchWidth, matchHeight, mode int) int {
 	if identifier == "" {
 		identifier = filename
 	}
 
-	pixels, w, h := loadImagePixels(filename, matchwidth, matchheight, mode)
+	pixels, w, h := loadImagePixels(filename, matchWidth, matchHeight, mode)
 	if pixels == nil {
 		return 0
 	}
@@ -554,7 +554,7 @@ func (r *Renderer) loadCharsetImage(filename, identifier string) int {
 
 func registerTextures() {
 	cvar.SetGroup(cvar.GroupTextures)
-	cvar.Register(&picmip)
+	cvar.Register(&picMip)
 	cvar.Register(&lerpImages)
 	cvar.Register(&textureMode)
 	cvar.ResetGroup()
