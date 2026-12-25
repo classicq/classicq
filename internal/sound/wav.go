@@ -25,47 +25,47 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-func (m *Mixer) resample(sc *cache, inrate, inwidth int, data []byte) {
-	var outcount int
-	var srcsample int
-	var stepscale float32
+func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
+	var outCount int
+	var srcSample int
+	var stepScale float32
 	var i int
-	var sample, samplefrac, fracstep int
+	var sample, sampleFrac, fracStep int
 
-	stepscale = float32(inrate) / float32(m.dev.speed) // this is usually 0.5, 1, or 2
+	stepScale = float32(inRate) / float32(m.dev.speed) // this is usually 0.5, 1, or 2
 
-	outcount = int(float32(sc.length) / stepscale)
-	sc.length = outcount
+	outCount = int(float32(sc.length) / stepScale)
+	sc.length = outCount
 	if sc.loopStart != -1 {
-		sc.loopStart = int(float32(sc.loopStart) / stepscale)
+		sc.loopStart = int(float32(sc.loopStart) / stepScale)
 	}
 
 	sc.speed = m.dev.speed
 	if loadAs8Bit.Float() != 0 {
 		sc.width = 1
 	} else {
-		sc.width = inwidth
+		sc.width = inWidth
 	}
 	sc.stereo = 0
 
 	// resample / decimate to the current source rate
 
-	if stepscale == 1 && inwidth == 1 && sc.width == 1 {
+	if stepScale == 1 && inWidth == 1 && sc.width == 1 {
 		// fast special case
-		for i = 0; i < outcount; i++ {
+		for i = 0; i < outCount; i++ {
 			sc.data[i] = byte(int(data[i]) - 128)
 		}
 	} else {
 		// general case
-		samplefrac = 0
-		fracstep = int(stepscale * 256)
-		for i = 0; i < outcount; i++ {
-			srcsample = samplefrac >> 8
-			samplefrac += fracstep
-			if inwidth == 2 {
-				sample = int(int16(uint16(data[2*srcsample]) | uint16(data[2*srcsample+1])<<8))
+		sampleFrac = 0
+		fracStep = int(stepScale * 256)
+		for i = 0; i < outCount; i++ {
+			srcSample = sampleFrac >> 8
+			sampleFrac += fracStep
+			if inWidth == 2 {
+				sample = int(int16(uint16(data[2*srcSample]) | uint16(data[2*srcSample+1])<<8))
 			} else {
-				sample = (int(data[srcsample]) - 128) << 8
+				sample = (int(data[srcSample]) - 128) << 8
 			}
 			if sc.width == 2 {
 				sc.data[2*i] = byte(sample)
@@ -78,11 +78,11 @@ func (m *Mixer) resample(sc *cache, inrate, inwidth int, data []byte) {
 }
 
 func (m *Mixer) load(s *Effect) *cache {
-	var namebuffer string
+	var path string
 	var data []byte
 	var info wavInfo
 	var size int
-	var stepscale float32
+	var stepScale float32
 	var sc *cache
 
 	if m.dev == nil {
@@ -95,25 +95,25 @@ func (m *Mixer) load(s *Effect) *cache {
 	}
 
 	// load it in
-	namebuffer = fmt.Sprintf("sound/%s", s.name)
+	path = fmt.Sprintf("sound/%s", s.name)
 
-	data = fs.Load(namebuffer)
+	data = fs.Load(path)
 
 	sc = nil
 
 	if data == nil {
-		console.Printf("Couldn't load %s\n", namebuffer)
+		console.Printf("Couldn't load %s\n", path)
 	} else {
 		if m.FileLoaded != nil {
-			m.FileLoaded(namebuffer, data)
+			m.FileLoaded(path, data)
 		}
 
 		info = parseWav(s.name, data, fs.FileSize)
 		if info.channels != 1 {
 			console.Printf("%s is a stereo sample\n", s.name)
 		} else {
-			stepscale = float32(info.rate) / float32(m.dev.speed)
-			size = int(float32(info.samples) / stepscale)
+			stepScale = float32(info.rate) / float32(m.dev.speed)
+			size = int(float32(info.samples) / stepScale)
 
 			size = size * info.width * info.channels
 
@@ -171,28 +171,28 @@ func wavInt32() int {
 
 func findNextChunk(name string) {
 	var chunkLen int
-	var dataleft uint
+	var dataLeft uint
 
 	for {
 		wavPos = lastChunk
-		dataleft = uint(wavEnd - wavPos)
+		dataLeft = uint(wavEnd - wavPos)
 
-		if dataleft < 8 { // didn't find the chunk
+		if dataLeft < 8 { // didn't find the chunk
 			wavPos = -1
 			return
 		}
 
 		wavPos += 4
 		chunkLen = wavInt32()
-		dataleft -= 8
-		if chunkLen < 0 || uint(chunkLen) > dataleft {
+		dataLeft -= 8
+		if chunkLen < 0 || uint(chunkLen) > dataLeft {
 			wavPos = -1
 			return
 		}
-		dataleft -= uint(chunkLen)
+		dataLeft -= uint(chunkLen)
 		wavPos -= 8
 		lastChunk = wavPos + 8 + chunkLen
-		if chunkLen&1 != 0 && dataleft != 0 {
+		if chunkLen&1 != 0 && dataLeft != 0 {
 			lastChunk++
 		}
 		if wavTag(wavPos, name) {
@@ -206,7 +206,7 @@ func findChunk(name string) {
 	findNextChunk(name)
 }
 
-func parseWav(name string, wav []byte, wavlength int) wavInfo {
+func parseWav(name string, wav []byte, wavLength int) wavInfo {
 	var info wavInfo
 	var i int
 	var format int
@@ -218,7 +218,7 @@ func parseWav(name string, wav []byte, wavlength int) wavInfo {
 
 	wavData = wav
 	wavStart = 0
-	wavEnd = wavlength
+	wavEnd = wavLength
 
 	// find "RIFF" chunk
 	findChunk("RIFF")

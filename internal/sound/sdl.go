@@ -43,15 +43,15 @@ var sdlFragment int // device period in sample frames
 // takes longer than that.
 func sdlUpdate(m *Mixer) {
 	sc := m.dev
-	framebytes := sc.channels * (sampleBits / 8)
+	frameBytes := sc.channels * (sampleBits / 8)
 	ahead := max(int(float64(sc.speed)*float64(mixAhead.Float())), 2*sdlFragment)
-	frames := ahead - int(sdl.GetAudioStreamQueued(sdlStream))/framebytes
-	maxframes := len(sdlBuffer) / framebytes
+	frames := ahead - int(sdl.GetAudioStreamQueued(sdlStream))/frameBytes
+	maxFrames := len(sdlBuffer) / frameBytes
 
 	for frames > 0 {
-		n := min(frames, maxframes)
+		n := min(frames, maxFrames)
 		m.mix(sdlBuffer[:], n)
-		sdl.PutAudioStreamData(sdlStream, unsafe.Pointer(&sdlBuffer[0]), int32(n*framebytes))
+		sdl.PutAudioStreamData(sdlStream, unsafe.Pointer(&sdlBuffer[0]), int32(n*frameBytes))
 		frames -= n
 	}
 }
@@ -65,8 +65,8 @@ func sdlClose(sc *device) {
 }
 
 func sdlOpen(sc *device, rate, channels int) bool {
-	var spec, devspec sdl.AudioSpec
-	var devframes int32
+	var spec, devSpec sdl.AudioSpec
+	var devFrames int32
 
 	if desiredSamples.Float() > 0 {
 		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(desiredSamples.Float())))
@@ -80,11 +80,11 @@ func sdlOpen(sc *device, rate, channels int) bool {
 	}
 
 	// match device rate to avoid resampling, like SDL2 ALLOW_FREQUENCY_CHANGE
-	if sdl.GetAudioDeviceFormat(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &devspec, nil) {
-		if devspec.Freq > 0 {
-			rate = int(devspec.Freq)
+	if sdl.GetAudioDeviceFormat(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &devSpec, nil) {
+		if devSpec.Freq > 0 {
+			rate = int(devSpec.Freq)
 		}
-		if devspec.Channels == 1 {
+		if devSpec.Channels == 1 {
 			channels = 1
 		}
 	}
@@ -106,13 +106,13 @@ func sdlOpen(sc *device, rate, channels int) bool {
 		return false
 	}
 
-	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(sdlStream), &devspec, &devframes)
-	sdlFragment = max(int(devframes), 128) // 0 when the query fails
+	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(sdlStream), &devSpec, &devFrames)
+	sdlFragment = max(int(devFrames), 128) // 0 when the query fails
 
 	sdl.ResumeAudioStreamDevice(sdlStream)
 
 	console.Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
-		rate, channels, devframes)
+		rate, channels, devFrames)
 
 	return true
 }

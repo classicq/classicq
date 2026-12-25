@@ -27,10 +27,10 @@ const paintBufferSize = 512
 
 var scaleTable [32][256]int32
 
-func (m *Mixer) transferStereo(endtime int) {
+func (m *Mixer) transferStereo(endTime int) {
 	vol := int32(Volume.Float() * 256)
 
-	pairs := m.paintBuffer[:endtime-m.paintedTime]
+	pairs := m.paintBuffer[:endTime-m.paintedTime]
 	out := m.dev.buffer[4*(m.paintedTime-m.mixBase):]
 	out = out[:4*len(pairs)]
 
@@ -49,15 +49,15 @@ func (m *Mixer) transferStereo(endtime int) {
 	}
 }
 
-func (m *Mixer) transfer(endtime int) {
+func (m *Mixer) transfer(endTime int) {
 	if m.dev.channels == 2 {
-		m.transferStereo(endtime)
+		m.transferStereo(endTime)
 		return
 	}
 
 	// a mono device gets the left side
 	vol := int32(Volume.Float() * 256)
-	pairs := m.paintBuffer[:endtime-m.paintedTime]
+	pairs := m.paintBuffer[:endTime-m.paintedTime]
 	out := m.dev.buffer[2*(m.paintedTime-m.mixBase):]
 	for i := range pairs {
 		val := (pairs[i].left * vol) >> 8
@@ -70,17 +70,17 @@ func (m *Mixer) transfer(endtime int) {
 	}
 }
 
-func (m *Mixer) paint(endtime int) {
+func (m *Mixer) paint(endTime int) {
 	var i int
 	var end int
 	var ch *channel
 	var sc *cache
-	var ltime, count int
+	var painted, count int
 
-	for m.paintedTime < endtime {
+	for m.paintedTime < endTime {
 		// the paint buffer can be smaller than what was asked for
-		end = endtime
-		if endtime-m.paintedTime > paintBufferSize {
+		end = endTime
+		if endTime-m.paintedTime > paintBufferSize {
 			end = m.paintedTime + paintBufferSize
 		}
 
@@ -103,13 +103,13 @@ func (m *Mixer) paint(endtime int) {
 				continue
 			}
 
-			ltime = m.paintedTime
+			painted = m.paintedTime
 
-			for ltime < end { // paint up to end
+			for painted < end { // paint up to end
 				if ch.end < end {
-					count = ch.end - ltime
+					count = ch.end - painted
 				} else {
-					count = end - ltime
+					count = end - painted
 				}
 
 				if count > 0 {
@@ -119,14 +119,14 @@ func (m *Mixer) paint(endtime int) {
 						m.paintFrom16(ch, sc, count)
 					}
 
-					ltime += count
+					painted += count
 				}
 
 				// if at end of loop, restart
-				if ltime >= ch.end {
+				if painted >= ch.end {
 					if sc.loopStart >= 0 {
 						ch.pos = sc.loopStart
-						ch.end = ltime + sc.length - ch.pos
+						ch.end = painted + sc.length - ch.pos
 					} else { // channel just stopped
 						ch.sfx = nil
 						break
@@ -153,7 +153,7 @@ func initScaleTable() {
 
 func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
 	var data int
-	var lscale, rscale *[256]int32
+	var leftScale, rightScale *[256]int32
 	var sfx []byte
 	var i int
 
@@ -164,14 +164,14 @@ func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
 		ch.rightVol = 255
 	}
 
-	lscale = &scaleTable[ch.leftVol>>3]
-	rscale = &scaleTable[ch.rightVol>>3]
+	leftScale = &scaleTable[ch.leftVol>>3]
+	rightScale = &scaleTable[ch.rightVol>>3]
 	sfx = sc.data[ch.pos:]
 
 	for i = range count {
 		data = int(sfx[i])
-		m.paintBuffer[i].left += lscale[data]
-		m.paintBuffer[i].right += rscale[data]
+		m.paintBuffer[i].left += leftScale[data]
+		m.paintBuffer[i].right += rightScale[data]
 	}
 
 	ch.pos += count
@@ -180,18 +180,18 @@ func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
 func (m *Mixer) paintFrom16(ch *channel, sc *cache, count int) {
 	var data int32
 	var left, right int32
-	var leftvol, rightvol int32
+	var leftVol, rightVol int32
 	var sfx []byte
 	var i int
 
-	leftvol = int32(ch.leftVol)
-	rightvol = int32(ch.rightVol)
+	leftVol = int32(ch.leftVol)
+	rightVol = int32(ch.rightVol)
 	sfx = sc.data[2*ch.pos:]
 
 	for i = range count {
 		data = int32(int16(uint16(sfx[2*i]) | uint16(sfx[2*i+1])<<8))
-		left = (data * leftvol) >> 8
-		right = (data * rightvol) >> 8
+		left = (data * leftVol) >> 8
+		right = (data * rightVol) >> 8
 		m.paintBuffer[i].left += left
 		m.paintBuffer[i].right += right
 	}

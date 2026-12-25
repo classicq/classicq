@@ -312,7 +312,7 @@ func (m *Mixer) pickChannel(entity, entChannel int) *channel {
 }
 
 func (m *Mixer) spatialize(ch *channel) {
-	var dot, dist, lscale, rscale, scale float32
+	var dot, dist, leftScale, rightScale, scale float32
 	var source qmath.Vec3
 
 	// anything coming from the view entity will always be full volume
@@ -330,18 +330,18 @@ func (m *Mixer) spatialize(ch *channel) {
 	dot = qmath.Dot(&m.listenerRight, &source)
 
 	if m.dev.channels == 1 {
-		rscale = 1.0
-		lscale = 1.0
+		rightScale = 1.0
+		leftScale = 1.0
 	} else {
-		rscale = float32(1.0 + float64(dot))
-		lscale = float32(1.0 - float64(dot))
+		rightScale = float32(1.0 + float64(dot))
+		leftScale = float32(1.0 - float64(dot))
 	}
 
 	// add in distance effect
-	scale = float32((1.0 - float64(dist)) * float64(rscale))
+	scale = float32((1.0 - float64(dist)) * float64(rightScale))
 	ch.rightVol = max(int(float32(ch.masterVol)*scale), 0)
 
-	scale = float32((1.0 - float64(dist)) * float64(lscale))
+	scale = float32((1.0 - float64(dist)) * float64(leftScale))
 	ch.leftVol = max(int(float32(ch.masterVol)*scale), 0)
 }
 
@@ -484,7 +484,7 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation 
 
 }
 
-func (m *Mixer) updateAmbients(world *model.Model, frametime float64) {
+func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 	var l *model.Leaf
 	var vol float32
 	var amb int
@@ -514,12 +514,12 @@ func (m *Mixer) updateAmbients(world *model.Model, frametime float64) {
 
 		// don't adjust volume too fast
 		if float32(ch.masterVol) < vol {
-			ch.masterVol = int(float64(ch.masterVol) + frametime*float64(ambientFade.Float()))
+			ch.masterVol = int(float64(ch.masterVol) + frameTime*float64(ambientFade.Float()))
 			if float32(ch.masterVol) > vol {
 				ch.masterVol = int(vol)
 			}
 		} else if float32(ch.masterVol) > vol {
-			ch.masterVol = int(float64(ch.masterVol) - frametime*float64(ambientFade.Float()))
+			ch.masterVol = int(float64(ch.masterVol) - frameTime*float64(ambientFade.Float()))
 			if float32(ch.masterVol) < vol {
 				ch.masterVol = int(vol)
 			}
