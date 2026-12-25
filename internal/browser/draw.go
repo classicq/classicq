@@ -63,7 +63,7 @@ func (b *Browser) drawServers(now float64) {
 			break
 		}
 	}
-	b.renderer.DrawColoredString(8, 16, b.rowString(), 0)
+	b.renderer.DrawColoredString(8, 16, b.rowString(), false)
 
 	if b.playerSearch || b.textSearch {
 		kind := "player search"
@@ -282,7 +282,7 @@ func (b *Browser) drawServers(now float64) {
 				if player.team != nil {
 					team = *player.team
 				}
-				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), 0)
+				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d %4d  %4.4s&cFFF  %s", int32(player.ping), int32(player.time), int32(player.frags), team, *player.name), false)
 				y++
 			}
 		}
@@ -290,7 +290,7 @@ func (b *Browser) drawServers(now float64) {
 		for i := range server.spectators {
 			spectator := &server.spectators[i]
 			if spectator.name != nil {
-				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), 0)
+				b.renderer.DrawColoredString(0, y*8, qtext.Scratchf(1024, "%4d %4d &cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr&cFFF   %s", int32(-spectator.ping), int32(-spectator.time), *spectator.name), false)
 				y++
 			}
 		}

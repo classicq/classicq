@@ -233,20 +233,20 @@ func (s *Screen) Update() bool {
 	// a new view size, field of view or status bar setting moves the view
 	if s.oldFOV != client.FOV.Float() {
 		s.oldFOV = client.FOV.Float()
-		s.renderer.RecalcView = 1
+		s.renderer.RecalcView = true
 	}
 
 	if s.oldViewSize != client.ViewSize.Float() {
 		s.oldViewSize = client.ViewSize.Float()
-		s.renderer.RecalcView = 1
+		s.renderer.RecalcView = true
 	}
 
 	if s.oldStatusBar != client.StatusBar.Float() {
 		s.oldStatusBar = client.StatusBar.Float()
-		s.renderer.RecalcView = 1
+		s.renderer.RecalcView = true
 	}
 
-	if s.renderer.RecalcView != 0 {
+	if s.renderer.RecalcView {
 		s.calcView()
 	}
 
@@ -390,7 +390,7 @@ func (s *Screen) calcView() {
 	var h int
 	full := false
 
-	s.renderer.RecalcView = 0
+	s.renderer.RecalcView = false
 
 	// force the status bar to redraw
 	s.hud.Invalidate()
@@ -527,10 +527,10 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 
 func (s *Screen) sizeUpCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() + 10)
-	s.renderer.RecalcView = 1
+	s.renderer.RecalcView = true
 }
 
 func (s *Screen) sizeDownCommand() {
 	client.ViewSize.SetFloat(client.ViewSize.Float() - 10)
-	s.renderer.RecalcView = 1
+	s.renderer.RecalcView = true
 }

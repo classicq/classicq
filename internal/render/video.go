@@ -41,7 +41,7 @@ type Video struct {
 	displayHeight uint32
 	aspect        float32 // width / height -- < 0 is taller than wide
 	NumPages      int
-	RecalcView    int // if true, recalc vid-based stuff
+	RecalcView    bool // the size of the view has to be worked out again
 	ConWidth      uint32
 	ConHeight     uint32
 }
@@ -166,7 +166,7 @@ func (r *Renderer) setConSize() {
 		}
 	}
 
-	r.RecalcView = 1
+	r.RecalcView = true
 }
 
 // CheckResize follows the window when its size has changed: the 2D canvas and
@@ -289,7 +289,7 @@ func (r *Renderer) Open() (float32, bool) {
 		gamma, given := r.checkGamma(r.gamePalette)
 		r.setPalette(r.gamePalette)
 
-		r.RecalcView = 1 // force a surface cache flush
+		r.RecalcView = true // force a surface cache flush
 
 		r.loadEffectTextures()
 		r.initParticleTextures()
@@ -339,8 +339,8 @@ func (r *Renderer) EndFrame(rects *Rect) bool {
 
 // KeyEvent takes the next key event off the queue of the window, if there is
 // one.
-func (r *Renderer) KeyEvent(key *input.Key, down *bool) bool {
-	return displayKeyEvent(r.display, key, down) != 0
+func (r *Renderer) KeyEvent() (key input.Key, down, ok bool) {
+	return displayKeyEvent(r.display)
 }
 
 // MouseMovement returns how far the mouse has moved since the last call. The
@@ -358,8 +358,8 @@ func (r *Renderer) MouseMovement() (dx, dy int) {
 }
 
 // SetMouseGrab says whether the game wants the mouse to itself.
-func (r *Renderer) SetMouseGrab(on int) {
-	r.mouseGrabWanted = qmath.Btoi(on != 0)
+func (r *Renderer) SetMouseGrab(on bool) {
+	r.mouseGrabWanted = qmath.Btoi(on)
 
 	r.refreshMouseGrab()
 }

@@ -453,10 +453,10 @@ func (m *Menu) Toggle() {
 		}
 		input.KeyDest = input.DestGame
 		m.state = stateNone
-		m.renderer.SetMouseGrab(1)
+		m.renderer.SetMouseGrab(true)
 		return
 	} else {
-		m.renderer.SetMouseGrab(0)
+		m.renderer.SetMouseGrab(false)
 		m.mainCommand()
 	}
 }
@@ -479,7 +479,7 @@ func (m *Menu) leave(parent menuState) {
 	if m.topMenu == m.state {
 		m.state = stateNone
 		input.KeyDest = input.DestGame
-		m.renderer.SetMouseGrab(1)
+		m.renderer.SetMouseGrab(true)
 	} else {
 		m.state = parent
 		m.enterSound = true

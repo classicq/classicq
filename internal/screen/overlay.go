@@ -407,7 +407,7 @@ func (s *Screen) setupAutoID() {
 		return
 	}
 
-	if s.renderer.SceneMatrices(model[:], project[:], view[:]) == 0 {
+	if !s.renderer.SceneMatrices(model[:], project[:], view[:]) {
 		return
 	}
 

@@ -180,7 +180,7 @@ type Host interface {
 	// LoadTexture uploads a texture of a map and sets its texture numbers.
 	// miptex is its record in the map, offsets the mip offsets read from
 	// it, noData is set when the map has no pixels for it.
-	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, noData int)
+	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, noData bool)
 	// LoadSkin uploads a skin of an alias model and returns its texture and
 	// its fullbright mask, or 0.
 	LoadSkin(m *Model, name string, width, height int, pixels []byte) (tex, fullbright int)

@@ -77,11 +77,11 @@ func (s *Screen) ToggleConsole() {
 	if input.KeyDest == input.DestConsole {
 		if !s.needConsoleBackground() {
 			input.KeyDest = input.DestGame
-			s.renderer.SetMouseGrab(1)
+			s.renderer.SetMouseGrab(true)
 		}
 	} else {
 		input.KeyDest = input.DestConsole
-		s.renderer.SetMouseGrab(0)
+		s.renderer.SetMouseGrab(false)
 	}
 
 	if client.ClearNotify.Float() != 0 {
@@ -223,7 +223,7 @@ func (s *Screen) drawTextLines(y uint32, rows uint32, scrolled bool) {
 
 		text, colour, next := console.Line(line)
 		if parseColors.Float() != 0 {
-			s.renderer.DrawColoredStringLen(8, int(y), text, 0, len(text), colour)
+			s.renderer.DrawColoredStringLen(8, int(y), text, false, len(text), colour)
 		} else {
 			s.renderer.DrawStringLen(8, int(y), text, len(text))
 		}

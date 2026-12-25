@@ -339,7 +339,7 @@ func (c *Client) makeActive() {
 	c.ignorePostNewMap()
 
 	if input.KeyDest == input.DestGame {
-		c.renderer.SetMouseGrab(1)
+		c.renderer.SetMouseGrab(true)
 	}
 }
 
@@ -574,7 +574,7 @@ func (c *Client) Disconnect() {
 	c.Session.serverAddr = sys.Addr{}
 	c.Session.State = Disconnected
 
-	c.renderer.SetMouseGrab(0)
+	c.renderer.SetMouseGrab(false)
 
 	if c.Session.Conn != nil {
 		c.Session.Conn.close()

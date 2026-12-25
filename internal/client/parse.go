@@ -1743,7 +1743,7 @@ func (c *Client) parseServerMessage() {
 		case protocol.SvcServerData:
 			cmd.ServerBuffer.Execute() // make sure any stuffed commands are done
 			c.parseServerData()
-			c.renderer.RecalcView = 1 // leave full screen intermission
+			c.renderer.RecalcView = true // leave full screen intermission
 
 		case protocol.SvcSetAngle:
 			if c.Session.mvdPlayback {
@@ -1856,7 +1856,7 @@ func (c *Client) parseServerMessage() {
 				c.Game.CompletedTime = int(c.Session.RealTime)
 			}
 			c.Game.SoloCompletedTime = int(c.Game.ServerTime)
-			c.renderer.RecalcView = 1 // go to full screen
+			c.renderer.RecalcView = true // go to full screen
 			for i = 0; i < 3; i++ {
 				c.Game.simOrigin[i] = c.readCoord()
 			}
@@ -1874,7 +1874,7 @@ func (c *Client) parseServerMessage() {
 				c.Game.CompletedTime = int(c.Session.RealTime)
 			}
 			c.Game.SoloCompletedTime = int(c.Game.ServerTime)
-			c.renderer.RecalcView = 1 // go to full screen
+			c.renderer.RecalcView = true // go to full screen
 			c.centerPrint(c.netMessage.ReadString())
 
 		case protocol.SvcSellScreen:

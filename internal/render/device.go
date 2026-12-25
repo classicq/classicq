@@ -1372,26 +1372,26 @@ func (r *Renderer) endDeviceFrame() bool {
 }
 
 // SceneMatrices copies out the matrices and the viewport of the 3D view drawn
-// last. It returns 0 when there was none.
-func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int) int {
+// last and reports whether there was one.
+func (r *Renderer) SceneMatrices(modelview, projection []float32, viewport []int) bool {
 	if r.autoidValid == 0 {
-		return 0
+		return false
 	}
 	copy(modelview, r.autoidModelView[:])
 	copy(projection, r.autoidProjection[:])
 	copy(viewport, r.autoidViewport[:])
-	return 1
+	return true
 }
 
 // ReadPixels reads the scene of the frame into rgb: 3 bytes a pixel, rows
-// bottom-up. It returns 0 when it cannot.
-func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
+// bottom-up, and reports whether it could.
+func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) bool {
 	var cmdbuf *sdl.GPUCommandBuffer
 	var region sdl.GPUTextureRegion
 	var transfer sdl.GPUTextureTransferInfo
 
 	if r.device == nil || r.sceneColor == nil || width != r.sceneWidth || height != r.sceneHeight {
-		return 0
+		return false
 	}
 
 	needed := width * height * 4
@@ -1405,7 +1405,7 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 		info.Size = needed
 		r.readbackBuffer = sdl.CreateGPUTransferBuffer(r.device, &info)
 		if r.readbackBuffer == nil {
-			return 0
+			return false
 		}
 		r.readbackSize = needed
 	}
@@ -1418,7 +1418,7 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 	} else {
 		cmdbuf = sdl.AcquireGPUCommandBuffer(r.device)
 		if cmdbuf == nil {
-			return 0
+			return false
 		}
 	}
 
@@ -1438,14 +1438,14 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 
 	fence := sdl.SubmitGPUCommandBufferAndAcquireFence(cmdbuf)
 	if fence == nil {
-		return 0
+		return false
 	}
 	sdl.WaitForGPUFences(r.device, true, &fence, 1)
 	sdl.ReleaseGPUFence(r.device, fence)
 
 	mapped := sdl.MapGPUTransferBuffer(r.device, r.readbackBuffer, false)
 	if mapped == nil {
-		return 0
+		return false
 	}
 	pixels := unsafe.Slice((*byte)(mapped), needed)
 
@@ -1461,5 +1461,5 @@ func (r *Renderer) ReadPixels(rgb []byte, width, height uint32) int {
 	}
 
 	sdl.UnmapGPUTransferBuffer(r.device, r.readbackBuffer)
-	return 1
+	return true
 }

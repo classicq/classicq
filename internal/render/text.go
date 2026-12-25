@@ -166,7 +166,7 @@ func hexToInt(c byte) int {
 // DrawColoredString draws text with &cRGB colour codes in it. With coloured
 // text switched off the codes are skipped and red picks the brown half of the
 // font.
-func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
+func (r *Renderer) DrawColoredString(x, y int, text string, red bool) {
 	r.beginColoredText()
 
 	for i := 0; i < len(text); i++ {
@@ -192,7 +192,7 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
 		}
 
 		num := int(text[i]) & 255
-		if ColoredText.Float() == 0 && red != 0 {
+		if ColoredText.Float() == 0 && red {
 			num |= 128
 		}
 
@@ -205,7 +205,7 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
 
 // DrawColoredStringLen is DrawColoredString for at most length characters,
 // starting in the colour startColour.
-func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length int, startColour uint16) {
+func (r *Renderer) DrawColoredStringLen(x, y int, text string, red bool, length int, startColour uint16) {
 	r.beginColoredText()
 
 	r.setTextColor(int(startColour>>8)&15, int(startColour>>4)&15, int(startColour)&15)
@@ -236,7 +236,7 @@ func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length i
 		}
 
 		num := int(qtext.At(text, i)) & 255
-		if ColoredText.Float() == 0 && red != 0 {
+		if ColoredText.Float() == 0 && red {
 			num |= 128
 		}
 

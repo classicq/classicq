@@ -22,7 +22,6 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/dump"
-	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
@@ -50,9 +49,11 @@ func Frame(dt float64) {
 
 	focusChanged := renderer.FocusChanged()
 
-	var key input.Key
-	var down bool
-	for renderer.KeyEvent(&key, &down) {
+	for {
+		key, down, ok := renderer.KeyEvent()
+		if !ok {
+			break
+		}
 		scr.KeyEvent(key, down)
 	}
 

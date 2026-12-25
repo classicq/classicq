@@ -249,7 +249,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 		}
 
 		num = qtext.Scratchf(12, "&cAAD%4d", p)
-		h.renderer.DrawColoredString(x, y, num, 0)
+		h.renderer.DrawColoredString(x, y, num, false)
 		x += 32 // move it forward, ready to print next column
 
 		// draw pl
@@ -257,16 +257,16 @@ func (h *HUD) drawDeathmatchOverlay() {
 
 		if p > 25 {
 			num = qtext.Scratchf(12, "&cD33%3d", p)
-			h.renderer.DrawColoredString(x, y, num, 1)
+			h.renderer.DrawColoredString(x, y, num, true)
 		} else {
 			num = qtext.Scratchf(12, "&cDB0%3d", p)
-			h.renderer.DrawColoredString(x, y, num, 0)
+			h.renderer.DrawColoredString(x, y, num, false)
 		}
 
 		x += 32
 
 		if s.Spectator != 0 {
-			h.renderer.DrawColoredString(x, y, "&cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr", 0)
+			h.renderer.DrawColoredString(x, y, "&cF20s&cF50p&cF80e&c883c&cA85t&c668a&c55At&c33Bo&c22Dr", false)
 
 			if h.client.Game.Teamplay != 0 { // move across to print the name
 				x += 128
@@ -340,7 +340,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 					scoreRow += fmt.Sprintf("  &c24F%2d ", playerStats[6])
 				}
 
-				h.renderer.DrawColoredString(x+statsOffset-9*8, y, scoreRow, 0)
+				h.renderer.DrawColoredString(x+statsOffset-9*8, y, scoreRow, false)
 			}
 
 			y += skip

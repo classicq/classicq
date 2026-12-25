@@ -153,9 +153,9 @@ func (m *Model) loadTextures(l *lump) {
 			continue
 		}
 
-		nodata := 0
+		noData := false
 		if uint32(dataofs)&(1<<31) != 0 {
-			nodata = 1
+			noData = true
 			dataofs = int32(uint32(dataofs) &^ (1 << 31))
 		}
 
@@ -177,7 +177,7 @@ func (m *Model) loadTextures(l *lump) {
 			qerr.Errorf("Mod_LoadTextures: Texture %.16s is not 16 aligned", mtname)
 		}
 
-		if nodata == 0 {
+		if !noData {
 			for j := range MipLevels {
 				offsets[j] = uint32(leLong(mt[24+j*4:]))
 			}
@@ -191,7 +191,7 @@ func (m *Model) loadTextures(l *lump) {
 			copy(mt[miptexSize:miptexSize+32], mt[miptexSize+32*31:miptexSize+32*32])
 		}
 
-		host.LoadTexture(m, tx, mt, offsets, nodata)
+		host.LoadTexture(m, tx, mt, offsets, noData)
 	}
 
 	// sequence the animations

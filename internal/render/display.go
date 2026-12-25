@@ -209,25 +209,17 @@ func (r *Renderer) endDisplayFrame(display *display, rects *Rect) bool {
 	return r.endDeviceFrame()
 }
 
-func displayKeyEvent(display *display, keynum *input.Key, down *bool) int {
-	d := display
+func displayKeyEvent(d *display) (key input.Key, down, ok bool) {
 	if d == nil {
-		return 0
+		return 0, false, false
 	}
 
-	k, kdown, ok := d.input.Next()
+	key, down, ok = d.input.Next()
 	if !ok {
 		pumpEvents(d)
-
-		k, kdown, ok = d.input.Next()
-		if !ok {
-			return 0
-		}
+		key, down, ok = d.input.Next()
 	}
-
-	*keynum = k
-	*down = kdown
-	return 1
+	return key, down, ok
 }
 
 func displayMouseMovement(display *display) (mousex, mousey int) {
