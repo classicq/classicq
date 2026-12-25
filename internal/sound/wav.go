@@ -29,7 +29,6 @@ func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
 	var outCount int
 	var srcSample int
 	var stepScale float32
-	var i int
 	var sample, sampleFrac, fracStep int
 
 	stepScale = float32(inRate) / float32(m.dev.speed) // this is usually 0.5, 1, or 2
@@ -52,14 +51,14 @@ func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
 
 	if stepScale == 1 && inWidth == 1 && sc.width == 1 {
 		// fast special case
-		for i = 0; i < outCount; i++ {
+		for i := 0; i < outCount; i++ {
 			sc.data[i] = byte(int(data[i]) - 128)
 		}
 	} else {
 		// general case
 		sampleFrac = 0
 		fracStep = int(stepScale * 256)
-		for i = 0; i < outCount; i++ {
+		for i := 0; i < outCount; i++ {
 			srcSample = sampleFrac >> 8
 			sampleFrac += fracStep
 			if inWidth == 2 {

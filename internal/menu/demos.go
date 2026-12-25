@@ -91,13 +91,11 @@ func (m *Menu) demosCommand() {
 }
 
 func (m *Menu) readDemoDirectory() {
-	var i int
-
 	m.demoCount = 0
 	m.demoBase = 0
 	m.demoCursor = 0
 
-	for i = range maxDemoFiles {
+	for i := range maxDemoFiles {
 		m.demoData[i].name = ""
 	}
 
@@ -201,11 +199,9 @@ func demoFileSize(size int64) int {
 }
 
 func (m *Menu) sortDemos() {
-	var i int
-
 	m.lastDemoTime = 0
 
-	for i = 0; i < m.demoCount; i++ {
+	for i := 0; i < m.demoCount; i++ {
 		m.demoList[i] = &m.demoData[i]
 	}
 
@@ -246,14 +242,12 @@ func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
 }
 
 func (m *Menu) positionDemoCursor() {
-	var i int
-
 	m.lastDemoTime = 0
 	m.demoBase = 0
 	m.demoCursor = 0
 
 	if m.demoPrev != "" {
-		for i = 0; i < m.demoCount; i++ {
+		for i := 0; i < m.demoCount; i++ {
 			if m.demoList[i].name == m.demoPrev {
 				m.demoCursor = i
 				if m.demoCursor >= demoMaxLines {
@@ -270,7 +264,7 @@ func (m *Menu) positionDemoCursor() {
 const demoNameWidth = 29
 
 func (m *Menu) drawDemos() {
-	var i, y int
+	var y int
 	var d *dirEntry
 	var demoName, demoSize string
 
@@ -287,7 +281,7 @@ func (m *Menu) drawDemos() {
 	m.printWhite(16, 16, nameScroll)
 	m.print(8, 24, "\x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1f")
 
-	for i = 0; i < m.demoCount-m.demoBase && i < demoMaxLines; i++ {
+	for i := 0; i < m.demoCount-m.demoBase && i < demoMaxLines; i++ {
 		d = m.demoList[m.demoBase+i]
 		y = 32 + 8*i
 		demoName = qtext.Truncate(d.name, demoNameWidth)
@@ -340,7 +334,7 @@ func (m *Menu) drawDemos() {
 			m.printWhite(160-len(nameScroll)*4, 40+8*demoMaxLines, nameScroll)
 		} else {
 			b := make([]byte, 38)
-			for i = range 38 {
+			for i := range 38 {
 				b[i] = m.lastDemoName[(scrollIndex+i)%m.lastDemoLength]
 			}
 			nameScroll = string(b)

@@ -98,7 +98,7 @@ func playerColors(s *client.Player) (top, bottom int) {
 }
 
 func (h *HUD) drawInventory() {
-	var i, flashOn int
+	var flashOn int
 	var buf [24]byte
 	var time float32
 	var headsUp, hudSwap bool
@@ -111,7 +111,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// weapons
-	for i = 0; i < 7; i++ {
+	for i := 0; i < 7; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			time = h.client.Game.ItemGetTime[i]
 			flashOn = max(int((h.client.Game.Time-float64(time))*10), 0)
@@ -152,7 +152,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// ammo counts
-	for i = 0; i < 4; i++ {
+	for i := 0; i < 4; i++ {
 		num := qtext.AppendPadInt(buf[:0], int64(h.client.Game.Stats[protocol.StatShells+i]), 3)
 		num = num[:min(len(num), 5)]
 		for j, c := range num[:3] {
@@ -179,7 +179,7 @@ func (h *HUD) drawInventory() {
 
 	flashOn = 0
 	// items
-	for i = 0; i < 6; i++ {
+	for i := 0; i < 6; i++ {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
 			time = h.client.Game.ItemGetTime[17+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
@@ -196,7 +196,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// sigils
-	for i = range 4 {
+	for i := range 4 {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
 			time = h.client.Game.ItemGetTime[28+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
@@ -236,7 +236,7 @@ func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool
 }
 
 func (h *HUD) drawFrags() {
-	var i, k, l, top, bottom, x, y, myNum int
+	var k, l, top, bottom, x, y, myNum int
 	myTeam := -1
 	var s *client.Player
 	var tm *teamScore
@@ -256,7 +256,7 @@ func (h *HUD) drawFrags() {
 		h.sortFrags(false)
 		l = min(h.scoreboardLines, 4)
 
-		for i = 0; i < l; i++ {
+		for i := 0; i < l; i++ {
 			if i+1 == l && !drawnSelf && !h.isSpectator(myNum) {
 				k = myNum
 			} else {
@@ -284,7 +284,7 @@ func (h *HUD) drawFrags() {
 	} else {
 		h.sortTeams()
 
-		for i = 0; i < h.scoreboardTeams; i++ {
+		for i := 0; i < h.scoreboardTeams; i++ {
 			if h.teams[i].mine {
 				myTeam = i
 				break
@@ -292,7 +292,7 @@ func (h *HUD) drawFrags() {
 		}
 
 		l = min(h.scoreboardTeams, 4)
-		for i = 0; i < l; i++ {
+		for i := 0; i < l; i++ {
 			if myTeam != -1 && i+1 == l && !drawnSelfTeam {
 				k = myTeam
 			} else {
@@ -406,7 +406,7 @@ func compactCount(buf *[20]byte, count int) []byte {
 }
 
 func (h *HUD) drawCompact() {
-	var i, align, oldOffset int
+	var align, oldOffset int
 	var buf [20]byte
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
@@ -431,7 +431,7 @@ func (h *HUD) drawCompact() {
 	h.renderer.BeginText()
 
 	align = qmath.Btoi(compactHUDAlign.Float() != 0)
-	for i = 0; i < 4; i++ {
+	for i := 0; i < 4; i++ {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
 			h.drawAltString(align*8*(3-len(str))+174+32*i, 3, string(str))
@@ -439,7 +439,7 @@ func (h *HUD) drawCompact() {
 			h.drawString(align*8*(3-len(str))+174+32*i, 3, string(str))
 		}
 	}
-	for i = range 7 {
+	for i := range 7 {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
 			if h.client.PreselectedWeapon == i+2 {
 				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
@@ -456,7 +456,7 @@ func (h *HUD) drawCompact() {
 }
 
 func (h *HUD) drawCompactTF() {
-	var i, align, oldOffset int
+	var align, oldOffset int
 	var buf [20]byte
 
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
@@ -477,7 +477,7 @@ func (h *HUD) drawCompactTF() {
 		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
 	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
-	for i = range 4 {
+	for i := range 4 {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		y := 3
 		if i >= 2 {

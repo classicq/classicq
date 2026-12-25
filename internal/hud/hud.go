@@ -171,9 +171,7 @@ func (h *HUD) Invalidate() {
 // LoadPictures loads the pictures of the bar. The host calls it when the
 // display opens.
 func (h *HUD) LoadPictures() {
-	var i int
-
-	for i = 0; i < 10; i++ {
+	for i := 0; i < 10; i++ {
 		h.numbers[0][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:num_%d", i))
 		h.numbers[1][i] = h.renderer.LoadPicture(fmt.Sprintf("wad:anum_%d", i))
 	}
@@ -200,7 +198,7 @@ func (h *HUD) LoadPictures() {
 	h.weapons[1][5] = h.renderer.LoadPicture("wad:inv2_srlaunch")
 	h.weapons[1][6] = h.renderer.LoadPicture("wad:inv2_lightng")
 
-	for i = range 5 {
+	for i := range 5 {
 		h.weapons[2+i][0] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_shotgun", i+1))
 		h.weapons[2+i][1] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_sshotgun", i+1))
 		h.weapons[2+i][2] = h.renderer.LoadPicture(fmt.Sprintf("wad:inva%d_nailgun", i+1))

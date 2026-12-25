@@ -108,7 +108,7 @@ func (m *Menu) teamCommsKey(k input.Key) {
 
 // the keys and team comms screens share their drawing and key handling
 func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
-	var x, y, i int
+	var x, y int
 	var keys [2]input.Key
 	var name string
 
@@ -121,7 +121,7 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	}
 
 	// search for known bindings
-	for i = range names {
+	for i := range names {
 		y = 48 + 8*i
 
 		if names[i][0] == "" {

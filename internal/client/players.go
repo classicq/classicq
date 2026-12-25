@@ -33,13 +33,13 @@ const (
 )
 
 func (c *Client) tfColorToTeamFailsafe(color int) string {
-	var i, j int
+	var j int
 	var teamCounts [protocol.MaxClients]int // 8 in C, which overflows past eight teams
 	numTeamsSeen := 0
 	best := -1
 	var teams [protocol.MaxClients]string
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
 			continue
 		}
@@ -59,7 +59,7 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 			teamCounts[j]++
 		}
 	}
-	for i = 0; i < numTeamsSeen; i++ {
+	for i := 0; i < numTeamsSeen; i++ {
 		if best == -1 || teamCounts[i] > teamCounts[best] {
 			best = i
 		}

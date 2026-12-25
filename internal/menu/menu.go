@@ -228,16 +228,12 @@ func (m *Menu) buildPages() {
 // LoadPictures loads the pictures of the menu. The host calls it when the
 // display opens.
 func (m *Menu) LoadPictures() {
-	var i uint
-	var buf string
-
 	m.plaquePic = m.renderer.LoadPicture("gfx/qplaque.lmp")
 	m.mainTitlePic = m.renderer.LoadPicture("gfx/ttl_main.lmp")
 	m.mainMenuPic = m.renderer.LoadPicture("gfx/mainmenu.lmp")
 
-	for i = 0; i < 6; i++ {
-		buf = fmt.Sprintf("gfx/menudot%d.lmp", i+1)
-		m.dotPics[i] = m.renderer.LoadPicture(buf)
+	for i := range m.dotPics {
+		m.dotPics[i] = m.renderer.LoadPicture(fmt.Sprintf("gfx/menudot%d.lmp", i+1))
 	}
 
 	m.optionsTitlePic = m.renderer.LoadPicture("gfx/p_option.lmp")
@@ -246,9 +242,8 @@ func (m *Menu) LoadPictures() {
 
 	m.videoTitlePic = m.renderer.LoadPicture("gfx/vidmodes.lmp")
 
-	for i = range numHelpPages {
-		buf = fmt.Sprintf("gfx/help%d.lmp", i)
-		m.helpPics[i] = m.renderer.LoadPicture(buf)
+	for i := range m.helpPics {
+		m.helpPics[i] = m.renderer.LoadPicture(fmt.Sprintf("gfx/help%d.lmp", i))
 	}
 
 	m.singleTitlePic = m.renderer.LoadPicture("gfx/ttl_sgl.lmp")
@@ -264,8 +259,6 @@ func (m *Menu) LoadPictures() {
 
 // FreePictures frees what LoadPictures loaded.
 func (m *Menu) FreePictures() {
-	var i uint
-
 	m.renderer.FreePicture(m.playerPic)
 
 	m.renderer.FreePicture(m.bigBoxPic)
@@ -276,8 +269,8 @@ func (m *Menu) FreePictures() {
 
 	m.renderer.FreePicture(m.singleTitlePic)
 
-	for i = 0; i < numHelpPages; i++ {
-		m.renderer.FreePicture(m.helpPics[i])
+	for _, pic := range m.helpPics {
+		m.renderer.FreePicture(pic)
 	}
 
 	m.renderer.FreePicture(m.videoTitlePic)
@@ -286,8 +279,8 @@ func (m *Menu) FreePictures() {
 
 	m.renderer.FreePicture(m.optionsTitlePic)
 
-	for i = range 6 {
-		m.renderer.FreePicture(m.dotPics[i])
+	for _, pic := range m.dotPics {
+		m.renderer.FreePicture(pic)
 	}
 
 	m.renderer.FreePicture(m.mainMenuPic)

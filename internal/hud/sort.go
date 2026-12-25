@@ -58,7 +58,7 @@ func (h *HUD) isSpectator(myNum int) bool {
 }
 
 func (h *HUD) sortFrags(spec bool) {
-	var i, j, k int
+	var k int
 
 	if !spec && h.fragSortFrame != 0 && h.fragSortFrame == h.client.Session.FrameCount {
 		return
@@ -72,7 +72,7 @@ func (h *HUD) sortFrags(spec bool) {
 
 	// sort by frags
 	h.scoreboardLines = 0
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if h.client.Game.Players[i].Name != "" && (spec || h.client.Game.Players[i].Spectator == 0) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
@@ -82,8 +82,8 @@ func (h *HUD) sortFrags(spec bool) {
 		}
 	}
 
-	for i = 0; i < h.scoreboardLines; i++ {
-		for j = 0; j < h.scoreboardLines-1-i; j++ {
+	for i := 0; i < h.scoreboardLines; i++ {
+		for j := 0; j < h.scoreboardLines-1-i; j++ {
 			if h.client.Game.Players[h.fragSort[j]].Frags < h.client.Game.Players[h.fragSort[j+1]].Frags {
 				k = h.fragSort[j]
 				h.fragSort[j] = h.fragSort[j+1]
@@ -94,7 +94,7 @@ func (h *HUD) sortFrags(spec bool) {
 }
 
 func (h *HUD) sortTeams() {
-	var i, j, k, myNum int
+	var j, k, myNum int
 	var playerTeam [protocol.MaxClients]int
 	var s *client.Player
 	var t string
@@ -110,19 +110,19 @@ func (h *HUD) sortTeams() {
 
 	h.scoreboardTeams = 0
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		playerTeam[i] = -1
 	}
 
 	// sort the teams
 	h.teams = [protocol.MaxClients]teamScore{}
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		h.teams[i].pingLow = 999
 	}
 
 	myNum = h.playerNum()
 
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		s = &h.client.Game.Players[i]
 		if s.Name == "" || s.Spectator != 0 {
 			continue
@@ -174,12 +174,12 @@ func (h *HUD) sortTeams() {
 	}
 
 	// prepare for sort
-	for i = 0; i < h.scoreboardTeams; i++ {
+	for i := 0; i < h.scoreboardTeams; i++ {
 		h.teamSort[i] = i
 	}
 
 	// good 'ol bubble sort
-	for i = 0; i < h.scoreboardTeams-1; i++ {
+	for i := 0; i < h.scoreboardTeams-1; i++ {
 		for j = i + 1; j < h.scoreboardTeams; j++ {
 			if h.teams[h.teamSort[i]].frags < h.teams[h.teamSort[j]].frags {
 				k = h.teamSort[i]
@@ -190,7 +190,7 @@ func (h *HUD) sortTeams() {
 	}
 
 	if h.client.Game.TeamFortress {
-		for i = 0; i < h.scoreboardTeams; i++ {
+		for i := 0; i < h.scoreboardTeams; i++ {
 			frags := float32(h.teams[i].frags) / float32(h.teams[i].players)
 
 			if frags != float32(int(frags)) {
@@ -209,7 +209,7 @@ func (h *HUD) sortTeams() {
 			}
 		}
 
-		for i = 0; i < h.scoreboardTeams; i++ {
+		for i := 0; i < h.scoreboardTeams; i++ {
 			h.teams[i].frags /= h.teams[i].players
 		}
 	}
@@ -241,16 +241,15 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 	}
 
 	if teamComp = strings.Compare(teamOne, teamTwo); teamComp != 0 {
-		var i int
 		var t1, t2 *teamScore
 
-		for i = 0; i < h.scoreboardTeams; i++ {
+		for i := 0; i < h.scoreboardTeams; i++ {
 			if teamOne == h.teams[i].name {
 				t1 = &h.teams[i]
 				break
 			}
 		}
-		for i = 0; i < h.scoreboardTeams; i++ {
+		for i := 0; i < h.scoreboardTeams; i++ {
 			if teamTwo == h.teams[i].name {
 				t2 = &h.teams[i]
 				break
@@ -269,7 +268,7 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 }
 
 func (h *HUD) sortTeamsAndFrags(specs bool) {
-	var i, j, k int
+	var k int
 
 	realTeamplay := h.client.Game.Teamplay != 0 && (h.client.CountPlayers() > 2)
 
@@ -279,7 +278,7 @@ func (h *HUD) sortTeamsAndFrags(specs bool) {
 	}
 
 	h.scoreboardLines = 0
-	for i = 0; i < protocol.MaxClients; i++ {
+	for i := 0; i < protocol.MaxClients; i++ {
 		if h.client.Game.Players[i].Name != "" && (specs || h.client.Game.Players[i].Spectator == 0) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
@@ -291,8 +290,8 @@ func (h *HUD) sortTeamsAndFrags(specs bool) {
 
 	h.sortTeams()
 
-	for i = 0; i < h.scoreboardLines; i++ {
-		for j = 0; j < h.scoreboardLines-1-i; j++ {
+	for i := 0; i < h.scoreboardLines; i++ {
+		for j := 0; j < h.scoreboardLines-1-i; j++ {
 			if h.compareTeamsAndFrags(h.fragSort[j], h.fragSort[j+1]) > 0 {
 				k = h.fragSort[j]
 				h.fragSort[j] = h.fragSort[j+1]

@@ -187,7 +187,7 @@ var fTriggers = []fTrigger{
 var numFTriggers = len(fTriggers)
 
 func (c *Client) execTrigger(trigger string) {
-	var i, j, numTeammates int
+	var i, numTeammates int
 	var alias *cmd.Alias
 
 	if useTriggers.Float() == 0 || c.Session.DemoPlayback || c.Game.Spectator != 0 {
@@ -209,7 +209,7 @@ func (c *Client) execTrigger(trigger string) {
 		}
 
 		numTeammates = 0
-		for j = range protocol.MaxClients {
+		for j := range protocol.MaxClients {
 			if c.Game.Players[j].Name != "" && c.Game.Players[j].Spectator == 0 && j != c.Game.PlayerNum {
 				if c.Game.Players[j].Team == c.Game.Players[c.Game.PlayerNum].Team {
 					numTeammates++
@@ -343,11 +343,10 @@ func (c *Client) macroWeaponNum() string {
 }
 
 func (c *Client) bestWeapon() int {
-	var i int
 	t := []string{weaponOrder.String(), "78654321"}
 
 	for _, s := range t {
-		for i = 0; i < len(s); i++ {
+		for i := 0; i < len(s); i++ {
 			switch s[i] {
 			case '1':
 				if c.Game.Stats[protocol.StatItems]&protocol.ItemAxe != 0 {
@@ -664,7 +663,7 @@ func (c *Client) macroLastDropTime() string {
 }
 
 func (c *Client) macroNeed() string {
-	var i, weapon int
+	var weapon int
 	var needAmmo string
 	var haveAmmo bool
 
@@ -701,7 +700,7 @@ func (c *Client) macroNeed() string {
 	}
 	// check weapon
 	weapon = 0
-	for i = len(needWeapon.String()) - 1; i >= 0; i-- {
+	for i := len(needWeapon.String()) - 1; i >= 0; i-- {
 		switch needWeapon.String()[i] {
 		case '2':
 			if c.Game.Stats[protocol.StatItems]&protocol.ItemShotgun != 0 {
@@ -972,7 +971,6 @@ func (c *Client) printHiddenMessage(buf *string) {
 }
 
 func (c *Client) countNearbyPlayers(dead bool) {
-	var i int
 	var state *PlayerState
 	var info *Player
 
@@ -992,7 +990,7 @@ func (c *Client) countNearbyPlayers(dead bool) {
 		return
 	}
 
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		state = &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask].Players[i]
 		info = &c.Game.Players[i]
 		if i != c.Game.PlayerNum && state.MessageNum == c.Game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
@@ -1637,7 +1635,7 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 	var p int
 	var locName string
 	var location []byte
-	var i, n, sign, line, numEntries int
+	var n, sign, line, numEntries int
 	var overflow bool
 	var coord qmath.Vec3
 
@@ -1683,7 +1681,7 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 		}
 
 		// parse three ints
-		for i = range 3 {
+		for i := range 3 {
 			n = 0
 			sign = 1
 		parse:
@@ -1805,7 +1803,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 	var i int
 	var dist, minDist float32
 	var vec qmath.Vec3
-	var node, best *location
+	var best *location
 	var v *cvar.Var
 
 	if c.locations == nil || c.Session.State != Active {
@@ -1819,7 +1817,7 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 	best = nil
 	minDist = 0
 
-	for node = c.locations; node != nil; node = node.next {
+	for node := c.locations; node != nil; node = node.next {
 		vec = qmath.Sub(origin, node.coord)
 		dist = vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
 		if best == nil || dist < minDist {

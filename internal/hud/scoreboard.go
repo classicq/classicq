@@ -63,7 +63,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 	var statsTeam, statsTouches, statsCaps int
 	var playerStats [7]int
 	var scoreboardSize, colorsThickness, statsWidth, statsOffset int
-	var i, k, top, bottom, x, y, left, total, minutes, p int
+	var k, top, bottom, x, y, left, total, minutes, p int
 	skip := 10
 	var rankWidth, leftover, startX, colorsX, myNum int
 	var num, scoreRow, team, name string
@@ -199,7 +199,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 	h.sortTeamsAndFrags(true) // scores
 
 	scoreboardSize = 0
-	for i = 0; i < h.scoreboardLines; i++ {
+	for i := 0; i < h.scoreboardLines; i++ {
 		k = h.fragSort[i]
 		s = &h.client.Game.Players[k]
 
@@ -215,7 +215,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 		colorsThickness = 4
 	}
 
-	for i = 0; i < h.scoreboardLines && y <= h.lastScoreboardRow(); i++ {
+	for i := 0; i < h.scoreboardLines && y <= h.lastScoreboardRow(); i++ {
 		k = h.fragSort[i]
 		s = &h.client.Game.Players[k]
 
@@ -359,7 +359,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 }
 
 func (h *HUD) drawTeamOverlay() int {
-	var i, k, x, y, left, pingLow, pingHigh, pingAvg, rankWidth int
+	var k, x, y, left, pingLow, pingHigh, pingAvg, rankWidth int
 	skip := 10
 	var num, team string
 	var tm *teamScore
@@ -394,7 +394,7 @@ func (h *HUD) drawTeamOverlay() int {
 
 	h.sortTeams() // sort the teams
 
-	for i = 0; i < h.scoreboardTeams && y <= h.lastScoreboardRow(); i++ {
+	for i := 0; i < h.scoreboardTeams && y <= h.lastScoreboardRow(); i++ {
 		k = h.teamSort[i]
 		tm = &h.teams[k]
 

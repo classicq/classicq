@@ -142,19 +142,17 @@ func (m *Mixer) closeDevice() {
 }
 
 func (m *Mixer) restartCommand() {
-	var i int
-
 	m.StopAll()
 	m.closeDevice()
 
-	for i = 0; i < m.numEffects; i++ {
+	for i := 0; i < m.numEffects; i++ {
 		m.effects[i].cache = nil
 	}
 
 	if NoSound.Float() == 0 {
 		m.openDevice()
 
-		for i = 0; i < m.numEffects; i++ {
+		for i := 0; i < m.numEffects; i++ {
 			m.load(&m.effects[i])
 		}
 
@@ -165,8 +163,6 @@ func (m *Mixer) restartCommand() {
 // Register adds the sound variables and console commands. It comes before
 // Init.
 func (m *Mixer) Register() {
-	var i int
-
 	cvar.SetGroup(cvar.GroupSound)
 	cvar.Register(&bgmVolume)
 	cvar.Register(&Volume)
@@ -198,7 +194,7 @@ func (m *Mixer) Register() {
 	cmd.AddCommand("soundlist", m.listCommand)
 	cmd.AddCommand("soundinfo", m.infoCommand)
 
-	for i = range len(drivers) {
+	for i := range len(drivers) {
 		drivers[i].registerVars()
 	}
 
@@ -276,12 +272,12 @@ func (m *Mixer) Precache(name string) *Effect {
 }
 
 func (m *Mixer) pickChannel(entity, entChannel int) *channel {
-	var idx, firstToDie, lifeLeft int
+	var firstToDie, lifeLeft int
 
 	// Check for replacement sound, or find the best one to replace
 	firstToDie = -1
 	lifeLeft = 0x7fffffff
-	for idx = model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
+	for idx := model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
 		if entChannel != 0 && // channel 0 never overrides
 			m.channels[idx].entity == entity &&
 			(m.channels[idx].entChannel == entChannel || entChannel == -1) { // always override sound from same entity
@@ -351,7 +347,7 @@ func (m *Mixer) spatialize(ch *channel) {
 func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, volume, attenuation float32) {
 	var target, check *channel
 	var sc *cache
-	var vol, idx, skip int
+	var vol, skip int
 
 	if !m.started {
 		return
@@ -399,7 +395,7 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 
 	// if an identical sound has also been started this frame, offset the pos
 	// a bit to keep it from just making the first one louder
-	for idx = model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
+	for idx := model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
 		check = &m.channels[idx]
 		if check == target {
 			continue
@@ -419,11 +415,9 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 
 // Stop ends the sound an entity plays on a channel.
 func (m *Mixer) Stop(entity, entChannel int) {
-	var i int
-
 	// the scan C does: from the ambient channels on, short of the last
 	// dynamic ones
-	for i = range maxDynamicChannels {
+	for i := range maxDynamicChannels {
 		if m.channels[i].entity == entity && m.channels[i].entChannel == entChannel {
 			m.channels[i].end = 0
 			m.channels[i].sfx = nil
@@ -487,7 +481,6 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation 
 func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 	var l *model.Leaf
 	var vol float32
-	var amb int
 	var ch *channel
 
 	// calc ambient sound levels
@@ -497,13 +490,13 @@ func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 
 	l = world.PointInLeaf(m.listenerOrigin)
 	if l == nil || ambientLevel.Float() == 0 {
-		for amb = range model.NumAmbients {
+		for amb := range model.NumAmbients {
 			m.channels[amb].sfx = nil
 		}
 		return
 	}
 
-	for amb = range model.NumAmbients {
+	for amb := range model.NumAmbients {
 		ch = &m.channels[amb]
 		ch.sfx = m.ambients[amb]
 
@@ -534,7 +527,7 @@ func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 // around the listener again and mixes what the device asks for. The client
 // calls it once per frame.
 func (m *Mixer) Update(l *Listener) {
-	var i, j, total int
+	var j, total int
 	var ch, combine *channel
 
 	if !m.started {
@@ -550,7 +543,7 @@ func (m *Mixer) Update(l *Listener) {
 	combine = nil
 
 	// update spatialization for static and dynamic sounds
-	for i = model.NumAmbients; i < m.numChannels; i++ {
+	for i := model.NumAmbients; i < m.numChannels; i++ {
 		ch = &m.channels[i]
 		if ch.sfx == nil {
 			continue
@@ -597,7 +590,7 @@ func (m *Mixer) Update(l *Listener) {
 	// debugging output
 	if show.Float() != 0 {
 		total = 0
-		for i = 0; i < m.numChannels; i++ {
+		for i := 0; i < m.numChannels; i++ {
 			ch = &m.channels[i]
 			if ch.sfx != nil && (ch.leftVol != 0 || ch.rightVol != 0) {
 				total++
@@ -636,11 +629,10 @@ const (
 )
 
 func (m *Mixer) playCommand() {
-	var i int
 	var name string
 	var sfx *Effect
 
-	for i = 1; i < qtext.Argc(); i++ {
+	for i := 1; i < qtext.Argc(); i++ {
 		name = qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
@@ -653,12 +645,11 @@ func (m *Mixer) playCommand() {
 }
 
 func (m *Mixer) playVolCommand() {
-	var i int
 	var vol float32
 	var name string
 	var sfx *Effect
 
-	for i = 1; i+1 < qtext.Argc(); i += 2 {
+	for i := 1; i+1 < qtext.Argc(); i += 2 {
 		name = qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
@@ -672,12 +663,12 @@ func (m *Mixer) playVolCommand() {
 }
 
 func (m *Mixer) listCommand() {
-	var i, size, total int
+	var size, total int
 	var sfx *Effect
 	var sc *cache
 
 	total = 0
-	for i = 0; i < m.numEffects; i++ {
+	for i := 0; i < m.numEffects; i++ {
 		sfx = &m.effects[i]
 		sc = sfx.cache
 		if sc == nil {

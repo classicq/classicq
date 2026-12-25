@@ -58,12 +58,12 @@ func bindingText(i int) string {
 }
 
 func writeBindings(f io.Writer) {
-	var i, sides int
+	var sides int
 	var name string
 	var pad int
 	printed := false
 
-	for i = 0; i < 256; i++ {
+	for i := 0; i < 256; i++ {
 		sides = qmath.Btoi(input.SidesMatch(input.Key(i)))
 		if _, bound := input.Binding(input.Key(i)); bound || sides != 0 {
 			printed = true
@@ -111,8 +111,7 @@ func sortVars(vars []*cvar.Var) {
 func writeVariables(f io.Writer) {
 	var v *cvar.Var
 	var sorted [256]*cvar.Var
-	var group *cvar.Group
-	var count, i, column int
+	var count, column int
 	skipUserInfo := false
 
 	column = 0
@@ -131,7 +130,7 @@ func writeVariables(f io.Writer) {
 		fmt.Fprintf(f, "//You can use \"cfg_save_unchanged 1\" to save all variables.\n\n")
 	}
 
-	for group = cvar.Groups; group != nil; group = group.Next {
+	for group := cvar.Groups; group != nil; group = group.Next {
 		if group.Name == cvar.GroupNone ||
 			group.Name == cvar.GroupServerInfo ||
 			(saveUserInfo.Float() == 0 && group.Name == cvar.GroupUserInfo) {
@@ -165,7 +164,7 @@ func writeVariables(f io.Writer) {
 		}
 
 		fmt.Fprintf(f, "//%s\n", group.Name)
-		for i = 0; i < count; i++ {
+		for i := 0; i < count; i++ {
 			v = sorted[i]
 			if saveUnchanged.Float() != 0 || v.String() != v.Default {
 				fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, column-len(v.Name), "", v.String())
@@ -187,7 +186,7 @@ func writeVariables(f io.Writer) {
 		sortVars(sorted[:count])
 
 		fmt.Fprintf(f, "//Unsorted Variables\n")
-		for i = 0; i < count; i++ {
+		for i := 0; i < count; i++ {
 			v = sorted[i]
 			fmt.Fprintf(f, "%s%*s\"%s\"\n", v.Name, column-len(v.Name), "", v.String())
 		}
@@ -212,7 +211,7 @@ func writeVariables(f io.Writer) {
 	sortVars(sorted[:count])
 
 	fmt.Fprintf(f, "//User Created Variables\n")
-	for i = 0; i < count; i++ {
+	for i := 0; i < count; i++ {
 		v = sorted[i]
 		fmt.Fprintf(f, "set  %s%*s\"%s\"\n", v.Name, column-len(v.Name)-5, "", v.String())
 	}
@@ -224,7 +223,7 @@ func writeAlias(f io.Writer, a *cmd.Alias, maxLen int) {
 
 // writeAliases writes the aliases by name, each +name next to its -name.
 func writeAliases(f io.Writer) {
-	var maxLen, i, j, count, lonelyCount, minusIndex, minusCount int
+	var maxLen, i, count, lonelyCount, minusIndex, minusCount int
 	var b, a *cmd.Alias
 	var sorted, lonelyPluses [2048]*cmd.Alias
 	var partner, printed bool
@@ -275,7 +274,7 @@ func writeAliases(f io.Writer) {
 		}
 
 		partner = false
-		for j = minusIndex; j >= 0 && j < minusIndex+minusCount; j++ {
+		for j := minusIndex; j >= 0 && j < minusIndex+minusCount; j++ {
 			b = sorted[j]
 			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
 				writeAlias(f, a, maxLen)
@@ -301,7 +300,7 @@ func writeAliases(f io.Writer) {
 	for i = minusIndex; i >= 0 && i < minusIndex+minusCount; i++ {
 		a = sorted[i]
 		partner = false
-		for j = 0; j < minusIndex; j++ {
+		for j := 0; j < minusIndex; j++ {
 			b = sorted[j]
 			if qtext.CompareFold(b.Name[1:], a.Name[1:]) == 0 {
 				partner = true
@@ -408,7 +407,6 @@ func writeCmdLine(f io.Writer) {
 }
 
 func resetVariables(flags cvar.Flag, userinfo bool) {
-	var v *cvar.Var
 	checkUserInfo := false
 
 	if userinfo {
@@ -419,7 +417,7 @@ func resetVariables(flags cvar.Flag, userinfo bool) {
 		}
 	}
 
-	for v = cvar.Vars; v != nil; v = v.Next {
+	for v := cvar.Vars; v != nil; v = v.Next {
 		if !(v.Flags&(flags|cvar.ROM|cvar.InitOnly|cvar.UserCreated) != 0 ||
 			(v.Group != nil && v.Group.Name == cvar.GroupNone)) {
 			if checkUserInfo && isUserInfoKey(v) {
@@ -431,9 +429,7 @@ func resetVariables(flags cvar.Flag, userinfo bool) {
 }
 
 func deleteUserAliases() {
-	var a *cmd.Alias
-
-	for a = cmd.Aliases; a != nil; a = a.Next {
+	for a := cmd.Aliases; a != nil; a = a.Next {
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			cmd.DeleteAlias(a.Name)
 		}
@@ -441,9 +437,7 @@ func deleteUserAliases() {
 }
 
 func deleteUserVariables() {
-	var v *cvar.Var
-
-	for v = cvar.Vars; v != nil; v = v.Next {
+	for v := cvar.Vars; v != nil; v = v.Next {
 		if v.Flags&cvar.UserCreated != 0 {
 			cvar.Delete(v.Name)
 		}
@@ -488,14 +482,14 @@ func writeBorder(f io.Writer) {
 
 func writeBannerLine(f io.Writer, title string, width int) {
 	buf := make([]byte, bannerWidth)
-	var titleLen, i int
+	var titleLen int
 
 	width = qtext.Bound(1, width, bannerWidth<<3)
-	for i = 0; i < width; i++ {
+	for i := 0; i < width; i++ {
 		buf[i] = '/'
 		buf[bannerWidth-1-i] = '/'
 	}
-	for i = width; i < bannerWidth-width; i++ {
+	for i := width; i < bannerWidth-width; i++ {
 		buf[i] = ' '
 	}
 

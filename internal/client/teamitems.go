@@ -57,9 +57,7 @@ func (c *Client) ResetTriggers() {
 // WriteTriggers writes the message triggers as commands, for the
 // configuration file.
 func (c *Client) WriteTriggers(f io.Writer) {
-	var t *msgTrigger
-
-	for t = c.msgTriggers; t != nil; t = t.next {
+	for t := c.msgTriggers; t != nil; t = t.next {
 		if t.level == protocol.PrintHigh {
 			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.text)
 		} else {
@@ -73,9 +71,7 @@ func (c *Client) WriteTriggers(f io.Writer) {
 }
 
 func (c *Client) findTrigger(name string) *msgTrigger {
-	var t *msgTrigger
-
-	for t = c.msgTriggers; t != nil; t = t.next {
+	for t := c.msgTriggers; t != nil; t = t.next {
 		if t.name == name {
 			return t
 		}
@@ -169,8 +165,6 @@ func isFlagMessage(message string) bool {
 }
 
 func (c *Client) searchForMsgTriggers(s string, level int) {
-	var t *msgTrigger
-
 	if c.Session.DemoPlayback {
 		return
 	}
@@ -178,7 +172,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 		return
 	}
 
-	for t = c.msgTriggers; t != nil; t = t.next {
+	for t := c.msgTriggers; t != nil; t = t.next {
 		if (t.level == level || (t.level == 3 && level == 4)) && t.text != "" && strings.Contains(s, t.text) {
 			if level == protocol.PrintChat && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
 				strings.Contains(s, "f_server") || strings.Contains(s, "f_speed") || strings.Contains(s, "f_modified")) {
@@ -211,10 +205,9 @@ func (c *Client) playerTeam() string {
 
 // CountPlayers is the number of players in the game, spectators aside.
 func (c *Client) CountPlayers() int {
-	var i int
 	count := 0
 
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
 			count++
 		}
@@ -261,7 +254,7 @@ Note that sometimes we can't be sure who really sent the message,  e.g. when the
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
 func (c *Client) categorizeMessage(s string, offset *int) int {
-	var i, msgLen, length, flags, trackNum int
+	var msgLen, length, flags, trackNum int
 	var player *Player
 	var name, team string
 
@@ -283,7 +276,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 		return 0
 	}
 
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		player = &c.Game.Players[i]
 		if player.Name == "" {
 			continue
@@ -369,7 +362,6 @@ const (
 )
 
 func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
-	var i int
 	allFlags := (1 << numItemFlags) - 1
 
 	fmt.Fprintf(f, "%s ", name)
@@ -406,7 +398,7 @@ func dumpFlagCommand(f io.Writer, name string, flags, defaultFlags int) {
 		fmt.Fprintf(f, "players ")
 		flags &^= itemPlayers
 	}
-	for i = range numItemFlags {
+	for i := range numItemFlags {
 		if flags&(1<<i) != 0 {
 			fmt.Fprintf(f, "%s ", pickupNames[i])
 		}
@@ -423,7 +415,7 @@ func (c *Client) WriteFlagCommands(f io.Writer) {
 }
 
 func (c *Client) flagCommand(flags *int, defaultFlags int) {
-	var i, j, argc, flag int
+	var argc, flag int
 	var p, str string
 	removeFlag := false
 
@@ -432,7 +424,7 @@ func (c *Client) flagCommand(flags *int, defaultFlags int) {
 		if *flags == 0 {
 			str = "none"
 		}
-		for i = range numItemFlags {
+		for i := range numItemFlags {
 			if *flags&(1<<i) != 0 {
 				if str != "" {
 					str = qtext.Append(str, " ", 255)
@@ -453,7 +445,7 @@ func (c *Client) flagCommand(flags *int, defaultFlags int) {
 		*flags = 0
 	}
 
-	for i = 1; i < argc; i++ {
+	for i := 1; i < argc; i++ {
 		p = qtext.Argv(i)
 		if qtext.At(p, 0) == '+' {
 			removeFlag = false
@@ -464,7 +456,7 @@ func (c *Client) flagCommand(flags *int, defaultFlags int) {
 		}
 
 		flag = 0
-		for j = range numItemFlags {
+		for j := range numItemFlags {
 			if qtext.CompareFoldN(p, pickupNames[j], 3) == 0 {
 				flag = 1 << j
 				break
@@ -566,16 +558,15 @@ var items = []item{
 var numItems = len(items)
 
 func (c *Client) findModelNumbers() {
-	var i, j int
 	var s string
 
-	for i = range protocol.MaxModels {
+	for i := range protocol.MaxModels {
 		c.modelItems[i] = nil
 		s = c.Game.ModelNames[i]
 		if s == "" {
 			continue
 		}
-		for j = range numItems {
+		for j := range numItems {
 			if s == items[j].modelName {
 				c.modelItems[i] = &items[j]
 			}
@@ -590,7 +581,6 @@ func (c *Client) findNearestItem(flags int, found **item) int {
 	var frame *Frame
 	var pak *protocol.PacketEntities
 	var ent, bestEnt *protocol.EntityState
-	var i int
 	var bestDist, dist float32
 	var org, v qmath.Vec3
 	var item *item
@@ -602,7 +592,7 @@ func (c *Client) findNearestItem(flags int, found **item) int {
 	pak = &frame.packetEntities
 	bestDist = 100 * 100
 	*found = nil
-	for i = 0; i < pak.Count; i++ {
+	for i := 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
 		item = c.modelItems[ent.ModelIndex]
 		if item == nil || item.flag&flags == 0 {
@@ -649,7 +639,7 @@ func (c *Client) macroLastTookOrPointed() string {
 }
 
 func (c *Client) checkTrigger() bool {
-	var i, count int
+	var count int
 	var player *Player
 	var myTeam string
 
@@ -667,7 +657,7 @@ func (c *Client) checkTrigger() bool {
 
 	count = 0
 	myTeam = c.Game.Players[c.Game.PlayerNum].Team
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		player = &c.Game.Players[i]
 		if player.Name != "" && player.Spectator == 0 && i != c.Game.PlayerNum && player.Team == myTeam {
 			count++
@@ -919,7 +909,7 @@ func rankPoint(visItem *ItemVis) float32 {
 func (c *Client) findPoint() {
 	var pak *protocol.PacketEntities
 	var ent *protocol.EntityState
-	var i, j, pointFlagsDMM int
+	var pointFlagsDMM int
 	var best, rank float32 = -1, 0
 	var bestEnt *protocol.EntityState
 	var ang qmath.Vec3
@@ -966,7 +956,7 @@ func (c *Client) findPoint() {
 	}
 
 	pak = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
-	for i = 0; i < pak.Count; i++ {
+	for i := 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
 		item = c.modelItems[ent.ModelIndex]
 		if item == nil || item.flag&pointFlagsDMM == 0 {
@@ -1007,7 +997,7 @@ func (c *Client) findPoint() {
 		}
 	}
 
-	for j = range protocol.MaxClients {
+	for j := range protocol.MaxClients {
 		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info = &c.Game.Players[j]
 		if state.MessageNum != c.Game.ParseCount || j == c.Game.PlayerNum || info.Spectator != 0 {
@@ -1231,7 +1221,7 @@ func (c *Client) statChanged(stat, value int) {
 // Returns true if a sound was found and played. The trigger is cut out of the
 // message, which comes back as the first result.
 func (c *Client) checkSoundTrigger(str string) (string, bool) {
-	var i, j, start, length int
+	var start, length int
 	var soundName string
 
 	if soundTrigger.String() == "" {
@@ -1240,12 +1230,12 @@ func (c *Client) checkSoundTrigger(str string) (string, bool) {
 
 	b := []byte(str)
 
-	for i = len(b) - 1; i > 0; i-- {
+	for i := len(b) - 1; i > 0; i-- {
 		if b[i] != 0x0A && b[i] != 0x0D {
 			continue
 		}
 
-		for j = i - 1; j >= 0; j-- {
+		for j := i - 1; j >= 0; j-- {
 			// quick check for chars that cannot be used
 			// as sound triggers but might be part of a file name
 			if qtext.IsAlnum(b[j]) {
@@ -1307,7 +1297,7 @@ const maxFilterLength = 4
 // returns false if the message shouldn't be printed.
 // Matching filters are stripped from the message, which comes back as the first result
 func (c *Client) filterMessage(s string) (string, bool) {
-	var i, j, length, maxLen int
+	var i, length, maxLen int
 
 	if c.numFilters == 0 {
 		return s, true
@@ -1331,7 +1321,7 @@ func (c *Client) filterMessage(s string) (string, bool) {
 		return s, true // no filter at all
 	}
 
-	for j = 0; j < c.numFilters; j++ {
+	for j := 0; j < c.numFilters; j++ {
 		if qtext.CompareFold(s[i+1:length-1], c.filterStrings[j]) == 0 {
 			// strip the filter from message
 			if i != 0 && s[i-1] == ' ' {
@@ -1347,7 +1337,7 @@ func (c *Client) filterMessage(s string) (string, bool) {
 }
 
 func (c *Client) msgFilterCommand() {
-	var argc, i int
+	var argc int
 	var s string
 
 	if argc = qtext.Argc(); argc == 1 {
@@ -1355,7 +1345,7 @@ func (c *Client) msgFilterCommand() {
 			console.Printf("No filters defined\n")
 			return
 		}
-		for i = 0; i < c.numFilters; i++ {
+		for i := 0; i < c.numFilters; i++ {
 			sep := ""
 			if i != 0 {
 				sep = " "
@@ -1372,7 +1362,7 @@ func (c *Client) msgFilterCommand() {
 	}
 
 	c.numFilters = 0
-	for i = 1; i < argc; i++ {
+	for i := 1; i < argc; i++ {
 		s = qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
 			console.Printf("A filter must start with \"#\"\n")
@@ -1393,14 +1383,12 @@ func (c *Client) msgFilterCommand() {
 // WriteMsgFilters writes the message filters as a command, for the
 // configuration file.
 func (c *Client) WriteMsgFilters(f io.Writer) {
-	var i int
-
 	fmt.Fprintf(f, "filter       ")
 	if c.numFilters == 0 {
 		fmt.Fprintf(f, "clear")
 	}
 
-	for i = 0; i < c.numFilters; i++ {
+	for i := 0; i < c.numFilters; i++ {
 		fmt.Fprintf(f, "#%s ", c.filterStrings[i])
 	}
 
