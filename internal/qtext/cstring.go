@@ -167,8 +167,8 @@ func ToLower(c byte) byte {
 	return c
 }
 
-// Snprintf formats as into a buffer of size bytes including the NUL: the
-// result is cut to size-1.
+// Snprintf formats like fmt.Sprintf into a buffer of size bytes including
+// the NUL: the result is cut to size-1.
 func Snprintf(size int, format string, a ...any) string {
 	s := fmt.Sprintf(format, a...)
 	if len(s) > size-1 {

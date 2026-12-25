@@ -53,6 +53,7 @@ var (
 	NetPath  string
 )
 
+// The directories of the running game.
 var (
 	GameDir string // the game directory, with its path
 	BaseDir string // the base directory generated files are written under
@@ -191,7 +192,7 @@ func Open(filename string) (*os.File, int) {
 	return nil, -1
 }
 
-// Exists tells whether the search path has the file.
+// Exists reports whether the search path has the file.
 func Exists(filename string) bool {
 	// search through the path, one element at a time
 	for search := SearchPaths; search != nil; search = search.next {
@@ -389,10 +390,12 @@ func SetGameDir(dir string) {
 	AddGameDir(dir)
 }
 
+// ReadOnlyDir is the directory of the executable, with the shipped data.
+var ReadOnlyDir string
+
 var (
-	ReadOnlyDir string // the directory of the executable, with the shipped data
-	userDir     string
-	legacyDir   string
+	userDir   string
+	legacyDir string
 )
 
 func hasSubdir(path, subpath string) bool {

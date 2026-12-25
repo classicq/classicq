@@ -17,17 +17,15 @@
 
 package sys
 
-// The generator of the Windows C runtime, kept because its exact sequence
-// shows in the game.
-
 var randSeed uint32 = 1
 
-// Srand seeds the generator.
+// Srand seeds Rand.
 func Srand(seed uint32) {
 	randSeed = seed
 }
 
-// Rand returns the next number of the sequence.
+// Rand returns the next number of the Windows C runtime generator, kept
+// because its exact sequence shows in the game.
 func Rand() int {
 	randSeed = randSeed*214013 + 2531011
 	return int((randSeed >> 16) & 0x7fff)

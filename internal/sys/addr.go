@@ -27,17 +27,19 @@ type AddrType int
 
 // Address families.
 const (
-	Loopback AddrType = iota // only used internally
+	Loopback AddrType = iota // packets queued in memory, no socket
 	IPv4
 	IPv6
-	NumAddrTypes // not a real type
+	NumAddrTypes // the number of families
 )
 
+// AddrV4 is the IPv4 form of an Addr.
 type AddrV4 struct {
 	IP   [4]byte
 	Port uint16
 }
 
+// AddrV6 is the IPv6 form of an Addr.
 type AddrV6 struct {
 	IP   [16]byte
 	Port uint16

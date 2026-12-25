@@ -23,7 +23,9 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// Vec3 is a point, a direction or a set of angles.
+// Vec3 is a point, a direction or a set of angles. The Set methods take
+// pointers and write in place, for the frame paths; the value functions read
+// better everywhere else.
 type Vec3 [3]float32
 
 // Indexes into a Vec3 of angles.
@@ -41,7 +43,7 @@ type Plane struct {
 	Normal   Vec3
 	Dist     float32
 	Type     byte // for texture axis selection and fast side tests
-	SignBits byte // signx + signy<<1 + signz<<1
+	SignBits byte // signx + signy<<1 + signz<<2
 }
 
 // Rint rounds to the nearest integer, halves away from zero.
@@ -59,8 +61,7 @@ func Dot(x, y *Vec3) float32 {
 	return x[0]*y[0] + x[1]*y[1] + x[2]*y[2]
 }
 
-// SetSub sets v to a - b. The Set forms take pointers and write in place,
-// for the frame paths; the value forms read better everywhere else.
+// SetSub sets v to a - b.
 func (v *Vec3) SetSub(a, b *Vec3) {
 	v[0] = a[0] - b[0]
 	v[1] = a[1] - b[1]

@@ -50,7 +50,7 @@ func Seconds() float64 {
 	return float64(performanceCounter()) / float64(qpcFreq)
 }
 
-// Micros returns the same clock in microseconds.
+// Micros returns the clock of Seconds in microseconds.
 func Micros() uint64 {
 	// now * 1000000 / freq, split so it cannot overflow
 	now := performanceCounter()

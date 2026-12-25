@@ -21,6 +21,7 @@ import (
 	"strings"
 )
 
+// Buffer sizes for path names, the NUL included.
 const (
 	MaxQPath  = 64  // max length of a quake game pathname
 	MaxOSPath = 128 // max length of a filesystem pathname

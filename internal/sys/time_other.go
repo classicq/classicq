@@ -29,7 +29,7 @@ func Seconds() float64 {
 	return time.Since(startTime).Seconds()
 }
 
-// Micros returns the same clock in microseconds.
+// Micros returns the clock of Seconds in microseconds.
 func Micros() uint64 {
 	return uint64(time.Since(startTime).Microseconds())
 }
