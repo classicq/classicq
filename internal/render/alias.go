@@ -170,11 +170,11 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 	r.ambientLight = float32(r.lightPoint(&ent.Origin))
 	r.shadeLight = r.ambientLight
 
-	for i := range uint(MaxLights / 32) {
+	for i := range MaxLights / 32 {
 		if r.scene.ActiveLights[i] != 0 {
-			for j := range uint(32) {
+			for j := range 32 {
 				if r.scene.ActiveLights[i]&(1<<j) != 0 && i*32+j < MaxLights {
-					lnum := int(i*32 + j)
+					lnum := i*32 + j
 
 					dist.SetSub(&ent.Origin, &r.scene.Lights[lnum].Origin)
 					add := r.scene.Lights[lnum].Radius - dist.Length()

@@ -200,9 +200,9 @@ func (r *Renderer) pushLights() {
 
 	r.lightFrameCount = r.frameCount + 1 // because the count hasn't advanced yet for this frame
 
-	for i := range uint(MaxLights / 32) {
+	for i := range MaxLights / 32 {
 		if r.scene.ActiveLights[i] != 0 {
-			for j := range uint(32) {
+			for j := range 32 {
 				if (r.scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MaxLights {
 					l := &r.scene.Lights[i*32+j]
 

@@ -1675,11 +1675,11 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 
 	// calculate dynamic lighting for bmodel if it's not an instanced model
 	if mdl.FirstModelSurface != 0 {
-		for li := range uint(MaxLights / 32) {
+		for li := range MaxLights / 32 {
 			if r.scene.ActiveLights[li] != 0 {
-				for lj := range uint(32) {
+				for lj := range 32 {
 					if (r.scene.ActiveLights[li]&(1<<lj)) != 0 && li*32+lj < MaxLights {
-						k := int(li*32 + lj)
+						k := li*32 + lj
 						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
 						if FlashBlend.Float() == 0 || (r.scene.Lights[k].Bubble != 0 && FlashBlend.Float() != 2) {
 							r.markLights(mdl, &r.scene.Lights[k], 1<<(k&31), uint32(mdl.Hulls[0].FirstClipNode))
