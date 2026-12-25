@@ -372,10 +372,10 @@ func (r *Renderer) FlatWriteConfig() {
 	f.Close()
 }
 
-// FlatNewMap colours the surfaces of the new map; mapname names the config
+// FlatNewMap colours the surfaces of the new map; mapName names the config
 // with the colours of single surfaces.
-func (r *Renderer) FlatNewMap(mapname string) {
-	r.flatMap = mapname
+func (r *Renderer) FlatNewMap(mapName string) {
+	r.flatMap = mapName
 
 	if FlatEnable.Float() != 1 {
 		return
@@ -395,5 +395,5 @@ func (r *Renderer) FlatNewMap(mapname string) {
 		r.flatByNormal(-1, 1, -1, 1, 0.00001, 0.99999, r.flatColours[2][0], r.flatColours[2][1], r.flatColours[2][2], false)
 	}
 
-	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapname))
+	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapName))
 }

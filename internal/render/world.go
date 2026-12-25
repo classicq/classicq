@@ -1099,16 +1099,16 @@ func subdividePolygon(warpface *model.Surface, numverts int, verts []float32) {
 
 // SubdivideSurface breaks a surface up along axial boundaries, so that the
 // water and sky warps have vertices to bend.
-func SubdivideSurface(mod *model.Model, fa *model.Surface) {
+func SubdivideSurface(mod *model.Model, surface *model.Surface) {
 	var verts [64 * 3]float32
 
 	// Build simple verts for fastturb/fastsky
-	fa.FastPolys = make([]float32, fa.NumEdges*3)
-	fa.ShaderTexCoords = make([]float32, fa.NumEdges*2)
+	surface.FastPolys = make([]float32, surface.NumEdges*3)
+	surface.ShaderTexCoords = make([]float32, surface.NumEdges*2)
 
 	// convert edges back to a normal polygon
-	for i := 0; i < fa.NumEdges && i < 64; i++ {
-		lindex := mod.SurfEdges[fa.FirstEdge+i]
+	for i := 0; i < surface.NumEdges && i < 64; i++ {
+		lindex := mod.SurfEdges[surface.FirstEdge+i]
 
 		var vec qmath.Vec3
 		if lindex > 0 {
@@ -1120,18 +1120,18 @@ func SubdivideSurface(mod *model.Model, fa *model.Surface) {
 		verts[i*3+1] = vec[1]
 		verts[i*3+2] = vec[2]
 
-		fa.FastPolys[i*3+0] = vec[0]
-		fa.FastPolys[i*3+1] = vec[1]
-		fa.FastPolys[i*3+2] = vec[2]
+		surface.FastPolys[i*3+0] = vec[0]
+		surface.FastPolys[i*3+1] = vec[1]
+		surface.FastPolys[i*3+2] = vec[2]
 
-		s := qmath.Dot(&vec, (*qmath.Vec3)(fa.TexInfo.Vecs[0][:]))
-		t := qmath.Dot(&vec, (*qmath.Vec3)(fa.TexInfo.Vecs[1][:]))
+		s := qmath.Dot(&vec, (*qmath.Vec3)(surface.TexInfo.Vecs[0][:]))
+		t := qmath.Dot(&vec, (*qmath.Vec3)(surface.TexInfo.Vecs[1][:]))
 
-		fa.ShaderTexCoords[i*2+0] = s / 64
-		fa.ShaderTexCoords[i*2+1] = t / 64
+		surface.ShaderTexCoords[i*2+0] = s / 64
+		surface.ShaderTexCoords[i*2+1] = t / 64
 	}
 
-	subdividePolygon(fa, fa.NumEdges, verts[:])
+	subdividePolygon(surface, surface.NumEdges, verts[:])
 }
 
 var skyboxExt = [6]string{"rt", "bk", "lf", "ft", "up", "dn"}

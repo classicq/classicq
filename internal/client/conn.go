@@ -244,82 +244,82 @@ func writeDeltaUserCmd(buf []byte, from, cmd *protocol.UserCmd) uint {
 
 /*****/
 
-func (nq *Conn) generateFrames() {
+func (cn *Conn) generateFrames() {
 	var hej protocol.UserCmd
 
 	curtime := sys.Micros()
 
-	if nq.state.Load() != stateConnected {
+	if cn.state.Load() != stateConnected {
 		return
 	}
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 
-	for nq.lastMoveSendTime+uint64(nq.frameMicros) <= curtime {
-		nq.lastMoveSendTime += uint64(nq.frameMicros)
-		nq.moveTimeCounter += uint64(nq.frameMicros)
+	for cn.lastMoveSendTime+uint64(cn.frameMicros) <= curtime {
+		cn.lastMoveSendTime += uint64(cn.frameMicros)
+		cn.moveTimeCounter += uint64(cn.frameMicros)
 
 		hej = protocol.UserCmd{}
 
-		hej.ForwardMove = int16(nq.forwardSpeed)
-		hej.SideMove = int16(nq.sideSpeed)
-		hej.UpMove = int16(nq.upSpeed)
+		hej.ForwardMove = int16(cn.forwardSpeed)
+		hej.SideMove = int16(cn.sideSpeed)
+		hej.UpMove = int16(cn.upSpeed)
 
-		hej.Buttons = nq.onceButtons | nq.currentButtons
-		nq.onceButtons = 0
+		hej.Buttons = cn.onceButtons | cn.currentButtons
+		cn.onceButtons = 0
 
-		if nq.priorityImpulse != 0 {
-			hej.Impulse = nq.priorityImpulse
-			nq.priorityImpulse = 0
-		} else if nq.normalImpulse != 0 {
-			hej.Impulse = nq.normalImpulse
-			nq.normalImpulse = 0
+		if cn.priorityImpulse != 0 {
+			hej.Impulse = cn.priorityImpulse
+			cn.priorityImpulse = 0
+		} else if cn.normalImpulse != 0 {
+			hej.Impulse = cn.normalImpulse
+			cn.normalImpulse = 0
 		}
 
 		for i := range 3 {
 			hej.Angles[i] = float32(float64(qmath.Rint(float64(hej.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
 		}
 
-		hej.Msec = byte(nq.moveTimeCounter / 1000)
-		nq.moveTimeCounter %= 1000
-		hej.Angles = nq.mouse.Angles()
+		hej.Msec = byte(cn.moveTimeCounter / 1000)
+		cn.moveTimeCounter %= 1000
+		hej.Angles = cn.mouse.Angles()
 
-		framenum := (nq.lastSentFrame + nq.framesToSend + 1) & protocol.UpdateMask
+		framenum := (cn.lastSentFrame + cn.framesToSend + 1) & protocol.UpdateMask
 
-		if nq.movementLocked != 0 {
+		if cn.movementLocked != 0 {
 			hej.ForwardMove = 0
 			hej.SideMove = 0
 			hej.UpMove = 0
 		}
 
-		nq.frames[framenum].cmd = hej
-		nq.frames[framenum].sentTime = sys.Seconds()
-		nq.frames[framenum].deltaSequence = -1
+		cn.frames[framenum].cmd = hej
+		cn.frames[framenum].sentTime = sys.Seconds()
+		cn.frames[framenum].deltaSequence = -1
 
-		if nq.lastEntityUpdateFrame != -1 && nq.outgoingSequence-uint32(nq.lastEntityUpdateFrame) < protocol.UpdateBackup {
-			nq.frames[nq.outgoingSequence&protocol.UpdateMask].deltaSequence = nq.lastEntityUpdateFrame
+		if cn.lastEntityUpdateFrame != -1 && cn.outgoingSequence-uint32(cn.lastEntityUpdateFrame) < protocol.UpdateBackup {
+			cn.frames[cn.outgoingSequence&protocol.UpdateMask].deltaSequence = cn.lastEntityUpdateFrame
 		}
 
-		nq.framesToSend++
-		nq.framesToCopy++
+		cn.framesToSend++
+		cn.framesToCopy++
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
-func (nq *Conn) initThread() int {
-	b := netchan.ResolveAddr(nq.hostString, &nq.addr)
+func (cn *Conn) initThread() int {
+	b := netchan.ResolveAddr(cn.hostString, &cn.addr)
 	if !b {
 		sys.Printf("Unable to parse/resolve hoststring\n")
 	} else {
-		nq.socket = sys.NewSocket(nq.addr.Type)
-		if nq.socket != nil {
-			nq.resendTime = 0
-			nq.state.Store(stateSendChallenge)
-			nq.outgoingSequence = 1
-			nq.incomingSequence = 0
-			nq.incomingReliableXor = 0
-			nq.outgoingReliableXor = 0
+		cn.socket = sys.NewSocket(cn.addr.Type)
+		if cn.socket != nil {
+			cn.resendTime = 0
+			cn.state.Store(stateSendChallenge)
+			cn.outgoingSequence = 1
+			cn.incomingSequence = 0
+			cn.incomingReliableXor = 0
+			cn.outgoingReliableXor = 0
 
 			return 1
 		}
@@ -328,78 +328,78 @@ func (nq *Conn) initThread() int {
 	return 0
 }
 
-func (nq *Conn) closeThread() {
-	nq.socket.Close()
+func (cn *Conn) closeThread() {
+	cn.socket.Close()
 }
 
-func (nq *Conn) queuePacket(buf []byte) {
+func (cn *Conn) queuePacket(buf []byte) {
 	sendpacket := &sendPacket{data: append([]byte(nil), buf...)}
-	if nq.lagEzCheat != 0 {
-		sendpacket.delayUntil = sys.Micros() + uint64(nq.lag)
+	if cn.lagEzCheat != 0 {
+		sendpacket.delayUntil = sys.Micros() + uint64(cn.lag)
 	} else {
-		sendpacket.delayUntil = sys.Micros() + uint64(nq.lag/2)
+		sendpacket.delayUntil = sys.Micros() + uint64(cn.lag/2)
 	}
 
-	if nq.sendTail != nil {
-		nq.sendTail.next = sendpacket
-		nq.sendTail = sendpacket
+	if cn.sendTail != nil {
+		cn.sendTail.next = sendpacket
+		cn.sendTail = sendpacket
 	} else {
-		nq.sendHead = sendpacket
-		nq.sendTail = sendpacket
+		cn.sendHead = sendpacket
+		cn.sendTail = sendpacket
 	}
 }
 
-func (nq *Conn) sendPacket(buf []byte, to *sys.Addr, force int) {
-	compressedbuf := &nq.compressBuf
+func (cn *Conn) sendPacket(buf []byte, to *sys.Addr, force int) {
+	compressedbuf := &cn.compressBuf
 
 	buflen := len(buf)
 	if buflen >= len(compressedbuf) {
 		return
 	}
 
-	if nq.huffman != nil {
+	if cn.huffman != nil {
 		copy(compressedbuf[:10], buf[:10])
-		i := nq.huffman.Compress(buf[10:buflen], compressedbuf[10:])
+		i := cn.huffman.Compress(buf[10:buflen], compressedbuf[10:])
 		if i == 0 {
 			console.Printf("Huffman coding failed\n")
 		} else {
-			if nq.lag != 0 && force == 0 {
-				nq.queuePacket(compressedbuf[:i+10])
+			if cn.lag != 0 && force == 0 {
+				cn.queuePacket(compressedbuf[:i+10])
 			} else {
-				nq.socket.Send(compressedbuf[:i+10], &nq.addr)
+				cn.socket.Send(compressedbuf[:i+10], &cn.addr)
 			}
 		}
 	} else {
-		if nq.lag != 0 && force == 0 {
-			nq.queuePacket(buf)
+		if cn.lag != 0 && force == 0 {
+			cn.queuePacket(buf)
 		} else {
-			nq.socket.Send(buf, &nq.addr)
+			cn.socket.Send(buf, &cn.addr)
 		}
 	}
 }
 
-func (nq *Conn) disconnect() {
+func (cn *Conn) disconnect() {
 	var disconnectmessage [10 + 6]byte
 
-	if nq.state.Load() == stateConnected {
+	if cn.state.Load() == stateConnected {
 		for range 3 {
-			binary.LittleEndian.PutUint32(disconnectmessage[0:], nq.outgoingSequence)
-			binary.LittleEndian.PutUint32(disconnectmessage[4:], nq.incomingSequence)
+			binary.LittleEndian.PutUint32(disconnectmessage[0:], cn.outgoingSequence)
+			binary.LittleEndian.PutUint32(disconnectmessage[4:], cn.incomingSequence)
 
-			disconnectmessage[8] = byte(nq.qport)
-			disconnectmessage[9] = byte(nq.qport >> 8)
+			disconnectmessage[8] = byte(cn.qport)
+			disconnectmessage[9] = byte(cn.qport >> 8)
 
 			disconnectmessage[10] = protocol.ClcStringCmd
 			copy(disconnectmessage[11:], "drop\x00")
 
-			nq.sendPacket(disconnectmessage[:16], &nq.addr, 1)
+			cn.sendPacket(disconnectmessage[:16], &cn.addr, 1)
 
-			nq.outgoingSequence++
+			cn.outgoingSequence++
 		}
 	}
 }
 
-func (nq *Conn) handlePacket(netpacket *netPacket) {
+func (cn *Conn) handlePacket(netpacket *netPacket) {
 	buf := netpacket.data
 
 	sequenceNumber := uint32(buf[0])
@@ -407,28 +407,28 @@ func (nq *Conn) handlePacket(netpacket *netPacket) {
 	sequenceNumber |= uint32(buf[2]) << 16
 	sequenceNumber |= uint32(buf[3]&0x7f) << 24
 
-	nq.incomingSequence = sequenceNumber
+	cn.incomingSequence = sequenceNumber
 
 	if buf[3]&0x80 != 0 {
-		nq.outgoingReliableXor ^= 1
+		cn.outgoingReliableXor ^= 1
 	}
 
-	if sequenceNumber+packetLossHistory > nq.outgoingSequence {
-		nq.replyReceived[sequenceNumber%packetLossHistory] = 1
+	if sequenceNumber+packetLossHistory > cn.outgoingSequence {
+		cn.replyReceived[sequenceNumber%packetLossHistory] = 1
 
 		lostpackets := uint32(0)
-		j := min(nq.outgoingSequence, packetLossHistory)
+		j := min(cn.outgoingSequence, packetLossHistory)
 
-		j -= nq.outgoingSequence - sequenceNumber + 1
+		j -= cn.outgoingSequence - sequenceNumber + 1
 
 		for i := uint32(0); i < j; i++ {
-			if nq.replyReceived[(sequenceNumber-i)%packetLossHistory] == 0 {
+			if cn.replyReceived[(sequenceNumber-i)%packetLossHistory] == 0 {
 				lostpackets++
 			}
 		}
 
 		// svc_chokecount is not taken into account
-		nq.packetLoss = byte(((lostpackets * 100) + (packetLossHistory - 1)) / packetLossHistory)
+		cn.packetLoss = byte(((lostpackets * 100) + (packetLossHistory - 1)) / packetLossHistory)
 	}
 
 	// A packet the server sends without waiting for one of ours, as on a map
@@ -436,52 +436,52 @@ func (nq *Conn) handlePacket(netpacket *netPacket) {
 	// number does not tell what it answers.
 	acked := binary.LittleEndian.Uint32(buf[4:]) &^ (1 << 31)
 
-	if nq.reliableSent != 0 && acked >= nq.reliableSequence {
+	if cn.reliableSent != 0 && acked >= cn.reliableSequence {
 		// The server should have seen our reliable packet by now...
 
-		if (nq.incomingReliableXor == 0) != (buf[7]&0x80 == 0) {
+		if (cn.incomingReliableXor == 0) != (buf[7]&0x80 == 0) {
 			// ... but it hasn't :/
 
-			nq.reliableSent = 0
-			nq.incomingReliableXor ^= 1
+			cn.reliableSent = 0
+			cn.incomingReliableXor ^= 1
 		} else {
 			// And it has! Great, free up the buffers then.
 
-			for i := uint32(0); i < nq.reliableSent; i++ {
-				reliablebuffer := nq.reliableHead
-				nq.reliableHead = reliablebuffer.next
+			for i := uint32(0); i < cn.reliableSent; i++ {
+				reliablebuffer := cn.reliableHead
+				cn.reliableHead = reliablebuffer.next
 			}
 
-			if nq.reliableHead == nil {
-				nq.reliableTail = nil
+			if cn.reliableHead == nil {
+				cn.reliableTail = nil
 			}
 
-			nq.reliableSent = 0
+			cn.reliableSent = 0
 		}
 	}
 }
 
-func (nq *Conn) queueClientPacket(netpacket *netPacket) {
-	nq.mu.Lock()
-	if nq.clientTail != nil {
-		nq.clientTail.clientNext = netpacket
-		nq.clientTail = netpacket
+func (cn *Conn) queueClientPacket(netpacket *netPacket) {
+	cn.mu.Lock()
+	if cn.clientTail != nil {
+		cn.clientTail.clientNext = netpacket
+		cn.clientTail = netpacket
 	} else {
-		nq.clientHead = netpacket
-		nq.clientTail = netpacket
+		cn.clientHead = netpacket
+		cn.clientTail = netpacket
 	}
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
-func (nq *Conn) doReceive() {
+func (cn *Conn) doReceive() {
 	var addr sys.Addr
 	var buf [1500]byte
 	var compressedbuf [1500]byte
 	var r int
 
 	for {
-		if nq.state.Load() == stateConnected && nq.huffman != nil {
-			r = nq.socket.Receive(compressedbuf[:len(compressedbuf)-1], &addr)
+		if cn.state.Load() == stateConnected && cn.huffman != nil {
+			r = cn.socket.Receive(compressedbuf[:len(compressedbuf)-1], &addr)
 
 			// OOB packets (0xffffffff prefix) skip decompression
 			if r >= 4 && compressedbuf[0] == 0xff && compressedbuf[1] == 0xff && compressedbuf[2] == 0xff && compressedbuf[3] == 0xff {
@@ -492,22 +492,22 @@ func (nq *Conn) doReceive() {
 			} else {
 				copy(buf[:8], compressedbuf[:8])
 				if r > 8 {
-					r = int(nq.huffman.Decompress(compressedbuf[8:r], buf[8:len(buf)-1]))
+					r = int(cn.huffman.Decompress(compressedbuf[8:r], buf[8:len(buf)-1]))
 					r += 8
 				}
 			}
 		} else {
-			r = nq.socket.Receive(buf[:len(buf)-1], &addr)
+			r = cn.socket.Receive(buf[:len(buf)-1], &addr)
 		}
 
 		if r > 0 {
-			if !addr.Equal(&nq.addr) {
+			if !addr.Equal(&cn.addr) {
 				continue
 			}
 
-			nq.lastServerPacketTime = sys.Micros()
+			cn.lastServerPacketTime = sys.Micros()
 
-			if nq.state.Load() == stateSendChallenge {
+			if cn.state.Load() == stateSendChallenge {
 				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 || buf[4] != protocol.S2CChallenge {
 					continue
 				}
@@ -524,10 +524,10 @@ func (nq *Conn) doReceive() {
 
 				if i < 16 {
 					// reset wishlist; OR-in per server FTEX advertisement
-					wishlist := nq.ftex
-					nq.ftex = 0
+					wishlist := cn.ftex
+					cn.ftex = 0
 
-					nq.challenge = qtext.Atoi(string(buf[5 : 5+i]))
+					cn.challenge = qtext.Atoi(string(buf[5 : 5+i]))
 
 					if length != 0 {
 						p++
@@ -540,14 +540,14 @@ func (nq *Conn) doReceive() {
 							if extension == protocol.ExtHuff {
 								console.Printf("Server supports Huffman compression\n")
 
-								nq.huffman = netchan.FindHuffman(value)
-								if nq.huffman == nil {
+								cn.huffman = netchan.FindHuffman(value)
+								if cn.huffman == nil {
 									console.Printf("Unable to initialise Huffman coding\n")
 								} else {
-									nq.huffmanCRC = value
+									cn.huffmanCRC = value
 								}
 							} else if extension == protocol.ExtFTEX {
-								nq.ftex |= wishlist & value
+								cn.ftex |= wishlist & value
 							} else if extension == protocol.ExtFTE2 || extension == protocol.ExtMVD1 {
 							} else {
 								console.Printf("Unknown protocol extension: %08x\n", extension)
@@ -558,10 +558,10 @@ func (nq *Conn) doReceive() {
 						}
 					}
 
-					nq.state.Store(stateSendConnection)
-					nq.resendTime = 0
+					cn.state.Store(stateSendConnection)
+					cn.resendTime = 0
 				}
-			} else if nq.state.Load() == stateSendConnection {
+			} else if cn.state.Load() == stateSendConnection {
 				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 {
 					continue
 				}
@@ -582,11 +582,11 @@ func (nq *Conn) doReceive() {
 
 					buf[0] = protocol.ClcStringCmd
 					copy(buf[1:], "new\x00")
-					nq.AppendReliable(buf[:5])
+					cn.AppendReliable(buf[:5])
 
-					nq.lastMoveSendTime = sys.Micros() - uint64(nq.frameMicros)
-					nq.moveTimeCounter = 0
-					nq.state.Store(stateConnected)
+					cn.lastMoveSendTime = sys.Micros() - uint64(cn.frameMicros)
+					cn.moveTimeCounter = 0
+					cn.state.Store(stateConnected)
 				} else {
 					sys.Printf("Unknown packet from server: %d\n", buf[4])
 				}
@@ -598,7 +598,7 @@ func (nq *Conn) doReceive() {
 				// OOB packets (0xffffffff prefix) bypass sequenced channel
 				if buf[0] == 0xff && buf[1] == 0xff && buf[2] == 0xff && buf[3] == 0xff {
 					netpacket := &netPacket{useCount: 1, data: append([]byte(nil), buf[:r]...)}
-					nq.queueClientPacket(netpacket)
+					cn.queueClientPacket(netpacket)
 					continue
 				}
 
@@ -611,7 +611,7 @@ func (nq *Conn) doReceive() {
 				sequenceNumber |= uint32(buf[2]) << 16
 				sequenceNumber |= uint32(buf[3]&0x7f) << 24
 
-				if sequenceNumber <= nq.incomingSequence {
+				if sequenceNumber <= cn.incomingSequence {
 					continue
 				}
 
@@ -620,32 +620,32 @@ func (nq *Conn) doReceive() {
 				sequenceNumber |= uint32(buf[6]) << 16
 				sequenceNumber |= uint32(buf[7]&0x7f) << 24
 
-				if sequenceNumber >= nq.outgoingSequence {
+				if sequenceNumber >= cn.outgoingSequence {
 					continue
 				}
 
 				netpacket := &netPacket{useCount: 1, data: append([]byte(nil), buf[:r]...)}
-				if nq.lag != 0 && nq.lagEzCheat == 0 {
-					netpacket.delayUntil = sys.Micros() + uint64(nq.lag/2)
+				if cn.lag != 0 && cn.lagEzCheat == 0 {
+					netpacket.delayUntil = sys.Micros() + uint64(cn.lag/2)
 				} else {
 					netpacket.delayUntil = 0
 				}
 
 				if netpacket.delayUntil == 0 {
-					nq.handlePacket(netpacket)
+					cn.handlePacket(netpacket)
 				} else {
-					if nq.internalTail != nil {
-						nq.internalTail.internalNext = netpacket
-						nq.internalTail = netpacket
+					if cn.internalTail != nil {
+						cn.internalTail.internalNext = netpacket
+						cn.internalTail = netpacket
 					} else {
-						nq.internalHead = netpacket
-						nq.internalTail = netpacket
+						cn.internalHead = netpacket
+						cn.internalTail = netpacket
 					}
 
 					netpacket.useCount++
 				}
 
-				nq.queueClientPacket(netpacket)
+				cn.queueClientPacket(netpacket)
 			}
 		}
 
@@ -655,71 +655,71 @@ func (nq *Conn) doReceive() {
 	}
 }
 
-func (nq *Conn) doSend() {
+func (cn *Conn) doSend() {
 	const getchallenge = "\xff\xff\xff\xff" + "getchallenge\n"
-	buf := &nq.sendBuf
+	buf := &cn.sendBuf
 
 	curtime := sys.Micros()
 
 	// Just to avoid catastrophy with buggy Micros() implementations
-	if nq.lastMoveSendTime+1000000 < curtime {
-		nq.lastMoveSendTime = curtime
+	if cn.lastMoveSendTime+1000000 < curtime {
+		cn.lastMoveSendTime = curtime
 	}
 
-	if nq.state.Load() == stateConnected {
-		nq.generateFrames()
+	if cn.state.Load() == stateConnected {
+		cn.generateFrames()
 
 		for {
-			if nq.framesToSend == 0 {
+			if cn.framesToSend == 0 {
 				break
 			}
 
 			i := uint(0)
 
-			binary.LittleEndian.PutUint32(buf[0:], nq.outgoingSequence)
-			binary.LittleEndian.PutUint32(buf[4:], nq.incomingSequence)
+			binary.LittleEndian.PutUint32(buf[0:], cn.outgoingSequence)
+			binary.LittleEndian.PutUint32(buf[4:], cn.incomingSequence)
 			i = 8
 
-			buf[7] |= byte(nq.outgoingReliableXor << 7)
+			buf[7] |= byte(cn.outgoingReliableXor << 7)
 
-			buf[i] = byte(nq.qport)
-			buf[i+1] = byte(nq.qport >> 8)
+			buf[i] = byte(cn.qport)
+			buf[i+1] = byte(cn.qport >> 8)
 			i += 2
 
 			buf[i] = protocol.ClcMove
 			buf[i+1] = 0
-			buf[i+2] = nq.packetLoss
+			buf[i+2] = cn.packetLoss
 			i += 3
 
-			i += writeDeltaUserCmd(buf[i:], &zeroCmd, &nq.frames[(nq.outgoingSequence-2)&protocol.UpdateMask].cmd)
-			i += writeDeltaUserCmd(buf[i:], &nq.frames[(nq.outgoingSequence-2)&protocol.UpdateMask].cmd, &nq.frames[(nq.outgoingSequence-1)&protocol.UpdateMask].cmd)
-			i += writeDeltaUserCmd(buf[i:], &nq.frames[(nq.outgoingSequence-1)&protocol.UpdateMask].cmd, &nq.frames[nq.outgoingSequence&protocol.UpdateMask].cmd)
+			i += writeDeltaUserCmd(buf[i:], &zeroCmd, &cn.frames[(cn.outgoingSequence-2)&protocol.UpdateMask].cmd)
+			i += writeDeltaUserCmd(buf[i:], &cn.frames[(cn.outgoingSequence-2)&protocol.UpdateMask].cmd, &cn.frames[(cn.outgoingSequence-1)&protocol.UpdateMask].cmd)
+			i += writeDeltaUserCmd(buf[i:], &cn.frames[(cn.outgoingSequence-1)&protocol.UpdateMask].cmd, &cn.frames[cn.outgoingSequence&protocol.UpdateMask].cmd)
 
-			buf[11] = protocol.SequenceCRC(buf[12:], int(i-12), int(nq.outgoingSequence))
+			buf[11] = protocol.SequenceCRC(buf[12:], int(i-12), int(cn.outgoingSequence))
 
-			nq.mu.Lock()
-			if nq.frames[nq.outgoingSequence&protocol.UpdateMask].deltaSequence != -1 {
+			cn.mu.Lock()
+			if cn.frames[cn.outgoingSequence&protocol.UpdateMask].deltaSequence != -1 {
 				buf[i] = protocol.ClcDelta
-				buf[i+1] = byte(nq.frames[nq.outgoingSequence&protocol.UpdateMask].deltaSequence)
+				buf[i+1] = byte(cn.frames[cn.outgoingSequence&protocol.UpdateMask].deltaSequence)
 				i += 2
 			}
 
-			nq.mu.Unlock()
+			cn.mu.Unlock()
 
-			if nq.sendTeleport != 0 {
+			if cn.sendTeleport != 0 {
 				buf[i] = protocol.ClcTMove
 				i++
-				copy(buf[i:], nq.teleport[:nq.teleportSize])
-				i += nq.teleportSize
-				nq.sendTeleport = 0
+				copy(buf[i:], cn.teleport[:cn.teleportSize])
+				i += cn.teleportSize
+				cn.sendTeleport = 0
 			}
 
-			if nq.reliableSent == 0 {
+			if cn.reliableSent == 0 {
 				// Now append as many reliable buffers as we can fit
-				nq.mu.Lock()
+				cn.mu.Lock()
 
 				j := uint32(0)
-				reliablebuffer := nq.reliableHead
+				reliablebuffer := cn.reliableHead
 				for reliablebuffer != nil && i+uint(len(reliablebuffer.data)) < 1450 {
 					copy(buf[i:], reliablebuffer.data)
 					i += uint(len(reliablebuffer.data))
@@ -727,12 +727,12 @@ func (nq *Conn) doSend() {
 					j++
 				}
 
-				nq.mu.Unlock()
+				cn.mu.Unlock()
 
 				if j != 0 {
-					nq.reliableSent = j
-					nq.reliableSequence = nq.outgoingSequence
-					nq.incomingReliableXor ^= 1
+					cn.reliableSent = j
+					cn.reliableSequence = cn.outgoingSequence
+					cn.incomingReliableXor ^= 1
 
 					buf[3] |= 0x80
 				}
@@ -740,128 +740,128 @@ func (nq *Conn) doSend() {
 
 			// Drain unreliable buffer (no ack gate)
 			{
-				nq.mu.Lock()
+				cn.mu.Lock()
 
-				for ub := nq.unreliableHead; ub != nil && i+uint(len(ub.data)) < 1450; ub = nq.unreliableHead {
+				for ub := cn.unreliableHead; ub != nil && i+uint(len(ub.data)) < 1450; ub = cn.unreliableHead {
 					copy(buf[i:], ub.data)
 					i += uint(len(ub.data))
-					nq.unreliableHead = ub.next
+					cn.unreliableHead = ub.next
 				}
 
-				if nq.unreliableHead == nil {
-					nq.unreliableTail = nil
+				if cn.unreliableHead == nil {
+					cn.unreliableTail = nil
 				}
 
-				nq.mu.Unlock()
+				cn.mu.Unlock()
 			}
 
-			nq.sendPacket(buf[:i], &nq.addr, 0)
+			cn.sendPacket(buf[:i], &cn.addr, 0)
 
-			nq.replyReceived[nq.outgoingSequence%packetLossHistory] = 0
+			cn.replyReceived[cn.outgoingSequence%packetLossHistory] = 0
 
-			nq.mu.Lock()
-			nq.lastSentFrame++
-			nq.framesToSend--
-			nq.outgoingSequence++
-			nq.mu.Unlock()
+			cn.mu.Lock()
+			cn.lastSentFrame++
+			cn.framesToSend--
+			cn.outgoingSequence++
+			cn.mu.Unlock()
 		}
 	} else {
-		if nq.resendTime <= curtime {
-			if nq.state.Load() == stateSendChallenge {
-				nq.socket.Send([]byte(getchallenge), &nq.addr)
+		if cn.resendTime <= curtime {
+			if cn.state.Load() == stateSendChallenge {
+				cn.socket.Send([]byte(getchallenge), &cn.addr)
 			} else {
-				s := fmt.Sprintf("\xff\xff\xff\xff"+"connect %d %d %d \"%s\"\n", protocol.Version, nq.qport, nq.challenge, nq.userInfo)
+				s := fmt.Sprintf("\xff\xff\xff\xff"+"connect %d %d %d \"%s\"\n", protocol.Version, cn.qport, cn.challenge, cn.userInfo)
 
-				if nq.huffman != nil {
-					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.ExtHuff, nq.huffmanCRC)
+				if cn.huffman != nil {
+					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.ExtHuff, cn.huffmanCRC)
 				}
 
-				if nq.ftex != 0 {
-					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.ExtFTEX, nq.ftex)
+				if cn.ftex != 0 {
+					s += fmt.Sprintf("0x%08x 0x%08x\n", protocol.ExtFTEX, cn.ftex)
 				}
 
 				if len(s) < len(buf) {
-					nq.socket.Send([]byte(s), &nq.addr)
+					cn.socket.Send([]byte(s), &cn.addr)
 				}
 			}
 
-			nq.resendTime = curtime + 3000000
+			cn.resendTime = curtime + 3000000
 		}
 	}
 }
 
-func (nq *Conn) run() {
-	defer close(nq.done)
+func (cn *Conn) run() {
+	defer close(cn.done)
 
-	r := nq.initThread()
+	r := cn.initThread()
 	if r == 0 {
-		nq.failed = 1
+		cn.failed = 1
 	} else {
-		for nq.quit.Load() == 0 {
+		for cn.quit.Load() == 0 {
 			var waittime uint
 
 			curtime := sys.Micros()
 
-			if nq.state.Load() == stateConnected {
-				nq.mu.Lock()
+			if cn.state.Load() == stateConnected {
+				cn.mu.Lock()
 
-				if nq.lastMoveSendTime+uint64(nq.frameMicros) > curtime {
-					waittime = uint((nq.lastMoveSendTime + uint64(nq.frameMicros)) - curtime)
+				if cn.lastMoveSendTime+uint64(cn.frameMicros) > curtime {
+					waittime = uint((cn.lastMoveSendTime + uint64(cn.frameMicros)) - curtime)
 				} else {
 					waittime = 0
 				}
 
-				nq.mu.Unlock()
+				cn.mu.Unlock()
 			} else {
-				if nq.resendTime > curtime {
-					waittime = uint(nq.resendTime - curtime)
+				if cn.resendTime > curtime {
+					waittime = uint(cn.resendTime - curtime)
 				} else {
 					waittime = 0
 				}
 			}
 
 			// Mmm, sanity checks...
-			if netpacket := nq.internalHead; netpacket != nil && netpacket.delayUntil > curtime+1000000 {
+			if netpacket := cn.internalHead; netpacket != nil && netpacket.delayUntil > curtime+1000000 {
 				for ; netpacket != nil; netpacket = netpacket.internalNext {
 					netpacket.delayUntil = curtime
 				}
 			}
 
-			for netpacket := nq.internalHead; netpacket != nil && netpacket.delayUntil <= curtime; netpacket = nq.internalHead {
-				nq.handlePacket(netpacket)
+			for netpacket := cn.internalHead; netpacket != nil && netpacket.delayUntil <= curtime; netpacket = cn.internalHead {
+				cn.handlePacket(netpacket)
 
-				nq.internalHead = netpacket.internalNext
-				if nq.internalHead == nil {
-					nq.internalTail = nil
+				cn.internalHead = netpacket.internalNext
+				if cn.internalHead == nil {
+					cn.internalTail = nil
 				}
 
-				nq.mu.Lock()
+				cn.mu.Lock()
 				netpacket.useCount--
-				nq.mu.Unlock()
+				cn.mu.Unlock()
 			}
 
-			if sendpacket := nq.sendHead; sendpacket != nil && sendpacket.delayUntil > curtime+1000000 {
+			if sendpacket := cn.sendHead; sendpacket != nil && sendpacket.delayUntil > curtime+1000000 {
 				for ; sendpacket != nil; sendpacket = sendpacket.next {
 					sendpacket.delayUntil = curtime
 				}
 			}
 
-			for sendpacket := nq.sendHead; sendpacket != nil && sendpacket.delayUntil <= curtime; sendpacket = nq.sendHead {
-				nq.socket.Send(sendpacket.data, &nq.addr)
+			for sendpacket := cn.sendHead; sendpacket != nil && sendpacket.delayUntil <= curtime; sendpacket = cn.sendHead {
+				cn.socket.Send(sendpacket.data, &cn.addr)
 
-				nq.sendHead = sendpacket.next
-				if nq.sendHead == nil {
-					nq.sendTail = nil
+				cn.sendHead = sendpacket.next
+				if cn.sendHead == nil {
+					cn.sendTail = nil
 				}
 			}
 
-			if netpacket := nq.internalHead; netpacket != nil {
+			if netpacket := cn.internalHead; netpacket != nil {
 				if uint(netpacket.delayUntil-curtime) < waittime {
 					waittime = uint(netpacket.delayUntil - curtime)
 				}
 			}
 
-			if sendpacket := nq.sendHead; sendpacket != nil {
+			if sendpacket := cn.sendHead; sendpacket != nil {
 				if uint(sendpacket.delayUntil-curtime) < waittime {
 					waittime = uint(sendpacket.delayUntil - curtime)
 				}
@@ -874,16 +874,16 @@ func (nq *Conn) run() {
 					waittime = 50000
 				}
 
-				nq.socket.Wait(time.Duration(waittime) * time.Microsecond)
+				cn.socket.Wait(time.Duration(waittime) * time.Microsecond)
 			}
 
-			nq.doReceive()
-			nq.doSend()
+			cn.doReceive()
+			cn.doSend()
 		}
 
-		nq.disconnect()
+		cn.disconnect()
 
-		nq.closeThread()
+		cn.closeThread()
 	}
 }
 
@@ -909,267 +909,267 @@ func newConn(hoststring, userinfo string, qport uint16, ftex uint32, mouse *inpu
 	return netqw
 }
 
-func (nq *Conn) close() {
+func (cn *Conn) close() {
 	// Yup, should use proper signalling
-	nq.quit.Store(1)
+	cn.quit.Store(1)
 
-	<-nq.done
+	<-cn.done
 
-	nq.reliableHead = nil
-	nq.unreliableHead = nil
-	nq.clientHead = nil
-	nq.internalHead = nil
+	cn.reliableHead = nil
+	cn.unreliableHead = nil
+	cn.clientHead = nil
+	cn.internalHead = nil
 }
 
-func (nq *Conn) setFPS(fps uint) {
+func (cn *Conn) setFPS(fps uint) {
 	if fps != 0 {
-		nq.mu.Lock()
+		cn.mu.Lock()
 
-		nq.frameMicros = max(uint32(1000000/fps), 1000)
+		cn.frameMicros = max(uint32(1000000/fps), 1000)
 
 		if clampToIntegerMs != 0 {
-			nq.frameMicros += 999
-			nq.frameMicros -= nq.frameMicros % 1000
+			cn.frameMicros += 999
+			cn.frameMicros -= cn.frameMicros % 1000
 		}
 
-		nq.mu.Unlock()
+		cn.mu.Unlock()
 	}
 }
 
-func (nq *Conn) frameTime() uint64 {
-	return uint64(nq.frameMicros)
+func (cn *Conn) frameTime() uint64 {
+	return uint64(cn.frameMicros)
 }
 
 // AppendReliable queues a message for the reliable stream.
-func (nq *Conn) AppendReliable(buffer []byte) int {
+func (cn *Conn) AppendReliable(buffer []byte) int {
 	reliablebuffer := &reliableBuffer{data: append([]byte(nil), buffer...)}
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 
-	if nq.reliableTail != nil {
-		nq.reliableTail.next = reliablebuffer
-		nq.reliableTail = reliablebuffer
+	if cn.reliableTail != nil {
+		cn.reliableTail.next = reliablebuffer
+		cn.reliableTail = reliablebuffer
 	} else {
-		nq.reliableHead = reliablebuffer
-		nq.reliableTail = reliablebuffer
+		cn.reliableHead = reliablebuffer
+		cn.reliableTail = reliablebuffer
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 
 	return 1
 }
 
-func (nq *Conn) appendUnreliable(buffer []byte) int {
+func (cn *Conn) appendUnreliable(buffer []byte) int {
 	ub := &unreliableBuffer{data: append([]byte(nil), buffer...)}
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 
-	if nq.unreliableTail != nil {
-		nq.unreliableTail.next = ub
-		nq.unreliableTail = ub
+	if cn.unreliableTail != nil {
+		cn.unreliableTail.next = ub
+		cn.unreliableTail = ub
 	} else {
-		nq.unreliableHead = ub
-		nq.unreliableTail = ub
+		cn.unreliableHead = ub
+		cn.unreliableTail = ub
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 
 	return 1
 }
 
-func (nq *Conn) packetLength() uint {
+func (cn *Conn) packetLength() uint {
 	var ret uint
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 
-	if nq.clientHead != nil && nq.clientHead.delayUntil <= sys.Micros() {
-		ret = uint(len(nq.clientHead.data))
+	if cn.clientHead != nil && cn.clientHead.delayUntil <= sys.Micros() {
+		ret = uint(len(cn.clientHead.data))
 	} else {
 		ret = 0
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 
 	return ret
 }
 
-func (nq *Conn) packetData() []byte {
+func (cn *Conn) packetData() []byte {
 	var ret []byte
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 
-	if nq.clientHead != nil && nq.clientHead.delayUntil <= sys.Micros() {
-		ret = nq.clientHead.data
+	if cn.clientHead != nil && cn.clientHead.delayUntil <= sys.Micros() {
+		ret = cn.clientHead.data
 	} else {
 		ret = nil
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 
 	return ret
 }
 
-func (nq *Conn) freePacket() {
-	nq.mu.Lock()
+func (cn *Conn) freePacket() {
+	cn.mu.Lock()
 
-	netpacket := nq.clientHead
-	nq.clientHead = netpacket.clientNext
+	netpacket := cn.clientHead
+	cn.clientHead = netpacket.clientNext
 	netpacket.useCount--
-	if nq.clientHead == nil {
-		nq.clientTail = nil
+	if cn.clientHead == nil {
+		cn.clientTail = nil
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
-func (nq *Conn) copyFrames(frames *[protocol.UpdateBackup]Frame, newseqnr *int, startframe, numframes *uint) {
-	nq.mu.Lock()
+func (cn *Conn) copyFrames(frames *[protocol.UpdateBackup]Frame, newseqnr *int, startframe, numframes *uint) {
+	cn.mu.Lock()
 
 	framecount := uint(0)
 	if startframe != nil {
-		*startframe = uint((nq.lastCopiedFrame + 1) & protocol.UpdateMask)
+		*startframe = uint((cn.lastCopiedFrame + 1) & protocol.UpdateMask)
 	}
 
-	for nq.framesToCopy != 0 {
-		nq.lastCopiedFrame = (nq.lastCopiedFrame + 1) & protocol.UpdateMask
-		frames[nq.lastCopiedFrame].cmd = nq.frames[nq.lastCopiedFrame].cmd
-		frames[nq.lastCopiedFrame].sentTime = nq.frames[nq.lastCopiedFrame].sentTime
-		frames[nq.lastCopiedFrame].deltaSequence = nq.frames[nq.lastCopiedFrame].deltaSequence
+	for cn.framesToCopy != 0 {
+		cn.lastCopiedFrame = (cn.lastCopiedFrame + 1) & protocol.UpdateMask
+		frames[cn.lastCopiedFrame].cmd = cn.frames[cn.lastCopiedFrame].cmd
+		frames[cn.lastCopiedFrame].sentTime = cn.frames[cn.lastCopiedFrame].sentTime
+		frames[cn.lastCopiedFrame].deltaSequence = cn.frames[cn.lastCopiedFrame].deltaSequence
 
-		nq.framesToCopy--
+		cn.framesToCopy--
 
 		framecount++
 	}
 
 	if newseqnr != nil {
-		*newseqnr = int(nq.outgoingSequence + nq.framesToSend)
+		*newseqnr = int(cn.outgoingSequence + cn.framesToSend)
 	}
 	if numframes != nil {
 		*numframes = framecount
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
-func (nq *Conn) setDeltaPoint(deltaSequenceNumber int) {
-	nq.mu.Lock()
+func (cn *Conn) setDeltaPoint(deltaSequenceNumber int) {
+	cn.mu.Lock()
 
-	nq.lastEntityUpdateFrame = deltaSequenceNumber
+	cn.lastEntityUpdateFrame = deltaSequenceNumber
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
 // setTeleport has the next movement packet move the spectator to
 // position, written as floats when the connection has float coordinates.
-func (nq *Conn) setTeleport(position qmath.Vec3, floats bool) {
-	nq.mu.Lock()
+func (cn *Conn) setTeleport(position qmath.Vec3, floats bool) {
+	cn.mu.Lock()
 
-	nq.sendTeleport = 1
+	cn.sendTeleport = 1
 
 	if floats {
-		nq.teleportSize = 12
-		binary.LittleEndian.PutUint32(nq.teleport[0:], math.Float32bits(position[0]))
-		binary.LittleEndian.PutUint32(nq.teleport[4:], math.Float32bits(position[1]))
-		binary.LittleEndian.PutUint32(nq.teleport[8:], math.Float32bits(position[2]))
+		cn.teleportSize = 12
+		binary.LittleEndian.PutUint32(cn.teleport[0:], math.Float32bits(position[0]))
+		binary.LittleEndian.PutUint32(cn.teleport[4:], math.Float32bits(position[1]))
+		binary.LittleEndian.PutUint32(cn.teleport[8:], math.Float32bits(position[2]))
 	} else {
-		nq.teleportSize = 6
+		cn.teleportSize = 6
 		temp := uint32(int32(position[0] * 8))
-		nq.teleport[0] = byte(temp)
-		nq.teleport[1] = byte(temp >> 8)
+		cn.teleport[0] = byte(temp)
+		cn.teleport[1] = byte(temp >> 8)
 
 		temp = uint32(int32(position[1] * 8))
-		nq.teleport[2] = byte(temp)
-		nq.teleport[3] = byte(temp >> 8)
+		cn.teleport[2] = byte(temp)
+		cn.teleport[3] = byte(temp >> 8)
 
 		temp = uint32(int32(position[2] * 8))
-		nq.teleport[4] = byte(temp)
-		nq.teleport[5] = byte(temp >> 8)
+		cn.teleport[4] = byte(temp)
+		cn.teleport[5] = byte(temp >> 8)
 	}
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }
 
-func (nq *Conn) lockMovement() {
-	nq.movementLocked = 1
+func (cn *Conn) lockMovement() {
+	cn.movementLocked = 1
 }
 
-func (nq *Conn) unlockMovement() {
-	nq.movementLocked = 0
+func (cn *Conn) unlockMovement() {
+	cn.movementLocked = 0
 }
 
-func (nq *Conn) setLag(microseconds uint) {
+func (cn *Conn) setLag(microseconds uint) {
 	if microseconds > 500000 {
 		microseconds = 500000
 	}
 
-	nq.lag = uint32(microseconds)
+	cn.lag = uint32(microseconds)
 }
 
-func (nq *Conn) setLagEzCheat(enabled int) {
-	nq.lagEzCheat = enabled
+func (cn *Conn) setLagEzCheat(enabled int) {
+	cn.lagEzCheat = enabled
 }
 
 // SinceLastServerPacket is the time since the server was last heard, in
 // microseconds.
-func (nq *Conn) SinceLastServerPacket() uint64 {
-	return sys.Micros() - nq.lastServerPacketTime
+func (cn *Conn) SinceLastServerPacket() uint64 {
+	return sys.Micros() - cn.lastServerPacketTime
 }
 
-func (nq *Conn) negotiatedExtensions(ftex *uint32) bool {
-	if nq.state.Load() < stateSendConnection {
+func (cn *Conn) negotiatedExtensions(ftex *uint32) bool {
+	if cn.state.Load() < stateSendConnection {
 		return false
 	}
 
-	*ftex = nq.ftex
+	*ftex = cn.ftex
 
 	return true
 }
 
-func (nq *Conn) setForwardSpeed(value float32) {
-	nq.forwardSpeed = value
+func (cn *Conn) setForwardSpeed(value float32) {
+	cn.forwardSpeed = value
 }
 
-func (nq *Conn) setSideSpeed(value float32) {
-	nq.sideSpeed = value
+func (cn *Conn) setSideSpeed(value float32) {
+	cn.sideSpeed = value
 }
 
-func (nq *Conn) setUpSpeed(value float32) {
-	nq.upSpeed = value
+func (cn *Conn) setUpSpeed(value float32) {
+	cn.upSpeed = value
 }
 
-func (nq *Conn) buttonDown(button, impulse int) uint {
+func (cn *Conn) buttonDown(button, impulse int) uint {
 	if button < 0 || button > 2 {
 		return 0
 	}
 
-	nq.mu.Lock()
+	cn.mu.Lock()
 	if impulse != 0 {
-		nq.priorityImpulse = byte(impulse)
+		cn.priorityImpulse = byte(impulse)
 	}
 
-	nq.onceButtons |= 1 << button
+	cn.onceButtons |= 1 << button
 
-	ret := uint(nq.outgoingSequence)
+	ret := uint(cn.outgoingSequence)
 
-	nq.currentButtons |= 1 << button
+	cn.currentButtons |= 1 << button
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 
 	return ret
 }
 
-func (nq *Conn) buttonUp(button int) {
+func (cn *Conn) buttonUp(button int) {
 	if button < 0 || button > 2 {
 		return
 	}
 
-	nq.currentButtons &^= 1 << button
+	cn.currentButtons &^= 1 << button
 }
 
-func (nq *Conn) setImpulse(impulse int) {
-	nq.mu.Lock()
+func (cn *Conn) setImpulse(impulse int) {
+	cn.mu.Lock()
 
-	nq.normalImpulse = byte(impulse)
+	cn.normalImpulse = byte(impulse)
 
-	nq.mu.Unlock()
+	cn.mu.Unlock()
 }

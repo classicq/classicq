@@ -102,15 +102,15 @@ func (r *Renderer) DrawCharacter(x, y int, num byte) {
 }
 
 // DrawString draws text in the console font.
-func (r *Renderer) DrawString(x, y int, str string) {
-	if str == "" {
+func (r *Renderer) DrawString(x, y int, text string) {
+	if text == "" {
 		return
 	}
 
 	r.BeginText()
 
-	for i := 0; i < len(str); i++ {
-		r.DrawCharacter(x, y, str[i])
+	for i := 0; i < len(text); i++ {
+		r.DrawCharacter(x, y, text[i])
 		x += 8
 	}
 
@@ -118,7 +118,7 @@ func (r *Renderer) DrawString(x, y int, str string) {
 }
 
 // DrawStringLen draws at most length characters of str.
-func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
+func (r *Renderer) DrawStringLen(x, y int, text string, length int) {
 	if length == 0 {
 		return
 	}
@@ -126,7 +126,7 @@ func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
 	r.BeginText()
 
 	for i := 0; length > 0; i, length = i+1, length-1 {
-		r.DrawCharacter(x, y, qtext.At(str, i))
+		r.DrawCharacter(x, y, qtext.At(text, i))
 		x += 8
 	}
 
@@ -134,15 +134,15 @@ func (r *Renderer) DrawStringLen(x, y int, str string, length int) {
 }
 
 // DrawAltString draws text in the second, brown half of the font.
-func (r *Renderer) DrawAltString(x, y int, str string) {
-	if str == "" {
+func (r *Renderer) DrawAltString(x, y int, text string) {
+	if text == "" {
 		return
 	}
 
 	r.BeginText()
 
-	for i := 0; i < len(str); i++ {
-		num := str[i]
+	for i := 0; i < len(text); i++ {
+		num := text[i]
 		num |= 0x80
 		r.DrawCharacter(x, y, num)
 		x += 8
@@ -204,11 +204,11 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red int) {
 }
 
 // DrawColoredStringLen is DrawColoredString for at most length characters,
-// starting in the colour startcolour.
-func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length int, startcolour uint16) {
+// starting in the colour startColour.
+func (r *Renderer) DrawColoredStringLen(x, y int, text string, red int, length int, startColour uint16) {
 	r.beginColoredText()
 
-	r.setTextColor(int(startcolour>>8)&15, int(startcolour>>4)&15, int(startcolour)&15)
+	r.setTextColor(int(startColour>>8)&15, int(startColour>>4)&15, int(startColour)&15)
 
 	i := 0
 	for length != 0 {

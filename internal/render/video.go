@@ -345,16 +345,16 @@ func (r *Renderer) KeyEvent(key *input.Key, down *bool) bool {
 
 // MouseMovement returns how far the mouse has moved since the last call. The
 // network goroutine calls it too.
-func (r *Renderer) MouseMovement() (mousex, mousey int) {
+func (r *Renderer) MouseMovement() (dx, dy int) {
 	r.displayMu.Lock()
 
 	if r.display != nil {
-		mousex, mousey = displayMouseMovement(r.display)
+		dx, dy = displayMouseMovement(r.display)
 	}
 
 	r.displayMu.Unlock()
 
-	return mousex, mousey
+	return dx, dy
 }
 
 // SetMouseGrab says whether the game wants the mouse to itself.

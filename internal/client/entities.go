@@ -48,8 +48,8 @@ var nullCmd protocol.UserCmd // guaranteed to be zero
 
 // IsDead reports whether a frame of the player model is one of its death
 // animations.
-func IsDead(i int) bool {
-	return i >= 41 && i <= 102
+func IsDead(frame int) bool {
+	return frame >= 41 && frame <= 102
 }
 
 type predictedPlayer struct {

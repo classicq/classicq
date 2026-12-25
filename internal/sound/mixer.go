@@ -348,7 +348,7 @@ func (m *Mixer) spatialize(ch *channel) {
 // Start plays a sound at origin for an entity, in place of the sound the
 // entity has on that channel. Channel 0 never replaces, -1 replaces any
 // sound of the entity.
-func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fvol, attenuation float32) {
+func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, volume, attenuation float32) {
 	var target, check *channel
 	var sc *cache
 	var vol, idx, skip int
@@ -365,7 +365,7 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, fv
 		return
 	}
 
-	vol = int(fvol * 255)
+	vol = int(volume * 255)
 
 	// pick a channel to play on
 	target = m.pickChannel(entity, entChannel)
@@ -448,7 +448,7 @@ func (m *Mixer) stopAllCommand() {
 
 // StartStatic adds a looping sound that belongs to the map, a torch for
 // one. It plays until StopAll.
-func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, vol, attenuation float32) {
+func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation float32) {
 	var ss *channel
 	var sc *cache
 
@@ -476,7 +476,7 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, vol, attenuation flo
 
 	ss.sfx = sfx
 	ss.origin = origin
-	ss.masterVol = int(vol)
+	ss.masterVol = int(volume)
 	ss.distMult = (attenuation / 64) / nominalClipDist
 	ss.end = m.paintedTime + sc.length
 

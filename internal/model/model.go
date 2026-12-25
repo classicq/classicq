@@ -173,14 +173,14 @@ type Host interface {
 	MapName() string
 	// MapGroup returns the map whose lit files the given one shares, and
 	// whether that group is a built-in one.
-	MapGroup(mapname string) (group string, system bool)
+	MapGroup(mapName string) (group string, system bool)
 	// PlayerSkin gets the texels of each skin of the player model.
 	PlayerSkin(pixels []byte, width, height int)
 
 	// LoadTexture uploads a texture of a map and sets its texture numbers.
 	// miptex is its record in the map, offsets the mip offsets read from
-	// it, nodata is set when the map has no pixels for it.
-	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, nodata int)
+	// it, noData is set when the map has no pixels for it.
+	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, noData int)
 	// LoadSkin uploads a skin of an alias model and returns its texture and
 	// its fullbright mask, or 0.
 	LoadSkin(m *Model, name string, width, height int, pixels []byte) (tex, fullbright int)

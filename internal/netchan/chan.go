@@ -124,9 +124,9 @@ var showPackets = cvar.Var{Name: "showpackets", Default: "0"}
 var showDrop = cvar.Var{Name: "showdrop", Default: "0"}
 var clientQport = cvar.Var{Name: "qport", Default: "0"}
 
-// RegisterVars registers the cvars of the channel and picks the qport of
+// Register registers the cvars of the channel and picks the qport of
 // this run.
-func RegisterVars() {
+func Register() {
 	var b [2]byte
 	sys.RandomBytes(b[:])
 	port := binary.LittleEndian.Uint16(b[:])

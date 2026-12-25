@@ -137,12 +137,12 @@ func Send(side Side, data []byte, to *sys.Addr) {
 
 // OpenSocket gives side a new socket of the address type, closing the old
 // one.
-func OpenSocket(side Side, typ sys.AddrType) bool {
+func OpenSocket(side Side, family sys.AddrType) bool {
 	if socks.udp[side] != nil {
 		socks.udp[side].Close()
 	}
 
-	socks.udp[side] = sys.NewSocket(typ)
+	socks.udp[side] = sys.NewSocket(family)
 
 	return socks.udp[side] != nil
 }

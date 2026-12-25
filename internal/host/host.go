@@ -126,7 +126,7 @@ func Init(args []string) {
 	cl.RegisterIgnore()
 	cl.RegisterView()
 	cl.RegisterLog()
-	netchan.RegisterVars()
+	netchan.Register()
 	cl.RegisterStats()
 	render.RegisterDraw()
 	screen.RegisterKeys()

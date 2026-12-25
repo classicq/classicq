@@ -228,8 +228,8 @@ func mapName() string {
 
 // MapGroupName is the group a map belongs to, or "". system tells whether
 // the group is a built-in one.
-func (c *Client) MapGroupName(mapname string, system *bool) string {
-	return c.mapGroupName(mapname, system)
+func (c *Client) MapGroupName(mapName string, system *bool) string {
+	return c.mapGroupName(mapName, system)
 }
 
 /****************************** PUBLIC FUNCTIONS ******************************/
@@ -850,54 +850,54 @@ type ItemVis struct {
 
 // ItemVisible reports whether the thing is in view with nothing solid in the
 // way.
-func (c *Client) ItemVisible(visitem *ItemVis) bool {
+func (c *Client) ItemVisible(item *ItemVis) bool {
 	var end, v qmath.Vec3
 
-	if visitem.Dist <= visitem.Radius {
+	if item.Dist <= item.Radius {
 		return true
 	}
 
-	v = qmath.Neg(visitem.Dir)
+	v = qmath.Neg(item.Dir)
 	v.NormalizeFast()
-	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, v)
-	trace := c.moveState.TraceLine(&visitem.ViewOrigin, &end)
+	end = qmath.MA(item.EntityOrigin, item.Radius, v)
+	trace := c.moveState.TraceLine(&item.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, visitem.Right)
-	v = qmath.Sub(visitem.ViewOrigin, end)
+	end = qmath.MA(item.EntityOrigin, item.Radius, item.Right)
+	v = qmath.Sub(item.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
+	end = qmath.MA(end, item.Radius, v)
+	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.EntityOrigin, -visitem.Radius, visitem.Right)
-	v = qmath.Sub(visitem.ViewOrigin, end)
+	end = qmath.MA(item.EntityOrigin, -item.Radius, item.Right)
+	v = qmath.Sub(item.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
+	end = qmath.MA(end, item.Radius, v)
+	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(visitem.EntityOrigin, visitem.Radius, visitem.Up)
-	v = qmath.Sub(visitem.ViewOrigin, end)
+	end = qmath.MA(item.EntityOrigin, item.Radius, item.Up)
+	v = qmath.Sub(item.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
+	end = qmath.MA(end, item.Radius, v)
+	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
 	// use half the radius, otherwise it's possible to see through floor in some places
-	end = qmath.MA(visitem.EntityOrigin, -visitem.Radius/2, visitem.Up)
-	v = qmath.Sub(visitem.ViewOrigin, end)
+	end = qmath.MA(item.EntityOrigin, -item.Radius/2, item.Up)
+	v = qmath.Sub(item.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, visitem.Radius, v)
-	trace = c.moveState.TraceLine(&visitem.ViewOrigin, &end)
+	end = qmath.MA(end, item.Radius, v)
+	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
 	return trace.Fraction == 1
 }
 

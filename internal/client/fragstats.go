@@ -682,31 +682,31 @@ func (c *Client) statsEnterSlot(num int) {
 }
 
 // BasicStats fills in the frags, deaths, team kills and suicides of a player.
-func (c *Client) BasicStats(num int, playerstats []int) {
+func (c *Client) BasicStats(num int, stats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
-	playerstats[0] = c.fragStats[num].totalFrags
-	playerstats[1] = c.fragStats[num].totalDeaths
-	playerstats[2] = c.fragStats[num].totalTeamKills
-	playerstats[3] = c.fragStats[num].totalSuicides
+	stats[0] = c.fragStats[num].totalFrags
+	stats[1] = c.fragStats[num].totalDeaths
+	stats[2] = c.fragStats[num].totalTeamKills
+	stats[3] = c.fragStats[num].totalSuicides
 }
 
 // FlagStats fills in the flag touches, fumbles and captures of a player.
-func (c *Client) FlagStats(num int, playerstats []int) {
+func (c *Client) FlagStats(num int, stats []int) {
 	if num < 0 || num >= protocol.MaxClients {
 		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
 	}
 
 	if !c.flagTouched && c.flagDropped && c.flagCaptured {
-		playerstats[0] = c.fragStats[num].fumbles + c.fragStats[num].captures
+		stats[0] = c.fragStats[num].fumbles + c.fragStats[num].captures
 	} else {
-		playerstats[0] = c.fragStats[num].touches
+		stats[0] = c.fragStats[num].touches
 	}
 
-	playerstats[1] = c.fragStats[num].fumbles
-	playerstats[2] = c.fragStats[num].captures
+	stats[1] = c.fragStats[num].fumbles
+	stats[2] = c.fragStats[num].captures
 }
 
 // StatsActive reports whether a fragfile is loaded and frags are counted.

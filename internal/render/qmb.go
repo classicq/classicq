@@ -1248,13 +1248,13 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
-// InfernoFlame adds the flames of a burning entity at org; frametime paces
+// InfernoFlame adds the flames of a burning entity at org; frameTime paces
 // them.
-func (r *Renderer) InfernoFlame(now, frametime float64, org qmath.Vec3) {
-	if frametime != 0 {
-		r.addParticle(now, partInfernoFlame, org, 1, 30, float32(13.125*frametime), nil, zeroDir)
-		r.addParticle(now, partInfernoTrail, org, 2, 1.75, float32(45.0*frametime), nil, zeroDir)
-		r.addParticle(now, partInfernoTrail, org, 2, 1.0, float32(52.5*frametime), nil, zeroDir)
+func (r *Renderer) InfernoFlame(now, frameTime float64, org qmath.Vec3) {
+	if frameTime != 0 {
+		r.addParticle(now, partInfernoFlame, org, 1, 30, float32(13.125*frameTime), nil, zeroDir)
+		r.addParticle(now, partInfernoTrail, org, 2, 1.75, float32(45.0*frameTime), nil, zeroDir)
+		r.addParticle(now, partInfernoTrail, org, 2, 1.0, float32(52.5*frameTime), nil, zeroDir)
 	}
 }
 

@@ -100,16 +100,16 @@ func checkerboard(width, height, step int) []byte {
 }
 
 // LoadModelTexture loads a texture of a map or brush model from its miptex
-// record mt; nodata is set when the map has no pixels. Replacement images
+// record mt; noData is set when the map has no pixels. Replacement images
 // are looked up under the map name and the map group.
-func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, nodata int, mapname, groupname string) {
-	if nodata == 0 && offsets[0] != 0 {
+func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, noData int, mapName, groupName string) {
+	if noData == 0 && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.Height*tx.Width)>>1)]
 		tx.Color = 255<<24 + r.paletteRGBA[pixel]&0xffffff
 	}
 
 	if mod.IsWorld && mod.BSPVersion != model.BSPVersionHL && model.IsSkyTexture(tx.Name) {
-		if nodata != 0 {
+		if noData != 0 {
 			r.initSky(checkerboard(int(tx.Width), int(tx.Height), 16))
 		} else {
 			r.initSky(mt[offsets[0]:])
@@ -129,7 +129,7 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 		mipTexLevel = int(miptexLevel.Float())
 	}
 
-	if r.loadExternalTexture(mod, tx, texmode, mapname, groupname) != 0 {
+	if r.loadExternalTexture(mod, tx, texmode, mapName, groupName) != 0 {
 		return
 	}
 
@@ -149,7 +149,7 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 	var width, height int
 	var data []byte
 
-	if nodata == 0 && offsets[0] != 0 {
+	if noData == 0 && offsets[0] != 0 {
 		texname = tx.Name
 		width = int(tx.Width) >> mipTexLevel
 		height = int(tx.Height) >> mipTexLevel

@@ -158,13 +158,13 @@ func ShutdownBuffers() {
 }
 
 // Pending is the text queued and not run yet.
-func (cbuf *Buffer) Pending() string {
-	return string(cbuf.buf[cbuf.start:cbuf.end])
+func (b *Buffer) Pending() string {
+	return string(b.buf[b.start:b.end])
 }
 
 // Clear drops the queued text.
-func (cbuf *Buffer) Clear() {
-	cbuf.start, cbuf.end = maxBuf>>1, maxBuf>>1
+func (b *Buffer) Clear() {
+	b.start, b.end = maxBuf>>1, maxBuf>>1
 }
 
 // AddText queues text at the end of the buffer.
@@ -193,16 +193,16 @@ func (b *Buffer) AddText(text string) {
 }
 
 // InsertText queues text at the front of the buffer, to run next.
-func (cbuf *Buffer) InsertText(text string) {
+func (b *Buffer) InsertText(text string) {
 	n := len(text)
 
-	if n <= cbuf.start {
-		copy(cbuf.buf[cbuf.start-n:], text)
-		cbuf.start -= n
+	if n <= b.start {
+		copy(b.buf[b.start-n:], text)
+		b.start -= n
 		return
 	}
 
-	newSize := cbuf.end - cbuf.start + n
+	newSize := b.end - b.start + n
 	if newSize > maxBuf {
 		console.Printf("Cbuf_InsertText: overflow\n")
 		return
@@ -211,20 +211,20 @@ func (cbuf *Buffer) InsertText(text string) {
 	// Calculate optimal position of text in buffer
 	newStart := (maxBuf - newSize) >> 1
 
-	copy(cbuf.buf[newStart+n:], cbuf.buf[cbuf.start:cbuf.end])
-	copy(cbuf.buf[newStart:], text)
-	cbuf.start = newStart
-	cbuf.end = cbuf.start + newSize
+	copy(b.buf[newStart+n:], b.buf[b.start:b.end])
+	copy(b.buf[newStart:], text)
+	b.start = newStart
+	b.end = b.start + newSize
 }
 
 const maxRunaway = 1000
 
 // Execute runs the buffered commands until the buffer is empty or a wait
 // stops it for this frame.
-func (cbuf *Buffer) Execute() {
-	for cbuf.end > cbuf.start {
+func (b *Buffer) Execute() {
+	for b.end > b.start {
 		// find a \n or ; line break
-		text := cbuf.buf[cbuf.start:cbuf.end]
+		text := b.buf[b.start:b.end]
 		cursize := len(text)
 
 		comment, quotes := false, false
@@ -249,7 +249,7 @@ func (cbuf *Buffer) Execute() {
 
 		// don't execute lines without ending \n; this fixes problems with
 		// partially stuffed aliases not being executed properly
-		if cbuf == ServerBuffer && i == cursize {
+		if b == ServerBuffer && i == cursize {
 			break
 		}
 
@@ -266,41 +266,41 @@ func (cbuf *Buffer) Execute() {
 		// This is necessary because commands (exec, alias) can insert data at the
 		// beginning of the text buffer
 		if i == cursize {
-			cbuf.start = maxBuf >> 1
-			cbuf.end = maxBuf >> 1
+			b.start = maxBuf >> 1
+			b.end = maxBuf >> 1
 		} else {
 			i++
-			cbuf.start += i
+			b.start += i
 		}
 
-		cursize = cbuf.end - cbuf.start
-		executeIn(cbuf, string(line)) // execute the command line
+		cursize = b.end - b.start
+		executeIn(b, string(line)) // execute the command line
 
-		if cbuf.end-cbuf.start > cursize {
-			cbuf.runaway++
+		if b.end-b.start > cursize {
+			b.runaway++
 		}
 
-		if cbuf.runaway > maxRunaway {
+		if b.runaway > maxRunaway {
 			console.Printf("\x02" + "A recursive alias has caused an infinite loop.")
 			console.Printf("\x02" + " Clearing execution buffer to prevent lockup.\n")
-			cbuf.start = maxBuf >> 1
-			cbuf.end = maxBuf >> 1
-			cbuf.runaway = 0
+			b.start = maxBuf >> 1
+			b.end = maxBuf >> 1
+			b.runaway = 0
 		}
 
-		if cbuf.wait {
+		if b.wait {
 			// skip out while text still remains in buffer, leaving it for next frame
-			cbuf.wait = false
+			b.wait = false
 			frametime := 0.0
 			if FrameTime != nil {
 				frametime = FrameTime()
 			}
-			cbuf.runaway += qmath.Rint(0.5 * frametime * maxRunaway)
+			b.runaway += qmath.Rint(0.5 * frametime * maxRunaway)
 			return
 		}
 	}
 
-	cbuf.runaway = 0
+	b.runaway = 0
 }
 
 /*
