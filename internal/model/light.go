@@ -32,54 +32,54 @@ var LoadLitFiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 
 // loadLitFile returns the coloured lighting of the world from its .lit file,
 // or nil.
-func loadLitFile(name string, litfilename *string, litlength *int) []byte {
+func loadLitFile(name string, litName *string, litSize *int) []byte {
 	var data []byte
 
 	if LoadLitFiles.Float() == 0 {
 		return nil
 	}
 
-	mapname := host.MapName()
-	groupname, system := host.MapGroup(mapname)
+	mapName := host.MapName()
+	groupName, system := host.MapGroup(mapName)
 
-	if name != fmt.Sprintf("maps/%s.bsp", mapname) {
+	if name != fmt.Sprintf("maps/%s.bsp", mapName) {
 		return nil
 	}
 
-	*litfilename = fmt.Sprintf("maps/lits/%s.lit", mapname)
-	f, flen := fs.Open(*litfilename)
+	*litName = fmt.Sprintf("maps/lits/%s.lit", mapName)
+	f, size := fs.Open(*litName)
 
-	if flen == -1 {
-		*litfilename = fmt.Sprintf("maps/%s.lit", mapname)
-		f, flen = fs.Open(*litfilename)
+	if size == -1 {
+		*litName = fmt.Sprintf("maps/%s.lit", mapName)
+		f, size = fs.Open(*litName)
 	}
 
-	if flen == -1 {
-		*litfilename = fmt.Sprintf("lits/%s.lit", mapname)
-		f, flen = fs.Open(*litfilename)
+	if size == -1 {
+		*litName = fmt.Sprintf("lits/%s.lit", mapName)
+		f, size = fs.Open(*litName)
 	}
 
-	if flen == -1 && groupname != "" && !system {
-		*litfilename = fmt.Sprintf("maps/%s.lit", groupname)
-		f, flen = fs.Open(*litfilename)
+	if size == -1 && groupName != "" && !system {
+		*litName = fmt.Sprintf("maps/%s.lit", groupName)
+		f, size = fs.Open(*litName)
 	}
 
-	if flen == -1 && groupname != "" && !system {
-		*litfilename = fmt.Sprintf("lits/%s.lit", groupname)
-		f, flen = fs.Open(*litfilename)
+	if size == -1 && groupName != "" && !system {
+		*litName = fmt.Sprintf("lits/%s.lit", groupName)
+		f, size = fs.Open(*litName)
 	}
 
-	if flen != -1 {
+	if size != -1 {
 		var buf [8]byte
 
-		if _, err := io.ReadFull(f, buf[:]); flen <= 8 || err != nil || string(buf[:4]) != "QLIT" {
-			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litfilename))
+		if _, err := io.ReadFull(f, buf[:]); size <= 8 || err != nil || string(buf[:4]) != "QLIT" {
+			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litName))
 		} else if version := leLong(buf[4:]); version != 1 {
 			console.Printf("Unknown .lit file version (v%d)\n", version)
 		} else {
-			*litlength = flen - 8
+			*litSize = size - 8
 
-			data = make([]byte, flen-8)
+			data = make([]byte, size-8)
 
 			if _, err := io.ReadFull(f, data); err != nil {
 				data = nil
@@ -93,8 +93,8 @@ func loadLitFile(name string, litfilename *string, litlength *int) []byte {
 }
 
 func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
-	var litfilename string
-	var litlength int
+	var litName string
+	var litSize int
 	var source string
 
 	m.LightData = nil
@@ -109,20 +109,20 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 	}
 
 	// check for a .lit file (highest priority for backwards compat)
-	data := loadLitFile(m.Name, &litfilename, &litlength)
-	if data != nil && int(l.length)*3 != litlength {
-		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litfilename))
+	data := loadLitFile(m.Name, &litName, &litSize)
+	if data != nil && int(l.length)*3 != litSize {
+		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litName))
 		data = nil
 	}
 	if data != nil {
 		source = ".lit"
 	} else {
 		// check for inline RGBLIGHTING in BSPX
-		var bspxsize int
-		bspxdata := findBSPXLump(bspx, "RGBLIGHTING", &bspxsize, fileBase)
-		if bspxdata != nil && bspxsize == int(l.length)*3 {
-			data = make([]byte, bspxsize)
-			copy(data, bspxdata)
+		var bspxSize int
+		bspxData := findBSPXLump(bspx, "RGBLIGHTING", &bspxSize, fileBase)
+		if bspxData != nil && bspxSize == int(l.length)*3 {
+			data = make([]byte, bspxSize)
+			copy(data, bspxData)
 			source = "BSPX RGBLIGHTING"
 		}
 	}
@@ -167,12 +167,12 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 	}
 }
 
-func (m *Model) lightSamples(lightofs int32) []byte {
-	if lightofs == -1 || m.LightData == nil {
+func (m *Model) lightSamples(offset int32) []byte {
+	if offset == -1 || m.LightData == nil {
 		return nil
 	}
 	if m.BSPVersion == BSPVersionHL {
-		return m.LightData[lightofs:]
+		return m.LightData[offset:]
 	}
-	return m.LightData[lightofs*3:]
+	return m.LightData[offset*3:]
 }

@@ -256,21 +256,21 @@ func (m *Model) loadFaces(l *lump) {
 	m.Surfaces = out
 	m.NumSurfaces = count
 
-	for surfnum := range count {
-		b := in[surfnum*faceSize:]
-		o := &out[surfnum]
+	for surfNum := range count {
+		b := in[surfNum*faceSize:]
+		o := &out[surfNum]
 		var flags byte
 
 		o.FirstEdge = int(leLong(b[4:]))
 		o.NumEdges = int(leShort(b[8:]))
 
-		planenum := int(leShort(b))
+		planeNum := int(leShort(b))
 		side := leShort(b[2:])
 		if side != 0 {
 			flags |= SurfPlaneBack
 		}
 
-		o.Plane = &m.Planes[planenum]
+		o.Plane = &m.Planes[planeNum]
 
 		o.TexInfo = &m.texInfo[leShort(b[10:])]
 
@@ -282,7 +282,7 @@ func (m *Model) loadFaces(l *lump) {
 		}
 		o.Samples = m.lightSamples(leLong(b[16:]))
 
-		m.SurfFlags[surfnum] = m.surfaceFlags(o, flags)
+		m.SurfFlags[surfNum] = m.surfaceFlags(o, flags)
 	}
 }
 
@@ -300,21 +300,21 @@ func (m *Model) loadFacesBSP2(l *lump) {
 	m.Surfaces = out
 	m.NumSurfaces = count
 
-	for surfnum := range count {
-		b := in[surfnum*faceSizeBSP2:]
-		o := &out[surfnum]
+	for surfNum := range count {
+		b := in[surfNum*faceSizeBSP2:]
+		o := &out[surfNum]
 		var flags byte
 
 		o.FirstEdge = int(leLong(b[8:]))
 		o.NumEdges = int(leLong(b[12:]))
 
-		planenum := int(leLong(b))
+		planeNum := int(leLong(b))
 		side := leLong(b[4:])
 		if side != 0 {
 			flags |= SurfPlaneBack
 		}
 
-		o.Plane = &m.Planes[planenum]
+		o.Plane = &m.Planes[planeNum]
 
 		o.TexInfo = &m.texInfo[leLong(b[16:])]
 
@@ -325,7 +325,7 @@ func (m *Model) loadFacesBSP2(l *lump) {
 		}
 		o.Samples = m.lightSamples(leLong(b[24:]))
 
-		m.SurfFlags[surfnum] = m.surfaceFlags(o, flags)
+		m.SurfFlags[surfNum] = m.surfaceFlags(o, flags)
 	}
 }
 

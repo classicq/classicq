@@ -221,7 +221,7 @@ func (m *Model) loadPlanes(l *lump) {
 }
 
 // Returns the data of a named BSPX lump (or nil).
-func findBSPXLump(bspx *bspxHeader, lumpName string, plumpsize *int, data []byte) []byte {
+func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []byte {
 	if bspx == nil {
 		return nil
 	}
@@ -229,8 +229,8 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, plumpsize *int, data []byte
 	for i := range bspx.lumps {
 		lump := &bspx.lumps[i]
 		if lump.name == lumpName {
-			if plumpsize != nil {
-				*plumpsize = int(lump.length)
+			if size != nil {
+				*size = int(lump.length)
 			}
 			return data[lump.offset : lump.offset+lump.length]
 		}
@@ -240,44 +240,44 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, plumpsize *int, data []byte
 }
 
 // Locate BSPX header past last BSP lump
-func loadBSPX(filesize int, data []byte) *bspxHeader {
+func loadBSPX(fileSize int, data []byte) *bspxHeader {
 	header := readHeader(data)
 
-	xofs := 0
+	offset := 0
 	for i := range headerLumps {
 		end := int(header.lumps[i].offset + header.lumps[i].length)
-		if end > xofs {
-			xofs = end
+		if end > offset {
+			offset = end
 		}
 	}
 
-	if xofs+bspxHeaderSize > filesize {
+	if offset+bspxHeaderSize > fileSize {
 		return nil
 	}
 
-	if string(data[xofs:xofs+4]) != "BSPX" {
+	if string(data[offset:offset+4]) != "BSPX" {
 		return nil
 	}
 
-	xheader := &bspxHeader{}
-	xheader.numLumps = leLong(data[xofs+4:])
-	if xheader.numLumps < 0 || xofs+bspxHeaderSize+int(xheader.numLumps)*bspxLumpSize > filesize {
+	bspx := &bspxHeader{}
+	bspx.numLumps = leLong(data[offset+4:])
+	if bspx.numLumps < 0 || offset+bspxHeaderSize+int(bspx.numLumps)*bspxLumpSize > fileSize {
 		return nil
 	}
 
-	xheader.lumps = make([]bspxLump, xheader.numLumps)
-	for i := range xheader.lumps {
-		b := data[xofs+bspxHeaderSize+i*bspxLumpSize:]
-		lump := &xheader.lumps[i]
+	bspx.lumps = make([]bspxLump, bspx.numLumps)
+	for i := range bspx.lumps {
+		b := data[offset+bspxHeaderSize+i*bspxLumpSize:]
+		lump := &bspx.lumps[i]
 		lump.name = qtext.CString(b[:24])
 		lump.offset = leLong(b[24:])
 		lump.length = leLong(b[28:])
-		if lump.offset < 0 || lump.length < 0 || uint32(lump.offset+lump.length) > uint32(filesize) {
+		if lump.offset < 0 || lump.length < 0 || uint32(lump.offset+lump.length) > uint32(fileSize) {
 			return nil
 		}
 	}
 
-	return xheader
+	return bspx
 }
 
 func (m *Model) loadBrush(buffer []byte) {
@@ -304,17 +304,17 @@ func (m *Model) loadBrush(buffer []byte) {
 	}
 
 	if m.IsWorld {
-		var bspformat string
+		var format string
 		if m.BSPVersion == BSPVersionQ1 {
-			bspformat = "BSP29"
+			format = "BSP29"
 		} else if m.BSPVersion == BSPVersionHL {
-			bspformat = "BSP30 (HalfLife)"
+			format = "BSP30 (HalfLife)"
 		} else if m.BSPVersion == BSPVersion2 {
-			bspformat = "BSP2"
+			format = "BSP2"
 		} else if m.BSPVersion == BSPVersion2PSB {
-			bspformat = "2PSB"
+			format = "2PSB"
 		} else {
-			bspformat = "unknown"
+			format = "unknown"
 		}
 
 		if bspx != nil {
@@ -322,9 +322,9 @@ func (m *Model) loadBrush(buffer []byte) {
 			if bspx.numLumps == 1 {
 				s = ""
 			}
-			console.Printf("%s: %s + BSPX (%d lump%s)\n", m.Name, bspformat, bspx.numLumps, s)
+			console.Printf("%s: %s + BSPX (%d lump%s)\n", m.Name, format, bspx.numLumps, s)
 		} else {
-			console.Printf("%s: %s\n", m.Name, bspformat)
+			console.Printf("%s: %s\n", m.Name, format)
 		}
 	}
 
@@ -337,15 +337,15 @@ func (m *Model) loadBrush(buffer []byte) {
 			continue
 		}
 
-		checksumvalue := checksum.MD4Fold(lumpData(&header.lumps[i])[:int(header.lumps[i].length)])
+		sum := checksum.MD4Fold(lumpData(&header.lumps[i])[:int(header.lumps[i].length)])
 
-		m.checksum ^= checksumvalue
+		m.checksum ^= sum
 
 		if i == lumpVisibility || i == lumpLeafs || i == lumpNodes {
 			continue
 		}
 
-		m.Checksum2 ^= checksumvalue
+		m.Checksum2 ^= sum
 	}
 
 	// load into heap
@@ -379,7 +379,7 @@ func (m *Model) loadBrush(buffer []byte) {
 		m.loadNodes(&header.lumps[lumpNodes])
 		m.loadClipNodes(&header.lumps[lumpClipNodes])
 	}
-	subdmodels := m.loadSubmodels(&header.lumps[lumpModels])
+	submodels := m.loadSubmodels(&header.lumps[lumpModels])
 
 	m.makeHull0()
 
@@ -392,11 +392,11 @@ func (m *Model) loadBrush(buffer []byte) {
 			m.Submodels = nil
 		}
 
-		mainmodel := m
+		mainModel := m
 
 		// set up the submodels (FIXME: this is confusing)
 		for i := 0; i < m.NumSubmodels; i++ {
-			bm := &subdmodels[i]
+			bm := &submodels[i]
 
 			m.Hulls[0].FirstClipNode = int(bm.headNode[0])
 			for j := 1; j < maxMapHulls; j++ {
@@ -417,10 +417,10 @@ func (m *Model) loadBrush(buffer []byte) {
 			if i < m.NumSubmodels-1 {
 				// duplicate the basic information
 
-				nextmodel := &m.Submodels[i]
-				*nextmodel = *m
-				nextmodel.Name = fmt.Sprintf("%s*%d", mainmodel.Name, i+1)
-				m = nextmodel
+				nextModel := &m.Submodels[i]
+				*nextModel = *m
+				nextModel.Name = fmt.Sprintf("%s*%d", mainModel.Name, i+1)
+				m = nextModel
 			}
 		}
 	}

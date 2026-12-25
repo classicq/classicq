@@ -39,8 +39,8 @@ const (
 // LoadPCX reads an 8 bit PCX file into palette indices, one byte a pixel.
 // Size matching and the result are as in LoadPNG.
 func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
-	fin, flen := fs.Open(name)
-	if flen == -1 {
+	fin, size := fs.Open(name)
+	if size == -1 {
 		return nil, 0, 0
 	}
 

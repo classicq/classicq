@@ -128,53 +128,53 @@ var triangles [maxAliasTris]triangle
 var poseVerts [maxAliasFrames][]byte
 var poseNum int
 
-func (a *Alias) loadFrame(pin []byte, frame *AliasFrame) []byte {
-	frame.name = qtext.CString(pin[8:24])
+func (a *Alias) loadFrame(data []byte, frame *AliasFrame) []byte {
+	frame.name = qtext.CString(data[8:24])
 	frame.FirstPose = poseNum
 	frame.NumPoses = 1
 
 	for i := range 3 {
 		// these are byte values, so we don't have to worry about endianness
-		frame.BBoxMin[i] = float32(pin[i])*a.Scale[i] + a.ScaleOrigin[i]
-		frame.BBoxMax[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMin[i] = float32(data[i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMax[i] = float32(data[4+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
 	frame.Radius = radiusFromBounds(frame.BBoxMin, frame.BBoxMax)
 
-	pinframe := pin[aliasFrameSize:]
+	verts := data[aliasFrameSize:]
 
-	poseVerts[poseNum] = pinframe
+	poseVerts[poseNum] = verts
 	poseNum++
 
-	return pinframe[a.NumVerts*triVertexSize:]
+	return verts[a.NumVerts*triVertexSize:]
 }
 
-func (a *Alias) loadFrameGroup(pin []byte, frame *AliasFrame) []byte {
-	numframes := int(leLong(pin))
+func (a *Alias) loadFrameGroup(data []byte, frame *AliasFrame) []byte {
+	numFrames := int(leLong(data))
 
 	frame.FirstPose = poseNum
-	frame.NumPoses = numframes
+	frame.NumPoses = numFrames
 
 	for i := range 3 {
 		// these are byte values, so we don't have to worry about endianness
-		frame.BBoxMin[i] = float32(pin[4+i])*a.Scale[i] + a.ScaleOrigin[i]
-		frame.BBoxMax[i] = float32(pin[8+i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMin[i] = float32(data[4+i])*a.Scale[i] + a.ScaleOrigin[i]
+		frame.BBoxMax[i] = float32(data[8+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
 	frame.Radius = radiusFromBounds(frame.BBoxMin, frame.BBoxMax)
 
-	intervals := pin[aliasGroupSize:]
+	intervals := data[aliasGroupSize:]
 
 	frame.Interval = leFloat(intervals)
 
-	ptemp := intervals[numframes*aliasIntervalSize:]
+	rest := intervals[numFrames*aliasIntervalSize:]
 
-	for range numframes {
-		poseVerts[poseNum] = ptemp[aliasFrameSize:]
+	for range numFrames {
+		poseVerts[poseNum] = rest[aliasFrameSize:]
 		poseNum++
 
-		ptemp = ptemp[aliasFrameSize+a.NumVerts*triVertexSize:]
+		rest = rest[aliasFrameSize+a.NumVerts*triVertexSize:]
 	}
 
-	return ptemp
+	return rest
 }
 
 type fillPoint struct {
@@ -186,35 +186,35 @@ const fillFifoSize = 0x1000
 const fillFifoMask = fillFifoSize - 1
 
 // floodFillSkin fills the background of a skin so mipmapping has no haloes.
-func floodFillSkin(skin []byte, skinwidth, skinheight int) {
-	fillcolor := skin[0] // assume this is the pixel to fill
+func floodFillSkin(skin []byte, width, height int) {
+	fillColor := skin[0] // assume this is the pixel to fill
 	var fifo [fillFifoSize]fillPoint
-	inpt, outpt := 0, 0
+	in, out := 0, 0
 
 	// The search for opaque black in the palette compares against a value
 	// no entry has, so the fill has always used colour 0.
-	const filledcolor = 0
+	const filledColor = 0
 
 	// can't fill to filled color or to transparent color (used as visited marker)
-	if int(fillcolor) == filledcolor || fillcolor == 255 {
+	if int(fillColor) == filledColor || fillColor == 255 {
 		return
 	}
 
-	fifo[inpt].x, fifo[inpt].y = 0, 0
-	inpt = (inpt + 1) & fillFifoMask
+	fifo[in].x, fifo[in].y = 0, 0
+	in = (in + 1) & fillFifoMask
 
-	for outpt != inpt {
-		x, y := int(fifo[outpt].x), int(fifo[outpt].y)
-		fdc := filledcolor
-		pos := x + skinwidth*y
+	for out != in {
+		x, y := int(fifo[out].x), int(fifo[out].y)
+		fdc := filledColor
+		pos := x + width*y
 
-		outpt = (outpt + 1) & fillFifoMask
+		out = (out + 1) & fillFifoMask
 
 		step := func(off, dx, dy int) {
-			if skin[pos+off] == fillcolor {
+			if skin[pos+off] == fillColor {
 				skin[pos+off] = 255
-				fifo[inpt].x, fifo[inpt].y = int16(x+dx), int16(y+dy)
-				inpt = (inpt + 1) & fillFifoMask
+				fifo[in].x, fifo[in].y = int16(x+dx), int16(y+dy)
+				in = (in + 1) & fillFifoMask
 			} else if skin[pos+off] != 255 {
 				fdc = int(skin[pos+off])
 			}
@@ -223,82 +223,82 @@ func floodFillSkin(skin []byte, skinwidth, skinheight int) {
 		if x > 0 {
 			step(-1, -1, 0)
 		}
-		if x < skinwidth-1 {
+		if x < width-1 {
 			step(1, 1, 0)
 		}
 		if y > 0 {
-			step(-skinwidth, 0, -1)
+			step(-width, 0, -1)
 		}
-		if y < skinheight-1 {
-			step(skinwidth, 0, 1)
+		if y < height-1 {
+			step(width, 0, 1)
 		}
-		skin[x+skinwidth*y] = byte(fdc)
+		skin[x+width*y] = byte(fdc)
 	}
 }
 
-func (m *Model) loadSkins(pheader *Alias, numskins int, pskintype []byte) []byte {
+func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) []byte {
 	var texNum, fbTexNum int
 
 	// taken once, as in the original: every flood fill works on the first skin
-	skin := pskintype[4:]
+	skin := data[4:]
 
-	if numskins < 1 || numskins > maxSkins {
-		qerr.Errorf("Mod_LoadAllSkins: Invalid # of skins: %d\n", numskins)
+	if numSkins < 1 || numSkins > maxSkins {
+		qerr.Errorf("Mod_LoadAllSkins: Invalid # of skins: %d\n", numSkins)
 	}
 
-	s := pheader.skinWidth * pheader.skinHeight
+	s := alias.skinWidth * alias.skinHeight
 
-	basename := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
+	baseName := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
-	for i := range numskins {
-		if leLong(pskintype) == aliasSkinSingle {
-			floodFillSkin(skin, pheader.skinWidth, pheader.skinHeight)
+	for i := range numSkins {
+		if leLong(data) == aliasSkinSingle {
+			floodFillSkin(skin, alias.skinWidth, alias.skinHeight)
 
 			// save 8 bit texels for the player model to remap
 			if m.Hint == HintPlayer {
-				host.PlayerSkin(pskintype[4:4+s], pheader.skinWidth, pheader.skinHeight)
+				host.PlayerSkin(data[4:4+s], alias.skinWidth, alias.skinHeight)
 			}
 
-			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", basename, i), 64)
+			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", baseName, i), 64)
 
-			texNum, fbTexNum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[4:4+s])
+			texNum, fbTexNum = host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[4:4+s])
 
 			for k := range 4 {
-				pheader.Tex[i][k] = texNum
-				pheader.Fullbright[i][k] = fbTexNum
+				alias.Tex[i][k] = texNum
+				alias.Fullbright[i][k] = fbTexNum
 			}
 
-			pskintype = pskintype[4+s:]
+			data = data[4+s:]
 		} else {
 			// animating skin group.  yuck.
-			pskintype = pskintype[4:]
-			groupskins := int(leLong(pskintype))
-			pinskinintervals := pskintype[4:]
+			data = data[4:]
+			groupSkins := int(leLong(data))
+			intervals := data[4:]
 
-			pskintype = pinskinintervals[groupskins*4:]
+			data = intervals[groupSkins*4:]
 
 			j := 0
-			for j = 0; j < groupskins; j++ {
-				floodFillSkin(skin, pheader.skinWidth, pheader.skinHeight)
+			for j = 0; j < groupSkins; j++ {
+				floodFillSkin(skin, alias.skinWidth, alias.skinHeight)
 
-				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", basename, i, j), 64)
+				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", baseName, i, j), 64)
 
-				texNum, fbTexNum = host.LoadSkin(m, identifier, pheader.skinWidth, pheader.skinHeight, pskintype[:s])
+				texNum, fbTexNum = host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[:s])
 
-				pheader.Tex[i][j&3] = texNum
-				pheader.Fullbright[i][j&3] = fbTexNum
+				alias.Tex[i][j&3] = texNum
+				alias.Fullbright[i][j&3] = fbTexNum
 
-				pskintype = pskintype[s:]
+				data = data[s:]
 			}
 
 			for k := j; j < 4; j++ {
-				pheader.Tex[i][j&3] = pheader.Tex[i][j-k]
-				pheader.Fullbright[i][j&3] = pheader.Fullbright[i][j-k]
+				alias.Tex[i][j&3] = alias.Tex[i][j-k]
+				alias.Fullbright[i][j&3] = alias.Fullbright[i][j-k]
 			}
 		}
 	}
 
-	return pskintype
+	return data
 }
 
 func (m *Model) loadAlias(buffer []byte) {
@@ -317,82 +317,82 @@ func (m *Model) loadAlias(buffer []byte) {
 		m.Hint = HintNormal
 	}
 
-	pinmodel := buffer
+	data := buffer
 
-	version := int(leLong(pinmodel[4:]))
+	version := int(leLong(data[4:]))
 
 	if version != aliasVersion {
 		qerr.Errorf("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", m.Name, version, aliasVersion)
 		return
 	}
 
-	numframes := int(leLong(pinmodel[68:]))
-	if numframes < 1 || numframes > 65535 {
+	numFrames := int(leLong(data[68:]))
+	if numFrames < 1 || numFrames > 65535 {
 		qerr.Errorf("Mod_LoadAliasModel: Invalid number of alias frames")
 	}
 
 	// allocate space for a working header, plus all the data except the frames, skin and group info
-	pheader := &Alias{Frames: make([]AliasFrame, numframes)}
+	alias := &Alias{Frames: make([]AliasFrame, numFrames)}
 
-	m.Flags = int(leLong(pinmodel[76:]))
+	m.Flags = int(leLong(data[76:]))
 
 	// endian-adjust and copy the data, starting with the alias model header
-	pheader.boundingRadius = leFloat(pinmodel[32:])
-	pheader.NumSkins = int(leLong(pinmodel[48:]))
-	pheader.skinWidth = int(leLong(pinmodel[52:]))
-	pheader.skinHeight = int(leLong(pinmodel[56:]))
+	alias.boundingRadius = leFloat(data[32:])
+	alias.NumSkins = int(leLong(data[48:]))
+	alias.skinWidth = int(leLong(data[52:]))
+	alias.skinHeight = int(leLong(data[56:]))
 
-	if pheader.skinHeight > maxSkinHeight {
+	if alias.skinHeight > maxSkinHeight {
 		qerr.Errorf("Mod_LoadAliasModel: model %s has a skin taller than %d", m.Name, maxSkinHeight)
 	}
 
-	pheader.NumVerts = int(leLong(pinmodel[60:]))
+	alias.NumVerts = int(leLong(data[60:]))
 
-	if pheader.NumVerts <= 0 {
+	if alias.NumVerts <= 0 {
 		qerr.Errorf("Mod_LoadAliasModel: model %s has no vertices", m.Name)
 	}
 
-	if pheader.NumVerts > maxAliasVerts {
+	if alias.NumVerts > maxAliasVerts {
 		qerr.Errorf("Mod_LoadAliasModel: model %s has too many vertices", m.Name)
 	}
 
-	pheader.NumTris = int(leLong(pinmodel[64:]))
+	alias.NumTris = int(leLong(data[64:]))
 
-	if pheader.NumTris <= 0 {
+	if alias.NumTris <= 0 {
 		qerr.Errorf("Mod_LoadAliasModel: model %s has no triangles", m.Name)
 	}
 
-	pheader.NumFrames = numframes
+	alias.NumFrames = numFrames
 
-	pheader.size = float32(float64(leFloat(pinmodel[80:])) * aliasBaseSizeRatio)
-	m.sync = syncType(leLong(pinmodel[72:]))
-	m.NumFrames = pheader.NumFrames
+	alias.size = float32(float64(leFloat(data[80:])) * aliasBaseSizeRatio)
+	m.sync = syncType(leLong(data[72:]))
+	m.NumFrames = alias.NumFrames
 
 	for i := range 3 {
-		pheader.Scale[i] = leFloat(pinmodel[8+i*4:])
-		pheader.ScaleOrigin[i] = leFloat(pinmodel[20+i*4:])
-		pheader.eyePosition[i] = leFloat(pinmodel[36+i*4:])
+		alias.Scale[i] = leFloat(data[8+i*4:])
+		alias.ScaleOrigin[i] = leFloat(data[20+i*4:])
+		alias.eyePosition[i] = leFloat(data[36+i*4:])
 	}
 
 	// load the skins
-	pskintype := pinmodel[aliasHeaderSize:]
-	pskintype = m.loadSkins(pheader, pheader.NumSkins, pskintype)
+	rest := data[aliasHeaderSize:]
+	rest = m.loadSkins(alias, alias.NumSkins, rest)
 
 	// load base s and t vertices
-	pinstverts := pskintype
+	stData := rest
 
-	for i := 0; i < pheader.NumVerts; i++ {
-		b := pinstverts[i*stVertSize:]
+	for i := 0; i < alias.NumVerts; i++ {
+		b := stData[i*stVertSize:]
 		stVerts[i].onSeam = int(leLong(b))
 		stVerts[i].s = int(leLong(b[4:]))
 		stVerts[i].t = int(leLong(b[8:]))
 	}
 
 	// load triangle lists
-	pintriangles := pinstverts[pheader.NumVerts*stVertSize:]
+	triData := stData[alias.NumVerts*stVertSize:]
 
-	for i := 0; i < pheader.NumTris; i++ {
-		b := pintriangles[i*triangleSize:]
+	for i := 0; i < alias.NumTris; i++ {
+		b := triData[i*triangleSize:]
 		triangles[i].facesFront = int(leLong(b))
 
 		for j := range 3 {
@@ -402,34 +402,34 @@ func (m *Model) loadAlias(buffer []byte) {
 
 	// load the frames
 	poseNum = 0
-	pframetype := pintriangles[pheader.NumTris*triangleSize:]
+	frameData := triData[alias.NumTris*triangleSize:]
 
 	m.Mins = qmath.Vec3{255, 255, 255}
 	m.Maxs = qmath.Vec3{0, 0, 0}
 
-	for i := range numframes {
-		frametype := leLong(pframetype)
+	for i := range numFrames {
+		frameType := leLong(frameData)
 
-		if frametype == aliasSingle {
-			pframetype = pheader.loadFrame(pframetype[4:], &pheader.Frames[i])
+		if frameType == aliasSingle {
+			frameData = alias.loadFrame(frameData[4:], &alias.Frames[i])
 		} else {
-			pframetype = pheader.loadFrameGroup(pframetype[4:], &pheader.Frames[i])
+			frameData = alias.loadFrameGroup(frameData[4:], &alias.Frames[i])
 		}
 
 		for j := range 3 {
-			m.Mins[j] = min(m.Mins[j], pheader.Frames[i].BBoxMin[j])
-			m.Maxs[j] = max(m.Maxs[j], pheader.Frames[i].BBoxMax[j])
+			m.Mins[j] = min(m.Mins[j], alias.Frames[i].BBoxMin[j])
+			m.Maxs[j] = max(m.Maxs[j], alias.Frames[i].BBoxMax[j])
 		}
 	}
 
 	m.Radius = radiusFromBounds(m.Mins, m.Maxs)
 
-	pheader.NumPoses = poseNum
+	alias.NumPoses = poseNum
 
 	m.Type = TypeAlias
 
 	// build the draw lists
-	pheader.buildMesh()
+	alias.buildMesh()
 
-	m.alias = pheader
+	m.alias = alias
 }

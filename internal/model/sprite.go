@@ -83,119 +83,119 @@ type Sprite struct {
 	Frames     []SpriteFrameDesc
 }
 
-func (m *Model) loadSpriteFrame(pin []byte, ppframe **SpriteFrame, framenum int) []byte {
+func (m *Model) loadSpriteFrame(data []byte, dst **SpriteFrame, frameNum int) []byte {
 	var origin [2]int
 
-	basename := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
+	baseName := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
-	width := int(leLong(pin[8:]))
-	height := int(leLong(pin[12:]))
+	width := int(leLong(data[8:]))
+	height := int(leLong(data[12:]))
 	size := width * height
 
-	pspriteframe := &SpriteFrame{}
+	frame := &SpriteFrame{}
 
-	*ppframe = pspriteframe
+	*dst = frame
 
-	pspriteframe.width = width
-	pspriteframe.height = height
-	origin[0] = int(leLong(pin))
-	origin[1] = int(leLong(pin[4:]))
+	frame.width = width
+	frame.height = height
+	origin[0] = int(leLong(data))
+	origin[1] = int(leLong(data[4:]))
 
-	pspriteframe.Up = float32(origin[1])
-	pspriteframe.Down = float32(origin[1] - height)
-	pspriteframe.Left = float32(origin[0])
-	pspriteframe.Right = float32(width + origin[0])
+	frame.Up = float32(origin[1])
+	frame.Down = float32(origin[1] - height)
+	frame.Left = float32(origin[0])
+	frame.Right = float32(width + origin[0])
 
-	identifier := qtext.Truncate(fmt.Sprintf("sprites/%s_%d", basename, framenum), 64)
-	pspriteframe.Tex = host.LoadSpriteFrame(m, identifier, width, height, pin[spriteFrameSize:spriteFrameSize+size])
+	identifier := qtext.Truncate(fmt.Sprintf("sprites/%s_%d", baseName, frameNum), 64)
+	frame.Tex = host.LoadSpriteFrame(m, identifier, width, height, data[spriteFrameSize:spriteFrameSize+size])
 
-	return pin[spriteFrameSize+size:]
+	return data[spriteFrameSize+size:]
 }
 
-func (m *Model) loadSpriteGroup(pin []byte, pgroup **SpriteGroup, framenum int) []byte {
-	numframes := int(leLong(pin))
-	if numframes < 1 || numframes >= 65536 {
+func (m *Model) loadSpriteGroup(data []byte, dst **SpriteGroup, frameNum int) []byte {
+	numFrames := int(leLong(data))
+	if numFrames < 1 || numFrames >= 65536 {
 		qerr.Errorf("Invalid number of sprite frames")
 	}
 
-	pspritegroup := &SpriteGroup{Frames: make([]*SpriteFrame, numframes)}
+	group := &SpriteGroup{Frames: make([]*SpriteFrame, numFrames)}
 
-	pspritegroup.NumFrames = numframes
+	group.NumFrames = numFrames
 
-	*pgroup = pspritegroup
+	*dst = group
 
-	intervals := pin[spriteGroupSize:]
+	intervals := data[spriteGroupSize:]
 
-	poutintervals := make([]float32, numframes)
+	out := make([]float32, numFrames)
 
-	pspritegroup.Intervals = poutintervals
+	group.Intervals = out
 
-	for i := range numframes {
-		poutintervals[i] = leFloat(intervals[i*spriteIntervalSize:])
-		if poutintervals[i] <= 0.0 {
+	for i := range numFrames {
+		out[i] = leFloat(intervals[i*spriteIntervalSize:])
+		if out[i] <= 0.0 {
 			qerr.Errorf("Mod_LoadSpriteGroup: interval <= 0")
 		}
 	}
 
-	ptemp := intervals[numframes*spriteIntervalSize:]
+	rest := intervals[numFrames*spriteIntervalSize:]
 
-	for i := range numframes {
-		ptemp = m.loadSpriteFrame(ptemp, &pspritegroup.Frames[i], framenum*100+i)
+	for i := range numFrames {
+		rest = m.loadSpriteFrame(rest, &group.Frames[i], frameNum*100+i)
 	}
 
-	return ptemp
+	return rest
 }
 
 func (m *Model) loadSprite(buffer []byte) {
-	pin := buffer
+	data := buffer
 
-	version := int(leLong(pin[4:]))
+	version := int(leLong(data[4:]))
 
 	if version != spriteVersion {
 		qerr.Errorf("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", m.Name, version, spriteVersion)
 		return
 	}
 
-	numframes := int(leLong(pin[24:]))
+	numFrames := int(leLong(data[24:]))
 
-	psprite := &Sprite{}
-	if numframes >= 1 {
-		psprite.Frames = make([]SpriteFrameDesc, numframes)
+	sprite := &Sprite{}
+	if numFrames >= 1 {
+		sprite.Frames = make([]SpriteFrameDesc, numFrames)
 	}
 
-	m.sprite = psprite
+	m.sprite = sprite
 
-	psprite.Type = int(leLong(pin[8:]))
-	psprite.maxWidth = int(leLong(pin[16:]))
-	psprite.maxHeight = int(leLong(pin[20:]))
-	psprite.beamLength = leFloat(pin[28:])
-	m.sync = syncType(leLong(pin[32:]))
-	psprite.NumFrames = numframes
+	sprite.Type = int(leLong(data[8:]))
+	sprite.maxWidth = int(leLong(data[16:]))
+	sprite.maxHeight = int(leLong(data[20:]))
+	sprite.beamLength = leFloat(data[28:])
+	m.sync = syncType(leLong(data[32:]))
+	sprite.NumFrames = numFrames
 
-	m.Mins[0] = float32(-psprite.maxWidth / 2)
+	m.Mins[0] = float32(-sprite.maxWidth / 2)
 	m.Mins[1] = m.Mins[0]
-	m.Maxs[0] = float32(psprite.maxWidth / 2)
+	m.Maxs[0] = float32(sprite.maxWidth / 2)
 	m.Maxs[1] = m.Maxs[0]
-	m.Mins[2] = float32(-psprite.maxHeight / 2)
-	m.Maxs[2] = float32(psprite.maxHeight / 2)
+	m.Mins[2] = float32(-sprite.maxHeight / 2)
+	m.Maxs[2] = float32(sprite.maxHeight / 2)
 
 	// load the frames
-	if numframes < 1 {
-		qerr.Errorf("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numframes)
+	if numFrames < 1 {
+		qerr.Errorf("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numFrames)
 	}
 
-	m.NumFrames = numframes
+	m.NumFrames = numFrames
 
-	pframetype := pin[spriteHeaderSize:]
+	frameData := data[spriteHeaderSize:]
 
-	for i := range numframes {
-		frametype := SpriteFrameType(leLong(pframetype))
-		psprite.Frames[i].Type = frametype
+	for i := range numFrames {
+		frameType := SpriteFrameType(leLong(frameData))
+		sprite.Frames[i].Type = frameType
 
-		if frametype == SpriteFrameSingle {
-			pframetype = m.loadSpriteFrame(pframetype[4:], &psprite.Frames[i].Frame, i)
+		if frameType == SpriteFrameSingle {
+			frameData = m.loadSpriteFrame(frameData[4:], &sprite.Frames[i].Frame, i)
 		} else {
-			pframetype = m.loadSpriteGroup(pframetype[4:], &psprite.Frames[i].Group, i)
+			frameData = m.loadSpriteGroup(frameData[4:], &sprite.Frames[i].Group, i)
 		}
 	}
 

@@ -30,8 +30,8 @@ const maxDimension = 4096
 // readFile returns the whole file. The open file stands at the start of the
 // entry, which may sit inside a pak, and fs.FileSize is its length.
 func readFile(name string) []byte {
-	fin, flen := fs.Open(name)
-	if flen == -1 {
+	fin, size := fs.Open(name)
+	if size == -1 {
 		return nil
 	}
 	buf := make([]byte, fs.FileSize)

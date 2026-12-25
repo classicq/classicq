@@ -221,23 +221,23 @@ func Clear() {
 // when there is none. A * and a number after the name of a loaded map pick
 // one of its inline models.
 func find(name string) *Model {
-	var searchname string
+	var searchName string
 
 	before, after, ok := strings.Cut(name, "*")
 	if ok {
-		searchname = before
+		searchName = before
 	} else {
-		searchname = name
+		searchName = name
 	}
 
-	if searchname == "" {
+	if searchName == "" {
 		sys.Fatalf("Mod_ForName: NULL name")
 	}
 
 	// search the currently loaded models
 	mod := firstModel
 	for mod != nil {
-		if mod.Name == searchname {
+		if mod.Name == searchName {
 			break
 		}
 		mod = mod.next
@@ -245,7 +245,7 @@ func find(name string) *Model {
 
 	if ok {
 		if mod == nil {
-			sys.Fatalf("Mod_FindName: Submodel for non-existant model %s requested\n", searchname)
+			sys.Fatalf("Mod_FindName: Submodel for non-existant model %s requested\n", searchName)
 		}
 
 		submodel := qtext.Atoi(after)

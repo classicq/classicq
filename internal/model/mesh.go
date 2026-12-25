@@ -18,14 +18,14 @@
 package model
 
 func (a *Alias) makeCollisionMap() ([]uint16, []byte) {
-	collisionmap := make([]uint16, a.NumVerts)
-	collisionrevmap := make([]uint16, a.NumVerts)
-	backside := make([]byte, a.NumVerts)
+	collisionMap := make([]uint16, a.NumVerts)
+	reverseMap := make([]uint16, a.NumVerts)
+	backSide := make([]byte, a.NumVerts)
 
 	collisions := uint32(0)
 
-	for i := range backside {
-		backside[i] = 3
+	for i := range backSide {
+		backSide[i] = 3
 	}
 
 	for tri := 0; tri < a.NumTris; tri++ {
@@ -38,12 +38,12 @@ func (a *Alias) makeCollisionMap() ([]uint16, []byte) {
 				side = 0
 			}
 
-			if backside[vert] == 3 {
-				backside[vert] = side
-			} else if backside[vert] != 2 && backside[vert] != side {
-				collisionmap[collisions] = uint16(vert)
-				collisionrevmap[vert] = uint16(a.NumVerts + int(collisions))
-				backside[vert] = 2
+			if backSide[vert] == 3 {
+				backSide[vert] = side
+			} else if backSide[vert] != 2 && backSide[vert] != side {
+				collisionMap[collisions] = uint16(vert)
+				reverseMap[vert] = uint16(a.NumVerts + int(collisions))
+				backSide[vert] = 2
 				collisions++
 			}
 		}
@@ -52,12 +52,12 @@ func (a *Alias) makeCollisionMap() ([]uint16, []byte) {
 	a.TotalVerts = uint16(a.NumVerts + int(collisions))
 	a.Collisions = collisions
 	a.CollisionMap = make([]uint16, collisions)
-	copy(a.CollisionMap, collisionmap[:collisions])
+	copy(a.CollisionMap, collisionMap[:collisions])
 
-	return collisionrevmap, backside
+	return reverseMap, backSide
 }
 
-func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
+func (a *Alias) makeIndices(reverseMap []uint16, backSide []byte) {
 	indices := make([]uint16, a.NumTris*3)
 
 	lo := uint16(65535)
@@ -66,8 +66,8 @@ func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
 		for i := range 3 {
 			vert := uint16(triangles[tri].vertIndex[i])
 
-			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 && backside[vert] != 1 {
-				vert = collisionrevmap[vert]
+			if triangles[tri].facesFront == 0 && stVerts[vert].onSeam != 0 && backSide[vert] != 1 {
+				vert = reverseMap[vert]
 			}
 
 			indices[tri*3+i] = vert
@@ -86,19 +86,19 @@ func (a *Alias) makeIndices(collisionrevmap []uint16, backside []byte) {
 	a.IndexMax = hi
 }
 
-func (a *Alias) makeTexCoords(backside []byte) {
-	texcoords := make([]float32, int(a.TotalVerts)*2)
+func (a *Alias) makeTexCoords(backSide []byte) {
+	texCoords := make([]float32, int(a.TotalVerts)*2)
 
 	vert := 0
 	for ; vert < a.NumVerts; vert++ {
 		s := float32(stVerts[vert].s)
 		t := float32(stVerts[vert].t)
-		if backside[vert] == 1 {
+		if backSide[vert] == 1 {
 			s += float32(a.skinWidth / 2)
 		}
 
-		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
-		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
+		texCoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
+		texCoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
 	}
 
 	for ; vert < int(a.TotalVerts); vert++ {
@@ -106,19 +106,19 @@ func (a *Alias) makeTexCoords(backside []byte) {
 		t := float32(stVerts[a.CollisionMap[vert-a.NumVerts]].t)
 		s += float32(a.skinWidth / 2)
 
-		texcoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
-		texcoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
+		texCoords[vert*2+0] = float32((float64(s) + 0.5) / float64(a.skinWidth))
+		texCoords[vert*2+1] = float32((float64(t) + 0.5) / float64(a.skinHeight))
 	}
 
-	a.TexCoords = texcoords
+	a.TexCoords = texCoords
 }
 
 // buildMesh turns the triangles of the model being loaded into the vertex,
 // index and texture coordinate arrays it is drawn from.
 func (a *Alias) buildMesh() {
-	collisionrevmap, backside := a.makeCollisionMap()
-	a.makeIndices(collisionrevmap, backside)
-	a.makeTexCoords(backside)
+	reverseMap, backSide := a.makeCollisionMap()
+	a.makeIndices(reverseMap, backSide)
+	a.makeTexCoords(backSide)
 
 	// poseverts still point at the raw file bytes, 4 per vertex
 	a.PoseVerts = make([]TriVertex, a.NumVerts*a.NumPoses)

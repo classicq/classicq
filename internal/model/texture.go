@@ -123,7 +123,7 @@ func IsAlphaTexture(name string) bool {
 const miptexSize = 40
 
 func (m *Model) loadTextures(l *lump) {
-	var anims, altanims [10]*Texture
+	var anims, altAnims [10]*Texture
 
 	if l.length == 0 {
 		m.Textures = nil
@@ -131,40 +131,40 @@ func (m *Model) loadTextures(l *lump) {
 	}
 
 	data := lumpData(l)
-	nummiptex := int(leLong(data))
+	numMiptex := int(leLong(data))
 
-	if nummiptex < 0 || nummiptex > 4096 {
-		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", nummiptex, m.Name)
+	if numMiptex < 0 || numMiptex > 4096 {
+		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", numMiptex, m.Name)
 	}
 
-	m.NumTextures = nummiptex
+	m.NumTextures = numMiptex
 
-	var txblock []Texture
-	if nummiptex != 0 {
-		m.Textures = make([]*Texture, nummiptex)
-		txblock = make([]Texture, nummiptex)
+	var block []Texture
+	if numMiptex != 0 {
+		m.Textures = make([]*Texture, numMiptex)
+		block = make([]Texture, numMiptex)
 	}
 
-	for i := range nummiptex {
+	for i := range numMiptex {
 		var offsets [MipLevels]uint32
 
-		dataofs := leLong(data[4+i*4:])
-		if dataofs == -1 {
+		offset := leLong(data[4+i*4:])
+		if offset == -1 {
 			continue
 		}
 
 		noData := false
-		if uint32(dataofs)&(1<<31) != 0 {
+		if uint32(offset)&(1<<31) != 0 {
 			noData = true
-			dataofs = int32(uint32(dataofs) &^ (1 << 31))
+			offset = int32(uint32(offset) &^ (1 << 31))
 		}
 
-		mt := data[dataofs:]
-		tx := &txblock[i]
+		mt := data[offset:]
+		tx := &block[i]
 		m.Textures[i] = tx
 
-		mtname := qtext.CString(mt[:16])
-		tx.Name = mtname
+		name := qtext.CString(mt[:16])
+		tx.Name = name
 		if tx.Name == "" {
 			tx.Name = qtext.Truncate(fmt.Sprintf("unnamed%d", i), 16)
 			console.DPrintf("Warning: unnamed texture in %s, renaming to %.16s\n", m.Name, tx.Name)
@@ -174,7 +174,7 @@ func (m *Model) loadTextures(l *lump) {
 		tx.Height = uint32(leLong(mt[20:]))
 
 		if tx.Width&15 != 0 || tx.Height&15 != 0 {
-			qerr.Errorf("Mod_LoadTextures: Texture %.16s is not 16 aligned", mtname)
+			qerr.Errorf("Mod_LoadTextures: Texture %.16s is not 16 aligned", name)
 		}
 
 		if !noData {
@@ -184,7 +184,7 @@ func (m *Model) loadTextures(l *lump) {
 		}
 
 		// HACK HACK HACK
-		if mtname == "shot1sid" && tx.Width == 32 && tx.Height == 32 && checksum.CRC(mt[miptexSize:miptexSize+32*32]) == 65393 {
+		if name == "shot1sid" && tx.Width == 32 && tx.Height == 32 && checksum.CRC(mt[miptexSize:miptexSize+32*32]) == 65393 {
 			// This texture in b_shell1.bsp has some of the first 32 pixels painted white.
 			// They are invisible in software, but look really ugly in GL. So we just copy
 			// 32 pixels from the bottom to make it look nice.
@@ -195,7 +195,7 @@ func (m *Model) loadTextures(l *lump) {
 	}
 
 	// sequence the animations
-	for i := range nummiptex {
+	for i := range numMiptex {
 		tx := m.Textures[i]
 		if tx == nil || qtext.At(tx.Name, 0) != '+' {
 			continue
@@ -206,28 +206,28 @@ func (m *Model) loadTextures(l *lump) {
 
 		// find the number of frames in the animation
 		anims = [10]*Texture{}
-		altanims = [10]*Texture{}
+		altAnims = [10]*Texture{}
 
-		max := int(qtext.At(tx.Name, 1))
-		altmax := 0
-		if max >= 'a' && max <= 'z' {
-			max -= 'a' - 'A'
+		total := int(qtext.At(tx.Name, 1))
+		altTotal := 0
+		if total >= 'a' && total <= 'z' {
+			total -= 'a' - 'A'
 		}
-		if max >= '0' && max <= '9' {
-			max -= '0'
-			altmax = 0
-			anims[max] = tx
-			max++
-		} else if max >= 'A' && max <= 'J' {
-			altmax = max - 'A'
-			max = 0
-			altanims[altmax] = tx
-			altmax++
+		if total >= '0' && total <= '9' {
+			total -= '0'
+			altTotal = 0
+			anims[total] = tx
+			total++
+		} else if total >= 'A' && total <= 'J' {
+			altTotal = total - 'A'
+			total = 0
+			altAnims[altTotal] = tx
+			altTotal++
 		} else {
 			qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
 		}
 
-		for j := i + 1; j < nummiptex; j++ {
+		for j := i + 1; j < numMiptex; j++ {
 			tx2 := m.Textures[j]
 			if tx2 == nil || qtext.At(tx2.Name, 0) != '+' {
 				continue
@@ -243,14 +243,14 @@ func (m *Model) loadTextures(l *lump) {
 			if num >= '0' && num <= '9' {
 				num -= '0'
 				anims[num] = tx2
-				if num+1 > max {
-					max = num + 1
+				if num+1 > total {
+					total = num + 1
 				}
 			} else if num >= 'A' && num <= 'J' {
 				num = num - 'A'
-				altanims[num] = tx2
-				if num+1 > altmax {
-					altmax = num + 1
+				altAnims[num] = tx2
+				if num+1 > altTotal {
+					altTotal = num + 1
 				}
 			} else {
 				qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
@@ -259,29 +259,29 @@ func (m *Model) loadTextures(l *lump) {
 
 		const animCycle = 2
 		// link them all together
-		for j := 0; j < max; j++ {
+		for j := 0; j < total; j++ {
 			tx2 := anims[j]
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.AnimTotal = max * animCycle
+			tx2.AnimTotal = total * animCycle
 			tx2.AnimMin = j * animCycle
 			tx2.AnimMax = (j + 1) * animCycle
-			tx2.AnimNext = anims[(j+1)%max]
-			if altmax != 0 {
-				tx2.AltAnims = altanims[0]
+			tx2.AnimNext = anims[(j+1)%total]
+			if altTotal != 0 {
+				tx2.AltAnims = altAnims[0]
 			}
 		}
-		for j := 0; j < altmax; j++ {
-			tx2 := altanims[j]
+		for j := 0; j < altTotal; j++ {
+			tx2 := altAnims[j]
 			if tx2 == nil {
 				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
 			}
-			tx2.AnimTotal = altmax * animCycle
+			tx2.AnimTotal = altTotal * animCycle
 			tx2.AnimMin = j * animCycle
 			tx2.AnimMax = (j + 1) * animCycle
-			tx2.AnimNext = altanims[(j+1)%altmax]
-			if max != 0 {
+			tx2.AnimNext = altAnims[(j+1)%altTotal]
+			if total != 0 {
 				tx2.AltAnims = anims[0]
 			}
 		}

@@ -26,9 +26,9 @@ func lerpLine32(in []byte, out []byte, inWidth, outWidth int) {
 	ip, op := 0, 0
 	oldX := 0
 
-	fstep := int(float32(inWidth) * 65536.0 / float32(outWidth))
+	fracStep := int(float32(inWidth) * 65536.0 / float32(outWidth))
 	endX := inWidth - 1
-	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fstep {
+	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fracStep {
 		xi := f >> 16
 		if xi != oldX {
 			ip += (xi - oldX) * 4
@@ -54,9 +54,9 @@ func lerpLine24(in []byte, out []byte, inWidth, outWidth int) {
 	ip, op := 0, 0
 	oldX := 0
 
-	fstep := int(float32(inWidth) * 65536.0 / float32(outWidth))
+	fracStep := int(float32(inWidth) * 65536.0 / float32(outWidth))
 	endX := inWidth - 1
-	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fstep {
+	for j, f := 0, 0; j < outWidth; j, f = j+1, f+fracStep {
 		xi := f >> 16
 		if xi != oldX {
 			ip += (xi - oldX) * 3
@@ -85,7 +85,7 @@ func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHei
 	endY := inHeight - 1
 
 	op := 0
-	fstep := int(float32(inHeight) * 65536.0 / float32(outHeight))
+	fracStep := int(float32(inHeight) * 65536.0 / float32(outHeight))
 
 	row1 := make([]byte, outRowBytes)
 	row2 := make([]byte, outRowBytes)
@@ -93,7 +93,7 @@ func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHei
 	oldY := 0
 	lerpLine(in[inRow:], row1, inWidth, outWidth)
 	lerpLine(in[inRow+inRowBytes:], row2, inWidth, outWidth)
-	for i, f := 0, 0; i < outHeight; i, f = i+1, f+fstep {
+	for i, f := 0, 0; i < outHeight; i, f = i+1, f+fracStep {
 		yi := f >> 16
 		if yi < endY {
 			lerp := f & 0xFFFF

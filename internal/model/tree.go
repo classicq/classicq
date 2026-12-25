@@ -69,18 +69,18 @@ func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 		sys.Fatalf("Mod_PointInLeaf: bad model")
 	}
 
-	nodenum := uint32(0)
+	nodeNum := uint32(0)
 	for {
-		if nodenum >= uint32(m.NumNodes) {
-			return &m.Leafs[nodenum-uint32(m.NumNodes)]
+		if nodeNum >= uint32(m.NumNodes) {
+			return &m.Leafs[nodeNum-uint32(m.NumNodes)]
 		}
-		node := &m.Nodes[nodenum]
+		node := &m.Nodes[nodeNum]
 		plane := &m.Planes[node.PlaneNum]
 		d := plane.Diff(&p)
 		if d > 0 {
-			nodenum = node.Children[0]
+			nodeNum = node.Children[0]
 		} else {
-			nodenum = node.Children[1]
+			nodeNum = node.Children[1]
 		}
 	}
 }
@@ -144,17 +144,17 @@ func (m *Model) loadVisibility(l *lump) {
 	copy(m.visData, lumpData(l))
 }
 
-func (m *Model) setParent(nodenum uint32, parentnum uint32) {
-	if nodenum >= uint32(m.NumNodes) {
-		m.Leafs[nodenum-uint32(m.NumNodes)].ParentNum = parentnum
+func (m *Model) setParent(nodeNum uint32, parentNum uint32) {
+	if nodeNum >= uint32(m.NumNodes) {
+		m.Leafs[nodeNum-uint32(m.NumNodes)].ParentNum = parentNum
 		return
 	}
 
-	node := &m.Nodes[nodenum]
-	node.ParentNum = parentnum
+	node := &m.Nodes[nodeNum]
+	node.ParentNum = parentNum
 
-	m.setParent(node.Children[0], nodenum)
-	m.setParent(node.Children[1], nodenum)
+	m.setParent(node.Children[0], nodeNum)
+	m.setParent(node.Children[1], nodeNum)
 }
 
 func (m *Model) loadNodes(l *lump) {
