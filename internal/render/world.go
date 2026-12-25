@@ -482,7 +482,7 @@ func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 
 // uploads happen later in uploadLightmaps, only the CPU copy is touched here
 func (r *Renderer) renderAllDynamicLightmaps(mod *model.Model) {
-	for i := 0; i < mod.NumTextures; i++ {
+	for i := 0; i < len(mod.Textures); i++ {
 		if mod.Textures[i] == nil || (mod.Textures[i].Chain[0] == nil && mod.Textures[i].Chain[1] == nil) {
 			continue
 		}
@@ -735,7 +735,7 @@ func (r *Renderer) clearTextureChains(mdl *model.Model) {
 	r.fullbrightUsed = [(maxNamedTextures + 31) / 32]uint32{}
 	r.lumaUsed = [(maxNamedTextures + 31) / 32]uint32{}
 
-	for i := 0; i < mdl.NumTextures; i++ {
+	for i := 0; i < len(mdl.Textures); i++ {
 		if texture := mdl.Textures[i]; texture != nil {
 			texture.Chain[0] = nil
 			texture.Chain[1] = nil
@@ -771,7 +771,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 		return
 	}
 
-	for i := 0; i < mod.NumTextures; i++ {
+	for i := 0; i < len(mod.Textures); i++ {
 		if mod.Textures[i] == nil || (mod.Textures[i].Chain[0] == nil && mod.Textures[i].Chain[1] == nil) {
 			continue
 		}
@@ -1754,8 +1754,8 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 	var visFrame int
 	var minMaxs *[6]float32
 
-	if nodeNum >= uint32(mod.NumNodes) {
-		leafNum := nodeNum - uint32(mod.NumNodes)
+	if nodeNum >= uint32(len(mod.Nodes)) {
+		leafNum := nodeNum - uint32(len(mod.Nodes))
 		if mod.LeafSolid[leafNum/32]&(1<<(leafNum%32)) != 0 {
 			return // solid
 		}
@@ -1806,7 +1806,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 		}
 
 		// deal with model fragments in this leaf
-		if ef := r.leafEfrags[nodeNum-uint32(mod.NumNodes)]; ef != nil {
+		if ef := r.leafEfrags[nodeNum-uint32(len(mod.Nodes))]; ef != nil {
 			r.storeEfrags(ef)
 		}
 	} else {
@@ -2096,7 +2096,7 @@ func (r *Renderer) createSurfaceLightmap(surf *model.Surface) {
 func (r *Renderer) buildModelBuffer(m *model.Model) {
 	litVerts := uint32(0)
 	warpVerts := uint32(0)
-	for i := 0; i < m.NumSurfaces; i++ {
+	for i := 0; i < len(m.Surfaces); i++ {
 		if m.Surfaces[i].Polys != nil {
 			litVerts += uint32(m.Surfaces[i].Polys.NumVerts)
 		}
@@ -2127,7 +2127,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 	}
 
 	vert := uint32(0)
-	for i := 0; i < m.NumSurfaces; i++ {
+	for i := 0; i < len(m.Surfaces); i++ {
 		poly := m.Surfaces[i].Polys
 		if poly == nil {
 			continue
@@ -2157,7 +2157,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 		}
 	}
 
-	for i := 0; i < m.NumSurfaces; i++ {
+	for i := 0; i < len(m.Surfaces); i++ {
 		surf := &m.Surfaces[i]
 		if surf.FastPolys == nil {
 			continue
@@ -2210,7 +2210,7 @@ func (r *Renderer) buildLightmaps(models []*model.Model) {
 		if m.Type != model.TypeBrush {
 			continue
 		}
-		for i := 0; i < m.NumSurfaces; i++ {
+		for i := 0; i < len(m.Surfaces); i++ {
 			if m.SurfFlags[i]&(model.SurfDrawTurb|model.SurfDrawSky) != 0 {
 				continue
 			}

@@ -114,7 +114,6 @@ func (m *Model) loadVertexes(l *lump) {
 	out := make([]Vertex, count)
 
 	m.Vertexes = out
-	m.NumVertexes = count
 
 	for i := range count {
 		out[i].Position[0] = leFloat(in[i*12:])
@@ -254,7 +253,6 @@ func (m *Model) loadFaces(l *lump) {
 	m.SurfFlags = make([]byte, count)
 
 	m.Surfaces = out
-	m.NumSurfaces = count
 
 	for surfNum := range count {
 		b := in[surfNum*faceSize:]
@@ -298,7 +296,6 @@ func (m *Model) loadFacesBSP2(l *lump) {
 	m.SurfFlags = make([]byte, count)
 
 	m.Surfaces = out
-	m.NumSurfaces = count
 
 	for surfNum := range count {
 		b := in[surfNum*faceSizeBSP2:]
@@ -338,7 +335,6 @@ func (m *Model) loadSurfEdges(l *lump) {
 	out := make([]int, count)
 
 	m.SurfEdges = out
-	m.NumSurfEdges = count
 
 	for i := range count {
 		out[i] = int(leLong(in[i*4:]))
@@ -354,11 +350,10 @@ func (m *Model) loadMarkSurfaces(l *lump) {
 	out := make([]uint32, count)
 
 	m.MarkSurfaces = out
-	m.numMarkSurfaces = count
 
 	for i := range count {
 		j := int(uint16(leShort(in[i*2:])))
-		if j >= m.NumSurfaces {
+		if j >= len(m.Surfaces) {
 			qerr.Errorf("Mod_LoadMarksurfaces: bad surface number")
 		}
 		out[i] = uint32(j)
@@ -374,11 +369,10 @@ func (m *Model) loadMarkSurfacesBSP2(l *lump) {
 	out := make([]uint32, count)
 
 	m.MarkSurfaces = out
-	m.numMarkSurfaces = count
 
 	for i := range count {
 		j := uint32(leLong(in[i*4:]))
-		if int(j) >= m.NumSurfaces {
+		if int(j) >= len(m.Surfaces) {
 			qerr.Errorf("Mod_LoadMarksurfacesBSP2: bad surface number")
 		}
 		out[i] = j

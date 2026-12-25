@@ -71,7 +71,6 @@ func (m *Model) loadClipNodes(l *lump) {
 	out := make([]ClipNode, count)
 
 	m.clipNodes = out
-	m.NumClipNodes = count
 
 	if m.BSPVersion == BSPVersionHL {
 		m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -36}, qmath.Vec3{16, 16, 36})
@@ -99,7 +98,6 @@ func (m *Model) loadClipNodesBSP2(l *lump) {
 	out := make([]ClipNode, count)
 
 	m.clipNodes = out
-	m.NumClipNodes = count
 
 	// BSP2 has no HL variant; hull dimensions follow vanilla Q1 values.
 	m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
@@ -117,7 +115,7 @@ func (m *Model) loadClipNodesBSP2(l *lump) {
 func (m *Model) makeHull0() {
 	hull := &m.Hulls[0]
 
-	count := m.NumNodes
+	count := len(m.Nodes)
 	out := make([]ClipNode, count)
 
 	hull.ClipNodes = out
@@ -129,8 +127,8 @@ func (m *Model) makeHull0() {
 		in := &m.Nodes[i]
 		out[i].PlaneNum = int(in.PlaneNum)
 		for j := range 2 {
-			if in.Children[j] >= uint32(m.NumNodes) {
-				out[i].Children[j] = int(m.Leafs[in.Children[j]-uint32(m.NumNodes)].Contents)
+			if in.Children[j] >= uint32(len(m.Nodes)) {
+				out[i].Children[j] = int(m.Leafs[in.Children[j]-uint32(len(m.Nodes))].Contents)
 			} else {
 				out[i].Children[j] = int(in.Children[j])
 			}

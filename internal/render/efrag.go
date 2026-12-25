@@ -40,8 +40,8 @@ func (r *Renderer) ClearEfrags() {
 func (r *Renderer) splitEntityOnNode(mod *model.Model, nodeNum uint32) {
 	// add an efrag if the node is a leaf
 
-	if nodeNum >= uint32(mod.NumNodes) {
-		leafNum := nodeNum - uint32(mod.NumNodes)
+	if nodeNum >= uint32(len(mod.Nodes)) {
+		leafNum := nodeNum - uint32(len(mod.Nodes))
 
 		if mod.LeafSolid[leafNum/32]&(1<<(leafNum%32)) != 0 {
 			return

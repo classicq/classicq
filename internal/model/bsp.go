@@ -201,7 +201,6 @@ func (m *Model) loadPlanes(l *lump) {
 	out := make([]qmath.Plane, count)
 
 	m.Planes = out
-	m.numPlanes = count
 
 	for i := range count {
 		b := in[i*planeSize:]
@@ -401,7 +400,7 @@ func (m *Model) loadBrush(buffer []byte) {
 			m.Hulls[0].FirstClipNode = int(bm.headNode[0])
 			for j := 1; j < maxMapHulls; j++ {
 				m.Hulls[j].FirstClipNode = int(bm.headNode[j])
-				m.Hulls[j].LastClipNode = m.NumClipNodes - 1
+				m.Hulls[j].LastClipNode = len(m.clipNodes) - 1
 			}
 
 			m.FirstModelSurface = int(bm.firstFace)

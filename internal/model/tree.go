@@ -36,7 +36,7 @@ const (
 )
 
 // Node is an inner node of the BSP tree. Nodes and leafs share one index
-// space: a child number at or past NumNodes is a leaf.
+// space: a child number at or past the number of nodes is a leaf.
 type Node struct {
 	VisFrame     int        // node needs to be traversed if current
 	MinMaxs      [6]float32 // for bounding box culling
@@ -71,8 +71,8 @@ func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 
 	nodeNum := uint32(0)
 	for {
-		if nodeNum >= uint32(m.NumNodes) {
-			return &m.Leafs[nodeNum-uint32(m.NumNodes)]
+		if nodeNum >= uint32(len(m.Nodes)) {
+			return &m.Leafs[nodeNum-uint32(len(m.Nodes))]
 		}
 		node := &m.Nodes[nodeNum]
 		plane := &m.Planes[node.PlaneNum]
@@ -145,8 +145,8 @@ func (m *Model) loadVisibility(l *lump) {
 }
 
 func (m *Model) setParent(nodeNum uint32, parentNum uint32) {
-	if nodeNum >= uint32(m.NumNodes) {
-		m.Leafs[nodeNum-uint32(m.NumNodes)].ParentNum = parentNum
+	if nodeNum >= uint32(len(m.Nodes)) {
+		m.Leafs[nodeNum-uint32(len(m.Nodes))].ParentNum = parentNum
 		return
 	}
 
@@ -166,7 +166,6 @@ func (m *Model) loadNodes(l *lump) {
 	out := make([]Node, count)
 
 	m.Nodes = out
-	m.NumNodes = count
 
 	for i := range count {
 		b := in[i*nodeSize:]
@@ -186,7 +185,7 @@ func (m *Model) loadNodes(l *lump) {
 			if p >= 0 {
 				o.Children[j] = uint32(p)
 			} else {
-				o.Children[j] = uint32(m.NumNodes + (-1 - p))
+				o.Children[j] = uint32(len(m.Nodes) + (-1 - p))
 			}
 		}
 	}
@@ -203,7 +202,6 @@ func (m *Model) loadNodesBSP2(l *lump) {
 	out := make([]Node, count)
 
 	m.Nodes = out
-	m.NumNodes = count
 
 	for i := range count {
 		b := in[i*nodeSizeBSP2:]
@@ -223,7 +221,7 @@ func (m *Model) loadNodesBSP2(l *lump) {
 			if p >= 0 {
 				o.Children[j] = uint32(p)
 			} else {
-				o.Children[j] = uint32(m.NumNodes + (-1 - p))
+				o.Children[j] = uint32(len(m.Nodes) + (-1 - p))
 			}
 		}
 	}

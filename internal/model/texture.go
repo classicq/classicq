@@ -137,8 +137,6 @@ func (m *Model) loadTextures(l *lump) {
 		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", numMiptex, m.Name)
 	}
 
-	m.NumTextures = numMiptex
-
 	var block []Texture
 	if numMiptex != 0 {
 		m.Textures = make([]*Texture, numMiptex)
@@ -299,7 +297,6 @@ func (m *Model) loadTexInfo(l *lump) {
 	out := make([]TexInfo, count)
 
 	m.texInfo = out
-	m.NumTexInfo = count
 
 	for i := range count {
 		b := in[i*texInfoSize:]
@@ -317,7 +314,7 @@ func (m *Model) loadTexInfo(l *lump) {
 			o.Texture = NoTexture
 			o.Flags = 0
 		} else {
-			if miptex >= m.NumTextures {
+			if miptex >= len(m.Textures) {
 				qerr.Errorf("Mod_LoadTexinfo: miptex >= model->numtextures")
 			}
 			o.Texture = m.Textures[miptex]

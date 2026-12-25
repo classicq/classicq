@@ -236,7 +236,7 @@ func (r *Renderer) flatByNormal(xMin, xMax, yMin, yMax, zMin, zMax, red, green, 
 
 	mod := r.world
 
-	for i := 0; i < mod.NumSurfaces; i++ {
+	for i := 0; i < len(mod.Surfaces); i++ {
 		vec := mod.Surfaces[i].Plane.Normal
 		vec.Normalize()
 		if vec[2] <= zMax && vec[2] >= zMin &&
@@ -299,7 +299,7 @@ func (r *Renderer) FlatSetCommand() {
 	green := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 	blue := float32(qtext.Bound(0, qtext.Atof(qtext.Argv(4)), 1))
 
-	if surface < 0 || surface >= mod.NumSurfaces {
+	if surface < 0 || surface >= len(mod.Surfaces) {
 		console.Printf("Surface out of range.\n")
 		return
 	}
@@ -327,7 +327,7 @@ func (r *Renderer) FlatUnsetCommand() {
 
 	surface := qtext.Atoi(qtext.Argv(1))
 
-	if surface < 0 || surface >= mod.NumSurfaces {
+	if surface < 0 || surface >= len(mod.Surfaces) {
 		console.Printf("Surface out of range.\n")
 		return
 	}
@@ -364,7 +364,7 @@ func (r *Renderer) FlatWriteConfig() {
 		return
 	}
 
-	for i := 0; i < mod.NumSurfaces; i++ {
+	for i := 0; i < len(mod.Surfaces); i++ {
 		if mod.Surfaces[i].IsDrawFlat == 1 {
 			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, mod.Surfaces[i].Color[0], mod.Surfaces[i].Color[1], mod.Surfaces[i].Color[2])
 		}

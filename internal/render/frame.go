@@ -159,7 +159,7 @@ func (r *Renderer) animateLight() {
 }
 
 func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodeNum uint32) {
-	if nodeNum >= uint32(mod.NumNodes) {
+	if nodeNum >= uint32(len(mod.Nodes)) {
 		return
 	}
 
@@ -221,7 +221,7 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 	var mid qmath.Vec3
 
 	for {
-		if nodeNum >= uint32(mod.NumNodes) {
+		if nodeNum >= uint32(len(mod.Nodes)) {
 			return false // didn't hit anything
 		}
 
@@ -547,7 +547,7 @@ func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
 
 	r.buildLightmaps(models)
 
-	for i := 0; i < r.world.NumTextures; i++ {
+	for i := 0; i < len(r.world.Textures); i++ {
 		if r.world.Textures[i] == nil {
 			continue
 		}

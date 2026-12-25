@@ -101,40 +101,31 @@ type Model struct {
 	NumSubmodels int
 	Submodels    []Model
 
-	numPlanes int
-	Planes    []qmath.Plane
+	Planes []qmath.Plane
 
 	NumLeafs int // number of visible leafs, not counting 0
 	Leafs    []Leaf
 
-	NumVertexes int
-	Vertexes    []Vertex
+	Vertexes []Vertex
 
 	NumEdges int
 	Edges    []Edge
 
-	NumNodes int
-	Nodes    []Node
+	Nodes []Node
 
-	NumTexInfo int
-	texInfo    []TexInfo
+	texInfo []TexInfo
 
-	NumSurfaces int
-	Surfaces    []Surface
+	Surfaces []Surface
 
-	NumSurfEdges int
-	SurfEdges    []int
+	SurfEdges []int
 
-	NumClipNodes int
-	clipNodes    []ClipNode
+	clipNodes []ClipNode
 
-	numMarkSurfaces int
-	MarkSurfaces    []uint32
+	MarkSurfaces []uint32
 
 	Hulls [maxMapHulls]Hull
 
-	NumTextures int
-	Textures    []*Texture
+	Textures []*Texture
 
 	visData   []byte
 	LightData []byte
