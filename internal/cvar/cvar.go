@@ -38,7 +38,6 @@ const (
 	ROM                          // read only
 	InitOnly                     // set only from the command line
 	UserCreated                  // created by a set command
-	UserArchive                  // created by a seta command
 	Changed                      // set at least once since the default
 )
 
@@ -530,13 +529,6 @@ func WriteArchive(f io.Writer) {
 			fmt.Fprintf(f, "%s \"%s\"\n", v.Name, v.str)
 		}
 	}
-
-	// write everything else
-	for v := Vars; v != nil; v = v.Next {
-		if v.Flags&UserArchive != 0 {
-			fmt.Fprintf(f, "seta %s \"%s\"\n", v.Name, v.str)
-		}
-	}
 }
 
 // ToggleCommand is the toggle command.
@@ -575,7 +567,7 @@ func ListCommand() {
 	}
 	for _, v := range sorted {
 		console.Printf("%c%c%c %s\n",
-			flag(v.Flags&(Archive|UserArchive) != 0, '*'),
+			flag(v.Flags&Archive != 0, '*'),
 			flag(v.Flags&UserInfo != 0, 'u'),
 			flag(v.Flags&ServerInfo != 0, 's'),
 			v.Name)
@@ -650,8 +642,6 @@ func Delete(name string) bool {
 	return false
 }
 
-var seta = false
-
 // SetCommand is the set command: it sets a variable, creating it first
 // when needed.
 func SetCommand() {
@@ -661,28 +651,15 @@ func SetCommand() {
 	}
 
 	name := qtext.Argv(1)
-	v := Find(name)
-
-	if v != nil {
+	if v := Find(name); v != nil {
 		v.Set(qtext.Argv(2))
-	} else {
-		if CmdExists != nil && CmdExists(name) {
-			console.Printf("\"%s\" is a command\n", name)
-			return
-		}
-		v = Create(name, qtext.Argv(2), UserCreated|Changed)
+		return
 	}
-
-	if seta {
-		v.Flags |= UserArchive
+	if CmdExists != nil && CmdExists(name) {
+		console.Printf("\"%s\" is a command\n", name)
+		return
 	}
-}
-
-// SetaCommand is SetCommand that also archives the variable.
-func SetaCommand() {
-	seta = true
-	SetCommand()
-	seta = false
+	Create(name, qtext.Argv(2), UserCreated|Changed)
 }
 
 // IncCommand is the inc command.

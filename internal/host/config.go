@@ -214,11 +214,7 @@ func writeVariables(f io.Writer) {
 	fmt.Fprintf(f, "//User Created Variables\n")
 	for i = 0; i < count; i++ {
 		v = sorted[i]
-		set := "set "
-		if v.Flags&cvar.UserArchive != 0 {
-			set = "seta"
-		}
-		fmt.Fprintf(f, "%s %s%*s\"%s\"\n", set, v.Name, column-len(v.Name)-5, "", v.String())
+		fmt.Fprintf(f, "set  %s%*s\"%s\"\n", v.Name, column-len(v.Name)-5, "", v.String())
 	}
 }
 
