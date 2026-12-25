@@ -103,12 +103,6 @@ func (r *Renderer) usedUIBatches() []uiBatch {
 	return r.uiBatches[:r.numUIBatches]
 }
 
-// What LoadPicture returns for a missing image: nil or a stand-in picture.
-const (
-	NoFallback = iota
-	DummyFallback
-)
-
 // Picture is an image loaded for 2D drawing.
 type Picture struct {
 	texNum      int
@@ -242,7 +236,7 @@ func (r *Renderer) loadCrosshairImage(s string) {
 	r.customCrosshair &^= customImage
 
 	if s != "" {
-		pic := r.LoadPicture(fmt.Sprintf("crosshairs/%s", s), NoFallback)
+		pic := r.findPicture(fmt.Sprintf("crosshairs/%s", s))
 		if pic != nil {
 			// force NEAREST, keep clamp
 			r.setTexturePrefs(pic.texNum, prefClamp)
@@ -772,19 +766,27 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 }
 
 // LoadPicture loads an image for 2D drawing: a lump of gfx.wad for a name that
-// starts with "wad:", a file otherwise. For a missing image it returns nil, or
-// the stand-in picture when fallback is DummyFallback.
-func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
+// starts with "wad:", a file otherwise. A missing image gives the stand-in
+// picture.
+func (r *Renderer) LoadPicture(name string) *Picture {
+	if picture := r.findPicture(name); picture != nil {
+		return picture
+	}
+	return r.dummyPicture
+}
+
+// findPicture is LoadPicture with nil for a missing image.
+func (r *Renderer) findPicture(name string) *Picture {
 	var picture *Picture
 	var width, height int
 	var data, newdata []byte
 
 	if strings.HasPrefix(name, "wad:") {
-		picture = r.LoadPicture("textures/wad/"+name[4:], NoFallback)
+		picture = r.findPicture("textures/wad/" + name[4:])
 		if picture != nil {
 			return picture
 		}
-		picture = r.LoadPicture("gfx/"+name[4:], NoFallback)
+		picture = r.findPicture("gfx/" + name[4:])
 		if picture != nil {
 			return picture
 		}
@@ -831,15 +833,7 @@ func (r *Renderer) LoadPicture(name string, fallback int) *Picture {
 		picture.texCoords = [8]float32{0, 0, 1, 0, 1, 1, 0, 1}
 	}
 
-	if picture != nil {
-		return picture
-	}
-
-	if fallback == DummyFallback {
-		return r.dummyPicture
-	}
-
-	return nil
+	return picture
 }
 
 // FreePicture gives back a picture of LoadPicture; nil is fine.

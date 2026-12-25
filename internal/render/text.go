@@ -45,20 +45,20 @@ func RegisterDraw() {
 func (r *Renderer) loadPictures() int {
 	r.init2D()
 
-	r.conBack = r.LoadPicture("gfx/conback.lmp", NoFallback)
+	r.conBack = r.findPicture("gfx/conback.lmp")
 	if r.conBack != nil {
-		r.backTile = r.LoadPicture("wad:backtile", DummyFallback)
+		r.backTile = r.LoadPicture("wad:backtile")
 
-		r.boxTL = r.LoadPicture("gfx/box_tl.lmp", DummyFallback)
-		r.boxML = r.LoadPicture("gfx/box_ml.lmp", DummyFallback)
-		r.boxBL = r.LoadPicture("gfx/box_bl.lmp", DummyFallback)
-		r.boxTM = r.LoadPicture("gfx/box_tm.lmp", DummyFallback)
-		r.boxMM = r.LoadPicture("gfx/box_mm.lmp", DummyFallback)
-		r.boxMM2 = r.LoadPicture("gfx/box_mm2.lmp", DummyFallback)
-		r.boxBM = r.LoadPicture("gfx/box_bm.lmp", DummyFallback)
-		r.boxTR = r.LoadPicture("gfx/box_tr.lmp", DummyFallback)
-		r.boxMR = r.LoadPicture("gfx/box_mr.lmp", DummyFallback)
-		r.boxBR = r.LoadPicture("gfx/box_br.lmp", DummyFallback)
+		r.boxTL = r.LoadPicture("gfx/box_tl.lmp")
+		r.boxML = r.LoadPicture("gfx/box_ml.lmp")
+		r.boxBL = r.LoadPicture("gfx/box_bl.lmp")
+		r.boxTM = r.LoadPicture("gfx/box_tm.lmp")
+		r.boxMM = r.LoadPicture("gfx/box_mm.lmp")
+		r.boxMM2 = r.LoadPicture("gfx/box_mm2.lmp")
+		r.boxBM = r.LoadPicture("gfx/box_bm.lmp")
+		r.boxTR = r.LoadPicture("gfx/box_tr.lmp")
+		r.boxMR = r.LoadPicture("gfx/box_mr.lmp")
+		r.boxBR = r.LoadPicture("gfx/box_br.lmp")
 
 		return 1
 	}

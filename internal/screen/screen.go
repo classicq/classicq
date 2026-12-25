@@ -196,8 +196,8 @@ func (s *Screen) Register() {
 // LoadPictures loads the pictures of the screen; nothing is drawn before
 // it. The host calls it when the display opens.
 func (s *Screen) LoadPictures() {
-	s.netPic = s.renderer.LoadPicture("wad:net", render.DummyFallback)
-	s.turtlePic = s.renderer.LoadPicture("wad:turtle", render.DummyFallback)
+	s.netPic = s.renderer.LoadPicture("wad:net")
+	s.turtlePic = s.renderer.LoadPicture("wad:turtle")
 
 	s.initialized = true
 }

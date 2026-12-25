@@ -21,7 +21,6 @@ import (
 	"strconv"
 
 	"github.com/classicq/classicq/internal/protocol"
-	"github.com/classicq/classicq/internal/render"
 )
 
 func (h *HUD) drawIntermissionNumber(x, y, num, digits, color int, rightAlign bool) {
@@ -57,13 +56,13 @@ func (h *HUD) DrawIntermission() {
 	left = int((h.renderer.ConWidth - 320) >> 1)
 
 	if h.completePic == nil {
-		h.completePic = h.renderer.LoadPicture("gfx/complete.lmp", render.DummyFallback)
+		h.completePic = h.renderer.LoadPicture("gfx/complete.lmp")
 	}
 
 	h.renderer.DrawPicture(h.completePic, left+64, 24, 192, 24)
 
 	if h.interPic == nil {
-		h.interPic = h.renderer.LoadPicture("gfx/inter.lmp", render.DummyFallback)
+		h.interPic = h.renderer.LoadPicture("gfx/inter.lmp")
 	}
 
 	h.renderer.DrawPicture(h.interPic, left, 56, 160, 144)
@@ -99,7 +98,7 @@ func (h *HUD) DrawIntermission() {
 // DrawFinale draws the title of the end of the game.
 func (h *HUD) DrawFinale() {
 	if h.finalePic == nil {
-		h.finalePic = h.renderer.LoadPicture("gfx/finale.lmp", render.DummyFallback)
+		h.finalePic = h.renderer.LoadPicture("gfx/finale.lmp")
 	}
 
 	h.renderer.DrawPicture(h.finalePic, int((h.renderer.ConWidth-288)/2), 16, 288, 24)

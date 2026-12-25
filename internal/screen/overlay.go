@@ -31,7 +31,6 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -171,7 +170,7 @@ func (s *Screen) drawPause() {
 	}
 
 	if s.pausePic == nil {
-		s.pausePic = s.renderer.LoadPicture("gfx/pause.lmp", render.DummyFallback)
+		s.pausePic = s.renderer.LoadPicture("gfx/pause.lmp")
 	}
 
 	s.renderer.DrawPicture(s.pausePic, (int(s.renderer.ConWidth)-128)/2, (int(s.renderer.ConHeight)-48-24)/2, 128, 24)

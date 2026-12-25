@@ -231,35 +231,35 @@ func (m *Menu) LoadPictures() {
 	var i uint
 	var buf string
 
-	m.plaquePic = m.renderer.LoadPicture("gfx/qplaque.lmp", render.DummyFallback)
-	m.mainTitlePic = m.renderer.LoadPicture("gfx/ttl_main.lmp", render.DummyFallback)
-	m.mainMenuPic = m.renderer.LoadPicture("gfx/mainmenu.lmp", render.DummyFallback)
+	m.plaquePic = m.renderer.LoadPicture("gfx/qplaque.lmp")
+	m.mainTitlePic = m.renderer.LoadPicture("gfx/ttl_main.lmp")
+	m.mainMenuPic = m.renderer.LoadPicture("gfx/mainmenu.lmp")
 
 	for i = 0; i < 6; i++ {
 		buf = fmt.Sprintf("gfx/menudot%d.lmp", i+1)
-		m.dotPics[i] = m.renderer.LoadPicture(buf, render.DummyFallback)
+		m.dotPics[i] = m.renderer.LoadPicture(buf)
 	}
 
-	m.optionsTitlePic = m.renderer.LoadPicture("gfx/p_option.lmp", render.DummyFallback)
+	m.optionsTitlePic = m.renderer.LoadPicture("gfx/p_option.lmp")
 
-	m.customizeTitlePic = m.renderer.LoadPicture("gfx/ttl_cstm.lmp", render.DummyFallback)
+	m.customizeTitlePic = m.renderer.LoadPicture("gfx/ttl_cstm.lmp")
 
-	m.videoTitlePic = m.renderer.LoadPicture("gfx/vidmodes.lmp", render.DummyFallback)
+	m.videoTitlePic = m.renderer.LoadPicture("gfx/vidmodes.lmp")
 
 	for i = range numHelpPages {
 		buf = fmt.Sprintf("gfx/help%d.lmp", i)
-		m.helpPics[i] = m.renderer.LoadPicture(buf, render.DummyFallback)
+		m.helpPics[i] = m.renderer.LoadPicture(buf)
 	}
 
-	m.singleTitlePic = m.renderer.LoadPicture("gfx/ttl_sgl.lmp", render.DummyFallback)
+	m.singleTitlePic = m.renderer.LoadPicture("gfx/ttl_sgl.lmp")
 
-	m.singleMenuPic = m.renderer.LoadPicture("gfx/sp_menu.lmp", render.DummyFallback)
+	m.singleMenuPic = m.renderer.LoadPicture("gfx/sp_menu.lmp")
 
-	m.multiTitlePic = m.renderer.LoadPicture("gfx/p_multi.lmp", render.DummyFallback)
+	m.multiTitlePic = m.renderer.LoadPicture("gfx/p_multi.lmp")
 
-	m.bigBoxPic = m.renderer.LoadPicture("gfx/bigbox.lmp", render.DummyFallback)
+	m.bigBoxPic = m.renderer.LoadPicture("gfx/bigbox.lmp")
 
-	m.playerPic = m.renderer.LoadPicture("gfx/menuplyr.lmp", render.DummyFallback)
+	m.playerPic = m.renderer.LoadPicture("gfx/menuplyr.lmp")
 }
 
 // FreePictures frees what LoadPictures loaded.
