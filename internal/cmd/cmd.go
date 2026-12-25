@@ -96,8 +96,6 @@ var (
 	CurrentBuffer *Buffer // the buffer of the line being run
 )
 
-//=============================================================================
-
 // Causes execution of the remainder of the command buffer to be delayed until
 // next frame. This allows commands like:
 // bind g "impulse 5 ; +attack ; wait ; -attack ; impulse 2"
