@@ -28,7 +28,7 @@ import (
 // ValidFileName reports whether s is safe to use as a file name: plain
 // ASCII, no wildcards and no way up the directory tree.
 func ValidFileName(s string) bool {
-	const badchars = "?*:<>\""
+	const badChars = "?*:<>\""
 
 	if s == "" {
 		return false
@@ -39,7 +39,7 @@ func ValidFileName(s string) bool {
 	}
 
 	for i := 0; i < len(s); i++ {
-		if s[i] < 32 || s[i] >= 127 || strings.IndexByte(badchars, s[i]) >= 0 {
+		if s[i] < 32 || s[i] >= 127 || strings.IndexByte(badChars, s[i]) >= 0 {
 			return false
 		}
 	}

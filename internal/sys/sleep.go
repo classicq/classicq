@@ -43,7 +43,7 @@ func sleepDist(t uint64, avg uint) uint {
 }
 
 func measureSleepGranularity() int {
-	var sleeptime [numSamples]uint64
+	var sleepTime [numSamples]uint64
 	var avg uint
 	var stddev float64
 
@@ -51,37 +51,37 @@ func measureSleepGranularity() int {
 
 	for i := range numSamples {
 		Sleep(time.Microsecond)
-		basetime := Micros()
+		baseTime := Micros()
 		Sleep(time.Microsecond)
-		sleeptime[i] = Micros() - basetime
+		sleepTime[i] = Micros() - baseTime
 	}
 
 	for {
 		var accum uint64
 		for i := uint(0); i < samples; i++ {
-			accum += sleeptime[i]
+			accum += sleepTime[i]
 		}
 
 		avg = uint(accum / uint64(samples))
 
 		stddev = 0
 		for i := uint(0); i < samples; i++ {
-			tmpf := float64(sleeptime[i]) - float64(avg)
+			tmpf := float64(sleepTime[i]) - float64(avg)
 			tmpf *= tmpf
 			stddev += tmpf
 		}
 		stddev = math.Sqrt(stddev / float64(samples))
 
-		maxdist := uint(0)
+		maxDist := uint(0)
 		for i := uint(0); i < samples; i++ {
-			if sleepDist(sleeptime[i], avg) > maxdist {
-				maxdist = sleepDist(sleeptime[i], avg)
+			if sleepDist(sleepTime[i], avg) > maxDist {
+				maxDist = sleepDist(sleepTime[i], avg)
 			}
 		}
 
 		for i := uint(0); i < samples; i++ {
-			if sleepDist(sleeptime[i], avg) == maxdist {
-				copy(sleeptime[i:samples-1], sleeptime[i+1:samples])
+			if sleepDist(sleepTime[i], avg) == maxDist {
+				copy(sleepTime[i:samples-1], sleepTime[i+1:samples])
 				samples--
 				break
 			}
@@ -118,21 +118,21 @@ func CalibrateSleep() time.Duration {
 // PreciseSleep sleeps d: the system sleep for what it can be trusted
 // with, a spin for the rest.
 func PreciseSleep(d time.Duration) {
-	sleeptime := uint(d / time.Microsecond)
+	sleepTime := uint(d / time.Microsecond)
 	if dump.Active() {
 		return
 	}
 
-	endtime := Micros()
+	endTime := Micros()
 
-	endtime += uint64(sleeptime)
+	endTime += uint64(sleepTime)
 
-	if sleeptime >= sleepGranularity {
-		coarse := sleeptime - sleepGranularity
+	if sleepTime >= sleepGranularity {
+		coarse := sleepTime - sleepGranularity
 
 		Sleep(time.Duration(coarse) * time.Microsecond)
 	}
 
-	for Micros() < endtime {
+	for Micros() < endTime {
 	}
 }

@@ -112,10 +112,10 @@ func (a *Addr) IsLocal() bool {
 	return false
 }
 
-func (a *Addr) ipv6String(addport bool) string {
+func (a *Addr) ipv6String(withPort bool) string {
 	addr := &a.V6.IP
-	biggestzeroblockstart := -1
-	biggestzeroblocksize := 0
+	zerosStart := -1
+	zerosLen := 0
 
 	for i := 0; i < len(addr); i += 2 {
 		if addr[i] == 0 && addr[i+1] == 0 {
@@ -126,9 +126,9 @@ func (a *Addr) ipv6String(addport bool) string {
 				}
 			}
 
-			if j > biggestzeroblocksize {
-				biggestzeroblocksize = j
-				biggestzeroblockstart = i
+			if j > zerosLen {
+				zerosLen = j
+				zerosStart = i
 			}
 		}
 	}
@@ -137,9 +137,9 @@ func (a *Addr) ipv6String(addport bool) string {
 	s.WriteByte('[')
 
 	for i := 0; i < len(addr); i += 2 {
-		if i == biggestzeroblockstart {
+		if i == zerosStart {
 			s.WriteByte(':')
-			i += biggestzeroblocksize - 2
+			i += zerosLen - 2
 		} else {
 			if i != 0 {
 				s.WriteByte(':')
@@ -150,7 +150,7 @@ func (a *Addr) ipv6String(addport bool) string {
 
 	s.WriteByte(']')
 
-	if addport {
+	if withPort {
 		fmt.Fprintf(&s, ":%d", a.V6.Port)
 	}
 

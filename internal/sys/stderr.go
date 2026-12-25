@@ -70,7 +70,7 @@ func stderrUsable() bool {
 		return false
 	}
 
-	if nullfi, err := os.Stat(os.DevNull); err == nil && os.SameFile(fi, nullfi) {
+	if null, err := os.Stat(os.DevNull); err == nil && os.SameFile(fi, null) {
 		return false
 	}
 

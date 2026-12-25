@@ -225,11 +225,11 @@ func (b *Buffer) Execute() {
 	for b.end > b.start {
 		// find a \n or ; line break
 		text := b.buf[b.start:b.end]
-		cursize := len(text)
+		curSize := len(text)
 
 		comment, quotes := false, false
 		i := 0
-		for ; i < cursize; i++ {
+		for ; i < curSize; i++ {
 			if text[i] == '\n' {
 				break
 			}
@@ -240,7 +240,7 @@ func (b *Buffer) Execute() {
 			if comment || quotes {
 				continue
 			}
-			if text[i] == '/' && i+1 < cursize && text[i+1] == '/' {
+			if text[i] == '/' && i+1 < curSize && text[i+1] == '/' {
 				comment = true
 			} else if text[i] == ';' {
 				break
@@ -249,7 +249,7 @@ func (b *Buffer) Execute() {
 
 		// don't execute lines without ending \n; this fixes problems with
 		// partially stuffed aliases not being executed properly
-		if b == ServerBuffer && i == cursize {
+		if b == ServerBuffer && i == curSize {
 			break
 		}
 
@@ -265,7 +265,7 @@ func (b *Buffer) Execute() {
 		// delete the text from the command buffer and move remaining commands down
 		// This is necessary because commands (exec, alias) can insert data at the
 		// beginning of the text buffer
-		if i == cursize {
+		if i == curSize {
 			b.start = maxBuf >> 1
 			b.end = maxBuf >> 1
 		} else {
@@ -273,10 +273,10 @@ func (b *Buffer) Execute() {
 			b.start += i
 		}
 
-		cursize = b.end - b.start
+		curSize = b.end - b.start
 		executeIn(b, string(line)) // execute the command line
 
-		if b.end-b.start > cursize {
+		if b.end-b.start > curSize {
 			b.runaway++
 		}
 
@@ -291,11 +291,11 @@ func (b *Buffer) Execute() {
 		if b.wait {
 			// skip out while text still remains in buffer, leaving it for next frame
 			b.wait = false
-			frametime := 0.0
+			frameTime := 0.0
 			if FrameTime != nil {
-				frametime = FrameTime()
+				frameTime = FrameTime()
 			}
-			b.runaway += qmath.Rint(0.5 * frametime * maxRunaway)
+			b.runaway += qmath.Rint(0.5 * frameTime * maxRunaway)
 			return
 		}
 	}
@@ -602,7 +602,7 @@ func WriteAliases(f io.Writer) {
 */
 
 type legacy struct {
-	oldname, newname string
+	oldName, newName string
 	next             *legacy
 }
 
@@ -611,7 +611,7 @@ var legacies *legacy
 // AddLegacy makes oldName run as newName, for commands and variables
 // that were renamed.
 func AddLegacy(oldName, newName string) {
-	cmd := &legacy{oldname: oldName, newname: newName}
+	cmd := &legacy{oldName: oldName, newName: newName}
 	cmd.next = legacies
 	legacies = cmd
 }
@@ -619,7 +619,7 @@ func AddLegacy(oldName, newName string) {
 // IsLegacy reports whether name was added with AddLegacy.
 func IsLegacy(name string) bool {
 	for cmd := legacies; cmd != nil; cmd = cmd.next {
-		if qtext.CompareFold(cmd.oldname, name) == 0 {
+		if qtext.CompareFold(cmd.oldName, name) == 0 {
 			return true
 		}
 	}
@@ -631,7 +631,7 @@ var legacyRecursive = false
 func runLegacy() bool {
 	var cmd *legacy
 	for cmd = legacies; cmd != nil; cmd = cmd.next {
-		if qtext.CompareFold(cmd.oldname, qtext.Argv(0)) == 0 {
+		if qtext.CompareFold(cmd.oldName, qtext.Argv(0)) == 0 {
 			break
 		}
 	}
@@ -639,12 +639,12 @@ func runLegacy() bool {
 		return false
 	}
 
-	if cmd.newname == "" {
+	if cmd.newName == "" {
 		return true // just ignore this command
 	}
 
 	// build new command string
-	text := qtext.Truncate(cmd.newname+" "+qtext.Args(), 1024)
+	text := qtext.Truncate(cmd.newName+" "+qtext.Args(), 1024)
 
 	if legacyRecursive {
 		sys.Fatalf("Cmd_LegacyCommand: Called recursively")
@@ -887,7 +887,7 @@ func Expand(data string, maxLen int) string {
 			// Copy the text after '$' to a temporary buffer and look for the
 			// longest cvar match in the process
 			buf := make([]byte, 0, 255)
-			var bestvar *cvar.Var
+			var bestVar *cvar.Var
 			for {
 				c = qtext.At(data, i)
 				if !(c > 32 && len(buf) < 255-1) {
@@ -899,16 +899,16 @@ func Expand(data string, maxLen int) string {
 				i++
 				buf = append(buf, c)
 				if v := cvar.Find(string(buf)); v != nil {
-					bestvar = v
+					bestVar = v
 				}
 			}
 
 			str, macroLen, have := MacroValue(string(buf))
 			nameLen := macroLen
-			if bestvar != nil && (!have || len(bestvar.Name) > macroLen) {
-				str = bestvar.String()
+			if bestVar != nil && (!have || len(bestVar.Name) > macroLen) {
+				str = bestVar.String()
 				have = true
-				nameLen = len(bestvar.Name)
+				nameLen = len(bestVar.Name)
 			}
 
 			if have {
@@ -960,9 +960,9 @@ func inList(list []string, name string) bool {
 
 // A complete command line has been parsed, so try to execute it
 func executeIn(context *Buffer, text string) {
-	oldcontext := CurrentBuffer
+	oldContext := CurrentBuffer
 	CurrentBuffer = context
-	defer func() { CurrentBuffer = oldcontext }()
+	defer func() { CurrentBuffer = oldContext }()
 
 	buf := Expand(text, 2048)
 	qtext.Tokenize(buf)
@@ -1025,21 +1025,21 @@ func executeIn(context *Buffer, text string) {
 			AddText(a.Value)
 			AddText("\n")
 		} else {
-			inserttarget := CurrentBuffer
-			if inserttarget == nil {
-				inserttarget = MainBuffer
+			insertTarget := CurrentBuffer
+			if insertTarget == nil {
+				insertTarget = MainBuffer
 			}
 
-			inserttarget.InsertText("\n")
+			insertTarget.InsertText("\n")
 
 			// if the alias value is a command or cvar and
 			// the alias is called with parameters, add them
 			if qtext.Argc() > 1 && !strings.ContainsAny(a.Value, " \t") &&
 				(cvar.Find(a.Value) != nil || (Find(a.Value) != nil && qtext.At(a.Value, 0) != '+' && qtext.At(a.Value, 0) != '-')) {
-				inserttarget.InsertText(qtext.Args())
-				inserttarget.InsertText(" ")
+				insertTarget.InsertText(qtext.Args())
+				insertTarget.InsertText(" ")
 			}
-			inserttarget.InsertText(a.Value)
+			insertTarget.InsertText(a.Value)
 		}
 		return
 	}

@@ -109,18 +109,18 @@ func colouredLength(offset uint32) uint32 {
 	return uint32(qtext.ColoredLen(string(buf[offset : offset+n])))
 }
 
-func colouredOffset(offset uint32, maxlen uint32, lastcolour *uint16) uint32 {
+func colouredOffset(offset uint32, maxLen uint32, lastColour *uint16) uint32 {
 	n := lineLength(offset)
 	if offset+n > size {
 		if stitch != "" {
-			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxlen), lastcolour))
+			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxLen), lastColour))
 		}
 		return n
 	}
-	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxlen), lastcolour))
+	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxLen), lastColour))
 }
 
-func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
+func findLinebreak(offset uint32, max uint32, lastColour *uint16) uint32 {
 	var i uint32
 
 	if ParseColors {
@@ -128,13 +128,13 @@ func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
 		if max <= textColumns {
 			return lineLength(offset)
 		}
-		i = colouredOffset(offset, textColumns, lastcolour)
+		i = colouredOffset(offset, textColumns, lastColour)
 	} else {
 		if max <= textColumns {
 			return max
 		}
 		i = textColumns
-		*lastcolour = 0x0fff
+		*lastColour = 0x0fff
 	}
 
 	for i > 0 && buf[(offset+i)%size] != ' ' && buf[(offset+i)%size] != (' '|0x80) {
@@ -153,14 +153,14 @@ func findLinebreak(offset uint32, max uint32, lastcolour *uint16) uint32 {
 }
 
 func expandLines() bool {
-	newlines := make([]uint32, maxLines*2)
-	newlinestartcolours := make([]uint16, maxLines*2)
+	newLines := make([]uint32, maxLines*2)
+	newColours := make([]uint16, maxLines*2)
 
 	i := uint32(0)
 	j := first
 	for j != (last+1)%maxLines {
-		newlines[i] = lines[j]
-		newlinestartcolours[i] = lineColours[j]
+		newLines[i] = lines[j]
+		newColours[i] = lineColours[j]
 		i++
 		j++
 		j %= maxLines
@@ -170,21 +170,21 @@ func expandLines() bool {
 	last = (last - first) % maxLines
 	first = 0
 
-	lines = newlines
-	lineColours = newlinestartcolours
+	lines = newLines
+	lineColours = newColours
 	maxLines *= 2
 
 	return true
 }
 
 func layoutLine(offset uint32) {
-	var lastcolour uint16
-	var linestartcolour uint16 = 0x0fff
+	var lastColour uint16
+	var startColour uint16 = 0x0fff
 
 	i := lineLength(offset)
 
 	for {
-		j := findLinebreak(offset, i, &lastcolour)
+		j := findLinebreak(offset, i, &lastColour)
 
 		if (last+2)%maxLines == first {
 			if !expandLines() {
@@ -202,7 +202,7 @@ func layoutLine(offset uint32) {
 		last %= maxLines
 
 		lines[last] = offset
-		lineColours[last] = linestartcolour
+		lineColours[last] = startColour
 
 		notifyTimes[notifyStart] = sys.Micros()
 		notifyStart++
@@ -213,7 +213,7 @@ func layoutLine(offset uint32) {
 
 		i -= j
 
-		linestartcolour = lastcolour
+		startColour = lastColour
 
 		if i == 0 {
 			break
@@ -269,15 +269,15 @@ func Shutdown() {
 
 // Resize sets the text width from the width of the console in pixels.
 func Resize(pixels uint32) {
-	newtextcolumns := pixels / 8
-	if newtextcolumns > 2 {
-		newtextcolumns -= 2
+	columns := pixels / 8
+	if columns > 2 {
+		columns -= 2
 	} else {
-		newtextcolumns = 1
+		columns = 1
 	}
 
-	if newtextcolumns != textColumns {
-		textColumns = newtextcolumns
+	if columns != textColumns {
+		textColumns = columns
 
 		Relayout()
 	}
@@ -434,11 +434,11 @@ func Print(text string) {
 		if i+partialLine < size {
 			clearSpace(i)
 
-			var linebegin uint32
+			var lineBegin uint32
 			if partialLine != 0 {
-				linebegin = partialLine
+				lineBegin = partialLine
 			} else {
-				linebegin = tail
+				lineBegin = tail
 			}
 
 			copyIn([]byte(text[:i]))
@@ -451,11 +451,11 @@ func Print(text string) {
 			}
 			buf[j] = 0
 
-			if tail < linebegin {
-				stitch = qtext.CString(slices.Concat(buf[linebegin:], buf[:tail]))
+			if tail < lineBegin {
+				stitch = qtext.CString(slices.Concat(buf[lineBegin:], buf[:tail]))
 			}
 
-			layoutLine(linebegin)
+			layoutLine(lineBegin)
 		}
 
 		partialLine = 0

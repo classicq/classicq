@@ -262,35 +262,35 @@ func Btoi(b bool) int {
 }
 
 // Returns 1, 2, or 1 + 2
-func boxOnPlaneSide(emins, emaxs *Vec3, p *Plane) int {
+func boxOnPlaneSide(mins, maxs *Vec3, p *Plane) int {
 	n := &p.Normal
 	switch p.SignBits {
 	default:
 		fallthrough
 	case 0:
-		return Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
-			Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*maxs[0]+n[1]*maxs[1]+n[2]*maxs[2] >= p.Dist) |
+			Btoi(n[0]*mins[0]+n[1]*mins[1]+n[2]*mins[2] < p.Dist)<<1
 	case 1:
-		return Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] >= p.Dist) |
-			Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*mins[0]+n[1]*maxs[1]+n[2]*maxs[2] >= p.Dist) |
+			Btoi(n[0]*maxs[0]+n[1]*mins[1]+n[2]*mins[2] < p.Dist)<<1
 	case 2:
-		return Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
-			Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*maxs[0]+n[1]*mins[1]+n[2]*maxs[2] >= p.Dist) |
+			Btoi(n[0]*mins[0]+n[1]*maxs[1]+n[2]*mins[2] < p.Dist)<<1
 	case 3:
-		return Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] >= p.Dist) |
-			Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] < p.Dist)<<1
+		return Btoi(n[0]*mins[0]+n[1]*mins[1]+n[2]*maxs[2] >= p.Dist) |
+			Btoi(n[0]*maxs[0]+n[1]*maxs[1]+n[2]*mins[2] < p.Dist)<<1
 	case 4:
-		return Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
-			Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*maxs[0]+n[1]*maxs[1]+n[2]*mins[2] >= p.Dist) |
+			Btoi(n[0]*mins[0]+n[1]*mins[1]+n[2]*maxs[2] < p.Dist)<<1
 	case 5:
-		return Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emins[2] >= p.Dist) |
-			Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*mins[0]+n[1]*maxs[1]+n[2]*mins[2] >= p.Dist) |
+			Btoi(n[0]*maxs[0]+n[1]*mins[1]+n[2]*maxs[2] < p.Dist)<<1
 	case 6:
-		return Btoi(n[0]*emaxs[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
-			Btoi(n[0]*emins[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*maxs[0]+n[1]*mins[1]+n[2]*mins[2] >= p.Dist) |
+			Btoi(n[0]*mins[0]+n[1]*maxs[1]+n[2]*maxs[2] < p.Dist)<<1
 	case 7:
-		return Btoi(n[0]*emins[0]+n[1]*emins[1]+n[2]*emins[2] >= p.Dist) |
-			Btoi(n[0]*emaxs[0]+n[1]*emaxs[1]+n[2]*emaxs[2] < p.Dist)<<1
+		return Btoi(n[0]*mins[0]+n[1]*mins[1]+n[2]*mins[2] >= p.Dist) |
+			Btoi(n[0]*maxs[0]+n[1]*maxs[1]+n[2]*maxs[2] < p.Dist)<<1
 	}
 }
 

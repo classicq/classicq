@@ -48,63 +48,63 @@ func (t *Table) Print() {
 }
 
 func (t *Table) print() {
-	var numcolumns, itemspercolumn, extraitems, totalwidth uint
+	var columns, perColumn, extra, total uint
 
-	numitems := uint(len(t.items))
-	if numitems == 0 {
+	count := uint(len(t.items))
+	if count == 0 {
 		return
 	}
 
-	textcolumns := uint(Columns())
+	width := uint(Columns())
 
-	widths := make([]uint, numitems)
-	stringlengths := make([]uint, numitems)
+	widths := make([]uint, count)
+	lengths := make([]uint, count)
 
-	for i := range numitems {
-		stringlengths[i] = uint(len(t.items[i]))
+	for i := range count {
+		lengths[i] = uint(len(t.items[i]))
 	}
 
-	for numcolumns = numitems; numcolumns > 0; numcolumns-- {
-		itemspercolumn = numitems / numcolumns
-		extraitems = numitems - (itemspercolumn * numcolumns)
+	for columns = count; columns > 0; columns-- {
+		perColumn = count / columns
+		extra = count - (perColumn * columns)
 
-		totalwidth = 0
+		total = 0
 		item := uint(0)
 
-		for i := uint(0); i < numcolumns; i++ {
+		for i := uint(0); i < columns; i++ {
 			widths[i] = 0
 
-			n := itemspercolumn
-			if i < extraitems {
+			n := perColumn
+			if i < extra {
 				n++
 			}
 			for j := uint(0); j < n; j++ {
-				if stringlengths[item] > widths[i] {
-					widths[i] = stringlengths[item]
+				if lengths[item] > widths[i] {
+					widths[i] = lengths[item]
 				}
 
 				item++
 			}
 
-			totalwidth += widths[i] + 2
+			total += widths[i] + 2
 		}
 
-		if totalwidth <= textcolumns || numcolumns == 1 {
+		if total <= width || columns == 1 {
 			break
 		}
 	}
 
 	item := uint(0)
 
-	for i := uint(0); i < itemspercolumn+1; i++ {
-		var tempstr strings.Builder
+	for i := uint(0); i < perColumn+1; i++ {
+		var row strings.Builder
 
-		for j := uint(0); j < numcolumns && !(i == itemspercolumn && j >= extraitems); j++ {
-			fmt.Fprintf(&tempstr, "%-*s  ", int(widths[j]), t.items[item+j*itemspercolumn+min(j, extraitems)])
+		for j := uint(0); j < columns && !(i == perColumn && j >= extra); j++ {
+			fmt.Fprintf(&row, "%-*s  ", int(widths[j]), t.items[item+j*perColumn+min(j, extra)])
 		}
 
-		if tempstr.Len() != 0 {
-			s := tempstr.String()
+		if row.Len() != 0 {
+			s := row.String()
 			Print(s[:len(s)-2] + "\n")
 		}
 

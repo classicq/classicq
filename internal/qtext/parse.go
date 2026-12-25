@@ -219,7 +219,7 @@ func Parse(data string) (token, rest string, ok bool) {
 	i := 0
 	buf := make([]byte, 0, 64)
 
-skipwhite:
+skipWhite:
 	for {
 		c = At(data, i)
 		if !(c == ' ' || c == '\t' || c == '\r' || c == '\n') {
@@ -237,7 +237,7 @@ skipwhite:
 		for At(data, i) != 0 && At(data, i) != '\n' {
 			i++
 		}
-		goto skipwhite
+		goto skipWhite
 	}
 
 	// handle quoted strings specially

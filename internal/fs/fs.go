@@ -60,16 +60,16 @@ var (
 )
 
 // in memory
-type packfile struct {
-	name             string
-	filepos, filelen int32
+type packFile struct {
+	name         string
+	offset, size int32
 }
 
 type pack struct {
 	filename string
 	handle   *os.File
-	numfiles int
-	files    []packfile
+	numFiles int
+	files    []packFile
 }
 
 // on disk: "PACK", dirofs, dirlen; then 64 byte entries of name[56], filepos, filelen
@@ -79,18 +79,18 @@ const (
 	dpackfileName   = 56
 )
 
-type searchpath struct {
+type searchPath struct {
 	filename string
 	pack     *pack // only one of filename / pack will be used
-	next     *searchpath
+	next     *searchPath
 }
 
 // searchPaths is the head of the search path, the place looked in first.
-var searchPaths *searchpath
+var searchPaths *searchPath
 
 // baseSearchPaths is the part of the search path that stays when the game
 // directory changes.
-var baseSearchPaths *searchpath
+var baseSearchPaths *searchPath
 
 func fileLength(f *os.File) int {
 	pos, _ := f.Seek(0, io.SeekCurrent)
@@ -140,7 +140,7 @@ func CreatePath(path string) {
 	}
 }
 
-func compareName(p packfile, name string) int {
+func compareName(p packFile, name string) int {
 	return strings.Compare(p.name, name)
 }
 
@@ -158,7 +158,7 @@ func Open(filename string) (*os.File, int) {
 			// look through all the pak file elements
 			pak := search.pack
 			if i, found := slices.BinarySearchFunc(pak.files, filename, compareName); found {
-				pakfile := &pak.files[i]
+				entry := &pak.files[i]
 				if cvar.Developer.Float() != 0 {
 					sys.Printf("PackFile: %s : %s\n", pak.filename, filename)
 				}
@@ -167,8 +167,8 @@ func Open(filename string) (*os.File, int) {
 				if err != nil {
 					sys.Fatalf("Couldn't reopen %s", pak.filename)
 				}
-				f.Seek(int64(pakfile.filepos), io.SeekStart)
-				FileSize = int(pakfile.filelen)
+				f.Seek(int64(entry.offset), io.SeekStart)
+				FileSize = int(entry.size)
 				NetPath = qtext.Truncate(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MaxOSPath)
 				return f, FileSize
 			}
@@ -238,53 +238,53 @@ func Load(path string) []byte {
 // Takes an explicit (not game tree related) path to a pak file.
 // Loads the header and directory, adding the files at the beginning
 // of the list so they override previous pack files.
-func loadPack(packname string) *pack {
-	packhandle, filelen := OpenRead(packname)
-	if filelen == -1 {
+func loadPack(name string) *pack {
+	handle, size := OpenRead(name)
+	if size == -1 {
 		return nil
 	}
 
 	var header [dpackheaderSize]byte
-	io.ReadFull(packhandle, header[:])
-	if filelen < dpackheaderSize || header[0] != 'P' || header[1] != 'A' || header[2] != 'C' || header[3] != 'K' {
-		sys.Fatalf("%s is not a packfile", packname)
+	io.ReadFull(handle, header[:])
+	if size < dpackheaderSize || header[0] != 'P' || header[1] != 'A' || header[2] != 'C' || header[3] != 'K' {
+		sys.Fatalf("%s is not a packfile", name)
 	}
-	dirofs := int32(binary.LittleEndian.Uint32(header[4:]))
-	dirlen := int32(binary.LittleEndian.Uint32(header[8:]))
+	dirOffset := int32(binary.LittleEndian.Uint32(header[4:]))
+	dirSize := int32(binary.LittleEndian.Uint32(header[8:]))
 
-	if dirofs < 0 || dirlen < 0 || int(dirofs) > filelen || int(dirofs)+int(dirlen) > filelen || dirofs+dirlen < dirofs {
-		sys.Fatalf("%s is a malformed packfile", packname)
+	if dirOffset < 0 || dirSize < 0 || int(dirOffset) > size || int(dirOffset)+int(dirSize) > size || dirOffset+dirSize < dirOffset {
+		sys.Fatalf("%s is a malformed packfile", name)
 	}
 
-	p := &pack{filename: packname, handle: packhandle}
-	p.numfiles = int(dirlen) / dpackfileSize
-	p.files = make([]packfile, p.numfiles)
+	p := &pack{filename: name, handle: handle}
+	p.numFiles = int(dirSize) / dpackfileSize
+	p.files = make([]packFile, p.numFiles)
 
-	info := make([]byte, dirlen)
-	packhandle.Seek(int64(dirofs), io.SeekStart)
-	io.ReadFull(packhandle, info)
+	info := make([]byte, dirSize)
+	handle.Seek(int64(dirOffset), io.SeekStart)
+	io.ReadFull(handle, info)
 
 	// parse the directory
-	for i := 0; i < p.numfiles; i++ {
+	for i := 0; i < p.numFiles; i++ {
 		e := info[i*dpackfileSize : (i+1)*dpackfileSize]
 		j := 0
 		for j < dpackfileName && e[j] != 0 {
 			j++
 		}
 		if j == dpackfileName {
-			sys.Fatalf("%s is a malformed packfile", packname)
+			sys.Fatalf("%s is a malformed packfile", name)
 		}
 		f := &p.files[i]
 		f.name = string(e[:j])
-		f.filepos = int32(binary.LittleEndian.Uint32(e[dpackfileName:]))
-		f.filelen = int32(binary.LittleEndian.Uint32(e[dpackfileName+4:]))
-		if f.filepos < 0 || f.filelen < 0 || int(f.filepos) > filelen || int(f.filepos)+int(f.filelen) > filelen || f.filepos+f.filelen < f.filepos {
-			sys.Fatalf("%s is a malformed packfile", packname)
+		f.offset = int32(binary.LittleEndian.Uint32(e[dpackfileName:]))
+		f.size = int32(binary.LittleEndian.Uint32(e[dpackfileName+4:]))
+		if f.offset < 0 || f.size < 0 || int(f.offset) > size || int(f.offset)+int(f.size) > size || f.offset+f.size < f.offset {
+			sys.Fatalf("%s is a malformed packfile", name)
 		}
 	}
 
 	// Sort the entries by name to make it easier to search
-	slices.SortFunc(p.files, func(a, b packfile) int { return strings.Compare(a.name, b.name) })
+	slices.SortFunc(p.files, func(a, b packFile) int { return strings.Compare(a.name, b.name) })
 
 	return p
 }
@@ -293,8 +293,8 @@ func closePack(p *pack) {
 	p.handle.Close()
 }
 
-func freeSearchPaths(searchpaths *searchpath) {
-	for t := searchpaths; t != nil; t = t.next {
+func freeSearchPaths(paths *searchPath) {
+	for t := paths; t != nil; t = t.next {
 		if t.pack != nil {
 			closePack(t.pack)
 		}
@@ -335,25 +335,25 @@ func addDir(dir string) {
 	}
 
 	// add the directory to the search path
-	firstsearch := &searchpath{filename: dir, next: searchPaths}
+	first := &searchPath{filename: dir, next: searchPaths}
 
 	// add any pak files in the format pak0.pak pak1.pak, ...
 	for i := 0; ; i++ {
-		pakfile := qtext.Truncate(fmt.Sprintf("%s/pak%d.pak", dir, i), qtext.MaxOSPath)
-		pak := loadPack(pakfile)
+		pakPath := qtext.Truncate(fmt.Sprintf("%s/pak%d.pak", dir, i), qtext.MaxOSPath)
+		pak := loadPack(pakPath)
 		if pak == nil {
 			break
 		}
-		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
+		first = &searchPath{filename: pakPath, pack: pak, next: first}
 	}
 
 	// classicq.pak (engine bundle)
-	pakfile := qtext.Truncate(dir+"/classicq.pak", qtext.MaxOSPath)
-	if pak := loadPack(pakfile); pak != nil {
-		firstsearch = &searchpath{filename: pakfile, pack: pak, next: firstsearch}
+	pakPath := qtext.Truncate(dir+"/classicq.pak", qtext.MaxOSPath)
+	if pak := loadPack(pakPath); pak != nil {
+		first = &searchPath{filename: pakPath, pack: pak, next: first}
 	}
 
-	searchPaths = firstsearch
+	searchPaths = first
 }
 
 // AddGameDir adds the game directory of that name under every base
@@ -398,8 +398,8 @@ var (
 	legacyDir string
 )
 
-func hasSubdir(path, subpath string) bool {
-	return sys.Exists(path + "/" + subpath)
+func hasSubdir(path, sub string) bool {
+	return sys.Exists(path + "/" + sub)
 }
 
 // Init works out the base directories, picks the one to write to and
@@ -409,33 +409,33 @@ func Init() {
 	userDir = sys.UserDir()
 	legacyDir = sys.LegacyDir()
 
-	preferlegacy := false
-	legacywritable := false
+	preferLegacy := false
+	legacyWritable := false
 
 	if legacyDir != "" {
 		if sys.Exists(legacyDir) && (hasSubdir(legacyDir, "id1") || hasSubdir(legacyDir, "classicq") || hasSubdir(legacyDir, "qw")) {
-			legacywritable = sys.Writable(legacyDir)
-			if legacywritable {
-				preferlegacy = hasSubdir(legacyDir, "classicq/temp") // created by the match tools
+			legacyWritable = sys.Writable(legacyDir)
+			if legacyWritable {
+				preferLegacy = hasSubdir(legacyDir, "classicq/temp") // created by the match tools
 			}
 		} else {
 			legacyDir = ""
 		}
 	}
 
-	userwritable := false
+	userWritable := false
 
 	if userDir != "" {
 		sys.Mkdir(userDir)
 
 		if sys.Exists(userDir) {
-			userwritable = sys.Writable(userDir)
+			userWritable = sys.Writable(userDir)
 		} else {
 			userDir = ""
 		}
 	}
 
-	if !legacywritable && !userwritable {
+	if !legacyWritable && !userWritable {
 		orNone := func(s string) string {
 			if s == "" {
 				return "<none>"
@@ -451,7 +451,7 @@ func Init() {
 		baseDirs = append(baseDirs, ReadOnlyDir)
 	}
 
-	if userDir != "" && preferlegacy {
+	if userDir != "" && preferLegacy {
 		baseDirs = append(baseDirs, userDir)
 	}
 
@@ -459,7 +459,7 @@ func Init() {
 		baseDirs = append(baseDirs, legacyDir)
 	}
 
-	if userDir != "" && !preferlegacy {
+	if userDir != "" && !preferLegacy {
 		baseDirs = append(baseDirs, userDir)
 	}
 
@@ -506,7 +506,7 @@ func PathCommand() {
 			console.Printf("----------\n")
 		}
 		if s.pack != nil {
-			console.Printf("%s (%d files)\n", s.pack.filename, s.pack.numfiles)
+			console.Printf("%s (%d files)\n", s.pack.filename, s.pack.numFiles)
 		} else {
 			console.Printf("%s\n", s.filename)
 		}

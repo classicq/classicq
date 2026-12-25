@@ -30,7 +30,7 @@ type Socket struct {
 	packets    chan packet
 	closed     chan struct{}
 	pending    *packet // taken by Wait, handed out by the next Receive
-	pendingbuf packet
+	pendingBuf packet
 	timer      *time.Timer // reused by Wait
 }
 
@@ -242,8 +242,8 @@ func (s *Socket) Wait(timeout time.Duration) {
 	select {
 	case p := <-s.packets:
 		s.timer.Stop()
-		s.pendingbuf = p
-		s.pending = &s.pendingbuf
+		s.pendingBuf = p
+		s.pending = &s.pendingBuf
 	case <-s.timer.C:
 	}
 }

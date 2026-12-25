@@ -345,9 +345,9 @@ func (v *Var) Set(value string) {
 		return
 	}
 
-	floatvalue := qtext.ParseFloat(value)
+	floatValue := qtext.ParseFloat(value)
 
-	if Validate != nil && !Validate(v, value, floatvalue) {
+	if Validate != nil && !Validate(v, value, floatValue) {
 		console.Printf("Ruleset disallows setting \"%s\" variable to \"%s\".\n", v.Name, value)
 		return
 	}
@@ -364,7 +364,7 @@ func (v *Var) Set(value string) {
 	}
 
 	v.str = value
-	v.val = floatvalue
+	v.val = floatValue
 	v.live = true
 
 	if v.Flags&UserInfo != 0 {
@@ -415,10 +415,10 @@ func addGroup(name string) *Group {
 		}
 	}
 
-	newgroup := &Group{Name: qtext.Truncate(name, 65)}
-	newgroup.Next = Groups
-	Groups = newgroup
-	return newgroup
+	newGroup := &Group{Name: qtext.Truncate(name, 65)}
+	newGroup.Next = Groups
+	Groups = newGroup
+	return newGroup
 }
 
 // SetGroup picks the group the following Register calls add to.

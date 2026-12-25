@@ -30,10 +30,10 @@ import (
 // of the extensions, -1 when none is free. A relative name is looked up
 // under the base directory.
 func NextFreeSuffix(filename string, ext []string) int {
-	maxextlen := 0
+	maxExtLen := 0
 	for _, e := range ext {
-		if len(e) > maxextlen {
-			maxextlen = len(e)
+		if len(e) > maxExtLen {
+			maxExtLen = len(e)
 		}
 	}
 
@@ -44,7 +44,7 @@ func NextFreeSuffix(filename string, ext []string) int {
 		base = BaseDir + "/" + filename
 	}
 
-	if len(base)+5+maxextlen >= 1024 {
+	if len(base)+5+maxExtLen >= 1024 {
 		return -1
 	}
 
