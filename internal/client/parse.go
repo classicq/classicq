@@ -279,7 +279,7 @@ func (c *Client) nextModelDownload() {
 	// all done
 	c.Game.WorldModel = c.Game.Models[1]
 	if c.Game.WorldModel == nil {
-		qerr.Errorf("Model_NextDownload: NULL worldmodel")
+		qerr.Errorf("no world model")
 	}
 
 	c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
@@ -880,7 +880,7 @@ func (c *Client) parseSoundList() {
 		}
 		numSounds++
 		if numSounds == protocol.MaxSounds {
-			qerr.Errorf("Server sent too many sound_precache")
+			qerr.Errorf("server sent too many sound_precache")
 		}
 		c.Game.soundNames[numSounds] = qtext.Truncate(str, qtext.MaxQPath)
 	}
@@ -918,11 +918,11 @@ func (c *Client) parseModelList(extended int) {
 		}
 		numModels++
 		if numModels >= protocol.MaxModels {
-			qerr.Errorf("Server sent too many model_precache")
+			qerr.Errorf("server sent too many model_precache")
 		}
 		if str[0] == '*' {
 			if numModels == 1 {
-				qerr.Errorf("Server sent submodel too soon")
+				qerr.Errorf("server sent submodel too soon")
 			}
 			c.Game.ModelNames[numModels] = qtext.Truncate(c.Game.ModelNames[1]+str, qtext.MaxQPath)
 		} else {
@@ -1054,7 +1054,7 @@ func (c *Client) parseStartSoundPacket() {
 	channel &= 7
 
 	if ent > maxEntities {
-		qerr.Errorf("CL_ParseStartSoundPacket: ent = %d", ent)
+		qerr.Errorf("sound on a bad entity number %d", ent)
 	}
 
 	if c.Session.mvdPlayback {
@@ -1178,7 +1178,7 @@ func playerLeaveSlot(player *Player) {
 func (c *Client) updateUserInfo() {
 	slot := c.netMessage.ReadUint8()
 	if slot >= protocol.MaxClients {
-		qerr.Errorf("CL_ParseServerMessage: svc_updateuserinfo > MAX_CLIENTS")
+		qerr.Errorf("svc_updateuserinfo for a bad player number")
 	}
 
 	player := &c.Game.Players[slot]
@@ -1200,7 +1200,7 @@ func (c *Client) updateUserInfo() {
 func (c *Client) setInfo() {
 	slot := c.netMessage.ReadUint8()
 	if slot >= protocol.MaxClients {
-		qerr.Errorf("CL_ParseServerMessage: svc_setinfo > MAX_CLIENTS")
+		qerr.Errorf("svc_setinfo for a bad player number")
 	}
 
 	player := &c.Game.Players[slot]
@@ -1541,7 +1541,7 @@ func (c *Client) centerPrint(str string) {
 
 func (c *Client) setStat(stat int, value int) {
 	if stat < 0 || stat >= protocol.MaxStats {
-		qerr.Errorf("CL_SetStat: %d is invalid", stat)
+		qerr.Errorf("bad stat number %d", stat)
 	}
 
 	if c.Session.mvdPlayback {
@@ -1687,7 +1687,7 @@ func (c *Client) parseServerMessage() {
 	// parse the message
 	for {
 		if c.netMessage.BadRead {
-			qerr.Errorf("CL_ParseServerMessage: Bad server message (while parsing %d)", prevCmd)
+			qerr.Errorf("bad server message (while parsing %d)", prevCmd)
 			break
 		}
 
@@ -1711,7 +1711,7 @@ func (c *Client) parseServerMessage() {
 		// other commands
 		switch svc {
 		default:
-			qerr.Errorf("CL_ParseServerMessage: Illegible server message %d\n", svc)
+			qerr.Errorf("illegible server message %d", svc)
 
 		case protocol.SvcNop:
 
@@ -1765,7 +1765,7 @@ func (c *Client) parseServerMessage() {
 		case protocol.SvcLightStyle:
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxLightStyles {
-				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
+				qerr.Errorf("svc_lightstyle for a bad style number")
 			}
 			c.Scene.LightStyles[i].Map = qtext.Truncate(c.netMessage.ReadString(), protocol.MaxStyleString)
 			c.Scene.LightStyles[i].Length = len(c.Scene.LightStyles[i].Map)
@@ -1781,21 +1781,21 @@ func (c *Client) parseServerMessage() {
 			c.StatusBarUpdates = 0
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxClients {
-				qerr.Errorf("CL_ParseServerMessage: svc_updatefrags > MAX_CLIENTS")
+				qerr.Errorf("svc_updatefrags for a bad player number")
 			}
 			c.Game.Players[i].Frags = c.netMessage.ReadInt16()
 
 		case protocol.SvcUpdatePing:
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxClients {
-				qerr.Errorf("CL_ParseServerMessage: svc_updateping > MAX_CLIENTS")
+				qerr.Errorf("svc_updateping for a bad player number")
 			}
 			c.Game.Players[i].Ping = c.netMessage.ReadInt16()
 
 		case protocol.SvcUpdatePL:
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxClients {
-				qerr.Errorf("CL_ParseServerMessage: svc_updatepl > MAX_CLIENTS")
+				qerr.Errorf("svc_updatepl for a bad player number")
 			}
 			c.Game.Players[i].PacketLoss = byte(c.netMessage.ReadUint8())
 
@@ -1803,7 +1803,7 @@ func (c *Client) parseServerMessage() {
 			// time is sent over as seconds ago
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxClients {
-				qerr.Errorf("CL_ParseServerMessage: svc_updateentertime > MAX_CLIENTS")
+				qerr.Errorf("svc_updateentertime for a bad player number")
 			}
 			now := c.Session.RealTime
 			if c.Session.DemoPlayback {
@@ -1814,7 +1814,7 @@ func (c *Client) parseServerMessage() {
 		case protocol.SvcSpawnBaseline:
 			i = c.netMessage.ReadInt16()
 			if i < 0 || i >= maxEntities {
-				qerr.Errorf("CL_ParseServerMessage: svc_spawnbaseline entity %d out of range", i)
+				qerr.Errorf("svc_spawnbaseline for entity %d out of range", i)
 			}
 			c.parseBaseline(&c.entities[i].baseline)
 
@@ -1909,7 +1909,7 @@ func (c *Client) parseServerMessage() {
 
 		case protocol.SvcNails2:
 			if !c.Session.mvdPlayback {
-				qerr.Errorf("CL_ParseServerMessage: svc_nails2 without cls.mvdplayback")
+				qerr.Errorf("svc_nails2 outside MVD playback")
 			}
 			c.parseProjectiles(true)
 
@@ -1927,7 +1927,7 @@ func (c *Client) parseServerMessage() {
 
 		case protocol.SvcFTEModelListShort:
 			if c.Session.Extensions&protocol.FTEXModelDouble == 0 {
-				qerr.Errorf("Got unexpected svcfte_modellistshort")
+				qerr.Errorf("unexpected svcfte_modellistshort")
 			}
 			c.parseModelList(1)
 
@@ -1955,11 +1955,11 @@ func (c *Client) parseServerMessage() {
 
 		case protocol.SvcFTELightStyleCol:
 			if c.Session.Extensions&protocol.FTEXLightStyleColour == 0 {
-				qerr.Errorf("Got unexpected svcfte_lightstylecol")
+				qerr.Errorf("unexpected svcfte_lightstylecol")
 			}
 			i = c.netMessage.ReadUint8()
 			if i >= protocol.MaxLightStyles {
-				qerr.Errorf("svc_lightstyle > MAX_LIGHTSTYLES")
+				qerr.Errorf("svc_lightstyle for a bad style number")
 			}
 			c.netMessage.ReadUint8() // Discard the colour
 			c.Scene.LightStyles[i].Map = qtext.Truncate(c.netMessage.ReadString(), protocol.MaxStyleString)
@@ -1967,19 +1967,19 @@ func (c *Client) parseServerMessage() {
 
 		case protocol.SvcFTESpawnStatic2:
 			if c.Session.Extensions&protocol.FTEXSpawnBaseline2 == 0 {
-				qerr.Errorf("Got unexpected svcfte_spawnstatic2")
+				qerr.Errorf("unexpected svcfte_spawnstatic2")
 			}
 			c.parseSpawnStatic2()
 
 		case protocol.SvcFTESpawnBaseline2:
 			if c.Session.Extensions&protocol.FTEXSpawnBaseline2 == 0 {
-				qerr.Errorf("Got unexpected svcfte_spawnbaseline2")
+				qerr.Errorf("unexpected svcfte_spawnbaseline2")
 			}
 			c.parseSpawnBaseline2()
 
 		case protocol.SvcFTEUpdateStatFloat:
 			if c.Session.Extensions&protocol.FTEXCSQC == 0 {
-				qerr.Errorf("Got unexpected svcfte_updatestatfloat")
+				qerr.Errorf("unexpected svcfte_updatestatfloat")
 			}
 			i = c.netMessage.ReadUint8()
 			f := c.netMessage.ReadFloat32()

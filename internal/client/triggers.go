@@ -67,7 +67,7 @@ func (c *Client) execTrigger(trigger string) {
 		}
 	}
 	if i == numFTriggers {
-		sys.Fatalf("Unknown f_trigger \"%s\"", trigger)
+		sys.Fatalf("client: unknown trigger \"%s\"", trigger)
 	}
 
 	if fTriggers[i].teamplay && forceTriggers.Float() == 0 {

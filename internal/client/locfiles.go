@@ -95,7 +95,7 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 
 	locName = "locs/"
 	if len(path)+len(locName)+2+4 > qtext.MaxOSPath {
-		console.Printf("TP_LoadLocFile: path name > MAX_OSPATH\n")
+		console.Printf("Loc file name too long\n")
 		return false
 	}
 	locName = qtext.Append(locName, path, qtext.MaxOSPath)

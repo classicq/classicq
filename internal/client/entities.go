@@ -89,7 +89,7 @@ func (c *Client) initEntities() bool {
 
 	for i := range int(numKnownModels) {
 		if c.modelNames[i] == "" {
-			sys.Fatalf("cl_modelnames[%d] not initialized", i)
+			sys.Fatalf("client: known model %d has no name", i)
 		}
 	}
 
@@ -262,7 +262,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 			moreBits |= uint16(c.netMessage.ReadUint8() << 8)
 		}
 		if moreBits&(protocol.FTEU2Unused1|protocol.FTEU2DrawFlags|protocol.FTEU2AbsLight|protocol.FTEU2DPFlags|protocol.FTEU2TagInfo|protocol.FTEU2Light|protocol.FTEU2Effect16|protocol.FTEU2FarMore) != 0 {
-			qerr.Errorf("Unsupported FTE delta morebits 0x%02x\n", moreBits)
+			qerr.Errorf("unsupported FTE delta bits 0x%02x", moreBits)
 		}
 	} else {
 		moreBits = 0
@@ -270,14 +270,14 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 
 	if moreBits&protocol.FTEU2EntityDbl != 0 {
 		if c.Session.Extensions&protocol.FTEXEntityDbl == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_ENTITYDBL")
+			qerr.Errorf("unexpected FTE_U2_ENTITYDBL")
 		}
 		to.Number += 512
 	}
 
 	if moreBits&protocol.FTEU2EntityDbl2 != 0 {
 		if c.Session.Extensions&protocol.FTEXEntityDbl2 == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_ENTITYDBL2")
+			qerr.Errorf("unexpected FTE_U2_ENTITYDBL2")
 		}
 		to.Number += 1024
 	}
@@ -290,7 +290,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 
 	if moreBits&protocol.FTEU2ModelDbl != 0 {
 		if c.Session.Extensions&protocol.FTEXModelDouble == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_MODELDBL bit")
+			qerr.Errorf("unexpected FTE_U2_MODELDBL")
 		}
 		if bits&protocol.UModel != 0 {
 			to.ModelIndex += 256
@@ -345,28 +345,28 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 
 	if moreBits&protocol.FTEU2Scale != 0 {
 		if c.Session.Extensions&protocol.FTEXScale == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_SCALE")
+			qerr.Errorf("unexpected FTE_U2_SCALE")
 		}
 		c.netMessage.ReadUint8()
 	}
 
 	if moreBits&protocol.FTEU2Trans != 0 {
 		if c.Session.Extensions&protocol.FTEXTrans == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_TRANS")
+			qerr.Errorf("unexpected FTE_U2_TRANS")
 		}
 		c.netMessage.ReadUint8()
 	}
 
 	if moreBits&protocol.FTEU2Fatness != 0 {
 		if c.Session.Extensions&protocol.FTEXFatness == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_FATNESS")
+			qerr.Errorf("unexpected FTE_U2_FATNESS")
 		}
 		c.netMessage.ReadUint8()
 	}
 
 	if moreBits&protocol.FTEU2ColourMod != 0 {
 		if c.Session.Extensions&protocol.FTEXColourMod == 0 {
-			qerr.Errorf("Got unexpected FTE_U2_COLOURMOD")
+			qerr.Errorf("unexpected FTE_U2_COLOURMOD")
 		}
 		c.netMessage.ReadUint8()
 		c.netMessage.ReadUint8()
@@ -374,7 +374,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 	}
 
 	if to.ModelIndex >= protocol.MaxModels {
-		qerr.Errorf("Model index %d out of range", to.ModelIndex)
+		qerr.Errorf("model index %d out of range", to.ModelIndex)
 	}
 }
 
@@ -389,7 +389,7 @@ func (c *Client) flushEntityPacket() {
 	for {
 		word := int(uint16(c.netMessage.ReadInt16()))
 		if c.netMessage.BadRead { // something didn't parse right...
-			qerr.Errorf("msg_badread in packetentities")
+			qerr.Errorf("bad read in packet entities")
 			return
 		}
 
@@ -468,7 +468,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 		word := int(uint16(c.netMessage.ReadInt16()))
 		if c.netMessage.BadRead {
 			// something didn't parse right...
-			qerr.Errorf("msg_badread in packetentities")
+			qerr.Errorf("bad read in packet entities")
 			return
 		}
 
@@ -476,7 +476,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 			for oldIndex < oldp.Count {
 				// copy all the rest of the entities from the old packet
 				if tooMany() {
-					qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+					qerr.Errorf("too many entities in a packet")
 				}
 				newp.Entities[newIndex] = oldp.Entities[oldIndex]
 				c.setupPacketEntity(newp.Entities[newIndex].Number, &newp.Entities[newIndex], false)
@@ -502,7 +502,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 
 			// copy one of the old entities over to the new packet unchanged
 			if tooMany() {
-				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+				qerr.Errorf("too many entities in a packet")
 			}
 			newp.Entities[newIndex] = oldp.Entities[oldIndex]
 			c.setupPacketEntity(oldNum, &newp.Entities[newIndex], word > 511)
@@ -527,7 +527,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 			}
 
 			if tooMany() {
-				qerr.Errorf("CL_ParsePacketEntities: newindex == MAX_PACKET_ENTITIES")
+				qerr.Errorf("too many entities in a packet")
 			}
 			c.parseDelta(&c.entities[newNum].baseline, &newp.Entities[newIndex], word)
 			c.setupPacketEntity(newNum, &newp.Entities[newIndex], word > 511)
@@ -636,10 +636,10 @@ func (c *Client) linkPacketEntities() {
 
 		var mod *model.Model
 		if state.ModelIndex < 0 || state.ModelIndex >= protocol.MaxModels {
-			qerr.Errorf("CL_LinkPacketEntities: bad modelindex")
+			qerr.Errorf("bad model index of a packet entity")
 		}
 		if mod = c.Game.Models[state.ModelIndex]; mod == nil {
-			qerr.Errorf("CL_LinkPacketEntities: bad modelindex")
+			qerr.Errorf("bad model index of a packet entity")
 		}
 
 		ent.Model = mod
@@ -896,7 +896,7 @@ func (c *Client) parsePlayerInfo() {
 
 	num := c.netMessage.ReadUint8()
 	if num >= protocol.MaxClients {
-		qerr.Errorf("CL_ParsePlayerinfo: num >= MAX_CLIENTS")
+		qerr.Errorf("player info with a bad player number")
 	}
 
 	info := &c.Game.Players[num]
@@ -1211,7 +1211,7 @@ func (c *Client) linkPlayers() {
 		}
 
 		if ent.Model = c.Game.Models[state.ModelIndex]; ent.Model == nil {
-			qerr.Errorf("CL_LinkPlayers: bad modelindex")
+			qerr.Errorf("bad model index of a player")
 		}
 		ent.SkinNum = state.skinNum
 		if state.ModelIndex == c.ModelIndices[ModelPlayer] {

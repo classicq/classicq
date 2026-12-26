@@ -663,7 +663,7 @@ func (c *Client) statsNewMap() {
 
 func (c *Client) statsEnterSlot(num int) {
 	if num < 0 || num >= protocol.MaxClients {
-		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("client: frag stats of a bad player number")
 	}
 
 	c.fragStats[num] = fragStats{}
@@ -684,7 +684,7 @@ func (c *Client) statsEnterSlot(num int) {
 // BasicStats fills in the frags, deaths, team kills and suicides of a player.
 func (c *Client) BasicStats(num int, stats []int) {
 	if num < 0 || num >= protocol.MaxClients {
-		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("client: frag stats of a bad player number")
 	}
 
 	stats[0] = c.fragStats[num].totalFrags
@@ -696,7 +696,7 @@ func (c *Client) BasicStats(num int, stats []int) {
 // FlagStats fills in the flag touches, fumbles and captures of a player.
 func (c *Client) FlagStats(num int, stats []int) {
 	if num < 0 || num >= protocol.MaxClients {
-		sys.Fatalf("Stats_EnterSlot: num < 0 || num >= MAX_CLIENTS")
+		sys.Fatalf("client: frag stats of a bad player number")
 	}
 
 	if !c.flagTouched && c.flagDropped && c.flagCaptured {

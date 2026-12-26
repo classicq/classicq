@@ -296,7 +296,7 @@ func (c *Client) parseTempEntity() {
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 225, 50)
 
 	default:
-		qerr.Errorf("CL_ParseTEnt: bad type")
+		qerr.Errorf("bad temp entity type")
 	}
 }
 

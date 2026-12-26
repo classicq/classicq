@@ -995,11 +995,11 @@ func (c *Client) Init() {
 	initChecks()
 
 	if c.basePalette, err = fs.Load("gfx/palette.lmp"); err != nil {
-		sys.Fatalf("Couldn't load gfx/palette.lmp")
+		sys.Fatalf("%v", err)
 	}
 	c.checkModelFile("gfx/palette.lmp", c.basePalette)
 	if c.colormap, err = fs.Load("gfx/colormap.lmp"); err != nil {
-		sys.Fatalf("Couldn't load gfx/colormap.lmp")
+		sys.Fatalf("%v", err)
 	}
 	c.checkModelFile("gfx/colormap.lmp", c.colormap)
 

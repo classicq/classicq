@@ -129,7 +129,7 @@ func (c *Client) demoWrite(data []byte) {
 	size := len(data)
 	if c.demoCacheAvailable {
 		if size > c.demoCache.MaxSize {
-			sys.Fatalf("CL_Demo_Write: size > democache.maxsize")
+			sys.Fatalf("client: demo write larger than the demo cache")
 		} else if size > c.demoCache.MaxSize-c.demoCache.Size {
 			console.Printf("Warning: democache overflow...flushing\n")
 			overflow := size - (c.demoCache.MaxSize - c.demoCache.Size)
@@ -502,7 +502,7 @@ func (c *Client) writeStartupData() {
 
 func (c *Client) demoRead(buf []byte) {
 	if _, err := io.ReadFull(c.playbackFile, buf); err != nil {
-		qerr.Errorf("Unexpected end of demo")
+		qerr.Errorf("unexpected end of demo")
 	}
 }
 
@@ -667,7 +667,7 @@ func (c *Client) getDemoMessage() bool {
 			read = true
 
 		default:
-			qerr.Errorf("Corrupted demo")
+			qerr.Errorf("corrupted demo")
 			return false
 		}
 
@@ -675,12 +675,12 @@ func (c *Client) getDemoMessage() bool {
 			// get the next message
 			c.netMessage.Size = c.demoReadInt32()
 			if c.netMessage.Size > c.netMessage.MaxSize {
-				console.DPrintf("CL_GetDemoMessage: cl_net_message.cursize > cl_net_message.maxsize")
+				console.DPrintf("Demo message larger than the message buffer\n")
 				c.EndGame()
 				panic(qerr.Abort{})
 			}
 			if c.netMessage.Size < 0 {
-				qerr.Errorf("Unexpected end of demo")
+				qerr.Errorf("unexpected end of demo")
 			}
 			if c.netMessage.Size == 0 {
 				continue

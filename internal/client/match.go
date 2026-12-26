@@ -627,11 +627,11 @@ func (c *Client) nameForMatchInfo(info *matchInfo) string {
 	default:
 		if info.matchType >= 0 && info.matchType < numMatchTypes {
 			if matchVars[info.matchType].format == nil {
-				sys.Fatalf("MT_NameForMatchInfo: NULL format")
+				sys.Fatalf("client: match type without a name format")
 			}
 			format = matchVars[info.matchType].format.String()
 		} else {
-			sys.Fatalf("Macro_Matchdesc : Unknown match type %d", info.matchType)
+			sys.Fatalf("client: unknown match type %d", info.matchType)
 		}
 	}
 
