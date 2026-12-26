@@ -355,7 +355,11 @@ func loadCharsetCommand() {
 }
 
 func (r *Renderer) initCharset() {
-	r.drawChars = r.Wad.Lump("conchars")
+	chars, ok := r.Wad.Lump("conchars")
+	if !ok {
+		sys.Fatalf("gfx.wad has no conchars lump")
+	}
+	r.drawChars = chars
 	for i := range 256 * 64 {
 		if r.drawChars[i] == 0 {
 			r.drawChars[i] = 255
@@ -606,20 +610,20 @@ func (r *Renderer) FadeScreen() bool {
 
 // a wad picture: int width, short height, then the pixels
 func (r *Renderer) loadWadPicture(name string) (pixels []byte, width, height int) {
-	data := r.Wad.Lump(name)
-
-	if data != nil { /* Always true, Quake sucks. */
-		width := int(int32(binary.LittleEndian.Uint32(data)))
-		height := int(int16(binary.LittleEndian.Uint16(data[4:])))
-
-		if validPictureSize(width, height) {
-			newData := make([]byte, width*height)
-			copy(newData, data[8:8+width*height])
-			return newData, width, height
-		}
+	data, ok := r.Wad.Lump(name)
+	if !ok {
+		return nil, 0, 0
 	}
 
-	return nil, 0, 0
+	width = int(int32(binary.LittleEndian.Uint32(data)))
+	height = int(int16(binary.LittleEndian.Uint16(data[4:])))
+	if !validPictureSize(width, height) {
+		return nil, 0, 0
+	}
+
+	pixels = make([]byte, width*height)
+	copy(pixels, data[8:8+width*height])
+	return pixels, width, height
 }
 
 func validPictureSize(width, height int) bool {

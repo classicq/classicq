@@ -19,12 +19,13 @@ package wad
 
 import (
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"sort"
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 const (
@@ -73,37 +74,46 @@ func readEntry(b []byte) entry {
 	}
 }
 
-// Load reads a WAD2 file from the search path and checks its directory. A
-// missing or damaged file is fatal.
-func Load(filename string) *File {
+// Load reads a WAD2 file from the search path and checks its directory.
+func Load(filename string) (*File, error) {
 	data, err := fs.Load(filename)
 	if err != nil {
-		sys.Fatalf("W_LoadWadFile: couldn't load %s", filename)
+		return nil, err
 	}
+
 	f := &File{data: data}
-	fileSize := len(data)
+	if err := f.readDirectory(); err != nil {
+		return nil, fmt.Errorf("%s: %w", filename, err)
+	}
+	return f, nil
+}
+
+// readDirectory reads the lump directory and checks that every lump lies
+// inside the file and clear of the directory.
+func (f *File) readDirectory() error {
+	fileSize := len(f.data)
 
 	if fileSize > 512*1024*1024 {
-		sys.Fatalf("Wad file %s is too large (%d bytes)\n", filename, fileSize)
+		return fmt.Errorf("file too large (%d bytes)", fileSize)
 	}
 
-	if len(f.data) < headerSize || string(f.data[:4]) != "WAD2" {
-		sys.Fatalf("Wad file %s doesn't have WAD2 id\n", filename)
+	if fileSize < headerSize || string(f.data[:4]) != "WAD2" {
+		return errors.New("not a WAD2 file")
 	}
 
 	numLumps := int(int32(binary.LittleEndian.Uint32(f.data[4:])))
 	dirOffset := int(int32(binary.LittleEndian.Uint32(f.data[8:])))
 
-	if numLumps >= 65536 {
-		sys.Fatalf("Wad file %s contains too many lumps (%d)\n", filename, numLumps)
+	if numLumps < 0 || numLumps >= 65536 {
+		return fmt.Errorf("bad lump count (%d)", numLumps)
 	}
 
-	if dirOffset >= 512*1024*1024 {
-		sys.Fatalf("Wad file %s has invalid info table offset (%d)\n", filename, dirOffset)
+	if dirOffset < 0 || dirOffset >= 512*1024*1024 {
+		return fmt.Errorf("bad directory offset (%d)", dirOffset)
 	}
 
 	if dirOffset >= fileSize || dirOffset+numLumps*entrySize > fileSize {
-		sys.Fatalf("Was file %s corrupt. Info table out of range.\n", filename)
+		return errors.New("directory out of range")
 	}
 
 	f.lumps = make([]entry, numLumps)
@@ -120,11 +130,11 @@ func Load(filename string) *File {
 		// cleanName stops at the first NUL, so a full 16 byte name is
 		// the unterminated case
 		if len(e.name) == 16 {
-			sys.Fatalf("Was file %s corrupt. Unterminated lump name.\n", filename)
+			return errors.New("unterminated lump name")
 		}
 
 		if e.size <= 0 || e.size >= 512*1024*1024 {
-			sys.Fatalf("Wad file %s contains lump with invalid size (%d)\n", filename, e.size)
+			return fmt.Errorf("lump %s has a bad size (%d)", e.name, e.size)
 		}
 
 		// Now find the largest possible size of the lump...
@@ -146,47 +156,41 @@ func Load(filename string) *File {
 
 		// Now verify that the lump is inside the file and not inside the lump info table
 		if e.pos < 0 || int(e.pos) >= fileSize {
-			sys.Fatalf("Wad file %s contains lump with invalid offset (%d)\n", filename, e.pos)
+			return fmt.Errorf("lump %s has a bad offset (%d)", e.name, e.pos)
 		}
 
 		if int(e.pos+e.size) >= fileSize {
-			sys.Fatalf("Wad file %s contains out of bounds lump\n", filename)
+			return fmt.Errorf("lump %s runs past the end of the file", e.name)
 		}
 
 		dirEnd := dirOffset + numLumps*entrySize
 		if !((int(e.pos) <= dirOffset && int(e.pos+e.size) <= dirOffset) ||
 			(int(e.pos) >= dirEnd && int(e.pos+e.size) >= dirEnd)) {
-			sys.Fatalf("Wad file %s contains lump and info table overlap\n", filename)
+			return fmt.Errorf("lump %s overlaps the directory", e.name)
 		}
 	}
 
-	return f
-}
-
-func (f *File) find(name string) *entry {
-	clean := cleanName(name)
-
-	for i := range f.lumps {
-		if clean == f.lumps[i].name {
-			return &f.lumps[i]
-		}
-	}
-
-	sys.Fatalf("W_GetLumpinfo: %s not found", name)
 	return nil
 }
 
-// Lump returns the data of the named lump. The slice runs on to the end of
-// the file. A missing lump is fatal.
-func (f *File) Lump(name string) []byte {
-	lump := f.find(name)
+// Lump returns the data of the named lump, if the file has it. The slice
+// runs on to the end of the file.
+func (f *File) Lump(name string) (data []byte, ok bool) {
+	clean := cleanName(name)
 
-	// the stock charset has no LED glyphs
-	if name == "conchars" {
-		if checksum.CRC(f.data[lump.pos:lump.pos+lump.size]) == 798 {
+	for i := range f.lumps {
+		lump := &f.lumps[i]
+		if clean != lump.name {
+			continue
+		}
+
+		// the stock charset has no LED glyphs
+		if name == "conchars" && checksum.CRC(f.data[lump.pos:lump.pos+lump.size]) == 798 {
 			insertOcranaLEDs(f.data[lump.pos:])
 		}
+
+		return f.data[lump.pos:], true
 	}
 
-	return f.data[lump.pos:]
+	return nil, false
 }

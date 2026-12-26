@@ -20,14 +20,13 @@ package wad
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 const maxTextures = 16384
@@ -69,8 +68,8 @@ func (t *Textures) Close() {
 }
 
 // Open adds the lumps of a WAD3 file to the set; a lump replaces an earlier
-// one of the same name. A file that cannot be found is a host error.
-func (t *Textures) Open(filename string) {
+// one of the same name.
+func (t *Textures) Open(filename string) error {
 	var file *os.File
 	var err error
 
@@ -80,48 +79,45 @@ func (t *Textures) Open(filename string) {
 		}
 	}
 	if err != nil {
-		qerr.Errorf("Couldn't load halflife wad \"%s\"\n", filename)
+		return err
 	}
 
+	if err := t.add(file); err != nil {
+		file.Close()
+		return fmt.Errorf("%s: %w", filename, err)
+	}
+	return nil
+}
+
+// add reads the directory of an open wad into the set.
+func (t *Textures) add(file *os.File) error {
 	var header [headerSize]byte
 	if _, err := io.ReadFull(file, header[:]); err != nil {
-		console.Printf("WAD3_LoadTextureWadFile: unable to read wad header")
-		file.Close()
-		return
+		return err
 	}
 
 	if string(header[:4]) != "WAD3" {
-		console.Printf("WAD3_LoadTextureWadFile: Wad file %s doesn't have WAD3 id\n", filename)
-		file.Close()
-		return
+		return errors.New("not a WAD3 file")
 	}
 
 	numLumps := int(int32(binary.LittleEndian.Uint32(header[4:])))
 	if numLumps < 1 || numLumps > maxTextures {
-		console.Printf("WAD3_LoadTextureWadFile: invalid number of dir (%d)\n", numLumps)
-		file.Close()
-		return
+		return fmt.Errorf("bad lump count (%d)", numLumps)
 	}
 
 	if len(t.lumps)+numLumps > maxTextures {
-		console.Printf("WAD3_LoadTextureWadFile: Too many dir loaded\n")
-		file.Close()
-		return
+		return errors.New("too many textures in the open wads")
 	}
 
-	// the seek is absolute like in C, so a wad inside a pak reads wrong
+	// the seek is absolute, so a wad inside a pak reads wrong
 	dirOffset := int(int32(binary.LittleEndian.Uint32(header[8:])))
 	if _, err := file.Seek(int64(dirOffset), io.SeekStart); err != nil {
-		console.Printf("WAD3_LoadTextureWadFile: unable to seek to lump table")
-		file.Close()
-		return
+		return err
 	}
 
 	dir := make([]byte, entrySize*numLumps)
 	if _, err := io.ReadFull(file, dir); err != nil {
-		console.Printf("WAD3_LoadTextureWadFile: unable to read lump table")
-		file.Close()
-		return
+		return err
 	}
 
 	for i := range numLumps {
@@ -140,16 +136,15 @@ func (t *Textures) Open(filename string) {
 		t.lumps[j].pos = int(e.pos)
 		t.lumps[j].size = int(e.diskSize)
 	}
+
+	return nil
 }
 
-// miptexRGBA converts the paletted pixels of a miptex to RGBA. In a texture
-// named with a leading '{' the last palette entry is transparent.
+// miptexRGBA converts the paletted pixels of a miptex that has them to RGBA.
+// In a texture named with a leading '{' the last palette entry is
+// transparent.
 func miptexRGBA(tex []byte) []byte {
 	offset := int(int32(binary.LittleEndian.Uint32(tex[24:])))
-	if offset == 0 {
-		sys.Fatalf("ConvertWad3ToRGBA: tex->offsets[0] == 0")
-	}
-
 	width := int(int32(binary.LittleEndian.Uint32(tex[16:])))
 	height := int(int32(binary.LittleEndian.Uint32(tex[20:])))
 	size := width * height
@@ -176,10 +171,10 @@ func miptexRGBA(tex []byte) []byte {
 
 // Load returns the RGBA pixels of a map texture: from the miptex itself when
 // it has them, otherwise from the lump of the same name and size in the set.
-// It returns nil when there is none.
-func (t *Textures) Load(miptex []byte) []byte {
-	if int32(binary.LittleEndian.Uint32(miptex[24:])) != 0 {
-		return miptexRGBA(miptex)
+// The pixels are nil when the set has no such lump.
+func (t *Textures) Load(miptex []byte) ([]byte, error) {
+	if binary.LittleEndian.Uint32(miptex[24:]) != 0 {
+		return miptexRGBA(miptex), nil
 	}
 
 	name := cleanName(qtext.CString(miptex[:16]))
@@ -190,21 +185,25 @@ func (t *Textures) Load(miptex []byte) []byte {
 
 		file := t.lumps[i].file
 		if _, err := file.Seek(int64(t.lumps[i].pos), io.SeekStart); err != nil {
-			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
-			return nil
+			return nil, fmt.Errorf("texture %s: %w", name, err)
 		}
 
 		tex := make([]byte, t.lumps[i].size)
-		if _, err := io.ReadFull(file, tex); err != nil || len(tex) < miptexHeaderSize {
-			console.Printf("WAD3_LoadTexture: corrupt WAD3 file")
-			return nil
+		if _, err := io.ReadFull(file, tex); err != nil {
+			return nil, fmt.Errorf("texture %s: %w", name, err)
+		}
+		if len(tex) < miptexHeaderSize {
+			return nil, fmt.Errorf("texture %s: lump too short", name)
 		}
 
-		if bytes.Equal(tex[16:24], miptex[16:24]) {
-			return miptexRGBA(tex)
+		if !bytes.Equal(tex[16:24], miptex[16:24]) {
+			return nil, nil
 		}
-		return nil
+		if binary.LittleEndian.Uint32(tex[24:]) == 0 {
+			return nil, fmt.Errorf("texture %s: lump without pixels", name)
+		}
+		return miptexRGBA(tex), nil
 	}
 
-	return nil
+	return nil, nil
 }

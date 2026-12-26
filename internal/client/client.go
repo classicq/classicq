@@ -987,11 +987,13 @@ func (c *Client) Init() {
 	c.Session.GameDirFile = fs.GameDirName
 	c.Session.gameDir = fs.GameDir
 
-	c.renderer.Wad = wad.Load("gfx.wad")
+	var err error
+	if c.renderer.Wad, err = wad.Load("gfx.wad"); err != nil {
+		sys.Fatalf("%v", err)
+	}
 
 	initChecks()
 
-	var err error
 	if c.basePalette, err = fs.Load("gfx/palette.lmp"); err != nil {
 		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}

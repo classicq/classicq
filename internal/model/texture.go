@@ -18,7 +18,9 @@
 package model
 
 import (
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
@@ -67,7 +69,21 @@ var texWads wad.Textures
 // WadTexture returns the RGBA pixels of a Half-Life map texture from the wads
 // the map names, or nil when none has it.
 func WadTexture(miptex []byte) []byte {
-	return texWads.Load(miptex)
+	pixels, err := texWads.Load(miptex)
+	if err != nil {
+		console.Printf("%v\n", err)
+	}
+	return pixels
+}
+
+// openTextureWad adds a wad that the map names to the texture wads.
+func openTextureWad(name string) {
+	err := texWads.Open(name)
+	if errors.Is(err, os.ErrNotExist) {
+		qerr.Errorf("Couldn't load halflife wad \"%s\"\n", name)
+	} else if err != nil {
+		console.Printf("%v\n", err)
+	}
 }
 
 // NoTexture is the checkerboard that stands in for a texture a map does not
@@ -390,7 +406,7 @@ func openEntityWads(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						texWads.Open(value[j:i])
+						openTextureWad(value[j:i])
 					}
 					j = i + 1
 					if c == 0 {
