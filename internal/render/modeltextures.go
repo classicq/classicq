@@ -20,7 +20,6 @@ package render
 import (
 	"fmt"
 
-	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
@@ -135,7 +134,6 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 
 	if mod.BSPVersion == model.BSPVersionHL {
 		if data := model.WadTexture(mt); data != nil {
-			fs.NetPath = ""
 			alphaFlag := 0
 			if model.IsAlphaTexture(tx.Name) {
 				alphaFlag = texAlpha

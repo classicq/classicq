@@ -46,12 +46,8 @@ config files) will be saved to.
 // GameDirName is the name of the game directory, without its path.
 var GameDirName string
 
-// Left behind by the last Open: the size of the file and where it was
-// found.
-var (
-	FileSize int
-	NetPath  string
-)
+// FileSize is the size of the file found by the last Open.
+var FileSize int
 
 // The directories of the running game.
 var (
@@ -145,10 +141,9 @@ func compareName(p packFile, name string) int {
 }
 
 // Open finds the file in the search path and returns it positioned at the
-// data, with the length, or nil and -1. It sets FileSize and NetPath.
+// data, with the length, or nil and -1. It sets FileSize.
 func Open(filename string) (*os.File, int) {
 	FileSize = -1
-	NetPath = ""
 
 	// search through the path, one element at a time
 	for search := searchPaths; search != nil; search = search.next {
@@ -169,17 +164,16 @@ func Open(filename string) (*os.File, int) {
 				}
 				f.Seek(int64(entry.offset), io.SeekStart)
 				FileSize = int(entry.size)
-				NetPath = qtext.Truncate(fmt.Sprintf("%s#%d", pak.filename, i), qtext.MaxOSPath)
 				return f, FileSize
 			}
 		} else {
-			NetPath = qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
-			f, err := os.Open(NetPath)
+			path := qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
+			f, err := os.Open(path)
 			if err != nil {
 				continue
 			}
 			if cvar.Developer.Float() != 0 {
-				sys.Printf("FindFile: %s\n", NetPath)
+				sys.Printf("FindFile: %s\n", path)
 			}
 			FileSize = fileLength(f)
 			return f, FileSize
@@ -204,8 +198,7 @@ func Exists(filename string) bool {
 				return true
 			}
 		} else {
-			NetPath = qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
-			f, err := os.Open(NetPath)
+			f, err := os.Open(qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath))
 			if err != nil {
 				continue
 			}
