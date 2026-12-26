@@ -18,9 +18,9 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
@@ -112,10 +112,10 @@ func (m *Model) loadSpriteFrame(data []byte, dst **SpriteFrame, frameNum int) []
 	return data[spriteFrameSize+size:]
 }
 
-func (m *Model) loadSpriteGroup(data []byte, dst **SpriteGroup, frameNum int) []byte {
+func (m *Model) loadSpriteGroup(data []byte, dst **SpriteGroup, frameNum int) ([]byte, error) {
 	numFrames := int(leLong(data))
 	if numFrames < 1 || numFrames >= 65536 {
-		qerr.Errorf("Invalid number of sprite frames")
+		return nil, fmt.Errorf("bad frame count %d in a group", numFrames)
 	}
 
 	group := &SpriteGroup{Frames: make([]*SpriteFrame, numFrames)}
@@ -133,7 +133,7 @@ func (m *Model) loadSpriteGroup(data []byte, dst **SpriteGroup, frameNum int) []
 	for i := range numFrames {
 		out[i] = leFloat(intervals[i*spriteIntervalSize:])
 		if out[i] <= 0.0 {
-			qerr.Errorf("Mod_LoadSpriteGroup: interval <= 0")
+			return nil, errors.New("bad interval in a frame group")
 		}
 	}
 
@@ -143,17 +143,16 @@ func (m *Model) loadSpriteGroup(data []byte, dst **SpriteGroup, frameNum int) []
 		rest = m.loadSpriteFrame(rest, &group.Frames[i], frameNum*100+i)
 	}
 
-	return rest
+	return rest, nil
 }
 
-func (m *Model) loadSprite(buffer []byte) {
+func (m *Model) loadSprite(buffer []byte) error {
 	data := buffer
 
 	version := int(leLong(data[4:]))
 
 	if version != spriteVersion {
-		qerr.Errorf("Mod_LoadSpriteModel: %s has wrong version number (%d should be %d)", m.Name, version, spriteVersion)
-		return
+		return fmt.Errorf("sprite version %d, want %d", version, spriteVersion)
 	}
 
 	numFrames := int(leLong(data[24:]))
@@ -181,7 +180,7 @@ func (m *Model) loadSprite(buffer []byte) {
 
 	// load the frames
 	if numFrames < 1 {
-		qerr.Errorf("Mod_LoadSpriteModel: Invalid # of frames: %d\n", numFrames)
+		return fmt.Errorf("bad frame count %d", numFrames)
 	}
 
 	m.NumFrames = numFrames
@@ -195,9 +194,15 @@ func (m *Model) loadSprite(buffer []byte) {
 		if frameType == SpriteFrameSingle {
 			frameData = m.loadSpriteFrame(frameData[4:], &sprite.Frames[i].Frame, i)
 		} else {
-			frameData = m.loadSpriteGroup(frameData[4:], &sprite.Frames[i].Group, i)
+			var err error
+			frameData, err = m.loadSpriteGroup(frameData[4:], &sprite.Frames[i].Group, i)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
 	m.Type = TypeSprite
+
+	return nil
 }

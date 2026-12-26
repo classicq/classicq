@@ -246,7 +246,13 @@ func (c *Client) nextModelDownload() {
 			break
 		}
 
-		c.Game.Models[i] = model.ForName(c.Game.ModelNames[i], false)
+		mod, err := model.ForName(c.Game.ModelNames[i])
+		if err != nil {
+			console.Printf("\nCouldn't load a required model: %v\n\n", err)
+			c.EndGame()
+			return
+		}
+		c.Game.Models[i] = mod
 
 		if strings.HasPrefix(c.Game.ModelNames[i], "progs/v_") {
 			switch c.Game.ModelNames[i][8:] {
@@ -267,12 +273,6 @@ func (c *Client) nextModelDownload() {
 			case "light.mdl":
 				c.Game.weaponModels[7] = i
 			}
-		}
-
-		if c.Game.Models[i] == nil {
-			console.Printf("\nThe required model file '%s' could not be found or downloaded.\n\n", c.Game.ModelNames[i])
-			c.EndGame()
-			return
 		}
 	}
 

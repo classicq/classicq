@@ -155,12 +155,21 @@ func (c *Client) parseBeam(m *model.Model) {
 	console.DPrintf("beam list overflow!\n")
 }
 
+// requiredModel loads a model the effects cannot do without.
+func requiredModel(name string) *model.Model {
+	mod, err := model.ForName(name)
+	if err != nil {
+		qerr.Errorf("%v", err)
+	}
+	return mod
+}
+
 func (c *Client) explosionSprite(pos qmath.Vec3) {
 	ex := c.allocExplosion()
 	ex.origin = pos
 	ex.start = float32(c.Game.Time)
 	if c.explosionModel == nil {
-		c.explosionModel = model.ForName("progs/s_explod.spr", true)
+		c.explosionModel = requiredModel("progs/s_explod.spr")
 	}
 	ex.model = c.explosionModel
 }
@@ -248,19 +257,19 @@ func (c *Client) parseTempEntity() {
 
 	case protocol.TELightning1: // lightning bolts
 		if c.bolt1Model == nil {
-			c.bolt1Model = model.ForName("progs/bolt.mdl", true)
+			c.bolt1Model = requiredModel("progs/bolt.mdl")
 		}
 		c.parseBeam(c.bolt1Model)
 
 	case protocol.TELightning2: // lightning bolts
 		if c.bolt2Model == nil {
-			c.bolt2Model = model.ForName("progs/bolt2.mdl", true)
+			c.bolt2Model = requiredModel("progs/bolt2.mdl")
 		}
 		c.parseBeam(c.bolt2Model)
 
 	case protocol.TELightning3: // lightning bolts
 		if c.bolt3Model == nil {
-			c.bolt3Model = model.ForName("progs/bolt3.mdl", true)
+			c.bolt3Model = requiredModel("progs/bolt3.mdl")
 		}
 		c.parseBeam(c.bolt3Model)
 

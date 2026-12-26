@@ -18,9 +18,9 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -236,14 +236,14 @@ func floodFillSkin(skin []byte, width, height int) {
 	}
 }
 
-func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) []byte {
+func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) ([]byte, error) {
 	var texNum, fbTexNum int
 
 	// taken once, as in the original: every flood fill works on the first skin
 	skin := data[4:]
 
 	if numSkins < 1 || numSkins > maxSkins {
-		qerr.Errorf("Mod_LoadAllSkins: Invalid # of skins: %d\n", numSkins)
+		return nil, fmt.Errorf("bad skin count %d", numSkins)
 	}
 
 	s := alias.skinWidth * alias.skinHeight
@@ -298,10 +298,10 @@ func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) []byte {
 		}
 	}
 
-	return data
+	return data, nil
 }
 
-func (m *Model) loadAlias(buffer []byte) {
+func (m *Model) loadAlias(buffer []byte) error {
 	// some models are special
 	if m.Name == "progs/player.mdl" {
 		m.Hint = HintPlayer
@@ -322,13 +322,12 @@ func (m *Model) loadAlias(buffer []byte) {
 	version := int(leLong(data[4:]))
 
 	if version != aliasVersion {
-		qerr.Errorf("Mod_LoadAliasModel: %s has wrong version number (%d should be %d)\n", m.Name, version, aliasVersion)
-		return
+		return fmt.Errorf("alias model version %d, want %d", version, aliasVersion)
 	}
 
 	numFrames := int(leLong(data[68:]))
 	if numFrames < 1 || numFrames > 65535 {
-		qerr.Errorf("Mod_LoadAliasModel: Invalid number of alias frames")
+		return fmt.Errorf("bad frame count %d", numFrames)
 	}
 
 	// allocate space for a working header, plus all the data except the frames, skin and group info
@@ -343,23 +342,23 @@ func (m *Model) loadAlias(buffer []byte) {
 	alias.skinHeight = int(leLong(data[56:]))
 
 	if alias.skinHeight > maxSkinHeight {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has a skin taller than %d", m.Name, maxSkinHeight)
+		return fmt.Errorf("skin taller than %d", maxSkinHeight)
 	}
 
 	alias.NumVerts = int(leLong(data[60:]))
 
 	if alias.NumVerts <= 0 {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has no vertices", m.Name)
+		return errors.New("no vertices")
 	}
 
 	if alias.NumVerts > maxAliasVerts {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has too many vertices", m.Name)
+		return errors.New("too many vertices")
 	}
 
 	alias.NumTris = int(leLong(data[64:]))
 
 	if alias.NumTris <= 0 {
-		qerr.Errorf("Mod_LoadAliasModel: model %s has no triangles", m.Name)
+		return errors.New("no triangles")
 	}
 
 	alias.NumFrames = numFrames
@@ -375,8 +374,10 @@ func (m *Model) loadAlias(buffer []byte) {
 	}
 
 	// load the skins
-	rest := data[aliasHeaderSize:]
-	rest = m.loadSkins(alias, alias.NumSkins, rest)
+	rest, err := m.loadSkins(alias, alias.NumSkins, data[aliasHeaderSize:])
+	if err != nil {
+		return err
+	}
 
 	// load base s and t vertices
 	stData := rest
@@ -432,4 +433,6 @@ func (m *Model) loadAlias(buffer []byte) {
 	alias.buildMesh()
 
 	m.alias = alias
+
+	return nil
 }

@@ -24,7 +24,6 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/wad"
 )
@@ -76,14 +75,15 @@ func WadTexture(miptex []byte) []byte {
 	return pixels
 }
 
-// openTextureWad adds a wad that the map names to the texture wads.
-func openTextureWad(name string) {
+// openTextureWad adds a wad that the map names to the texture wads. A wad that
+// is there but cannot be used is reported and skipped.
+func openTextureWad(name string) error {
 	err := texWads.Open(name)
-	if errors.Is(err, os.ErrNotExist) {
-		qerr.Errorf("Couldn't load halflife wad \"%s\"\n", name)
-	} else if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		console.Printf("%v\n", err)
+		return nil
 	}
+	return err
 }
 
 // NoTexture is the checkerboard that stands in for a texture a map does not
@@ -138,19 +138,19 @@ func IsAlphaTexture(name string) bool {
 // a texture record: name[16], width, height, offsets[4]
 const miptexSize = 40
 
-func (m *Model) loadTextures(l *lump) {
+func (m *Model) loadTextures(l *lump) error {
 	var anims, altAnims [10]*Texture
 
 	if l.length == 0 {
 		m.Textures = nil
-		return
+		return nil
 	}
 
 	data := lumpData(l)
 	numMiptex := int(leLong(data))
 
 	if numMiptex < 0 || numMiptex > 4096 {
-		qerr.Errorf("Mod_LoadTextures: bogus nummiptex %d in %s", numMiptex, m.Name)
+		return fmt.Errorf("bad texture count %d", numMiptex)
 	}
 
 	var block []Texture
@@ -188,7 +188,7 @@ func (m *Model) loadTextures(l *lump) {
 		tx.Height = uint32(leLong(mt[20:]))
 
 		if tx.Width&15 != 0 || tx.Height&15 != 0 {
-			qerr.Errorf("Mod_LoadTextures: Texture %.16s is not 16 aligned", name)
+			return fmt.Errorf("texture %.16s is not 16 aligned", name)
 		}
 
 		if !noData {
@@ -238,7 +238,7 @@ func (m *Model) loadTextures(l *lump) {
 			altAnims[altTotal] = tx
 			altTotal++
 		} else {
-			qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
+			return fmt.Errorf("bad animating texture %.16s", tx.Name)
 		}
 
 		for j := i + 1; j < numMiptex; j++ {
@@ -267,7 +267,7 @@ func (m *Model) loadTextures(l *lump) {
 					altTotal = num + 1
 				}
 			} else {
-				qerr.Errorf("Mod_LoadTextures: Bad animating texture %.16s", tx.Name)
+				return fmt.Errorf("bad animating texture %.16s", tx.Name)
 			}
 		}
 
@@ -276,7 +276,7 @@ func (m *Model) loadTextures(l *lump) {
 		for j := 0; j < total; j++ {
 			tx2 := anims[j]
 			if tx2 == nil {
-				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
+				return fmt.Errorf("missing frame %d of %.16s", j, tx.Name)
 			}
 			tx2.AnimTotal = total * animCycle
 			tx2.AnimMin = j * animCycle
@@ -289,7 +289,7 @@ func (m *Model) loadTextures(l *lump) {
 		for j := 0; j < altTotal; j++ {
 			tx2 := altAnims[j]
 			if tx2 == nil {
-				qerr.Errorf("Mod_LoadTextures: Missing frame %d of %.16s", j, tx.Name)
+				return fmt.Errorf("missing frame %d of %.16s", j, tx.Name)
 			}
 			tx2.AnimTotal = altTotal * animCycle
 			tx2.AnimMin = j * animCycle
@@ -300,13 +300,15 @@ func (m *Model) loadTextures(l *lump) {
 			}
 		}
 	}
+
+	return nil
 }
 
 const texInfoSize = 40
 
-func (m *Model) loadTexInfo(l *lump) {
+func (m *Model) loadTexInfo(l *lump) error {
 	if l.length%texInfoSize != 0 {
-		qerr.Errorf("Mod_LoadTexinfo: funny lump size in %s", m.Name)
+		return errors.New("bad texinfo lump size")
 	}
 	count := int(l.length) / texInfoSize
 	in := lumpData(l)
@@ -331,7 +333,7 @@ func (m *Model) loadTexInfo(l *lump) {
 			o.Flags = 0
 		} else {
 			if miptex >= len(m.Textures) {
-				qerr.Errorf("Mod_LoadTexinfo: miptex >= model->numtextures")
+				return errors.New("bad texture number in a texinfo")
 			}
 			o.Texture = m.Textures[miptex]
 			if o.Texture == nil {
@@ -340,28 +342,30 @@ func (m *Model) loadTexInfo(l *lump) {
 			}
 		}
 	}
+
+	return nil
 }
 
-func openEntityWads(data string) {
+func openEntityWads(data string) error {
 	var token string
 	var ok bool
 
 	texWads.Close()
 
 	if data == "" {
-		return
+		return nil
 	}
 	if token, data, ok = qtext.Parse(data); !ok {
-		return
+		return nil
 	}
 
 	if qtext.At(token, 0) != '{' {
-		return // error
+		return nil // malformed
 	}
 
 	for {
 		if token, data, ok = qtext.Parse(data); !ok {
-			return // error
+			return nil // malformed
 		}
 
 		if qtext.At(token, 0) == '}' {
@@ -379,7 +383,7 @@ func openEntityWads(data string) {
 		}
 
 		if token, data, ok = qtext.Parse(data); !ok {
-			return // error
+			return nil // malformed
 		}
 
 		value := qtext.Truncate(token, 1024)
@@ -406,7 +410,9 @@ func openEntityWads(data string) {
 					j = i + 1
 				} else if c == ';' || c == 0 {
 					if j < i {
-						openTextureWad(value[j:i])
+						if err := openTextureWad(value[j:i]); err != nil {
+							return err
+						}
 					}
 					j = i + 1
 					if c == 0 {
@@ -416,4 +422,6 @@ func openEntityWads(data string) {
 			}
 		}
 	}
+
+	return nil
 }

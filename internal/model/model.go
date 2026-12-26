@@ -19,14 +19,14 @@ package model
 
 import (
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"math"
 	"strings"
 
 	"github.com/classicq/classicq/internal/fs"
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 // Flags from the header of an alias model: the trail the client gives an
@@ -206,7 +206,7 @@ func Clear() {
 // find returns the model of that name, a new one that is yet to be loaded
 // when there is none. A * and a number after the name of a loaded map pick
 // one of its inline models.
-func find(name string) *Model {
+func find(name string) (*Model, error) {
 	var searchName string
 
 	before, after, ok := strings.Cut(name, "*")
@@ -217,7 +217,7 @@ func find(name string) *Model {
 	}
 
 	if searchName == "" {
-		sys.Fatalf("Mod_ForName: NULL name")
+		return nil, errors.New("model without a name")
 	}
 
 	// search the currently loaded models
@@ -231,12 +231,12 @@ func find(name string) *Model {
 
 	if ok {
 		if mod == nil {
-			sys.Fatalf("Mod_FindName: Submodel for non-existant model %s requested\n", searchName)
+			return nil, fmt.Errorf("%s: the map is not loaded", name)
 		}
 
 		submodel := qtext.Atoi(after)
 		if !(submodel > 0 && submodel < mod.NumSubmodels) {
-			sys.Fatalf("Mod_FindName: Requested submodel %d out of range\n", submodel)
+			return nil, fmt.Errorf("%s: no such submodel", name)
 		}
 
 		mod = &mod.Submodels[submodel-1]
@@ -249,23 +249,19 @@ func find(name string) *Model {
 		firstModel = mod
 	}
 
-	return mod
+	return mod, nil
 }
 
-// load reads and parses the file of the model, unless that is done. It
-// returns nil when the file is missing and crash is not set.
-func (m *Model) load(crash bool) *Model {
+// load reads and parses the file of the model, unless that is done.
+func (m *Model) load() error {
 	if !m.needLoad {
-		return m
+		return nil
 	}
 
 	// load the file
 	buf, err := fs.Load(m.Name)
 	if err != nil {
-		if crash {
-			qerr.Errorf("Mod_LoadModel: %s not found", m.Name)
-		}
-		return nil
+		return err
 	}
 
 	host.FileLoaded(m.Name, buf)
@@ -280,21 +276,30 @@ func (m *Model) load(crash bool) *Model {
 
 	switch ident {
 	case AliasMagic:
-		m.loadAlias(buf)
+		err = m.loadAlias(buf)
 	case spriteMagic:
-		m.loadSprite(buf)
+		err = m.loadSprite(buf)
 	default:
-		m.loadBrush(buf)
+		err = m.loadBrush(buf)
+	}
+	if err != nil {
+		m.needLoad = true
+		return fmt.Errorf("%s: %w", m.Name, err)
 	}
 
-	return m
+	return nil
 }
 
-// ForName returns the model of that name, loading it on first use. A missing
-// file gives nil, or a host error when crash is set.
-func ForName(name string, crash bool) *Model {
-	mod := find(name)
-	return mod.load(crash)
+// ForName returns the model of that name, loading it on first use.
+func ForName(name string) (*Model, error) {
+	mod, err := find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := mod.load(); err != nil {
+		return nil, err
+	}
+	return mod, nil
 }
 
 func leFloat(b []byte) float32 { return math.Float32frombits(binary.LittleEndian.Uint32(b)) }

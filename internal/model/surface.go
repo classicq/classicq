@@ -18,11 +18,10 @@
 package model
 
 import (
+	"errors"
 	"math"
 
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 // MaxLightmaps is the number of light styles a surface can have.
@@ -105,9 +104,9 @@ type Surface struct {
 	Samples      []byte            // [numstyles*surfsize], into lightdata
 }
 
-func (m *Model) loadVertexes(l *lump) {
+func (m *Model) loadVertexes(l *lump) error {
 	if l.length%12 != 0 {
-		qerr.Errorf("Mod_LoadVertexes: funny lump size in %s", m.Name)
+		return errors.New("bad vertex lump size")
 	}
 	count := int(l.length) / 12
 	in := lumpData(l)
@@ -120,11 +119,13 @@ func (m *Model) loadVertexes(l *lump) {
 		out[i].Position[1] = leFloat(in[i*12+4:])
 		out[i].Position[2] = leFloat(in[i*12+8:])
 	}
+
+	return nil
 }
 
-func (m *Model) loadEdges(l *lump) {
+func (m *Model) loadEdges(l *lump) error {
 	if l.length%4 != 0 {
-		qerr.Errorf("Mod_LoadEdges: funny lump size in %s", m.Name)
+		return errors.New("bad edge lump size")
 	}
 	count := int(l.length) / 4
 	in := lumpData(l)
@@ -137,11 +138,13 @@ func (m *Model) loadEdges(l *lump) {
 		out[i].V[0] = uint32(uint16(leShort(in[i*4:])))
 		out[i].V[1] = uint32(uint16(leShort(in[i*4+2:])))
 	}
+
+	return nil
 }
 
-func (m *Model) loadEdgesBSP2(l *lump) {
+func (m *Model) loadEdgesBSP2(l *lump) error {
 	if l.length%8 != 0 {
-		qerr.Errorf("Mod_LoadEdgesBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad edge lump size")
 	}
 	count := int(l.length) / 8
 	in := lumpData(l)
@@ -154,10 +157,12 @@ func (m *Model) loadEdgesBSP2(l *lump) {
 		out[i].V[0] = uint32(leLong(in[i*8:]))
 		out[i].V[1] = uint32(leLong(in[i*8+4:]))
 	}
+
+	return nil
 }
 
 // calcSurfaceExtents fills in the texture mins and the extents of a surface.
-func (m *Model) calcSurfaceExtents(s *Surface) {
+func (m *Model) calcSurfaceExtents(s *Surface) error {
 	var mins, maxs [2]float32
 	var bmins, bmaxs [2]int
 	var v *Vertex
@@ -171,10 +176,10 @@ func (m *Model) calcSurfaceExtents(s *Surface) {
 		e := m.SurfEdges[s.FirstEdge+i]
 		if e < 0 {
 			if -e >= m.NumEdges {
-				qerr.Errorf("CalcSurfaceExtents: Bad surface edge")
+				return errors.New("bad surface edge")
 			}
 		} else if e >= m.NumEdges {
-			qerr.Errorf("CalcSurfaceExtents: Bad surface edge")
+			return errors.New("bad surface edge")
 		}
 
 		if e >= 0 {
@@ -204,9 +209,11 @@ func (m *Model) calcSurfaceExtents(s *Surface) {
 		s.TextureMins[i] = int16(bmins[i] * 16)
 		s.Extents[i] = int16((bmaxs[i] - bmins[i]) * 16)
 		if tex.Flags&TexSpecial == 0 && s.Extents[i] > 512 /* 256 */ {
-			qerr.Errorf("CalcSurfaceExtents: Bad surface extents")
+			return errors.New("bad surface extents")
 		}
 	}
+
+	return nil
 }
 
 // the drawing flags shared by both face loaders
@@ -237,14 +244,14 @@ func (m *Model) surfaceFlags(out *Surface, flags byte) byte {
 	return flags
 }
 
-func (m *Model) loadFaces(l *lump) {
+func (m *Model) loadFaces(l *lump) error {
 	if l.length%faceSize != 0 {
-		qerr.Errorf("Mod_LoadFaces: funny lump size in %s", m.Name)
+		return errors.New("bad face lump size")
 	}
 	count := int(l.length) / faceSize
 
 	if count > 65535 {
-		sys.Fatalf("Mod_LoadFaces: count > 65535")
+		return errors.New("too many faces")
 	}
 
 	in := lumpData(l)
@@ -272,7 +279,9 @@ func (m *Model) loadFaces(l *lump) {
 
 		o.TexInfo = &m.texInfo[leShort(b[10:])]
 
-		m.calcSurfaceExtents(o)
+		if err := m.calcSurfaceExtents(o); err != nil {
+			return err
+		}
 
 		// lighting info
 		for i := range MaxLightmaps {
@@ -282,11 +291,13 @@ func (m *Model) loadFaces(l *lump) {
 
 		m.SurfFlags[surfNum] = m.surfaceFlags(o, flags)
 	}
+
+	return nil
 }
 
-func (m *Model) loadFacesBSP2(l *lump) {
+func (m *Model) loadFacesBSP2(l *lump) error {
 	if l.length%faceSizeBSP2 != 0 {
-		qerr.Errorf("Mod_LoadFacesBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad face lump size")
 	}
 	count := int(l.length) / faceSizeBSP2
 
@@ -315,7 +326,9 @@ func (m *Model) loadFacesBSP2(l *lump) {
 
 		o.TexInfo = &m.texInfo[leLong(b[16:])]
 
-		m.calcSurfaceExtents(o)
+		if err := m.calcSurfaceExtents(o); err != nil {
+			return err
+		}
 
 		for i := range MaxLightmaps {
 			o.Styles[i] = b[20+i]
@@ -324,11 +337,13 @@ func (m *Model) loadFacesBSP2(l *lump) {
 
 		m.SurfFlags[surfNum] = m.surfaceFlags(o, flags)
 	}
+
+	return nil
 }
 
-func (m *Model) loadSurfEdges(l *lump) {
+func (m *Model) loadSurfEdges(l *lump) error {
 	if l.length%4 != 0 {
-		qerr.Errorf("Mod_LoadSurfedges: funny lump size in %s", m.Name)
+		return errors.New("bad surfedge lump size")
 	}
 	count := int(l.length) / 4
 	in := lumpData(l)
@@ -339,11 +354,13 @@ func (m *Model) loadSurfEdges(l *lump) {
 	for i := range count {
 		out[i] = int(leLong(in[i*4:]))
 	}
+
+	return nil
 }
 
-func (m *Model) loadMarkSurfaces(l *lump) {
+func (m *Model) loadMarkSurfaces(l *lump) error {
 	if l.length%markSurfaceSize != 0 {
-		qerr.Errorf("Mod_LoadMarksurfaces: funny lump size in %s", m.Name)
+		return errors.New("bad marksurface lump size")
 	}
 	count := int(l.length) / markSurfaceSize
 	in := lumpData(l)
@@ -354,15 +371,17 @@ func (m *Model) loadMarkSurfaces(l *lump) {
 	for i := range count {
 		j := int(uint16(leShort(in[i*2:])))
 		if j >= len(m.Surfaces) {
-			qerr.Errorf("Mod_LoadMarksurfaces: bad surface number")
+			return errors.New("bad surface number")
 		}
 		out[i] = uint32(j)
 	}
+
+	return nil
 }
 
-func (m *Model) loadMarkSurfacesBSP2(l *lump) {
+func (m *Model) loadMarkSurfacesBSP2(l *lump) error {
 	if l.length%markSurfaceSizeBSP2 != 0 {
-		qerr.Errorf("Mod_LoadMarksurfacesBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad marksurface lump size")
 	}
 	count := int(l.length) / markSurfaceSizeBSP2
 	in := lumpData(l)
@@ -373,8 +392,10 @@ func (m *Model) loadMarkSurfacesBSP2(l *lump) {
 	for i := range count {
 		j := uint32(leLong(in[i*4:]))
 		if int(j) >= len(m.Surfaces) {
-			qerr.Errorf("Mod_LoadMarksurfacesBSP2: bad surface number")
+			return errors.New("bad surface number")
 		}
 		out[i] = j
 	}
+
+	return nil
 }

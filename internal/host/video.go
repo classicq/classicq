@@ -62,12 +62,13 @@ func restartVideo() {
 			break
 		}
 
-		cl.Game.Models[i] = model.ForName(cl.Game.ModelNames[i], false)
-		if cl.Game.Models[i] == nil {
-			console.Printf("Unable to reload model '%s'.\n", cl.Game.ModelNames[i])
+		mod, err := model.ForName(cl.Game.ModelNames[i])
+		if err != nil {
+			console.Printf("Couldn't reload a model: %v\n", err)
 			cl.EndGame()
 			return
 		}
+		cl.Game.Models[i] = mod
 	}
 
 	if cl.Game.Models[1] != nil {

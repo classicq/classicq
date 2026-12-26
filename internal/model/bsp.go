@@ -19,15 +19,14 @@ package model
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/protocol"
-	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 // The map formats: Quake, Half-Life, and BSP2 with its older 2PSB spelling.
@@ -137,31 +136,33 @@ func readHeader(b []byte) header {
 	return h
 }
 
-func (m *Model) loadEntities(l *lump) {
+func (m *Model) loadEntities(l *lump) error {
 	if l.length == 0 {
 		m.entities = nil
-		return
+		return nil
 	}
 	m.entities = make([]byte, l.length)
 	copy(m.entities, lumpData(l))
 	if m.BSPVersion == BSPVersionHL {
-		openEntityWads(qtext.CString(m.entities))
+		return openEntityWads(qtext.CString(m.entities))
 	}
+
+	return nil
 }
 
-func (m *Model) loadSubmodels(l *lump) []submodel {
+func (m *Model) loadSubmodels(l *lump) ([]submodel, error) {
 	if l.length%submodelSize != 0 {
-		qerr.Errorf("Mod_LoadSubmodels: funny lump size in %s", m.Name)
+		return nil, errors.New("bad submodel lump size")
 	}
 	count := int(l.length) / submodelSize
 	if count > protocol.MaxModels {
-		qerr.Errorf("Mod_LoadSubmodels : count > MAX_MODELS")
+		return nil, errors.New("too many submodels")
 	}
 
 	m.NumSubmodels = count
 
 	if count == 0 {
-		return nil
+		return nil, nil
 	}
 
 	in := lumpData(l)
@@ -183,17 +184,17 @@ func (m *Model) loadSubmodels(l *lump) []submodel {
 		o.numFaces = leLong(b[60:])
 	}
 
-	return out
+	return out, nil
 }
 
-func (m *Model) loadPlanes(l *lump) {
+func (m *Model) loadPlanes(l *lump) error {
 	if l.length%planeSize != 0 {
-		qerr.Errorf("Mod_LoadPlanes: funny lump size in %s", m.Name)
+		return errors.New("bad plane lump size")
 	}
 	count := int(l.length) / planeSize
 
 	if count > 65535 {
-		sys.Fatalf("Mod_LoadPlanes: count > 65535")
+		return errors.New("too many planes")
 	}
 
 	in := lumpData(l)
@@ -216,6 +217,8 @@ func (m *Model) loadPlanes(l *lump) {
 		o.Type = byte(leLong(b[16:]))
 		o.SignBits = byte(bits)
 	}
+
+	return nil
 }
 
 // Returns the data of a named BSPX lump (or nil).
@@ -279,7 +282,7 @@ func loadBSPX(data []byte) *bspxHeader {
 	return bspx
 }
 
-func (m *Model) loadBrush(buffer []byte) {
+func (m *Model) loadBrush(buffer []byte) error {
 	m.Type = TypeBrush
 
 	header := readHeader(buffer)
@@ -287,7 +290,7 @@ func (m *Model) loadBrush(buffer []byte) {
 	m.BSPVersion = int(header.version)
 
 	if m.BSPVersion != BSPVersionQ1 && m.BSPVersion != BSPVersionHL && m.BSPVersion != BSPVersion2 {
-		qerr.Errorf("Mod_LoadBrushModel: %s has wrong version number (%d should be %d (Quake), %d (HalfLife) or %d (BSP2))", m.Name, m.BSPVersion, BSPVersionQ1, BSPVersionHL, BSPVersion2)
+		return fmt.Errorf("BSP version %d, want %d (Quake), %d (Half-Life) or %d (BSP2)", m.BSPVersion, BSPVersionQ1, BSPVersionHL, BSPVersion2)
 	}
 
 	m.IsWorld = m.Name == fmt.Sprintf("maps/%s.bsp", host.MapName())
@@ -349,36 +352,58 @@ func (m *Model) loadBrush(buffer []byte) {
 
 	// load into heap
 
-	m.loadEntities(&header.lumps[lumpEntities])
-	m.loadVertexes(&header.lumps[lumpVertexes])
+	// BSP2 has wider indices in six of the lumps
+	loadEdges, loadFaces, loadMarkSurfaces := m.loadEdges, m.loadFaces, m.loadMarkSurfaces
+	loadLeafs, loadNodes, loadClipNodes := m.loadLeafs, m.loadNodes, m.loadClipNodes
 	if m.BSPVersion == BSPVersion2 {
-		m.loadEdgesBSP2(&header.lumps[lumpEdges])
-	} else {
-		m.loadEdges(&header.lumps[lumpEdges])
+		loadEdges, loadFaces, loadMarkSurfaces = m.loadEdgesBSP2, m.loadFacesBSP2, m.loadMarkSurfacesBSP2
+		loadLeafs, loadNodes, loadClipNodes = m.loadLeafsBSP2, m.loadNodesBSP2, m.loadClipNodesBSP2
 	}
-	m.loadSurfEdges(&header.lumps[lumpSurfEdges])
-	m.loadTextures(&header.lumps[lumpTextures])
-	m.loadLighting(&header.lumps[lumpLighting], bspx)
-	m.loadPlanes(&header.lumps[lumpPlanes])
-	m.loadTexInfo(&header.lumps[lumpTexInfo])
-	if m.BSPVersion == BSPVersion2 {
-		m.loadFacesBSP2(&header.lumps[lumpFaces])
-		m.loadMarkSurfacesBSP2(&header.lumps[lumpMarkSurfaces])
-	} else {
-		m.loadFaces(&header.lumps[lumpFaces])
-		m.loadMarkSurfaces(&header.lumps[lumpMarkSurfaces])
+
+	lumps := &header.lumps
+
+	if err := m.loadEntities(&lumps[lumpEntities]); err != nil {
+		return err
 	}
-	m.loadVisibility(&header.lumps[lumpVisibility])
-	if m.BSPVersion == BSPVersion2 {
-		m.loadLeafsBSP2(&header.lumps[lumpLeafs])
-		m.loadNodesBSP2(&header.lumps[lumpNodes])
-		m.loadClipNodesBSP2(&header.lumps[lumpClipNodes])
-	} else {
-		m.loadLeafs(&header.lumps[lumpLeafs])
-		m.loadNodes(&header.lumps[lumpNodes])
-		m.loadClipNodes(&header.lumps[lumpClipNodes])
+	if err := m.loadVertexes(&lumps[lumpVertexes]); err != nil {
+		return err
 	}
-	submodels := m.loadSubmodels(&header.lumps[lumpModels])
+	if err := loadEdges(&lumps[lumpEdges]); err != nil {
+		return err
+	}
+	if err := m.loadSurfEdges(&lumps[lumpSurfEdges]); err != nil {
+		return err
+	}
+	if err := m.loadTextures(&lumps[lumpTextures]); err != nil {
+		return err
+	}
+	m.loadLighting(&lumps[lumpLighting], bspx)
+	if err := m.loadPlanes(&lumps[lumpPlanes]); err != nil {
+		return err
+	}
+	if err := m.loadTexInfo(&lumps[lumpTexInfo]); err != nil {
+		return err
+	}
+	if err := loadFaces(&lumps[lumpFaces]); err != nil {
+		return err
+	}
+	if err := loadMarkSurfaces(&lumps[lumpMarkSurfaces]); err != nil {
+		return err
+	}
+	m.loadVisibility(&lumps[lumpVisibility])
+	if err := loadLeafs(&lumps[lumpLeafs]); err != nil {
+		return err
+	}
+	if err := loadNodes(&lumps[lumpNodes]); err != nil {
+		return err
+	}
+	if err := loadClipNodes(&lumps[lumpClipNodes]); err != nil {
+		return err
+	}
+	submodels, err := m.loadSubmodels(&lumps[lumpModels])
+	if err != nil {
+		return err
+	}
 
 	m.makeHull0()
 
@@ -423,4 +448,6 @@ func (m *Model) loadBrush(buffer []byte) {
 			}
 		}
 	}
+
+	return nil
 }

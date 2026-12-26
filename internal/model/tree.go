@@ -18,7 +18,8 @@
 package model
 
 import (
-	"github.com/classicq/classicq/internal/qerr"
+	"errors"
+
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -66,7 +67,7 @@ var noVis [MaxMapLeafs / 8]byte
 // PointInLeaf returns the leaf the point is in.
 func (m *Model) PointInLeaf(p qmath.Vec3) *Leaf {
 	if m == nil || m.Nodes == nil {
-		sys.Fatalf("Mod_PointInLeaf: bad model")
+		sys.Fatalf("model: PointInLeaf on a model without nodes")
 	}
 
 	nodeNum := uint32(0)
@@ -157,9 +158,9 @@ func (m *Model) setParent(nodeNum uint32, parentNum uint32) {
 	m.setParent(node.Children[1], nodeNum)
 }
 
-func (m *Model) loadNodes(l *lump) {
+func (m *Model) loadNodes(l *lump) error {
 	if l.length%nodeSize != 0 {
-		qerr.Errorf("Mod_LoadNodes: funny lump size in %s", m.Name)
+		return errors.New("bad node lump size")
 	}
 	count := int(l.length) / nodeSize
 	in := lumpData(l)
@@ -191,11 +192,12 @@ func (m *Model) loadNodes(l *lump) {
 	}
 
 	m.setParent(0, 0xffffffff) // sets nodes and leafs
+	return nil
 }
 
-func (m *Model) loadNodesBSP2(l *lump) {
+func (m *Model) loadNodesBSP2(l *lump) error {
 	if l.length%nodeSizeBSP2 != 0 {
-		qerr.Errorf("Mod_LoadNodesBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad node lump size")
 	}
 	count := int(l.length) / nodeSizeBSP2
 	in := lumpData(l)
@@ -227,11 +229,12 @@ func (m *Model) loadNodesBSP2(l *lump) {
 	}
 
 	m.setParent(0, 0xffffffff) // sets nodes and leafs
+	return nil
 }
 
-func (m *Model) loadLeafs(l *lump) {
+func (m *Model) loadLeafs(l *lump) error {
 	if l.length%leafSize != 0 {
-		qerr.Errorf("Mod_LoadLeafs: funny lump size in %s", m.Name)
+		return errors.New("bad leaf lump size")
 	}
 	count := int(l.length) / leafSize
 	in := lumpData(l)
@@ -275,11 +278,13 @@ func (m *Model) loadLeafs(l *lump) {
 			}
 		}
 	}
+
+	return nil
 }
 
-func (m *Model) loadLeafsBSP2(l *lump) {
+func (m *Model) loadLeafsBSP2(l *lump) error {
 	if l.length%leafSizeBSP2 != 0 {
-		qerr.Errorf("Mod_LoadLeafsBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad leaf lump size")
 	}
 	count := int(l.length) / leafSizeBSP2
 	in := lumpData(l)
@@ -323,4 +328,6 @@ func (m *Model) loadLeafsBSP2(l *lump) {
 			}
 		}
 	}
+
+	return nil
 }

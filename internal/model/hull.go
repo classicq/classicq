@@ -18,7 +18,8 @@
 package model
 
 import (
-	"github.com/classicq/classicq/internal/qerr"
+	"errors"
+
 	"github.com/classicq/classicq/internal/qmath"
 )
 
@@ -62,9 +63,9 @@ func (m *Model) setHull(hull *Hull, count int, mins, maxs qmath.Vec3) {
 	hull.ClipMaxs = maxs
 }
 
-func (m *Model) loadClipNodes(l *lump) {
+func (m *Model) loadClipNodes(l *lump) error {
 	if l.length%clipNodeSize != 0 {
-		qerr.Errorf("Mod_LoadClipnodes: funny lump size in %s", m.Name)
+		return errors.New("bad clipnode lump size")
 	}
 	count := int(l.length) / clipNodeSize
 	in := lumpData(l)
@@ -87,11 +88,13 @@ func (m *Model) loadClipNodes(l *lump) {
 		out[i].Children[0] = int(leShort(b[4:]))
 		out[i].Children[1] = int(leShort(b[6:]))
 	}
+
+	return nil
 }
 
-func (m *Model) loadClipNodesBSP2(l *lump) {
+func (m *Model) loadClipNodesBSP2(l *lump) error {
 	if l.length%clipNodeSizeBSP2 != 0 {
-		qerr.Errorf("Mod_LoadClipnodesBSP2: funny lump size in %s", m.Name)
+		return errors.New("bad clipnode lump size")
 	}
 	count := int(l.length) / clipNodeSizeBSP2
 	in := lumpData(l)
@@ -109,6 +112,8 @@ func (m *Model) loadClipNodesBSP2(l *lump) {
 		out[i].Children[0] = int(leLong(b[4:]))
 		out[i].Children[1] = int(leLong(b[8:]))
 	}
+
+	return nil
 }
 
 // makeHull0 builds the clipping hull for points from the drawing tree.
