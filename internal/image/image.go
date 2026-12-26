@@ -19,7 +19,7 @@
 package image
 
 import (
-	"errors"
+	"fmt"
 	"io"
 
 	"github.com/classicq/classicq/internal/fs"
@@ -28,20 +28,38 @@ import (
 // maxDimension is the largest width or height the loaders accept.
 const maxDimension = 4096
 
-// Why a loader turns down a file that is there.
-var (
-	errFormat = errors.New("unsupported or damaged image")
-	errSize   = errors.New("image of another size than asked for")
-)
+// decoder turns the bytes of an image file into pixels. A nonzero matchWidth
+// or matchHeight refuses any other size.
+type decoder func(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, height int, err error)
 
-// readFile returns the whole file.
-func readFile(name string) ([]byte, error) {
-	fin, size, err := fs.Open(name)
+// load reads the file from the search path and decodes it.
+func load(name string, matchWidth, matchHeight int, decode decoder) (pixels []byte, width, height int, err error) {
+	f, size, err := fs.Open(name)
 	if err != nil {
-		return nil, err
+		return nil, 0, 0, err
 	}
 	buf := make([]byte, size)
-	n, _ := io.ReadFull(fin, buf)
-	fin.Close()
-	return buf[:n], nil
+	_, err = io.ReadFull(f, buf)
+	f.Close()
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("reading %s: %w", name, err)
+	}
+
+	pixels, width, height, err = decode(buf, matchWidth, matchHeight)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
+	}
+	return pixels, width, height, nil
+}
+
+// checkSize refuses a size the loaders do not take or other than the one
+// asked for.
+func checkSize(width, height, matchWidth, matchHeight int) error {
+	if width <= 0 || height <= 0 || width > maxDimension || height > maxDimension {
+		return fmt.Errorf("unsupported size %dx%d", width, height)
+	}
+	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
+		return fmt.Errorf("size %dx%d is not the one asked for", width, height)
+	}
+	return nil
 }

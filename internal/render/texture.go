@@ -18,6 +18,8 @@
 package render
 
 import (
+	"errors"
+	"os"
 	"unsafe"
 
 	"github.com/classicq/classicq/internal/checksum"
@@ -458,6 +460,18 @@ func (r *Renderer) loadTexture(identifier string, width, height int, data []byte
 	return glt.texNum
 }
 
+// imageLoaded reports whether an image loader succeeded and tells the
+// developer why not, unless there is just no such file.
+func imageLoaded(err error) bool {
+	if err == nil {
+		return true
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		console.DPrintf("%v\n", err)
+	}
+	return false
+}
+
 func loadImagePixels(filename string, matchWidth, matchHeight, mode int) (pixels []byte, width, height int) {
 	baseName := []byte(qtext.TruncateStripExt(filename, qtext.MaxQPath))
 	for i := range baseName {
@@ -468,13 +482,13 @@ func loadImagePixels(filename string, matchWidth, matchHeight, mode int) (pixels
 
 	name := qtext.Truncate(string(baseName)+".tga", qtext.MaxQPath)
 	pixels, width, height, err := image.LoadTGA(name, matchWidth, matchHeight)
-	if err == nil {
+	if imageLoaded(err) {
 		return pixels, width, height
 	}
 
 	name = qtext.Truncate(string(baseName)+".png", qtext.MaxQPath)
 	pixels, width, height, err = image.LoadPNG(name, matchWidth, matchHeight)
-	if err == nil {
+	if imageLoaded(err) {
 		return pixels, width, height
 	}
 

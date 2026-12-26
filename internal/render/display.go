@@ -164,7 +164,7 @@ func (r *Renderer) openDisplay(width, height uint, fullscreen int, palette []byt
 	if runtime.GOOS != "windows" {
 		// Windows takes the icon from the exe resource; other platforms get the PNG
 		iconPixels, iconW, iconH, err := image.LoadPNG("icons/256.png", 0, 0)
-		if err == nil {
+		if imageLoaded(err) {
 			icon := sdl.CreateSurfaceFrom(int32(iconW), int32(iconH), sdl.PIXELFORMAT_RGBA32,
 				unsafe.Pointer(&iconPixels[0]), int32(iconW*4))
 			if icon != nil {

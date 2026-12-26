@@ -802,15 +802,15 @@ func (r *Renderer) findPicture(name string) *Picture {
 
 		var err error
 		newData, width, height, err = image.LoadTGA(newName+".tga", 0, 0)
-		if err != nil {
+		if !imageLoaded(err) {
 			newData, width, height, err = image.LoadPNG(newName+".png", 0, 0)
 		}
 
-		if err != nil {
+		if !imageLoaded(err) {
 			data, width, height, err = image.LoadPCX(newName+".pcx", 0, 0)
 		}
 
-		if err != nil {
+		if !imageLoaded(err) {
 			if nameLen > 4 && name[nameLen-4:] == ".lmp" {
 				if fh, _, err := fs.Open(name); err == nil {
 					data, width, height = loadLmpPicture(fh)

@@ -20,11 +20,9 @@ package image
 
 import (
 	"encoding/binary"
-	"fmt"
+	"errors"
 
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
-	"github.com/classicq/classicq/internal/qtext"
 )
 
 // Image types of the TGA header.
@@ -84,25 +82,17 @@ func tgaPixel32(dest []byte, src []byte) {
 // grayscale, plain or run length encoded. The sizes to match are as in
 // LoadPNG.
 func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
+	return load(name, matchWidth, matchHeight, decodeTGA)
+}
+
+func decodeTGA(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
 	var header tgaHeader
 	var rgba [4]byte
 	var palette [256 * 4]byte
 	var kind int
 
-	buf, err := readFile(name)
-	if err != nil {
-		return nil, 0, 0, err
-	}
-
-	tgaError := func(msg string) ([]byte, int, int, error) {
-		if msg != "" {
-			console.DPrintf(msg, qtext.FileName(name))
-		}
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
-	}
-
 	if len(buf) < 19 {
-		return tgaError("")
+		return nil, 0, 0, errors.New("file too short")
 	}
 
 	header.idLength = buf[0]
@@ -121,11 +111,8 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 	header.pixelSize = buf[16]
 	header.attributes = buf[17]
 
-	if width > maxDimension || height > maxDimension || width <= 0 || height <= 0 {
-		return tgaError("")
-	}
-	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errSize)
+	if err := checkSize(width, height, matchWidth, matchHeight); err != nil {
+		return nil, 0, 0, err
 	}
 
 	bpp := (int(header.pixelSize) + 7) >> 3
@@ -138,7 +125,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 	// error check the image type's pixel size
 	if header.imageType == tgaRGB || header.imageType == tgaRGBRLE {
 		if !(header.pixelSize == 15 || header.pixelSize == 16 || header.pixelSize == 24 || header.pixelSize == 32) {
-			return tgaError("Unsupported TGA image %s: Bad pixel size for RGB image\n")
+			return nil, 0, 0, errors.New("bad pixel size for an RGB image")
 		}
 		if header.pixelSize == 24 {
 			kind = pixRGB24
@@ -149,13 +136,13 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 		}
 	} else if header.imageType == tgaMapped || header.imageType == tgaMappedRLE {
 		if header.pixelSize != 8 {
-			return tgaError("Unsupported TGA image %s: Bad pixel size for color-mapped image.\n")
+			return nil, 0, 0, errors.New("bad pixel size for a colour mapped image")
 		}
 		if !(header.colormapSize == 15 || header.colormapSize == 16 || header.colormapSize == 24 || header.colormapSize == 32) {
-			return tgaError("Unsupported TGA image %s: Bad colormap size.\n")
+			return nil, 0, 0, errors.New("bad colormap size")
 		}
 		if header.colormapType != 1 || int(header.colormapLength)*4 > len(palette) {
-			return tgaError("Unsupported TGA image %s: Bad colormap type and/or length for color-mapped image.\n")
+			return nil, 0, 0, errors.New("bad colormap type or length")
 		}
 
 		// read in the palette
@@ -175,7 +162,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 		kind = pixMapped
 	} else if header.imageType == tgaMono || header.imageType == tgaMonoRLE {
 		if !(header.pixelSize == 8 || (header.pixelSize == 16 && alphaBits == 8)) {
-			return tgaError("Unsupported TGA image %s: Bad pixel size for grayscale image.\n")
+			return nil, 0, 0, errors.New("bad pixel size for a grayscale image")
 		}
 		if header.pixelSize == 8 {
 			kind = pixMono8
@@ -183,11 +170,11 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 			kind = pixMono16
 		}
 	} else {
-		return tgaError("Unsupported TGA image %s: Bad image type.\n")
+		return nil, 0, 0, errors.New("unsupported image type")
 	}
 
 	if header.attributes&0x10 != 0 {
-		return tgaError("Unsupported TGA image %s: Pixel data spans right to left.\n")
+		return nil, 0, 0, errors.New("pixel data runs right to left")
 	}
 
 	pixels = make([]byte, width*height*4)

@@ -20,12 +20,7 @@ package image
 
 import (
 	"encoding/binary"
-	"fmt"
-	"io"
-
-	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/fs"
-	"github.com/classicq/classicq/internal/qtext"
+	"errors"
 )
 
 // The PCX header: manufacturer, version, encoding, bits_per_pixel, xmin, ymin,
@@ -40,44 +35,25 @@ const (
 // LoadPCX reads an 8 bit PCX file into palette indices, one byte a pixel.
 // The sizes to match are as in LoadPNG.
 func LoadPCX(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
-	fin, size, err := fs.Open(name)
-	if err != nil {
-		return nil, 0, 0, err
-	}
+	return load(name, matchWidth, matchHeight, decodePCX)
+}
 
-	buf := make([]byte, size)
-	if _, err := io.ReadFull(fin, buf); err != nil {
-		console.DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(name))
-		fin.Close()
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
-	}
-	fin.Close()
+var errPCXData = errors.New("damaged PCX data")
 
-	if len(buf) < pcxData {
-		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
-	}
-
-	pix := pcxData
-
-	if buf[0] != 0x0a || buf[1] != 5 || buf[2] != 1 || buf[3] != 8 {
-		console.DPrintf("Invalid PCX image %s\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
+func decodePCX(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
+	if len(buf) < pcxData || buf[0] != 0x0a || buf[1] != 5 || buf[2] != 1 || buf[3] != 8 {
+		return nil, 0, 0, errors.New("not an 8 bit PCX file")
 	}
 
 	width = int(int16(binary.LittleEndian.Uint16(buf[pcxXMax:]))) + 1
 	height = int(int16(binary.LittleEndian.Uint16(buf[pcxYMax:]))) + 1
 
-	if width > maxDimension || height > maxDimension {
-		console.DPrintf("PCX image %s exceeds maximum supported dimensions\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
-	}
-
-	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errSize)
+	if err := checkSize(width, height, matchWidth, matchHeight); err != nil {
+		return nil, 0, 0, err
 	}
 
 	pixels = make([]byte, width*height)
+	pix := pcxData
 	out := 0
 
 	// the position is checked after the read, so a byte past the end reads
@@ -93,9 +69,8 @@ func LoadPCX(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
-			if pix > size {
-				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
-				return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
+			if pix > len(buf) {
+				return nil, 0, 0, errPCXData
 			}
 
 			dataByte := next()
@@ -103,9 +78,8 @@ func LoadPCX(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
-				if pix > size {
-					console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
-					return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
+				if pix > len(buf) {
+					return nil, 0, 0, errPCXData
 				}
 				dataByte = next()
 			} else {
@@ -113,8 +87,7 @@ func LoadPCX(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 			}
 
 			if runLength+x > width+1 {
-				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
-				return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
+				return nil, 0, 0, errPCXData
 			}
 
 			for ; runLength > 0; runLength-- {
@@ -126,9 +99,8 @@ func LoadPCX(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 		}
 	}
 
-	if pix > size {
-		console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
+	if pix > len(buf) {
+		return nil, 0, 0, errPCXData
 	}
 
 	return pixels, width, height, nil

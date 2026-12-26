@@ -26,44 +26,30 @@ import (
 	"image/png"
 	"os"
 
-	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-var pngSignature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
-
 // LoadPNG reads a PNG file into 8 bit RGBA with straight alpha. A nonzero
 // matchWidth or matchHeight refuses any other size.
 func LoadPNG(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
-	buf, err := readFile(name)
+	return load(name, matchWidth, matchHeight, decodePNG)
+}
+
+func decodePNG(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
+	cfg, err := png.DecodeConfig(bytes.NewReader(buf))
 	if err != nil {
 		return nil, 0, 0, err
 	}
-
-	if !bytes.HasPrefix(buf, pngSignature) {
-		console.DPrintf("Invalid PNG image %s\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
-	}
-
-	cfg, err := png.DecodeConfig(bytes.NewReader(buf))
-	if err != nil {
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
-	}
 	width, height = cfg.Width, cfg.Height
 
-	if width > maxDimension || height > maxDimension {
-		console.DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(name))
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
-	}
-
-	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, errSize)
+	if err := checkSize(width, height, matchWidth, matchHeight); err != nil {
+		return nil, 0, 0, err
 	}
 
 	img, err := png.Decode(bytes.NewReader(buf))
 	if err != nil {
-		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
+		return nil, 0, 0, err
 	}
 
 	// the result is 8 bit RGBA with straight alpha whatever the file holds
