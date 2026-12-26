@@ -612,6 +612,7 @@ func (r *Renderer) FadeScreen() bool {
 func (r *Renderer) loadWadPicture(name string) (pixels []byte, width, height int) {
 	data, ok := r.Wad.Lump(name)
 	if !ok {
+		console.Printf("gfx.wad has no picture %s\n", name)
 		return nil, 0, 0
 	}
 
