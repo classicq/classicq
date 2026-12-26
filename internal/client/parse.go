@@ -984,7 +984,7 @@ func (c *Client) linkStatic(sent *staticEntity) {
 }
 
 // Static entities are non-interactive world objects like torches
-func (c *Client) parseStatic() bool {
+func (c *Client) parseStatic() {
 	var es protocol.EntityState
 
 	sent := &staticEntity{}
@@ -1004,8 +1004,6 @@ func (c *Client) parseStatic() bool {
 	c.renderer.AddEfrags(ent)
 
 	c.linkStatic(sent)
-
-	return true
 }
 
 func (c *Client) parseStaticSound() {
@@ -1819,9 +1817,7 @@ func (c *Client) parseServerMessage() {
 			c.parseBaseline(&c.entities[i].baseline)
 
 		case protocol.SvcSpawnStatic:
-			if !c.parseStatic() {
-				qerr.Errorf("CL_ParseServerMessage: CL_ParseStatic() failed")
-			}
+			c.parseStatic()
 
 		case protocol.SvcTempEntity:
 			c.parseTempEntity()

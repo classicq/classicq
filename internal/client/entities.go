@@ -63,7 +63,7 @@ type predictedPlayer struct {
 	oldState    *PlayerState
 }
 
-func (c *Client) initEntities() bool {
+func (c *Client) initEntities() {
 	c.modelNames = [numKnownModels]string{}
 	c.modelNames[modelSpike] = "progs/spike.mdl"
 	c.modelNames[ModelPlayer] = "progs/player.mdl"
@@ -98,8 +98,6 @@ func (c *Client) initEntities() bool {
 	c.Scene.Alpha = make([]render.Entity, 0, 64)
 
 	c.clearScene()
-
-	return true
 }
 
 func (c *Client) shutdownEntities() {

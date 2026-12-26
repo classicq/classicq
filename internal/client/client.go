@@ -1021,9 +1021,7 @@ func (c *Client) Init() {
 
 	c.initClientVersionInfo()
 
-	if !c.initEntities() {
-		sys.Fatalf("CL_InitEnts() failed\n")
-	}
+	c.initEntities()
 	c.initTempEntities()
 
 	c.initMatch()
