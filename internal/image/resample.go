@@ -176,6 +176,6 @@ func Resample(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight,
 	} else if bpp == 3 {
 		resample24(in, inWidth, inHeight, out, outWidth, outHeight, lerp)
 	} else {
-		sys.Fatalf("Image_Resample: unsupported bpp (%d)", bpp)
+		sys.Fatalf("image: Resample with %d bytes per pixel", bpp)
 	}
 }

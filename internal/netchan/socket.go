@@ -71,7 +71,7 @@ func sendLoop(side Side, data []byte) {
 	loop.send++
 
 	if len(data) > len(loop.msgs[i].data) {
-		sys.Fatalf("NET_SendLoopPacket: length > MAX_UDP_PACKET")
+		sys.Fatalf("netchan: loopback packet too long")
 	}
 
 	copy(loop.msgs[i].data[:], data)
@@ -82,7 +82,7 @@ func sendLoop(side Side, data []byte) {
 // server.
 func ClearLoopback() {
 	if socks == nil {
-		sys.Fatalf("NET_ClearLoopback() called before net init\n")
+		sys.Fatalf("netchan: ClearLoopback before Init")
 	}
 
 	socks.loop[0].send = 0
@@ -106,7 +106,7 @@ func Receive(side Side, message *protocol.Buffer, from *sys.Addr) bool {
 	ret := sock.Receive(message.Data[:message.MaxSize], from)
 	if ret <= 0 {
 		if ret < 0 {
-			console.Printf("NET_GetPacket: Network error.\n")
+			console.Printf("Network error on receive\n")
 		}
 		return false
 	}
@@ -131,7 +131,7 @@ func Send(side Side, data []byte, to *sys.Addr) {
 
 	ret := sock.Send(data, to)
 	if ret < 0 {
-		console.Printf("NET_SendPacket: Network error.\n")
+		console.Printf("Network error on send\n")
 	}
 }
 

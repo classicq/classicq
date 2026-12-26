@@ -464,7 +464,7 @@ func Register(v *Var) {
 
 	// check for overlap with a command
 	if CmdExists != nil && CmdExists(v.Name) {
-		console.Printf("Cvar_Register: %s is a command\n", v.Name)
+		console.Printf("Can't register variable %s, it is a command\n", v.Name)
 		return
 	}
 
@@ -638,7 +638,7 @@ func Delete(name string) bool {
 		prev = v
 	}
 
-	sys.Fatalf("Cvar list broken")
+	sys.Fatalf("cvar: variable list broken")
 	return false
 }
 

@@ -177,7 +177,7 @@ func (b *Buffer) AddText(text string) {
 
 	newSize := b.end - b.start + n
 	if newSize > maxBuf {
-		console.Printf("Cbuf_AddText: overflow\n")
+		console.Printf("Command buffer overflow\n")
 		return
 	}
 
@@ -202,7 +202,7 @@ func (b *Buffer) InsertText(text string) {
 
 	newSize := b.end - b.start + n
 	if newSize > maxBuf {
-		console.Printf("Cbuf_InsertText: overflow\n")
+		console.Printf("Command buffer overflow\n")
 		return
 	}
 
@@ -546,7 +546,7 @@ func DeleteAlias(name string) bool {
 		prev = a
 	}
 
-	sys.Fatalf("Cmd_DeleteAlias: alias list broken")
+	sys.Fatalf("cmd: alias list broken")
 	return false
 }
 
@@ -645,7 +645,7 @@ func runLegacy() bool {
 	text := qtext.Truncate(cmd.newName+" "+qtext.Args(), 1024)
 
 	if legacyRecursive {
-		sys.Fatalf("Cmd_LegacyCommand: Called recursively")
+		sys.Fatalf("cmd: legacy command run recursively")
 	}
 	legacyRecursive = true
 	ExecuteString(text)
@@ -673,7 +673,7 @@ func AddCommand(name string, function Handler) {
 
 	// fail if the command is a variable name
 	if cvar.Find(name) != nil {
-		console.Printf("Cmd_AddCommand: %s already defined as a var\n", name)
+		console.Printf("Can't add command %s, already defined as a variable\n", name)
 		return
 	}
 
@@ -682,7 +682,7 @@ func AddCommand(name string, function Handler) {
 	// fail if the command already exists
 	for cmd := hash[key]; cmd != nil; cmd = cmd.hashNext {
 		if qtext.CompareFold(name, cmd.Name) == 0 {
-			console.Printf("Cmd_AddCommand: %s already defined\n", name)
+			console.Printf("Can't add command %s, already defined\n", name)
 			return
 		}
 	}
@@ -813,7 +813,7 @@ var numMacros = 0
 // meant for team messages.
 func AddMacroFlags(name string, f func() string, teamplay bool) {
 	if numMacros == maxMacros {
-		sys.Fatalf("Cmd_AddMacro: macro_count == MAX_MACROS")
+		sys.Fatalf("cmd: too many macros")
 	}
 	macros[numMacros].name = qtext.Truncate(name, 32)
 	macros[numMacros].function = f

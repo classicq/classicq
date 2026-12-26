@@ -52,12 +52,12 @@ func (b *Buffer) Clear() {
 func (b *Buffer) space(length int) []byte {
 	if b.Size+length > b.MaxSize {
 		if !b.AllowOverflow {
-			sys.Fatalf("SZ_GetSpace: overflow without allowoverflow set (%d)", b.MaxSize)
+			sys.Fatalf("protocol: overflow of a %d byte buffer", b.MaxSize)
 		}
 		if length > b.MaxSize {
-			sys.Fatalf("SZ_GetSpace: %d is > full buffer size", length)
+			sys.Fatalf("protocol: %d bytes do not fit in the buffer", length)
 		}
-		sys.Printf("SZ_GetSpace: overflow\n") // the console may be redirected into a buffer
+		sys.Printf("message buffer overflow\n") // the console may be redirected into a buffer
 		b.Clear()
 		b.Overflowed = true
 	}

@@ -95,7 +95,7 @@ func HullPointContents(hull *model.Hull, p *qmath.Vec3) int {
 func hullPointContents(hull *model.Hull, num int, p *qmath.Vec3) int {
 	for num >= 0 {
 		if num < hull.FirstClipNode || num > hull.LastClipNode {
-			sys.Fatalf("PM_HullPointContents: bad node number")
+			sys.Fatalf("pmove: bad clip node number")
 		}
 
 		node := &hull.ClipNodes[num]
@@ -119,7 +119,7 @@ func (pm *State) pointContents(p *qmath.Vec3) int {
 
 	for num >= 0 {
 		if num < hull.FirstClipNode || num > hull.LastClipNode {
-			sys.Fatalf("PM_HullPointContents: bad node number")
+			sys.Fatalf("pmove: bad clip node number")
 		}
 
 		node := &hull.ClipNodes[num]
@@ -167,7 +167,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	}
 
 	if num < hull.FirstClipNode || num > hull.LastClipNode {
-		sys.Fatalf("PM_RecursiveHullCheck: bad node number")
+		sys.Fatalf("pmove: bad clip node number")
 	}
 
 	// find the point distances

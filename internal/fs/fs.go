@@ -115,7 +115,6 @@ func WriteFile(filename string, data []byte) error {
 		}
 	}
 
-	sys.Printf("FS_WriteFile: %s\n", name)
 	_, err = f.Write(data)
 	if cerr := f.Close(); err == nil {
 		err = cerr

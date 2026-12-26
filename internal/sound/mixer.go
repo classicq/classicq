@@ -451,7 +451,7 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation 
 	}
 
 	if m.numChannels == maxChannels {
-		console.Printf("total_channels == MAX_CHANNELS\n")
+		console.Printf("Too many static sounds\n")
 		return
 	}
 
@@ -700,7 +700,7 @@ func (m *Mixer) StartLocal(sound string) {
 
 	sfx = m.Precache(sound)
 	if sfx == nil {
-		console.Printf("S_LocalSound: can't cache %s\n", sound)
+		console.Printf("Can't cache %s\n", sound)
 		return
 	}
 	m.Start(m.ViewEntity, -1, sfx, qmath.Vec3{}, 1, 0)
