@@ -21,9 +21,9 @@ package client
 import (
 	"strings"
 
+	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 const maxMacroString = 2048
@@ -103,7 +103,8 @@ func (c *Client) parseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macroString) >= maxMacroString-1 {
-				sys.Fatalf("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				console.Printf("Message cut short, its macros make it too long\n")
+				break
 			}
 			buf = append(buf, macroString...)
 			p += 4 // skip %[<char>]
@@ -179,7 +180,8 @@ func (c *Client) parseMacroString(s string) string {
 				continue
 			}
 			if len(buf)+len(macroString) >= maxMacroString-1 {
-				sys.Fatalf("TP_ParseMacroString: macro string length > MAX_MACRO_STRING)")
+				console.Printf("Message cut short, its macros make it too long\n")
+				break
 			}
 			buf = append(buf, macroString...)
 			p += 2 // skip % and letter
