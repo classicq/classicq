@@ -140,7 +140,7 @@ func (r *Renderer) storeEfrags(ef *efrag) {
 			}
 
 		default:
-			sys.Fatalf("R_StoreEfrags: Bad entity type %d", mod.Type)
+			sys.Fatalf("render: static entity with model type %d", mod.Type)
 		}
 	}
 }

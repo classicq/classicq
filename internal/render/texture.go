@@ -429,7 +429,7 @@ func (r *Renderer) loadTexture(identifier string, width, height int, data []byte
 	if glt == nil {
 		if r.numNamedTextures >= maxNamedTextures {
 			// cache only dedups re-uploads, dropping it costs re-upload not correctness
-			console.Printf("R_LoadTexture: identifier cache full, resetting\n")
+			console.Printf("Texture name cache full, resetting\n")
 			r.numNamedTextures = 0
 		}
 		glt = &r.namedTextures[r.numNamedTextures]
@@ -454,7 +454,7 @@ func (r *Renderer) loadTexture(identifier string, width, height int, data []byte
 	} else if bpp == 4 {
 		r.upload32(data, width, height, mode)
 	} else {
-		sys.Fatalf("R_LoadTexture: unsupported bpp %d", bpp)
+		sys.Fatalf("render: texture with %d bytes per pixel", bpp)
 	}
 
 	return glt.texNum

@@ -388,7 +388,7 @@ func colourForParticle(kind partType) partColour {
 		color[0] = byte(100 + (sys.Rand() & 31))
 		color[1], color[2] = 0, 0
 	default:
-		sys.Fatalf("ColorForParticle: unexpected type")
+		sys.Fatalf("render: unexpected particle type")
 	}
 	return color
 }
@@ -604,7 +604,7 @@ func (r *Renderer) updateQMB() {
 					}
 				}
 			default:
-				sys.Fatalf("QMB_UpdateParticles: unexpected pt->move")
+				sys.Fatalf("render: unexpected particle movement")
 			}
 		}
 	}
@@ -749,7 +749,7 @@ func (r *Renderer) drawQMB() {
 				}
 			}
 		default:
-			sys.Fatalf("QMB_DrawParticles: unexpected drawtype")
+			sys.Fatalf("render: unexpected particle draw type")
 		}
 	}
 
@@ -776,19 +776,19 @@ func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColour, siz
 
 func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count int, size, time float32, col *partColour, dir qmath.Vec3) {
 	if !r.QMBLoaded {
-		sys.Fatalf("QMB particle added without initialization")
+		sys.Fatalf("render: particle added before the particles are set up")
 	}
 
 	if size <= 0 {
-		sys.Fatalf("AddParticle: size <= 0")
+		sys.Fatalf("render: particle size not above zero")
 	}
 
 	if time <= 0 {
-		sys.Fatalf("AddParticle: time <= 0")
+		sys.Fatalf("render: particle time not above zero")
 	}
 
 	if kind < 0 || kind >= numPartTypes {
-		sys.Fatalf("AddParticle: Invalid type (%d)", kind)
+		sys.Fatalf("render: bad particle type %d", kind)
 	}
 
 	pt := &r.qmbTypes[r.qmbTypeIndex[kind]]
@@ -884,7 +884,7 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 				p.vel[j] = float32((sys.Rand() % 40) - 20)
 			}
 		default:
-			sys.Fatalf("AddParticle: unexpected type")
+			sys.Fatalf("render: unexpected particle type")
 		}
 	}
 }
@@ -893,19 +893,19 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 	var delta qmath.Vec3
 
 	if !r.QMBLoaded {
-		sys.Fatalf("QMB particle added without initialization")
+		sys.Fatalf("render: particle added before the particles are set up")
 	}
 
 	if size <= 0 {
-		sys.Fatalf("AddParticleTrail: size <= 0")
+		sys.Fatalf("render: particle size not above zero")
 	}
 
 	if time <= 0 {
-		sys.Fatalf("AddParticleTrail: time <= 0")
+		sys.Fatalf("render: particle time not above zero")
 	}
 
 	if kind < 0 || kind >= numPartTypes {
-		sys.Fatalf("AddParticle: Invalid type (%d)", kind)
+		sys.Fatalf("render: bad particle type %d", kind)
 	}
 
 	pt := &r.qmbTypes[r.qmbTypeIndex[kind]]
@@ -927,7 +927,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 		case partDPFire:
 			count = float32(float64(length) / 2.8)
 		default:
-			sys.Fatalf("AddParticleTrail: unexpected type")
+			sys.Fatalf("render: unexpected particle type")
 		}
 
 		numParticles := int(count)
@@ -979,7 +979,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 						p.vel[j] = float32((sys.Rand() % 40) - 20)
 					}
 				default:
-					sys.Fatalf("AddParticleTrail: unexpected type")
+					sys.Fatalf("render: unexpected particle type")
 				}
 
 				point.SetAdd(&point, &delta)

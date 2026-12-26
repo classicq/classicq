@@ -226,7 +226,7 @@ func (r *Renderer) Init(palette []byte) {
 	r.shadeDots = &vertexNormalDots[0]
 
 	if r.initDisplay() == 0 {
-		sys.Fatalf("Sys_Video_Init() failed")
+		sys.Fatalf("couldn't start the video subsystem")
 	}
 }
 
@@ -299,7 +299,7 @@ func (r *Renderer) Open() (float32, bool) {
 		return gamma, given
 	}
 
-	sys.Fatalf("VID: Unable to open a display\n")
+	sys.Fatalf("unable to open a display")
 	return 0, false
 }
 

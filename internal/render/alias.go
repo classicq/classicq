@@ -46,7 +46,7 @@ func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
 	frame := e.Frame
 
 	if frame >= sprite.NumFrames || frame < 0 {
-		console.Printf("R_GetSpriteFrame: no such frame %d\n", frame)
+		console.Printf("Sprite has no frame %d\n", frame)
 		frame = 0
 	}
 
@@ -245,11 +245,11 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	alias := ent.Model.Alias()
 
 	if ent.Frame >= alias.NumFrames || ent.Frame < 0 {
-		console.DPrintf("R_DrawAliasModel: no such frame %d\n", ent.Frame)
+		console.DPrintf("Alias model has no frame %d\n", ent.Frame)
 		ent.Frame = 0
 	}
 	if ent.OldFrame >= alias.NumFrames || ent.OldFrame < 0 {
-		console.DPrintf("R_DrawAliasModel: no such oldframe %d\n", ent.OldFrame)
+		console.DPrintf("Alias model has no old frame %d\n", ent.OldFrame)
 		ent.OldFrame = 0
 	}
 
@@ -316,7 +316,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	anim := int(r.scene.Time*10) & 3
 	skinNum := ent.SkinNum
 	if skinNum >= alias.NumSkins || skinNum < 0 {
-		console.DPrintf("R_DrawAliasModel: no such skin # %d\n", skinNum)
+		console.DPrintf("Alias model has no skin %d\n", skinNum)
 		skinNum = 0
 	}
 

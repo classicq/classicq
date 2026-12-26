@@ -374,7 +374,7 @@ func (r *Renderer) initCharset() {
 	}
 
 	if r.charTexture == 0 {
-		sys.Fatalf("Draw_InitCharset: Couldn't load charset")
+		sys.Fatalf("couldn't load a console charset")
 	}
 }
 

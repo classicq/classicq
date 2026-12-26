@@ -410,11 +410,11 @@ func (r *Renderer) textureAnimation(base *model.Texture) *model.Texture {
 	for base.AnimMin > relative || base.AnimMax <= relative {
 		base = base.AnimNext
 		if base == nil {
-			qerr.Errorf("R_TextureAnimation: broken cycle")
+			qerr.Errorf("broken texture animation cycle")
 		}
 		count++
 		if count > 100 {
-			qerr.Errorf("R_TextureAnimation: infinite cycle")
+			qerr.Errorf("endless texture animation cycle")
 		}
 	}
 
@@ -1023,7 +1023,7 @@ func subdividePolygon(warpFace *model.Surface, numVerts int, verts []float32) {
 	var dist [64]float32
 
 	if numVerts > 60 {
-		sys.Fatalf("numverts = %d", numVerts)
+		sys.Fatalf("render: polygon with %d vertices to subdivide", numVerts)
 	}
 
 	subdivide := max(float32(1), subdivideSize.Float())
@@ -1444,7 +1444,7 @@ func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
 	var i int
 
 	if numPoints > maxClipVerts-2 {
-		sys.Fatalf("ClipSkyPolygon: nump > MAX_CLIP_VERTS - 2")
+		sys.Fatalf("render: too many vertices in a clipped sky polygon")
 	}
 
 	if stage == 6 {
@@ -1975,7 +1975,7 @@ func (r *Renderer) markLeaves() {
 // returns a texture number and the position inside it
 func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 	if w < 1 || w > blockWidth || h < 1 || h > blockHeight {
-		sys.Fatalf("AllocBlock: Bad dimensions")
+		sys.Fatalf("render: bad lightmap block size")
 	}
 
 	for texNum := range maxLightmaps {
@@ -2013,7 +2013,7 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 		return texNum
 	}
 
-	sys.Fatalf("AllocBlock: full")
+	sys.Fatalf("render: out of lightmap space")
 	return 0
 }
 
@@ -2077,13 +2077,13 @@ func (r *Renderer) createSurfaceLightmap(surf *model.Surface) {
 	tmax := (int(surf.Extents[1]) >> 4) + 1
 
 	if smax > blockWidth {
-		qerr.Errorf("R_CreateSurfaceLightmap: smax = %d > BLOCK_WIDTH", smax)
+		qerr.Errorf("surface lightmap too wide (%d)", smax)
 	}
 	if tmax > blockHeight {
-		qerr.Errorf("R_CreateSurfaceLightmap: tmax = %d > BLOCK_HEIGHT", tmax)
+		qerr.Errorf("surface lightmap too tall (%d)", tmax)
 	}
 	if smax*tmax > maxLightmapSize {
-		qerr.Errorf("R_CreateSurfaceLightmap: smax * tmax = %d > MAX_LIGHTMAP_SIZE", smax*tmax)
+		qerr.Errorf("surface lightmap too large (%d texels)", smax*tmax)
 	}
 
 	surf.LightmapNum = r.allocBlock(smax, tmax, &surf.LightS, &surf.LightT)

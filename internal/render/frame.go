@@ -455,7 +455,7 @@ func (r *Renderer) RenderView(scene *Scene) {
 	r.pushLights()
 
 	if r.worldEntity.Model == nil || r.world == nil {
-		sys.Fatalf("R_RenderView: NULL worldmodel")
+		sys.Fatalf("render: RenderView without a world")
 	}
 
 	if speeds.Float() != 0 {
