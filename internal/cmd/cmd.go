@@ -342,15 +342,15 @@ func execCommand() {
 	}
 
 	name := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath-4)
-	f := fs.Load(name)
-	if f == nil {
+	f, err := fs.Load(name)
+	if err != nil {
 		p := qtext.FileName(name)
 		if !strings.Contains(p, ".") {
 			// no extension, so try the default (.cfg)
 			name += ".cfg"
-			f = fs.Load(name)
+			f, err = fs.Load(name)
 		}
-		if f == nil {
+		if err != nil {
 			console.Printf("couldn't exec %s\n", qtext.Argv(1))
 			return
 		}

@@ -212,8 +212,8 @@ func (s *Screen) checkAutoScreenshot() {
 	ext := screenshotExt(screenshotFormatForName(filename))
 
 	fullSavedName := fmt.Sprintf("%s/%s", shotDir, s.client.AutoMatchName)
-	num := fs.NextFreeSuffix(fullSavedName, exts)
-	if num == -1 {
+	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
+	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}

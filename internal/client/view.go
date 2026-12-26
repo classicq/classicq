@@ -185,7 +185,8 @@ func (c *Client) bonusFlashCommand() {
 	c.Game.colorShifts[shiftBonus].percent = 50
 }
 
-func (c *Client) setupRGBMap(rgbMap []byte, size uint) {
+func (c *Client) setupRGBMap(rgbMap []byte) {
+	size := uint(len(rgbMap))
 	if size >= 768+1 {
 		uc := rgbMap[768:]
 
@@ -220,9 +221,8 @@ func (c *Client) setupRGBMap(rgbMap []byte, size uint) {
 }
 
 func (c *Client) initView() {
-	rgbMap := fs.Load("gfx/rgbmap")
-	if rgbMap != nil {
-		c.setupRGBMap(rgbMap, uint(fs.FileSize))
+	if rgbMap, err := fs.Load("gfx/rgbmap"); err == nil {
+		c.setupRGBMap(rgbMap)
 	}
 }
 

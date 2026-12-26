@@ -278,5 +278,5 @@ func WriteTGA(name string, pixels []byte, width, height int) bool {
 
 	copy(buffer[18:], pixels[:size])
 
-	return fs.WriteFile(name, buffer)
+	return fs.WriteFile(name, buffer) == nil
 }

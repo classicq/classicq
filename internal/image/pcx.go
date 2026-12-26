@@ -39,12 +39,12 @@ const (
 // LoadPCX reads an 8 bit PCX file into palette indices, one byte a pixel.
 // Size matching and the result are as in LoadPNG.
 func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
-	fin, size := fs.Open(name)
-	if size == -1 {
+	fin, size, err := fs.Open(name)
+	if err != nil {
 		return nil, 0, 0
 	}
 
-	buf := make([]byte, fs.FileSize)
+	buf := make([]byte, size)
 	if _, err := io.ReadFull(fin, buf); err != nil {
 		console.DPrintf("Image_LoadPCX: fread() failed on %s\n", qtext.FileName(name))
 		fin.Close()
@@ -92,7 +92,7 @@ func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 
 	for y := 0; y < height; y, out = y+1, out+width {
 		for x := 0; x < width; {
-			if pix > fs.FileSize {
+			if pix > size {
 				console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 				return nil, 0, 0
 			}
@@ -102,7 +102,7 @@ func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 
 			if dataByte&0xC0 == 0xC0 {
 				runLength = dataByte & 0x3F
-				if pix > fs.FileSize {
+				if pix > size {
 					console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 					return nil, 0, 0
 				}
@@ -125,7 +125,7 @@ func LoadPCX(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		}
 	}
 
-	if pix > fs.FileSize {
+	if pix > size {
 		console.DPrintf("Malformed PCX image %s\n", qtext.FileName(name))
 		return nil, 0, 0
 	}

@@ -274,8 +274,8 @@ func (c *Client) autoLogSaveMatch() {
 	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempLogName)
 
 	fullSavedName := fmt.Sprintf("%s/%s", dir, c.logAutoMatchName)
-	num := fs.NextFreeSuffix(fullSavedName, exts)
-	if num == -1 {
+	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
+	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}

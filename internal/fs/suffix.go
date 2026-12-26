@@ -26,10 +26,10 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// NextFreeSuffix returns the first free _NNN suffix for filename with any
-// of the extensions, -1 when none is free. A relative name is looked up
-// under the base directory.
-func NextFreeSuffix(filename string, ext []string) int {
+// NextFreeSuffix returns the first _NNN suffix that no file named filename
+// with one of the extensions has yet, if there is one. A relative name is
+// looked up under the base directory.
+func NextFreeSuffix(filename string, ext []string) (n int, ok bool) {
 	maxExtLen := 0
 	for _, e := range ext {
 		if len(e) > maxExtLen {
@@ -45,7 +45,7 @@ func NextFreeSuffix(filename string, ext []string) int {
 	}
 
 	if len(base)+5+maxExtLen >= 1024 {
-		return -1
+		return 0, false
 	}
 
 	for i := range 1000 {
@@ -59,8 +59,8 @@ func NextFreeSuffix(filename string, ext []string) int {
 			}
 		}
 		if !taken {
-			return i
+			return i, true
 		}
 	}
-	return -1
+	return 0, false
 }

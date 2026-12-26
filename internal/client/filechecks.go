@@ -97,7 +97,7 @@ var checkedFiles = [...]checkedFile{
 
 const numCheckedFiles = len(checkedFiles)
 
-func (c *Client) checkModelFile(name string, buf []byte, length int) {
+func (c *Client) checkModelFile(name string, data []byte) {
 	var modified bool
 
 	i := 0
@@ -110,7 +110,7 @@ func (c *Client) checkModelFile(name string, buf []byte, length int) {
 		return
 	}
 
-	out := md5.Sum(buf[:length])
+	out := md5.Sum(data)
 
 	// the same name can be listed with more than one accepted sum
 	for j := i; j < numCheckedFiles && qtext.CompareFold(name, checkedFiles[j].name) == 0; j++ {

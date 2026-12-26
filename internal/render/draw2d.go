@@ -265,8 +265,8 @@ func (r *Renderer) initCustomCrosshair() {
 
 	r.loadCrosshairImage(crosshairImage.String())
 
-	f, size := fs.Open("crosshairs/crosshair.txt")
-	if size == -1 {
+	f, size, err := fs.Open("crosshairs/crosshair.txt")
+	if err != nil {
 		return
 	}
 
@@ -671,7 +671,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	var rgba [8192 * 4]byte
 
 	if r.menuPlayerState == 0 {
-		if fh, size := fs.Open("gfx/menuplyr.lmp"); size != -1 {
+		if fh, _, err := fs.Open("gfx/menuplyr.lmp"); err == nil {
 			data, w, h := loadLmpPicture(fh)
 			fh.Close()
 
@@ -807,7 +807,7 @@ func (r *Renderer) findPicture(name string) *Picture {
 
 		if newData == nil && data == nil {
 			if nameLen > 4 && name[nameLen-4:] == ".lmp" {
-				if fh, size := fs.Open(name); size != -1 {
+				if fh, _, err := fs.Open(name); err == nil {
 					data, width, height = loadLmpPicture(fh)
 
 					fh.Close()

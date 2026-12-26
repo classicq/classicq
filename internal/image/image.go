@@ -27,14 +27,13 @@ import (
 // maxDimension is the largest width or height the loaders accept.
 const maxDimension = 4096
 
-// readFile returns the whole file. The open file stands at the start of the
-// entry, which may sit inside a pak, and fs.FileSize is its length.
+// readFile returns the whole file, or nil.
 func readFile(name string) []byte {
-	fin, size := fs.Open(name)
-	if size == -1 {
+	fin, size, err := fs.Open(name)
+	if err != nil {
 		return nil
 	}
-	buf := make([]byte, fs.FileSize)
+	buf := make([]byte, size)
 	n, _ := io.ReadFull(fin, buf)
 	fin.Close()
 	return buf[:n]

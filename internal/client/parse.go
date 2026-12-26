@@ -686,8 +686,8 @@ func (c *Client) startUpload(filename string) {
 		c.stopUpload()
 	}
 
-	f, size := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
-	if size == -1 {
+	f, size, err := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
+	if err != nil {
 		return
 	}
 

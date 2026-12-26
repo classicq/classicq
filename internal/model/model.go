@@ -271,8 +271,8 @@ func (m *Model) load(crash bool) *Model {
 	}
 
 	// load the file
-	buf := fs.Load(m.Name)
-	if buf == nil {
+	buf, err := fs.Load(m.Name)
+	if err != nil {
 		if crash {
 			qerr.Errorf("Mod_LoadModel: %s not found", m.Name)
 		}

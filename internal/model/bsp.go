@@ -23,7 +23,6 @@ import (
 
 	"github.com/classicq/classicq/internal/checksum"
 	"github.com/classicq/classicq/internal/console"
-	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qmath"
@@ -239,8 +238,9 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []b
 }
 
 // Locate BSPX header past last BSP lump
-func loadBSPX(fileSize int, data []byte) *bspxHeader {
+func loadBSPX(data []byte) *bspxHeader {
 	header := readHeader(data)
+	fileSize := len(data)
 
 	offset := 0
 	for i := range headerLumps {
@@ -294,7 +294,7 @@ func (m *Model) loadBrush(buffer []byte) {
 
 	fileBase = buffer
 
-	bspx := loadBSPX(fs.FileSize, fileBase)
+	bspx := loadBSPX(fileBase)
 	if bspx != nil {
 		console.DPrintf("BSPX header in %s: %d lumps\n", m.Name, bspx.numLumps)
 		for j := range bspx.lumps {

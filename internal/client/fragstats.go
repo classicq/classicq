@@ -170,8 +170,8 @@ func (c *Client) loadFragFile(filename string, quiet bool) {
 	c.initFragDefs()
 
 	fragFileName := qtext.ForceExt(qtext.Truncate(filename, qtext.MaxOSPath), ".dat")
-	buffer := fs.Load(fragFileName)
-	if buffer == nil {
+	buffer, err := fs.Load(fragFileName)
+	if err != nil {
 		if !quiet {
 			console.Printf("Couldn't load fragfile \"%s\"\n", fragFileName)
 		}

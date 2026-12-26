@@ -47,29 +47,29 @@ func loadLitFile(name string, litName *string, litSize *int) []byte {
 	}
 
 	*litName = fmt.Sprintf("maps/lits/%s.lit", mapName)
-	f, size := fs.Open(*litName)
+	f, size, err := fs.Open(*litName)
 
-	if size == -1 {
+	if err != nil {
 		*litName = fmt.Sprintf("maps/%s.lit", mapName)
-		f, size = fs.Open(*litName)
+		f, size, err = fs.Open(*litName)
 	}
 
-	if size == -1 {
+	if err != nil {
 		*litName = fmt.Sprintf("lits/%s.lit", mapName)
-		f, size = fs.Open(*litName)
+		f, size, err = fs.Open(*litName)
 	}
 
-	if size == -1 && groupName != "" && !system {
+	if err != nil && groupName != "" && !system {
 		*litName = fmt.Sprintf("maps/%s.lit", groupName)
-		f, size = fs.Open(*litName)
+		f, size, err = fs.Open(*litName)
 	}
 
-	if size == -1 && groupName != "" && !system {
+	if err != nil && groupName != "" && !system {
 		*litName = fmt.Sprintf("lits/%s.lit", groupName)
-		f, size = fs.Open(*litName)
+		f, size, err = fs.Open(*litName)
 	}
 
-	if size != -1 {
+	if err == nil {
 		var buf [8]byte
 
 		if _, err := io.ReadFull(f, buf[:]); size <= 8 || err != nil || string(buf[:4]) != "QLIT" {

@@ -46,9 +46,6 @@ config files) will be saved to.
 // GameDirName is the name of the game directory, without its path.
 var GameDirName string
 
-// FileSize is the size of the file found by the last Open.
-var FileSize int
-
 // The directories of the running game.
 var (
 	GameDir string // the game directory, with its path
@@ -95,33 +92,33 @@ func fileLength(f *os.File) int {
 	return int(end)
 }
 
-// OpenRead opens a file by its real path, outside the search path. It
-// returns the file and its length, or nil and -1.
-func OpenRead(path string) (*os.File, int) {
-	f, err := os.Open(path)
+// OpenRead opens a file by its real path, outside the search path, and
+// returns it with its size.
+func OpenRead(path string) (f *os.File, size int, err error) {
+	f, err = os.Open(path)
 	if err != nil {
-		return nil, -1
+		return nil, 0, err
 	}
-	return f, fileLength(f)
+	return f, fileLength(f), nil
 }
 
 // WriteFile writes data to a file under the base directory, creating the
 // directories on the way.
-func WriteFile(filename string, data []byte) bool {
+func WriteFile(filename string, data []byte) error {
 	name := qtext.Truncate(BaseDir+"/"+filename, qtext.MaxOSPath)
 
 	f, err := os.Create(name)
 	if err != nil {
 		CreatePath(name)
 		if f, err = os.Create(name); err != nil {
-			return false
+			return err
 		}
 	}
 
 	sys.Printf("FS_WriteFile: %s\n", name)
 	f.Write(data)
 	f.Close()
-	return true
+	return nil
 }
 
 // CreatePath creates the directories leading to path, not path itself.
@@ -141,10 +138,9 @@ func compareName(p packFile, name string) int {
 }
 
 // Open finds the file in the search path and returns it positioned at the
-// data, with the length, or nil and -1. It sets FileSize.
-func Open(filename string) (*os.File, int) {
-	FileSize = -1
-
+// data, with the size of the data. A file inside a pak is the pak itself,
+// so reading goes on past that size.
+func Open(filename string) (f *os.File, size int, err error) {
 	// search through the path, one element at a time
 	for search := searchPaths; search != nil; search = search.next {
 
@@ -158,32 +154,30 @@ func Open(filename string) (*os.File, int) {
 					sys.Printf("PackFile: %s : %s\n", pak.filename, filename)
 				}
 				// open a new file on the pakfile
-				f, err := os.Open(pak.filename)
+				f, err = os.Open(pak.filename)
 				if err != nil {
 					sys.Fatalf("Couldn't reopen %s", pak.filename)
 				}
 				f.Seek(int64(entry.offset), io.SeekStart)
-				FileSize = int(entry.size)
-				return f, FileSize
+				return f, int(entry.size), nil
 			}
 		} else {
 			path := qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
-			f, err := os.Open(path)
+			f, err = os.Open(path)
 			if err != nil {
 				continue
 			}
 			if cvar.Developer.Float() != 0 {
 				sys.Printf("FindFile: %s\n", path)
 			}
-			FileSize = fileLength(f)
-			return f, FileSize
+			return f, fileLength(f), nil
 		}
 	}
 
 	if cvar.Developer.Float() != 0 {
 		sys.Printf("FindFile: can't find %s\n", filename)
 	}
-	return nil, -1
+	return nil, 0, &os.PathError{Op: "open", Path: filename, Err: os.ErrNotExist}
 }
 
 // Exists reports whether the search path has the file.
@@ -209,31 +203,29 @@ func Exists(filename string) bool {
 	return false
 }
 
-// Load reads a whole file from the search path, nil when it is not found.
-func Load(path string) []byte {
-	// look for it in the filesystem or pack files
-	h, length := Open(path)
-	FileSize = length
-	if h == nil {
-		return nil
+// Load reads a whole file from the search path.
+func Load(path string) ([]byte, error) {
+	f, size, err := Open(path)
+	if err != nil {
+		return nil, err
 	}
 
-	buf := make([]byte, length)
-	r, _ := io.ReadFull(h, buf)
-	h.Close()
-	if r != length {
+	buf := make([]byte, size)
+	n, _ := io.ReadFull(f, buf)
+	f.Close()
+	if n != size {
 		sys.Fatalf("FS_LoadFile: Error while reading file %s", path)
 	}
 
-	return buf
+	return buf, nil
 }
 
 // Takes an explicit (not game tree related) path to a pak file.
 // Loads the header and directory, adding the files at the beginning
 // of the list so they override previous pack files.
 func loadPack(name string) *pack {
-	handle, size := OpenRead(name)
-	if size == -1 {
+	handle, size, err := OpenRead(name)
+	if err != nil {
 		return nil
 	}
 

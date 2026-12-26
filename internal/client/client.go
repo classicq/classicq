@@ -256,7 +256,7 @@ var playerModelName = "pmodel"
 
 // ModelFileLoaded sees every model file before it is parsed.
 func (c *Client) ModelFileLoaded(name string, data []byte) {
-	c.checkModelFile(name, data, len(data))
+	c.checkModelFile(name, data)
 
 	// the server compares the player and eyes models with its own
 	var key string
@@ -991,16 +991,15 @@ func (c *Client) Init() {
 
 	initChecks()
 
-	c.basePalette = fs.Load("gfx/palette.lmp")
-	if c.basePalette == nil {
+	var err error
+	if c.basePalette, err = fs.Load("gfx/palette.lmp"); err != nil {
 		sys.Fatalf("Couldn't load gfx/palette.lmp")
 	}
-	c.checkModelFile("gfx/palette.lmp", c.basePalette, fs.FileSize)
-	c.colormap = fs.Load("gfx/colormap.lmp")
-	if c.colormap == nil {
+	c.checkModelFile("gfx/palette.lmp", c.basePalette)
+	if c.colormap, err = fs.Load("gfx/colormap.lmp"); err != nil {
 		sys.Fatalf("Couldn't load gfx/colormap.lmp")
 	}
-	c.checkModelFile("gfx/colormap.lmp", c.colormap, fs.FileSize)
+	c.checkModelFile("gfx/colormap.lmp", c.colormap)
 
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
@@ -1010,7 +1009,7 @@ func (c *Client) Init() {
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
 	c.mixer.FileLoaded = func(name string, data []byte) {
-		c.checkModelFile(name, data, len(data))
+		c.checkModelFile(name, data)
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
 	c.mixer.NoDevice = c.renderer.NoDisplay // no SDL to open one with

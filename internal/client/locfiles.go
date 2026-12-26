@@ -82,7 +82,6 @@ func byteAt(b []byte, i int) byte {
 }
 
 func (c *Client) loadLocFile(path string, quiet bool) bool {
-	var buf []byte
 	var p int
 	var locName string
 	var location []byte
@@ -102,7 +101,8 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 	locName = qtext.Append(locName, path, qtext.MaxOSPath)
 	locName = qtext.DefaultExt(locName, ".loc", qtext.MaxOSPath)
 
-	if buf = fs.Load(locName); buf == nil {
+	buf, err := fs.Load(locName)
+	if err != nil {
 		if !quiet {
 			console.Printf("Could not load %s\n", locName)
 		}

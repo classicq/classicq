@@ -20,7 +20,6 @@ package wad
 import (
 	"bytes"
 	"encoding/binary"
-	"fmt"
 	"io"
 	"os"
 
@@ -73,16 +72,15 @@ func (t *Textures) Close() {
 // one of the same name. A file that cannot be found is a host error.
 func (t *Textures) Open(filename string) {
 	var file *os.File
-	var size int
+	var err error
 
-	if file, size = fs.Open(fmt.Sprintf("textures/wad3/%s", filename)); size == -1 {
-		if file, size = fs.Open(fmt.Sprintf("textures/halflife/%s", filename)); size == -1 {
-			if file, size = fs.Open(fmt.Sprintf("textures/%s", filename)); size == -1 {
-				if file, size = fs.Open(filename); size == -1 {
-					qerr.Errorf("Couldn't load halflife wad \"%s\"\n", filename)
-				}
-			}
+	for _, dir := range []string{"textures/wad3/", "textures/halflife/", "textures/", ""} {
+		if file, _, err = fs.Open(dir + filename); err == nil {
+			break
 		}
+	}
+	if err != nil {
+		qerr.Errorf("Couldn't load halflife wad \"%s\"\n", filename)
 	}
 
 	var header [headerSize]byte

@@ -96,18 +96,18 @@ func (m *Mixer) load(s *Effect) *cache {
 	// load it in
 	path = fmt.Sprintf("sound/%s", s.name)
 
-	data = fs.Load(path)
+	data, err := fs.Load(path)
 
 	sc = nil
 
-	if data == nil {
+	if err != nil {
 		console.Printf("Couldn't load %s\n", path)
 	} else {
 		if m.FileLoaded != nil {
 			m.FileLoaded(path, data)
 		}
 
-		info = parseWav(s.name, data, fs.FileSize)
+		info = parseWav(s.name, data)
 		if info.channels != 1 {
 			console.Printf("%s is a stereo sample\n", s.name)
 		} else {
@@ -205,7 +205,7 @@ func findChunk(name string) {
 	findNextChunk(name)
 }
 
-func parseWav(name string, wav []byte, wavLength int) wavInfo {
+func parseWav(name string, wav []byte) wavInfo {
 	var info wavInfo
 	var i int
 	var format int
@@ -217,7 +217,7 @@ func parseWav(name string, wav []byte, wavLength int) wavInfo {
 
 	wavData = wav
 	wavStart = 0
-	wavEnd = wavLength
+	wavEnd = len(wav)
 
 	// find "RIFF" chunk
 	findChunk("RIFF")

@@ -76,13 +76,15 @@ func readEntry(b []byte) entry {
 // Load reads a WAD2 file from the search path and checks its directory. A
 // missing or damaged file is fatal.
 func Load(filename string) *File {
-	f := &File{data: fs.Load(filename)}
-	if f.data == nil {
+	data, err := fs.Load(filename)
+	if err != nil {
 		sys.Fatalf("W_LoadWadFile: couldn't load %s", filename)
 	}
+	f := &File{data: data}
+	fileSize := len(data)
 
-	if fs.FileSize > 512*1024*1024 {
-		sys.Fatalf("Wad file %s is too large (%d bytes)\n", filename, fs.FileSize)
+	if fileSize > 512*1024*1024 {
+		sys.Fatalf("Wad file %s is too large (%d bytes)\n", filename, fileSize)
 	}
 
 	if len(f.data) < headerSize || string(f.data[:4]) != "WAD2" {
@@ -100,7 +102,7 @@ func Load(filename string) *File {
 		sys.Fatalf("Wad file %s has invalid info table offset (%d)\n", filename, dirOffset)
 	}
 
-	if dirOffset >= fs.FileSize || dirOffset+numLumps*entrySize > fs.FileSize {
+	if dirOffset >= fileSize || dirOffset+numLumps*entrySize > fileSize {
 		sys.Fatalf("Was file %s corrupt. Info table out of range.\n", filename)
 	}
 
@@ -130,7 +132,7 @@ func Load(filename string) *File {
 		if i+1 != numLumps {
 			end = int(f.lumps[i+1].pos)
 		} else {
-			end = fs.FileSize
+			end = fileSize
 		}
 
 		// If the lump info table is somewhere inside the computed max size, crop it to the beginning of the lump info table
@@ -143,11 +145,11 @@ func Load(filename string) *File {
 		}
 
 		// Now verify that the lump is inside the file and not inside the lump info table
-		if e.pos < 0 || int(e.pos) >= fs.FileSize {
+		if e.pos < 0 || int(e.pos) >= fileSize {
 			sys.Fatalf("Wad file %s contains lump with invalid offset (%d)\n", filename, e.pos)
 		}
 
-		if int(e.pos+e.size) >= fs.FileSize {
+		if int(e.pos+e.size) >= fileSize {
 			sys.Fatalf("Wad file %s contains out of bounds lump\n", filename)
 		}
 

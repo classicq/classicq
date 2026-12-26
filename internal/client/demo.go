@@ -848,8 +848,8 @@ func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
 	} else {
 		strippedName := qtext.TruncateStripExt(name, qtext.MaxOSPath*2)
 		fullName := fmt.Sprintf("%s/%s", dir, strippedName)
-		num := fs.NextFreeSuffix(fullName, exts)
-		if num == -1 {
+		num, ok := fs.NextFreeSuffix(fullName, exts)
+		if !ok {
 			console.Printf("Error: no available filenames\n")
 			return false
 		}
@@ -983,8 +983,8 @@ func (c *Client) autoRecordSaveMatch() {
 	dir := c.demoDirectory()
 	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempDemoName)
 	fullSavedName := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
-	num := fs.NextFreeSuffix(fullSavedName, exts)
-	if num == -1 {
+	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
+	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
@@ -1075,7 +1075,7 @@ func (c *Client) playCommand() {
 					c.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
 				}
 			} else {
-				c.playbackFile, _ = fs.Open(name)
+				c.playbackFile, _, _ = fs.Open(name)
 			}
 		}
 
