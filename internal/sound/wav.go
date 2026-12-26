@@ -18,11 +18,11 @@
 package sound
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
-	"github.com/classicq/classicq/internal/sys"
 )
 
 func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
@@ -107,8 +107,10 @@ func (m *Mixer) load(s *Effect) *cache {
 			m.FileLoaded(path, data)
 		}
 
-		info = parseWav(s.name, data)
-		if info.channels != 1 {
+		info, err = parseWav(data)
+		if err != nil {
+			console.Printf("%s: %v\n", path, err)
+		} else if info.channels != 1 {
 			console.Printf("%s is a stereo sample\n", s.name)
 		} else {
 			stepScale = float32(info.rate) / float32(m.dev.speed)
@@ -205,15 +207,11 @@ func findChunk(name string) {
 	findNextChunk(name)
 }
 
-func parseWav(name string, wav []byte) wavInfo {
+func parseWav(wav []byte) (wavInfo, error) {
 	var info wavInfo
 	var i int
 	var format int
 	var samples int
-
-	if wav == nil {
-		return info
-	}
 
 	wavData = wav
 	wavStart = 0
@@ -222,8 +220,7 @@ func parseWav(name string, wav []byte) wavInfo {
 	// find "RIFF" chunk
 	findChunk("RIFF")
 	if !(wavPos >= 0 && wavTag(wavPos+8, "WAVE")) {
-		console.Printf("Missing RIFF/WAVE chunks\n")
-		return info
+		return info, errors.New("missing RIFF/WAVE chunks")
 	}
 
 	// get "fmt " chunk
@@ -231,15 +228,13 @@ func parseWav(name string, wav []byte) wavInfo {
 
 	findChunk("fmt ")
 	if wavPos < 0 {
-		console.Printf("Missing fmt chunk\n")
-		return info
+		return info, errors.New("missing fmt chunk")
 	}
 
 	wavPos += 8
 	format = int(wavInt16())
 	if format != 1 {
-		console.Printf("Microsoft PCM format only\n")
-		return info
+		return info, errors.New("not in Microsoft PCM format")
 	}
 
 	info.channels = int(wavInt16())
@@ -269,8 +264,7 @@ func parseWav(name string, wav []byte) wavInfo {
 	// find data chunk
 	findChunk("data")
 	if wavPos < 0 {
-		console.Printf("Missing data chunk\n")
-		return info
+		return info, errors.New("missing data chunk")
 	}
 
 	wavPos += 4
@@ -278,7 +272,7 @@ func parseWav(name string, wav []byte) wavInfo {
 
 	if info.samples != 0 {
 		if samples < info.samples {
-			sys.Fatalf("Sound %s has a bad loop length", name)
+			return info, errors.New("bad loop length")
 		}
 	} else {
 		info.samples = samples
@@ -286,5 +280,5 @@ func parseWav(name string, wav []byte) wavInfo {
 
 	info.dataOffset = wavPos
 
-	return info
+	return info, nil
 }

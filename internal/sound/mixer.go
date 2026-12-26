@@ -231,12 +231,15 @@ func (m *Mixer) Shutdown() {
 	m.effects = nil
 }
 
+// find returns the effect of that name, a new one when the name is not known
+// yet, or nil when it cannot have one.
 func (m *Mixer) find(name string) *Effect {
 	var i int
 	var sfx *Effect
 
 	if len(name) >= qtext.MaxQPath {
-		sys.Fatalf("Sound name too long: %s", name)
+		console.Printf("Sound name too long: %s\n", name)
+		return nil
 	}
 
 	// see if already loaded
@@ -247,7 +250,8 @@ func (m *Mixer) find(name string) *Effect {
 	}
 
 	if m.numEffects == maxEffects {
-		sys.Fatalf("S_FindName: out of sfx_t")
+		console.Printf("Too many sounds, no room for %s\n", name)
+		return nil
 	}
 
 	sfx = &m.effects[i]
@@ -258,10 +262,14 @@ func (m *Mixer) find(name string) *Effect {
 	return sfx
 }
 
-// Precache returns the sound of that name, a path under sound/. With
-// s_precache off the file is not read until the sound first plays.
+// Precache returns the sound of that name, a path under sound/, or nil when
+// the mixer cannot take it. With s_precache off the file is not read until
+// the sound first plays.
 func (m *Mixer) Precache(name string) *Effect {
 	sfx := m.find(name)
+	if sfx == nil {
+		return nil
+	}
 
 	// cache it in
 	if precache.Float() != 0 {
