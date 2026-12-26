@@ -158,7 +158,7 @@ func Open(filename string) (f *os.File, size int, err error) {
 				// open a new file on the pakfile
 				f, err = os.Open(pak.filename)
 				if err != nil {
-					sys.Fatalf("Couldn't reopen %s", pak.filename)
+					return nil, 0, err
 				}
 				f.Seek(int64(entry.offset), io.SeekStart)
 				return f, int(entry.size), nil
@@ -213,10 +213,10 @@ func Load(path string) ([]byte, error) {
 	}
 
 	buf := make([]byte, size)
-	n, _ := io.ReadFull(f, buf)
+	_, err = io.ReadFull(f, buf)
 	f.Close()
-	if n != size {
-		sys.Fatalf("FS_LoadFile: Error while reading file %s", path)
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
 
 	return buf, nil
