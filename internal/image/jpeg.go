@@ -32,7 +32,6 @@ func WriteJPEG(name string, quality int, pixels []byte, width, height int) error
 	if err != nil {
 		return err
 	}
-	defer fp.Close()
 
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
 	for y := range height {
@@ -46,5 +45,9 @@ func WriteJPEG(name string, quality int, pixels []byte, width, height int) error
 		}
 	}
 
-	return jpeg.Encode(fp, img, &jpeg.Options{Quality: quality})
+	err = jpeg.Encode(fp, img, &jpeg.Options{Quality: quality})
+	if cerr := fp.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }

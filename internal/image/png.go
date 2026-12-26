@@ -131,7 +131,6 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) er
 	if err != nil {
 		return err
 	}
-	defer fp.Close()
 
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
 	for i := range height {
@@ -145,7 +144,11 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) er
 	}
 
 	enc := png.Encoder{CompressionLevel: pngLevel(compression)}
-	return enc.Encode(fp, opaque{img})
+	err = enc.Encode(fp, opaque{img})
+	if cerr := fp.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // opaque makes the encoder write an RGB file, without the alpha channel.

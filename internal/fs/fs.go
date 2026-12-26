@@ -116,9 +116,11 @@ func WriteFile(filename string, data []byte) error {
 	}
 
 	sys.Printf("FS_WriteFile: %s\n", name)
-	f.Write(data)
-	f.Close()
-	return nil
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // CreatePath creates the directories leading to path, not path itself.
