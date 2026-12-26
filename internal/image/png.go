@@ -34,49 +34,48 @@ import (
 var pngSignature = []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 
 // LoadPNG reads a PNG file into 8 bit RGBA with straight alpha. A nonzero
-// matchWidth or matchHeight refuses any other size; the pixels are nil when
-// the file is missing or unusable.
-func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
-	buf := readFile(name)
-	if buf == nil {
-		return nil, 0, 0
+// matchWidth or matchHeight refuses any other size.
+func LoadPNG(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
+	buf, err := readFile(name)
+	if err != nil {
+		return nil, 0, 0, err
 	}
 
 	if !bytes.HasPrefix(buf, pngSignature) {
 		console.DPrintf("Invalid PNG image %s\n", qtext.FileName(name))
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
 	}
 
 	cfg, err := png.DecodeConfig(bytes.NewReader(buf))
 	if err != nil {
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
 	}
-	width, height := cfg.Width, cfg.Height
+	width, height = cfg.Width, cfg.Height
 
 	if width > maxDimension || height > maxDimension {
 		console.DPrintf("PNG image %s exceeds maximum supported dimensions\n", qtext.FileName(name))
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
 	}
 
 	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, errSize)
 	}
 
 	img, err := png.Decode(bytes.NewReader(buf))
 	if err != nil {
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, err)
 	}
 
 	// the result is 8 bit RGBA with straight alpha whatever the file holds
-	data := make([]byte, width*height*4)
+	pixels = make([]byte, width*height*4)
 	switch im := img.(type) {
 	case *image.NRGBA:
 		for y := range height {
-			copy(data[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
+			copy(pixels[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
 	case *image.RGBA: // opaque truecolor, so premultiplied makes no difference
 		for y := range height {
-			copy(data[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
+			copy(pixels[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
 	default:
 		b := img.Bounds()
@@ -84,16 +83,16 @@ func LoadPNG(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		for y := b.Min.Y; y < b.Max.Y; y++ {
 			for x := b.Min.X; x < b.Max.X; x++ {
 				c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
-				data[i+0] = c.R
-				data[i+1] = c.G
-				data[i+2] = c.B
-				data[i+3] = c.A
+				pixels[i+0] = c.R
+				pixels[i+1] = c.G
+				pixels[i+2] = c.B
+				pixels[i+3] = c.A
 				i += 4
 			}
 		}
 	}
 
-	return data, width, height
+	return pixels, width, height, nil
 }
 
 // pngLevel maps the zlib levels 0..9 onto the four the standard encoder
@@ -113,26 +112,24 @@ func pngLevel(compression int) png.CompressionLevel {
 
 // createFile creates a file under the base directory, with the directories
 // on the way when they are missing.
-func createFile(name string) *os.File {
+func createFile(name string) (*os.File, error) {
 	path := fmt.Sprintf("%s/%s", fs.BaseDir, name)
 	fp, err := os.Create(path)
 	if err != nil {
 		fs.CreatePath(path)
-		if fp, err = os.Create(path); err != nil {
-			return nil
-		}
+		fp, err = os.Create(path)
 	}
-	return fp
+	return fp, err
 }
 
 // WritePNG writes 24 bit RGB pixels as a PNG file under the base directory.
 // The rows run bottom to top, the way a frame is read back for a screenshot.
-func WritePNG(name string, compression int, pixels []byte, width, height int) bool {
+func WritePNG(name string, compression int, pixels []byte, width, height int) error {
 	const bpp = 3
 
-	fp := createFile(name)
-	if fp == nil {
-		return false
+	fp, err := createFile(name)
+	if err != nil {
+		return err
 	}
 	defer fp.Close()
 
@@ -148,7 +145,7 @@ func WritePNG(name string, compression int, pixels []byte, width, height int) bo
 	}
 
 	enc := png.Encoder{CompressionLevel: pngLevel(compression)}
-	return enc.Encode(fp, opaque{img}) == nil
+	return enc.Encode(fp, opaque{img})
 }
 
 // opaque makes the encoder write an RGB file, without the alpha channel.

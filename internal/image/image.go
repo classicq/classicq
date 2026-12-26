@@ -19,6 +19,7 @@
 package image
 
 import (
+	"errors"
 	"io"
 
 	"github.com/classicq/classicq/internal/fs"
@@ -27,14 +28,20 @@ import (
 // maxDimension is the largest width or height the loaders accept.
 const maxDimension = 4096
 
-// readFile returns the whole file, or nil.
-func readFile(name string) []byte {
+// Why a loader turns down a file that is there.
+var (
+	errFormat = errors.New("unsupported or damaged image")
+	errSize   = errors.New("image of another size than asked for")
+)
+
+// readFile returns the whole file.
+func readFile(name string) ([]byte, error) {
 	fin, size, err := fs.Open(name)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	buf := make([]byte, size)
 	n, _ := io.ReadFull(fin, buf)
 	fin.Close()
-	return buf[:n]
+	return buf[:n], nil
 }

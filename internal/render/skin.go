@@ -96,13 +96,15 @@ func setupSkinTexture(source *skinSource) {
 }
 
 func (s *skinSource) loadPNG(name string) bool {
-	s.data, s.width, s.height = image.LoadPNG(name, 0, 0)
-	return s.data != nil
+	var err error
+	s.data, s.width, s.height, err = image.LoadPNG(name, 0, 0)
+	return err == nil
 }
 
 func (s *skinSource) loadPCX(name string) bool {
-	s.data, s.width, s.height = image.LoadPCX(name, 0, 0)
-	return s.data != nil
+	var err error
+	s.data, s.width, s.height, err = image.LoadPCX(name, 0, 0)
+	return err == nil
 }
 
 func (r *Renderer) findSkinSource(skinName string) *skinSource {

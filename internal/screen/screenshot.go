@@ -105,7 +105,7 @@ func (s *Screen) Screenshot(name string) int {
 
 	if format == imagePNG {
 		s.client.ApplyPost(buffer)
-		if image.WritePNG(name, int(pngCompressionLevel.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight) {
+		if err := image.WritePNG(name, int(pngCompressionLevel.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight); err == nil {
 			success = client.ShotSuccess
 		} else {
 			success = client.ShotFailed
@@ -118,7 +118,7 @@ func (s *Screen) Screenshot(name string) int {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
 		s.client.ApplyPost(buffer)
-		if image.WriteTGA(name, buffer, s.renderer.FrameWidth, s.renderer.FrameHeight) {
+		if err := image.WriteTGA(name, buffer, s.renderer.FrameWidth, s.renderer.FrameHeight); err == nil {
 			success = client.ShotSuccess
 		} else {
 			success = client.ShotFailed

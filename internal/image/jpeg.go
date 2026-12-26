@@ -25,12 +25,12 @@ import (
 
 // WriteJPEG writes 24 bit RGB pixels as a JPEG file under the base directory.
 // The rows run bottom to top, as for WritePNG.
-func WriteJPEG(name string, quality int, pixels []byte, width, height int) bool {
+func WriteJPEG(name string, quality int, pixels []byte, width, height int) error {
 	const bpp = 3
 
-	fp := createFile(name)
-	if fp == nil {
-		return false
+	fp, err := createFile(name)
+	if err != nil {
+		return err
 	}
 	defer fp.Close()
 
@@ -46,5 +46,5 @@ func WriteJPEG(name string, quality int, pixels []byte, width, height int) bool 
 		}
 	}
 
-	return jpeg.Encode(fp, img, &jpeg.Options{Quality: quality}) == nil
+	return jpeg.Encode(fp, img, &jpeg.Options{Quality: quality})
 }

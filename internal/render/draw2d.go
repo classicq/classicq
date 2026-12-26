@@ -796,16 +796,17 @@ func (r *Renderer) findPicture(name string) *Picture {
 
 		newName := qtext.TruncateStripExt(name, nameLen+1)
 
-		newData, width, height = image.LoadTGA(newName+".tga", 0, 0)
-		if newData == nil {
-			newData, width, height = image.LoadPNG(newName+".png", 0, 0)
+		var err error
+		newData, width, height, err = image.LoadTGA(newName+".tga", 0, 0)
+		if err != nil {
+			newData, width, height, err = image.LoadPNG(newName+".png", 0, 0)
 		}
 
-		if newData == nil {
-			data, width, height = image.LoadPCX(newName+".pcx", 0, 0)
+		if err != nil {
+			data, width, height, err = image.LoadPCX(newName+".pcx", 0, 0)
 		}
 
-		if newData == nil && data == nil {
+		if err != nil {
 			if nameLen > 4 && name[nameLen-4:] == ".lmp" {
 				if fh, _, err := fs.Open(name); err == nil {
 					data, width, height = loadLmpPicture(fh)

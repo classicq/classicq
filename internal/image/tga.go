@@ -20,6 +20,7 @@ package image
 
 import (
 	"encoding/binary"
+	"fmt"
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
@@ -80,24 +81,24 @@ func tgaPixel32(dest []byte, src []byte) {
 }
 
 // LoadTGA reads a TGA file into 8 bit RGBA: true colour, colour mapped or
-// grayscale, plain or run length encoded. Size matching and the result are
-// as in LoadPNG.
-func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
+// grayscale, plain or run length encoded. The sizes to match are as in
+// LoadPNG.
+func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
 	var header tgaHeader
 	var rgba [4]byte
 	var palette [256 * 4]byte
 	var kind int
 
-	buf := readFile(name)
-	if buf == nil {
-		return nil, 0, 0
+	buf, err := readFile(name)
+	if err != nil {
+		return nil, 0, 0, err
 	}
 
-	tgaError := func(msg string) ([]byte, int, int) {
+	tgaError := func(msg string) ([]byte, int, int, error) {
 		if msg != "" {
 			console.DPrintf(msg, qtext.FileName(name))
 		}
-		return nil, 0, 0
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, errFormat)
 	}
 
 	if len(buf) < 19 {
@@ -115,8 +116,8 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 	header.yOrigin = binary.LittleEndian.Uint16(buf[10:])
 	header.width = binary.LittleEndian.Uint16(buf[12:])
 	header.height = binary.LittleEndian.Uint16(buf[14:])
-	width := int(header.width)
-	height := int(header.height)
+	width = int(header.width)
+	height = int(header.height)
 	header.pixelSize = buf[16]
 	header.attributes = buf[17]
 
@@ -124,7 +125,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		return tgaError("")
 	}
 	if (matchWidth != 0 && width != matchWidth) || (matchHeight != 0 && height != matchHeight) {
-		return tgaError("")
+		return nil, 0, 0, fmt.Errorf("%s: %w", name, errSize)
 	}
 
 	bpp := (int(header.pixelSize) + 7) >> 3
@@ -189,7 +190,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		return tgaError("Unsupported TGA image %s: Pixel data spans right to left.\n")
 	}
 
-	data := make([]byte, width*height*4)
+	pixels = make([]byte, width*height*4)
 
 	// if bit 5 of attributes isn't set, the image has been stored from bottom to top
 	var out, rowStep int
@@ -249,7 +250,7 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 					in += bpp
 				}
 			}
-			copy(data[out:out+4], rgba[:])
+			copy(pixels[out:out+4], rgba[:])
 			out += 4
 			x++
 			if x == width {
@@ -261,12 +262,12 @@ func LoadTGA(name string, matchWidth, matchHeight int) ([]byte, int, int) {
 		}
 	}
 
-	return data, width, height
+	return pixels, width, height, nil
 }
 
 // WriteTGA writes 24 bit pixels as an uncompressed TGA file under the base
 // directory. The buffer goes out as it is: TGA holds BGR, bottom row first.
-func WriteTGA(name string, pixels []byte, width, height int) bool {
+func WriteTGA(name string, pixels []byte, width, height int) error {
 	size := width * height * 3
 	buffer := make([]byte, size+18)
 	buffer[2] = 2 // uncompressed type
@@ -278,5 +279,5 @@ func WriteTGA(name string, pixels []byte, width, height int) bool {
 
 	copy(buffer[18:], pixels[:size])
 
-	return fs.WriteFile(name, buffer) == nil
+	return fs.WriteFile(name, buffer)
 }

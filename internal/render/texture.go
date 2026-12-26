@@ -467,14 +467,14 @@ func loadImagePixels(filename string, matchWidth, matchHeight, mode int) (pixels
 	}
 
 	name := qtext.Truncate(string(baseName)+".tga", qtext.MaxQPath)
-	pixels, width, height = image.LoadTGA(name, matchWidth, matchHeight)
-	if pixels != nil {
+	pixels, width, height, err := image.LoadTGA(name, matchWidth, matchHeight)
+	if err == nil {
 		return pixels, width, height
 	}
 
 	name = qtext.Truncate(string(baseName)+".png", qtext.MaxQPath)
-	pixels, width, height = image.LoadPNG(name, matchWidth, matchHeight)
-	if pixels != nil {
+	pixels, width, height, err = image.LoadPNG(name, matchWidth, matchHeight)
+	if err == nil {
 		return pixels, width, height
 	}
 
