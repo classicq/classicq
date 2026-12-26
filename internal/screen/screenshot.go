@@ -66,7 +66,7 @@ func screenshotExt(format imageFormat) string {
 	case imagePNG:
 		return ".png"
 	}
-	sys.Fatalf("SShot_ExtForFormat: unknown format")
+	sys.Fatalf("screen: unknown screenshot format")
 	return "err"
 }
 

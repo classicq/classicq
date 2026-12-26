@@ -236,7 +236,7 @@ func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
 	case sortByTime:
 		return -sign * d1.time.Compare(d2.time)
 	default:
-		sys.Fatalf("Demo_SortCompare: unknown demo_sorttype (%d)", m.demoSort)
+		sys.Fatalf("menu: unknown demo sort order %d", m.demoSort)
 		return 0
 	}
 }
@@ -305,7 +305,7 @@ func (m *Menu) drawDemos() {
 		case entryMessage:
 			m.print(24, y, demoName)
 		default:
-			sys.Fatalf("M_Demos_Draw: unknown d->type (%d)", d.kind)
+			sys.Fatalf("menu: unknown demo list entry %d", d.kind)
 		}
 	}
 

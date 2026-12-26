@@ -296,7 +296,7 @@ var baseDirs []string
 // with its pak files in front of it.
 func addDir(dir string) {
 	if len(dir)+1 >= qtext.MaxOSPath {
-		sys.Fatalf("Game directory path too long\n")
+		sys.Fatalf("game directory path too long")
 		return
 	}
 
@@ -306,7 +306,7 @@ func addDir(dir string) {
 	}
 
 	if len(dir)-p+1 >= qtext.MaxQPath {
-		sys.Fatalf("Game directory path too long\n")
+		sys.Fatalf("game directory path too long")
 		return
 	}
 
@@ -428,7 +428,7 @@ func Init() {
 			}
 			return s
 		}
-		sys.Fatalf("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.\n", orNone(legacyDir), orNone(userDir))
+		sys.Fatalf("Nowhere to write data. Check that either \"%s\" or \"%s\" is writable.", orNone(legacyDir), orNone(userDir))
 	}
 
 	baseDirs = nil

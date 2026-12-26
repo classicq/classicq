@@ -89,7 +89,7 @@ func Init(args []string) {
 		dumpFile = sys.Args()[i+1]
 	}
 	if err := dump.Open(dumpFile); err != nil {
-		sys.Fatalf("Dump_Init: can't create %s", dumpFile)
+		sys.Fatalf("%v", err)
 	}
 	if dump.Active() {
 		sys.Srand(uint32(dump.Seed))
@@ -232,20 +232,20 @@ var inError = false
 // connection. Before the host is up the error is fatal.
 func handleError(msg string) {
 	if inError {
-		sys.Fatalf("Host_Error: recursively entered")
+		sys.Fatalf("host: error while another one is being handled")
 	}
 	inError = true
 
 	str := qtext.Truncate(msg, 1024)
 
 	console.Printf("\n===========================\n")
-	console.Printf("Host_Error: %s\n", str)
+	console.Printf("Host error: %s\n", str)
 	console.Printf("===========================\n\n")
 
 	cl.Disconnect()
 
 	if !cvar.HostInitialized {
-		sys.Fatalf("Host_Error: %s", str)
+		sys.Fatalf("%s", str)
 	}
 
 	inError = false

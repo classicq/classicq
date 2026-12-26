@@ -518,7 +518,7 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 	}
 
 	if fovx < 1 || fovx > 179 || fovy < 1 || fovy > 179 {
-		sys.Fatalf("CalcFov: Bad fov (%f, %f)", fovx, fovy)
+		sys.Fatalf("screen: bad field of view (%f, %f)", fovx, fovy)
 	}
 
 	*fovX = fovx

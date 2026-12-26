@@ -80,12 +80,12 @@ func (q *qtvRequest) run() {
 	var serverAddr, addr sys.Addr
 
 	if !netchan.ResolveAddr(q.server, &serverAddr) {
-		console.Printf("QTVR_Thread: Unable to parse/resolve hoststring.\n")
+		console.Printf("QTV: couldn't resolve the server address\n")
 	} else {
 		socket := sys.NewSocket(serverAddr.Type)
 
 		if socket == nil {
-			console.Printf("QTVR_Create: could not create socket.\n")
+			console.Printf("QTV: couldn't create a socket\n")
 		} else {
 			socket.Send([]byte(q.request), &serverAddr)
 
