@@ -17,10 +17,7 @@
 
 package protocol
 
-import (
-	"github.com/classicq/classicq/internal/qmath"
-	"github.com/classicq/classicq/internal/sys"
-)
+import "github.com/classicq/classicq/internal/qmath"
 
 // EntityState is what the server sends about one entity in an update.
 type EntityState struct {
@@ -96,10 +93,6 @@ const (
 // the update is for: they widen the coordinates and make room for entity
 // and model numbers past the stock limits.
 func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool, ext uint32) {
-	if to.Number <= 0 && to.Number >= 512 {
-		sys.Fatalf("MSG_WriteDeltaEntity: Number out of range")
-	}
-
 	// send an update
 	bits := 0
 	more := 0

@@ -17,11 +17,7 @@
 
 package qmath
 
-import (
-	"math"
-
-	"github.com/classicq/classicq/internal/sys"
-)
+import "math"
 
 // Vec3 is a point, a direction or a set of angles. The Set methods take
 // pointers and write in place, for the frame paths; the value functions read
@@ -374,46 +370,4 @@ func (v *Vec3) Normalize() float32 {
 	}
 
 	return length
-}
-
-// FloorDivMod returns the floor-based quotient and remainder of numer by
-// denom. Both should be whole numbers and the quotient must fit in 32 bits.
-func FloorDivMod(numer, denom float64) (quotient, rem int) {
-	var q, r int
-	var x float64
-
-	if denom <= 0.0 {
-		sys.Fatalf("FloorDivMod: bad denominator %v", denom)
-	}
-
-	if numer >= 0.0 {
-		x = math.Floor(numer / denom)
-		q = int(x)
-		r = int(math.Floor(numer - (x * denom)))
-	} else {
-		// perform operations with positive values, and fix mod to make floor-based
-		x = math.Floor(-numer / denom)
-		q = -int(x)
-		r = int(math.Floor(-numer - (x * denom)))
-		if r != 0 {
-			q--
-			r = int(denom) - r
-		}
-	}
-
-	return q, r
-}
-
-// GCD returns the greatest common divisor.
-func GCD(a, b int) int {
-	if a > b {
-		if b == 0 {
-			return a
-		}
-		return GCD(b, a%b)
-	}
-	if a == 0 {
-		return b
-	}
-	return GCD(a, b%a)
 }
