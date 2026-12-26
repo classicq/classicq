@@ -82,7 +82,7 @@ const (
 type Model struct {
 	next     *Model
 	Name     string
-	needLoad bool // bmodels and sprites don't cache normally
+	needLoad bool // the file is yet to be read
 	Hint     Hint
 	Type     Type
 
@@ -186,13 +186,8 @@ type Host interface {
 
 var host Host
 
-// Alias returns the data of an alias model, loading the model first when it
-// is not there.
+// Alias returns the data of an alias model, nil for any other model.
 func (m *Model) Alias() *Alias {
-	if m.alias == nil {
-		m.load(true)
-	}
-
 	return m.alias
 }
 
@@ -261,13 +256,7 @@ func find(name string) *Model {
 // returns nil when the file is missing and crash is not set.
 func (m *Model) load(crash bool) *Model {
 	if !m.needLoad {
-		if m.Type == TypeAlias {
-			if m.alias != nil {
-				return m
-			}
-		} else {
-			return m // not cached at all
-		}
+		return m
 	}
 
 	// load the file
