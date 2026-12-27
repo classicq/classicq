@@ -391,10 +391,10 @@ func (s *Screen) completeCommand() {
 		if c != 0 {
 			console.Printf("\x02" + "Commands:\n")
 			tp := console.NewTable(true)
-			for cmd := cmd.Commands; cmd != nil; cmd = cmd.Next {
-				if qtext.CompareFoldN(partial, cmd.Name, uint(s.completionLen)) == 0 {
-					tp.Add(cmd.Name)
-					s.findCommonSubstring(cmd.Name)
+			for c := range cmd.Commands() {
+				if qtext.CompareFoldN(partial, c.Name, uint(s.completionLen)) == 0 {
+					tp.Add(c.Name)
+					s.findCommonSubstring(c.Name)
 				}
 			}
 
@@ -404,7 +404,7 @@ func (s *Screen) completeCommand() {
 		if v != 0 {
 			console.Printf("\x02" + "Variables:\n")
 			tp := console.NewTable(true)
-			for v := cvar.Vars; v != nil; v = v.Next {
+			for v := range cvar.Vars() {
 				if qtext.CompareFoldN(partial, v.Name, uint(s.completionLen)) == 0 {
 					tp.Add(v.Name)
 					s.findCommonSubstring(v.Name)
@@ -417,7 +417,7 @@ func (s *Screen) completeCommand() {
 		if a != 0 {
 			console.Printf("\x02" + "Aliases:\n")
 			tp := console.NewTable(true)
-			for alias := cmd.Aliases; alias != nil; alias = alias.Next {
+			for alias := range cmd.Aliases() {
 				if qtext.CompareFoldN(partial, alias.Name, uint(s.completionLen)) == 0 {
 					tp.Add(alias.Name)
 					s.findCommonSubstring(alias.Name)

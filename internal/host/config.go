@@ -115,7 +115,7 @@ func writeVariables(f io.Writer) {
 	skipUserInfo := false
 
 	column = 0
-	for v = cvar.Vars; v != nil; v = v.Next {
+	for v := range cvar.Vars() {
 		if !cvarSkipsConfig(v) {
 			column = max(column, len(v.Name))
 		}
@@ -130,7 +130,7 @@ func writeVariables(f io.Writer) {
 		fmt.Fprintf(f, "//You can use \"cfg_save_unchanged 1\" to save all variables.\n\n")
 	}
 
-	for group := cvar.Groups; group != nil; group = group.Next {
+	for group := range cvar.Groups() {
 		if group.Name == cvar.GroupNone ||
 			group.Name == cvar.GroupServerInfo ||
 			(saveUserInfo.Float() == 0 && group.Name == cvar.GroupUserInfo) {
@@ -139,7 +139,11 @@ func writeVariables(f io.Writer) {
 
 		skipUserInfo = saveUserInfo.Float() == 1 && group.Name == cvar.GroupUserInfo
 
-		for count, v = 0, group.Head; v != nil && count < 256; v = v.NextInGroup {
+		count = 0
+		for v := range group.Vars() {
+			if count >= 256 {
+				break
+			}
 			if skipUserInfo && isUserInfoKey(v) {
 				continue
 			}
@@ -173,7 +177,11 @@ func writeVariables(f io.Writer) {
 		fmt.Fprintf(f, "\n")
 	}
 
-	for count, v = 0, cvar.Vars; v != nil && count < 256; v = v.Next {
+	count = 0
+	for v := range cvar.Vars() {
+		if count >= 256 {
+			break
+		}
 		if v.Group == nil && v.Flags&(cvar.UserCreated|cvar.ROM|cvar.InitOnly) == 0 {
 			if saveUnchanged.Float() != 0 || v.String() != v.Default {
 				sorted[count] = v
@@ -194,7 +202,11 @@ func writeVariables(f io.Writer) {
 	}
 
 	column = column - 2
-	for count, v = 0, cvar.Vars; v != nil && count < 256; v = v.Next {
+	count = 0
+	for v := range cvar.Vars() {
+		if count >= 256 {
+			break
+		}
 		if v.Flags&cvar.UserCreated != 0 {
 			sorted[count] = v
 			count++
@@ -230,7 +242,10 @@ func writeAliases(f io.Writer) {
 
 	count = 0
 	maxLen = 0
-	for a = cmd.Aliases; count < len(sorted) && a != nil; a = a.Next {
+	for a := range cmd.Aliases() {
+		if count >= len(sorted) {
+			break
+		}
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			maxLen = max(maxLen, len(a.Name))
 			count++
@@ -242,7 +257,11 @@ func writeAliases(f io.Writer) {
 		return
 	}
 
-	for i, a = 0, cmd.Aliases; i < count; a = a.Next {
+	i = 0
+	for a := range cmd.Aliases() {
+		if i >= count {
+			break
+		}
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			sorted[i] = a
 			i++
@@ -417,7 +436,7 @@ func resetVariables(flags cvar.Flag, userinfo bool) {
 		}
 	}
 
-	for v := cvar.Vars; v != nil; v = v.Next {
+	for v := range cvar.Vars() {
 		if !(v.Flags&(flags|cvar.ROM|cvar.InitOnly|cvar.UserCreated) != 0 ||
 			(v.Group != nil && v.Group.Name == cvar.GroupNone)) {
 			if checkUserInfo && isUserInfoKey(v) {
@@ -429,7 +448,7 @@ func resetVariables(flags cvar.Flag, userinfo bool) {
 }
 
 func deleteUserAliases() {
-	for a := cmd.Aliases; a != nil; a = a.Next {
+	for a := range cmd.Aliases() {
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			cmd.DeleteAlias(a.Name)
 		}
@@ -437,7 +456,7 @@ func deleteUserAliases() {
 }
 
 func deleteUserVariables() {
-	for v := cvar.Vars; v != nil; v = v.Next {
+	for v := range cvar.Vars() {
 		if v.Flags&cvar.UserCreated != 0 {
 			cvar.Delete(v.Name)
 		}

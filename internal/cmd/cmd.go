@@ -21,6 +21,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"iter"
 	"slices"
 	"strings"
 
@@ -50,7 +51,7 @@ type Handler = func()
 // Command is a registered console command.
 type Command struct {
 	hashNext *Command
-	Next     *Command
+	next     *Command
 	Name     string
 	fn       Handler
 }
@@ -69,7 +70,7 @@ const (
 // Alias is a named piece of command text.
 type Alias struct {
 	hashNext *Alias
-	Next     *Alias
+	next     *Alias
 	Name     string
 	Value    string
 	Flags    AliasFlag
@@ -384,8 +385,19 @@ func echoCommand() {
 
 var aliasHash [32]*Alias
 
-// Aliases is the head of the list of aliases.
-var Aliases *Alias
+var aliases *Alias
+
+// Aliases iterates over the aliases, newest first. Deleting the alias in
+// hand does not stop the walk.
+func Aliases() iter.Seq[*Alias] {
+	return func(yield func(*Alias) bool) {
+		for a := aliases; a != nil; a = a.next {
+			if !yield(a) {
+				return
+			}
+		}
+	}
+}
 
 // FindAlias returns the alias with that name, nil when there is none.
 func FindAlias(name string) *Alias {
@@ -448,7 +460,7 @@ const maxSortedAliases = 512
 
 func aliasListCommand() {
 	var sorted []*Alias
-	for a := Aliases; a != nil && len(sorted) < maxSortedAliases; a = a.Next {
+	for a := aliases; a != nil && len(sorted) < maxSortedAliases; a = a.next {
 		sorted = append(sorted, a)
 	}
 	slices.SortFunc(sorted, CompareAliases)
@@ -487,8 +499,8 @@ func aliasCommand() {
 
 	if a == nil {
 		a = &Alias{}
-		a.Next = Aliases
-		Aliases = a
+		a.next = aliases
+		aliases = a
 		a.hashNext = aliasHash[key]
 		aliasHash[key] = a
 	}
@@ -533,13 +545,13 @@ func DeleteAlias(name string) bool {
 	}
 
 	prev = nil
-	for a = Aliases; a != nil; a = a.Next {
+	for a = aliases; a != nil; a = a.next {
 		if qtext.CompareFold(a.Name, name) == 0 {
 			// unlink from alias list
 			if prev != nil {
-				prev.Next = a.Next
+				prev.next = a.next
 			} else {
-				Aliases = a.Next
+				aliases = a.next
 			}
 			return true
 		}
@@ -567,7 +579,7 @@ func unaliasCommand() {
 
 // UnaliasAll removes every alias.
 func UnaliasAll() {
-	Aliases = nil
+	aliases = nil
 
 	// clear hash
 	for i := range aliasHash {
@@ -577,7 +589,7 @@ func UnaliasAll() {
 
 // DeleteServerAliases removes the aliases the server stuffed.
 func DeleteServerAliases() {
-	for a := Aliases; a != nil; a = a.Next {
+	for a := aliases; a != nil; a = a.next {
 		if a.Flags&AliasServer != 0 {
 			DeleteAlias(a.Name)
 		}
@@ -586,7 +598,7 @@ func DeleteServerAliases() {
 
 // WriteAliases writes the archived aliases as config lines.
 func WriteAliases(f io.Writer) {
-	for a := Aliases; a != nil; a = a.Next {
+	for a := aliases; a != nil; a = a.next {
 		if a.Flags&AliasArchive != 0 {
 			fmt.Fprintf(f, "aliasa %s \"%s\"\n", a.Name, a.Value)
 		}
@@ -661,8 +673,18 @@ func runLegacy() bool {
 
 var hash [32]*Command
 
-// Commands is the head of the list of commands.
-var Commands *Command
+var commands *Command
+
+// Commands iterates over the commands, newest first.
+func Commands() iter.Seq[*Command] {
+	return func(yield func(*Command) bool) {
+		for c := commands; c != nil; c = c.next {
+			if !yield(c) {
+				return
+			}
+		}
+	}
+}
 
 // AddCommand registers a command. One with a nil function is forwarded
 // to the server.
@@ -688,8 +710,8 @@ func AddCommand(name string, function Handler) {
 	}
 
 	cmd := &Command{Name: name, fn: function}
-	cmd.Next = Commands
-	Commands = cmd
+	cmd.next = commands
+	commands = cmd
 	cmd.hashNext = hash[key]
 	hash[key] = cmd
 }
@@ -728,24 +750,24 @@ func Complete(partial string) string {
 	}
 
 	// check for exact match
-	for cmd := Commands; cmd != nil; cmd = cmd.Next {
+	for cmd := commands; cmd != nil; cmd = cmd.next {
 		if qtext.CompareFold(partial, cmd.Name) == 0 {
 			return cmd.Name
 		}
 	}
-	for alias := Aliases; alias != nil; alias = alias.Next {
+	for alias := aliases; alias != nil; alias = alias.next {
 		if qtext.CompareFold(partial, alias.Name) == 0 {
 			return alias.Name
 		}
 	}
 
 	// check for partial match
-	for cmd := Commands; cmd != nil; cmd = cmd.Next {
+	for cmd := commands; cmd != nil; cmd = cmd.next {
 		if qtext.CompareFoldN(partial, cmd.Name, uint(n)) == 0 {
 			return cmd.Name
 		}
 	}
-	for alias := Aliases; alias != nil; alias = alias.Next {
+	for alias := aliases; alias != nil; alias = alias.next {
 		if qtext.CompareFoldN(partial, alias.Name, uint(n)) == 0 {
 			return alias.Name
 		}
@@ -761,7 +783,7 @@ func CompleteCount(partial string) int {
 		return 0
 	}
 	c := 0
-	for cmd := Commands; cmd != nil; cmd = cmd.Next {
+	for cmd := commands; cmd != nil; cmd = cmd.next {
 		if qtext.CompareFoldN(partial, cmd.Name, uint(n)) == 0 {
 			c++
 		}
@@ -776,7 +798,7 @@ func AliasCompleteCount(partial string) int {
 		return 0
 	}
 	c := 0
-	for alias := Aliases; alias != nil; alias = alias.Next {
+	for alias := aliases; alias != nil; alias = alias.next {
 		if qtext.CompareFoldN(partial, alias.Name, uint(n)) == 0 {
 			c++
 		}
@@ -786,7 +808,7 @@ func AliasCompleteCount(partial string) int {
 
 func cmdListCommand() {
 	var sorted []*Command
-	for cmd := Commands; cmd != nil; cmd = cmd.Next {
+	for cmd := commands; cmd != nil; cmd = cmd.next {
 		sorted = append(sorted, cmd)
 	}
 	slices.SortFunc(sorted, func(a, b *Command) int { return strings.Compare(a.Name, b.Name) })
@@ -1177,5 +1199,5 @@ func Init() {
 
 // Shutdown drops the command list.
 func Shutdown() {
-	Commands = nil
+	commands = nil
 }

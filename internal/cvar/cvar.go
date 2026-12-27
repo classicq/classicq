@@ -20,6 +20,7 @@ package cvar
 import (
 	"fmt"
 	"io"
+	"iter"
 	"slices"
 	"strings"
 
@@ -56,9 +57,9 @@ type Var struct {
 	val         float32
 	live        bool // set once registered or written: before that String is Default
 	Group       *Group
-	NextInGroup *Var
+	nextInGroup *Var
 	hashNext    *Var
-	Next        *Var
+	next        *Var
 }
 
 // String is the current value; before the variable is registered or set
@@ -91,8 +92,19 @@ func (v *Var) SetFloatRaw(f float32) { v.val = f }
 type Group struct {
 	Name  string
 	count int
-	Head  *Var
-	Next  *Group
+	head  *Var
+	next  *Group
+}
+
+// Vars iterates over the variables of the group, newest first.
+func (g *Group) Vars() iter.Seq[*Var] {
+	return func(yield func(*Var) bool) {
+		for v := g.head; v != nil; v = v.nextInGroup {
+			if !yield(v) {
+				return
+			}
+		}
+	}
 }
 
 // The group names.
@@ -204,8 +216,19 @@ func init() {
 
 var hash [32]*Var
 
-// Vars is the head of the list of all variables, newest first.
-var Vars *Var
+var vars *Var
+
+// Vars iterates over all variables, newest first. Deleting the variable
+// in hand does not stop the walk.
+func Vars() iter.Seq[*Var] {
+	return func(yield func(*Var) bool) {
+		for v := vars; v != nil; v = v.next {
+			if !yield(v) {
+				return
+			}
+		}
+	}
+}
 
 var viewDefault = Var{Name: "cvar_viewdefault", str: "1"}
 
@@ -294,14 +317,14 @@ func Complete(partial string) string {
 	}
 
 	// check exact match
-	for cvar := Vars; cvar != nil; cvar = cvar.Next {
+	for cvar := vars; cvar != nil; cvar = cvar.next {
 		if qtext.CompareFold(partial, cvar.Name) == 0 {
 			return cvar.Name
 		}
 	}
 
 	// check partial match
-	for cvar := Vars; cvar != nil; cvar = cvar.Next {
+	for cvar := vars; cvar != nil; cvar = cvar.next {
 		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			return cvar.Name
 		}
@@ -317,7 +340,7 @@ func CompleteCount(partial string) int {
 		return 0
 	}
 	c := 0
-	for cvar := Vars; cvar != nil; cvar = cvar.Next {
+	for cvar := vars; cvar != nil; cvar = cvar.next {
 		if qtext.CompareFoldN(partial, cvar.Name, uint(n)) == 0 {
 			c++
 		}
@@ -396,8 +419,18 @@ func (v *Var) SetFloat(value float32) {
 
 var currentGroup *Group
 
-// Groups is the head of the list of groups.
-var Groups *Group
+var groups *Group
+
+// Groups iterates over the groups, the one added last first.
+func Groups() iter.Seq[*Group] {
+	return func(yield func(*Group) bool) {
+		for g := groups; g != nil; g = g.next {
+			if !yield(g) {
+				return
+			}
+		}
+	}
+}
 
 var groupsReady = false
 
@@ -409,21 +442,21 @@ func addGroup(name string) *Group {
 		}
 	}
 
-	for g := Groups; g != nil; g = g.Next {
+	for g := groups; g != nil; g = g.next {
 		if qtext.CompareFold(g.Name, name) == 0 {
 			return g
 		}
 	}
 
 	newGroup := &Group{Name: qtext.Truncate(name, 65)}
-	newGroup.Next = Groups
-	Groups = newGroup
+	newGroup.next = groups
+	groups = newGroup
 	return newGroup
 }
 
 // SetGroup picks the group the following Register calls add to.
 func SetGroup(name string) {
-	for g := Groups; g != nil; g = g.Next {
+	for g := groups; g != nil; g = g.next {
 		if g.Name == name {
 			currentGroup = g
 			return
@@ -440,11 +473,11 @@ func ResetGroup() {
 func addToGroup(v *Var) {
 	v.Group = currentGroup
 	if v.Group != nil {
-		v.NextInGroup = v.Group.Head
-		v.Group.Head = v
+		v.nextInGroup = v.Group.head
+		v.Group.head = v
 		v.Group.count++
 	} else {
-		v.NextInGroup = nil
+		v.nextInGroup = nil
 	}
 }
 
@@ -485,8 +518,8 @@ func Register(v *Var) {
 	key := qtext.Hash(v.Name)
 	v.hashNext = hash[key]
 	hash[key] = v
-	v.Next = Vars
-	Vars = v
+	v.next = vars
+	vars = v
 
 	addToGroup(v)
 
@@ -524,7 +557,7 @@ func Command() bool {
 // WriteArchive writes the archived variables as config lines.
 func WriteArchive(f io.Writer) {
 	// write builtin cvars in a QW compatible way
-	for v := Vars; v != nil; v = v.Next {
+	for v := vars; v != nil; v = v.next {
 		if v.Flags&Archive != 0 {
 			fmt.Fprintf(f, "%s \"%s\"\n", v.Name, v.str)
 		}
@@ -554,7 +587,7 @@ func ToggleCommand() {
 // ListCommand is the cvarlist command.
 func ListCommand() {
 	var sorted []*Var
-	for v := Vars; v != nil; v = v.Next {
+	for v := vars; v != nil; v = v.next {
 		sorted = append(sorted, v)
 	}
 	slices.SortFunc(sorted, func(a, b *Var) int { return strings.Compare(a.Name, b.Name) })
@@ -584,8 +617,8 @@ func Create(name, value string, flags Flag) *Var {
 
 	// Cvar doesn't exist, so we create it
 	v := &Var{}
-	v.Next = Vars
-	Vars = v
+	v.next = vars
+	vars = v
 
 	key := qtext.Hash(name)
 	v.hashNext = hash[key]
@@ -625,13 +658,13 @@ func Delete(name string) bool {
 	}
 
 	prev = nil
-	for v = Vars; v != nil; v = v.Next {
+	for v = vars; v != nil; v = v.next {
 		if qtext.CompareFold(v.Name, name) == 0 {
 			// unlink from cvar list
 			if prev != nil {
-				prev.Next = v.Next
+				prev.next = v.next
 			} else {
-				Vars = v.Next
+				vars = v.next
 			}
 			return true
 		}
@@ -692,7 +725,7 @@ func Init() {
 
 // Shutdown drops the groups.
 func Shutdown() {
-	Groups = nil
+	groups = nil
 }
 
 // CompareNames orders two variables by name, for sorting.
