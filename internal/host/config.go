@@ -52,11 +52,6 @@ var (
 const (
 	bindColumn    = 20
 	maxNameColumn = 60
-
-	// A saved file takes this many variables in a section and this many
-	// aliases; what is over stays out of it.
-	maxSectionVars  = 256
-	maxSavedAliases = 2048
 )
 
 // unsaved marks the variables a saved file never has and a reset leaves
@@ -132,7 +127,7 @@ func writeVariables(f io.Writer) {
 		fmt.Fprintf(f, "//You can use \"cfg_save_unchanged 1\" to save all variables.\n\n")
 	}
 
-	listed := make([]*cvar.Var, 0, maxSectionVars)
+	var listed []*cvar.Var
 
 	for group := range cvar.Groups() {
 		userInfo := group.Name == cvar.GroupUserInfo
@@ -144,9 +139,6 @@ func writeVariables(f io.Writer) {
 
 		listed = listed[:0]
 		for v := range group.Vars() {
-			if len(listed) == maxSectionVars {
-				break
-			}
 			if saved(v) && !(withoutKeys && isUserInfoKey(v)) {
 				listed = append(listed, v)
 			}
@@ -171,9 +163,6 @@ func writeVariables(f io.Writer) {
 
 	listed = listed[:0]
 	for v := range cvar.Vars() {
-		if len(listed) == maxSectionVars {
-			break
-		}
 		if v.Group == nil && saved(v) {
 			listed = append(listed, v)
 		}
@@ -191,9 +180,6 @@ func writeVariables(f io.Writer) {
 	column -= 2
 	listed = listed[:0]
 	for v := range cvar.Vars() {
-		if len(listed) == maxSectionVars {
-			break
-		}
 		if v.Flags&cvar.UserCreated != 0 {
 			listed = append(listed, v)
 			column = max(column, len(v.Name))
@@ -242,9 +228,6 @@ func writeAliases(f io.Writer) {
 	var saved []*cmd.Alias
 	width := 0
 	for a := range cmd.Aliases() {
-		if len(saved) == maxSavedAliases {
-			break
-		}
 		if a.Flags&(cmd.AliasServer|cmd.AliasTemp) == 0 {
 			saved = append(saved, a)
 			width = max(width, len(a.Name))
