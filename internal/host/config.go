@@ -499,14 +499,13 @@ func configPath(name string) string {
 const sectionGap = "\n\n\n\n"
 
 // writeConfig writes the configuration file name under classicq/configs.
-func writeConfig(name string) {
+func writeConfig(name string) error {
 	path := configPath(name)
 	fh, err := os.Create(path)
 	if err != nil {
 		fs.CreatePath(path)
 		if fh, err = os.Create(path); err != nil {
-			console.ErrorPrintf("Couldn't write \"%s\".\n", name)
-			return
+			return err
 		}
 	}
 	f := bufio.NewWriter(fh)
@@ -550,8 +549,11 @@ func writeConfig(name string) {
 		writeBindings(f)
 	}
 
-	f.Flush()
-	fh.Close()
+	err = f.Flush()
+	if closeErr := fh.Close(); err == nil {
+		err = closeErr
+	}
+	return err
 }
 
 // saveAsked is set once cfg_save without a name has asked to be called
@@ -570,7 +572,7 @@ func saveConfigCommand() {
 	if qtext.Argc() == 2 {
 		name = configName(qtext.Argv(1))
 	} else if !saveAsked {
-		console.Printf("please call %s again to save your current setup as default\n", qtext.Argv(0))
+		console.Printf("Call %s again to save the current setup as default.cfg\n", qtext.Argv(0))
 		saveAsked = true
 		return
 	}
@@ -585,8 +587,11 @@ func saveConfigCommand() {
 		}
 	}
 
-	writeConfig(name)
-	console.Printf("Saving configuration to %s\n", name)
+	if err := writeConfig(name); err != nil {
+		console.ErrorPrintf("Couldn't save the configuration: %v\n", err)
+		return
+	}
+	console.Printf("Saved the configuration to %s\n", name)
 }
 
 func resetConfigCommand() {
