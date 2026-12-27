@@ -90,10 +90,9 @@ func (v *Var) SetFloatRaw(f float32) { v.val = f }
 
 // Group is a named set of variables, the way the settings menu lists them.
 type Group struct {
-	Name  string
-	count int
-	head  *Var
-	next  *Group
+	Name string
+	head *Var
+	next *Group
 }
 
 // Vars iterates over the variables of the group, newest first.
@@ -475,7 +474,6 @@ func addToGroup(v *Var) {
 	if v.Group != nil {
 		v.nextInGroup = v.Group.head
 		v.Group.head = v
-		v.Group.count++
 	} else {
 		v.nextInGroup = nil
 	}
