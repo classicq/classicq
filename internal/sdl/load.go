@@ -15,9 +15,6 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-// Package sdl is a thin purego binding to the SDL3 functions classicQ uses.
-// Names follow the C API without the SDL_ prefix; all calls must happen on
-// the main thread.
 package sdl
 
 import (

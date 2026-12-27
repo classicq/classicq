@@ -15,8 +15,6 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-// SDL 3.4.12 bindings, generated from the headers and kept by hand since.
-
 package sdl
 
 import (

@@ -95,6 +95,9 @@ func ptr(r uintptr) unsafe.Pointer {
 	return *(*unsafe.Pointer)(unsafe.Pointer(&r))
 }
 
+// The calls themselves, with the signatures the other systems have in the
+// variables of funcs_other.go.
+
 func AcquireGPUCommandBuffer(device *GPUDevice) *GPUCommandBuffer {
 	r, _, _ := syscall.SyscallN(procAcquireGPUCommandBuffer, uintptr(unsafe.Pointer(device)))
 	return (*GPUCommandBuffer)(ptr(r))

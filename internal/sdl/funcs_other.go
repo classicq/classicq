@@ -25,8 +25,8 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-// Per-frame GPU calls; funcs_windows.go binds them without purego.
-
+// The calls made every frame. On Windows funcs_windows.go has them as
+// functions that go around purego.
 var (
 	AcquireGPUCommandBuffer           func(device *GPUDevice) *GPUCommandBuffer
 	BeginGPUCopyPass                  func(commandBuffer *GPUCommandBuffer) *GPUCopyPass
