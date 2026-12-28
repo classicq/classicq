@@ -129,15 +129,14 @@ func md4Begin(md *md4) {
 }
 
 func md4Tail(m *md4, in []byte, n int) {
-	var buf [128]byte
-	var M [16]uint32
-
 	m.totalN += uint32(n)
 	b := m.totalN * 8
 
+	var buf [128]byte
 	copy(buf[:], in[:n])
 	buf[n] = 0x80
 
+	var M [16]uint32
 	if n <= 55 {
 		store32(buf[56:], b)
 		load64(&M, buf[:])

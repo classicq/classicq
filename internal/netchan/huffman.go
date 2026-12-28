@@ -158,12 +158,11 @@ func (h *Huffman) Decompress(src, dst []byte) uint {
 // compressBuffer packs the message from offset on, in place, when the
 // result fits.
 func (h *Huffman) compressBuffer(msg *protocol.Buffer, offset int) {
-	var buf [protocol.MaxMsgLen + 1]byte
-
 	if offset > msg.Size {
 		return
 	}
 
+	var buf [protocol.MaxMsgLen + 1]byte
 	size := int(h.Compress(msg.Data[offset:msg.Size], buf[:]))
 	if size+offset > msg.MaxSize {
 		return

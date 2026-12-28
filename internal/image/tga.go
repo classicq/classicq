@@ -86,15 +86,11 @@ func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, he
 }
 
 func decodeTGA(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {
-	var header tgaHeader
-	var rgba [4]byte
-	var palette [256 * 4]byte
-	var kind int
-
 	if len(buf) < 19 {
 		return nil, 0, 0, errors.New("file too short")
 	}
 
+	var header tgaHeader
 	header.idLength = buf[0]
 	header.colormapType = buf[1]
 	header.imageType = buf[2]
@@ -123,6 +119,8 @@ func decodeTGA(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, h
 	end := len(buf)
 
 	// error check the image type's pixel size
+	var palette [256 * 4]byte
+	var kind int
 	if header.imageType == tgaRGB || header.imageType == tgaRGBRLE {
 		if !(header.pixelSize == 15 || header.pixelSize == 16 || header.pixelSize == 24 || header.pixelSize == 32) {
 			return nil, 0, 0, errors.New("bad pixel size for an RGB image")
@@ -190,7 +188,7 @@ func decodeTGA(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, h
 	}
 
 	x, y := 0, 0
-	rgba = [4]byte{255, 255, 255, 255}
+	rgba := [4]byte{255, 255, 255, 255}
 
 	for y < height {
 		// decoder is mostly the same whether it's compressed or not

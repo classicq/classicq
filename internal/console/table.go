@@ -48,8 +48,6 @@ func (t *Table) Print() {
 }
 
 func (t *Table) print() {
-	var columns, perColumn, extra, total uint
-
 	count := uint(len(t.items))
 	if count == 0 {
 		return
@@ -64,11 +62,12 @@ func (t *Table) print() {
 		lengths[i] = uint(len(t.items[i]))
 	}
 
+	var columns, perColumn, extra uint
 	for columns = count; columns > 0; columns-- {
 		perColumn = count / columns
 		extra = count - (perColumn * columns)
 
-		total = 0
+		var total uint
 		item := uint(0)
 
 		for i := uint(0); i < columns; i++ {

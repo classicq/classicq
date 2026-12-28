@@ -30,7 +30,6 @@ const (
 // ParseInt parses a number the way Quake does: decimal, hex after 0x, or
 // a character after a quote. It stops at the first byte that does not fit.
 func ParseInt(s string) int {
-	var val int32
 	var sign int32
 	i := 0
 
@@ -42,6 +41,7 @@ func ParseInt(s string) int {
 	}
 
 	// check for hex
+	var val int32
 	if At(s, i) == '0' && (At(s, i+1) == 'x' || At(s, i+1) == 'X') {
 		i += 2
 		for {
@@ -77,7 +77,6 @@ func ParseInt(s string) int {
 
 // ParseFloat parses like ParseInt and also takes a decimal point.
 func ParseFloat(s string) float32 {
-	var val float64
 	var sign int
 	i := 0
 
@@ -89,6 +88,7 @@ func ParseFloat(s string) float32 {
 	}
 
 	// check for hex
+	var val float64
 	if At(s, i) == '0' && (At(s, i+1) == 'x' || At(s, i+1) == 'X') {
 		i += 2
 		for {

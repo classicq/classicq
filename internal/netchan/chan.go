@@ -208,9 +208,6 @@ var lastOverflowTime float64
 // reliable message when that is new or has to be sent again. Empty data
 // still makes a packet, for the reliable part and the acknowledgement.
 func (c *Chan) Transmit(data []byte) {
-	var send protocol.Buffer
-	var sendBuf [protocol.MaxMsgLen + headerSize]byte
-
 	if c.Message.Overflowed { // check for message overflow
 		now := sys.Seconds()
 
@@ -238,6 +235,8 @@ func (c *Chan) Transmit(data []byte) {
 	}
 
 	// write the packet header
+	var send protocol.Buffer
+	var sendBuf [protocol.MaxMsgLen + headerSize]byte
 	send.Init(sendBuf[:])
 
 	w1 := uint32(c.OutgoingSequence) | uint32(qmath.Btoi(sendReliable))<<31

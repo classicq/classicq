@@ -84,13 +84,11 @@ func (m *Mouse) cvarChanged(v *cvar.Var, value string) bool {
 
 func (m *Mouse) update() {
 	var mx, my float64
-	var frac float32
-	var speed float32
 
 	dx, dy := m.Motion()
 
 	if m.filter != 0 {
-		frac = float32(float64(qtext.Bound(float32(0), m.filter, float32(1))) / 2.0)
+		frac := float32(float64(qtext.Bound(float32(0), m.filter, float32(1))) / 2.0)
 		mx = float64(float32(dx)*(1-frac) + float32(m.oldX)*frac)
 		my = float64(float32(dy)*(1-frac) + float32(m.oldY)*frac)
 	} else {
@@ -102,7 +100,7 @@ func (m *Mouse) update() {
 	m.oldY = dy
 
 	if m.accel != 0 {
-		speed = float32(math.Sqrt(float64(dx*dx + dy*dy)))
+		speed := float32(math.Sqrt(float64(dx*dx + dy*dy)))
 		mx *= float64(speed*m.accel + m.sensitivity)
 		my *= float64(speed*m.accel + m.sensitivity)
 	} else {

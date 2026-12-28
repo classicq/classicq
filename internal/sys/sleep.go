@@ -44,8 +44,6 @@ func sleepDist(t uint64, avg uint) uint {
 
 func measureSleepGranularity() int {
 	var sleepTime [numSamples]uint64
-	var avg uint
-	var stddev float64
 
 	samples := uint(numSamples)
 
@@ -56,6 +54,7 @@ func measureSleepGranularity() int {
 		sleepTime[i] = Micros() - baseTime
 	}
 
+	var avg uint
 	for {
 		var accum uint64
 		for i := uint(0); i < samples; i++ {
@@ -64,7 +63,7 @@ func measureSleepGranularity() int {
 
 		avg = uint(accum / uint64(samples))
 
-		stddev = 0
+		var stddev float64
 		for i := uint(0); i < samples; i++ {
 			tmpf := float64(sleepTime[i]) - float64(avg)
 			tmpf *= tmpf

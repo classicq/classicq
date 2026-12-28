@@ -293,10 +293,10 @@ func boxOnPlaneSide(mins, maxs *Vec3, p *Plane) int {
 // AngleVectors turns angles into the forward, right and up directions.
 // Any of the three may be nil.
 func AngleVectors(angles Vec3, forward, right, up *Vec3) {
-	var angle, sr, sp, sy, cr, cp, cy, temp float32
+	var sy, cy float32
 
 	if angles[Yaw] != 0 {
-		angle = float32(degToRad(float64(angles[Yaw])))
+		angle := float32(degToRad(float64(angles[Yaw])))
 		sy = float32(math.Sin(float64(angle)))
 		cy = float32(math.Cos(float64(angle)))
 	} else {
@@ -304,8 +304,9 @@ func AngleVectors(angles Vec3, forward, right, up *Vec3) {
 		cy = 1
 	}
 
+	var sp, cp float32
 	if angles[Pitch] != 0 {
-		angle = float32(degToRad(float64(angles[Pitch])))
+		angle := float32(degToRad(float64(angles[Pitch])))
 		sp = float32(math.Sin(float64(angle)))
 		cp = float32(math.Cos(float64(angle)))
 	} else {
@@ -321,19 +322,19 @@ func AngleVectors(angles Vec3, forward, right, up *Vec3) {
 
 	if right != nil || up != nil {
 		if angles[Roll] != 0 {
-			angle = float32(degToRad(float64(angles[Roll])))
-			sr = float32(math.Sin(float64(angle)))
-			cr = float32(math.Cos(float64(angle)))
+			angle := float32(degToRad(float64(angles[Roll])))
+			sr := float32(math.Sin(float64(angle)))
+			cr := float32(math.Cos(float64(angle)))
 
 			if right != nil {
-				temp = sr * sp
+				temp := sr * sp
 				right[0] = -1*temp*cy + cr*sy
 				right[1] = -1*temp*sy - cr*cy
 				right[2] = -1 * sr * cp
 			}
 
 			if up != nil {
-				temp = cr * sp
+				temp := cr * sp
 				up[0] = (temp*cy + sr*sy)
 				up[1] = (temp*sy - sr*cy)
 				up[2] = cr * cp
