@@ -162,7 +162,7 @@ func serverConfig(enable bool) {
 		if socks.udp[ServerSide] == nil {
 			port := 0
 			i := sys.Param("-port")
-			if i != 0 && i < len(sys.Args()) {
+			if i != 0 && i+1 < len(sys.Args()) {
 				port = qtext.Atoi(sys.Args()[i+1])
 			}
 			if port == 0 {
