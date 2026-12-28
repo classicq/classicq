@@ -778,7 +778,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 
 		t := r.textureAnimation(mod.Textures[i])
 
-		drawFullbrights := t.IsLuma != 0 || fullbrightBModels.Float() != 0
+		drawFullbrights := t.IsLuma || fullbrightBModels.Float() != 0
 
 		runCount := uint32(0)
 		runFirst := uint32(0)
@@ -818,7 +818,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 
 				if t.Fullbright > 0 && t.Fullbright < maxNamedTextures && drawFullbrights {
 					bit := uint32(1) << uint(t.Fullbright%32)
-					if t.IsLuma != 0 {
+					if t.IsLuma {
 						if r.lumaUsed[t.Fullbright/32]&bit != 0 {
 							s.Polys.LumaChain = r.lumaPolys[t.Fullbright]
 						} else {
@@ -1720,7 +1720,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 				r.emitWaterPolys(mdl, surf)
 			} else if flags&model.SurfDrawAlpha != 0 {
 				chainSurfB2F(surf, &r.alphaChain)
-			} else if FlatEnable.Float() == 1 && surf.IsDrawFlat != 0 {
+			} else if FlatEnable.Float() == 1 && surf.IsDrawFlat {
 				chainSurfB2F(surf, &r.flatChain)
 			} else {
 				underwater := 0
@@ -1848,7 +1848,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 					chainSurfF2B(surf, &r.waterChainTail)
 				} else if flags&model.SurfDrawAlpha != 0 {
 					chainSurfB2F(surf, &r.alphaChain)
-				} else if FlatEnable.Float() == 1 && surf.IsDrawFlat != 0 {
+				} else if FlatEnable.Float() == 1 && surf.IsDrawFlat {
 					chainSurfF2B(surf, &r.flatChainTail)
 				} else {
 					underwater := 0

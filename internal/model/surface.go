@@ -85,7 +85,7 @@ type Surface struct {
 	TextureMins [2]int16
 	Extents     [2]int16
 
-	IsDrawFlat int
+	IsDrawFlat bool
 	Color      [3]float32
 
 	LightS, LightT int // gl lightmap coordinates

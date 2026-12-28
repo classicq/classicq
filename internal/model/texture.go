@@ -55,7 +55,7 @@ type Texture struct {
 	AltAnims      *Texture // bmodels in frame 1 use these
 	offsets       [MipLevels]uint32
 	Color         uint32
-	IsLuma        int
+	IsLuma        bool
 	pixels        []byte
 }
 

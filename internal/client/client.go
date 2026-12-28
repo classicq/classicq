@@ -1265,7 +1265,7 @@ func (c *Client) flatShootCommand() {
 	trace := c.moveState.TraceLine(&c.Scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
-		surface.IsDrawFlat = 1
+		surface.IsDrawFlat = true
 		surface.Color[0] = color[0]
 		surface.Color[1] = color[1]
 		surface.Color[2] = color[2]
@@ -1290,7 +1290,7 @@ func (c *Client) flatShootUnsetCommand() {
 	trace := c.moveState.TraceLine(&c.Scene.View.Origin, &vec)
 
 	render.FlatShotSurfaces(mod, &trace, func(surface *model.Surface) {
-		surface.IsDrawFlat = 0
+		surface.IsDrawFlat = false
 
 		render.UpdateFlatSurface(mod, surface)
 	})

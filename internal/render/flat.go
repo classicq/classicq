@@ -243,9 +243,9 @@ func (r *Renderer) flatByNormal(xMin, xMax, yMin, yMax, zMin, zMax, red, green, 
 			vec[1] <= yMax && vec[1] >= yMin &&
 			vec[0] <= xMax && vec[0] >= xMin {
 			if unset {
-				mod.Surfaces[i].IsDrawFlat = 0
+				mod.Surfaces[i].IsDrawFlat = false
 			} else {
-				mod.Surfaces[i].IsDrawFlat = 1
+				mod.Surfaces[i].IsDrawFlat = true
 				mod.Surfaces[i].Color[0] = red
 				mod.Surfaces[i].Color[1] = green
 				mod.Surfaces[i].Color[2] = blue
@@ -304,7 +304,7 @@ func (r *Renderer) FlatSetCommand() {
 		return
 	}
 
-	mod.Surfaces[surface].IsDrawFlat = 1
+	mod.Surfaces[surface].IsDrawFlat = true
 	mod.Surfaces[surface].Color[0] = red
 	mod.Surfaces[surface].Color[1] = green
 	mod.Surfaces[surface].Color[2] = blue
@@ -332,7 +332,7 @@ func (r *Renderer) FlatUnsetCommand() {
 		return
 	}
 
-	mod.Surfaces[surface].IsDrawFlat = 0
+	mod.Surfaces[surface].IsDrawFlat = false
 }
 
 // FlatWriteConfig is r_drawflat_writeconfig: it writes the coloured surfaces
@@ -365,7 +365,7 @@ func (r *Renderer) FlatWriteConfig() {
 	}
 
 	for i := 0; i < len(mod.Surfaces); i++ {
-		if mod.Surfaces[i].IsDrawFlat == 1 {
+		if mod.Surfaces[i].IsDrawFlat {
 			fmt.Fprintf(f, "r_drawflat_set %d %f %f %f\n", i, mod.Surfaces[i].Color[0], mod.Surfaces[i].Color[1], mod.Surfaces[i].Color[2])
 		}
 	}

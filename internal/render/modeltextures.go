@@ -76,7 +76,7 @@ func (r *Renderer) loadExternalTexture(mod *model.Model, tx *model.Texture, mode
 	}
 
 	if tx.Fullbright != 0 {
-		tx.IsLuma = 1
+		tx.IsLuma = true
 	}
 
 	return tx.Tex
