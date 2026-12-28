@@ -230,6 +230,9 @@ func parseWav(wav []byte) (wavInfo, error) {
 	info.rate = r.int32()
 	r.pos += 4 + 2
 	info.width = int(r.int16()) / 8
+	if info.width == 0 {
+		return info, errors.New("bad sample width")
+	}
 
 	// get cue chunk
 	r.findChunk("cue ")
