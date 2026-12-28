@@ -76,8 +76,7 @@ func (q *qtvRequest) waiting() bool {
 }
 
 func (q *qtvRequest) run() {
-	var buf [128]byte
-	var serverAddr, addr sys.Addr
+	var serverAddr sys.Addr
 
 	if !netchan.ResolveAddr(q.server, &serverAddr) {
 		console.Printf("QTV: couldn't resolve the server address\n")
@@ -88,6 +87,8 @@ func (q *qtvRequest) run() {
 		} else {
 			socket.Send([]byte(q.request), &serverAddr)
 
+			var buf [128]byte
+			var addr sys.Addr
 			for q.quit.Load() == 0 {
 				socket.Wait(time.Duration(50000) * time.Microsecond)
 

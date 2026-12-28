@@ -130,8 +130,6 @@ func parseHTTPList(body string, addrs []sys.Addr) uint {
 }
 
 func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline uint64) uint {
-	var hostAddr sys.Addr
-
 	if !strings.HasPrefix(url, "http://") {
 		return 0
 	}
@@ -164,6 +162,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		return 0
 	}
 
+	var hostAddr sys.Addr
 	if !netchan.ResolveAddr(resolveHost, &hostAddr) {
 		return 0
 	}

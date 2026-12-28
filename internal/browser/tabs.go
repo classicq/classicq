@@ -181,13 +181,12 @@ func (b *Browser) updateTabs() {
 }
 
 func (b *Browser) updateTab(tab *serverTab) {
-	var cf func(tab *serverTab, server *serverInfo) bool
-
 	if tab.friends {
 		b.updateFriendsTab(tab)
 		return
 	}
 
+	var cf func(tab *serverTab, server *serverInfo) bool
 	if len(tab.filters) != 0 && tab.playerFilter == "" {
 		cf = matchFilters
 	} else if tab.playerFilter != "" {

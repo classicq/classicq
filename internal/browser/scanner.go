@@ -220,11 +220,6 @@ func unwantedServer(server *serverInfo) bool {
 
 // parseStatusReply fills the server from the reply to a status request.
 func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
-	var name, team [32]*string
-	var spectator [32]bool
-	var frags, playTime [32]int32
-	var ping, topColor, bottomColor [32]uint32
-
 	scanned.info.status = serverFailed
 
 	if len(data) < 2 || data[0] != 'n' {
@@ -310,6 +305,10 @@ func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 	numSpectators := uint32(0)
 
 	i := 0
+	var name, team [32]*string
+	var spectator [32]bool
+	var frags, playTime [32]int32
+	var ping, topColor, bottomColor [32]uint32
 	for {
 		if numPlayers+numSpectators >= 32 {
 			break
@@ -562,8 +561,6 @@ func (s *scanner) runHTTP() {
 }
 
 func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
-	var newAddr sys.Addr
-
 	if len(data) > 0 && data[0] == 'l' {
 		var prev *scannedServer
 		for scanned := s.pinging; scanned != nil; scanned = scanned.nextPinging {
@@ -623,7 +620,7 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 			s.masterReplied = true
 
 			for i := 0; i < len(data); i += 6 {
-				newAddr = sys.Addr{}
+				newAddr := sys.Addr{}
 				newAddr.Type = sys.IPv4
 				newAddr.V4.IP[0] = data[i+0]
 				newAddr.V4.IP[1] = data[i+1]
@@ -725,9 +722,6 @@ func (s *scanner) checkTimeouts() {
 }
 
 func (s *scanner) step() uint {
-	var buf [65536]byte
-	var addr sys.Addr
-
 	if s.status() == scannerError || s.status() == scannerIdle {
 		return 50000
 	}
@@ -757,6 +751,8 @@ func (s *scanner) step() uint {
 		s.initialDone = true
 	}
 
+	var buf [65536]byte
+	var addr sys.Addr
 	for i := 1; i < int(sys.NumAddrTypes); i++ {
 		if s.sockets[i] == nil {
 			continue
@@ -1000,10 +996,9 @@ func (s *scanner) dataUpdated() bool {
 // serverList returns the servers that answered and clears the update flag.
 // Past 10000 known servers it returns nothing and leaves numservers alone.
 func (s *scanner) serverList(numServers *uint) []*serverInfo {
-	var servers []*serverInfo
-
 	s.mu.Lock()
 
+	var servers []*serverInfo
 	if s.numServers <= 10000 {
 		servers = make([]*serverInfo, 0, s.numServers)
 

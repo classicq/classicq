@@ -32,11 +32,6 @@ func (b *Browser) drawBackground() {
 }
 
 func (b *Browser) drawServers(now float64) {
-	var k, i, x, y, z int
-	var offset int
-	var hostname, mapName string
-	var server *serverInfo
-
 	if b.serverInsert {
 		b.drawServerInsert()
 		return
@@ -55,8 +50,8 @@ func (b *Browser) drawServers(now float64) {
 	// Header
 	var str string
 	b.row = b.row[:0]
-	k = 0
-	for x = 0; x < tab.columnCount; x++ {
+	k := 0
+	for x := 0; x < tab.columnCount; x++ {
 		b.rowText(&k, columnNames[tab.columns[x].kind], tab.columns[x].width)
 
 		if k >= 512 {
@@ -71,9 +66,9 @@ func (b *Browser) drawServers(now float64) {
 			kind = "text search"
 		}
 		str = qtext.Snprintf(512, "Server: %*d/%*d - %s: ", b.countWidth, tab.position+1, b.countWidth, tab.serverCount, kind)
-		i = len(str)
+		i := len(str)
 		b.renderer.DrawString(8, 8, str)
-		x = 1
+		x := 1
 		if tab.playerFilter != "" || tab.textFilter != "" {
 			s := tab.playerFilter
 			if tab.textFilter != "" {
@@ -124,6 +119,7 @@ func (b *Browser) drawServers(now float64) {
 	}
 
 	lineSpace := int(b.renderer.ConHeight)/8 - 4
+	var z int
 	if playerDrawing.Float() == 1 {
 		if tab.serverIndex == nil {
 			z = tab.position
@@ -137,7 +133,8 @@ func (b *Browser) drawServers(now float64) {
 		z = 0
 	}
 
-	x = 0
+	x := 0
+	var offset int
 	if tab.serverCount > lineSpace {
 		x = int(float32(tab.position) - float32(lineSpace)/2.0)
 		if x < 0 {
@@ -154,9 +151,11 @@ func (b *Browser) drawServers(now float64) {
 	}
 
 	offset += z
-	y = x + 1
+	y := x + 1
 
-	for i = 0; x < tab.serverCount && i < lineSpace; i, x = i+1, x+1 {
+	var hostname, mapName string
+	var server *serverInfo
+	for i := 0; x < tab.serverCount && i < lineSpace; i, x = i+1, x+1 {
 		if tab.serverIndex == nil {
 			z = x
 		} else {
