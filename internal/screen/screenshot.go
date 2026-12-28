@@ -138,7 +138,7 @@ func (s *Screen) screenshotCommand() {
 		}
 
 		i := 0
-		for i = 0; i < 999; i++ {
+		for i = 0; i < 1000; i++ {
 			name = fmt.Sprintf("classicq%03d.%s", i, ext)
 			f, err := os.Open(fmt.Sprintf("%s/%s/%s", fs.BaseDir, shotDir, name))
 			if err != nil {
