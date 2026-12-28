@@ -279,7 +279,7 @@ func (s *Screen) Update() bool {
 
 	s.renderer.SetPost(client.Gamma.Float(), client.Contrast.Float(), s.client.Blend[:])
 
-	return s.renderer.EndFrame(nil)
+	return s.renderer.EndFrame()
 }
 
 // TimeRefresh is the timerefresh command: it turns the view through a full

@@ -39,7 +39,6 @@ type Rect struct {
 type Video struct {
 	displayWidth  uint32
 	displayHeight uint32
-	aspect        float32 // width / height -- < 0 is taller than wide
 	NumPages      int
 	RecalcView    bool // the size of the view has to be worked out again
 	ConWidth      uint32
@@ -267,8 +266,6 @@ func (r *Renderer) Open() (float32, bool) {
 	width := int(VideoWidth.Float())
 	height := int(VideoHeight.Float())
 
-	r.aspect = float32(float64(float32(height)/float32(width)) * (320.0 / 240.0))
-
 	r.displayMu.Lock()
 	r.display = r.openDisplay(uint(width), uint(height), fullscreen, r.gamePalette)
 	r.displayMu.Unlock()
@@ -333,8 +330,8 @@ func (r *Renderer) BeginFrame() {
 }
 
 // EndFrame sends the frame to the device and reports whether it went out.
-func (r *Renderer) EndFrame(rects *Rect) bool {
-	return r.endDisplayFrame(r.display, rects)
+func (r *Renderer) EndFrame() bool {
+	return r.endDisplayFrame(r.display)
 }
 
 // KeyEvent takes the next key event off the queue of the window, if there is

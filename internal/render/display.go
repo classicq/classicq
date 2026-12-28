@@ -205,7 +205,7 @@ func displayBuffers(display *display) uint {
 	return 2
 }
 
-func (r *Renderer) endDisplayFrame(display *display, rects *Rect) bool {
+func (r *Renderer) endDisplayFrame(display *display) bool {
 	return r.endDeviceFrame()
 }
 
