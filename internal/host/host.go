@@ -39,6 +39,7 @@ import (
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 	"github.com/classicq/classicq/internal/version"
+	"github.com/classicq/classicq/internal/window"
 )
 
 // cl is the one client.
@@ -51,7 +52,7 @@ var renderer render.Renderer
 var mixer sound.Mixer
 
 // win is the window of the game.
-var win render.Window
+var win window.Window
 
 var mouse = input.Mouse{Motion: win.MouseMovement}
 
@@ -215,17 +216,17 @@ func checkRegistered() {
 func applyLegacySwitches() {
 	for i := 1; i < len(sys.Args()); i++ {
 		if sys.Args()[i] == "-width" && i+1 < len(sys.Args()) {
-			render.VideoWidth.Set(sys.Args()[i+1])
+			window.VideoWidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-height" && i+1 < len(sys.Args()) {
-			render.VideoHeight.Set(sys.Args()[i+1])
+			window.VideoHeight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conwidth" && i+1 < len(sys.Args()) {
 			render.VideoConWidth.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-conheight" && i+1 < len(sys.Args()) {
 			render.VideoConHeight.Set(sys.Args()[i+1])
 		} else if sys.Args()[i] == "-fullscreen" {
-			render.VideoFullscreen.Set("1")
+			window.VideoFullscreen.Set("1")
 		} else if sys.Args()[i] == "-window" {
-			render.VideoFullscreen.Set("0")
+			window.VideoFullscreen.Set("0")
 		} else if sys.Args()[i] == "-nosound" {
 			sound.NoSound.Set("1")
 		}

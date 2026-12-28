@@ -28,6 +28,7 @@ import (
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
+	"github.com/classicq/classicq/internal/window"
 )
 
 // Host is what the menu asks of the layers above it.
@@ -42,7 +43,7 @@ type Host interface {
 type Menu struct {
 	host     Host
 	renderer *render.Renderer
-	window   *render.Window
+	window   *window.Window
 	mixer    *sound.Mixer
 	browser  *browser.Browser
 
@@ -113,7 +114,7 @@ type Menu struct {
 // New returns a menu for the window w that draws through r, plays its sounds
 // on mixer and opens b from the multiplayer screen. What it needs from above
 // goes through host.
-func New(host Host, r *render.Renderer, w *render.Window, mixer *sound.Mixer, b *browser.Browser) *Menu {
+func New(host Host, r *render.Renderer, w *window.Window, mixer *sound.Mixer, b *browser.Browser) *Menu {
 	m := &Menu{
 		host:              host,
 		renderer:          r,
@@ -176,7 +177,7 @@ func (m *Menu) Register() {
 
 // buildPages makes the pages of the options, fps and multiplayer screens.
 func (m *Menu) buildPages() {
-	m.useMouseItem = entry("Use mouse", toggle{cvar: &render.GrabWindowedMouse})
+	m.useMouseItem = entry("Use mouse", toggle{cvar: &window.GrabWindowedMouse})
 
 	m.optionsPage = newPage(true, stateMain,
 		entry("Customize controls", button{m.keysCommand}),

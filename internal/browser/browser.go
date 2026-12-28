@@ -26,12 +26,13 @@ import (
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
+	"github.com/classicq/classicq/internal/window"
 )
 
 // Browser is the server browser screen over the server scanner.
 type Browser struct {
 	renderer   *render.Renderer
-	gameWindow *render.Window
+	gameWindow *window.Window
 
 	scanner      *scanner
 	checkScanner bool
@@ -94,7 +95,7 @@ type Browser struct {
 
 // New returns a server browser that draws through r and copies addresses
 // to the clipboard of w.
-func New(r *render.Renderer, w *render.Window) *Browser {
+func New(r *render.Renderer, w *window.Window) *Browser {
 	return &Browser{
 		renderer:        r,
 		gameWindow:      w,

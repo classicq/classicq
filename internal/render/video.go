@@ -23,6 +23,7 @@ import (
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/window"
 )
 
 // Rect is a rectangle of the screen.
@@ -201,7 +202,7 @@ func (r *Renderer) RegisterVideo() {
 
 // Open starts drawing into w and loads what the renderer draws with. It
 // returns the gamma of the command line and whether one was given.
-func (r *Renderer) Open(w *Window) (float32, bool) {
+func (r *Renderer) Open(w *window.Window) (float32, bool) {
 	if w.Handle() == nil {
 		// the white texture gets its number here, as it does with a device
 		r.initTextureTable()

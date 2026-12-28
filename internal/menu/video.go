@@ -22,8 +22,8 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/window"
 )
 
 var windowedResolutions = [...]struct {
@@ -74,8 +74,8 @@ var videoDisplayTypes = [...]string{
 func (m *Menu) videoCommand() {
 	m.enter(stateVideo)
 
-	if render.VideoFullscreen.Float() != 0 {
-		if render.VideoMode.String() != "" {
+	if window.VideoFullscreen.Float() != 0 {
+		if window.VideoMode.String() != "" {
 			m.videoType = 2
 		} else {
 			m.videoType = 1
@@ -195,14 +195,14 @@ func (m *Menu) videoKey(key input.Key) {
 
 		if m.videoType == 0 {
 			if !(!m.window.Fullscreen() && m.window.Width() == windowedResolutions[m.videoWindowCursor].width && m.window.Height() == windowedResolutions[m.videoWindowCursor].height) {
-				render.VideoWidth.SetFloat(float32(windowedResolutions[m.videoWindowCursor].width))
-				render.VideoHeight.SetFloat(float32(windowedResolutions[m.videoWindowCursor].height))
-				render.VideoFullscreen.SetFloat(0)
+				window.VideoWidth.SetFloat(float32(windowedResolutions[m.videoWindowCursor].width))
+				window.VideoHeight.SetFloat(float32(windowedResolutions[m.videoWindowCursor].height))
+				window.VideoFullscreen.SetFloat(0)
 				cmd.AddText("vid_restart\n")
 			}
 		} else if m.videoType == 1 {
-			render.VideoFullscreen.SetFloat(1)
-			render.VideoMode.Set("")
+			window.VideoFullscreen.SetFloat(1)
+			window.VideoMode.Set("")
 			cmd.AddText("vid_restart\n")
 		}
 	}

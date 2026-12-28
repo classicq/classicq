@@ -32,6 +32,7 @@ import (
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/window"
 )
 
 const maxProjectiles = 32
@@ -359,7 +360,7 @@ type Client struct {
 	// the host and what it owns
 	host     Host
 	renderer *render.Renderer
-	window   *render.Window
+	window   *window.Window
 	mixer    *sound.Mixer
 	mouse    *input.Mouse
 
@@ -614,7 +615,7 @@ type Client struct {
 
 // Setup hands the client what the host owns and puts the state that does
 // not start at zero in place. It comes before any other call.
-func (c *Client) Setup(host Host, renderer *render.Renderer, win *render.Window, mixer *sound.Mixer, mouse *input.Mouse) {
+func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window, mixer *sound.Mixer, mouse *input.Mouse) {
 	c.host = host
 	c.renderer = renderer
 	c.window = win

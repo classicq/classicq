@@ -32,13 +32,14 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/window"
 )
 
 // Screen puts a frame together: the view with the status bar, the console
 // and the menu on top. It also hands each key to the one that takes it.
 type Screen struct {
 	renderer *render.Renderer
-	window   *render.Window
+	window   *window.Window
 	client   *client.Client
 	hud      *hud.HUD
 	menu     *menu.Menu
@@ -111,7 +112,7 @@ type Screen struct {
 
 // New returns a screen for the window w that draws the game of c through r,
 // with h, m and b on top.
-func New(r *render.Renderer, w *render.Window, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
+func New(r *render.Renderer, w *window.Window, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
 	return &Screen{
 		renderer:        r,
 		window:          w,

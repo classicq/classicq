@@ -23,6 +23,7 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/wad"
+	"github.com/classicq/classicq/internal/window"
 )
 
 type efrag struct {
@@ -116,9 +117,9 @@ type View struct {
 // are large: there is one Renderer and it is never copied.
 type Renderer struct {
 	// the display
-	window       *Window // drawn into, nil while the display is closed
-	Video                // the display and the 2D canvas
-	FrameWidth   int     // the frame in pixels
+	window       *window.Window // drawn into, nil while the display is closed
+	Video                       // the display and the 2D canvas
+	FrameWidth   int            // the frame in pixels
 	FrameHeight  int
 	conWidthSet  bool
 	conHeightSet bool
