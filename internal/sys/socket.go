@@ -96,7 +96,8 @@ func ResolveAddr(address *Addr) (string, bool) {
 	return strings.TrimSuffix(names[0], "."), true
 }
 
-func readPackets(s *Socket, conn *net.UDPConn) {
+// readPackets hands what arrives on conn to Receive until the socket closes.
+func (s *Socket) readPackets(conn *net.UDPConn) {
 	buf := make([]byte, 65536)
 	for {
 		n, from, err := conn.ReadFromUDP(buf)
@@ -124,7 +125,7 @@ func readPackets(s *Socket, conn *net.UDPConn) {
 	}
 }
 
-func listen(s *Socket, port int) bool {
+func (s *Socket) listen(port int) bool {
 	network := "udp4"
 	if s.domain == IPv6 {
 		network = "udp6"
@@ -139,17 +140,9 @@ func listen(s *Socket, port int) bool {
 	s.packets = make(chan packet, 256)
 	s.closed = make(chan struct{})
 	s.pending = nil
-	go readPackets(s, conn)
+	go s.readPackets(conn)
 
 	return true
-}
-
-func closeSocket(s *Socket) {
-	if s.conn != nil {
-		close(s.closed)
-		s.conn.Close()
-		s.conn = nil
-	}
 }
 
 // NewSocket opens a UDP socket on any free port, nil on failure.
@@ -159,7 +152,7 @@ func NewSocket(family AddrType) *Socket {
 	}
 
 	s := &Socket{domain: family}
-	if !listen(s, 0) {
+	if !s.listen(0) {
 		return nil
 	}
 
@@ -168,14 +161,18 @@ func NewSocket(family AddrType) *Socket {
 
 // Close closes the socket and stops its reader.
 func (s *Socket) Close() {
-	closeSocket(s)
+	if s.conn != nil {
+		close(s.closed)
+		s.conn.Close()
+		s.conn = nil
+	}
 }
 
 // Bind moves the socket to the given port. A Go socket is bound when it is
 // opened, so it is opened again.
 func (s *Socket) Bind(port uint16) bool {
-	closeSocket(s)
-	return listen(s, int(port))
+	s.Close()
+	return s.listen(int(port))
 }
 
 // Send sends one packet and returns the bytes sent, -1 on error.
