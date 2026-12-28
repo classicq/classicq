@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/netip"
 	"runtime"
 	"strings"
 	"sync"
@@ -53,11 +54,20 @@ func addrFromIP(ip net.IP, port int, address *Addr) {
 	address.V6.Port = uint16(port)
 }
 
-func udpAddr(address *Addr) *net.UDPAddr {
-	if address.Type == IPv4 {
-		return &net.UDPAddr{IP: net.IP(address.V4.IP[:]), Port: int(address.V4.Port)}
+func (a *Addr) addrPort() netip.AddrPort {
+	if a.Type == IPv4 {
+		return netip.AddrPortFrom(netip.AddrFrom4(a.V4.IP), a.V4.Port)
 	}
-	return &net.UDPAddr{IP: net.IP(address.V6.IP[:]), Port: int(address.V6.Port)}
+	return netip.AddrPortFrom(netip.AddrFrom16(a.V6.IP), a.V6.Port)
+}
+
+func addrFromAddrPort(ap netip.AddrPort) Addr {
+	// a socket bound to any address can hand out IPv4 as mapped IPv6
+	ip := ap.Addr().Unmap()
+	if ip.Is4() {
+		return Addr{Type: IPv4, V4: AddrV4{IP: ip.As4(), Port: ap.Port()}}
+	}
+	return Addr{Type: IPv6, V6: AddrV6{IP: ip.As16(), Port: ap.Port()}}
 }
 
 // ResolveName looks up a host name and stores the first address found,
@@ -100,7 +110,7 @@ func ResolveAddr(address *Addr) (string, bool) {
 func (s *Socket) readPackets(conn *net.UDPConn) {
 	buf := make([]byte, 65536)
 	for {
-		n, from, err := conn.ReadFromUDP(buf)
+		n, from, err := conn.ReadFromUDPAddrPort(buf)
 		var p packet
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
@@ -114,7 +124,7 @@ func (s *Socket) readPackets(conn *net.UDPConn) {
 				p.data = make([]byte, n)
 			}
 			copy(p.data, buf[:n])
-			addrFromIP(from.IP, from.Port, &p.from)
+			p.from = addrFromAddrPort(from)
 		}
 
 		select {
@@ -181,7 +191,7 @@ func (s *Socket) Send(data []byte, to *Addr) int {
 		return -1
 	}
 
-	r, err := s.conn.WriteToUDP(data, udpAddr(to))
+	r, err := s.conn.WriteToUDPAddrPort(data, to.addrPort())
 	if err != nil {
 		return -1
 	}
@@ -252,7 +262,8 @@ func DialTCP(address *Addr, timeout time.Duration) *TCPSocket {
 		return nil
 	}
 
-	conn, err := net.DialTimeout("tcp", udpAddr(address).String(), timeout)
+	ap := address.addrPort()
+	conn, err := net.DialTimeout("tcp", netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port()).String(), timeout)
 	if err != nil {
 		return nil
 	}
