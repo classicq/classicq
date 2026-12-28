@@ -31,9 +31,12 @@ import (
 // MipLevels is the number of mip levels a map stores of a texture.
 const MipLevels = 4
 
-// TexSpecial is the TexInfo flag of sky and liquids: no lightmap and no limit
-// on the size of a surface.
-const TexSpecial = 1
+// TexFlags are the flags of a TexInfo.
+type TexFlags int32
+
+// TexSpecial is the flag of sky and liquids: no lightmap and no limit on the
+// size of a surface.
+const TexSpecial TexFlags = 1
 
 // Texture is a texture of a map. The renderer sets the texture numbers and
 // links the surfaces to draw into the chains. Only the built-in checkerboard
@@ -60,7 +63,7 @@ type Texture struct {
 type TexInfo struct {
 	Vecs    [2][4]float32
 	Texture *Texture
-	Flags   int
+	Flags   TexFlags
 }
 
 var texWads wad.Textures
@@ -326,7 +329,7 @@ func (m *Model) loadTexInfo(l *lump) error {
 		}
 
 		miptex := int(leLong(b[32:]))
-		o.Flags = int(leLong(b[36:]))
+		o.Flags = TexFlags(leLong(b[36:]))
 
 		if m.Textures == nil {
 			o.Texture = NoTexture

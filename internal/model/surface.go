@@ -27,14 +27,18 @@ import (
 // MaxLightmaps is the number of light styles a surface can have.
 const MaxLightmaps = 4
 
-// Surface flags, kept in Model.SurfFlags.
+// SurfFlags say how a surface is drawn. They are kept apart from the
+// surfaces, in Model.SurfFlags.
+type SurfFlags uint8
+
+// The flags of a surface.
 const (
-	SurfPlaneBack  = 1 << 1
-	SurfDrawSky    = 1 << 2
-	SurfDrawTurb   = 1 << 3
-	SurfDrawTiled  = 1 << 4
-	SurfUnderwater = 1 << 6
-	SurfDrawAlpha  = 1 << 7
+	SurfPlaneBack  SurfFlags = 1 << 1
+	SurfDrawSky    SurfFlags = 1 << 2
+	SurfDrawTurb   SurfFlags = 1 << 3
+	SurfDrawTiled  SurfFlags = 1 << 4
+	SurfUnderwater SurfFlags = 1 << 6
+	SurfDrawAlpha  SurfFlags = 1 << 7
 )
 
 // Vertex is a vertex of a map.
@@ -217,7 +221,7 @@ func (m *Model) calcSurfaceExtents(s *Surface) error {
 }
 
 // the drawing flags shared by both face loaders
-func (m *Model) surfaceFlags(out *Surface, flags byte) byte {
+func (m *Model) surfaceFlags(out *Surface, flags SurfFlags) SurfFlags {
 	// set the drawing flags flag
 	// sky, turb and alpha should be mutually exclusive
 
@@ -257,14 +261,14 @@ func (m *Model) loadFaces(l *lump) error {
 	in := lumpData(l)
 	out := make([]Surface, count)
 	m.SurfVisible = make([]uint32, (count+31)/32)
-	m.SurfFlags = make([]byte, count)
+	m.SurfFlags = make([]SurfFlags, count)
 
 	m.Surfaces = out
 
 	for surfNum := range count {
 		b := in[surfNum*faceSize:]
 		o := &out[surfNum]
-		var flags byte
+		var flags SurfFlags
 
 		o.FirstEdge = int(leLong(b[4:]))
 		o.NumEdges = int(leShort(b[8:]))
@@ -304,14 +308,14 @@ func (m *Model) loadFacesBSP2(l *lump) error {
 	in := lumpData(l)
 	out := make([]Surface, count)
 	m.SurfVisible = make([]uint32, (count+31)/32)
-	m.SurfFlags = make([]byte, count)
+	m.SurfFlags = make([]SurfFlags, count)
 
 	m.Surfaces = out
 
 	for surfNum := range count {
 		b := in[surfNum*faceSizeBSP2:]
 		o := &out[surfNum]
-		var flags byte
+		var flags SurfFlags
 
 		o.FirstEdge = int(leLong(b[8:]))
 		o.NumEdges = int(leLong(b[12:]))

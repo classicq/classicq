@@ -333,7 +333,7 @@ func (m *Model) loadAlias(buffer []byte) error {
 	// allocate space for a working header, plus all the data except the frames, skin and group info
 	alias := &Alias{Frames: make([]AliasFrame, numFrames)}
 
-	m.Flags = int(leLong(data[76:]))
+	m.Flags = Flags(leLong(data[76:]))
 
 	// endian-adjust and copy the data, starting with the alias model header
 	alias.boundingRadius = leFloat(data[32:])

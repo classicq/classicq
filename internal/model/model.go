@@ -29,17 +29,20 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// Flags from the header of an alias model: the trail the client gives an
-// entity that uses it, or its spin.
+// Flags are the bits in the header of an alias model: the trail the client
+// gives an entity that uses it, or its spin.
+type Flags int32
+
+// The flags of an alias model.
 const (
-	FlagRocket  = 1
-	FlagGrenade = 2
-	FlagGib     = 4
-	FlagRotate  = 8
-	FlagTracer  = 16
-	FlagZomGib  = 32
-	FlagTracer2 = 64
-	FlagTracer3 = 128
+	FlagRocket  Flags = 1
+	FlagGrenade Flags = 2
+	FlagGib     Flags = 4
+	FlagRotate  Flags = 8
+	FlagTracer  Flags = 16
+	FlagZomGib  Flags = 32
+	FlagTracer2 Flags = 64
+	FlagTracer3 Flags = 128
 )
 
 // The first four bytes of an alias model and of a sprite. Any other file is
@@ -89,7 +92,7 @@ type Model struct {
 	NumFrames int
 	sync      syncType
 
-	Flags int
+	Flags Flags
 
 	// volume occupied by the model graphics
 	Mins, Maxs qmath.Vec3
@@ -138,7 +141,7 @@ type Model struct {
 	IsWorld    bool
 
 	SurfVisible []uint32
-	SurfFlags   []byte
+	SurfFlags   []SurfFlags
 	LeafSolid   []uint32
 
 	NumVerts uint32
