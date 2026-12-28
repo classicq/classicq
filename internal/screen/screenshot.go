@@ -114,18 +114,18 @@ func (s *Screen) Screenshot(name string) error {
 }
 
 func (s *Screen) screenshotCommand() {
-	var name, ext string
-
 	shotDir := screenshotDir.String()
 	if shotDir == "" {
 		shotDir = s.client.Session.GameDirFile
 	}
 
+	var name string
 	if qtext.Argc() == 2 {
 		name = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	} else if qtext.Argc() == 1 {
 		// find a file name to save it to
 
+		var ext string
 		if qtext.CompareFold(screenshotFormat.String(), "tga") == 0 {
 			ext = "tga"
 		}

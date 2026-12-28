@@ -347,7 +347,6 @@ func (s *Screen) findCommonSubstring(name string) {
 }
 
 func (s *Screen) completeCommand() {
-	var text string
 	line := &s.keyLines[s.editIndex]
 
 	if s.linePos < 2 || qtext.IsSpace(line[s.linePos-1]) {
@@ -428,6 +427,7 @@ func (s *Screen) completeCommand() {
 		}
 	}
 
+	var text string
 	if c+a+v == 1 {
 		text = cmd.Complete(partial)
 		if text == "" {

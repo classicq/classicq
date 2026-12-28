@@ -389,8 +389,6 @@ func (s *Screen) tileClear() {
 // calcView lays out the view and the status bar for the size of the screen
 // and the settings.
 func (s *Screen) calcView() {
-	var size float32
-	var h int
 	full := false
 
 	s.renderer.RecalcView = false
@@ -415,6 +413,7 @@ func (s *Screen) calcView() {
 	}
 
 	// intermission is always full screen
+	var size float32
 	if s.client.Game.Intermission != 0 {
 		size = 120
 	} else {
@@ -443,6 +442,7 @@ func (s *Screen) calcView() {
 	}
 	size = float32(float64(size) / 100.0)
 
+	var h int
 	if client.StatusBar.Float() == 0 && full {
 		h = int(s.renderer.ConHeight)
 	} else {
@@ -478,21 +478,20 @@ func (s *Screen) calcView() {
 }
 
 func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
-	var t, fovx, fovy float32
-
 	if fov < 10 {
 		fov = 10
 	} else if fov > 140 {
 		fov = 140
 	}
 
+	var fovx, fovy float32
 	if width/4 < height/3 {
 		fovx = fov
-		t = float32(float64(width) / math.Tan(float64(fovx/360)*math.Pi))
+		t := float32(float64(width) / math.Tan(float64(fovx/360)*math.Pi))
 		fovy = float32(math.Atan(float64(height/t)) * 360 / math.Pi)
 	} else {
 		fovx = fov
-		t = float32(4.0 / math.Tan(float64(fovx/360)*math.Pi))
+		t := float32(4.0 / math.Tan(float64(fovx/360)*math.Pi))
 		fovy = float32(math.Atan(3.0/float64(t)) * 360 / math.Pi)
 		t = float32(float64(height) / math.Tan(float64(fovy/360)*math.Pi))
 		fovx = float32(math.Atan(float64(width/t)) * 360 / math.Pi)
@@ -505,7 +504,7 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 			fovx = 140
 		}
 
-		t = float32(float64(width) / math.Tan(float64(fovx/360)*math.Pi))
+		t := float32(float64(width) / math.Tan(float64(fovx/360)*math.Pi))
 		fovy = float32(math.Atan(float64(height/t)) * 360 / math.Pi)
 	}
 
@@ -516,7 +515,7 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 			fovy = 140
 		}
 
-		t = float32(float64(height) / math.Tan(float64(fovy/360)*math.Pi))
+		t := float32(float64(height) / math.Tan(float64(fovy/360)*math.Pi))
 		fovx = float32(math.Atan(float64(width/t)) * 360 / math.Pi)
 	}
 

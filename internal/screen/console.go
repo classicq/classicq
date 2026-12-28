@@ -248,9 +248,6 @@ func (s *Screen) drawNotify() uint32 {
 }
 
 func (s *Screen) drawDownload(visLines uint) {
-	var bar []byte
-	var dotLength, barLength int
-
 	lineWidth := int(s.renderer.ConWidth>>3) - 2
 
 	// draw the download bar
@@ -269,6 +266,7 @@ func (s *Screen) drawDownload(visLines uint) {
 
 	textLength := len(text)
 
+	var dotLength, barLength int
 	if len(text) > i {
 		barLength = x - i - 20
 		dotLength = 3
@@ -282,6 +280,7 @@ func (s *Screen) drawDownload(visLines uint) {
 		return
 	}
 
+	var bar []byte
 	bar = append(bar, text[:textLength]...)
 	if dotLength != 0 {
 		bar = append(bar, "..."...)
@@ -312,10 +311,9 @@ func (s *Screen) drawDownload(visLines uint) {
 }
 
 func (s *Screen) drawMessageMode(y uint) {
-	var skip int
-
 	s.clearNotify = 0
 
+	var skip int
 	if s.chatTeam {
 		s.renderer.DrawString(8, int(y), "say_team:")
 		skip = 11

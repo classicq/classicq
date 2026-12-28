@@ -244,15 +244,13 @@ func (s *Screen) drawFrameStdDev() {
 }
 
 func (s *Screen) drawSpeed() {
-	var vel qmath.Vec3
-	var myNum int
-
 	if showSpeed.Float() == 0 {
 		return
 	}
 
 	t := sys.Seconds()
 
+	var myNum int
 	if s.client.Game.Spectator == 0 {
 		myNum = s.client.Game.PlayerNum
 	} else if myNum = s.client.TrackNum(); myNum == -1 {
@@ -266,6 +264,7 @@ func (s *Screen) drawSpeed() {
 		s.speedMax = 0
 	}
 
+	var vel qmath.Vec3
 	if s.client.Game.Spectator == 0 || s.client.Session.DemoPlayback || myNum == s.client.Game.PlayerNum {
 		vel = s.client.Game.SimVelocity
 	} else {
@@ -298,12 +297,11 @@ func (s *Screen) drawSpeed() {
 }
 
 func (s *Screen) drawClock() {
-	var str string
-
 	if clock.Float() == 0 {
 		return
 	}
 
+	var str string
 	if clock.Float() == 2 {
 		now := time.Now()
 		if sec := now.Unix(); s.clockText == "" || sec != s.clockTextSecond {
@@ -327,19 +325,18 @@ func (s *Screen) drawClock() {
 }
 
 func (s *Screen) drawGameClock() {
-	var str, text string
-	var timeLimit float32
-
 	if gameClock.Float() == 0 {
 		return
 	}
 
+	var timeLimit float32
 	if gameClock.Float() == 2 || gameClock.Float() == 4 {
 		timeLimit = 60 * qtext.ParseFloat(s.client.Game.ServerInfo.Value("timelimit"))
 	} else {
 		timeLimit = 0
 	}
 
+	var str string
 	if s.client.Game.Countdown || s.client.Game.Standby {
 		str = qtext.HourString(int(timeLimit))
 	} else {
@@ -351,6 +348,7 @@ func (s *Screen) drawGameClock() {
 		str = qtext.HourString(d)
 	}
 
+	var text string
 	if colon := strings.IndexByte(str, ':'); (gameClock.Float() == 3 || gameClock.Float() == 4) && colon >= 0 {
 		text = str[colon+1:] // or just use SecondsToMinutesString() ...
 	} else {
@@ -363,12 +361,11 @@ func (s *Screen) drawGameClock() {
 }
 
 func (s *Screen) drawDemoClock() {
-	var str string
-
 	if !s.client.Session.DemoPlayback || demoClock.Float() == 0 {
 		return
 	}
 
+	var str string
 	if demoClock.Float() == 2 {
 		str = qtext.HourString(int(s.client.Session.DemoTime))
 	} else {
@@ -386,10 +383,6 @@ type autoIDPlayer struct {
 }
 
 func (s *Screen) setupAutoID() {
-	var view [4]int
-	var model, project [16]float32
-	var winz float32
-	var visItem client.ItemVis
 	trackNum := -1
 
 	s.autoIDCount = 0
@@ -406,6 +399,8 @@ func (s *Screen) setupAutoID() {
 		return
 	}
 
+	var view [4]int
+	var model, project [16]float32
 	if !s.renderer.SceneMatrices(model[:], project[:], view[:]) {
 		return
 	}
@@ -414,11 +409,13 @@ func (s *Screen) setupAutoID() {
 		trackNum = s.client.TrackNum()
 	}
 
+	var visItem client.ItemVis
 	visItem.Forward = s.renderer.ViewForward
 	visItem.Right = s.renderer.ViewRight
 	visItem.Up = s.renderer.ViewUp
 	visItem.ViewOrigin = s.renderer.ViewOrigin
 
+	var winz float32
 	for j := range protocol.MaxClients {
 		state := &s.client.Game.Frames[s.client.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info := &s.client.Game.Players[j]
@@ -468,13 +465,14 @@ func (s *Screen) drawAutoID() {
 }
 
 func projectPoint(objx, objy, objz float32, model, proj []float32, view []int, winx, winy, winz *float32) int {
-	var in, out [4]float32
+	var in [4]float32
 
 	in[0] = objx
 	in[1] = objy
 	in[2] = objz
 	in[3] = 1.0
 
+	var out [4]float32
 	for i := range 4 {
 		out[i] = in[0]*model[0*4+i] + in[1]*model[1*4+i] + in[2]*model[2*4+i] + in[3]*model[3*4+i]
 	}
