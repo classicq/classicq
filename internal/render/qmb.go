@@ -209,7 +209,7 @@ const (
 	qmbMaxParticles     = 32768
 )
 
-type partColour [4]byte
+type partColor [4]byte
 
 type partType int
 
@@ -275,7 +275,7 @@ const (
 type qmbParticle struct {
 	next        *qmbParticle
 	org, endOrg qmath.Vec3
-	color       partColour
+	color       partColor
 	growth      float32
 	vel         qmath.Vec3
 	rotAngle    float32
@@ -341,8 +341,8 @@ func (r *Renderer) traceLine(start, end, impact, normal *qmath.Vec3) bool {
 	return true
 }
 
-func colourForParticle(kind partType) partColour {
-	var color partColour
+func colorForParticle(kind partType) partColor {
+	var color partColor
 
 	switch kind {
 	case partSpark:
@@ -649,7 +649,7 @@ func (r *Renderer) drawQMB() {
 	var v, newOrg qmath.Vec3
 	var billboard [4]qmath.Vec3
 	var edges [8]qmath.Vec3
-	var edgeColor partColour
+	var edgeColor partColor
 
 	if !r.QMBLoaded {
 		return
@@ -757,7 +757,7 @@ func (r *Renderer) drawQMB() {
 }
 
 // initParticle; the colour copy takes three components like VectorCopy
-func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColour, size, time float32) *qmbParticle {
+func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColor, size, time float32) *qmbParticle {
 	p := r.qmbFree
 	r.qmbFree = p.next
 	p.next = pt.start
@@ -774,7 +774,7 @@ func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColour, siz
 	return p
 }
 
-func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count int, size, time float32, col *partColour, dir qmath.Vec3) {
+func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count int, size, time float32, col *partColor, dir qmath.Vec3) {
 	if !r.QMBLoaded {
 		sys.Fatalf("render: particle added before the particles are set up")
 	}
@@ -796,7 +796,7 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 	for i := 0; i < count && r.qmbFree != nil; i++ {
 		color := col
 		if color == nil {
-			random := colourForParticle(kind)
+			random := colorForParticle(kind)
 			color = &random
 		}
 		p := r.initParticle(now, pt, color, size, time)
@@ -889,7 +889,7 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 	}
 }
 
-func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath.Vec3, size, time float32, col *partColour) {
+func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath.Vec3, size, time float32, col *partColor) {
 	var delta qmath.Vec3
 
 	if !r.QMBLoaded {
@@ -937,7 +937,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 			for i := 0; i < numParticles && r.qmbFree != nil; i++ {
 				color := col
 				if color == nil {
-					random := colourForParticle(kind)
+					random := colorForParticle(kind)
 					color = &random
 				}
 				p := r.initParticle(now, pt, color, size, time)
@@ -1011,7 +1011,7 @@ func (r *Renderer) qmbExplosion(now float64, org qmath.Vec3) {
 }
 
 func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int) {
-	var color partColour
+	var color partColor
 	var newOrg qmath.Vec3
 
 	if col == 73 {
@@ -1093,7 +1093,7 @@ func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int
 }
 
 func (r *Renderer) qmbTrail(now float64, start, end qmath.Vec3, trailOrigin *qmath.Vec3, kind Trail) {
-	var color partColour
+	var color partColor
 
 	switch kind {
 	case TrailGrenade:
@@ -1126,7 +1126,7 @@ func (r *Renderer) qmbTrail(now float64, start, end qmath.Vec3, trailOrigin *qma
 }
 
 func (r *Renderer) qmbBlobExplosion(now float64, org qmath.Vec3) {
-	var color partColour
+	var color partColor
 	var newOrg, vel qmath.Vec3
 
 	color[0], color[1], color[2] = 60, 100, 240
@@ -1183,7 +1183,7 @@ func (r *Renderer) qmbLavaSplash(now float64, org qmath.Vec3) {
 
 func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 	var newOrg, angle qmath.Vec3
-	var color partColour
+	var color partColor
 
 	for i := -12; i <= 12; i += 6 {
 		for j := -12; j <= 12; j += 6 {
@@ -1218,7 +1218,7 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	var newOrg qmath.Vec3
 	angle := qmath.Vec3{0, 0, 0}
 
-	flame := colourForParticle(partInfernoFlame)
+	flame := colorForParticle(partInfernoFlame)
 
 	contents := r.pointContents(&org)
 	if isUnderwater(contents) {

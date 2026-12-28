@@ -172,7 +172,7 @@ func (r *Renderer) Init(palette []byte) {
 	r.nextTexNum = 1
 	r.boundTexture = -1
 
-	r.fontColour = [4]byte{255, 255, 255, 255}
+	r.fontColor = [4]byte{255, 255, 255, 255}
 	r.menuPlayerTop = -1
 	r.menuPlayerBottom = -1
 

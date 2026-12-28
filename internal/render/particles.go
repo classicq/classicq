@@ -65,7 +65,7 @@ func (r *Renderer) loadClassicTextures() {
 
 	// clear to transparent white
 	for i := range 32 * 32 {
-		data[i] = colourMaskRGBA
+		data[i] = colorMaskRGBA
 	}
 
 	// draw a square in the top left corner

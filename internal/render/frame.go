@@ -104,9 +104,9 @@ func (r *Renderer) cullBox(mins, maxs *qmath.Vec3) bool {
 
 // CullSphere reports whether the sphere is completely outside the view
 // frustum.
-func (r *Renderer) CullSphere(centre *qmath.Vec3, radius float32) bool {
+func (r *Renderer) CullSphere(center *qmath.Vec3, radius float32) bool {
 	for i := range 4 {
-		if r.frustum[i].Diff(centre) <= -radius {
+		if r.frustum[i].Diff(center) <= -radius {
 			return true
 		}
 	}

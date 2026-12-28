@@ -112,7 +112,7 @@ type Picture struct {
 	texCoords [4 * 2]float32
 }
 
-var colourWhite = [4]byte{255, 255, 255, 255}
+var colorWhite = [4]byte{255, 255, 255, 255}
 
 var crosshairImage = cvar.Var{Name: "crosshairimage", Default: ""}
 var consoleFont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
@@ -447,9 +447,9 @@ func (r *Renderer) shutdown2D() {
 }
 
 func (r *Renderer) setTextColor(red, green, blue int) {
-	r.fontColour[0] = byte(red | (red << 4))
-	r.fontColour[1] = byte(green | (green << 4))
-	r.fontColour[2] = byte(blue | (blue << 4))
+	r.fontColor[0] = byte(red | (red << 4))
+	r.fontColor[1] = byte(green | (green << 4))
+	r.fontColor[2] = byte(blue | (blue << 4))
 }
 
 // Draws one 8*8 graphics character with 0 being transparent.
@@ -458,14 +458,14 @@ func (r *Renderer) drawCharacter(x, y int, num byte) {
 	frow := float32(float64(num>>4) * 0.0625)
 	fcol := float32(float64(num&15) * 0.0625)
 
-	colour := colourWhite
-	if r.colouredText != 0 {
-		colour = r.fontColour
+	color := colorWhite
+	if r.coloredText != 0 {
+		color = r.fontColor
 	}
 	r.uiQuad(r.charTexture, 1,
 		float32(x), float32(y), float32(x+8), float32(y+8),
 		fcol, frow, fcol+0.0625, frow+0.03125,
-		colour)
+		color)
 }
 
 // BeginText starts a run of text drawing; runs nest.
@@ -479,13 +479,13 @@ func (r *Renderer) EndText() {
 	r.textRendering--
 
 	if r.textRendering == 0 {
-		r.colouredText = 0
+		r.coloredText = 0
 	}
 }
 
 func (r *Renderer) beginColoredText() {
 	if r.textRendering == 0 {
-		r.colouredText = 1
+		r.coloredText = 1
 	}
 
 	r.textRendering++
@@ -493,7 +493,7 @@ func (r *Renderer) beginColoredText() {
 
 func (r *Renderer) endColoredText() {
 	r.EndText()
-	r.fontColour = [4]byte{255, 255, 255, 255}
+	r.fontColor = [4]byte{255, 255, 255, 255}
 }
 
 func (r *Renderer) recalcCrosshair() {
@@ -855,7 +855,7 @@ func (r *Renderer) DrawPicture(picture *Picture, x, y, width, height int) {
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		picture.texCoords[0], picture.texCoords[1],
 		picture.texCoords[4], picture.texCoords[5],
-		colourWhite)
+		colorWhite)
 }
 
 func (r *Renderer) drawPictureModulated(picture *Picture, x, y, width, height int, red, green, blue, alpha float32) {
@@ -880,7 +880,7 @@ func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, sw, sh float32, x, y
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		sx*picture.widthScale, sy*picture.heightScale,
 		(sx+sw)*picture.widthScale, (sy+sh)*picture.heightScale,
-		colourWhite)
+		colorWhite)
 }
 
 const (
@@ -963,5 +963,5 @@ func (r *Renderer) DrawNetGraph(latency *[netGraphWidth]int, sequence, lost, bot
 
 	r.uiQuad(r.netGraphTexture, 0,
 		float32(x), float32(y), float32(x+netGraphWidth), float32(y+netGraphHeight),
-		0, 0, 1, 1, colourWhite)
+		0, 0, 1, 1, colorWhite)
 }

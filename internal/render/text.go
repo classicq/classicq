@@ -205,10 +205,10 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red bool) {
 
 // DrawColoredStringLen is DrawColoredString for at most length characters,
 // starting in the colour startColour.
-func (r *Renderer) DrawColoredStringLen(x, y int, text string, red bool, length int, startColour uint16) {
+func (r *Renderer) DrawColoredStringLen(x, y int, text string, red bool, length int, startColor uint16) {
 	r.beginColoredText()
 
-	r.setTextColor(int(startColour>>8)&15, int(startColour>>4)&15, int(startColour)&15)
+	r.setTextColor(int(startColor>>8)&15, int(startColor>>4)&15, int(startColor)&15)
 
 	i := 0
 	for length != 0 {

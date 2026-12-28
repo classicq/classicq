@@ -37,7 +37,7 @@ var (
 	partialLine uint32
 
 	lines       []uint32
-	lineColours []uint16
+	lineColors  []uint16
 	maxLines    uint32 // Must be a power of 2
 	first       uint32
 	last        uint32
@@ -98,7 +98,7 @@ func lineLength(offset uint32) uint32 {
 	return n
 }
 
-func colouredLength(offset uint32) uint32 {
+func coloredLength(offset uint32) uint32 {
 	n := lineLength(offset)
 	if offset+n > size {
 		if stitch != "" {
@@ -109,32 +109,32 @@ func colouredLength(offset uint32) uint32 {
 	return uint32(qtext.ColoredLen(string(buf[offset : offset+n])))
 }
 
-func colouredOffset(offset uint32, maxLen uint32, lastColour *uint16) uint32 {
+func coloredOffset(offset uint32, maxLen uint32, lastColor *uint16) uint32 {
 	n := lineLength(offset)
 	if offset+n > size {
 		if stitch != "" {
-			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxLen), lastColour))
+			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxLen), lastColor))
 		}
 		return n
 	}
-	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxLen), lastColour))
+	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxLen), lastColor))
 }
 
-func findLinebreak(offset uint32, max uint32, lastColour *uint16) uint32 {
+func findLinebreak(offset uint32, max uint32, lastColor *uint16) uint32 {
 	var i uint32
 
 	if ParseColors {
-		max = colouredLength(offset)
+		max = coloredLength(offset)
 		if max <= textColumns {
 			return lineLength(offset)
 		}
-		i = colouredOffset(offset, textColumns, lastColour)
+		i = coloredOffset(offset, textColumns, lastColor)
 	} else {
 		if max <= textColumns {
 			return max
 		}
 		i = textColumns
-		*lastColour = 0x0fff
+		*lastColor = 0x0fff
 	}
 
 	for i > 0 && buf[(offset+i)%size] != ' ' && buf[(offset+i)%size] != (' '|0x80) {
@@ -154,13 +154,13 @@ func findLinebreak(offset uint32, max uint32, lastColour *uint16) uint32 {
 
 func expandLines() bool {
 	newLines := make([]uint32, maxLines*2)
-	newColours := make([]uint16, maxLines*2)
+	newColors := make([]uint16, maxLines*2)
 
 	i := uint32(0)
 	j := first
 	for j != (last+1)%maxLines {
 		newLines[i] = lines[j]
-		newColours[i] = lineColours[j]
+		newColors[i] = lineColors[j]
 		i++
 		j++
 		j %= maxLines
@@ -171,20 +171,20 @@ func expandLines() bool {
 	first = 0
 
 	lines = newLines
-	lineColours = newColours
+	lineColors = newColors
 	maxLines *= 2
 
 	return true
 }
 
 func layoutLine(offset uint32) {
-	var lastColour uint16
-	var startColour uint16 = 0x0fff
+	var lastColor uint16
+	var startColor uint16 = 0x0fff
 
 	i := lineLength(offset)
 
 	for {
-		j := findLinebreak(offset, i, &lastColour)
+		j := findLinebreak(offset, i, &lastColor)
 
 		if (last+2)%maxLines == first {
 			if !expandLines() {
@@ -202,7 +202,7 @@ func layoutLine(offset uint32) {
 		last %= maxLines
 
 		lines[last] = offset
-		lineColours[last] = startColour
+		lineColors[last] = startColor
 
 		notifyTimes[notifyStart] = sys.Micros()
 		notifyStart++
@@ -213,7 +213,7 @@ func layoutLine(offset uint32) {
 
 		i -= j
 
-		startColour = lastColour
+		startColor = lastColor
 
 		if i == 0 {
 			break
@@ -254,7 +254,7 @@ func Init() {
 	size = 1024 * 256
 	buf = make([]byte, size)
 	lines = make([]uint32, 512)
-	lineColours = make([]uint16, 512)
+	lineColors = make([]uint16, 512)
 	maxLines = 512
 	last = maxLines - 1
 	display = last
@@ -316,7 +316,7 @@ func Tail(max uint32, scrolled bool) (line, n uint32) {
 
 // Line returns the text of a line, the colour it starts in and the line
 // after it. The text is a view of the store, good until the next Print.
-func Line(i uint32) (text string, colour uint16, next uint32) {
+func Line(i uint32) (text string, color uint16, next uint32) {
 	next = (i + 1) % maxLines
 
 	start := lines[i]
@@ -337,11 +337,11 @@ func Line(i uint32) (text string, colour uint16, next uint32) {
 		// across the end of the buffer: the row is in the copy of its
 		// line, as far from the end of it as the line still runs
 		if rest > uint32(len(stitch)) {
-			return "", lineColours[i], next
+			return "", lineColors[i], next
 		}
-		return stitch[uint32(len(stitch))-rest:][:n], lineColours[i], next
+		return stitch[uint32(len(stitch))-rest:][:n], lineColors[i], next
 	}
-	return unsafe.String(&buf[start], n), lineColours[i], next
+	return unsafe.String(&buf[start], n), lineColors[i], next
 }
 
 // ClearNotify hides the lines shown over the game view.

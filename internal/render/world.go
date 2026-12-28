@@ -123,7 +123,7 @@ func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int, firstIndex *u
 }
 
 // streamed flat-coloured fan from a surface's fastpolys (fastsky, fastturb)
-func (r *Renderer) emitFastPolyColoured(fa *model.Surface, rgb []byte) {
+func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
 	var firstVert, firstIndex uint32
 
 	if fa.FastPolys == nil || fa.NumEdges < 3 {
@@ -863,7 +863,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 	r.emitDetailPolys()
 }
 
-func (r *Renderer) updateFlatColours(mod *model.Model) {
+func (r *Renderer) updateFlatColors(mod *model.Model) {
 	if !mod.ColorsDirty || mod.VertColors == nil {
 		return
 	}
@@ -964,7 +964,7 @@ func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
 
 	if fastTurb.Float() != 0 {
 		c := fa.TexInfo.Texture.Color
-		r.emitFastPolyColoured(fa, []byte{byte(c), byte(c >> 8), byte(c >> 16), byte(c >> 24)})
+		r.emitFastPolyColored(fa, []byte{byte(c), byte(c >> 8), byte(c >> 16), byte(c >> 24)})
 		return
 	}
 
@@ -1175,7 +1175,7 @@ func (r *Renderer) setSky(skyName string) int {
 }
 
 func (r *Renderer) skyNameChanged(skyName string) {
-	if !r.skyInitialised {
+	if !r.skyInitialized {
 		return
 	}
 
@@ -1188,7 +1188,7 @@ func (r *Renderer) skyNameChanged(skyName string) {
 }
 
 func (r *Renderer) onSkyName(v *cvar.Var, skyName string) bool {
-	if !r.skyInitialised {
+	if !r.skyInitialized {
 		return false
 	}
 
@@ -1270,7 +1270,7 @@ func (r *Renderer) initSky(textureData []byte) {
 	tex = r.createTextureRGBA(transBytes, 128, 128, 0)
 	r.setTexture(r.alphaSkyTexture, tex, 128, 128, prefLinear)
 
-	r.skyInitialised = true
+	r.skyInitialized = true
 
 	r.skyNameChanged(SkyName.String())
 }
@@ -1285,7 +1285,7 @@ func (r *Renderer) drawSkyChain() {
 	if FastSky.Float() != 0 || r.world.BSPVersion == model.BSPVersionHL {
 		col := r.stringToRGB(skyColor.String())
 		for fa := r.skyChain; fa != nil; fa = fa.ChainNext {
-			r.emitFastPolyColoured(fa, col[:])
+			r.emitFastPolyColored(fa, col[:])
 		}
 	} else if r.currentVB != nil {
 		speedScale := float32(r.scene.Time * 8)
@@ -1734,7 +1734,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 
 	// draw the textures chains for the model
 	r.renderAllDynamicLightmaps(mdl)
-	r.updateFlatColours(mdl)
+	r.updateFlatColors(mdl)
 	r.drawTextureChains(mdl)
 	r.drawFlatChain(mdl)
 	r.drawSkyChain()
@@ -1887,7 +1887,7 @@ func (r *Renderer) drawWorld() {
 
 	// a batch keeps the buffer it was recorded with, so the flat colours
 	// swap the buffer before the sky records the first ones
-	r.updateFlatColours(r.world)
+	r.updateFlatColors(r.world)
 
 	// draw the world sky
 	if r.skyboxLoaded {

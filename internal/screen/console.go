@@ -221,9 +221,9 @@ func (s *Screen) drawTextLines(y uint32, rows uint32, scrolled bool) {
 			break
 		}
 
-		text, colour, next := console.Line(line)
+		text, color, next := console.Line(line)
 		if parseColors.Float() != 0 {
-			s.renderer.DrawColoredStringLen(8, int(y), text, false, len(text), colour)
+			s.renderer.DrawColoredStringLen(8, int(y), text, false, len(text), color)
 		} else {
 			s.renderer.DrawStringLen(8, int(y), text, len(text))
 		}

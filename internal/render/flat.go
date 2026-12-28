@@ -90,9 +90,9 @@ func (r *Renderer) onFlatWalls(v *cvar.Var, str string) bool {
 		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
 		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		r.flatColours[0][0] = red
-		r.flatColours[0][1] = green
-		r.flatColours[0][2] = blue
+		r.flatColors[0][0] = red
+		r.flatColors[0][1] = green
+		r.flatColors[0][2] = blue
 
 		r.flatByNormal(-1, 1, -1, 1, 0, 0, red, green, blue, false)
 		return false
@@ -127,9 +127,9 @@ func (r *Renderer) onFlatFloorsCeilings(v *cvar.Var, str string) bool {
 		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
 		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		r.flatColours[1][0] = red
-		r.flatColours[1][1] = green
-		r.flatColours[1][2] = blue
+		r.flatColors[1][0] = red
+		r.flatColors[1][1] = green
+		r.flatColors[1][2] = blue
 
 		r.flatByNormal(-1, 1, -1, 1, -1, -1, red, green, blue, false)
 		r.flatByNormal(-1, 1, -1, 1, 1, 1, red, green, blue, false)
@@ -165,9 +165,9 @@ func (r *Renderer) onFlatSlopes(v *cvar.Var, str string) bool {
 		green := float32(qtext.Bound(0, qtext.Atof(ts[1]), 1))
 		blue := float32(qtext.Bound(0, qtext.Atof(ts[2]), 1))
 
-		r.flatColours[2][0] = red
-		r.flatColours[2][1] = green
-		r.flatColours[2][2] = blue
+		r.flatColors[2][0] = red
+		r.flatColors[2][1] = green
+		r.flatColors[2][2] = blue
 
 		r.flatByNormal(-1, 1, -1, 1, -0.99999, -0.00001, red, green, blue, false)
 		r.flatByNormal(-1, 1, -1, 1, 0.00001, 0.99999, red, green, blue, false)
@@ -382,17 +382,17 @@ func (r *Renderer) FlatNewMap(mapName string) {
 	}
 
 	if FlatWalls.String() != "off" {
-		r.flatByNormal(-1, 1, -1, 1, 0, 0, r.flatColours[0][0], r.flatColours[0][1], r.flatColours[0][2], false)
+		r.flatByNormal(-1, 1, -1, 1, 0, 0, r.flatColors[0][0], r.flatColors[0][1], r.flatColors[0][2], false)
 	}
 
 	if FlatFloorsCeilings.String() != "off" {
-		r.flatByNormal(-1, 1, -1, 1, -1, -1, r.flatColours[1][0], r.flatColours[1][1], r.flatColours[1][2], false)
-		r.flatByNormal(-1, 1, -1, 1, 1, 1, r.flatColours[1][0], r.flatColours[1][1], r.flatColours[1][2], false)
+		r.flatByNormal(-1, 1, -1, 1, -1, -1, r.flatColors[1][0], r.flatColors[1][1], r.flatColors[1][2], false)
+		r.flatByNormal(-1, 1, -1, 1, 1, 1, r.flatColors[1][0], r.flatColors[1][1], r.flatColors[1][2], false)
 	}
 
 	if FlatSlopes.String() != "off" {
-		r.flatByNormal(-1, 1, -1, 1, -0.99999, -0.00001, r.flatColours[2][0], r.flatColours[2][1], r.flatColours[2][2], false)
-		r.flatByNormal(-1, 1, -1, 1, 0.00001, 0.99999, r.flatColours[2][0], r.flatColours[2][1], r.flatColours[2][2], false)
+		r.flatByNormal(-1, 1, -1, 1, -0.99999, -0.00001, r.flatColors[2][0], r.flatColors[2][1], r.flatColors[2][2], false)
+		r.flatByNormal(-1, 1, -1, 1, 0.00001, 0.99999, r.flatColors[2][0], r.flatColors[2][1], r.flatColors[2][2], false)
 	}
 
 	cmd.AddText(fmt.Sprintf("exec %s.dfcfg\n", mapName))

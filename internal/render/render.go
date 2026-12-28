@@ -237,7 +237,7 @@ type Renderer struct {
 	currentVB  *worldVB
 
 	// sky and the textures drawn over the world
-	skyInitialised    bool
+	skyInitialized    bool
 	solidSkyTexture   int
 	alphaSkyTexture   int
 	skyboxLoaded      bool
@@ -261,8 +261,8 @@ type Renderer struct {
 
 	// flat colours of walls, of floors and ceilings and of slopes, and the
 	// map they are for
-	flatColours [3][3]float32
-	flatMap     string
+	flatColors [3][3]float32
+	flatMap    string
 
 	// static entities by the leafs they touch
 	freeEfrags *efrag
@@ -344,8 +344,8 @@ type Renderer struct {
 
 	// text being drawn
 	textRendering int
-	colouredText  int
-	fontColour    [4]byte
+	coloredText   int
+	fontColor     [4]byte
 
 	// crosshair
 	crosshairTextures    [numCrosshairs]int

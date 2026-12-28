@@ -223,7 +223,7 @@ func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 	var name, team [32]*string
 	var spectator [32]bool
 	var frags, playTime [32]int32
-	var ping, topColour, bottomColour [32]uint32
+	var ping, topColor, bottomColor [32]uint32
 
 	scanned.info.status = serverFailed
 
@@ -392,7 +392,7 @@ func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 			p2++
 		}
 
-		topColour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
+		topColor[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
 
 		p2 = qtext.BufIndexByte(data, p2, ' ')
 		if p2 < 0 {
@@ -400,7 +400,7 @@ func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 		}
 
 		p2++
-		bottomColour[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
+		bottomColor[i] = uint32(int32(qtext.Atoi(qtext.BufString(data, p2))))
 
 		p2 = qtext.BufIndexByte(data, p2, ' ')
 		if p2 >= 0 {
@@ -458,8 +458,8 @@ func (s *scanner) parseStatusReply(scanned *scannedServer, data []byte) {
 				frags:       uint32(frags[i]),
 				time:        uint32(playTime[i]),
 				ping:        ping[i],
-				topColor:    topColour[i],
-				bottomColor: bottomColour[i],
+				topColor:    topColor[i],
+				bottomColor: bottomColor[i],
 			})
 		}
 	}

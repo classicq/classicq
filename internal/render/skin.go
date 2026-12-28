@@ -31,10 +31,10 @@ var noSkins = cvar.Var{Name: "noskins", Default: "0"}
 type skinSourceKind int
 
 const (
-	sourceSolidColour skinSourceKind = iota
+	sourceSolidColor skinSourceKind = iota
 	sourcePaletted
 	sourcePalettedTranslated
-	sourceTruecolour
+	sourceTruecolor
 )
 
 // kind says whether the colours or the pixels are set
@@ -47,7 +47,7 @@ type skinSource struct {
 
 	name string
 
-	colours [3]float32
+	colors [3]float32
 
 	width  int
 	height int
@@ -126,10 +126,10 @@ func (r *Renderer) findSkinSource(skinName string) *skinSource {
 
 	ok := true
 
-	if qtext.ParseRGB(skinName, &source.colours) {
-		source.kind = sourceSolidColour
+	if qtext.ParseRGB(skinName, &source.colors) {
+		source.kind = sourceSolidColor
 	} else if skinName != "" && source.loadPNG(fmt.Sprintf("skins/%s.png", skinName)) {
-		source.kind = sourceTruecolour
+		source.kind = sourceTruecolor
 	} else if skinName != "" && source.loadPCX(fmt.Sprintf("skins/%s.pcx", skinName)) {
 		setupSkinTexture(source)
 	} else if source.loadPCX("skins/base.pcx") {
@@ -142,10 +142,10 @@ func (r *Renderer) findSkinSource(skinName string) *skinSource {
 			source.height = 194
 			setupSkinTexture(source)
 		} else {
-			source.kind = sourceSolidColour
-			source.colours[0] = 1
-			source.colours[1] = 0
-			source.colours[2] = 1
+			source.kind = sourceSolidColor
+			source.colors[0] = 1
+			source.colors[1] = 0
+			source.colors[2] = 1
 		}
 	} else {
 		ok = false
@@ -189,7 +189,7 @@ func (r *Renderer) deleteSkinSource(source *skinSource) {
 	}
 }
 
-func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint) *skinTex {
+func (r *Renderer) translatedSkin(skinName string, topColor, bottomColor uint) *skinTex {
 	var skin *skinTex
 
 	source := r.findSkinSource(skinName)
@@ -197,18 +197,18 @@ func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint)
 		return nil
 	}
 
-	if topColour > 13 {
-		topColour = 13
+	if topColor > 13 {
+		topColor = 13
 	}
 
-	if bottomColour > 13 {
-		bottomColour = 13
+	if bottomColor > 13 {
+		bottomColor = 13
 	}
 
 	translation := source.translations
 	for translation != nil {
-		if (translation.top == topColour && translation.bottom == bottomColour) ||
-			source.kind == sourceSolidColour ||
+		if (translation.top == topColor && translation.bottom == bottomColor) ||
+			source.kind == sourceSolidColor ||
 			source.kind == sourcePaletted {
 			return translation.tex
 		}
@@ -218,8 +218,8 @@ func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint)
 
 	translation = &skinTranslation{}
 
-	if source.kind == sourceSolidColour {
-		skin = r.newSolidSkin(source.colours[:])
+	if source.kind == sourceSolidColor {
+		skin = r.newSolidSkin(source.colors[:])
 	} else if source.kind == sourcePaletted {
 		skin = r.newPalettedSkin(source.data, 296, 194, source.width)
 	} else if source.kind == sourcePalettedTranslated {
@@ -227,8 +227,8 @@ func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint)
 
 		translated := make([]byte, 296*194)
 
-		top := topColour * 16
-		bottom := bottomColour * 16
+		top := topColor * 16
+		bottom := bottomColor * 16
 
 		for i := range uint(16) {
 			table[i] = byte(i)
@@ -291,13 +291,13 @@ func (r *Renderer) translatedSkin(skinName string, topColour, bottomColour uint)
 		}
 
 		skin = r.newPalettedSkin(translated, 296, 194, 296)
-	} else if source.kind == sourceTruecolour {
-		skin = r.newTruecolourSkin(source.data, source.width, source.height)
+	} else if source.kind == sourceTruecolor {
+		skin = r.newTruecolorSkin(source.data, source.width, source.height)
 	}
 
 	if skin != nil {
-		translation.top = topColour
-		translation.bottom = bottomColour
+		translation.top = topColor
+		translation.bottom = bottomColor
 		translation.tex = skin
 
 		translation.next = source.translations

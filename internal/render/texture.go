@@ -46,7 +46,7 @@ const (
 )
 
 // the colour bytes of an RGBA pixel read as a little endian word
-const colourMaskRGBA = 0x00ffffff
+const colorMaskRGBA = 0x00ffffff
 
 const maxTextures = 16384
 
@@ -375,7 +375,7 @@ func (r *Renderer) upload8(data []byte, width, height int, mode int) {
 		mode |= texAlpha
 		for i := range size {
 			if data[i] < 224 {
-				put(i, table[data[i]]&colourMaskRGBA) // zero alpha
+				put(i, table[data[i]]&colorMaskRGBA) // zero alpha
 			} else {
 				put(i, table[data[i]])
 			}

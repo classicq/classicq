@@ -101,15 +101,15 @@ func ColoredLen(s string) int {
 
 // ColoredOffset returns the byte offset after maxLen visible characters;
 // lastColour, when not nil, receives the colour in effect there.
-func ColoredOffset(s string, maxLen uint, lastColour *uint16) int {
+func ColoredOffset(s string, maxLen uint, lastColor *uint16) int {
 	count := uint(0)
 	i := 0
-	var colour uint16 = 0x0fff
+	var color uint16 = 0x0fff
 
 	for At(s, i) != 0 && count != maxLen {
 		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
-			if lastColour != nil {
-				colour = uint16(hexVal(s[i+2])<<8 | hexVal(s[i+3])<<4 | hexVal(s[i+4]))
+			if lastColor != nil {
+				color = uint16(hexVal(s[i+2])<<8 | hexVal(s[i+3])<<4 | hexVal(s[i+4]))
 			}
 			i += 5
 		} else if s[i] == '&' && At(s, i+1) == 'r' {
@@ -120,8 +120,8 @@ func ColoredOffset(s string, maxLen uint, lastColour *uint16) int {
 		}
 	}
 
-	if lastColour != nil {
-		*lastColour = colour
+	if lastColor != nil {
+		*lastColor = color
 	}
 
 	return i

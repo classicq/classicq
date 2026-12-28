@@ -450,12 +450,12 @@ func u32Bytes(s []uint32) []byte {
 	return unsafe.Slice((*byte)(unsafe.Pointer(&s[0])), len(s)*4)
 }
 
-func (r *Renderer) newSolidSkin(colours []float32) *skinTex {
+func (r *Renderer) newSolidSkin(colors []float32) *skinTex {
 	var tex [4]byte
 
-	tex[0] = byte(colours[0] * 255)
-	tex[1] = byte(colours[1] * 255)
-	tex[2] = byte(colours[2] * 255)
+	tex[0] = byte(colors[0] * 255)
+	tex[1] = byte(colors[1] * 255)
+	tex[2] = byte(colors[2] * 255)
 	tex[3] = 255
 
 	skin := &skinTex{}
@@ -511,7 +511,7 @@ func (r *Renderer) newPalettedSkin(data []byte, width, height, modulo int) *skin
 	return skin
 }
 
-func (r *Renderer) newTruecolourSkin(data []byte, width, height int) *skinTex {
+func (r *Renderer) newTruecolorSkin(data []byte, width, height int) *skinTex {
 	skin := &skinTex{}
 	skin.texNum = r.nextTexNum
 	r.nextTexNum++

@@ -1133,11 +1133,11 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 
 	c.StatusBarUpdates = 0
 
-	coloursChanged := allKeys || key == "topcolor" || key == "bottomcolor"
+	colorsChanged := allKeys || key == "topcolor" || key == "bottomcolor"
 	teamChanged := allKeys || key == "team"
 
 	updateSkin := allKeys ||
-		(player.Spectator == 0 && (key == "skin" || coloursChanged || teamChanged))
+		(player.Spectator == 0 && (key == "skin" || colorsChanged || teamChanged))
 
 	if (c.Game.Spectator != 0 && c.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
 		if teamChanged {
@@ -1148,7 +1148,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 		if updateSkin {
 			c.calculateSkinForPlayer(uint(slot))
 		}
-		if coloursChanged || teamChanged {
+		if colorsChanged || teamChanged {
 			c.calculateColorsForPlayer(uint(slot))
 		}
 	}
