@@ -32,8 +32,8 @@ var videoRestarted bool
 // openVideo opens the window, starts the renderer in it and has everything
 // that draws load its pictures.
 func openVideo() {
-	if !win.Open() {
-		sys.Fatalf("unable to open a display")
+	if err := win.Open(); err != nil {
+		sys.Fatalf("%v", err)
 	}
 
 	if gamma, ok := renderer.Open(&win); ok {

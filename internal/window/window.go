@@ -20,6 +20,7 @@ package window
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"runtime"
 	"sync"
@@ -99,18 +100,17 @@ func (w *Window) onGrabWindowedMouse(v *cvar.Var, value string) bool {
 }
 
 // Init starts the video subsystem of SDL, unless the program runs with
-// -nodisplay, and reports whether windows can be opened.
-func (w *Window) Init() bool {
+// -nodisplay.
+func (w *Window) Init() error {
 	w.NoDisplay = sys.Param("-nodisplay") != 0
 	if w.NoDisplay {
-		return true
+		return nil
 	}
 
 	if sdl.WasInit(sdl.INIT_VIDEO) == 0 && !sdl.InitSubSystem(sdl.INIT_VIDEO) {
-		console.Printf("SDL_InitSubSystem(VIDEO) failed: %s\n", sdl.GetError())
-		return false
+		return fmt.Errorf("couldn't start the SDL video subsystem: %s", sdl.GetError())
 	}
-	return true
+	return nil
 }
 
 // Shutdown is the other end of Init.
@@ -123,9 +123,8 @@ func (w *Window) Shutdown() {
 }
 
 // Open opens the window that vid_fullscreen, vid_width and vid_height ask
-// for and reports whether there is one. Without a display it only takes
-// their size.
-func (w *Window) Open() bool {
+// for. Without a display it only takes their size.
+func (w *Window) Open() error {
 	fullscreen := int(VideoFullscreen.Float()) != 0
 	width := uint(int(VideoWidth.Float()))
 	height := uint(int(VideoHeight.Float()))
@@ -160,8 +159,7 @@ func (w *Window) Open() bool {
 
 		handle = sdl.CreateWindow("classicQ", int32(width), int32(height), flags)
 		if handle == nil {
-			console.Printf("SDL_CreateWindow failed: %s\n", sdl.GetError())
-			return false
+			return fmt.Errorf("couldn't create the window: %s", sdl.GetError())
 		}
 		sdl.SetWindowPosition(handle, sdl.WINDOWPOS_CENTERED, sdl.WINDOWPOS_CENTERED)
 		sdl.ShowWindow(handle)
@@ -194,7 +192,7 @@ func (w *Window) Open() bool {
 	w.grabbed = false
 	w.refreshGrab()
 
-	return true
+	return nil
 }
 
 func setIcon(handle *sdl.Window) {

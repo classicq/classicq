@@ -1008,8 +1008,8 @@ func (c *Client) Init() {
 
 	c.initView()
 
-	if !c.window.Init() {
-		sys.Fatalf("couldn't start the video subsystem")
+	if err := c.window.Init(); err != nil {
+		sys.Fatalf("%v", err)
 	}
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
