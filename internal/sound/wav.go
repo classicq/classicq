@@ -134,127 +134,115 @@ func (m *Mixer) load(s *Effect) *cache {
 	return sc
 }
 
-// C walks the file with raw pointers; these are offsets into wavData, with
-// -1 standing for NULL. Reads past the end give zeros where C reads garbage.
-var (
-	wavData   []byte
-	wavPos    int
-	wavEnd    int
-	lastChunk int
-	wavStart  int
-)
+// wavReader walks the chunks of a wav file. Positions are offsets into data,
+// -1 for a chunk that is not there, and reads past the end give zeros.
+type wavReader struct {
+	data      []byte
+	pos       int
+	start     int // where a search from the top begins
+	lastChunk int // where the next search goes on
+}
 
-func wavByte(i int) byte {
-	if i >= 0 && i < len(wavData) {
-		return wavData[i]
+func (r *wavReader) byteAt(i int) byte {
+	if i >= 0 && i < len(r.data) {
+		return r.data[i]
 	}
 	return 0
 }
 
-func wavTag(i int, name string) bool {
-	if i < 0 || i+4 > len(wavData) {
+func (r *wavReader) tagAt(i int, name string) bool {
+	if i < 0 || i+4 > len(r.data) {
 		return false
 	}
-	return string(wavData[i:i+4]) == name
+	return string(r.data[i:i+4]) == name
 }
 
-func wavInt16() int16 {
-	val := int16(uint16(wavByte(wavPos)) | uint16(wavByte(wavPos+1))<<8)
-	wavPos += 2
+func (r *wavReader) int16() int16 {
+	val := int16(uint16(r.byteAt(r.pos)) | uint16(r.byteAt(r.pos+1))<<8)
+	r.pos += 2
 	return val
 }
 
-func wavInt32() int {
-	val := int(int32(uint32(wavByte(wavPos)) | uint32(wavByte(wavPos+1))<<8 | uint32(wavByte(wavPos+2))<<16 | uint32(wavByte(wavPos+3))<<24))
-	wavPos += 4
+func (r *wavReader) int32() int {
+	val := int(int32(uint32(r.byteAt(r.pos)) | uint32(r.byteAt(r.pos+1))<<8 | uint32(r.byteAt(r.pos+2))<<16 | uint32(r.byteAt(r.pos+3))<<24))
+	r.pos += 4
 	return val
 }
 
-func findNextChunk(name string) {
-	var chunkLen int
-	var dataLeft uint
-
+func (r *wavReader) findNextChunk(name string) {
 	for {
-		wavPos = lastChunk
-		dataLeft = uint(wavEnd - wavPos)
+		r.pos = r.lastChunk
+		dataLeft := uint(len(r.data) - r.pos)
 
 		if dataLeft < 8 { // didn't find the chunk
-			wavPos = -1
+			r.pos = -1
 			return
 		}
 
-		wavPos += 4
-		chunkLen = wavInt32()
+		r.pos += 4
+		chunkLen := r.int32()
 		dataLeft -= 8
 		if chunkLen < 0 || uint(chunkLen) > dataLeft {
-			wavPos = -1
+			r.pos = -1
 			return
 		}
 		dataLeft -= uint(chunkLen)
-		wavPos -= 8
-		lastChunk = wavPos + 8 + chunkLen
+		r.pos -= 8
+		r.lastChunk = r.pos + 8 + chunkLen
 		if chunkLen&1 != 0 && dataLeft != 0 {
-			lastChunk++
+			r.lastChunk++
 		}
-		if wavTag(wavPos, name) {
+		if r.tagAt(r.pos, name) {
 			return
 		}
 	}
 }
 
-func findChunk(name string) {
-	lastChunk = wavStart
-	findNextChunk(name)
+func (r *wavReader) findChunk(name string) {
+	r.lastChunk = r.start
+	r.findNextChunk(name)
 }
 
 func parseWav(wav []byte) (wavInfo, error) {
 	var info wavInfo
-	var i int
-	var format int
-	var samples int
-
-	wavData = wav
-	wavStart = 0
-	wavEnd = len(wav)
+	r := wavReader{data: wav}
 
 	// find "RIFF" chunk
-	findChunk("RIFF")
-	if !(wavPos >= 0 && wavTag(wavPos+8, "WAVE")) {
+	r.findChunk("RIFF")
+	if !(r.pos >= 0 && r.tagAt(r.pos+8, "WAVE")) {
 		return info, errors.New("missing RIFF/WAVE chunks")
 	}
 
 	// get "fmt " chunk
-	wavStart = wavPos + 12
+	r.start = r.pos + 12
 
-	findChunk("fmt ")
-	if wavPos < 0 {
+	r.findChunk("fmt ")
+	if r.pos < 0 {
 		return info, errors.New("missing fmt chunk")
 	}
 
-	wavPos += 8
-	format = int(wavInt16())
-	if format != 1 {
+	r.pos += 8
+	if format := r.int16(); format != 1 {
 		return info, errors.New("not in Microsoft PCM format")
 	}
 
-	info.channels = int(wavInt16())
-	info.rate = wavInt32()
-	wavPos += 4 + 2
-	info.width = int(wavInt16()) / 8
+	info.channels = int(r.int16())
+	info.rate = r.int32()
+	r.pos += 4 + 2
+	info.width = int(r.int16()) / 8
 
 	// get cue chunk
-	findChunk("cue ")
-	if wavPos >= 0 {
-		wavPos += 32
-		info.loopStart = wavInt32()
+	r.findChunk("cue ")
+	if r.pos >= 0 {
+		r.pos += 32
+		info.loopStart = r.int32()
 
 		// if the next chunk is a LIST chunk, look for a cue length marker
-		findNextChunk("LIST")
-		if wavPos >= 0 {
-			if wavTag(wavPos+28, "mark") { // this is not a proper parse, but it works with cooledit...
-				wavPos += 24
-				i = wavInt32() // samples in loop
-				info.samples = info.loopStart + i
+		r.findNextChunk("LIST")
+		if r.pos >= 0 {
+			if r.tagAt(r.pos+28, "mark") { // this is not a proper parse, but it works with cooledit...
+				r.pos += 24
+				info.samples = info.loopStart + r.int32() // samples in loop
 			}
 		}
 	} else {
@@ -262,13 +250,13 @@ func parseWav(wav []byte) (wavInfo, error) {
 	}
 
 	// find data chunk
-	findChunk("data")
-	if wavPos < 0 {
+	r.findChunk("data")
+	if r.pos < 0 {
 		return info, errors.New("missing data chunk")
 	}
 
-	wavPos += 4
-	samples = wavInt32() / info.width
+	r.pos += 4
+	samples := r.int32() / info.width
 
 	if info.samples != 0 {
 		if samples < info.samples {
@@ -278,7 +266,7 @@ func parseWav(wav []byte) (wavInfo, error) {
 		info.samples = samples
 	}
 
-	info.dataOffset = wavPos
+	info.dataOffset = r.pos
 
 	return info, nil
 }
