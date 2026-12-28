@@ -224,14 +224,13 @@ type slider struct {
 }
 
 func (s slider) draw(m *Menu, x, y, width uint) {
-	var i int
-
 	position := (qtext.Bound(s.min, s.cvar.Float(), s.max) - s.min) / (s.max - s.min)
 	if s.step < 0 {
 		position = 1 - position
 	}
 
 	m.drawCharacter(int(x), int(y), 128)
+	var i int
 	for i = 0; uint(i) < (width/8)-2; i++ {
 		m.drawCharacter(int(x)+8+i*8, int(y), 129)
 	}
@@ -345,8 +344,6 @@ type preset struct {
 }
 
 func (p preset) draw(m *Menu, x, y, width uint) {
-	var i int
-
 	v := int(p.cvar.Float())
 	lo := p.values[0]
 	hi := p.values[len(p.values)-1]
@@ -356,6 +353,7 @@ func (p preset) draw(m *Menu, x, y, width uint) {
 	position := float32(qtext.Bound(lo, v, hi)-lo) / float32(hi-lo)
 
 	m.drawCharacter(int(x), int(y), 128)
+	var i int
 	for i = 0; i < sliderChars-2; i++ {
 		m.drawCharacter(int(x)+8+i*8, int(y), 129)
 	}

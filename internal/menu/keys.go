@@ -108,10 +108,6 @@ func (m *Menu) teamCommsKey(k input.Key) {
 
 // the keys and team comms screens share their drawing and key handling
 func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
-	var x, y int
-	var keys [2]input.Key
-	var name string
-
 	m.drawPic(m.customizeTitlePic, (320-184)/2, 4, 184, 24)
 
 	if grab {
@@ -121,8 +117,9 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 	}
 
 	// search for known bindings
+	var keys [2]input.Key
 	for i := range names {
-		y = 48 + 8*i
+		y := 48 + 8*i
 
 		if names[i][0] == "" {
 			continue
@@ -135,9 +132,9 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 		if keys[0] == -1 {
 			m.print(172, y, "???")
 		} else {
-			name = keys[0].String()
+			name := keys[0].String()
 			m.print(172, y, name)
-			x = len(name) * 8
+			x := len(name) * 8
 			if keys[1] != -1 {
 				m.print(172+x+8, y, "or")
 				m.print(172+x+32, y, keys[1].String())
@@ -153,8 +150,6 @@ func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
 }
 
 func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.Key) {
-	var keys [2]input.Key
-
 	if *grab {
 		// defining a key
 		m.mixer.StartLocal("misc/menu1.wav")
@@ -214,6 +209,7 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.K
 		}
 
 	case input.KeyEnter: // go into bind mode
+		var keys [2]input.Key
 		findKeysForCommand(names[*cursor][0], &keys)
 		m.mixer.StartLocal("misc/menu2.wav")
 		if keys[1] != -1 {
@@ -230,11 +226,9 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.K
 // findKeysForCommand finds up to two keys bound to command; -1 stands for
 // none.
 func findKeysForCommand(command string, pair *[2]input.Key) {
-	var count int
-
 	pair[0] = -1
 	pair[1] = -1
-	count = 0
+	count := 0
 
 	for j := range input.Key(256) {
 		b, ok := input.Binding(j)

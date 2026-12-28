@@ -100,8 +100,6 @@ func (m *Menu) drawSetup() {
 }
 
 func (m *Menu) setupKey(k input.Key) {
-	var l int
-
 	switch k {
 	case input.KeyEscape:
 		m.leave(stateMultiplayer)
@@ -183,19 +181,19 @@ func (m *Menu) setupKey(k input.Key) {
 			break
 		}
 		if m.setupCursor == 0 {
-			l = len(m.setupName)
+			l := len(m.setupName)
 			if l < 15 {
 				m.setupName += string(byte(k))
 			}
 		}
 		if m.setupCursor == 1 {
-			l = len(m.setupTeam)
+			l := len(m.setupTeam)
 			if l < 4 {
 				m.setupTeam += string(byte(k))
 			}
 		}
 		if m.setupCursor == 2 {
-			l = len(m.setupNameShort)
+			l := len(m.setupNameShort)
 			if l < 3 {
 				m.setupNameShort += string(byte(k))
 			}

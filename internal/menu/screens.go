@@ -31,13 +31,11 @@ func (m *Menu) mainCommand() {
 }
 
 func (m *Menu) drawMain() {
-	var f int
-
 	m.drawPic(m.plaquePic, 16, 4, 32, 144)
 	m.drawPic(m.mainTitlePic, (320-96)/2, 4, 96, 24)
 	m.drawPic(m.mainMenuPic, 72, 32, 240, 112)
 
-	f = int(sys.CurTime*10) % 6
+	f := int(sys.CurTime*10) % 6
 	m.drawPic(m.dotPics[f], 54, 32+m.mainCursor*20, 16, 24)
 }
 
@@ -226,12 +224,10 @@ var quitMessages = []string{
 }
 
 func (m *Menu) drawQuit() {
-	var x, y int
-
 	m.drawTextBox(0, 11, 38, 21)
-	y = 24
+	y := 24
 	for _, p := range quitMessages {
-		x = 18 + (36-len(p[1:]))*4
+		x := 18 + (36-len(p[1:]))*4
 		if p[0] == '0' {
 			m.printWhite(x, y, p[1:])
 		} else {

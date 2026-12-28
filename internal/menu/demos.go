@@ -63,14 +63,12 @@ type dirEntry struct {
 }
 
 func (m *Menu) demosCommand() {
-	var s string
-
 	m.enter(stateDemos)
 
 	if !m.demoDirInit {
 		m.demoDirInit = true
 		if client.DemoDir.String() != "" {
-			s = client.DemoDir.String()
+			s := client.DemoDir.String()
 			for s != "" && (s[0] == '/' || s[0] == '\\') {
 				s = s[1:]
 			}
@@ -125,16 +123,14 @@ func (m *Menu) readDemoDirectory() {
 // scanDemoDirectory adds the demos and directories under base to the list,
 // with dedupe leaving out the names that are on it already.
 func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
-	var i, size int
-	var kind entryType
-	var t time.Time
-	var name string
-
 	entries, err := os.ReadDir(base + m.demoDir)
 	if err != nil {
 		return
 	}
 
+	var size int
+	var kind entryType
+	var t time.Time
 	for _, e := range entries {
 		info, err := e.Info()
 		if err != nil {
@@ -146,7 +142,7 @@ func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
 			size = 0
 			t = time.Time{}
 		} else {
-			i = len(e.Name())
+			i := len(e.Name())
 			if i < 5 || !isDemoExtension(e.Name()[i-4:]) {
 				continue
 			}
@@ -155,7 +151,7 @@ func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
 			t = info.ModTime()
 		}
 
-		name = qtext.Truncate(e.Name(), maxDemoName)
+		name := qtext.Truncate(e.Name(), maxDemoName)
 
 		if dedupe {
 			dup := false
@@ -211,10 +207,7 @@ func (m *Menu) sortDemos() {
 }
 
 func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
-	var order int
-	var dir int
-
-	if order = int(d2.kind - d1.kind); order != 0 || d1.kind > entryDir {
+	if order := int(d2.kind - d1.kind); order != 0 || d1.kind > entryDir {
 		return order
 	}
 
@@ -222,6 +215,7 @@ func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
 		return qtext.CompareFold(d1.name, d2.name)
 	}
 
+	var dir int
 	if m.demoReverse {
 		dir = -1
 	} else {
@@ -264,15 +258,8 @@ func (m *Menu) positionDemoCursor() {
 const demoNameWidth = 29
 
 func (m *Menu) drawDemos() {
-	var y int
-	var d *dirEntry
-	var demoName, demoSize string
-
-	var nameScroll string
-	var demoIndex, scrollIndex int
-	var frac, stamp, elapsed float32
-
 	m.print(140, 8, "DEMOS")
+	var nameScroll string
 	if m.demoDir != "" {
 		nameScroll = qtext.Truncate(m.demoDir, 38+1)
 	} else {
@@ -281,10 +268,11 @@ func (m *Menu) drawDemos() {
 	m.printWhite(16, 16, nameScroll)
 	m.print(8, 24, "\x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1f")
 
+	var demoSize string
 	for i := 0; i < m.demoCount-m.demoBase && i < demoMaxLines; i++ {
-		d = m.demoList[m.demoBase+i]
-		y = 32 + 8*i
-		demoName = qtext.Truncate(d.name, demoNameWidth)
+		d := m.demoList[m.demoBase+i]
+		y := 32 + 8*i
+		demoName := qtext.Truncate(d.name, demoNameWidth)
 
 		switch d.kind {
 		case entryFile:
@@ -311,9 +299,11 @@ func (m *Menu) drawDemos() {
 
 	m.drawCharacter(8, 32+m.demoCursor*8, 12+(int(sys.CurTime*4)&1))
 
-	demoIndex = m.demoBase + m.demoCursor
+	demoIndex := m.demoBase + m.demoCursor
 	if m.demoList[demoIndex].kind == entryFile {
-		stamp = float32(sys.Seconds())
+		stamp := float32(sys.Seconds())
+		var scrollIndex int
+		var frac float32
 		if m.lastDemoTime == 0 || m.lastDemoIndex != demoIndex {
 			m.lastDemoIndex = demoIndex
 			m.lastDemoTime = stamp
@@ -323,7 +313,7 @@ func (m *Menu) drawDemos() {
 			m.lastDemoLength = len(m.lastDemoName)
 		} else {
 
-			elapsed = float32(3.5 * math.Max(float64(stamp-m.lastDemoTime)-0.75, 0))
+			elapsed := float32(3.5 * math.Max(float64(stamp-m.lastDemoTime)-0.75, 0))
 			scrollIndex = int(elapsed)
 			frac = qtext.Bound(0, elapsed-float32(scrollIndex), 1)
 			scrollIndex = scrollIndex % m.lastDemoLength
@@ -360,8 +350,6 @@ func formatDemoSize(t string) string {
 }
 
 func (m *Menu) demosKey(key input.Key) {
-	var sortTarget demoSortType
-
 	switch key {
 	case input.KeyBackspace, input.KeyEscape:
 		if key == input.KeyBackspace {
@@ -462,6 +450,7 @@ func (m *Menu) demosKey(key input.Key) {
 			break
 		}
 
+		var sortTarget demoSortType
 		if key == 'n' {
 			sortTarget = sortByName
 		} else if key == 's' {

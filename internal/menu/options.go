@@ -43,12 +43,10 @@ func saveConfiguration() {
 }
 
 func (m *Menu) drawOptions() {
-	var fullscreen int
-
 	m.drawPic(m.plaquePic, 16, 4, 32, 144)
 	m.drawPic(m.optionsTitlePic, (320-144)/2, 4, 144, 24)
 
-	fullscreen = qmath.Btoi(m.window.Fullscreen())
+	fullscreen := qmath.Btoi(m.window.Fullscreen())
 	if fullscreen != m.optionsFullscreen {
 		if fullscreen != 0 {
 			m.optionsPage.hide(m.useMouseItem)

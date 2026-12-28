@@ -299,13 +299,12 @@ func (m *Menu) Visible() bool {
 // Draw draws the screen the menu is on. What goes behind it is up to the
 // caller.
 func (m *Menu) Draw() {
-	var oldConWidth int
-	var oldConHeight int
-
 	if !m.Visible() {
 		return
 	}
 
+	var oldConWidth int
+	var oldConHeight int
 	if scaleMenu.Float() != 0 {
 		oldConWidth = int(m.renderer.ConWidth)
 		oldConHeight = int(m.renderer.ConHeight)
