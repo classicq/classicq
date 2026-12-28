@@ -265,7 +265,9 @@ func (w *Window) pumpEvents() {
 		case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP,
 			sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP,
 			sdl.EVENT_MOUSE_WHEEL, sdl.EVENT_MOUSE_MOTION:
+			w.mu.Lock()
 			w.input.Handle(&ev)
+			w.mu.Unlock()
 
 		case sdl.EVENT_WINDOW_FOCUS_GAINED, sdl.EVENT_WINDOW_FOCUS_LOST:
 			w.focusChanged = true
