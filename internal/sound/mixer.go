@@ -204,15 +204,13 @@ func (m *Mixer) Shutdown() {
 // find returns the effect of that name, a new one when the name is not known
 // yet, or nil when it cannot have one.
 func (m *Mixer) find(name string) *Effect {
-	var i int
-	var sfx *Effect
-
 	if len(name) >= qtext.MaxQPath {
 		console.Printf("Sound name too long: %s\n", name)
 		return nil
 	}
 
 	// see if already loaded
+	var i int
 	for i = 0; i < m.numEffects; i++ {
 		if m.effects[i].name == name {
 			return &m.effects[i]
@@ -224,7 +222,7 @@ func (m *Mixer) find(name string) *Effect {
 		return nil
 	}
 
-	sfx = &m.effects[i]
+	sfx := &m.effects[i]
 	sfx.name = name
 
 	m.numEffects++
@@ -250,11 +248,9 @@ func (m *Mixer) Precache(name string) *Effect {
 }
 
 func (m *Mixer) pickChannel(entity, entChannel int) *channel {
-	var firstToDie, lifeLeft int
-
 	// Check for replacement sound, or find the best one to replace
-	firstToDie = -1
-	lifeLeft = 0x7fffffff
+	firstToDie := -1
+	lifeLeft := 0x7fffffff
 	for idx := model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
 		if entChannel != 0 && // channel 0 never overrides
 			m.channels[idx].entity == entity &&
@@ -286,9 +282,6 @@ func (m *Mixer) pickChannel(entity, entChannel int) *channel {
 }
 
 func (m *Mixer) spatialize(ch *channel) {
-	var dot, dist, leftScale, rightScale, scale float32
-	var source qmath.Vec3
-
 	// anything coming from the view entity will always be full volume
 	if ch.entity == m.ViewEntity {
 		ch.leftVol = ch.masterVol
@@ -298,11 +291,12 @@ func (m *Mixer) spatialize(ch *channel) {
 
 	// calculate stereo seperation and distance attenuation
 
-	source = qmath.Sub(ch.origin, m.listenerOrigin)
+	source := qmath.Sub(ch.origin, m.listenerOrigin)
 
-	dist = source.Normalize() * ch.distMult
-	dot = qmath.Dot(&m.listenerRight, &source)
+	dist := source.Normalize() * ch.distMult
+	dot := qmath.Dot(&m.listenerRight, &source)
 
+	var leftScale, rightScale float32
 	if m.dev.channels == 1 {
 		rightScale = 1.0
 		leftScale = 1.0
@@ -312,7 +306,7 @@ func (m *Mixer) spatialize(ch *channel) {
 	}
 
 	// add in distance effect
-	scale = float32((1.0 - float64(dist)) * float64(rightScale))
+	scale := float32((1.0 - float64(dist)) * float64(rightScale))
 	ch.rightVol = max(int(float32(ch.masterVol)*scale), 0)
 
 	scale = float32((1.0 - float64(dist)) * float64(leftScale))
@@ -323,10 +317,6 @@ func (m *Mixer) spatialize(ch *channel) {
 // entity has on that channel. Channel 0 never replaces, -1 replaces any
 // sound of the entity.
 func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, volume, attenuation float32) {
-	var target, check *channel
-	var sc *cache
-	var vol, skip int
-
 	if !m.started {
 		return
 	}
@@ -339,10 +329,10 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 		return
 	}
 
-	vol = int(volume * 255)
+	vol := int(volume * 255)
 
 	// pick a channel to play on
-	target = m.pickChannel(entity, entChannel)
+	target := m.pickChannel(entity, entChannel)
 	if target == nil {
 		return
 	}
@@ -361,7 +351,7 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 	}
 
 	// new channel
-	sc = m.load(sfx)
+	sc := m.load(sfx)
 	if sc == nil {
 		target.sfx = nil
 		return // couldn't load the sound's data
@@ -374,12 +364,12 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 	// if an identical sound has also been started this frame, offset the pos
 	// a bit to keep it from just making the first one louder
 	for idx := model.NumAmbients; idx < model.NumAmbients+maxDynamicChannels; idx++ {
-		check = &m.channels[idx]
+		check := &m.channels[idx]
 		if check == target {
 			continue
 		}
 		if check.sfx == sfx && check.pos == 0 {
-			skip = sys.Rand() % int(0.1*float64(m.dev.speed))
+			skip := sys.Rand() % int(0.1*float64(m.dev.speed))
 			if skip >= target.end {
 				skip = target.end - 1
 			}
@@ -421,9 +411,6 @@ func (m *Mixer) stopAllCommand() {
 // StartStatic adds a looping sound that belongs to the map, a torch for
 // one. It plays until StopAll.
 func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation float32) {
-	var ss *channel
-	var sc *cache
-
 	if sfx == nil {
 		return
 	}
@@ -433,10 +420,10 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation 
 		return
 	}
 
-	ss = &m.channels[m.numChannels]
+	ss := &m.channels[m.numChannels]
 	m.numChannels++
 
-	sc = m.load(sfx)
+	sc := m.load(sfx)
 	if sc == nil {
 		return
 	}
@@ -457,16 +444,12 @@ func (m *Mixer) StartStatic(sfx *Effect, origin qmath.Vec3, volume, attenuation 
 }
 
 func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
-	var l *model.Leaf
-	var vol float32
-	var ch *channel
-
 	// calc ambient sound levels
 	if world == nil {
 		return
 	}
 
-	l = world.PointInLeaf(m.listenerOrigin)
+	l := world.PointInLeaf(m.listenerOrigin)
 	if l == nil || ambientLevel.Float() == 0 {
 		for amb := range model.NumAmbients {
 			m.channels[amb].sfx = nil
@@ -475,10 +458,10 @@ func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 	}
 
 	for amb := range model.NumAmbients {
-		ch = &m.channels[amb]
+		ch := &m.channels[amb]
 		ch.sfx = m.ambients[amb]
 
-		vol = ambientLevel.Float() * float32(l.AmbientLevel[amb])
+		vol := ambientLevel.Float() * float32(l.AmbientLevel[amb])
 		if vol < 8 {
 			vol = 0
 		}
@@ -505,9 +488,6 @@ func (m *Mixer) updateAmbients(world *model.Model, frameTime float64) {
 // around the listener again and mixes what the device asks for. The client
 // calls it once per frame.
 func (m *Mixer) Update(l *Listener) {
-	var j, total int
-	var ch, combine *channel
-
 	if !m.started {
 		return
 	}
@@ -518,11 +498,12 @@ func (m *Mixer) Update(l *Listener) {
 	// update general area ambient sound sources
 	m.updateAmbients(l.World, l.FrameTime)
 
-	combine = nil
+	var combine *channel
 
 	// update spatialization for static and dynamic sounds
+	var j int
 	for i := model.NumAmbients; i < m.numChannels; i++ {
-		ch = &m.channels[i]
+		ch := &m.channels[i]
 		if ch.sfx == nil {
 			continue
 		}
@@ -567,9 +548,9 @@ func (m *Mixer) Update(l *Listener) {
 
 	// debugging output
 	if show.Float() != 0 {
-		total = 0
+		total := 0
 		for i := 0; i < m.numChannels; i++ {
-			ch = &m.channels[i]
+			ch := &m.channels[i]
 			if ch.sfx != nil && (ch.leftVol != 0 || ch.rightVol != 0) {
 				total++
 			}
@@ -604,52 +585,41 @@ const (
 )
 
 func (m *Mixer) playCommand() {
-	var name string
-	var sfx *Effect
-
 	for i := 1; i < qtext.Argc(); i++ {
-		name = qtext.Argv(i)
+		name := qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
 		}
 		name = qtext.DefaultExt(name, ".wav", 256)
-		sfx = m.Precache(name)
+		sfx := m.Precache(name)
 		m.Start(playEntity+m.plays, 0, sfx, m.listenerOrigin, 1.0, 0.0)
 		m.plays++
 	}
 }
 
 func (m *Mixer) playVolCommand() {
-	var vol float32
-	var name string
-	var sfx *Effect
-
 	for i := 1; i+1 < qtext.Argc(); i += 2 {
-		name = qtext.Argv(i)
+		name := qtext.Argv(i)
 		if len(name) > 255 {
 			name = name[:255]
 		}
 		name = qtext.DefaultExt(name, ".wav", 256)
-		sfx = m.Precache(name)
-		vol = qtext.ParseFloat(qtext.Argv(i + 1))
+		sfx := m.Precache(name)
+		vol := qtext.ParseFloat(qtext.Argv(i + 1))
 		m.Start(playVolEntity+m.volPlays, 0, sfx, m.listenerOrigin, vol, 0.0)
 		m.volPlays++
 	}
 }
 
 func (m *Mixer) listCommand() {
-	var size, total int
-	var sfx *Effect
-	var sc *cache
-
-	total = 0
+	total := 0
 	for i := 0; i < m.numEffects; i++ {
-		sfx = &m.effects[i]
-		sc = sfx.cache
+		sfx := &m.effects[i]
+		sc := sfx.cache
 		if sc == nil {
 			continue
 		}
-		size = sc.length * sc.width * (sc.stereo + 1)
+		size := sc.length * sc.width * (sc.stereo + 1)
 		total += size
 		if sc.loopStart >= 0 {
 			console.Printf("L")
@@ -664,8 +634,6 @@ func (m *Mixer) listCommand() {
 // StartLocal plays a sound by name at full volume, as the listener's own:
 // the menu clicks and the chat beep.
 func (m *Mixer) StartLocal(sound string) {
-	var sfx *Effect
-
 	if NoSound.Float() != 0 {
 		return
 	}
@@ -673,7 +641,7 @@ func (m *Mixer) StartLocal(sound string) {
 		return
 	}
 
-	sfx = m.Precache(sound)
+	sfx := m.Precache(sound)
 	if sfx == nil {
 		console.Printf("Can't cache %s\n", sound)
 		return

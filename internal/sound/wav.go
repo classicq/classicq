@@ -190,11 +190,11 @@ func (r *wavReader) findChunk(name string) {
 }
 
 func parseWav(wav []byte) (wavInfo, error) {
-	var info wavInfo
 	r := wavReader{data: wav}
 
 	// find "RIFF" chunk
 	r.findChunk("RIFF")
+	var info wavInfo
 	if !(r.pos >= 0 && r.tagAt(r.pos+8, "WAVE")) {
 		return info, errors.New("missing RIFF/WAVE chunks")
 	}
