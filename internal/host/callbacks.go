@@ -31,7 +31,7 @@ func (clientHost) Quit() {
 	menus.AskQuit()
 }
 
-func (clientHost) Screenshot(name string) int {
+func (clientHost) Screenshot(name string) error {
 	return scr.Screenshot(name)
 }
 

@@ -103,13 +103,6 @@ func (c *Client) allowSnapChanged(v *cvar.Var, s string) bool {
 	return c.Session.State >= Connected && cmd.CurrentBuffer == cmd.ServerBuffer
 }
 
-// What an attempt at a screenshot answers.
-const (
-	ShotFailed      = -1
-	ShotFailedQuiet = -2 // failed but don't print an error message
-	ShotSuccess     = 0
-)
-
 // The screenshot for a server is a JPEG of the size and quality ezQuake
 // sends, so one admin tool reads both.
 const (
@@ -119,8 +112,6 @@ const (
 )
 
 func (c *Client) snapCommand() {
-	success := ShotFailed
-
 	if c.uploading() {
 		return // already one pending
 	}
@@ -146,12 +137,6 @@ func (c *Client) snapCommand() {
 	image.Resample(base, c.renderer.FrameWidth, c.renderer.FrameHeight, pixels, snapWidth, snapHeight, 3, false)
 	c.ApplyPost(pixels)
 	if err := image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight); err == nil {
-		success = ShotSuccess
-	} else {
-		success = ShotFailed
-	}
-
-	if success == ShotSuccess {
 		console.Printf("Sending screenshot to server...\n")
 		c.startUpload(filename)
 	}

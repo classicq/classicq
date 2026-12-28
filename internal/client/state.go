@@ -643,7 +643,7 @@ type Host interface {
 	// wants one.
 	Quit()
 	// Screenshot writes the frame on the screen to the named file.
-	Screenshot(name string) int
+	Screenshot(name string) error
 }
 
 // MapName is the mapname variable: the map being played, without directory

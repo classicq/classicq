@@ -22,7 +22,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/fs"
@@ -88,10 +87,8 @@ func screenshotFormatForName(name string) imageFormat {
 }
 
 // Screenshot writes the frame on the screen to the file name, in the format
-// of its extension, and returns client.ShotSuccess or client.ShotFailed.
-func (s *Screen) Screenshot(name string) int {
-	success := client.ShotFailed
-
+// of its extension.
+func (s *Screen) Screenshot(name string) error {
 	if qtext.At(name, 0) == '/' {
 		name = name[1:]
 	}
@@ -103,29 +100,17 @@ func (s *Screen) Screenshot(name string) int {
 
 	s.renderer.ReadPixels(buffer, uint32(s.renderer.FrameWidth), uint32(s.renderer.FrameHeight))
 
-	if format == imagePNG {
-		s.client.ApplyPost(buffer)
-		if err := image.WritePNG(name, int(pngCompressionLevel.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight); err == nil {
-			success = client.ShotSuccess
-		} else {
-			success = client.ShotFailed
-		}
-	}
-
 	if format == imageTGA {
 		// swap rgb to bgr
 		for i := 0; i < bufferSize; i += 3 {
 			buffer[i], buffer[i+2] = buffer[i+2], buffer[i]
 		}
 		s.client.ApplyPost(buffer)
-		if err := image.WriteTGA(name, buffer, s.renderer.FrameWidth, s.renderer.FrameHeight); err == nil {
-			success = client.ShotSuccess
-		} else {
-			success = client.ShotFailed
-		}
+		return image.WriteTGA(name, buffer, s.renderer.FrameWidth, s.renderer.FrameHeight)
 	}
 
-	return success
+	s.client.ApplyPost(buffer)
+	return image.WritePNG(name, int(pngCompressionLevel.Float()), buffer, s.renderer.FrameWidth, s.renderer.FrameHeight)
 }
 
 func (s *Screen) screenshotCommand() {
@@ -175,14 +160,11 @@ func (s *Screen) screenshotCommand() {
 		filename = filename[1:]
 	}
 
-	success := s.Screenshot(fmt.Sprintf("%s/%s", shotDir, filename))
-	if success != client.ShotFailedQuiet {
-		verb := "Couldn't write"
-		if success == client.ShotSuccess {
-			verb = "Wrote"
-		}
-		console.Printf("%s %s\n", verb, name)
+	if err := s.Screenshot(fmt.Sprintf("%s/%s", shotDir, filename)); err != nil {
+		console.Printf("Couldn't write %s: %v\n", name, err)
+		return
 	}
+	console.Printf("Wrote %s\n", name)
 }
 
 func (s *Screen) checkAutoScreenshot() {
@@ -221,7 +203,7 @@ func (s *Screen) checkAutoScreenshot() {
 	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
 	fullSavedName = fmt.Sprintf("%s/%s", shotDir, savedName)
 
-	if s.Screenshot(fullSavedName) == client.ShotSuccess {
+	if s.Screenshot(fullSavedName) == nil {
 		console.Printf("Match scoreboard saved to %s\n", savedName)
 	}
 }
