@@ -17,25 +17,22 @@
 
 package sys
 
+import "slices"
+
 const maxArgs = 50
 
-var argBuf [maxArgs + 1]string
-
-var (
-	argc int
-	argv []string
-)
+var args []string
 
 // Args returns the program arguments, the executable first.
 func Args() []string {
-	return argv[:argc]
+	return args
 }
 
 // Param returns the position of name among the program arguments, or 0
 // when it is not there.
 func Param(name string) int {
-	for i := 1; i < argc; i++ {
-		if name == argv[i] {
+	for i := 1; i < len(args); i++ {
+		if args[i] == name {
 			return i
 		}
 	}
@@ -44,9 +41,5 @@ func Param(name string) int {
 
 // InitArgs keeps the first maxArgs program arguments.
 func InitArgs(list []string) {
-	for argc = 0; argc < maxArgs && argc < len(list); argc++ {
-		argBuf[argc] = list[argc]
-	}
-	argBuf[argc] = ""
-	argv = argBuf[:]
+	args = slices.Clone(list[:min(len(list), maxArgs)])
 }
