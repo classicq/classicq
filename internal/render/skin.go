@@ -190,8 +190,6 @@ func (r *Renderer) deleteSkinSource(source *skinSource) {
 }
 
 func (r *Renderer) translatedSkin(skinName string, topColor, bottomColor uint) *skinTex {
-	var skin *skinTex
-
 	source := r.findSkinSource(skinName)
 	if source == nil {
 		return nil
@@ -218,6 +216,7 @@ func (r *Renderer) translatedSkin(skinName string, topColor, bottomColor uint) *
 
 	translation = &skinTranslation{}
 
+	var skin *skinTex
 	if source.kind == sourceSolidColor {
 		skin = r.newSolidSkin(source.colors[:])
 	} else if source.kind == sourcePaletted {

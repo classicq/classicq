@@ -75,15 +75,12 @@ func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
 }
 
 func (r *Renderer) drawSprite(e *Entity) {
-	var right, up qmath.Vec3
-	var pointUp, pointDown qmath.Vec3
-	var firstVert, firstIndex uint32
-
 	r.currentEntity = e
 
 	frame := r.spriteFrame(e)
 	sprite := e.Model.Sprite()
 
+	var right, up qmath.Vec3
 	if sprite.Type == model.SpriteOriented {
 		// bullet marks on walls
 		qmath.AngleVectors(e.Angles, nil, &right, &up)
@@ -102,16 +99,20 @@ func (r *Renderer) drawSprite(e *Entity) {
 		right = r.ViewRight
 	}
 
+	var firstVert uint32
 	v := r.allocVerts(4, &firstVert)
 	if v == nil {
 		return
 	}
+	var firstIndex uint32
 	idx := r.allocIndices(6, &firstIndex)
 	if idx == nil {
 		return
 	}
 
+	var pointDown qmath.Vec3
 	pointDown.SetMA(&e.Origin, frame.Down, &up)
+	var pointUp qmath.Vec3
 	pointUp.SetMA(&e.Origin, frame.Up, &up)
 
 	(*qmath.Vec3)(&v[0].pos).SetMA(&pointDown, frame.Left, &right)
@@ -152,8 +153,6 @@ func (r *Renderer) aliasFullLight(mod *model.Model) {
 }
 
 func (r *Renderer) aliasLighting(ent *Entity) {
-	var dist qmath.Vec3
-
 	mdl := ent.Model
 
 	// make thunderbolt and torches full light
@@ -170,6 +169,7 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 	r.ambientLight = float32(r.lightPoint(&ent.Origin))
 	r.shadeLight = r.ambientLight
 
+	var dist qmath.Vec3
 	for i := range MaxLights / 32 {
 		if r.scene.ActiveLights[i] != 0 {
 			for j := range 32 {
@@ -235,10 +235,6 @@ func shadeInterpolate(f1 byte, frac float32, f2 byte) float32 {
 }
 
 func (r *Renderer) drawAlias(ent *Entity) {
-	var mins, maxs qmath.Vec3
-	var firstVert, firstIndex uint32
-	var entMatrix, mvp [16]float32
-
 	r.currentEntity = ent
 
 	mdl := ent.Model
@@ -269,6 +265,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 				return
 			}
 		} else {
+			var mins, maxs qmath.Vec3
 			if r.frameLerp == 1 {
 				mins.SetAdd(&ent.Origin, &frame.BBoxMin)
 				maxs.SetAdd(&ent.Origin, &frame.BBoxMax)
@@ -292,6 +289,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	r.aliasPolys += alias.NumTris
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
+	var entMatrix [16]float32
 	mat4Identity(entMatrix[:])
 	mat4Translate(entMatrix[:], ent.Origin[0], ent.Origin[1], ent.Origin[2])
 	mat4RotateZ(entMatrix[:], ent.Angles[1])
@@ -311,6 +309,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 		mat4Scale(entMatrix[:], alias.Scale[0], alias.Scale[1], alias.Scale[2])
 	}
 
+	var mvp [16]float32
 	mat4Multiply(r.viewProj[:], entMatrix[:], mvp[:])
 
 	anim := int(r.scene.Time*10) & 3
@@ -354,10 +353,12 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	numVerts := alias.NumVerts
 	numIndices := uint32(alias.NumTris * 3)
 
+	var firstVert uint32
 	v := r.allocVerts(uint32(alias.TotalVerts), &firstVert)
 	if v == nil {
 		return
 	}
+	var firstIndex uint32
 	idx := r.allocIndices(numIndices, &firstIndex)
 	if idx == nil {
 		return

@@ -57,13 +57,12 @@ var ramp2 = [8]int{0x6f, 0x6e, 0x6d, 0x6c, 0x6b, 0x6a, 0x68, 0x66}
 var ramp3 = [8]int{0x6d, 0x6b, 6, 5, 4, 3}
 
 func (r *Renderer) loadClassicTextures() {
-	var data [32 * 32]uint32
-
 	r.particleTexture = r.nextTexNum
 	r.nextTexNum++
 	r.bind(r.particleTexture)
 
 	// clear to transparent white
+	var data [32 * 32]uint32
 	for i := range 32 * 32 {
 		data[i] = colorMaskRGBA
 	}
@@ -263,13 +262,11 @@ func (r *Renderer) classicTeleportSplash(now float64, org qmath.Vec3) {
 }
 
 func (r *Renderer) classicTrail(now float64, start, end qmath.Vec3, trailOrigin *qmath.Vec3, kind Trail) {
-	var delta, dir qmath.Vec3
-
 	point := start
-	delta = qmath.Sub(end, start)
+	delta := qmath.Sub(end, start)
 	length := delta.Length()
 	if length != 0 {
-		dir = qmath.Scale(delta, 1/length) // unit vector in direction of trail
+		dir := qmath.Scale(delta, 1/length) // unit vector in direction of trail
 
 		switch kind {
 		case TrailAltRocket:

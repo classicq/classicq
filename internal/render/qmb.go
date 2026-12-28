@@ -141,12 +141,11 @@ func (r *Renderer) beginParticles() {
 }
 
 func (r *Renderer) drawParticle(p *particle) {
-	var firstVert uint32
-
 	if r.partFull {
 		return
 	}
 
+	var firstVert uint32
 	v := r.allocVerts(3, &firstVert)
 	if v == nil {
 		r.partFull = true
@@ -186,12 +185,11 @@ func (r *Renderer) drawParticle(p *particle) {
 }
 
 func (r *Renderer) endParticles() {
-	var firstIndex uint32
-
 	if r.partNumVerts == 0 {
 		return
 	}
 
+	var firstIndex uint32
 	idx := r.allocIndices(r.partNumVerts, &firstIndex)
 	if idx == nil {
 		return
@@ -513,7 +511,7 @@ func (r *Renderer) clearQMB() {
 }
 
 func (r *Renderer) updateQMB() {
-	var oldOrg, stop, normal qmath.Vec3
+	var stop, normal qmath.Vec3
 
 	grav := float32(float64(r.scene.Gravity) / 800.0)
 	frameTime := r.scene.FrameTime
@@ -563,7 +561,7 @@ func (r *Renderer) updateQMB() {
 			switch pt.move {
 			case partMoveStatic:
 			case partMoveNormal:
-				oldOrg = p.org
+				oldOrg := p.org
 				p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 				if model.ContentsSolid == r.pointContents(&p.org) {
 					p.hit = 1
@@ -592,7 +590,7 @@ func (r *Renderer) updateQMB() {
 						p.die = 0
 					}
 				} else {
-					oldOrg = p.org
+					oldOrg := p.org
 					p.org.SetMA(&p.org, float32(frameTime), &p.vel)
 					if model.ContentsSolid == r.pointContents(&p.org) {
 						if r.traceLine(&oldOrg, &p.org, &stop, &normal) {
@@ -634,11 +632,10 @@ func (r *Renderer) billboardParticle(tex *qmbTexture, p *qmbParticle, coord []qm
 }
 
 func (r *Renderer) billboardParticleRotated(tex *qmbTexture, p *qmbParticle, coord []qmath.Vec3, vpn qmath.Vec3) {
-	var rotated qmath.Vec3
 	var newCoord [4]qmath.Vec3
 
 	for j := range 4 {
-		rotated = qmath.RotateAround(vpn, coord[j], p.rotAngle)
+		rotated := qmath.RotateAround(vpn, coord[j], p.rotAngle)
 		newCoord[j].SetMA(&p.org, p.size, &rotated)
 	}
 
@@ -646,11 +643,6 @@ func (r *Renderer) billboardParticleRotated(tex *qmbTexture, p *qmbParticle, coo
 }
 
 func (r *Renderer) drawQMB() {
-	var v, newOrg qmath.Vec3
-	var billboard [4]qmath.Vec3
-	var edges [8]qmath.Vec3
-	var edgeColor partColor
-
 	if !r.QMBLoaded {
 		return
 	}
@@ -661,11 +653,15 @@ func (r *Renderer) drawQMB() {
 		r.updateQMB()
 	}
 
+	var billboard [4]qmath.Vec3
 	billboard[2] = qmath.Add(r.ViewUp, r.ViewRight)
 	billboard[3] = qmath.Sub(r.ViewRight, r.ViewUp)
 	billboard[0] = qmath.Neg(billboard[2])
 	billboard[1] = qmath.Neg(billboard[3])
 
+	var v, newOrg qmath.Vec3
+	var edges [8]qmath.Vec3
+	var edgeColor partColor
 	for i := range int(numPartTypes) {
 		pt := &r.qmbTypes[i]
 		if pt.start == nil {
@@ -890,8 +886,6 @@ func (r *Renderer) addParticle(now float64, kind partType, org qmath.Vec3, count
 }
 
 func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath.Vec3, size, time float32, col *partColor) {
-	var delta qmath.Vec3
-
 	if !r.QMBLoaded {
 		sys.Fatalf("render: particle added before the particles are set up")
 	}
@@ -911,7 +905,7 @@ func (r *Renderer) addParticleTrail(now float64, kind partType, start, end qmath
 	pt := &r.qmbTypes[r.qmbTypeIndex[kind]]
 
 	point := start
-	delta = qmath.Sub(end, start)
+	delta := qmath.Sub(end, start)
 	length := delta.Length()
 	if length != 0 {
 		var count float32
@@ -1127,7 +1121,6 @@ func (r *Renderer) qmbTrail(now float64, start, end qmath.Vec3, trailOrigin *qma
 
 func (r *Renderer) qmbBlobExplosion(now float64, org qmath.Vec3) {
 	var color partColor
-	var newOrg, vel qmath.Vec3
 
 	color[0], color[1], color[2] = 60, 100, 240
 	r.addParticle(now, partSpark, org, 44, 250, 1.15, &color, zeroDir)
@@ -1135,7 +1128,9 @@ func (r *Renderer) qmbBlobExplosion(now float64, org qmath.Vec3) {
 	color[0], color[1], color[2] = 90, 47, 207
 	r.addParticle(now, partFire, org, 15, 30, 1.4, &color, zeroDir)
 
+	var vel qmath.Vec3
 	vel[2] = 0
+	var newOrg qmath.Vec3
 	for theta := float32(0); float64(theta) < 2*float64(math.Pi); theta = float32(float64(theta) + 2*float64(math.Pi)/70) {
 		color[0] = byte(60 + (sys.Rand() & 15))
 		color[1] = byte(65 + (sys.Rand() & 15))
@@ -1183,7 +1178,6 @@ func (r *Renderer) qmbLavaSplash(now float64, org qmath.Vec3) {
 
 func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 	var newOrg, angle qmath.Vec3
-	var color partColor
 
 	for i := -12; i <= 12; i += 6 {
 		for j := -12; j <= 12; j += 6 {
@@ -1199,6 +1193,7 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 		}
 	}
 
+	var color partColor
 	color[0], color[1], color[2] = 140, 140, 255
 	angle = qmath.Vec3{}
 	for i := range 5 {
@@ -1215,7 +1210,6 @@ func (r *Renderer) qmbTeleportSplash(now float64, org qmath.Vec3) {
 
 // DetpackExplosion is the blast of a detpack.
 func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
-	var newOrg qmath.Vec3
 	angle := qmath.Vec3{0, 0, 0}
 
 	flame := colorForParticle(partInfernoFlame)
@@ -1229,6 +1223,7 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 		r.addParticle(now, partFire, org, 14, 33, 0.75, &flame, zeroDir)
 	}
 
+	var newOrg qmath.Vec3
 	for i := range 5 {
 		angle[2] = 0
 		for range 5 {
@@ -1297,10 +1292,6 @@ func (r *Renderer) GlowsAroundView() []float32 {
 }
 
 func (r *Renderer) renderLight(light *Light) {
-	var v, right, up, center qmath.Vec3
-	var edges [17]qmath.Vec3
-	var ccol, ecol [4]byte
-
 	// don't draw our own powerup glow and muzzleflashes
 	if light.Key == (r.scene.ViewPlayer+1) ||
 		light.Key == -(r.scene.ViewPlayer+1) { // muzzleflash keys are negative
@@ -1308,6 +1299,7 @@ func (r *Renderer) renderLight(light *Light) {
 	}
 
 	rad := float32(float64(light.Radius) * 0.35)
+	var v qmath.Vec3
 	v.SetSub(&light.Origin, &r.ViewOrigin)
 	length := v.Normalize()
 
@@ -1318,7 +1310,7 @@ func (r *Renderer) renderLight(light *Light) {
 		return
 	}
 
-	right, up = qmath.Basis(v)
+	right, up := qmath.Basis(v)
 
 	if length-rad > 8 {
 		v.SetScale(&v, rad)
@@ -1327,14 +1319,17 @@ func (r *Renderer) renderLight(light *Light) {
 		v.SetScale(&v, length-8)
 	}
 
+	var center qmath.Vec3
 	center.SetSub(&light.Origin, &v)
 
+	var ccol [4]byte
 	ccol[0] = byte(bubbleColor[light.Type][0] * 255)
 	ccol[1] = byte(bubbleColor[light.Type][1] * 255)
 	ccol[2] = byte(bubbleColor[light.Type][2] * 255)
 	ccol[3] = 255
-	ecol = [4]byte{0, 0, 0, 255}
+	ecol := [4]byte{0, 0, 0, 255}
 
+	var edges [17]qmath.Vec3
 	for i := 16; i >= 0; i-- {
 		for j := range 3 {
 			edges[16-i][j] = light.Origin[j] + (right[j]*bubbleCos[16-i]+up[j]*bubbleSin[16-i])*rad

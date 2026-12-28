@@ -42,17 +42,15 @@ var (
 )
 
 func pointOnSurface(points []qmath.Vec3, count int, point qmath.Vec3) int {
-	var temp3, temp4, p, q qmath.Vec3
+	temp3 := qmath.Sub(points[count-1], point)
+	temp4 := qmath.Sub(points[0], point)
 
-	temp3 = qmath.Sub(points[count-1], point)
-	temp4 = qmath.Sub(points[0], point)
-
-	p = qmath.Cross(temp3, temp4)
+	p := qmath.Cross(temp3, temp4)
 
 	for i := 0; i < count-1; i++ {
 		temp3 = qmath.Sub(points[i], point)
 		temp4 = qmath.Sub(points[i+1], point)
-		q = qmath.Cross(temp3, temp4)
+		q := qmath.Cross(temp3, temp4)
 		if qmath.Dot(&p, &q) < 0 {
 			return 0
 		}
@@ -259,20 +257,19 @@ func (r *Renderer) flatByNormal(xMin, xMax, yMin, yMax, zMin, zMax, red, green, 
 // FlatCommand is r_drawflat: it colors the surfaces whose normal lies within
 // the given limits.
 func (r *Renderer) FlatCommand() {
-	var limit [6]float32
-	var color [3]float32
-
 	if qtext.Argc() != 10 {
 		console.Printf("Usage: r_drawflat [x_lower_limit] [x_upper_limit] [y_lower_limit] [y_upper_limit] [z_lower_limit] [z_upper_limit] [r] [g] [b], limits go from -1 to 1, colors should be in the range of 0 to 1.\n")
 		return
 	}
 
+	var limit [6]float32
 	limit[0] = float32(qtext.Atof(qtext.Argv(1)))
 	limit[1] = float32(qtext.Atof(qtext.Argv(2)))
 	limit[2] = float32(qtext.Atof(qtext.Argv(3)))
 	limit[3] = float32(qtext.Atof(qtext.Argv(4)))
 	limit[4] = float32(qtext.Atof(qtext.Argv(5)))
 	limit[5] = float32(qtext.Atof(qtext.Argv(6)))
+	var color [3]float32
 	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(7)), 1))
 	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(8)), 1))
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(9)), 1))

@@ -27,8 +27,6 @@ import (
 // checkGamma corrects the palette with the gamma of the -gamma parameter.
 // It returns that gamma and whether the parameter was there.
 func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
-	var palette [768]byte
-
 	given := false
 	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
 		r.Gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
@@ -52,6 +50,7 @@ func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
 		}
 	}
 
+	var palette [768]byte
 	for i := range 768 {
 		palette[i] = r.gammaTable[pal[i]]
 	}
@@ -89,9 +88,8 @@ func (r *Renderer) setPalette(palette []byte) {
 
 // A color as "r g b" or as a palette index, with full alpha.
 func (r *Renderer) stringToRGB(s string) [4]byte {
-	var rgb [4]byte
-
 	qtext.Tokenize(s)
+	var rgb [4]byte
 	if qtext.Argc() == 3 {
 		rgb[0] = byte(qtext.ParseInt(qtext.Argv(0)))
 		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))

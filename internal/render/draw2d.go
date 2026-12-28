@@ -45,7 +45,6 @@ func (r *Renderer) uiQuad(texNum, alphaTest int,
 	x0, y0, x1, y1 float32,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
-	var b *uiBatch
 	ow := float32(r.ConWidth)
 	oh := float32(r.ConHeight)
 
@@ -57,6 +56,7 @@ func (r *Renderer) uiQuad(texNum, alphaTest int,
 		return
 	}
 
+	var b *uiBatch
 	if r.numUIBatches != 0 {
 		b = &r.uiBatches[r.numUIBatches-1]
 	}
@@ -497,8 +497,6 @@ func (r *Renderer) endColoredText() {
 }
 
 func (r *Renderer) recalcCrosshair() {
-	var ofs1, ofs2 float32
-
 	x := float32(r.crosshairView.X+r.crosshairView.Width/2) + CrossX.Float()
 	y := float32(r.crosshairView.Y+r.crosshairView.Height/2) + CrossY.Float()
 
@@ -509,6 +507,7 @@ func (r *Renderer) recalcCrosshair() {
 	r.crosshairRGBA[2] = c[2]
 	r.crosshairRGBA[3] = byte(qtext.Bound(float32(0), crosshairAlpha.Float(), float32(1)) * 255)
 
+	var ofs1, ofs2 float32
 	if r.customCrosshair&customImage != 0 {
 		r.crosshairTexNum = r.crosshairPic.texNum
 		ofs1 = 4 - 4.0/16
@@ -561,14 +560,13 @@ func (r *Renderer) DrawCrosshair() {
 }
 
 func (r *Renderer) alphaFillRGB(x, y, w, h int, red, green, blue, alpha float32) {
-	var col [4]byte
-
 	alpha = qtext.Bound(float32(0), alpha, float32(1))
 
 	if alpha == 0 {
 		return
 	}
 
+	var col [4]byte
 	col[0] = byte(red * 255)
 	col[1] = byte(green * 255)
 	col[2] = byte(blue * 255)
@@ -594,13 +592,12 @@ func (r *Renderer) Fill(x, y, w, h int, c int) {
 // FadeScreen darkens the screen behind the menu and reports whether it drew
 // anything.
 func (r *Renderer) FadeScreen() bool {
-	var col [4]byte
-
 	alpha := qtext.Bound(float32(0), menuAlpha.Float(), float32(1))
 	if alpha == 0 {
 		return false
 	}
 
+	var col [4]byte
 	col[3] = byte(alpha * 255)
 
 	r.uiQuad(r.whiteTexture(), 0, 0, 0, float32(r.ConWidth), float32(r.ConHeight), 0, 0, 1, 1, col)
@@ -672,9 +669,6 @@ func (r *Renderer) paletteToRGBA(source []byte, width, height int) []byte {
 // TranslatedMenuPlayer returns the player picture of the setup menu in the
 // given shirt and trousers colors.
 func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
-	var trans [256]byte
-	var rgba [8192 * 4]byte
-
 	if r.menuPlayerState == 0 {
 		if fh, _, err := fs.Open("gfx/menuplyr.lmp"); err == nil {
 			data, w, h := loadLmpPicture(fh)
@@ -710,6 +704,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 		return pic
 	}
 
+	var trans [256]byte
 	for i := range 256 {
 		trans[i] = byte(i)
 	}
@@ -736,6 +731,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	}
 
 	n := r.menuPlayerW * r.menuPlayerH
+	var rgba [8192 * 4]byte
 	for i := range n {
 		t := trans[r.menuPlayerSrc[i]]
 

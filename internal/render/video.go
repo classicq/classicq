@@ -70,9 +70,6 @@ var (
 )
 
 func (r *Renderer) setConSize() {
-	var N int
-	var autoW, autoH int
-
 	if r.window != nil {
 		r.displayWidth = uint32(r.window.Width())
 		r.displayHeight = uint32(r.window.Height())
@@ -82,8 +79,9 @@ func (r *Renderer) setConSize() {
 	}
 
 	// integer multiplier; >=720p uses N >= 2, lower keeps native raster
+	var autoW, autoH int
 	if r.displayHeight >= 720 {
-		N = max((int(r.displayHeight)+180)/360, 2)
+		N := max((int(r.displayHeight)+180)/360, 2)
 		autoW = int(r.displayWidth) / N
 		autoH = int(r.displayHeight) / N
 	} else {

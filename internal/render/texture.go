@@ -85,15 +85,12 @@ func mipLevels(w, h uint32) uint32 {
 
 func (r *Renderer) createTextureRGBA(rgba []byte, width, height uint32, mipmap int) *sdl.GPUTexture {
 	device := r.device
-	var ci sdl.GPUTextureCreateInfo
-	var tci sdl.GPUTransferBufferCreateInfo
-	var transfer sdl.GPUTextureTransferInfo
-	var region sdl.GPUTextureRegion
 
 	if device == nil || rgba == nil || width == 0 || height == 0 {
 		return nil
 	}
 
+	var ci sdl.GPUTextureCreateInfo
 	ci.Type = sdl.GPU_TEXTURETYPE_2D
 	ci.Format = sdl.GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
 	ci.Usage = sdl.GPU_TEXTUREUSAGE_SAMPLER
@@ -115,6 +112,7 @@ func (r *Renderer) createTextureRGBA(rgba []byte, width, height uint32, mipmap i
 		return nil
 	}
 
+	var tci sdl.GPUTransferBufferCreateInfo
 	tci.Usage = sdl.GPU_TRANSFERBUFFERUSAGE_UPLOAD
 	tci.Size = width * height * 4
 	tbuf := sdl.CreateGPUTransferBuffer(device, &tci)
@@ -141,8 +139,10 @@ func (r *Renderer) createTextureRGBA(rgba []byte, width, height uint32, mipmap i
 
 	copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 
+	var transfer sdl.GPUTextureTransferInfo
 	transfer.TransferBuffer = tbuf
 
+	var region sdl.GPUTextureRegion
 	region.Texture = tex
 	region.W = width
 	region.H = height
@@ -192,9 +192,6 @@ func (r *Renderer) setTexturePrefs(texNum int, prefs int) {
 // per-frame refresh (netgraph); reuses the texture when dimensions match
 func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint32, prefs int) {
 	device := r.device
-	var tci sdl.GPUTransferBufferCreateInfo
-	var transfer sdl.GPUTextureTransferInfo
-	var region sdl.GPUTextureRegion
 
 	if device == nil || texNum < 0 || texNum >= maxTextures {
 		return
@@ -208,6 +205,7 @@ func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint
 
 	e.prefs = prefs
 
+	var tci sdl.GPUTransferBufferCreateInfo
 	tci.Usage = sdl.GPU_TRANSFERBUFFERUSAGE_UPLOAD
 	tci.Size = width * height * 4
 	tbuf := sdl.CreateGPUTransferBuffer(device, &tci)
@@ -231,8 +229,10 @@ func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint
 
 	copyPass := sdl.BeginGPUCopyPass(cmdBuf)
 
+	var transfer sdl.GPUTextureTransferInfo
 	transfer.TransferBuffer = tbuf
 
+	var region sdl.GPUTextureRegion
 	region.Texture = e.tex
 	region.W = width
 	region.H = height
@@ -405,12 +405,12 @@ func (r *Renderer) findTexture(identifier string) *namedTexture {
 }
 
 func (r *Renderer) loadTexture(identifier string, width, height int, data []byte, mode int, bpp int) int {
-	var glt *namedTexture
 	var scaledWidth, scaledHeight int
-	var crc uint32
 
 	scaleDimensions(width, height, &scaledWidth, &scaledHeight, mode)
 
+	var glt *namedTexture
+	var crc uint32
 	if identifier != "" {
 		crc = uint32(checksum.CRC(data[:width*height*bpp]))
 		glt = r.findTexture(identifier)

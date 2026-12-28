@@ -124,11 +124,10 @@ func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int, firstIndex *u
 
 // streamed flat-colored fan from a surface's fastpolys (fastsky, fastturb)
 func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
-	var firstVert, firstIndex uint32
-
 	if fa.FastPolys == nil || fa.NumEdges < 3 {
 		return
 	}
+	var firstVert uint32
 	v := r.allocVerts(uint32(fa.NumEdges), &firstVert)
 	if v == nil {
 		return
@@ -144,6 +143,7 @@ func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
 		v[i].rgba[2] = rgb[2]
 		v[i].rgba[3] = 255
 	}
+	var firstIndex uint32
 	n := r.allocFanIndices(firstVert, fa.NumEdges, &firstIndex)
 	if n != 0 {
 		r.addBatch(pipeTex, r.whiteTexture(), nil, r.dynamicVertexBuffer(), firstIndex, n, r.currentMVP)
@@ -423,7 +423,6 @@ func (r *Renderer) textureAnimation(base *model.Texture) *model.Texture {
 
 func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 	styleModified := false
-	var numDlights int
 
 	r.brushPolys++
 
@@ -439,6 +438,7 @@ func (r *Renderer) renderDynamicLightmaps(fa *model.Surface) {
 		}
 	}
 
+	var numDlights int
 	if DynamicLights.Float() != 0 {
 		if fa.DlightFrame == r.frameCount {
 			numDlights = r.buildLightList(fa)
@@ -501,9 +501,6 @@ func (r *Renderer) renderAllDynamicLightmaps(mod *model.Model) {
 
 // copy-pass hook, sends dirty page regions to the GPU
 func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
-	var transfer sdl.GPUTextureTransferInfo
-	var region sdl.GPUTextureRegion
-
 	device := r.device
 	if device == nil || copyPass == nil {
 		return
@@ -538,11 +535,11 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 		copy(unsafe.Slice((*byte)(mapped), n), r.lightmaps[src:src+n])
 		sdl.UnmapGPUTransferBuffer(device, r.lightmapTransfer)
 
-		transfer = sdl.GPUTextureTransferInfo{}
+		transfer := sdl.GPUTextureTransferInfo{}
 		transfer.TransferBuffer = r.lightmapTransfer
 		transfer.PixelsPerRow = blockWidth
 
-		region = sdl.GPUTextureRegion{}
+		region := sdl.GPUTextureRegion{}
 		region.Texture = r.lightmapPages[i]
 		region.Y = uint32(rect.t)
 		region.W = blockWidth
@@ -761,8 +758,6 @@ func (r *Renderer) clearTextureChains(mdl *model.Model) {
 }
 
 func (r *Renderer) drawTextureChains(mod *model.Model) {
-	var firstIndex uint32
-
 	drawLumasGlowing := r.scene.AllowLumas && fullbrightBModels.Float() != 0
 	drawCaustics := r.underwaterTexture != 0 && caustics.Float() != 0
 	drawDetails := r.detailTexture != 0 && detail.Float() != 0
@@ -771,6 +766,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 		return
 	}
 
+	var firstIndex uint32
 	for i := 0; i < len(mod.Textures); i++ {
 		if mod.Textures[i] == nil || (mod.Textures[i].Chain[0] == nil && mod.Textures[i].Chain[1] == nil) {
 			continue
@@ -891,8 +887,6 @@ func (r *Renderer) updateFlatColors(mod *model.Model) {
 }
 
 func (r *Renderer) drawFlatChain(mod *model.Model) {
-	var firstIndex uint32
-
 	if FlatEnable.Float() == 0 {
 		return
 	}
@@ -905,6 +899,7 @@ func (r *Renderer) drawFlatChain(mod *model.Model) {
 	runFirst := uint32(0)
 	runPage := -1
 
+	var firstIndex uint32
 	for s := r.flatChain; s != nil; s = s.ChainNext {
 		if s.Polys == nil {
 			continue
@@ -934,13 +929,12 @@ func (r *Renderer) drawFlatChain(mod *model.Model) {
 
 // draws transparent textures for HL world and nonworld models
 func (r *Renderer) drawAlphaChain() {
-	var firstIndex uint32
-
 	if r.alphaChain == nil {
 		return
 	}
 
 	// back to front, one batch per surface preserves the order
+	var firstIndex uint32
 	for s := r.alphaChain; s != nil; s = s.ChainNext {
 		t := s.TexInfo.Texture
 		r.renderDynamicLightmaps(s)
@@ -960,8 +954,6 @@ func (r *Renderer) drawAlphaChain() {
 
 // Emits a water batch from the pre-built fastpoly range, shader does the warp
 func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
-	var firstIndex uint32
-
 	if fastTurb.Float() != 0 {
 		c := fa.TexInfo.Texture.Color
 		r.emitFastPolyColored(fa, []byte{byte(c), byte(c >> 8), byte(c >> 16), byte(c >> 24)})
@@ -973,6 +965,7 @@ func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
 		return
 	}
 
+	var firstIndex uint32
 	n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
 	if n == 0 {
 		return
@@ -1018,18 +1011,17 @@ func boundPoly(numVerts int, verts []float32, mins, maxs *qmath.Vec3) {
 
 // verts is a flat xyz list with room for one wrap-around vertex past numverts
 func subdividePolygon(warpFace *model.Surface, numVerts int, verts []float32) {
-	var mins, maxs qmath.Vec3
-	var front, back [64 * 3]float32
-	var dist [64]float32
-
 	if numVerts > 60 {
 		sys.Fatalf("render: polygon with %d vertices to subdivide", numVerts)
 	}
 
 	subdivide := max(float32(1), subdivideSize.Float())
 
+	var mins, maxs qmath.Vec3
 	boundPoly(numVerts, verts, &mins, &maxs)
 
+	var front, back [64 * 3]float32
+	var dist [64]float32
 	for i := range 3 {
 		m := (mins[i] + maxs[i]) * 0.5
 		m = float32(float64(subdivide) * math.Floor(float64(m/subdivide)+0.5))
@@ -1100,13 +1092,12 @@ func subdividePolygon(warpFace *model.Surface, numVerts int, verts []float32) {
 // SubdivideSurface breaks a surface up along axial boundaries, so that the
 // water and sky warps have vertices to bend.
 func SubdivideSurface(mod *model.Model, surface *model.Surface) {
-	var verts [64 * 3]float32
-
 	// Build simple verts for fastturb/fastsky
 	surface.FastPolys = make([]float32, surface.NumEdges*3)
 	surface.ShaderTexCoords = make([]float32, surface.NumEdges*2)
 
 	// convert edges back to a normal polygon
+	var verts [64 * 3]float32
 	for i := 0; i < surface.NumEdges && i < 64; i++ {
 		lindex := mod.SurfEdges[surface.FirstEdge+i]
 
@@ -1224,8 +1215,6 @@ func (r *Renderer) loadSkyCommand() {
 
 // A sky texture is 256 * 128, with the right side being a masked overlay
 func (r *Renderer) initSky(textureData []byte) {
-	var trans [128 * 128]uint32
-
 	src := textureData
 
 	if r.solidSkyTexture == 0 {
@@ -1239,6 +1228,7 @@ func (r *Renderer) initSky(textureData []byte) {
 
 	// make an average value for the back to avoid a fringe on the top level
 	red, green, blue := 0, 0, 0
+	var trans [128 * 128]uint32
 	for i := range 128 {
 		for j := range 128 {
 			p := int(src[i*256+j+128])
@@ -1276,8 +1266,6 @@ func (r *Renderer) initSky(textureData []byte) {
 }
 
 func (r *Renderer) drawSkyChain() {
-	var firstIndex uint32
-
 	if r.skyChain == nil {
 		return
 	}
@@ -1295,6 +1283,7 @@ func (r *Renderer) drawSkyChain() {
 
 		alphaTex := r.lookupTexture(r.alphaSkyTexture, nil)
 
+		var firstIndex uint32
 		for fa := r.skyChain; fa != nil; fa = fa.ChainNext {
 			if fa.FastPolys == nil {
 				continue
@@ -1352,9 +1341,7 @@ var vecToST = [6][3]int{
 }
 
 func (r *Renderer) drawSkyPolygon(numPoints int, vecs []float32) {
-	var v, av qmath.Vec3
-	var s, t, dv float32
-	var axis int
+	var v qmath.Vec3
 
 	// decide which face it maps to
 	for i := range numPoints {
@@ -1362,9 +1349,11 @@ func (r *Renderer) drawSkyPolygon(numPoints int, vecs []float32) {
 		v[1] += vecs[i*3+1]
 		v[2] += vecs[i*3+2]
 	}
+	var av qmath.Vec3
 	av[0] = float32(math.Abs(float64(v[0])))
 	av[1] = float32(math.Abs(float64(v[1])))
 	av[2] = float32(math.Abs(float64(v[2])))
+	var axis int
 	if av[0] > av[1] && av[0] > av[2] {
 		axis = 0
 		if v[0] < 0 {
@@ -1383,6 +1372,7 @@ func (r *Renderer) drawSkyPolygon(numPoints int, vecs []float32) {
 	}
 
 	// project new texture coords
+	var s, t, dv float32
 	for i := range numPoints {
 		vv := vecs[i*3:]
 		j := vecToST[axis][2]
@@ -1440,9 +1430,6 @@ const onEpsilon = 0.1 // point on plane side epsilon
 
 // vecs is a flat xyz list with room for one wrap-around vertex past nump
 func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
-	var newc [2]int
-	var i int
-
 	if numPoints > maxClipVerts-2 {
 		sys.Fatalf("render: too many vertices in a clipped sky polygon")
 	}
@@ -1460,6 +1447,7 @@ func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
 
 	front, back := false, false
 	norm := skyClipPlanes[stage]
+	var i int
 	for i = 0; i < numPoints; i++ {
 		v := qmath.Vec3{vecs[i*3+0], vecs[i*3+1], vecs[i*3+2]}
 		d := qmath.Dot(&v, &norm)
@@ -1485,6 +1473,7 @@ func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
 	sides[i] = sides[0]
 	dists[i] = dists[0]
 	copy(vecs[i*3:i*3+3], vecs[0:3])
+	var newc [2]int
 	newc[0], newc[1] = 0, 0
 
 	for i = range numPoints {
@@ -1544,13 +1533,14 @@ func (r *Renderer) clearSkyBox() {
 }
 
 func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
-	var v, b qmath.Vec3
+	var b qmath.Vec3
 
 	far := max(int(farClip.Float()), 4096)
 	b[0] = s * float32(far>>1)
 	b[1] = t * float32(far>>1)
 	b[2] = float32(far >> 1)
 
+	var v qmath.Vec3
 	for j := range 3 {
 		k := stToVec[axis][j]
 		if k < 0 {
@@ -1581,8 +1571,6 @@ func (r *Renderer) makeSkyVec(s, t float32, axis int, out *vertex) {
 var skyTexOrder = [6]int{0, 2, 1, 3, 4, 5}
 
 func (r *Renderer) drawSkyBox() {
-	var firstVert, firstIndex uint32
-
 	if r.skyChain == nil {
 		return
 	}
@@ -1592,6 +1580,7 @@ func (r *Renderer) drawSkyBox() {
 		r.addSkyBoxSurface(fa)
 	}
 
+	var firstVert, firstIndex uint32
 	for i := range 6 {
 		if r.skyMins[0][i] >= r.skyMaxs[0][i] || r.skyMins[1][i] >= r.skyMaxs[1][i] {
 			continue
@@ -1639,15 +1628,12 @@ func (r *Renderer) drawSkyBox() {
 }
 
 func (r *Renderer) drawBrushModel(e *Entity) {
-	var mins, maxs qmath.Vec3
-	var rotated bool
-	var entMatrix [16]float32
-
 	r.currentEntity = e
 	r.boundTexture = -1
 
 	mdl := e.Model
 
+	var rotated bool
 	if e.Angles[0] != 0 || e.Angles[1] != 0 || e.Angles[2] != 0 {
 		rotated = true
 		if r.CullSphere(&e.Origin, mdl.Radius) {
@@ -1655,7 +1641,9 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 		}
 	} else {
 		rotated = false
+		var mins qmath.Vec3
 		mins.SetAdd(&e.Origin, &mdl.Mins)
+		var maxs qmath.Vec3
 		maxs.SetAdd(&e.Origin, &mdl.Maxs)
 		if r.cullBox(&mins, &maxs) {
 			return
@@ -1691,6 +1679,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 	}
 
 	// entity transform, same order as the glTranslatef/glRotatef sequence
+	var entMatrix [16]float32
 	mat4Identity(entMatrix[:])
 	mat4Translate(entMatrix[:], e.Origin[0], e.Origin[1], e.Origin[2])
 	mat4RotateZ(entMatrix[:], e.Angles[1])
@@ -1908,9 +1897,6 @@ func (r *Renderer) drawWorld() {
 }
 
 func (r *Renderer) markLeaves() {
-	var solid [model.MaxMapLeafs / 8]byte
-	var vis []byte
-
 	if noVis.Float() == 0 && r.oldViewLeaf == r.viewLeaf &&
 		r.oldViewLeaf2 == r.viewLeaf2 { // watervis hack
 		return
@@ -1919,6 +1905,8 @@ func (r *Renderer) markLeaves() {
 	r.visFrameCount++
 	r.oldViewLeaf = r.viewLeaf
 
+	var solid [model.MaxMapLeafs / 8]byte
+	var vis []byte
 	if noVis.Float() != 0 {
 		vis = solid[:]
 		for i := 0; i < (r.world.NumLeafs+7)>>3; i++ {

@@ -216,9 +216,7 @@ func (r *Renderer) pushLights() {
 
 func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodeNum uint32, start, end *qmath.Vec3) bool {
 	var node *model.Node
-	var plane *qmath.Plane
 	var front, back float32
-	var mid qmath.Vec3
 
 	for {
 		if nodeNum >= uint32(len(mod.Nodes)) {
@@ -227,7 +225,7 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 
 		node = &mod.Nodes[nodeNum]
 
-		plane = &mod.Planes[node.PlaneNum]
+		plane := &mod.Planes[node.PlaneNum]
 
 		// calculate mid point
 		if plane.Type < 3 {
@@ -245,6 +243,7 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 	}
 
 	frac := front / (front - back)
+	var mid qmath.Vec3
 	mid[0] = start[0] + (end[0]-start[0])*frac
 	mid[1] = start[1] + (end[1]-start[1])*frac
 	mid[2] = start[2] + (end[2]-start[2])*frac
@@ -316,12 +315,11 @@ func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, node
 }
 
 func (r *Renderer) lightPoint(p *qmath.Vec3) int {
-	var end qmath.Vec3
-
 	if r.world.LightData == nil {
 		return 255
 	}
 
+	var end qmath.Vec3
 	end[0] = p[0]
 	end[1] = p[1]
 	end[2] = p[2] - 2048
@@ -332,8 +330,6 @@ func (r *Renderer) lightPoint(p *qmath.Vec3) int {
 }
 
 func (r *Renderer) setupFrame() {
-	var testOrigin qmath.Vec3
-
 	// don't allow cheats in multiplayer
 	fullbright.SetFloatRaw(0)
 	lightmapOnly.SetFloatRaw(0)
@@ -356,7 +352,7 @@ func (r *Renderer) setupFrame() {
 	// check above and below so crossing solid water doesn't draw wrong
 	if r.viewLeaf.Contents <= model.ContentsWater && r.viewLeaf.Contents >= model.ContentsLava {
 		// look up a bit
-		testOrigin = r.ViewOrigin
+		testOrigin := r.ViewOrigin
 		testOrigin[2] += 10
 		leaf := r.world.PointInLeaf(testOrigin)
 		if leaf.Contents == model.ContentsEmpty {
@@ -364,7 +360,7 @@ func (r *Renderer) setupFrame() {
 		}
 	} else if r.viewLeaf.Contents == model.ContentsEmpty {
 		// look down a bit
-		testOrigin = r.ViewOrigin
+		testOrigin := r.ViewOrigin
 		testOrigin[2] -= 10
 		leaf := r.world.PointInLeaf(testOrigin)
 		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
@@ -378,9 +374,6 @@ func (r *Renderer) setupFrame() {
 
 // projection and view matrices, replaces R_SetupGL
 func (r *Renderer) setupScene() {
-	var proj, glProj, view [16]float32
-	var vp [4]int
-
 	// viewport, top-left origin for SDL_GPU
 	x := r.scene.View.Rect.X * r.FrameWidth / int(r.ConWidth)
 	x2 := (r.scene.View.Rect.X + r.scene.View.Rect.Width) * r.FrameWidth / int(r.ConWidth)
@@ -398,6 +391,7 @@ func (r *Renderer) setupScene() {
 	f := float32(1 / math.Tan(float64(r.scene.View.FovY)*math.Pi/360.0))
 
 	// projection, clip-space depth 0..1
+	var proj [16]float32
 	proj[0] = f / aspect
 	proj[5] = f
 	proj[10] = zfar / (zNear - zfar)
@@ -405,6 +399,7 @@ func (r *Renderer) setupScene() {
 	proj[14] = zNear * zfar / (zNear - zfar)
 
 	// view, rotation rows vright / vup / -vpn
+	var view [16]float32
 	mat4Identity(view[:])
 	view[0], view[4], view[8] = r.ViewRight[0], r.ViewRight[1], r.ViewRight[2]
 	view[1], view[5], view[9] = r.ViewUp[0], r.ViewUp[1], r.ViewUp[2]
@@ -416,10 +411,11 @@ func (r *Renderer) setupScene() {
 	mat4Multiply(proj[:], view[:], r.viewProj[:])
 
 	// GL-convention projection and bottom-left viewport for qglProject
-	glProj = proj
+	glProj := proj
 	glProj[10] = -(zfar + zNear) / (zfar - zNear)
 	glProj[14] = -2 * zfar * zNear / (zfar - zNear)
 
+	var vp [4]int
 	vp[0] = x
 	vp[1] = r.FrameHeight - (y + h)
 	vp[2] = w
@@ -448,8 +444,6 @@ func (r *Renderer) drawEntityList(list []Entity) {
 // RenderView draws the scene into the frame. The static entities it finds in
 // view are added to the lists of the scene.
 func (r *Renderer) RenderView(scene *Scene) {
-	var time1, time2 float64
-
 	r.scene = scene
 
 	r.pushLights()
@@ -458,6 +452,7 @@ func (r *Renderer) RenderView(scene *Scene) {
 		sys.Fatalf("render: RenderView without a world")
 	}
 
+	var time1 float64
 	if speeds.Float() != 0 {
 		time1 = sys.Seconds()
 		r.brushPolys = 0
@@ -487,7 +482,7 @@ func (r *Renderer) RenderView(scene *Scene) {
 	r.drawViewModel()
 
 	if speeds.Float() != 0 {
-		time2 = sys.Seconds()
+		time2 := sys.Seconds()
 		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.brushPolys, r.aliasPolys)
 	}
 }
