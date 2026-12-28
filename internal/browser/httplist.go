@@ -18,6 +18,8 @@
 package browser
 
 import (
+	"errors"
+	"io"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -170,8 +172,8 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		return 0
 	}
 
-	s := sys.DialTCP(&hostAddr, time.Duration(httpListTimeout)*time.Microsecond)
-	if s == nil {
+	s, err := sys.DialTCP(&hostAddr, time.Duration(httpListTimeout)*time.Microsecond)
+	if err != nil {
 		return 0
 	}
 
@@ -179,20 +181,17 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 
 	request := qtext.Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
-	if s.Send([]byte(request)) > 0 {
+	if s.Send([]byte(request)) == nil {
 		response := make([]byte, httpListMaxResponse+1)
 		total := 0
 		closed := false
 		for total < httpListMaxResponse && quit.Load() == 0 && sys.Micros() < deadline {
-			r := s.Receive(response[total:httpListMaxResponse])
-			if r <= 0 {
-				if r == 0 {
-					closed = true
-				}
+			r, err := s.Receive(response[total:httpListMaxResponse])
+			total += r
+			if err != nil {
+				closed = errors.Is(err, io.EOF)
 				break
 			}
-
-			total += r
 		}
 
 		// the text ends at the first zero byte

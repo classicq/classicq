@@ -379,8 +379,8 @@ func (c *Client) beginServerConnect() {
 		return
 	}
 
-	if !netchan.OpenSocket(netchan.ClientSide, c.Session.serverAddr.Type) {
-		console.Printf("Unable to create socket\n")
+	if err := netchan.OpenSocket(netchan.ClientSide, c.Session.serverAddr.Type); err != nil {
+		console.Printf("Unable to create socket: %v\n", err)
 		return
 	}
 }

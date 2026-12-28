@@ -82,17 +82,16 @@ func (q *qtvRequest) run() {
 	if !netchan.ResolveAddr(q.server, &serverAddr) {
 		console.Printf("QTV: couldn't resolve the server address\n")
 	} else {
-		socket := sys.NewSocket(serverAddr.Type)
-
-		if socket == nil {
-			console.Printf("QTV: couldn't create a socket\n")
+		socket, err := sys.NewSocket(serverAddr.Type)
+		if err != nil {
+			console.Printf("QTV: couldn't create a socket: %v\n", err)
 		} else {
 			socket.Send([]byte(q.request), &serverAddr)
 
 			for q.quit.Load() == 0 {
 				socket.Wait(time.Duration(50000) * time.Microsecond)
 
-				if r := socket.Receive(buf[:len(buf)-1], &addr); r > 0 {
+				if r, _ := socket.Receive(buf[:len(buf)-1], &addr); r > 0 {
 					q.mu.Lock()
 					q.result = qtext.BufString(buf[:r], 0)
 					q.state.Store(int32(qtvReplied))

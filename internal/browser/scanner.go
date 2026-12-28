@@ -175,7 +175,7 @@ func (s *scanner) openSockets() {
 		}
 
 		if s.sockets[family] == nil {
-			s.sockets[family] = sys.NewSocket(family)
+			s.sockets[family], _ = sys.NewSocket(family)
 		}
 
 		if s.sockets[family] == nil {
@@ -737,7 +737,7 @@ func (s *scanner) step() uint {
 		s.openSockets()
 
 		if s.httpSources != "" && s.sockets[sys.IPv4] == nil {
-			s.sockets[sys.IPv4] = sys.NewSocket(sys.IPv4)
+			s.sockets[sys.IPv4], _ = sys.NewSocket(sys.IPv4)
 		}
 
 		if s.numValidMasters == 0 && s.sockets[sys.IPv4] == nil {
@@ -763,8 +763,8 @@ func (s *scanner) step() uint {
 		}
 
 		for {
-			r := s.sockets[i].Receive(buf[:], &addr)
-			if r <= 0 {
+			r, _ := s.sockets[i].Receive(buf[:], &addr)
+			if r == 0 {
 				break
 			}
 			s.handlePacket(buf[:r], &addr)

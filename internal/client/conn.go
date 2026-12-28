@@ -312,8 +312,9 @@ func (cn *Conn) initThread() int {
 	if !b {
 		sys.Printf("Unable to parse/resolve hoststring\n")
 	} else {
-		cn.socket = sys.NewSocket(cn.addr.Type)
-		if cn.socket != nil {
+		var err error
+		cn.socket, err = sys.NewSocket(cn.addr.Type)
+		if err == nil {
 			cn.resendTime = 0
 			cn.state.Store(stateSendChallenge)
 			cn.outgoingSequence = 1
@@ -481,7 +482,7 @@ func (cn *Conn) doReceive() {
 
 	for {
 		if cn.state.Load() == stateConnected && cn.huffman != nil {
-			r = cn.socket.Receive(compressedBuf[:len(compressedBuf)-1], &addr)
+			r, _ = cn.socket.Receive(compressedBuf[:len(compressedBuf)-1], &addr)
 
 			// OOB packets (0xffffffff prefix) skip decompression
 			if r >= 4 && compressedBuf[0] == 0xff && compressedBuf[1] == 0xff && compressedBuf[2] == 0xff && compressedBuf[3] == 0xff {
@@ -497,7 +498,7 @@ func (cn *Conn) doReceive() {
 				}
 			}
 		} else {
-			r = cn.socket.Receive(buf[:len(buf)-1], &addr)
+			r, _ = cn.socket.Receive(buf[:len(buf)-1], &addr)
 		}
 
 		if r > 0 {

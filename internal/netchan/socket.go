@@ -103,15 +103,16 @@ func Receive(side Side, message *protocol.Buffer, from *sys.Addr) bool {
 		return false
 	}
 
-	ret := sock.Receive(message.Data[:message.MaxSize], from)
-	if ret <= 0 {
-		if ret < 0 {
-			console.Printf("Network error on receive\n")
-		}
+	n, err := sock.Receive(message.Data[:message.MaxSize], from)
+	if err != nil {
+		console.Printf("Network error on receive: %v\n", err)
+		return false
+	}
+	if n == 0 {
 		return false
 	}
 
-	message.Size = ret
+	message.Size = n
 
 	return true
 }
@@ -129,22 +130,26 @@ func Send(side Side, data []byte, to *sys.Addr) {
 		return
 	}
 
-	ret := sock.Send(data, to)
-	if ret < 0 {
-		console.Printf("Network error on send\n")
+	if err := sock.Send(data, to); err != nil {
+		console.Printf("Network error on send: %v\n", err)
 	}
 }
 
 // OpenSocket gives side a new socket of the address type, closing the old
 // one.
-func OpenSocket(side Side, family sys.AddrType) bool {
+func OpenSocket(side Side, family sys.AddrType) error {
 	if socks.udp[side] != nil {
 		socks.udp[side].Close()
+		socks.udp[side] = nil
 	}
 
-	socks.udp[side] = sys.NewSocket(family)
+	sock, err := sys.NewSocket(family)
+	if err != nil {
+		return err
+	}
+	socks.udp[side] = sock
 
-	return socks.udp[side] != nil
+	return nil
 }
 
 // serverConfig opens or closes the server socket.
@@ -164,19 +169,17 @@ func serverConfig(enable bool) {
 				port = protocol.PortServer
 			}
 
-			socks.udp[ServerSide] = sys.NewSocket(sys.IPv4)
-			if socks.udp[ServerSide] == nil {
-				console.Printf("WARNING: Couldn't allocate server socket.\n")
-			} else {
-				if !socks.udp[ServerSide].Bind(uint16(port)) {
-					console.Printf("WARNING: Unable to bind server socket to port.\n")
-				} else {
-					return
-				}
-
-				socks.udp[ServerSide].Close()
-				socks.udp[ServerSide] = nil
+			sock, err := sys.NewSocket(sys.IPv4)
+			if err != nil {
+				console.Printf("WARNING: Couldn't open the server socket: %v\n", err)
+				return
 			}
+			if err := sock.Bind(uint16(port)); err != nil {
+				console.Printf("WARNING: Couldn't bind the server socket: %v\n", err)
+				sock.Close()
+				return
+			}
+			socks.udp[ServerSide] = sock
 		}
 	} else {
 		if socks.udp[ServerSide] != nil {

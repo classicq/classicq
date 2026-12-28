@@ -2,7 +2,6 @@ package sys
 
 import (
 	"errors"
-	"io"
 	"net"
 	"net/netip"
 	"runtime"
@@ -15,8 +14,9 @@ import (
 // takes from the channel without blocking and Wait waits on it.
 
 type packet struct {
-	data []byte // nil marks a receive error
+	data []byte
 	from Addr
+	err  error // why the read failed, with no data then
 }
 
 const packetBuf = 2048
@@ -116,7 +116,8 @@ func (s *Socket) readPackets(conn *net.UDPConn) {
 			if errors.Is(err, net.ErrClosed) {
 				return
 			}
-			// recvfrom failed, for instance after an ICMP port unreachable
+			// for instance after an ICMP port unreachable
+			p.err = err
 		} else {
 			if n <= packetBuf {
 				p.data = packetPool.Get().(*[packetBuf]byte)[:n]
@@ -135,7 +136,7 @@ func (s *Socket) readPackets(conn *net.UDPConn) {
 	}
 }
 
-func (s *Socket) listen(port int) bool {
+func (s *Socket) listen(port int) error {
 	network := "udp4"
 	if s.domain == IPv6 {
 		network = "udp6"
@@ -143,7 +144,7 @@ func (s *Socket) listen(port int) bool {
 
 	conn, err := net.ListenUDP(network, &net.UDPAddr{Port: port})
 	if err != nil {
-		return false
+		return err
 	}
 
 	s.conn = conn
@@ -152,21 +153,23 @@ func (s *Socket) listen(port int) bool {
 	s.pending = nil
 	go s.readPackets(conn)
 
-	return true
+	return nil
 }
 
-// NewSocket opens a UDP socket on any free port, nil on failure.
-func NewSocket(family AddrType) *Socket {
+var errNotOpen = errors.New("socket not open")
+
+// NewSocket opens a UDP socket on any free port.
+func NewSocket(family AddrType) (*Socket, error) {
 	if family != IPv4 && family != IPv6 {
-		return nil
+		return nil, errors.New("no sockets for this kind of address")
 	}
 
 	s := &Socket{domain: family}
-	if !s.listen(0) {
-		return nil
+	if err := s.listen(0); err != nil {
+		return nil, err
 	}
 
-	return s
+	return s, nil
 }
 
 // Close closes the socket and stops its reader.
@@ -180,57 +183,54 @@ func (s *Socket) Close() {
 
 // Bind moves the socket to the given port. A Go socket is bound when it is
 // opened, so it is opened again.
-func (s *Socket) Bind(port uint16) bool {
+func (s *Socket) Bind(port uint16) error {
 	s.Close()
 	return s.listen(int(port))
 }
 
-// Send sends one packet and returns the bytes sent, -1 on error.
-func (s *Socket) Send(data []byte, to *Addr) int {
-	if s.conn == nil || to == nil {
-		return -1
+// Send sends one packet.
+func (s *Socket) Send(data []byte, to *Addr) error {
+	if s.conn == nil {
+		return errNotOpen
 	}
 
-	r, err := s.conn.WriteToUDPAddrPort(data, to.addrPort())
-	if err != nil {
-		return -1
-	}
-
-	return r
+	_, err := s.conn.WriteToUDPAddrPort(data, to.addrPort())
+	return err
 }
 
 // Receive copies the next waiting packet into data and returns its size,
-// 0 when nothing waits, -1 on error.
-func (s *Socket) Receive(data []byte, from *Addr) int {
+// 0 when nothing waits. A read that failed comes out as its error, in the
+// order of the packets around it.
+func (s *Socket) Receive(data []byte, from *Addr) (int, error) {
 	var p packet
 
 	if s.pending != nil {
 		p = *s.pending
 		s.pending = nil
 	} else if s.packets == nil {
-		return -1
+		return 0, errNotOpen
 	} else {
 		select {
 		case p = <-s.packets:
 		default:
-			return 0
+			return 0, nil
 		}
 	}
 
-	if p.data == nil {
-		return -1
+	if p.err != nil {
+		return 0, p.err
 	}
 
 	if from != nil {
 		*from = p.from
 	}
 
-	r := copy(data, p.data)
+	n := copy(data, p.data)
 	if cap(p.data) == packetBuf {
 		packetPool.Put((*[packetBuf]byte)(p.data[:packetBuf]))
 	}
 
-	return r
+	return n, nil
 }
 
 // Wait blocks until a packet arrives or the timeout passes.
@@ -255,20 +255,20 @@ func (s *Socket) Wait(timeout time.Duration) {
 	}
 }
 
-// DialTCP connects to address, nil on failure. The timeout also applies
-// to every later read and write.
-func DialTCP(address *Addr, timeout time.Duration) *TCPSocket {
+// DialTCP connects to address. The timeout also applies to every later
+// read and write.
+func DialTCP(address *Addr, timeout time.Duration) (*TCPSocket, error) {
 	if address.Type != IPv4 && address.Type != IPv6 {
-		return nil
+		return nil, errors.New("no sockets for this kind of address")
 	}
 
 	ap := address.addrPort()
 	conn, err := net.DialTimeout("tcp", netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port()).String(), timeout)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 
-	return &TCPSocket{conn: conn, timeout: timeout}
+	return &TCPSocket{conn: conn, timeout: timeout}, nil
 }
 
 // Close closes the connection.
@@ -276,35 +276,16 @@ func (s *TCPSocket) Close() {
 	s.conn.Close()
 }
 
-// Send writes all of data and returns its length, -1 on error or timeout.
-func (s *TCPSocket) Send(data []byte) int {
-	sent := 0
-	for sent < len(data) {
-		s.conn.SetWriteDeadline(time.Now().Add(s.timeout))
-		r, err := s.conn.Write(data[sent:])
-		if err != nil || r <= 0 {
-			return -1
-		}
-
-		sent += r
-	}
-
-	return sent
+// Send writes all of data.
+func (s *TCPSocket) Send(data []byte) error {
+	s.conn.SetWriteDeadline(time.Now().Add(s.timeout))
+	_, err := s.conn.Write(data)
+	return err
 }
 
-// Receive reads into data and returns the bytes read, 0 at the end of the
-// stream, -1 on error or timeout.
-func (s *TCPSocket) Receive(data []byte) int {
+// Receive reads into data and returns the bytes read, with io.EOF at the
+// end of the stream.
+func (s *TCPSocket) Receive(data []byte) (int, error) {
 	s.conn.SetReadDeadline(time.Now().Add(s.timeout))
-	r, err := s.conn.Read(data)
-	if err != nil {
-		if r > 0 {
-			return r
-		}
-		if errors.Is(err, io.EOF) {
-			return 0
-		}
-		return -1
-	}
-	return r
+	return s.conn.Read(data)
 }
