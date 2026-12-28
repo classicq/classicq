@@ -20,7 +20,6 @@ package hud
 import (
 	"strings"
 
-	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -58,8 +57,6 @@ func (h *HUD) isSpectator(myNum int) bool {
 }
 
 func (h *HUD) sortFrags(spec bool) {
-	var k int
-
 	if !spec && h.fragSortFrame != 0 && h.fragSortFrame == h.client.Session.FrameCount {
 		return
 	}
@@ -85,7 +82,7 @@ func (h *HUD) sortFrags(spec bool) {
 	for i := 0; i < h.scoreboardLines; i++ {
 		for j := 0; j < h.scoreboardLines-1-i; j++ {
 			if h.client.Game.Players[h.fragSort[j]].Frags < h.client.Game.Players[h.fragSort[j+1]].Frags {
-				k = h.fragSort[j]
+				k := h.fragSort[j]
 				h.fragSort[j] = h.fragSort[j+1]
 				h.fragSort[j+1] = k
 			}
@@ -94,11 +91,6 @@ func (h *HUD) sortFrags(spec bool) {
 }
 
 func (h *HUD) sortTeams() {
-	var j, k, myNum int
-	var playerTeam [protocol.MaxClients]int
-	var s *client.Player
-	var t string
-
 	if h.client.Game.Teamplay == 0 {
 		return
 	}
@@ -110,6 +102,7 @@ func (h *HUD) sortTeams() {
 
 	h.scoreboardTeams = 0
 
+	var playerTeam [protocol.MaxClients]int
 	for i := range protocol.MaxClients {
 		playerTeam[i] = -1
 	}
@@ -120,16 +113,17 @@ func (h *HUD) sortTeams() {
 		h.teams[i].pingLow = 999
 	}
 
-	myNum = h.playerNum()
+	myNum := h.playerNum()
 
+	var j int
 	for i := range protocol.MaxClients {
-		s = &h.client.Game.Players[i]
+		s := &h.client.Game.Players[i]
 		if s.Name == "" || s.Spectator != 0 {
 			continue
 		}
 
 		// find his team in the list
-		t = qtext.Truncate(s.Team, maxTeamName)
+		t := qtext.Truncate(s.Team, maxTeamName)
 		if t == "" {
 			continue // not on team
 		}
@@ -182,7 +176,7 @@ func (h *HUD) sortTeams() {
 	for i := 0; i < h.scoreboardTeams-1; i++ {
 		for j = i + 1; j < h.scoreboardTeams; j++ {
 			if h.teams[h.teamSort[i]].frags < h.teams[h.teamSort[j]].frags {
-				k = h.teamSort[i]
+				k := h.teamSort[i]
 				h.teamSort[i] = h.teamSort[j]
 				h.teamSort[j] = k
 			}
@@ -198,7 +192,7 @@ func (h *HUD) sortTeams() {
 			}
 
 			for j = range protocol.MaxClients {
-				s = &h.client.Game.Players[j]
+				s := &h.client.Game.Players[j]
 				if s.Name == "" || s.Spectator != 0 || playerTeam[j] != i {
 					continue
 				}
@@ -216,12 +210,8 @@ func (h *HUD) sortTeams() {
 }
 
 func (h *HUD) compareTeamsAndFrags(a, b int) int {
-	var teamComp, fragComp int
-	var teamOne, teamTwo string
-	var p1, p2 *client.Player
-
-	p1 = &h.client.Game.Players[a]
-	p2 = &h.client.Game.Players[b]
+	p1 := &h.client.Game.Players[a]
+	p2 := &h.client.Game.Players[b]
 
 	if p1.Spectator != 0 {
 		if p2.Spectator != 0 {
@@ -232,6 +222,7 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 		return -1
 	}
 
+	var teamOne, teamTwo string
 	if h.client.Game.TeamFortress {
 		teamOne = h.client.TFColorToTeam(int(p1.RealBottomColor))
 		teamTwo = h.client.TFColorToTeam(int(p2.RealBottomColor))
@@ -240,8 +231,8 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 		teamTwo = p2.Team
 	}
 
-	if teamComp = strings.Compare(teamOne, teamTwo); teamComp != 0 {
-		var t1, t2 *teamScore
+	if teamComp := strings.Compare(teamOne, teamTwo); teamComp != 0 {
+		var t1 *teamScore
 
 		for i := 0; i < h.scoreboardTeams; i++ {
 			if teamOne == h.teams[i].name {
@@ -249,6 +240,7 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 				break
 			}
 		}
+		var t2 *teamScore
 		for i := 0; i < h.scoreboardTeams; i++ {
 			if teamTwo == h.teams[i].name {
 				t2 = &h.teams[i]
@@ -260,7 +252,7 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 		}
 		return teamComp
 	} else {
-		if fragComp = p2.Frags - p1.Frags; fragComp != 0 {
+		if fragComp := p2.Frags - p1.Frags; fragComp != 0 {
 			return fragComp
 		}
 		return qtext.CompareFold(p1.Name, p2.Name)
@@ -268,8 +260,6 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 }
 
 func (h *HUD) sortTeamsAndFrags(specs bool) {
-	var k int
-
 	realTeamplay := h.client.Game.Teamplay != 0 && (h.client.CountPlayers() > 2)
 
 	if !realTeamplay || scoreboardTeamSort.Float() == 0 {
@@ -293,7 +283,7 @@ func (h *HUD) sortTeamsAndFrags(specs bool) {
 	for i := 0; i < h.scoreboardLines; i++ {
 		for j := 0; j < h.scoreboardLines-1-i; j++ {
 			if h.compareTeamsAndFrags(h.fragSort[j], h.fragSort[j+1]) > 0 {
-				k = h.fragSort[j]
+				k := h.fragSort[j]
 				h.fragSort[j] = h.fragSort[j+1]
 				h.fragSort[j+1] = k
 			}

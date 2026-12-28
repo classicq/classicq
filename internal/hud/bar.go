@@ -98,13 +98,8 @@ func playerColors(s *client.Player) (top, bottom int) {
 }
 
 func (h *HUD) drawInventory() {
-	var flashOn int
-	var buf [24]byte
-	var time float32
-	var headsUp, hudSwap bool
-
-	headsUp = !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
-	hudSwap = client.HUDSwap.Float() != 0
+	headsUp := !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
+	hudSwap := client.HUDSwap.Float() != 0
 
 	if !headsUp {
 		h.drawPic(0, -24, h.inventoryBar, 320, 24)
@@ -113,8 +108,8 @@ func (h *HUD) drawInventory() {
 	// weapons
 	for i := range 7 {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
-			time = h.client.Game.ItemGetTime[i]
-			flashOn = max(int((h.client.Game.Time-float64(time))*10), 0)
+			time := h.client.Game.ItemGetTime[i]
+			flashOn := max(int((h.client.Game.Time-float64(time))*10), 0)
 			if flashOn >= 10 {
 				if h.client.PreselectedWeapon == i+2 || (h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
 					flashOn = 1
@@ -152,6 +147,7 @@ func (h *HUD) drawInventory() {
 	}
 
 	// ammo counts
+	var buf [24]byte
 	for i := range 4 {
 		num := qtext.AppendPadInt(buf[:0], int64(h.client.Game.Stats[protocol.StatShells+i]), 3)
 		num = num[:min(len(num), 5)]
@@ -177,11 +173,11 @@ func (h *HUD) drawInventory() {
 		}
 	}
 
-	flashOn = 0
+	flashOn := 0
 	// items
 	for i := range 6 {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(17+i)) != 0 {
-			time = h.client.Game.ItemGetTime[17+i]
+			time := h.client.Game.ItemGetTime[17+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
 				h.client.StatusBarUpdates = 0
@@ -198,7 +194,7 @@ func (h *HUD) drawInventory() {
 	// sigils
 	for i := range 4 {
 		if h.client.Game.Stats[protocol.StatItems]&(1<<(28+i)) != 0 {
-			time = h.client.Game.ItemGetTime[28+i]
+			time := h.client.Game.ItemGetTime[28+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
 				h.client.StatusBarUpdates = 0
@@ -214,13 +210,12 @@ func (h *HUD) drawInventory() {
 }
 
 func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool) {
-	var buf [24]byte
-
 	// draw background
 	h.renderer.Fill(h.xOffset+x*8+10, y, 28, 4, paletteColor(topColor))
 	h.renderer.Fill(h.xOffset+x*8+10, y+4, 28, 3, paletteColor(bottomColor))
 
 	// draw number
+	var buf [24]byte
 	if brackets {
 		num := append(buf[:0], 16)
 		num = qtext.AppendPadInt(num, int64(frags), 3)
@@ -236,40 +231,38 @@ func (h *HUD) drawFragCell(x, y, topColor, bottomColor, frags int, brackets bool
 }
 
 func (h *HUD) drawFrags() {
-	var k, l, top, bottom, x, y, myNum int
 	myTeam := -1
-	var s *client.Player
-	var tm *teamScore
 	drawnSelf, drawnSelfTeam := false, false
 
 	if horizontalFrags.Float() == 0 {
 		return
 	}
 
-	x = 23
-	y = int(h.renderer.ConHeight) - barHeight - 23
+	x := 23
+	y := int(h.renderer.ConHeight) - barHeight - 23
 
-	myNum = h.playerNum()
+	myNum := h.playerNum()
 
+	var k int
 	if h.client.Game.Teamplay == 0 || horizontalFrags.Float() == 1 {
 
 		h.sortFrags(false)
-		l = min(h.scoreboardLines, 4)
+		l := min(h.scoreboardLines, 4)
 
-		for i := 0; i < l; i++ {
+		for i := range l {
 			if i+1 == l && !drawnSelf && !h.isSpectator(myNum) {
 				k = myNum
 			} else {
 				k = h.fragSort[i]
 			}
 
-			s = &h.client.Game.Players[k]
+			s := &h.client.Game.Players[k]
 
 			if s.Name == "" || s.Spectator != 0 {
 				continue
 			}
 
-			top, bottom = playerColors(s)
+			top, bottom := playerColors(s)
 			top = qtext.Bound(0, top, 13)
 			bottom = qtext.Bound(0, bottom, 13)
 
@@ -291,15 +284,15 @@ func (h *HUD) drawFrags() {
 			}
 		}
 
-		l = min(h.scoreboardTeams, 4)
-		for i := 0; i < l; i++ {
+		l := min(h.scoreboardTeams, 4)
+		for i := range l {
 			if myTeam != -1 && i+1 == l && !drawnSelfTeam {
 				k = myTeam
 			} else {
 				k = h.teamSort[i]
 			}
 
-			tm = &h.teams[k]
+			tm := &h.teams[k]
 			h.drawFragCell(x, y, tm.topColor, tm.bottomColor, tm.frags, tm.mine)
 
 			if k == myTeam {
@@ -313,9 +306,9 @@ func (h *HUD) drawFrags() {
 
 			x += 4 * (3 - l)
 
-			s = &h.client.Game.Players[myNum]
+			s := &h.client.Game.Players[myNum]
 
-			top, bottom = playerColors(s)
+			top, bottom := playerColors(s)
 			top = qtext.Bound(0, top, 13)
 			bottom = qtext.Bound(0, bottom, 13)
 
@@ -325,8 +318,6 @@ func (h *HUD) drawFrags() {
 }
 
 func (h *HUD) drawFace() {
-	var f, anim int
-
 	if (h.client.Game.Stats[protocol.StatItems] & (protocol.ItemInvisibility | protocol.ItemInvulnerability)) == (protocol.ItemInvisibility | protocol.ItemInvulnerability) {
 		h.drawPic(112, 0, h.faceInvisInvuln, 24, 24)
 		return
@@ -344,9 +335,10 @@ func (h *HUD) drawFace() {
 		return
 	}
 
-	f = h.client.Game.Stats[protocol.StatHealth] / 20
+	f := h.client.Game.Stats[protocol.StatHealth] / 20
 	f = qtext.Bound(0, f, 4)
 
+	var anim int
 	if h.client.Game.Time <= float64(h.client.Game.FaceAnimTime) {
 		anim = 1
 		h.client.StatusBarUpdates = 0 // make sure the anim gets drawn over
@@ -406,14 +398,11 @@ func compactCount(buf *[20]byte, count int) []byte {
 }
 
 func (h *HUD) drawCompact() {
-	var align, oldOffset int
-	var buf [20]byte
-
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	oldOffset = h.xOffset
+	oldOffset := h.xOffset
 	if centerBar.Float() != 0 {
 		h.xOffset = int((h.renderer.ConWidth - 306) >> 1)
 	} else {
@@ -430,7 +419,8 @@ func (h *HUD) drawCompact() {
 
 	h.renderer.BeginText()
 
-	align = qmath.Btoi(compactHUDAlign.Float() != 0)
+	align := qmath.Btoi(compactHUDAlign.Float() != 0)
+	var buf [20]byte
 	for i := range 4 {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		if h.client.Game.Stats[protocol.StatShells+i] < 5 {
@@ -456,27 +446,25 @@ func (h *HUD) drawCompact() {
 }
 
 func (h *HUD) drawCompactTF() {
-	var align, oldOffset int
-	var buf [20]byte
-
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	oldOffset = h.xOffset
+	oldOffset := h.xOffset
 	if centerBar.Float() != 0 {
 		h.xOffset = int((h.renderer.ConWidth - 222) >> 1)
 	} else {
 		h.xOffset = 0
 	}
 
-	align = qmath.Btoi(compactHUDAlign.Float() != 0)
+	align := qmath.Btoi(compactHUDAlign.Float() != 0)
 	if h.client.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		h.drawNum(2, 0, 666, 3, 1)
 	} else {
 		h.drawNum(2, 0, h.client.Game.Stats[protocol.StatArmor], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatArmor] <= 25))
 	}
 	h.drawNum(86, 0, h.client.Game.Stats[protocol.StatHealth], 3, qmath.Btoi(h.client.Game.Stats[protocol.StatHealth] <= 25))
+	var buf [20]byte
 	for i := range 4 {
 		str := compactCount(&buf, h.client.Game.Stats[protocol.StatShells+i])
 		y := 3
@@ -493,13 +481,11 @@ func (h *HUD) drawCompactTF() {
 }
 
 func (h *HUD) drawCompactBare() {
-	var oldOffset int
-
 	if client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100 {
 		h.drawPic(0, 0, h.statusBar, 320, 24)
 	}
 
-	oldOffset = h.xOffset
+	oldOffset := h.xOffset
 	if centerBar.Float() != 0 {
 		h.xOffset = int((h.renderer.ConWidth - 158) >> 1)
 	} else {
@@ -516,16 +502,12 @@ func (h *HUD) drawCompactBare() {
 }
 
 func (h *HUD) drawSoloScoreboard() {
-	var str string
-	var time float64
-	var minutes, seconds, tens, units int
-
 	h.client.StatusBarUpdates = 0 // because time display changes every second
 
 	h.drawPic(0, 0, h.scoreBar, 320, 24)
 
 	if h.client.Game.GameType == protocol.GameCoop {
-		str = fmt.Sprintf("Monsters:%3d /%3d", h.client.Game.Stats[protocol.StatMonsters], h.client.Game.Stats[protocol.StatTotalMonsters])
+		str := fmt.Sprintf("Monsters:%3d /%3d", h.client.Game.Stats[protocol.StatMonsters], h.client.Game.Stats[protocol.StatTotalMonsters])
 		h.drawString(8, 4, str)
 
 		str = fmt.Sprintf("Secrets :%3d /%3d", h.client.Game.Stats[protocol.StatSecrets], h.client.Game.Stats[protocol.StatTotalSecrets])
@@ -533,6 +515,7 @@ func (h *HUD) drawSoloScoreboard() {
 	}
 
 	// time
+	var time float64
 	if h.client.Game.ServerTimeWorks {
 		time = h.client.Game.ServerTime // good, we know real time spent on level
 	} else {
@@ -546,11 +529,11 @@ func (h *HUD) drawSoloScoreboard() {
 		}
 	}
 
-	minutes = int(time / 60)
-	seconds = int(time - float64(60*minutes))
-	tens = seconds / 10
-	units = seconds - 10*tens
-	str = fmt.Sprintf("Time :%3d:%d%d", minutes, tens, units)
+	minutes := int(time / 60)
+	seconds := int(time - float64(60*minutes))
+	tens := seconds / 10
+	units := seconds - 10*tens
+	str := fmt.Sprintf("Time :%3d:%d%d", minutes, tens, units)
 	h.drawString(184, 4, str)
 
 	if h.client.Game.GameType == protocol.GameCoop {

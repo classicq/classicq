@@ -44,16 +44,13 @@ func (h *HUD) drawIntermissionNumber(x, y, num, digits, color int, rightAlign bo
 // DrawIntermission draws the screen between levels: the scoreboard in a
 // deathmatch, the time, secrets and monsters of the level otherwise.
 func (h *HUD) DrawIntermission() {
-	var time float32
-	var dig, num, left int
-
 	if h.client.Game.GameType == protocol.GameDeathmatch {
 		h.drawDeathmatchOverlay()
 
 		return
 	}
 
-	left = int((h.renderer.ConWidth - 320) >> 1)
+	left := int((h.renderer.ConWidth - 320) >> 1)
 
 	if h.completePic == nil {
 		h.completePic = h.renderer.LoadPicture("gfx/complete.lmp")
@@ -67,6 +64,7 @@ func (h *HUD) DrawIntermission() {
 
 	h.renderer.DrawPicture(h.interPic, left, 56, 160, 144)
 
+	var time float32
 	if h.client.Game.ServerTimeWorks {
 		time = float32(h.client.Game.SoloCompletedTime) // we know the exact time
 	} else {
@@ -74,12 +72,12 @@ func (h *HUD) DrawIntermission() {
 	}
 
 	// time
-	dig = int(time / 60)
+	dig := int(time / 60)
 	dig = max(dig, 0)
 	h.drawIntermissionNumber(left+152, 64, dig, 3, 0, true)
 	// both times come from the server, and it can send an enter time past
 	// the end of the level
-	num = max(int(time-float32(dig*60)), 0)
+	num := max(int(time-float32(dig*60)), 0)
 	h.renderer.DrawPicture(h.colon, left+224, 64, 24, 24)
 	h.renderer.DrawPicture(h.numbers[0][num/10], left+248, 64, 24, 24)
 	h.renderer.DrawPicture(h.numbers[0][num%10], left+272, 64, 24, 24)
