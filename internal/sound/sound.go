@@ -20,6 +20,7 @@ package sound
 import (
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/sdl"
 )
 
 type samplePair struct {
@@ -65,15 +66,15 @@ type wavInfo struct {
 	dataOffset int // chunk starts this many bytes from file start
 }
 
+// device is the audio stream and the format it takes.
 type device struct {
-	shutdown func(*device)
-	update   func(*Mixer) // once per frame, feeds the device
-
 	channels int
 	speed    int
 	buffer   []byte // where the mix in progress goes
 
-	name string
+	stream   *sdl.AudioStream // nil when nothing takes the output
+	fragment int              // device period in sample frames
+	queue    [4096 * 2]byte   // mixed audio on its way to the stream
 }
 
 // Listener is where the sound is heard from. Update gets a fresh one every

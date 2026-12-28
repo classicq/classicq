@@ -49,22 +49,12 @@ var show = cvar.Var{Name: "s_show", Default: "0"}
 var swapStereo = cvar.Var{Name: "s_swapstereo", Default: "0"}
 var driverName = cvar.Var{Name: "s_driver", Default: "auto"}
 
-type driver struct {
-	name         string
-	open         func(sc *device, rate, channels int) bool
-	registerVars func()
-}
-
-var drivers = [...]driver{
-	{"SDL", sdlOpen, sdlRegisterVars},
-}
-
 func (m *Mixer) infoCommand() {
 	if !m.started || m.dev == nil {
 		console.Printf("sound system not started\n")
 		return
 	}
-	console.Printf("%s driver\n", m.dev.name)
+	console.Printf("SDL driver\n")
 	console.Printf("%5d stereo\n", m.dev.channels-1)
 	console.Printf("%5d samplebits\n", sampleBits)
 	console.Printf("%5d speed\n", m.dev.speed)
@@ -72,10 +62,6 @@ func (m *Mixer) infoCommand() {
 }
 
 func (m *Mixer) openDevice() {
-	rc := false
-	var i int
-	var rate uint
-
 	if !m.registered {
 		return
 	}
@@ -88,40 +74,26 @@ func (m *Mixer) openDevice() {
 
 	m.paintedTime = 0
 
-	if khz.Float() == 44 {
+	rate := 11025
+	switch khz.Float() {
+	case 44:
 		rate = 44100
-	} else if khz.Float() == 22 {
+	case 22:
 		rate = 22050
-	} else {
-		rate = 11025
 	}
 
-	m.dev = &device{}
-	for i = 0; i < len(drivers); i++ {
-		if qtext.CompareFold(driverName.String(), "auto") != 0 {
-			if qtext.CompareFold(drivers[i].name, driverName.String()) != 0 {
-				continue
-			}
-		}
-
-		*m.dev = device{}
-		rc = drivers[i].open(m.dev, int(rate), 2)
-		if rc {
-			m.dev.name = drivers[i].name
-			break
-		}
+	// SDL is the only driver there is
+	auto := qtext.CompareFold(driverName.String(), "auto") == 0
+	m.dev = nil
+	if auto || qtext.CompareFold(driverName.String(), "SDL") == 0 {
+		m.dev = openDevice(rate, 2)
 	}
 
-	if i == len(drivers) {
-		m.dev = nil
-	}
-
-	if !rc {
+	if m.dev == nil {
 		console.ErrorPrintf("Unable to initialise sound output.\n")
-		if qtext.CompareFold(driverName.String(), "auto") != 0 {
+		if !auto {
 			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}
-		m.dev = nil
 		m.started = false
 		return
 	}
@@ -136,8 +108,7 @@ func (m *Mixer) closeDevice() {
 
 	m.started = false
 
-	m.dev.shutdown(m.dev)
-
+	m.dev.close()
 	m.dev = nil
 }
 
@@ -194,9 +165,10 @@ func (m *Mixer) Register() {
 	cmd.AddCommand("soundlist", m.listCommand)
 	cmd.AddCommand("soundinfo", m.infoCommand)
 
-	for i := range len(drivers) {
-		drivers[i].registerVars()
-	}
+	cvar.SetGroup(cvar.GroupSound)
+	cvar.Register(&desiredSamples)
+	cvar.Register(&mixAhead)
+	cvar.ResetGroup()
 
 	m.registered = true
 }
@@ -606,13 +578,10 @@ func (m *Mixer) Update(l *Listener) {
 		console.Printf("----(%d)----\n", total)
 	}
 
-	if m.dev.update != nil {
-		m.dev.update(m)
-	}
+	m.feed()
 }
 
-// mix paints the next frames sample frames into buf. The device calls it
-// from Update.
+// mix paints the next frames sample frames into buf.
 func (m *Mixer) mix(buf []byte, frames int) {
 
 	if m.paintedTime > 0x40000000 {

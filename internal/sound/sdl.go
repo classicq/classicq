@@ -31,43 +31,41 @@ var desiredSamples = cvar.Var{Name: "s_desiredsamples", Default: "512", Flags: c
 // seconds of mixed audio kept queued ahead of the device, never under two fragments
 var mixAhead = cvar.Var{Name: "s_mixahead", Default: "0.03", Flags: cvar.Archive}
 
-var sdlStream *sdl.AudioStream
+// feed tops the stream up to s_mixahead. The main thread does it once per
+// frame instead of mixing in an SDL callback: no Go code runs on a foreign
+// thread and the mixer needs no lock. The price is s_mixahead of latency,
+// and a gap when a frame takes longer than that.
+func (m *Mixer) feed() {
+	dev := m.dev
+	if dev.stream == nil {
+		return
+	}
 
-var sdlBuffer [4096 * 2]byte
-
-var sdlFragment int // device period in sample frames
-
-// The main thread tops the stream up once per frame instead of mixing in
-// an SDL callback: no Go code runs on a foreign thread and the mixer needs
-// no lock. The price is s_mixahead of latency, and a gap when a frame
-// takes longer than that.
-func sdlUpdate(m *Mixer) {
-	sc := m.dev
-	frameBytes := sc.channels * (sampleBits / 8)
-	ahead := max(int(float64(sc.speed)*float64(mixAhead.Float())), 2*sdlFragment)
-	frames := ahead - int(sdl.GetAudioStreamQueued(sdlStream))/frameBytes
-	maxFrames := len(sdlBuffer) / frameBytes
+	frameBytes := dev.channels * (sampleBits / 8)
+	ahead := max(int(float64(dev.speed)*float64(mixAhead.Float())), 2*dev.fragment)
+	frames := ahead - int(sdl.GetAudioStreamQueued(dev.stream))/frameBytes
+	maxFrames := len(dev.queue) / frameBytes
 
 	for frames > 0 {
 		n := min(frames, maxFrames)
-		m.mix(sdlBuffer[:], n)
-		sdl.PutAudioStreamData(sdlStream, unsafe.Pointer(&sdlBuffer[0]), int32(n*frameBytes))
+		m.mix(dev.queue[:], n)
+		sdl.PutAudioStreamData(dev.stream, unsafe.Pointer(&dev.queue[0]), int32(n*frameBytes))
 		frames -= n
 	}
 }
 
-func sdlClose(sc *device) {
-	if sdlStream != nil {
-		sdl.DestroyAudioStream(sdlStream)
-		sdlStream = nil
+func (d *device) close() {
+	if d.stream == nil {
+		return
 	}
+	sdl.DestroyAudioStream(d.stream)
+	d.stream = nil
 	sdl.QuitSubSystem(sdl.INIT_AUDIO)
 }
 
-func sdlOpen(sc *device, rate, channels int) bool {
-	var spec, devSpec sdl.AudioSpec
-	var devFrames int32
-
+// openDevice opens the default playback device, nil when there is none. The
+// device can come up at another rate and with one channel.
+func openDevice(rate, channels int) *device {
 	if desiredSamples.Float() > 0 {
 		sdl.SetHint(sdl.HINT_AUDIO_DEVICE_SAMPLE_FRAMES, fmt.Sprintf("%d", int(desiredSamples.Float())))
 	} else {
@@ -76,10 +74,11 @@ func sdlOpen(sc *device, rate, channels int) bool {
 
 	if !sdl.InitSubSystem(sdl.INIT_AUDIO) {
 		console.Printf("SDL_InitSubSystem(AUDIO) failed: %s\n", sdl.GetError())
-		return false
+		return nil
 	}
 
 	// match device rate to avoid resampling, like SDL2 ALLOW_FREQUENCY_CHANGE
+	var devSpec sdl.AudioSpec
 	if sdl.GetAudioDeviceFormat(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &devSpec, nil) {
 		if devSpec.Freq > 0 {
 			rate = int(devSpec.Freq)
@@ -89,37 +88,26 @@ func sdlOpen(sc *device, rate, channels int) bool {
 		}
 	}
 
-	spec = sdl.AudioSpec{}
-	spec.Freq = int32(rate)
-	spec.Format = sdl.AUDIO_S16
-	spec.Channels = int32(channels)
-
-	sc.channels = channels
-	sc.speed = rate
-	sc.shutdown = sdlClose
-	sc.update = sdlUpdate
-
-	sdlStream = sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
-	if sdlStream == nil {
+	spec := sdl.AudioSpec{Freq: int32(rate), Format: sdl.AUDIO_S16, Channels: int32(channels)}
+	stream := sdl.OpenAudioDeviceStream(sdl.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, nil)
+	if stream == nil {
 		console.Printf("SDL_OpenAudioDeviceStream failed: %s\n", sdl.GetError())
 		sdl.QuitSubSystem(sdl.INIT_AUDIO)
-		return false
+		return nil
 	}
 
-	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(sdlStream), &devSpec, &devFrames)
-	sdlFragment = max(int(devFrames), 128) // 0 when the query fails
+	var devFrames int32
+	sdl.GetAudioDeviceFormat(sdl.GetAudioStreamDevice(stream), &devSpec, &devFrames)
 
-	sdl.ResumeAudioStreamDevice(sdlStream)
+	sdl.ResumeAudioStreamDevice(stream)
 
 	console.Printf("SDL audio: %d Hz, %d ch, %d-sample fragments\n",
 		rate, channels, devFrames)
 
-	return true
-}
-
-func sdlRegisterVars() {
-	cvar.SetGroup(cvar.GroupSound)
-	cvar.Register(&desiredSamples)
-	cvar.Register(&mixAhead)
-	cvar.ResetGroup()
+	return &device{
+		channels: channels,
+		speed:    rate,
+		stream:   stream,
+		fragment: max(int(devFrames), 128), // 0 when the query fails
+	}
 }
