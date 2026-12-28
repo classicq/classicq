@@ -112,7 +112,7 @@ func (c *Client) freeExplosion(ex *explosion) {
 }
 
 func (c *Client) parseBeam(m *model.Model) {
-	var start, end qmath.Vec3
+	var start qmath.Vec3
 
 	ent := c.netMessage.ReadInt16()
 
@@ -120,6 +120,7 @@ func (c *Client) parseBeam(m *model.Model) {
 	start[1] = c.readCoord()
 	start[2] = c.readCoord()
 
+	var end qmath.Vec3
 	end[0] = c.readCoord()
 	end[1] = c.readCoord()
 	end[2] = c.readCoord()
@@ -302,7 +303,7 @@ func (c *Client) parseTempEntity() {
 
 func (c *Client) updateBeams() {
 	var ent render.Entity
-	var dist, org qmath.Vec3
+	var dist qmath.Vec3
 	var yaw, pitch float32
 
 	factor := qtext.Bound(float32(0), trueLightning.Float(), c.Game.trueLightning)
@@ -319,7 +320,6 @@ func (c *Client) updateBeams() {
 			b.start = c.Game.simOrigin
 			b.start[2] += c.Game.crouch + qtext.Bound(float32(-7), viewHeight.Float(), float32(4))
 			if trueLightning.Float() != 0 {
-				var forward, v, org, ang qmath.Vec3
 				var destAngles qmath.Vec3
 
 				// a demo has no connection to take the frame time from
@@ -337,8 +337,9 @@ func (c *Client) updateBeams() {
 					destAngles = c.Game.simAngles
 				}
 
-				v = qmath.Sub(c.playerBeamEnd, c.Game.simOrigin)
+				v := qmath.Sub(c.playerBeamEnd, c.Game.simOrigin)
 				v[2] -= 22 // adjust for view height
+				var ang qmath.Vec3
 				vecToAngles(v, &ang)
 
 				// lerp pitch
@@ -359,9 +360,10 @@ func (c *Client) updateBeams() {
 				ang[1] += delta * factor
 				ang[2] = 0
 
+				var forward qmath.Vec3
 				qmath.AngleVectors(ang, &forward, nil, nil)
 				forward = qmath.Scale(forward, 600)
-				org = c.Game.simOrigin
+				org := c.Game.simOrigin
 				org[2] += 16
 				b.end = qmath.Add(org, forward)
 
@@ -396,7 +398,7 @@ func (c *Client) updateBeams() {
 		}
 
 		// add new entities for the lightning
-		org = b.start
+		org := b.start
 		d := dist.Normalize()
 		dist.SetScale(&dist, 30)
 		for ; d > 0; d -= 30 {

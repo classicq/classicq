@@ -97,7 +97,7 @@ func calcRoll(angles, velocity qmath.Vec3) float32 {
 }
 
 func (c *Client) parseDamage() {
-	var from, forward, right qmath.Vec3
+	var from qmath.Vec3
 
 	armor := c.netMessage.ReadUint8()
 	blood := c.netMessage.ReadUint8()
@@ -142,6 +142,7 @@ func (c *Client) parseDamage() {
 	from = qmath.Sub(from, c.Game.simOrigin)
 	from.NormalizeFast()
 
+	var forward, right qmath.Vec3
 	qmath.AngleVectors(c.Game.simAngles, &forward, &right, nil)
 
 	side := qmath.Dot(&from, &right)
@@ -369,31 +370,29 @@ func (c *Client) setContentsColor(contents int) {
 }
 
 func (c *Client) calcPowerupShift() {
-	var fraction float32
-
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
 		c.Game.colorShifts[shiftPowerup].destColor[0] = 0
 		c.Game.colorShifts[shiftPowerup].destColor[1] = 0
 		c.Game.colorShifts[shiftPowerup].destColor[2] = 255
-		fraction = qtext.Bound(float32(0), quadShift.Float(), 1)
+		fraction := qtext.Bound(float32(0), quadShift.Float(), 1)
 		c.Game.colorShifts[shiftPowerup].percent = int(30 * fraction)
 	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemSuit != 0 {
 		c.Game.colorShifts[shiftPowerup].destColor[0] = 0
 		c.Game.colorShifts[shiftPowerup].destColor[1] = 255
 		c.Game.colorShifts[shiftPowerup].destColor[2] = 0
-		fraction = qtext.Bound(float32(0), suitShift.Float(), 1)
+		fraction := qtext.Bound(float32(0), suitShift.Float(), 1)
 		c.Game.colorShifts[shiftPowerup].percent = int(20 * fraction)
 	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 {
 		c.Game.colorShifts[shiftPowerup].destColor[0] = 100
 		c.Game.colorShifts[shiftPowerup].destColor[1] = 100
 		c.Game.colorShifts[shiftPowerup].destColor[2] = 100
-		fraction = qtext.Bound(float32(0), ringShift.Float(), 1)
+		fraction := qtext.Bound(float32(0), ringShift.Float(), 1)
 		c.Game.colorShifts[shiftPowerup].percent = int(100 * fraction)
 	} else if c.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
 		c.Game.colorShifts[shiftPowerup].destColor[0] = 255
 		c.Game.colorShifts[shiftPowerup].destColor[1] = 255
 		c.Game.colorShifts[shiftPowerup].destColor[2] = 0
-		fraction = qtext.Bound(float32(0), pentShift.Float(), 1)
+		fraction := qtext.Bound(float32(0), pentShift.Float(), 1)
 		c.Game.colorShifts[shiftPowerup].percent = int(30 * fraction)
 	} else {
 		c.Game.colorShifts[shiftPowerup].percent = 0
@@ -401,8 +400,6 @@ func (c *Client) calcPowerupShift() {
 }
 
 func (c *Client) calcBlend() {
-	var r, g, b, a, a2 float32
-
 	if c.Session.State != Active {
 		c.Game.colorShifts[shiftContents] = c.shiftEmpty
 		c.Game.colorShifts[shiftPowerup].percent = 0
@@ -416,6 +413,7 @@ func (c *Client) calcBlend() {
 	// drop the bonus value
 	c.Game.colorShifts[shiftBonus].percent = max(int(float64(c.Game.colorShifts[shiftBonus].percent)-c.Session.FrameTime*100), 0)
 
+	var r, g, b, a, a2 float32
 	for j := range numShifts {
 		if (shiftPercent.Float() == 0 || render.PolyBlend.Float() == 0) && j != shiftContents {
 			continue
@@ -532,9 +530,6 @@ func (c *Client) calcViewRoll() {
 }
 
 func (c *Client) addViewWeapon(bob float32) {
-	var forward qmath.Vec3
-	var weapon int
-
 	cent := &c.Game.viewEntity
 	c.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
 
@@ -550,6 +545,7 @@ func (c *Client) addViewWeapon(bob float32) {
 	cent.current.Angles[qmath.Pitch] = -c.Scene.View.Angles[qmath.Pitch]
 	cent.current.Angles[qmath.Roll] = c.Scene.View.Angles[qmath.Roll]
 	// origin
+	var forward qmath.Vec3
 	qmath.AngleVectors(c.Scene.View.Angles, &forward, nil, nil)
 	cent.current.Origin = c.Scene.View.Origin
 	cent.current.Origin = qmath.MA(cent.current.Origin, float32(float64(bob)*0.4), forward)
@@ -564,6 +560,7 @@ func (c *Client) addViewWeapon(bob float32) {
 		cent.current.Origin[2] += 0.5
 	}
 
+	var weapon int
 	if c.PreselectedWeapon != 0 && c.PreselectedWeapon >= 1 && c.PreselectedWeapon <= 8 && c.Game.weaponModels[c.PreselectedWeapon-1] != 0 {
 		weapon = c.Game.weaponModels[c.PreselectedWeapon-1]
 	} else {
@@ -598,7 +595,6 @@ func (c *Client) calcIntermissionView() {
 }
 
 func (c *Client) calcView() {
-	var forward qmath.Vec3
 	var heightAdjustment float32
 
 	if viewHeight.Float() != 0 {
@@ -638,6 +634,7 @@ func (c *Client) calcView() {
 
 	if gunKick.Float() != 0 {
 		// add weapon kick offset
+		var forward qmath.Vec3
 		qmath.AngleVectors(c.Scene.View.Angles, &forward, nil, nil)
 		c.Scene.View.Origin = qmath.MA(c.Scene.View.Origin, c.Game.punchAngle, forward)
 

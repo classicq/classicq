@@ -241,8 +241,6 @@ func (c *Client) setupPacketEntity(number int, state *protocol.EntityState, chan
 
 // Can go from either a baseline or a previous packet_entity
 func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
-	var moreBits uint16
-
 	// set everything to the state we are delta'ing from
 	*to = *from
 
@@ -254,6 +252,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 		bits |= i
 	}
 
+	var moreBits uint16
 	if bits&protocol.FTEUEvenMore != 0 {
 		moreBits = uint16(c.netMessage.ReadUint8())
 		if moreBits&protocol.FTEU2YetMore != 0 {
@@ -377,13 +376,12 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 }
 
 func (c *Client) flushEntityPacket() {
-	var olde, newe protocol.EntityState
-
 	console.DPrintf("FlushEntityPacket\n")
 
 	c.Game.Frames[c.Session.NetChan.IncomingSequence&protocol.UpdateMask].invalid = true
 
 	// read it all, but ignore it
+	var olde, newe protocol.EntityState
 	for {
 		word := int(uint16(c.netMessage.ReadInt16()))
 		if c.netMessage.BadRead { // something didn't parse right...
@@ -401,14 +399,12 @@ func (c *Client) flushEntityPacket() {
 
 // An svc_packetentities has just been parsed, deal with the rest of the data stream.
 func (c *Client) parsePacketEntities(delta bool) {
-	var oldp *protocol.PacketEntities
-	var dummy protocol.PacketEntities
-	var full bool
-
 	newPacket := c.Session.NetChan.IncomingSequence & protocol.UpdateMask
 	newp := &c.Game.Frames[newPacket].packetEntities
 	c.Game.Frames[newPacket].invalid = false
 
+	var oldp *protocol.PacketEntities
+	var full bool
 	if delta {
 		from := byte(c.netMessage.ReadUint8())
 
@@ -445,6 +441,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 		full = false
 	} else {
 		// this is a full update that we can start delta compressing from now
+		var dummy protocol.PacketEntities
 		oldp = &dummy
 		dummy.Count = 0
 		full = true
@@ -632,11 +629,11 @@ func (c *Client) linkPacketEntities() {
 			continue
 		}
 
-		var mod *model.Model
 		if state.ModelIndex < 0 || state.ModelIndex >= protocol.MaxModels {
 			qerr.Errorf("bad model index of a packet entity")
 		}
-		if mod = c.Game.Models[state.ModelIndex]; mod == nil {
+		mod := c.Game.Models[state.ModelIndex]
+		if mod == nil {
 			qerr.Errorf("bad model index of a packet entity")
 		}
 
@@ -890,8 +887,6 @@ func (c *Client) setupPlayerEntity(num int, state *PlayerState) {
 }
 
 func (c *Client) parsePlayerInfo() {
-	var dummy PlayerState
-
 	num := c.netMessage.ReadUint8()
 	if num >= protocol.MaxClients {
 		qerr.Errorf("player info with a bad player number")
@@ -904,6 +899,7 @@ func (c *Client) parsePlayerInfo() {
 	if c.Session.mvdPlayback {
 		var prevState *PlayerState
 		if c.Game.ParseCount == 0 || cent.sequence > c.Game.ParseCount || c.Game.ParseCount-cent.sequence >= protocol.UpdateBackup-1 {
+			var dummy PlayerState
 			prevState = &dummy
 		} else {
 			prevState = &c.Game.Frames[cent.sequence&protocol.UpdateMask].Players[num]
@@ -1064,9 +1060,6 @@ func (c *Client) parsePlayerInfo() {
 
 // Called when the CTF flags are set
 func (c *Client) addFlagModels(ent *render.Entity, team int) {
-	var forward, right qmath.Vec3
-	var newEnt render.Entity
-
 	if c.ModelIndices[modelFlag] == -1 {
 		return
 	}
@@ -1116,9 +1109,11 @@ func (c *Client) addFlagModels(ent *render.Entity, team int) {
 		}
 	}
 
+	var newEnt render.Entity
 	newEnt.Model = c.Game.Models[c.ModelIndices[modelFlag]]
 	newEnt.SkinNum = team
 
+	var forward, right qmath.Vec3
 	qmath.AngleVectors(ent.Angles, &forward, &right, nil)
 	forward[2] = -forward[2] // reverse z component
 	for i := range 3 {
@@ -1134,9 +1129,6 @@ func (c *Client) addFlagModels(ent *render.Entity, team int) {
 
 // Create visible entities in the correct position for all current players
 func (c *Client) linkPlayers() {
-	var ent render.Entity
-	var exact PlayerState
-
 	playerTime := c.Session.RealTime - float64(c.Session.latency) + 0.02
 	if playerTime > c.Session.RealTime {
 		playerTime = c.Session.RealTime
@@ -1144,6 +1136,8 @@ func (c *Client) linkPlayers() {
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 
+	var ent render.Entity
+	var exact PlayerState
 	for j := range protocol.MaxClients {
 		info := &c.Game.Players[j]
 		state := &frame.Players[j]
@@ -1295,8 +1289,6 @@ func (c *Client) SetSolidEntities() {
 // Players are predicted twice, first without clipping against other
 // players, then with it. This is the first phase.
 func (c *Client) setUpPlayerPrediction(predict bool) {
-	var exact PlayerState
-
 	playerTime := c.Session.RealTime - float64(c.Session.latency) + 0.02
 	if playerTime > c.Session.RealTime {
 		playerTime = c.Session.RealTime
@@ -1304,6 +1296,7 @@ func (c *Client) setUpPlayerPrediction(predict bool) {
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 
+	var exact PlayerState
 	for j := range protocol.MaxClients {
 		predicted := &c.predictedPlayers[j]
 		state := &frame.Players[j]
@@ -1435,8 +1428,6 @@ func mvdAdjustAngle(current, ideal, fraction float32) float32 {
 }
 
 func (c *Client) mvdInitInterpolation() {
-	var dist qmath.Vec3
-
 	if c.Game.ValidSequence == 0 {
 		return
 	}
@@ -1449,6 +1440,7 @@ func (c *Client) mvdInitInterpolation() {
 	oldFrame := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
 	// clients
+	var dist qmath.Vec3
 	for i := range protocol.MaxClients {
 		predicted := &c.predictedPlayers[i]
 		state := &frame.Players[i]

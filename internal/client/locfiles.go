@@ -40,9 +40,7 @@ func (c *Client) clearLocs() {
 }
 
 func (c *Client) addLocNode(coord qmath.Vec3, name string) {
-	var newNode, node *location
-
-	newNode = &location{}
+	newNode := &location{}
 	newNode.name = name
 	newNode.next = nil
 	newNode.coord = coord
@@ -52,6 +50,7 @@ func (c *Client) addLocNode(coord qmath.Vec3, name string) {
 		return
 	}
 
+	var node *location
 	for node = c.locations; node.next != nil; node = node.next {
 	}
 
@@ -82,18 +81,11 @@ func byteAt(b []byte, i int) byte {
 }
 
 func (c *Client) loadLocFile(path string, quiet bool) bool {
-	var p int
-	var locName string
-	var data []byte
-	var n, sign, line, numEntries int
-	var overflow bool
-	var coord qmath.Vec3
-
 	if path == "" {
 		return false
 	}
 
-	locName = "locs/"
+	locName := "locs/"
 	if len(path)+len(locName)+2+4 > qtext.MaxOSPath {
 		console.Printf("Loc file name too long\n")
 		return false
@@ -111,12 +103,14 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 	}
 
 	c.clearLocs()
-	numEntries = 0
+	numEntries := 0
 
 	// Parse the whole file now
-	p = 0
-	line = 0
+	p := 0
+	line := 0
 
+	var data []byte
+	var coord qmath.Vec3
 	for {
 		line++
 		locSkipBlanks(buf, &p)
@@ -133,8 +127,8 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 
 		// parse three ints
 		for i := range 3 {
-			n = 0
-			sign = 1
+			n := 0
+			sign := 1
 		parse:
 			for {
 				if byteAt(buf, p) == 0 {
@@ -172,7 +166,7 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 		}
 
 		// parse location name
-		overflow = false
+		overflow := false
 		data = data[:0]
 	name:
 		for {
@@ -247,16 +241,6 @@ var locMacros = []locMacro{
 var numLocMacros = len(locMacros)
 
 func (c *Client) locationName(origin qmath.Vec3) string {
-	var in string
-	var ii int
-	var out []byte
-	var value string
-	var i int
-	var dist, minDist float32
-	var vec qmath.Vec3
-	var best *location
-	var v *cvar.Var
-
 	if c.locations == nil || c.Session.State != Active {
 		return nameSomeplace.String()
 	}
@@ -265,25 +249,29 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 		return ""
 	}
 
-	best = nil
-	minDist = 0
+	var best *location
+	var minDist float32
 
 	for node := c.locations; node != nil; node = node.next {
-		vec = qmath.Sub(origin, node.coord)
-		dist = vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
+		vec := qmath.Sub(origin, node.coord)
+		dist := vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
 		if best == nil || dist < minDist {
 			best = node
 			minDist = dist
 		}
 	}
 
-	in = best.name
+	in := best.name
+	var ii int
+	var out []byte
+	var value string
+	var i int
 	for ii < len(in) && len(out) < maxLocName-1 {
 		if qtext.CompareFoldN(in[ii:], "$loc_name_", 10) == 0 {
 			ii += 10
 			for i = 0; i < numLocMacros; i++ {
 				if qtext.CompareFoldN(in[ii:], locMacros[i].macro, uint(len(locMacros[i].macro))) == 0 {
-					if v = cvar.Find(fmt.Sprintf("loc_name_%s", locMacros[i].macro)); v != nil {
+					if v := cvar.Find(fmt.Sprintf("loc_name_%s", locMacros[i].macro)); v != nil {
 						value = v.String()
 					} else {
 						value = locMacros[i].val

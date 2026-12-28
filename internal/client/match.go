@@ -377,10 +377,9 @@ func (c *Client) currentMatchType(info *matchInfo) matchType {
 }
 
 func (c *Client) readMatchInfo() *matchInfo {
-	var teamNames [protocol.MaxClients]string
-
 	c.matchInfo = matchInfo{}
 	info := &c.matchInfo
+	var teamNames [protocol.MaxClients]string
 	numTeams := c.teamNames(&teamNames, protocol.MaxClients)
 
 	info.spectator = c.Game.Spectator != 0
@@ -527,9 +526,9 @@ func (c *Client) parseFormat(format string, info *matchInfo) string {
 		ch := format[in]
 		in++
 		if ch == '%' && in < len(format) {
-			var temp string
 			ch = format[in]
 			in++
+			var temp string
 			switch ch {
 			case '%':
 				temp = "%"

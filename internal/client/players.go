@@ -72,35 +72,33 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 
 // TFColorToTeam is the Team Fortress team of a bottom color.
 func (c *Client) TFColorToTeam(color int) string {
-	var s string
-
 	switch color {
 	case 13:
-		if s = c.Game.ServerInfo.Value("team1"); s != "" {
+		if s := c.Game.ServerInfo.Value("team1"); s != "" {
 			return s
 		}
-		if s = c.Game.ServerInfo.Value("t1"); s != "" {
+		if s := c.Game.ServerInfo.Value("t1"); s != "" {
 			return s
 		}
 	case 4:
-		if s = c.Game.ServerInfo.Value("team2"); s != "" {
+		if s := c.Game.ServerInfo.Value("team2"); s != "" {
 			return s
 		}
-		if s = c.Game.ServerInfo.Value("t2"); s != "" {
+		if s := c.Game.ServerInfo.Value("t2"); s != "" {
 			return s
 		}
 	case 12:
-		if s = c.Game.ServerInfo.Value("team3"); s != "" {
+		if s := c.Game.ServerInfo.Value("team3"); s != "" {
 			return s
 		}
-		if s = c.Game.ServerInfo.Value("t3"); s != "" {
+		if s := c.Game.ServerInfo.Value("t3"); s != "" {
 			return s
 		}
 	case 11:
-		if s = c.Game.ServerInfo.Value("team4"); s != "" {
+		if s := c.Game.ServerInfo.Value("team4"); s != "" {
 			return s
 		}
-		if s = c.Game.ServerInfo.Value("t4"); s != "" {
+		if s := c.Game.ServerInfo.Value("t4"); s != "" {
 			return s
 		}
 	}

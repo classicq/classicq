@@ -54,13 +54,11 @@ var fTriggers = []fTrigger{
 var numFTriggers = len(fTriggers)
 
 func (c *Client) execTrigger(trigger string) {
-	var i, numTeammates int
-	var alias *cmd.Alias
-
 	if useTriggers.Float() == 0 || c.Session.DemoPlayback || c.Game.Spectator != 0 {
 		return
 	}
 
+	var i int
 	for i = 0; i < numFTriggers; i++ {
 		if fTriggers[i].name == trigger {
 			break
@@ -75,7 +73,7 @@ func (c *Client) execTrigger(trigger string) {
 			return
 		}
 
-		numTeammates = 0
+		numTeammates := 0
 		for j := range protocol.MaxClients {
 			if c.Game.Players[j].Name != "" && c.Game.Players[j].Spectator == 0 && j != c.Game.PlayerNum {
 				if c.Game.Players[j].Team == c.Game.Players[c.Game.PlayerNum].Team {
@@ -89,7 +87,7 @@ func (c *Client) execTrigger(trigger string) {
 		}
 	}
 
-	if alias = cmd.FindAlias(trigger); alias != nil {
+	if alias := cmd.FindAlias(trigger); alias != nil {
 		if c.allowFTrigger(trigger) {
 			cmd.MainBuffer.AddText(fmt.Sprintf("%s\n", alias.Value))
 		}
@@ -135,11 +133,7 @@ func (c *Client) findTrigger(name string) *msgTrigger {
 }
 
 func (c *Client) msgTriggerCommand() {
-	var argc int
-	var name string
-	var trig *msgTrigger
-
-	argc = qtext.Argc()
+	argc := qtext.Argc()
 
 	if argc > 5 {
 		console.Printf("msg_trigger <trigger name> \"string\" [-l <level>]\n")
@@ -150,21 +144,21 @@ func (c *Client) msgTriggerCommand() {
 		if c.msgTriggers == nil {
 			console.Printf("no triggers defined\n")
 		} else {
-			for trig = c.msgTriggers; trig != nil; trig = trig.next {
+			for trig := c.msgTriggers; trig != nil; trig = trig.next {
 				console.Printf("%s : \"%s\"\n", trig.name, trig.text)
 			}
 		}
 		return
 	}
 
-	name = qtext.Argv(1)
+	name := qtext.Argv(1)
 	if len(name) > 31 {
 		console.Printf("trigger name too long\n")
 		return
 	}
 
 	if argc == 2 {
-		trig = c.findTrigger(name)
+		trig := c.findTrigger(name)
 		if trig != nil {
 			console.Printf("%s: \"%s\"\n", trig.name, trig.text)
 		} else {
@@ -179,7 +173,8 @@ func (c *Client) msgTriggerCommand() {
 			return
 		}
 
-		if trig = c.findTrigger(name); trig == nil {
+		trig := c.findTrigger(name)
+		if trig == nil {
 			// allocate new trigger
 			trig = &msgTrigger{}
 			trig.next = c.msgTriggers
@@ -251,9 +246,6 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 // Returns true if a sound was found and played. The trigger is cut out of the
 // message, which comes back as the first result.
 func (c *Client) checkSoundTrigger(str string) (string, bool) {
-	var start, length int
-	var soundName string
-
 	if soundTrigger.String() == "" {
 		return str, false
 	}
@@ -275,8 +267,8 @@ func (c *Client) checkSoundTrigger(str string) (string, bool) {
 			if strings.IndexByte(soundTrigger.String(), b[j]) != -1 {
 				// this might be a sound trigger
 
-				start = j + 1
-				length = i - start
+				start := j + 1
+				length := i - start
 
 				if length == 0 {
 					break
@@ -285,7 +277,7 @@ func (c *Client) checkSoundTrigger(str string) (string, bool) {
 					break
 				}
 
-				soundName = string(b[start : start+length])
+				soundName := string(b[start : start+length])
 				if strings.Contains(soundName, "..") {
 					break // no thank you
 				}

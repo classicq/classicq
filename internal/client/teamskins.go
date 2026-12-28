@@ -27,12 +27,8 @@ import (
 
 func (c *Client) calculateSkinForPlayer(slot uint) {
 	var ourPlayerNum int
-	var isTeam bool
-	var name string
-	var state *PlayerState
-	var effects uint
 
-	name = c.Game.Players[slot].userInfo.Value("skin")
+	name := c.Game.Players[slot].userInfo.Value("skin")
 
 	if c.Game.Spectator != 0 {
 		ourPlayerNum = c.TrackNum()
@@ -47,6 +43,7 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 			c.ourLastPlayerNum = ourPlayerNum
 		}
 
+		var isTeam bool
 		if ourPlayerNum == -1 {
 			isTeam = false
 		} else {
@@ -59,9 +56,9 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 			name = enemySkin.String()
 		}
 
-		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[slot]
+		state := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[slot]
 		if state.MessageNum == c.Game.ParseCount {
-			effects = uint(state.effects)
+			effects := uint(state.effects)
 
 			if effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
 				if isTeam && teamBothSkin.String() != "" {
@@ -90,7 +87,6 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 
 func (c *Client) calculateColorsForPlayer(slot uint) {
 	var ourPlayerNum int
-	var isTeam bool
 
 	if c.Game.Spectator != 0 {
 		ourPlayerNum = c.TrackNum()
@@ -104,6 +100,7 @@ func (c *Client) calculateColorsForPlayer(slot uint) {
 		c.ourLastPlayerNum = ourPlayerNum
 	}
 
+	var isTeam bool
 	if ourPlayerNum == -1 {
 		isTeam = false
 	} else {
@@ -154,10 +151,8 @@ func (c *Client) skinForcingChanged(v *cvar.Var) {
 }
 
 func (c *Client) teamplayFrame() {
-	var num int
-
 	if c.Game.Spectator != 0 {
-		num = c.TrackNum()
+		num := c.TrackNum()
 		if num != -1 && num != c.ourLastPlayerNum {
 			c.recalculateSkins()
 			c.recalculateColors()
@@ -166,8 +161,6 @@ func (c *Client) teamplayFrame() {
 }
 
 func (c *Client) colorForcing(topColor, bottomColor *int) {
-	var top, bottom int
-
 	if qtext.Argc() == 1 {
 		if *topColor < 0 {
 			console.Printf("\"%s\" is \"off\"\n", qtext.Argv(0))
@@ -184,6 +177,7 @@ func (c *Client) colorForcing(topColor, bottomColor *int) {
 		return
 	}
 
+	var top, bottom int
 	if qtext.Argc() == 2 {
 		top = qtext.Atoi(qtext.Argv(1))
 		bottom = top

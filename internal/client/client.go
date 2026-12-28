@@ -492,8 +492,6 @@ func qtvPlayCommand() {
 }
 
 func dnsCommand() {
-	var addr sys.Addr
-
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <address>\n", qtext.Argv(0))
 		return
@@ -501,6 +499,7 @@ func dnsCommand() {
 
 	address := qtext.Truncate(qtext.Argv(1), 128)
 
+	var addr sys.Addr
 	if !netchan.ResolveAddr(address, &addr) {
 		console.Printf("Couldn't look up \"%s\"\n", address)
 	} else {
@@ -704,9 +703,8 @@ func (c *Client) connectionlessPacket() {
 }
 
 func (c *Client) runConnection() {
-	var startFrame, numFrames uint
-
 	c.Session.Conn.generateFrames()
+	var startFrame, numFrames uint
 	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startFrame, &numFrames)
 
 	for numFrames != 0 {
@@ -1053,12 +1051,11 @@ func (c *Client) BeginLocalConnection() {
 }
 
 func (c *Client) minFrameTime() float64 {
-	var fps float64
-
 	if c.Session.timeDemo || c.movieCapturing() {
 		return 0
 	}
 
+	var fps float64
 	if c.Session.DemoPlayback {
 		if MaxFPS.Float() == 0 {
 			return 0
@@ -1243,9 +1240,6 @@ func (c *Client) Shutdown() {
 }
 
 func (c *Client) flatShootCommand() {
-	var vec, vec1 qmath.Vec3
-	var color [3]float32
-
 	if qtext.Argc() != 4 {
 		console.Printf("Usage: r_drawflat_shoot [r] [g] [b], colors should be in range of 0 to 1\n")
 		return
@@ -1256,14 +1250,16 @@ func (c *Client) flatShootCommand() {
 		return
 	}
 
+	var color [3]float32
 	color[0] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(1)), 1))
 	color[1] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(2)), 1))
 	color[2] = float32(qtext.Bound(0, qtext.Atof(qtext.Argv(3)), 1))
 
 	mod := c.Game.WorldModel
+	var vec1 qmath.Vec3
 	qmath.AngleVectors(c.Scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(c.Scene.View.Origin, 10000.0, vec1)
+	vec := qmath.MA(c.Scene.View.Origin, 10000.0, vec1)
 
 	trace := c.moveState.TraceLine(&c.Scene.View.Origin, &vec)
 
@@ -1278,17 +1274,16 @@ func (c *Client) flatShootCommand() {
 }
 
 func (c *Client) flatShootUnsetCommand() {
-	var vec, vec1 qmath.Vec3
-
 	if c.Game.WorldModel == nil {
 		console.Printf("No map loaded, can't set surface color\n")
 		return
 	}
 
 	mod := c.Game.WorldModel
+	var vec1 qmath.Vec3
 	qmath.AngleVectors(c.Scene.View.Angles, &vec1, nil, nil)
 
-	vec = qmath.MA(c.Scene.View.Origin, 10000.0, vec1)
+	vec := qmath.MA(c.Scene.View.Origin, 10000.0, vec1)
 
 	trace := c.moveState.TraceLine(&c.Scene.View.Origin, &vec)
 

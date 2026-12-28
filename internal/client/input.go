@@ -456,8 +456,6 @@ func (c *Client) impulseCommand() {
 // <-- Tonik
 
 func (c *Client) rotateCommand() {
-	var angles qmath.Vec3
-
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <degrees>\n", qtext.Argv(0))
 		return
@@ -467,6 +465,7 @@ func (c *Client) rotateCommand() {
 		return
 	}
 
+	var angles qmath.Vec3
 	angles[qmath.Pitch] = 0
 	angles[qmath.Roll] = 0
 	angles[qmath.Yaw] = float32(qtext.Atof(qtext.Argv(1)))

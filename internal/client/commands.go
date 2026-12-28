@@ -212,8 +212,6 @@ func (c *Client) pauseCommand() {
 // packet <destination> <contents>
 // Contents allows \n escape character
 func (c *Client) packetCommand() {
-	var addr sys.Addr
-
 	if qtext.Argc() != 3 {
 		console.Printf("packet <destination> <contents>\n")
 		return
@@ -224,6 +222,7 @@ func (c *Client) packetCommand() {
 		return
 	}
 
+	var addr sys.Addr
 	if !netchan.ResolveAddr(qtext.Argv(1), &addr) {
 		console.Printf("Bad address\n")
 		return
@@ -265,8 +264,6 @@ func (c *Client) packetCommand() {
 
 // Send the rest of the command line over as an unconnected command.
 func (c *Client) rconCommand() {
-	var to sys.Addr
-
 	message := "\xff\xff\xff\xff"
 	message = qtext.Append(message, "rcon ", 1024)
 
@@ -280,6 +277,7 @@ func (c *Client) rconCommand() {
 		message = qtext.Append(message, " ", 1024)
 	}
 
+	var to sys.Addr
 	if c.Session.State >= Connected {
 		to = c.Session.serverAddr
 	} else {
@@ -362,8 +360,6 @@ func (c *Client) usersCommand() {
 }
 
 func (c *Client) colorCommand() {
-	var top, bottom int
-
 	if qtext.Argc() == 1 {
 		console.Printf("\"color\" is \"%s %s\"\n",
 			c.Session.UserInfo.Value("topcolor"),
@@ -372,6 +368,7 @@ func (c *Client) colorCommand() {
 		return
 	}
 
+	var top, bottom int
 	if qtext.Argc() == 2 {
 		top = qtext.Atoi(qtext.Argv(1))
 		bottom = top

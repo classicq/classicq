@@ -250,8 +250,6 @@ func (c *Client) macroArmorType() string {
 }
 
 func (c *Client) macroPowerups() string {
-	var effects int
-
 	c.macroBuf = ""
 
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
@@ -266,7 +264,7 @@ func (c *Client) macroPowerups() string {
 		c.macroAppend(nameRing.String())
 	}
 
-	effects = c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[c.Game.PlayerNum].effects
+	effects := c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[c.Game.PlayerNum].effects
 	if effects&(effectFlag1|effectFlag2) != 0 /* CTF */ ||
 		(c.Game.TeamFortress && c.Game.Stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0) /* TF */ {
 		c.macroAppend(nameFlag.String())
@@ -462,8 +460,6 @@ func (c *Client) macroLastDropTime() string {
 
 func (c *Client) macroNeed() string {
 	var weapon int
-	var needAmmo string
-	var haveAmmo bool
 
 	c.macroBuf = ""
 
@@ -541,6 +537,8 @@ func (c *Client) macroNeed() string {
 			c.macroAppend(nameRL.String())
 		}
 
+		var needAmmo string
+		var haveAmmo bool
 		switch weapon {
 		case 2, 3:
 			if float32(c.Game.Stats[protocol.StatShells]) < needShells.Float() {
@@ -592,20 +590,17 @@ func (c *Client) macroPointLED() string {
 }
 
 func (c *Client) macroMyStatusLED() string {
-	var count int
-	var saveNeedRL float32
-	var s string
-	var saveSeparator string
 	const separator = "/"
 
-	saveNeedRL = needRL.Float()
-	saveSeparator = nameSeparator.String()
+	saveNeedRL := needRL.Float()
+	saveSeparator := nameSeparator.String()
 	needRL.SetFloatRaw(0)
 	nameSeparator.SetStringRaw(separator)
-	s = c.macroNeed()
+	s := c.macroNeed()
 	needRL.SetFloatRaw(saveNeedRL)
 	nameSeparator.SetStringRaw(saveSeparator)
 
+	var count int
 	if s == nameNothing.String() {
 		count = 0
 	} else {
@@ -668,9 +663,8 @@ func (c *Client) macroLastSeenPowerup() string {
 
 // C trims the "\x7f!<player>\n" marker in place; the result goes back through buf
 func (c *Client) suppressMessage(buf *string) bool {
-	var length int
-
-	if length = len(*buf); length < 4 {
+	length := len(*buf)
+	if length < 4 {
 		return false
 	}
 
@@ -687,23 +681,21 @@ func (c *Client) suppressMessage(buf *string) bool {
 // strips the quotes and the hidden-text markers from buf and prints the
 // visible part locally
 func (c *Client) printHiddenMessage(buf *string) {
-	var team, hide bool
-	var dest []byte
-	var length, offset, flags int
-	var name string
-
 	b := *buf
-	if length = len(b); length == 0 {
+	length := len(b)
+	if length == 0 {
 		return
 	}
 
-	team = qtext.CompareFold("say_team", qtext.Argv(0)) == 0
+	team := qtext.CompareFold("say_team", qtext.Argv(0)) == 0
 
 	if length >= 2 && b[0] == '"' && b[length-1] == '"' {
 		b = b[1 : length-1]
 	}
 
 	var out []byte
+	var hide bool
+	var dest []byte
 	for i := 0; i < len(b); i++ {
 		ch := b[i]
 		if ch == 0xff {
@@ -729,7 +721,7 @@ func (c *Client) printHiddenMessage(buf *string) {
 		return
 	}
 
-	name = c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
+	name := c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
 	if len(name) >= 32 {
 		name = name[:31]
 	}
@@ -741,7 +733,8 @@ func (c *Client) printHiddenMessage(buf *string) {
 		line = qtext.Snprintf(4096, "%s: %s\n", name, parseFunChars(string(dest), true))
 	}
 
-	flags = c.categorizeMessage(line, &offset)
+	var offset int
+	flags := c.categorizeMessage(line, &offset)
 
 	if flags == 2 {
 		tail, ok := c.filterMessage(line[offset:])
@@ -769,9 +762,6 @@ func (c *Client) printHiddenMessage(buf *string) {
 }
 
 func (c *Client) countNearbyPlayers(dead bool) {
-	var state *PlayerState
-	var info *Player
-
 	if c.Session.FrameCount == c.nearbyFrameCount {
 		return
 	}
@@ -789,8 +779,8 @@ func (c *Client) countNearbyPlayers(dead bool) {
 	}
 
 	for i := range protocol.MaxClients {
-		state = &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask].Players[i]
-		info = &c.Game.Players[i]
+		state := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask].Players[i]
+		info := &c.Game.Players[i]
 		if i != c.Game.PlayerNum && state.MessageNum == c.Game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
 			if c.Game.Teamplay != 0 && info.Team == c.playerTeam() {
 				c.teamVars.numFriendlies++

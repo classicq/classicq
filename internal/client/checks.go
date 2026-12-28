@@ -100,12 +100,11 @@ func (c *Client) checkModRequest(s string) bool {
 }
 
 func (c *Client) checkServerRequest(s string) bool {
-	var addr sys.Addr
-
 	if c.Game.Spectator != 0 || (c.serverReplyTime != 0 && c.Session.RealTime-float64(c.serverReplyTime) < 20) {
 		return false
 	}
 
+	var addr sys.Addr
 	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
 		c.serverReply()
 		c.serverReplyTime = float32(c.Session.RealTime)

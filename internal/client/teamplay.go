@@ -217,14 +217,11 @@ Note that sometimes we can't be sure who really sent the message,  e.g. when the
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
 func (c *Client) categorizeMessage(s string, offset *int) int {
-	var msgLen, length, flags, trackNum int
-	var player *Player
-	var name, team string
-
-	trackNum = -1
+	trackNum := -1
 	if c.Game.Spectator != 0 {
 		trackNum = c.TrackNum()
 	}
+	var team string
 	if c.Game.Spectator != 0 && trackNum != -1 {
 		team = c.Game.Players[trackNum].Team
 	} else if c.Game.Spectator == 0 {
@@ -233,19 +230,20 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 		team = ""
 	}
 
-	flags = 0
+	flags := 0
 	*offset = 0
-	if msgLen = len(s); msgLen == 0 {
+	msgLen := len(s)
+	if msgLen == 0 {
 		return 0
 	}
 
 	for i := range protocol.MaxClients {
-		player = &c.Game.Players[i]
+		player := &c.Game.Players[i]
 		if player.Name == "" {
 			continue
 		}
-		name = player.userInfo.Value("name")
-		length = qtext.Bound(0, len(name), 31)
+		name := player.userInfo.Value("name")
+		length := qtext.Bound(0, len(name), 31)
 		// check messagemode1
 		if length+2 <= msgLen && s[length] == ':' && s[length+1] == ' ' && name[:length] == s[:length] {
 			if player.Spectator != 0 {

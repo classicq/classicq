@@ -525,8 +525,6 @@ func (c *Client) demoReadFloat32() float32 {
 // the demo file: whenever the game time gets past the last one, another
 // is read.
 func (c *Client) getDemoMessage() bool {
-	var demoTime float32
-
 	if qwzUnpacking {
 		return false
 	}
@@ -544,6 +542,7 @@ func (c *Client) getDemoMessage() bool {
 		}
 	}
 
+	var demoTime float32
 	for {
 		// read the time from the packet
 		sizeofDemotime := int64(4)

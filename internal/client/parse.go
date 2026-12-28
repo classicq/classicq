@@ -1028,8 +1028,6 @@ ACTION MESSAGES
 */
 
 func (c *Client) parseStartSoundPacket() {
-	var pos qmath.Vec3
-
 	channel := c.netMessage.ReadInt16()
 
 	volume := protocol.DefaultSoundVolume
@@ -1044,6 +1042,7 @@ func (c *Client) parseStartSoundPacket() {
 
 	soundNum := c.netMessage.ReadUint8()
 
+	var pos qmath.Vec3
 	for i := range 3 {
 		pos[i] = c.readCoord()
 	}
@@ -1217,8 +1216,6 @@ func (c *Client) setInfo() {
 
 // Called by fullServerInfoCommand and parseServerInfoChange
 func (c *Client) processServerInfo() {
-	var fpd int
-
 	// the status bar checks the game type; deathmatch unless the key says no
 	if p := c.Game.ServerInfo.Value("deathmatch"); p != "" {
 		if qtext.Atoi(p) != 0 {
@@ -1246,6 +1243,7 @@ func (c *Client) processServerInfo() {
 		c.Session.Conn.setFPS(uint(maxFPS))
 	}
 
+	var fpd int
 	if c.Session.DemoPlayback {
 		c.Game.waterVis = true
 		c.Game.allowLumas = true
@@ -1575,8 +1573,6 @@ func (c *Client) setStat(stat int, value int) {
 }
 
 func (c *Client) muzzleFlash() {
-	var forward qmath.Vec3
-
 	i := c.netMessage.ReadInt16()
 
 	if MuzzleFlash.Float() == 0 {
@@ -1587,6 +1583,7 @@ func (c *Client) muzzleFlash() {
 		return
 	}
 
+	var forward qmath.Vec3
 	if uint32(i-1) >= protocol.MaxClients {
 		// a monster firing
 		numEnt := c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities.Count
@@ -1665,8 +1662,6 @@ func (c *Client) showNetLine(x string) {
 }
 
 func (c *Client) parseServerMessage() {
-	var i, j int
-
 	prevCmd := -1
 
 	if showNet.Float() == 1 {
@@ -1683,6 +1678,7 @@ func (c *Client) parseServerMessage() {
 	c.clearProjectiles()
 
 	// parse the message
+	var i, j int
 	for {
 		if c.netMessage.BadRead {
 			qerr.Errorf("bad server message (while parsing %d)", prevCmd)

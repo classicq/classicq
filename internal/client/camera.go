@@ -170,27 +170,26 @@ func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkVi
 
 // Is player visible?
 func (c *Client) camIsVisible(player *PlayerState, vec qmath.Vec3) bool {
-	var v qmath.Vec3
-
 	trace := c.camDoTrace(player.Origin, vec)
 	if trace.Fraction != 1 || trace.InWater {
 		return false
 	}
 	// check distance, don't let the player get too far away or too close
-	v = qmath.Sub(player.Origin, vec)
+	v := qmath.Sub(player.Origin, vec)
 	return v[0]*v[0]+v[1]*v[1]+v[2]*v[2] >= 256
 }
 
 func (c *Client) initFlyby(self, player *PlayerState, checkVis bool) bool {
-	var vec, vec2 qmath.Vec3
-	var forward, right, up qmath.Vec3
+	var vec qmath.Vec3
 
 	vec = player.viewAngles
 	vec[0] = 0
+	var forward, right, up qmath.Vec3
 	qmath.AngleVectors(vec, &forward, &right, &up)
 
 	var max float32 = 1000
 
+	var vec2 qmath.Vec3
 	try := func() {
 		if f := c.camTryFlyby(self, player, &vec2, checkVis); f < max {
 			max = f
@@ -252,8 +251,6 @@ func (c *Client) initFlyby(self, player *PlayerState, checkVis bool) bool {
 // Take over the user controls and track a player.
 // We find a nice position to watch the player and move there
 func (c *Client) camTrack(cmd *protocol.UserCmd) {
-	var vec qmath.Vec3
-
 	if c.Game.Spectator == 0 {
 		return
 	}
@@ -324,7 +321,7 @@ func (c *Client) camTrack(cmd *protocol.UserCmd) {
 	} else {
 		// Ok, move to our desired position and set our angles to view
 		// the player
-		vec = qmath.Sub(c.desiredPosition, self.Origin)
+		vec := qmath.Sub(c.desiredPosition, self.Origin)
 		cmd.ForwardMove = 0
 		cmd.SideMove = 0
 		cmd.UpMove = 0

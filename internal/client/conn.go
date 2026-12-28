@@ -245,8 +245,6 @@ func writeDeltaUserCmd(buf []byte, from, cmd *protocol.UserCmd) uint {
 /*****/
 
 func (cn *Conn) generateFrames() {
-	var hej protocol.UserCmd
-
 	now := sys.Micros()
 
 	if cn.state.Load() != stateConnected {
@@ -259,7 +257,7 @@ func (cn *Conn) generateFrames() {
 		cn.lastMoveSendTime += uint64(cn.frameMicros)
 		cn.moveTimeCounter += uint64(cn.frameMicros)
 
-		hej = protocol.UserCmd{}
+		hej := protocol.UserCmd{}
 
 		hej.ForwardMove = int16(cn.forwardSpeed)
 		hej.SideMove = int16(cn.sideSpeed)
@@ -380,9 +378,8 @@ func (cn *Conn) sendPacket(buf []byte, to *sys.Addr, force int) {
 }
 
 func (cn *Conn) disconnect() {
-	var disconnectMessage [10 + 6]byte
-
 	if cn.state.Load() == stateConnected {
+		var disconnectMessage [10 + 6]byte
 		for range 3 {
 			binary.LittleEndian.PutUint32(disconnectMessage[0:], cn.outgoingSequence)
 			binary.LittleEndian.PutUint32(disconnectMessage[4:], cn.incomingSequence)
@@ -979,10 +976,9 @@ func (cn *Conn) appendUnreliable(buffer []byte) int {
 }
 
 func (cn *Conn) packetLength() uint {
-	var ret uint
-
 	cn.mu.Lock()
 
+	var ret uint
 	if cn.clientHead != nil && cn.clientHead.delayUntil <= sys.Micros() {
 		ret = uint(len(cn.clientHead.data))
 	} else {
@@ -995,10 +991,9 @@ func (cn *Conn) packetLength() uint {
 }
 
 func (cn *Conn) packetData() []byte {
-	var ret []byte
-
 	cn.mu.Lock()
 
+	var ret []byte
 	if cn.clientHead != nil && cn.clientHead.delayUntil <= sys.Micros() {
 		ret = cn.clientHead.data
 	} else {

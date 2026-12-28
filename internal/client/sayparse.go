@@ -53,10 +53,6 @@ func parseWhiteText(s string, team bool, offset int) string {
 
 // Parses %a-like expressions
 func (c *Client) parseMacroString(s string) string {
-	var buf []byte
-	var macroString string
-	var mbuf string
-
 	if parseSay.Float() == 0 {
 		return s
 	}
@@ -64,6 +60,9 @@ func (c *Client) parseMacroString(s string) string {
 	c.suppress = false
 
 	p := 0
+	var buf []byte
+	var macroString string
+	var mbuf string
 	for p < len(s) && len(buf) < maxMacroString-1 {
 		// check %[P], etc
 		if s[p] == '%' && qtext.At(s, p+1) == '[' && qtext.At(s, p+2) != 0 && qtext.At(s, p+3) == ']' {
@@ -212,19 +211,17 @@ func (c *Client) parseMacroString(s string) string {
 
 // Doesn't check for overflows, so strlen(s) should be < maxMacroString
 func parseFunChars(s string, chat bool) string {
-	var out []byte
-	var c byte
-
 	if funChars.Float() == 0 {
 		return s
 	}
 
+	var out []byte
 	for p := 0; p < len(s) && len(out) < maxMacroString; {
 		if s[p] == '$' && qtext.At(s, p+1) == 'x' {
 			var i int
 			// check for $x10, $x8a, etc
 			ok := true
-			c = qtext.ToLower(qtext.At(s, p+2))
+			c := qtext.ToLower(qtext.At(s, p+2))
 			if c >= '0' && c <= '9' {
 				i = int(c-'0') << 4
 			} else if c >= 'a' && c <= 'f' {
@@ -253,7 +250,7 @@ func parseFunChars(s string, chat bool) string {
 			// goto skip
 		} else {
 			if s[p] == '$' && qtext.At(s, p+1) != 0 {
-				c = 0
+				var c byte
 				switch s[p+1] {
 				case '\\':
 					c = 0x0D

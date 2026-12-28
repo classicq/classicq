@@ -162,9 +162,6 @@ func (c *Client) initFragDefs() {
 }
 
 func (c *Client) loadFragFile(filename string, quiet bool) {
-	var argc, i int
-	var msgType fragMsgType
-	var token string
 	gotVersion, warnedFlagmsgOverflow := false, false
 
 	c.initFragDefs()
@@ -178,6 +175,7 @@ func (c *Client) loadFragFile(filename string, quiet bool) {
 		return
 	}
 
+	var argc int
 	checkArgs := func(line, x int) bool {
 		if argc != x {
 			console.Printf("Fragfile warning (line %d): %d tokens expected\n", line, x)
@@ -200,6 +198,8 @@ func (c *Client) loadFragFile(filename string, quiet bool) {
 	}
 
 	aborted := false
+	var i int
+	var msgType fragMsgType
 nextLine:
 	for lineIndex, text := range strings.Split(string(buffer), "\n") {
 		line := lineIndex + 1
@@ -219,7 +219,7 @@ nextLine:
 					aborted = true
 					break
 				}
-				token = qtext.Argv(2)
+				token := qtext.Argv(2)
 				if qtext.CompareFold(token, fragFileVersion) == 0 {
 					c.fragFile.version = int(100 * qtext.ParseFloat(token))
 					gotVersion = true
@@ -277,7 +277,7 @@ nextLine:
 				if !checkArgs2(line, 4, 5) {
 					continue
 				}
-				token = qtext.Argv(2)
+				token := qtext.Argv(2)
 				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
 					console.Printf("Fragfile warning (line %d): \"%s\" is a reserved keyword\n", line, token)
 					continue
@@ -359,7 +359,7 @@ nextLine:
 					continue
 				}
 
-				token = qtext.Argv(3)
+				token := qtext.Argv(3)
 				if qtext.CompareFold(token, "NOWEAPON") == 0 || qtext.CompareFold(token, "NONE") == 0 || qtext.CompareFold(token, "NULL") == 0 {
 					c.fragFile.msgData[c.fragFile.numMsgs].weaponClass = 0
 				} else {
@@ -481,7 +481,7 @@ type fragStats struct {
 }
 
 func (c *Client) statsParsePrintLine(s string) {
-	var startSearch, endSearch, i, j, k, p1Len, msg1Len, msg2Len, p2Len, killer, victim int
+	var startSearch, endSearch, i, j int
 	var entry *fragMsg
 	var player1, player2 *Player
 
@@ -491,13 +491,13 @@ func (c *Client) statsParsePrintLine(s string) {
 			continue
 		}
 		name1 := player1.userInfo.Value("name")
-		p1Len = min(len(name1), 31)
+		p1Len := min(len(name1), 31)
 		if qtext.EqualN(s, name1, p1Len) {
 			t := p1Len
 			for t < len(s) && qtext.IsSpace(s[t]&127) {
 				t++
 			}
-			k = int(qtext.ToLower(qtext.At(s, t) & 127))
+			k := int(qtext.ToLower(qtext.At(s, t) & 127))
 			if isLower(k) {
 				startSearch = c.fragMsgIndexes[k-'a']
 				if k == 'z' {
@@ -518,7 +518,7 @@ func (c *Client) statsParsePrintLine(s string) {
 
 			for j = startSearch; j < endSearch; j++ {
 				entry = c.fragFile.msgs[j]
-				msg1Len = len(entry.msg1)
+				msg1Len := len(entry.msg1)
 				if qtext.EqualN(s[p1Len:], entry.msg1, msg1Len) {
 					if entry.kind == msgFragged || entry.kind == msgFrags ||
 						entry.kind == msgTeamKills || entry.kind == msgTeamKilled {
@@ -529,7 +529,7 @@ func (c *Client) statsParsePrintLine(s string) {
 								continue
 							}
 							name2 := player2.userInfo.Value("name")
-							p2Len = min(len(name2), 31)
+							p2Len := min(len(name2), 31)
 							if qtext.EqualN(s[start:], name2, p2Len) {
 								if entry.hasMsg2 {
 									start = p1Len + msg1Len + p2Len
@@ -537,7 +537,7 @@ func (c *Client) statsParsePrintLine(s string) {
 										continue
 									}
 
-									msg2Len = len(entry.msg2)
+									msg2Len := len(entry.msg2)
 									if qtext.EqualN(s[start:], entry.msg2, msg2Len) {
 										goto foundMatch
 									}
@@ -562,6 +562,7 @@ foundMatch:
 		j = c.playerSlot(player2)
 	}
 
+	var killer, victim int
 	switch entry.kind {
 	case msgDeath:
 		c.fragStats[i].totalDeaths++

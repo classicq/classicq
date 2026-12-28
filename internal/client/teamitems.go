@@ -136,12 +136,11 @@ func (c *Client) WriteFlagCommands(f io.Writer) {
 }
 
 func (c *Client) flagCommand(flags *int, defaultFlags int) {
-	var argc, flag int
-	var p, str string
 	removeFlag := false
 
-	argc = qtext.Argc()
+	argc := qtext.Argc()
 	if argc == 1 {
+		var str string
 		if *flags == 0 {
 			str = "none"
 		}
@@ -167,7 +166,7 @@ func (c *Client) flagCommand(flags *int, defaultFlags int) {
 	}
 
 	for i := 1; i < argc; i++ {
-		p = qtext.Argv(i)
+		p := qtext.Argv(i)
 		if qtext.At(p, 0) == '+' {
 			removeFlag = false
 			p = p[1:]
@@ -176,7 +175,7 @@ func (c *Client) flagCommand(flags *int, defaultFlags int) {
 			p = p[1:]
 		}
 
-		flag = 0
+		flag := 0
 		for j := range numItemFlags {
 			if qtext.CompareFoldN(p, pickupNames[j], 3) == 0 {
 				flag = 1 << j
@@ -279,11 +278,9 @@ var items = []item{
 var numItems = len(items)
 
 func (c *Client) findModelNumbers() {
-	var s string
-
 	for i := range protocol.MaxModels {
 		c.modelItems[i] = nil
-		s = c.Game.ModelNames[i]
+		s := c.Game.ModelNames[i]
 		if s == "" {
 			continue
 		}
@@ -299,30 +296,24 @@ func (c *Client) findModelNumbers() {
 // on failure, result is zero
 // for armors, returns skinnum+1 on success
 func (c *Client) findNearestItem(flags int, found **item) int {
-	var frame *Frame
-	var pak *protocol.PacketEntities
-	var ent, bestEnt *protocol.EntityState
-	var bestDist, dist float32
-	var org, v qmath.Vec3
-	var it *item
-
-	org = c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
+	org := c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
 
 	// look in previous frame
-	frame = &c.Game.Frames[c.Game.oldValidSequence&protocol.UpdateMask]
-	pak = &frame.packetEntities
-	bestDist = 100 * 100
+	frame := &c.Game.Frames[c.Game.oldValidSequence&protocol.UpdateMask]
+	pak := &frame.packetEntities
+	var bestDist float32 = 100 * 100
 	*found = nil
+	var bestEnt *protocol.EntityState
 	for i := 0; i < pak.Count; i++ {
-		ent = &pak.Entities[i]
-		it = c.modelItems[ent.ModelIndex]
+		ent := &pak.Entities[i]
+		it := c.modelItems[ent.ModelIndex]
 		if it == nil || it.flag&flags == 0 {
 			continue
 		}
 
-		v = qmath.Sub(ent.Origin, org)
+		v := qmath.Sub(ent.Origin, org)
 		v = qmath.Add(v, it.offset)
-		dist = qmath.Dot(&v, &v)
+		dist := qmath.Dot(&v, &v)
 
 		if dist <= bestDist {
 			bestDist = dist
@@ -360,10 +351,6 @@ func (c *Client) macroLastTookOrPointed() string {
 }
 
 func (c *Client) checkTrigger() bool {
-	var count int
-	var player *Player
-	var myTeam string
-
 	if c.Game.Spectator != 0 {
 		return false
 	}
@@ -376,10 +363,10 @@ func (c *Client) checkTrigger() bool {
 		return false
 	}
 
-	count = 0
-	myTeam = c.Game.Players[c.Game.PlayerNum].Team
+	count := 0
+	myTeam := c.Game.Players[c.Game.PlayerNum].Team
 	for i := range protocol.MaxClients {
-		player = &c.Game.Players[i]
+		player := &c.Game.Players[i]
 		if player.Name != "" && player.Spectator == 0 && i != c.Game.PlayerNum && player.Team == myTeam {
 			count++
 		}
@@ -389,10 +376,8 @@ func (c *Client) checkTrigger() bool {
 }
 
 func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
-	var pickupFlagsDMM, tookFlagsDMM int
-
-	pickupFlagsDMM = c.pickupFlags
-	tookFlagsDMM = c.tookFlags
+	pickupFlagsDMM := c.pickupFlags
+	tookFlagsDMM := c.tookFlags
 
 	if !c.Game.TeamFortress && c.Game.deathmatch >= 1 && c.Game.deathmatch <= 4 {
 		if c.Game.deathmatch == 4 {
@@ -457,8 +442,6 @@ func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 }
 
 func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
-	var it *item
-
 	if c.Game.Spectator != 0 {
 		return
 	}
@@ -490,6 +473,7 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 	}
 
 	// weapons
+	var it *item
 	if s == "weapons/pkup.wav" {
 		if c.findNearestItem(itemWeapons, &it) != 0 {
 			c.execTookTrigger(it.cvar.String(), it.flag, org)
@@ -513,11 +497,8 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 
 	// armor
 	if s == "items/armor1.wav" {
-		var armorUpdated bool
-		var armorType int
-
-		armorUpdated = (c.teamVars.statFrameCounts[protocol.StatArmor] == c.Session.FrameCount)
-		armorType = c.findNearestItem(itemArmor, &it)
+		armorUpdated := (c.teamVars.statFrameCounts[protocol.StatArmor] == c.Session.FrameCount)
+		armorType := c.findNearestItem(itemArmor, &it)
 		if armorType == 1 || (armorType == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 100) {
 			c.execTookTrigger(nameGA.String(), itemGA, org)
 		} else if armorType == 2 || (armorType == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 150) {
@@ -553,15 +534,13 @@ type ItemVis struct {
 // ItemVisible reports whether the thing is in view with nothing solid in the
 // way.
 func (c *Client) ItemVisible(vis *ItemVis) bool {
-	var end, v qmath.Vec3
-
 	if vis.Dist <= vis.Radius {
 		return true
 	}
 
-	v = qmath.Neg(vis.Dir)
+	v := qmath.Neg(vis.Dir)
 	v.NormalizeFast()
-	end = qmath.MA(vis.EntityOrigin, vis.Radius, v)
+	end := qmath.MA(vis.EntityOrigin, vis.Radius, v)
 	trace := c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
@@ -604,16 +583,13 @@ func (c *Client) ItemVisible(vis *ItemVis) bool {
 }
 
 func rankPoint(visItem *ItemVis) float32 {
-	var v2, v3 qmath.Vec3
-	var miss float32
-
 	if visItem.Dist < 10 {
 		return -1
 	}
 
-	v2 = qmath.Scale(visItem.Forward, visItem.Dist)
-	v3 = qmath.Sub(v2, visItem.Dir)
-	miss = v3.Length()
+	v2 := qmath.Scale(visItem.Forward, visItem.Dist)
+	v3 := qmath.Sub(v2, visItem.Dir)
+	miss := v3.Length()
 	if miss > 300 {
 		return -1
 	}
@@ -628,16 +604,7 @@ func rankPoint(visItem *ItemVis) float32 {
 }
 
 func (c *Client) findPoint() {
-	var pak *protocol.PacketEntities
-	var ent *protocol.EntityState
-	var pointFlagsDMM int
 	var best, rank float32 = -1, 0
-	var bestEnt *protocol.EntityState
-	var ang qmath.Vec3
-	var it, bestItem *item
-	var state, bestState *PlayerState
-	var info, bestInfo *Player
-	var visItem ItemVis
 
 	if c.teamVars.pointTime == c.Session.RealTime {
 		return
@@ -655,9 +622,11 @@ func (c *Client) findPoint() {
 		return
 	}
 
+	var ang qmath.Vec3
 	ang[0] = c.Game.viewAngles[0]
 	ang[1] = c.Game.viewAngles[1]
 	ang[2] = 0
+	var visItem ItemVis
 	qmath.AngleVectors(ang, &visItem.Forward, &visItem.Right, &visItem.Up)
 	visItem.ViewOrigin = c.Game.simOrigin
 	var height float32
@@ -666,7 +635,7 @@ func (c *Client) findPoint() {
 	}
 	visItem.ViewOrigin[2] += 22 + height
 
-	pointFlagsDMM = c.pointFlags
+	pointFlagsDMM := c.pointFlags
 	if !c.Game.TeamFortress && c.Game.deathmatch >= 1 && c.Game.deathmatch <= 4 {
 		if c.Game.deathmatch == 4 {
 			pointFlagsDMM &^= itemAmmo
@@ -676,10 +645,12 @@ func (c *Client) findPoint() {
 		}
 	}
 
-	pak = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
+	pak := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
+	var bestEnt *protocol.EntityState
+	var bestItem *item
 	for i := 0; i < pak.Count; i++ {
-		ent = &pak.Entities[i]
-		it = c.modelItems[ent.ModelIndex]
+		ent := &pak.Entities[i]
+		it := c.modelItems[ent.ModelIndex]
 		if it == nil || it.flag&pointFlagsDMM == 0 {
 			continue
 		}
@@ -718,9 +689,11 @@ func (c *Client) findPoint() {
 		}
 	}
 
+	var bestState *PlayerState
+	var bestInfo *Player
 	for j := range protocol.MaxClients {
-		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[j]
-		info = &c.Game.Players[j]
+		state := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[j]
+		info := &c.Game.Players[j]
 		if state.MessageNum != c.Game.ParseCount || j == c.Game.PlayerNum || info.Spectator != 0 {
 			continue
 		}
@@ -769,10 +742,10 @@ func (c *Client) findPoint() {
 	}
 
 	if best >= 0 && bestInfo != nil {
-		var teammate, eyes bool
-		var name, buf string
+		var teammate bool
+		var name string
 
-		eyes = bestState.ModelIndex != 0 && c.Game.Models[bestState.ModelIndex] != nil &&
+		eyes := bestState.ModelIndex != 0 && c.Game.Models[bestState.ModelIndex] != nil &&
 			c.Game.Models[bestState.ModelIndex].Hint == model.HintEyes
 		if c.Game.TeamFortress {
 			teammate = c.TFColorToTeam(int(bestInfo.RealBottomColor)) == c.playerTeam()
@@ -811,6 +784,7 @@ func (c *Client) findPoint() {
 				name = nameEnemy.String()
 			}
 		}
+		var buf string
 		if bestState.effects&effectBlue != 0 {
 			buf = qtext.Append(buf, nameQuaded.String(), 256)
 		}

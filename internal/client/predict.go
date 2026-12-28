@@ -39,11 +39,10 @@ func pushLatencyChanged(v *cvar.Var, value string) bool {
 func (c *Client) predictUserCmd(from, to *PlayerState, u *protocol.UserCmd) {
 	// split up very long moves
 	if u.Msec > 50 {
-		var temp PlayerState
-
 		split := *u
 		split.Msec /= 2
 
+		var temp PlayerState
 		c.predictUserCmd(from, &temp, &split)
 		c.predictUserCmd(&temp, to, &split)
 		return
@@ -151,8 +150,6 @@ func (c *Client) calcCrouch() {
 // INTERPOLATEDPHYSICS is always on, as in the NETQW build.
 
 func (c *Client) lerpMove() {
-	var from, to int
-
 	seq := c.Session.NetChan.OutgoingSequence
 	physFrame := seq != c.lerpLastSeq
 
@@ -205,6 +202,7 @@ func (c *Client) lerpMove() {
 		c.lerpLatency -= min((c.lerpTimes[0]-c.lerpTimes[1])*0.005, 0.001)
 	}
 
+	var from, to int
 	if simTime > c.lerpTimes[1] {
 		from = 1
 		to = 0

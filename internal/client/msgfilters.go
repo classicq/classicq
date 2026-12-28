@@ -32,18 +32,17 @@ const maxFilterLength = 4
 // returns false if the message shouldn't be printed.
 // Matching filters are stripped from the message, which comes back as the first result
 func (c *Client) filterMessage(s string) (string, bool) {
-	var i, length, maxLen int
-
 	if c.numFilters == 0 {
 		return s, true
 	}
 
-	length = len(s)
+	length := len(s)
 	if length < 2 || s[length-1] != '\n' || s[length-2] == '#' {
 		return s, true
 	}
 
-	maxLen = maxFilterLength + 1
+	maxLen := maxFilterLength + 1
+	var i int
 	for i = length - 2; i >= 0 && maxLen > 0; i, maxLen = i-1, maxLen-1 {
 		if s[i] == ' ' {
 			return s, true
@@ -72,10 +71,8 @@ func (c *Client) filterMessage(s string) (string, bool) {
 }
 
 func (c *Client) msgFilterCommand() {
-	var argc int
-	var s string
-
-	if argc = qtext.Argc(); argc == 1 {
+	argc := qtext.Argc()
+	if argc == 1 {
 		if c.numFilters == 0 {
 			console.Printf("No filters defined\n")
 			return
@@ -98,7 +95,7 @@ func (c *Client) msgFilterCommand() {
 
 	c.numFilters = 0
 	for i := 1; i < argc; i++ {
-		s = qtext.Argv(i)
+		s := qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
 			console.Printf("A filter must start with \"#\"\n")
 			return
