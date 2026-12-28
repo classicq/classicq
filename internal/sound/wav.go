@@ -19,21 +19,15 @@ package sound
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/fs"
 )
 
 func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
-	var outCount int
-	var srcSample int
-	var stepScale float32
-	var sample, sampleFrac, fracStep int
+	stepScale := float32(inRate) / float32(m.dev.speed) // this is usually 0.5, 1, or 2
 
-	stepScale = float32(inRate) / float32(m.dev.speed) // this is usually 0.5, 1, or 2
-
-	outCount = int(float32(sc.length) / stepScale)
+	outCount := int(float32(sc.length) / stepScale)
 	sc.length = outCount
 	if sc.loopStart != -1 {
 		sc.loopStart = int(float32(sc.loopStart) / stepScale)
@@ -51,85 +45,77 @@ func (m *Mixer) resample(sc *cache, inRate, inWidth int, data []byte) {
 
 	if stepScale == 1 && inWidth == 1 && sc.width == 1 {
 		// fast special case
-		for i := 0; i < outCount; i++ {
+		for i := range outCount {
 			sc.data[i] = byte(int(data[i]) - 128)
 		}
-	} else {
-		// general case
-		sampleFrac = 0
-		fracStep = int(stepScale * 256)
-		for i := 0; i < outCount; i++ {
-			srcSample = sampleFrac >> 8
-			sampleFrac += fracStep
-			if inWidth == 2 {
-				sample = int(int16(uint16(data[2*srcSample]) | uint16(data[2*srcSample+1])<<8))
-			} else {
-				sample = (int(data[srcSample]) - 128) << 8
-			}
-			if sc.width == 2 {
-				sc.data[2*i] = byte(sample)
-				sc.data[2*i+1] = byte(sample >> 8)
-			} else {
-				sc.data[i] = byte(sample >> 8)
-			}
+		return
+	}
+
+	sampleFrac := 0
+	fracStep := int(stepScale * 256)
+	for i := range outCount {
+		srcSample := sampleFrac >> 8
+		sampleFrac += fracStep
+
+		var sample int
+		if inWidth == 2 {
+			sample = int(int16(uint16(data[2*srcSample]) | uint16(data[2*srcSample+1])<<8))
+		} else {
+			sample = (int(data[srcSample]) - 128) << 8
+		}
+		if sc.width == 2 {
+			sc.data[2*i] = byte(sample)
+			sc.data[2*i+1] = byte(sample >> 8)
+		} else {
+			sc.data[i] = byte(sample >> 8)
 		}
 	}
 }
 
+// load returns the samples of s, reading the file when they are not in
+// memory yet, or nil when there is no device or the file is no good.
 func (m *Mixer) load(s *Effect) *cache {
-	var path string
-	var data []byte
-	var info wavInfo
-	var size int
-	var stepScale float32
-	var sc *cache
-
 	if m.dev == nil {
 		return nil
 	}
-
-	// see if still in memory
 	if s.cache != nil {
 		return s.cache
 	}
 
-	// load it in
-	path = fmt.Sprintf("sound/%s", s.name)
-
+	path := "sound/" + s.name
 	data, err := fs.Load(path)
-
-	sc = nil
-
 	if err != nil {
 		console.Printf("Couldn't load %s\n", path)
-	} else {
-		if m.FileLoaded != nil {
-			m.FileLoaded(path, data)
-		}
-
-		info, err = parseWav(data)
-		if err != nil {
-			console.Printf("%s: %v\n", path, err)
-		} else if info.channels != 1 {
-			console.Printf("%s is a stereo sample\n", s.name)
-		} else {
-			stepScale = float32(info.rate) / float32(m.dev.speed)
-			size = int(float32(info.samples) / stepScale)
-
-			size = size * info.width * info.channels
-
-			sc = &cache{data: make([]byte, size)}
-			sc.length = info.samples
-			sc.loopStart = info.loopStart
-			sc.speed = info.rate
-			sc.width = info.width
-			sc.stereo = info.channels
-
-			m.resample(sc, sc.speed, sc.width, data[info.dataOffset:])
-
-			s.cache = sc
-		}
+		return nil
 	}
+	if m.FileLoaded != nil {
+		m.FileLoaded(path, data)
+	}
+
+	info, err := parseWav(data)
+	if err != nil {
+		console.Printf("%s: %v\n", path, err)
+		return nil
+	}
+	if info.channels != 1 {
+		console.Printf("%s is a stereo sample\n", s.name)
+		return nil
+	}
+
+	stepScale := float32(info.rate) / float32(m.dev.speed)
+	size := int(float32(info.samples) / stepScale)
+	size = size * info.width * info.channels
+
+	sc := &cache{
+		data:      make([]byte, size),
+		length:    info.samples,
+		loopStart: info.loopStart,
+		speed:     info.rate,
+		width:     info.width,
+		stereo:    info.channels,
+	}
+	m.resample(sc, sc.speed, sc.width, data[info.dataOffset:])
+	s.cache = sc
 
 	return sc
 }
