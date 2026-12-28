@@ -1828,12 +1828,6 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 		if c != 0 {
 			surfNum := node.FirstSurface
 
-			if float64(dot) < -backfaceEpsilon {
-				side = model.SurfPlaneBack
-			} else if float64(dot) > backfaceEpsilon {
-				side = 0
-			}
-
 			for ; c != 0; c, surfNum = c-1, surfNum+1 {
 				surf := &r.world.Surfaces[surfNum]
 
