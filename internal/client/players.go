@@ -70,7 +70,7 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 	return teams[best]
 }
 
-// TFColorToTeam is the Team Fortress team of a bottom colour.
+// TFColorToTeam is the Team Fortress team of a bottom color.
 func (c *Client) TFColorToTeam(color int) string {
 	var s string
 
@@ -108,7 +108,7 @@ func (c *Client) TFColorToTeam(color int) string {
 	return c.tfColorToTeamFailsafe(color)
 }
 
-// TFTeamToColor is the bottom colour of a Team Fortress team.
+// TFTeamToColor is the bottom color of a Team Fortress team.
 func (c *Client) TFTeamToColor(team string) int {
 	if qtext.CompareFold(team, c.TFColorToTeam(13)) == 0 {
 		return 13

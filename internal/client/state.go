@@ -199,7 +199,8 @@ type Session struct {
 	// private userinfo for sending to masterless servers
 	UserInfo protocol.Info
 
-	// on a local server these may differ from com_gamedirfile and com_gamedir
+	// the game directory of the connection; on a local server it may differ
+	// from the one of the file system
 	GameDirFile string
 	gameDir     string
 
@@ -209,7 +210,7 @@ type Session struct {
 	downloadNumber    int
 	downloadType      downloadType
 	DownloadPercent   int
-	DownloadRate      int // KB/s, average since downloadstarttime
+	DownloadRate      int // KB/s, average since the download started
 	downloadStartTime float64
 
 	// demo recording info must be here, because record is started before
@@ -474,7 +475,7 @@ type Client struct {
 	damagePitch float32
 	shiftEmpty  colorShift
 	Blend       [4]float32 // rgba 0.0 - 1.0
-	// gfx/rgbmap: a palette, then a bit count, box counts and the colours of
+	// gfx/rgbmap: a palette, then a bit count, box counts and the colors of
 	// each box
 	rgbMapCounts  []byte
 	rgbMapOffsets []uint32

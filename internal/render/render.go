@@ -40,7 +40,7 @@ const (
 	FlagLimitLerp   = 4
 )
 
-// PlayerSkin is the look a player chose: a skin by name and the colours of
+// PlayerSkin is the look a player chose: a skin by name and the colors of
 // the shirt and the trousers.
 type PlayerSkin struct {
 	Skin        string
@@ -55,7 +55,7 @@ type Entity struct {
 	Angles    qmath.Vec3
 	Model     *model.Model // nil = no model
 	SkinNum   int          // for Alias models
-	Skin      *PlayerSkin  // nil unless it wears the skin and colours of a player
+	Skin      *PlayerSkin  // nil unless it wears the skin and colors of a player
 	Flags     int
 	OldFrame  int
 	Frame     int
@@ -68,7 +68,7 @@ type Entity struct {
 // MaxLights is the size of the light table of a Scene.
 const MaxLights = 64
 
-// LightType is the colour of a Light.
+// LightType is the color of a Light.
 type LightType int
 
 // The light types, and their count.
@@ -171,7 +171,7 @@ type Renderer struct {
 	whiteTexNum  int
 
 	// The game palette. It is the slice the client loaded: checkGamma corrects
-	// it in place and the client matches colours against the corrected one.
+	// it in place and the client matches colors against the corrected one.
 	gamePalette       []byte
 	Gamma             float32 // of the -gamma parameter, 1 without it
 	gammaTable        [256]byte
@@ -259,7 +259,7 @@ type Renderer struct {
 	glows    [MaxLights]float32
 	numGlows int
 
-	// flat colours of walls, of floors and ceilings and of slopes, and the
+	// flat colors of walls, of floors and ceilings and of slopes, and the
 	// map they are for
 	flatColors [3][3]float32
 	flatMap    string
@@ -361,7 +361,7 @@ type Renderer struct {
 	crosshairY1          float32
 	crosshairRGBA        [4]byte
 
-	// the player picture of the menu in the colours last asked for
+	// the player picture of the menu in the colors last asked for
 	menuPlayerPic    Picture
 	menuPlayerW      int
 	menuPlayerH      int

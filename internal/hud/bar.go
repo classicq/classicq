@@ -89,7 +89,7 @@ func paletteColor(m int) int {
 	return 16*m + 8
 }
 
-// scr_scoreboard_forcecolors picks between the forced and the real colours
+// scr_scoreboard_forcecolors picks between the forced and the real colors
 func playerColors(s *client.Player) (top, bottom int) {
 	if scoreboardForceColors.Float() != 0 {
 		return int(s.TopColor), int(s.BottomColor)

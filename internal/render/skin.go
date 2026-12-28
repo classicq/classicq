@@ -37,7 +37,7 @@ const (
 	sourceTruecolor
 )
 
-// kind says whether the colours or the pixels are set
+// kind says whether the colors or the pixels are set
 type skinSource struct {
 	next *skinSource
 

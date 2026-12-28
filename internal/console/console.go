@@ -222,7 +222,7 @@ func layoutLine(offset uint32) {
 }
 
 // Relayout wraps the stored text into lines again, after the width or
-// the colour parsing changed.
+// the color parsing changed.
 func Relayout() {
 	if first != (last+1)%maxLines {
 		i := lines[first]
@@ -314,7 +314,7 @@ func Tail(max uint32, scrolled bool) (line, n uint32) {
 	return first % maxLines, end - first + 1
 }
 
-// Line returns the text of a line, the colour it starts in and the line
+// Line returns the text of a line, the color it starts in and the line
 // after it. The text is a view of the store, good until the next Print.
 func Line(i uint32) (text string, color uint16, next uint32) {
 	next = (i + 1) % maxLines

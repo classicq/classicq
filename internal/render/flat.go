@@ -31,7 +31,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// The flat colours: the switch, then the colour of the walls, of the floors
+// The flat colors: the switch, then the color of the walls, of the floors
 // and ceilings and of the slopes, each "r g b" or "off". The client registers
 // them.
 var (
@@ -177,7 +177,7 @@ func (r *Renderer) onFlatSlopes(v *cvar.Var, str string) bool {
 	return true
 }
 
-// UpdateFlatSurface takes the flat colour of a surface into the vertex colours
+// UpdateFlatSurface takes the flat color of a surface into the vertex colors
 // of its model.
 func UpdateFlatSurface(mod *model.Model, surface *model.Surface) {
 	if mod.VertColors != nil {
@@ -256,7 +256,7 @@ func (r *Renderer) flatByNormal(xMin, xMax, yMin, yMax, zMin, zMax, red, green, 
 	}
 }
 
-// FlatCommand is r_drawflat: it colours the surfaces whose normal lies within
+// FlatCommand is r_drawflat: it colors the surfaces whose normal lies within
 // the given limits.
 func (r *Renderer) FlatCommand() {
 	var limit [6]float32
@@ -280,7 +280,7 @@ func (r *Renderer) FlatCommand() {
 	r.flatByNormal(limit[0], limit[1], limit[2], limit[3], limit[4], limit[5], color[0], color[1], color[2], true)
 }
 
-// FlatSetCommand is r_drawflat_set: it colours one surface by number.
+// FlatSetCommand is r_drawflat_set: it colors one surface by number.
 func (r *Renderer) FlatSetCommand() {
 	if qtext.Argc() != 5 {
 		console.Printf("Usage: r_drawflat_set [surface] [r] [g] [b], colors should be in range of 0 to 1\n")
@@ -312,7 +312,7 @@ func (r *Renderer) FlatSetCommand() {
 	UpdateFlatSurface(mod, &mod.Surfaces[surface])
 }
 
-// FlatUnsetCommand is r_drawflat_unset: it takes the colour off one surface.
+// FlatUnsetCommand is r_drawflat_unset: it takes the color off one surface.
 func (r *Renderer) FlatUnsetCommand() {
 	if r.world == nil {
 		return
@@ -335,7 +335,7 @@ func (r *Renderer) FlatUnsetCommand() {
 	mod.Surfaces[surface].IsDrawFlat = false
 }
 
-// FlatWriteConfig is r_drawflat_writeconfig: it writes the coloured surfaces
+// FlatWriteConfig is r_drawflat_writeconfig: it writes the colored surfaces
 // of the map to its config.
 func (r *Renderer) FlatWriteConfig() {
 	if r.world == nil {
@@ -372,8 +372,8 @@ func (r *Renderer) FlatWriteConfig() {
 	f.Close()
 }
 
-// FlatNewMap colours the surfaces of the new map; mapName names the config
-// with the colours of single surfaces.
+// FlatNewMap colors the surfaces of the new map; mapName names the config
+// with the colors of single surfaces.
 func (r *Renderer) FlatNewMap(mapName string) {
 	r.flatMap = mapName
 

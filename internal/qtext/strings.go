@@ -82,7 +82,7 @@ func validColorInfo(s string, i int) bool {
 }
 
 // ColoredLen returns the visible length of a string with &cRGB and &r
-// colour codes.
+// color codes.
 func ColoredLen(s string) int {
 	count := 0
 	i := 0
@@ -100,7 +100,7 @@ func ColoredLen(s string) int {
 }
 
 // ColoredOffset returns the byte offset after maxLen visible characters;
-// lastColour, when not nil, receives the colour in effect there.
+// lastColor, when not nil, receives the color in effect there.
 func ColoredOffset(s string, maxLen uint, lastColor *uint16) int {
 	count := uint(0)
 	i := 0

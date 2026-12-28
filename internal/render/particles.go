@@ -489,7 +489,7 @@ func (r *Renderer) drawParticles() {
 	r.drawQMB()
 }
 
-// RunParticleEffect sprays count particles of a palette colour from org along
+// RunParticleEffect sprays count particles of a palette color from org along
 // dir: blood, gunshots, spikes.
 func (r *Renderer) RunParticleEffect(now float64, org, dir qmath.Vec3, color, count int) {
 	if color == 73 || color == 225 {

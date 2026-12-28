@@ -64,7 +64,7 @@ func chainSurfB2F(surf *model.Surface, chain **model.Surface) {
 type worldVB struct {
 	surfaces *model.Surface // key, shared with inline '*' submodels
 	buf      *sdl.GPUBuffer
-	verts    []vertex // CPU copy kept for drawflat colour rebuilds
+	verts    []vertex // CPU copy kept for drawflat color rebuilds
 	numVerts uint32
 	litVerts uint32
 }
@@ -122,7 +122,7 @@ func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int, firstIndex *u
 	return n
 }
 
-// streamed flat-coloured fan from a surface's fastpolys (fastsky, fastturb)
+// streamed flat-colored fan from a surface's fastpolys (fastsky, fastturb)
 func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
 	var firstVert, firstIndex uint32
 
@@ -1885,7 +1885,7 @@ func (r *Renderer) drawWorld() {
 
 	r.recursiveWorldNode(r.world, 0, 15)
 
-	// a batch keeps the buffer it was recorded with, so the flat colours
+	// a batch keeps the buffer it was recorded with, so the flat colors
 	// swap the buffer before the sky records the first ones
 	r.updateFlatColors(r.world)
 
@@ -2115,7 +2115,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 
 	m.NumVerts = litVerts
 	if litVerts != 0 {
-		// the flat colours reach the vertex colours through the surfaces
+		// the flat colors reach the vertex colors through the surfaces
 		m.VertCoords = make([]float32, 3*litVerts)
 		m.VertColors = make([]float32, 3*litVerts)
 	}

@@ -27,10 +27,10 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// LoadLitFiles turns the coloured lighting of .lit files on.
+// LoadLitFiles turns the colored lighting of .lit files on.
 var LoadLitFiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 
-// loadLitFile returns the coloured lighting of the world from its .lit file,
+// loadLitFile returns the colored lighting of the world from its .lit file,
 // or nil.
 func loadLitFile(name string, litName *string, litSize *int) []byte {
 	var data []byte

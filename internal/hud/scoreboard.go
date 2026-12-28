@@ -293,7 +293,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 			total = int(t - float64(s.EnterTime))
 			minutes = total / 60
 
-			// print the shirt/pants colour bars
+			// print the shirt/pants color bars
 			cx := colorsX
 			if h.client.Game.Teamplay != 0 {
 				cx = colorsX - 40

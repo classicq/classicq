@@ -78,7 +78,7 @@ func tgaPixel32(dest []byte, src []byte) {
 	dest[3] = src[3]
 }
 
-// LoadTGA reads a TGA file into 8 bit RGBA: true colour, colour mapped or
+// LoadTGA reads a TGA file into 8 bit RGBA: true color, color mapped or
 // grayscale, plain or run length encoded. The sizes to match are as in
 // LoadPNG.
 func LoadTGA(name string, matchWidth, matchHeight int) (pixels []byte, width, height int, err error) {

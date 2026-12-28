@@ -16,7 +16,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 // Package hud draws what a player reads off the screen during a game: the
-// status bar with health, armour, ammunition and the inventory, the frag
+// status bar with health, armor, ammunition and the inventory, the frag
 // counts next to it, the scoreboards, and the screens between levels. A HUD
 // reads the state of the client and draws through the renderer; when it
 // draws and how tall the bar is are up to the screen. From cl_sbar.c.

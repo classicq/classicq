@@ -119,7 +119,7 @@ var consoleFont = cvar.Var{Name: "gl_consolefont", Default: "classicq"}
 var crosshairAlpha = cvar.Var{Name: "crosshairalpha", Default: "1"}
 var smoothFont = cvar.Var{Name: "gl_smoothfont", Default: "0"}
 
-// The crosshair: its kind, colour and size and its offset from the middle of
+// The crosshair: its kind, color and size and its offset from the middle of
 // the view. The client registers them among its own.
 var (
 	Crosshair      = cvar.Var{Name: "crosshair", Default: "2", Flags: cvar.Archive}
@@ -301,7 +301,7 @@ func (r *Renderer) initCustomCrosshair() {
 }
 
 // ViewRectChanged takes the rectangle of the 3D view, which the crosshair is
-// centred in.
+// centered in.
 func (r *Renderer) ViewRectChanged(view Rect) {
 	r.crosshairView = view
 	r.recalcCrosshair()
@@ -473,7 +473,7 @@ func (r *Renderer) BeginText() {
 	r.textRendering++
 }
 
-// EndText ends a run of text drawing. The outermost one puts the text colour
+// EndText ends a run of text drawing. The outermost one puts the text color
 // back.
 func (r *Renderer) EndText() {
 	r.textRendering--
@@ -577,7 +577,7 @@ func (r *Renderer) alphaFillRGB(x, y, w, h int, red, green, blue, alpha float32)
 	r.uiQuad(r.whiteTexture(), 0, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
 }
 
-// AlphaFill blends the palette colour c over a rectangle.
+// AlphaFill blends the palette color c over a rectangle.
 func (r *Renderer) AlphaFill(x, y, w, h int, c int, alpha float32) {
 	red := float32(float64(r.gamePalette[c*3+0]) / 255.0)
 	green := float32(float64(r.gamePalette[c*3+1]) / 255.0)
@@ -586,7 +586,7 @@ func (r *Renderer) AlphaFill(x, y, w, h int, c int, alpha float32) {
 	r.alphaFillRGB(x, y, w, h, red, green, blue, alpha)
 }
 
-// Fill paints a rectangle in the palette colour c.
+// Fill paints a rectangle in the palette color c.
 func (r *Renderer) Fill(x, y, w, h int, c int) {
 	r.AlphaFill(x, y, w, h, c, 1)
 }
@@ -670,7 +670,7 @@ func (r *Renderer) paletteToRGBA(source []byte, width, height int) []byte {
 }
 
 // TranslatedMenuPlayer returns the player picture of the setup menu in the
-// given shirt and trousers colours.
+// given shirt and trousers colors.
 func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	var trans [256]byte
 	var rgba [8192 * 4]byte

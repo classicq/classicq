@@ -1957,7 +1957,7 @@ func (c *Client) parseServerMessage() {
 			if i >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle for a bad style number")
 			}
-			c.netMessage.ReadUint8() // Discard the colour
+			c.netMessage.ReadUint8() // Discard the color
 			c.Scene.LightStyles[i].Map = qtext.Truncate(c.netMessage.ReadString(), protocol.MaxStyleString)
 			c.Scene.LightStyles[i].Length = len(c.Scene.LightStyles[i].Map)
 

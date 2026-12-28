@@ -78,7 +78,7 @@ func (m *Menu) drawSetup() {
 		if plyr != nil {
 			m.drawPic(plyr, 174, 106, 44, 52)
 		} else {
-			// no menuplyr.lmp - fall back to colour swatches
+			// no menuplyr.lmp - fall back to color swatches
 			m.fill(172, 104, 48, 28, 16*m.setupTop+8)
 			m.fill(172, 132, 48, 28, 16*m.setupBottom+8)
 		}

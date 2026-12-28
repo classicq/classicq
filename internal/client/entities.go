@@ -657,7 +657,7 @@ func (c *Client) linkPacketEntities() {
 			ent.FrameLerp = -1
 		}
 
-		// only players take their colours from a colour map
+		// only players take their colors from a color map
 		if state.Colormap >= 1 && state.Colormap <= protocol.MaxClients && ent.Model.Hint == model.HintPlayer {
 			ent.Skin = &c.Game.Players[state.Colormap-1].PlayerSkin
 		} else {

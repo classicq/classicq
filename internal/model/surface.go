@@ -105,7 +105,7 @@ type Surface struct {
 	Styles       [MaxLightmaps]byte
 	CachedLight  [MaxLightmaps]int // values currently used in lightmap
 	CachedDlight bool              // true if dynamic light in cache
-	Samples      []byte            // [numstyles*surfsize], into lightdata
+	Samples      []byte            // a block per style, in LightData
 }
 
 func (m *Model) loadVertexes(l *lump) error {

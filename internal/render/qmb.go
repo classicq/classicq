@@ -756,7 +756,7 @@ func (r *Renderer) drawQMB() {
 	r.flushRun()
 }
 
-// initParticle; the colour copy takes three components like VectorCopy
+// initParticle; the color copy takes three components like VectorCopy
 func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColor, size, time float32) *qmbParticle {
 	p := r.qmbFree
 	r.qmbFree = p.next

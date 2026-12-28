@@ -104,7 +104,7 @@ type Alias struct {
 	IndexMin     uint16
 	IndexMax     uint16
 	TexCoords    []float32
-	PoseVerts    []TriVertex // numverts * numposes
+	PoseVerts    []TriVertex // NumVerts * NumPoses
 
 	NumPoses int
 
@@ -192,7 +192,7 @@ func floodFillSkin(skin []byte, width, height int) {
 	in, out := 0, 0
 
 	// The search for opaque black in the palette compares against a value
-	// no entry has, so the fill has always used colour 0.
+	// no entry has, so the fill has always used color 0.
 	const filledColor = 0
 
 	// can't fill to filled color or to transparent color (used as visited marker)

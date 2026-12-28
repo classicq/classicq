@@ -117,7 +117,7 @@ func (r *Renderer) DrawString(x, y int, text string) {
 	r.EndText()
 }
 
-// DrawStringLen draws at most length characters of str.
+// DrawStringLen draws at most length characters of text.
 func (r *Renderer) DrawStringLen(x, y int, text string, length int) {
 	if length == 0 {
 		return
@@ -163,7 +163,7 @@ func hexToInt(c byte) int {
 	}
 }
 
-// DrawColoredString draws text with &cRGB colour codes in it. With coloured
+// DrawColoredString draws text with &cRGB color codes in it. With colored
 // text switched off the codes are skipped and red picks the brown half of the
 // font.
 func (r *Renderer) DrawColoredString(x, y int, text string, red bool) {
@@ -204,7 +204,7 @@ func (r *Renderer) DrawColoredString(x, y int, text string, red bool) {
 }
 
 // DrawColoredStringLen is DrawColoredString for at most length characters,
-// starting in the colour startColour.
+// starting in the color startColor.
 func (r *Renderer) DrawColoredStringLen(x, y int, text string, red bool, length int, startColor uint16) {
 	r.beginColoredText()
 

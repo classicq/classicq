@@ -87,7 +87,7 @@ func (r *Renderer) setPalette(palette []byte) {
 	r.paletteRGBABright[255] = 0 // 255 is transparent
 }
 
-// A colour as "r g b" or as a palette index, with full alpha.
+// A color as "r g b" or as a palette index, with full alpha.
 func (r *Renderer) stringToRGB(s string) [4]byte {
 	var rgb [4]byte
 

@@ -45,7 +45,7 @@ const (
 	maxNamedTextures = 16384
 )
 
-// the colour bytes of an RGBA pixel read as a little endian word
+// the color bytes of an RGBA pixel read as a little endian word
 const colorMaskRGBA = 0x00ffffff
 
 const maxTextures = 16384

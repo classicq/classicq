@@ -88,10 +88,9 @@ const (
 )
 
 // WriteDeltaEntity appends the fields of to that differ in from, the same
-// entity in an earlier update or its baseline. With force the entity is
-// written even if nothing changed. ext is the FTEX bits of the connection
-// the update is for: they widen the coordinates and make room for entity
-// and model numbers past the stock limits.
+// entity in an earlier update or its baseline; force writes the entity even
+// if nothing changed. ext is the FTEX bits of the connection: they widen
+// the coordinates and the entity and model numbers.
 func (b *Buffer) WriteDeltaEntity(from, to *EntityState, force bool, ext uint32) {
 	// send an update
 	bits := 0
