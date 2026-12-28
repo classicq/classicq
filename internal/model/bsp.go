@@ -228,12 +228,12 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []b
 	}
 
 	for i := range bspx.lumps {
-		lump := &bspx.lumps[i]
-		if lump.name == lumpName {
+		l := &bspx.lumps[i]
+		if l.name == lumpName {
 			if size != nil {
-				*size = int(lump.length)
+				*size = int(l.length)
 			}
-			return data[lump.offset : lump.offset+lump.length]
+			return data[l.offset : l.offset+l.length]
 		}
 	}
 
@@ -242,12 +242,12 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []b
 
 // Locate BSPX header past last BSP lump
 func loadBSPX(data []byte) *bspxHeader {
-	header := readHeader(data)
+	hdr := readHeader(data)
 	fileSize := len(data)
 
 	offset := 0
 	for i := range headerLumps {
-		end := int(header.lumps[i].offset + header.lumps[i].length)
+		end := int(hdr.lumps[i].offset + hdr.lumps[i].length)
 		if end > offset {
 			offset = end
 		}
@@ -270,11 +270,11 @@ func loadBSPX(data []byte) *bspxHeader {
 	bspx.lumps = make([]bspxLump, bspx.numLumps)
 	for i := range bspx.lumps {
 		b := data[offset+bspxHeaderSize+i*bspxLumpSize:]
-		lump := &bspx.lumps[i]
-		lump.name = qtext.CString(b[:24])
-		lump.offset = leLong(b[24:])
-		lump.length = leLong(b[28:])
-		if lump.offset < 0 || lump.length < 0 || uint32(lump.offset+lump.length) > uint32(fileSize) {
+		l := &bspx.lumps[i]
+		l.name = qtext.CString(b[:24])
+		l.offset = leLong(b[24:])
+		l.length = leLong(b[28:])
+		if l.offset < 0 || l.length < 0 || uint32(l.offset+l.length) > uint32(fileSize) {
 			return nil
 		}
 	}
@@ -285,9 +285,9 @@ func loadBSPX(data []byte) *bspxHeader {
 func (m *Model) loadBrush(buffer []byte) error {
 	m.Type = TypeBrush
 
-	header := readHeader(buffer)
+	hdr := readHeader(buffer)
 
-	m.BSPVersion = int(header.version)
+	m.BSPVersion = int(hdr.version)
 
 	if m.BSPVersion != BSPVersionQ1 && m.BSPVersion != BSPVersionHL && m.BSPVersion != BSPVersion2 {
 		return fmt.Errorf("BSP version %d, want %d (Quake), %d (Half-Life) or %d (BSP2)", m.BSPVersion, BSPVersionQ1, BSPVersionHL, BSPVersion2)
@@ -339,7 +339,7 @@ func (m *Model) loadBrush(buffer []byte) error {
 			continue
 		}
 
-		sum := checksum.MD4Fold(lumpData(&header.lumps[i])[:int(header.lumps[i].length)])
+		sum := checksum.MD4Fold(lumpData(&hdr.lumps[i])[:int(hdr.lumps[i].length)])
 
 		m.checksum ^= sum
 
@@ -360,7 +360,7 @@ func (m *Model) loadBrush(buffer []byte) error {
 		loadLeafs, loadNodes, loadClipNodes = m.loadLeafsBSP2, m.loadNodesBSP2, m.loadClipNodesBSP2
 	}
 
-	lumps := &header.lumps
+	lumps := &hdr.lumps
 
 	if err := m.loadEntities(&lumps[lumpEntities]); err != nil {
 		return err
