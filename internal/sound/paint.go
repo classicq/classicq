@@ -71,24 +71,14 @@ func (m *Mixer) transfer(endTime int) {
 }
 
 func (m *Mixer) paint(endTime int) {
-	var end int
-	var ch *channel
-	var sc *cache
-	var painted, count int
-
 	for m.paintedTime < endTime {
 		// the paint buffer can be smaller than what was asked for
-		end = endTime
-		if endTime-m.paintedTime > paintBufferSize {
-			end = m.paintedTime + paintBufferSize
-		}
+		end := min(endTime, m.paintedTime+paintBufferSize)
 
-		// clear the paint buffer
 		clear(m.paintBuffer[:end-m.paintedTime])
 
-		// paint in the channels.
-		for i := 0; i < m.numChannels; i++ {
-			ch = &m.channels[i]
+		for i := range m.numChannels {
+			ch := &m.channels[i]
 			if ch.sfx == nil {
 				continue
 			}
@@ -96,21 +86,15 @@ func (m *Mixer) paint(endTime int) {
 				continue
 			}
 			// an ambient channel can be on a sound that was never loaded
-			sc = ch.sfx.cache
+			sc := ch.sfx.cache
 			if sc == nil {
 				ch.sfx = nil
 				continue
 			}
 
-			painted = m.paintedTime
-
-			for painted < end { // paint up to end
-				if ch.end < end {
-					count = ch.end - painted
-				} else {
-					count = end - painted
-				}
-
+			painted := m.paintedTime
+			for painted < end {
+				count := min(ch.end, end) - painted
 				if count > 0 {
 					if sc.width == 1 {
 						m.paintFrom8(ch, sc, count)
@@ -149,10 +133,6 @@ func initScaleTable() {
 }
 
 func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
-	var data int
-	var leftScale, rightScale *[256]int32
-	var sfx []byte
-
 	if ch.leftVol > 255 {
 		ch.leftVol = 255
 	}
@@ -160,35 +140,29 @@ func (m *Mixer) paintFrom8(ch *channel, sc *cache, count int) {
 		ch.rightVol = 255
 	}
 
-	leftScale = &scaleTable[ch.leftVol>>3]
-	rightScale = &scaleTable[ch.rightVol>>3]
-	sfx = sc.data[ch.pos:]
+	leftScale := &scaleTable[ch.leftVol>>3]
+	rightScale := &scaleTable[ch.rightVol>>3]
+	samples := sc.data[ch.pos:][:count]
+	out := m.paintBuffer[:len(samples)]
 
-	for i := range count {
-		data = int(sfx[i])
-		m.paintBuffer[i].left += leftScale[data]
-		m.paintBuffer[i].right += rightScale[data]
+	for i, s := range samples {
+		out[i].left += leftScale[s]
+		out[i].right += rightScale[s]
 	}
 
 	ch.pos += count
 }
 
 func (m *Mixer) paintFrom16(ch *channel, sc *cache, count int) {
-	var data int32
-	var left, right int32
-	var leftVol, rightVol int32
-	var sfx []byte
+	leftVol := int32(ch.leftVol)
+	rightVol := int32(ch.rightVol)
+	samples := sc.data[2*ch.pos:][:2*count]
+	out := m.paintBuffer[:count]
 
-	leftVol = int32(ch.leftVol)
-	rightVol = int32(ch.rightVol)
-	sfx = sc.data[2*ch.pos:]
-
-	for i := range count {
-		data = int32(int16(uint16(sfx[2*i]) | uint16(sfx[2*i+1])<<8))
-		left = (data * leftVol) >> 8
-		right = (data * rightVol) >> 8
-		m.paintBuffer[i].left += left
-		m.paintBuffer[i].right += right
+	for i := range out {
+		s := int32(int16(binary.LittleEndian.Uint16(samples[2*i:])))
+		out[i].left += (s * leftVol) >> 8
+		out[i].right += (s * rightVol) >> 8
 	}
 
 	ch.pos += count
