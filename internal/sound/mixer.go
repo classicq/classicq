@@ -213,8 +213,6 @@ func (m *Mixer) Init() {
 		m.openDevice()
 	}
 
-	initScaleTable()
-
 	m.effects = make([]Effect, maxEffects)
 
 	m.numEffects = 0

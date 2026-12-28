@@ -25,7 +25,16 @@ import (
 
 const paintBufferSize = 512
 
+// scaleTable[v][s] is the 8 bit sample s at volume step v.
 var scaleTable [32][256]int32
+
+func init() {
+	for i := range scaleTable {
+		for j := range scaleTable[i] {
+			scaleTable[i][j] = int32(int8(j)) * int32(i) * 8
+		}
+	}
+}
 
 func (m *Mixer) transferStereo(endTime int) {
 	vol := int32(Volume.Float() * 256)
@@ -121,14 +130,6 @@ func (m *Mixer) paint(endTime int) {
 		// write it out in the format of the device
 		m.transfer(end)
 		m.paintedTime = end
-	}
-}
-
-func initScaleTable() {
-	for i := range 32 {
-		for j := range 256 {
-			scaleTable[i][j] = int32(int8(j)) * int32(i) * 8
-		}
 	}
 }
 
