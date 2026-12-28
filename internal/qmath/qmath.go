@@ -169,7 +169,7 @@ func (v *Vec3) NormalizeFast() {
 		i = 0x5f375a86 - (i >> 1)
 		f1 = math.Float32frombits(uint32(i))
 		f1 = f1 * (1.5 - f2*f1*f1)
-		*v = Scale(*v, f1)
+		v.SetScale(v, f1)
 	}
 }
 
@@ -355,7 +355,7 @@ func AngleVectors(angles Vec3, forward, right, up *Vec3) {
 }
 
 // Length is the Euclidean length.
-func (v Vec3) Length() float32 {
+func (v *Vec3) Length() float32 {
 	length := v[0]*v[0] + v[1]*v[1] + v[2]*v[2]
 	return float32(math.Sqrt(float64(length)))
 }
@@ -366,7 +366,7 @@ func (v *Vec3) Normalize() float32 {
 	length = float32(math.Sqrt(float64(length)))
 
 	if length != 0 {
-		*v = Scale(*v, 1/length)
+		v.SetScale(v, 1/length)
 	}
 
 	return length
