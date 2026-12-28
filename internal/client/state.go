@@ -359,6 +359,7 @@ type Client struct {
 	// the host and what it owns
 	host     Host
 	renderer *render.Renderer
+	window   *render.Window
 	mixer    *sound.Mixer
 	mouse    *input.Mouse
 
@@ -613,9 +614,10 @@ type Client struct {
 
 // Setup hands the client what the host owns and puts the state that does
 // not start at zero in place. It comes before any other call.
-func (c *Client) Setup(host Host, renderer *render.Renderer, mixer *sound.Mixer, mouse *input.Mouse) {
+func (c *Client) Setup(host Host, renderer *render.Renderer, win *render.Window, mixer *sound.Mixer, mouse *input.Mouse) {
 	c.host = host
 	c.renderer = renderer
+	c.window = win
 	c.mixer = mixer
 	c.mouse = mouse
 

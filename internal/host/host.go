@@ -50,19 +50,22 @@ var renderer render.Renderer
 // mixer is the one sound mixer.
 var mixer sound.Mixer
 
-var mouse = input.Mouse{Motion: renderer.MouseMovement}
+// win is the window of the game.
+var win render.Window
+
+var mouse = input.Mouse{Motion: win.MouseMovement}
 
 // statusBar draws the status bar and the scoreboards.
 var statusBar = hud.New(&renderer, &cl)
 
 // serverBrowser is the server browser screen.
-var serverBrowser = browser.New(&renderer)
+var serverBrowser = browser.New(&renderer, &win)
 
 // menus is the menu with all its screens.
-var menus = menu.New(menuHost{}, &renderer, &mixer, serverBrowser)
+var menus = menu.New(menuHost{}, &renderer, &win, &mixer, serverBrowser)
 
 // scr puts the frame together and routes the keys.
-var scr = screen.New(&renderer, &cl, statusBar, menus, serverBrowser)
+var scr = screen.New(&renderer, &win, &cl, statusBar, menus, serverBrowser)
 
 var registered = cvar.Var{Name: "registered", Default: "0"}
 
@@ -70,7 +73,7 @@ var registered = cvar.Var{Name: "registered", Default: "0"}
 // and command, runs the configuration files and opens the display.
 func Init(args []string) {
 	// first, because a fatal error shuts the client down
-	cl.Setup(clientHost{}, &renderer, &mixer, &mouse)
+	cl.Setup(clientHost{}, &renderer, &win, &mixer, &mouse)
 	sys.OnShutdown = shutdown
 	qerr.OnError = handleError
 
@@ -103,7 +106,10 @@ func Init(args []string) {
 	registerVars()
 	cmd.AddCommand("path", fs.PathCommand)
 
+	win.Register()
 	renderer.RegisterVideo()
+	win.RegisterMouse()
+	renderer.RegisterVsync()
 	cmd.AddCommand("vid_restart", restartVideo)
 	mixer.Register()
 	screen.RegisterImage()
@@ -267,6 +273,7 @@ func shutdown() {
 	if cl.VideoInitialized {
 		closeVideo()
 		renderer.Shutdown()
+		win.Shutdown()
 	}
 	model.Shutdown()
 	fs.Shutdown()

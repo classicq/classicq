@@ -42,6 +42,7 @@ type Host interface {
 type Menu struct {
 	host     Host
 	renderer *render.Renderer
+	window   *render.Window
 	mixer    *sound.Mixer
 	browser  *browser.Browser
 
@@ -109,13 +110,14 @@ type Menu struct {
 	demoData       [maxDemoFiles]dirEntry
 }
 
-// New returns a menu that draws through r, plays its sounds on mixer and
-// opens b from the multiplayer screen. What it needs from above goes through
-// host.
-func New(host Host, r *render.Renderer, mixer *sound.Mixer, b *browser.Browser) *Menu {
+// New returns a menu for the window w that draws through r, plays its sounds
+// on mixer and opens b from the multiplayer screen. What it needs from above
+// goes through host.
+func New(host Host, r *render.Renderer, w *render.Window, mixer *sound.Mixer, b *browser.Browser) *Menu {
 	m := &Menu{
 		host:              host,
 		renderer:          r,
+		window:            w,
 		mixer:             mixer,
 		browser:           b,
 		width:             320,
@@ -446,10 +448,10 @@ func (m *Menu) Toggle() {
 		}
 		input.KeyDest = input.DestGame
 		m.state = stateNone
-		m.renderer.SetMouseGrab(true)
+		m.window.SetMouseGrab(true)
 		return
 	} else {
-		m.renderer.SetMouseGrab(false)
+		m.window.SetMouseGrab(false)
 		m.mainCommand()
 	}
 }
@@ -472,7 +474,7 @@ func (m *Menu) leave(parent menuState) {
 	if m.topMenu == m.state {
 		m.state = stateNone
 		input.KeyDest = input.DestGame
-		m.renderer.SetMouseGrab(true)
+		m.window.SetMouseGrab(true)
 	} else {
 		m.state = parent
 		m.enterSound = true

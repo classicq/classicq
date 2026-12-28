@@ -46,7 +46,7 @@ func (m *Menu) mainKey(key input.Key) {
 	case input.KeyEscape:
 		input.KeyDest = input.DestGame
 		m.state = stateNone
-		m.renderer.SetMouseGrab(true)
+		m.window.SetMouseGrab(true)
 
 	case input.KeyUpArrow:
 		m.mixer.StartLocal("misc/menu1.wav")
@@ -119,7 +119,7 @@ func (m *Menu) multiplayerCommand() {
 func (m *Menu) openBrowser() {
 	input.KeyDest = input.DestGame
 	m.state = stateNone
-	m.renderer.SetMouseGrab(true)
+	m.window.SetMouseGrab(true)
 	m.browser.Activate()
 }
 
@@ -191,7 +191,7 @@ func (m *Menu) quitKey(key input.Key) {
 		} else {
 			input.KeyDest = input.DestGame
 			m.state = stateNone
-			m.renderer.SetMouseGrab(true)
+			m.window.SetMouseGrab(true)
 		}
 
 	case input.KeyEnter, 'Y', 'y':

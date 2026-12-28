@@ -18,8 +18,6 @@
 package render
 
 import (
-	"sync"
-
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -114,22 +112,16 @@ type View struct {
 	FovX, FovY float32
 }
 
-// Renderer is the window, the graphics device and everything drawn with
-// them. Its tables are large: there is one Renderer and it is never copied.
+// Renderer is the graphics device and everything drawn with it. Its tables
+// are large: there is one Renderer and it is never copied.
 type Renderer struct {
-	// the window
-	NoDisplay       bool // -nodisplay: neither a window nor a device
-	displayMu       sync.Mutex
-	display         *display
-	windowTitle     string
-	Video               // the display and the 2D canvas
-	FrameWidth      int // the frame in pixels
-	FrameHeight     int
-	justRestarted   int
-	mouseGrabWanted int
-	mouseGrabbed    int
-	conWidthSet     bool
-	conHeightSet    bool
+	// the display
+	window       *Window // drawn into, nil while the display is closed
+	Video                // the display and the 2D canvas
+	FrameWidth   int     // the frame in pixels
+	FrameHeight  int
+	conWidthSet  bool
+	conHeightSet bool
 
 	// the device with its targets, pipelines and samplers
 	device              *sdl.GPUDevice

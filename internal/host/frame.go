@@ -47,10 +47,11 @@ func Frame(dt float64) {
 		return
 	}
 
-	focusChanged := renderer.FocusChanged()
+	focusChanged := videoRestarted || win.FocusChanged()
+	videoRestarted = false
 
 	for {
-		key, down, ok := renderer.KeyEvent()
+		key, down, ok := win.KeyEvent()
 		if !ok {
 			break
 		}

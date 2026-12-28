@@ -38,6 +38,7 @@ import (
 // and the menu on top. It also hands each key to the one that takes it.
 type Screen struct {
 	renderer *render.Renderer
+	window   *render.Window
 	client   *client.Client
 	hud      *hud.HUD
 	menu     *menu.Menu
@@ -108,11 +109,12 @@ type Screen struct {
 	chatPos    int
 }
 
-// New returns a screen that draws the game of c through r, with h, m and b
-// on top.
-func New(r *render.Renderer, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
+// New returns a screen for the window w that draws the game of c through r,
+// with h, m and b on top.
+func New(r *render.Renderer, w *render.Window, c *client.Client, h *hud.HUD, m *menu.Menu, b *browser.Browser) *Screen {
 	return &Screen{
 		renderer:        r,
+		window:          w,
 		client:          c,
 		hud:             h,
 		menu:            m,

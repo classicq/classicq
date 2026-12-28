@@ -1,3 +1,4 @@
+// Copyright (C) 2006-2007 Mark Olsen
 // Copyright (C) 2026 classicQ contributors
 //
 // This program is free software; you can redistribute it and/or
@@ -18,49 +19,246 @@
 package render
 
 import (
+	"errors"
+	"os"
 	"runtime"
+	"sync"
 	"unsafe"
 
+	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/image"
 	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// The SDL side of the display. With -nodisplay no window is opened and SDL
-// is never called; the device code then has no device and skips its work.
+var videoRef = cvar.Var{Name: "vid_ref", Default: "gl", Flags: cvar.ROM}
 
-func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
-	v.SetFloatRaw(qtext.ParseFloat(value))
-	r.setVsync(int(v.Float()))
+// The window to open.
+var (
+	VideoFullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
+	VideoWidth      = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
+	VideoHeight     = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
+	VideoMode       = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
+)
+
+// GrabWindowedMouse keeps the mouse in the window also where the game does not
+// need it.
+var GrabWindowedMouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
+
+// Window is the window of the game with its keyboard and mouse. With
+// -nodisplay it has a size and nothing else, and SDL is never called.
+type Window struct {
+	NoDisplay bool // -nodisplay: no window is opened
+
+	mu           sync.Mutex // the network goroutine asks for the mouse movement
+	open         bool
+	handle       *sdl.Window
+	width        uint
+	height       uint
+	fullscreen   bool
+	input        input.Queue
+	focusChanged bool
+
+	// kept for the next window when this one closes
+	title      string
+	grabWanted bool
+	grabbed    bool
+}
+
+// Register registers the cvars of the window.
+func (w *Window) Register() {
+	cvar.SetGroup(cvar.GroupVideo)
+	cvar.Register(&videoRef)
+	cvar.Register(&VideoFullscreen)
+	cvar.Register(&VideoWidth)
+	cvar.Register(&VideoHeight)
+	cvar.Register(&VideoMode)
+	cvar.ResetGroup()
+}
+
+// RegisterMouse registers the cvar of the mouse grab.
+func (w *Window) RegisterMouse() {
+	GrabWindowedMouse.OnChange = w.onGrabWindowedMouse
+
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&GrabWindowedMouse)
+	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")
+	cvar.ResetGroup()
+}
+
+func (w *Window) onGrabWindowedMouse(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(float32(qtext.Atof(value)))
+
+	w.refreshGrab()
+
 	return false
 }
 
-var vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive}
+// Init starts the video subsystem of SDL, unless the program runs with
+// -nodisplay, and reports whether windows can be opened.
+func (w *Window) Init() bool {
+	w.NoDisplay = sys.Param("-nodisplay") != 0
+	if w.NoDisplay {
+		return true
+	}
 
-type display struct {
-	window *sdl.Window
-
-	width      uint
-	height     uint
-	fullscreen int
-
-	input input.Queue
-
-	focusChanged int
+	if sdl.WasInit(sdl.INIT_VIDEO) == 0 && !sdl.InitSubSystem(sdl.INIT_VIDEO) {
+		console.Printf("SDL_InitSubSystem(VIDEO) failed: %s\n", sdl.GetError())
+		return false
+	}
+	return true
 }
 
-func pumpEvents(d *display) {
-	var ev sdl.Event
+// Shutdown is the other end of Init.
+func (w *Window) Shutdown() {
+	if !w.NoDisplay && sdl.WasInit(sdl.INIT_VIDEO) != 0 {
+		sdl.QuitSubSystem(sdl.INIT_VIDEO)
+	}
 
-	if d.window == nil {
+	w.title = ""
+}
+
+// Open opens the window that vid_fullscreen, vid_width and vid_height ask
+// for and reports whether there is one. Without a display it only takes
+// their size.
+func (w *Window) Open() bool {
+	fullscreen := int(VideoFullscreen.Float()) != 0
+	width := uint(int(VideoWidth.Float()))
+	height := uint(int(VideoHeight.Float()))
+
+	var handle *sdl.Window
+	if !w.NoDisplay {
+		if width == 0 || height == 0 {
+			dm := sdl.GetCurrentDisplayMode(sdl.GetPrimaryDisplay())
+			if dm != nil {
+				if width == 0 {
+					width = uint(dm.W)
+				}
+				if height == 0 {
+					height = uint(dm.H)
+				}
+			} else {
+				if width == 0 {
+					width = 640
+				}
+				if height == 0 {
+					height = 480
+				}
+			}
+		}
+
+		flags := sdl.WINDOW_HIGH_PIXEL_DENSITY | sdl.WINDOW_HIDDEN
+		if fullscreen {
+			flags |= sdl.WINDOW_FULLSCREEN
+		} else {
+			flags |= sdl.WINDOW_RESIZABLE
+		}
+
+		handle = sdl.CreateWindow("classicQ", int32(width), int32(height), flags)
+		if handle == nil {
+			console.Printf("SDL_CreateWindow failed: %s\n", sdl.GetError())
+			return false
+		}
+		sdl.SetWindowPosition(handle, sdl.WINDOWPOS_CENTERED, sdl.WINDOWPOS_CENTERED)
+		sdl.ShowWindow(handle)
+
+		if runtime.GOOS != "windows" {
+			// Windows takes the icon from the exe resource; other platforms get the PNG
+			setIcon(handle)
+		}
+
+		pw, ph := int32(width), int32(height)
+		sdl.GetWindowSizeInPixels(handle, &pw, &ph)
+		width = uint(pw)
+		height = uint(ph)
+	}
+
+	w.mu.Lock()
+	w.open = true
+	w.handle = handle
+	w.width = width
+	w.height = height
+	w.fullscreen = fullscreen
+	w.input = input.Queue{}
+	w.focusChanged = false
+	w.mu.Unlock()
+
+	if w.title != "" {
+		w.SetTitle(w.title)
+	}
+
+	w.grabbed = false
+	w.refreshGrab()
+
+	return true
+}
+
+func setIcon(handle *sdl.Window) {
+	pixels, width, height, err := image.LoadPNG("icons/256.png", 0, 0)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			console.DPrintf("%v\n", err)
+		}
 		return
 	}
 
+	icon := sdl.CreateSurfaceFrom(int32(width), int32(height), sdl.PIXELFORMAT_RGBA32,
+		unsafe.Pointer(&pixels[0]), int32(width*4))
+	if icon != nil {
+		sdl.SetWindowIcon(handle, icon)
+		sdl.DestroySurface(icon)
+	}
+	runtime.KeepAlive(pixels)
+}
+
+// Close closes the window. The graphics device has to let go of it first.
+func (w *Window) Close() {
+	w.mu.Lock()
+
+	if w.handle != nil {
+		sdl.DestroyWindow(w.handle)
+	}
+
+	w.open = false
+	w.handle = nil
+	w.width = 0
+	w.height = 0
+	w.fullscreen = false
+	w.focusChanged = false
+
+	w.mu.Unlock()
+}
+
+// Handle returns the SDL window, nil when there is none.
+func (w *Window) Handle() *sdl.Window {
+	return w.handle
+}
+
+// Width is the width of the window in pixels.
+func (w *Window) Width() uint {
+	return w.width
+}
+
+// Height is the height of the window in pixels.
+func (w *Window) Height() uint {
+	return w.height
+}
+
+// Fullscreen reports whether the window is fullscreen.
+func (w *Window) Fullscreen() bool {
+	return w.fullscreen
+}
+
+func (w *Window) pumpEvents() {
+	if w.handle == nil {
+		return
+	}
+
+	var ev sdl.Event
 	for sdl.PollEvent(&ev) {
 		switch ev.Type() {
 		case sdl.EVENT_QUIT:
@@ -69,219 +267,89 @@ func pumpEvents(d *display) {
 		case sdl.EVENT_KEY_DOWN, sdl.EVENT_KEY_UP,
 			sdl.EVENT_MOUSE_BUTTON_DOWN, sdl.EVENT_MOUSE_BUTTON_UP,
 			sdl.EVENT_MOUSE_WHEEL, sdl.EVENT_MOUSE_MOTION:
-			d.input.Handle(&ev)
+			w.input.Handle(&ev)
 
 		case sdl.EVENT_WINDOW_FOCUS_GAINED, sdl.EVENT_WINDOW_FOCUS_LOST:
-			d.focusChanged = 1
+			w.focusChanged = true
 
 		case sdl.EVENT_WINDOW_RESIZED, sdl.EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-			var dw, dh int32
-			sdl.GetWindowSizeInPixels(d.window, &dw, &dh)
-			d.width = uint(dw)
-			d.height = uint(dh)
+			var pw, ph int32
+			sdl.GetWindowSizeInPixels(w.handle, &pw, &ph)
+			w.width = uint(pw)
+			w.height = uint(ph)
 		}
 	}
 }
 
-func (r *Renderer) registerDisplay() {
-	vsync.OnChange = r.onVsync
-	cvar.Register(&vsync)
-}
-
-func (r *Renderer) initDisplay() int {
-	r.NoDisplay = sys.Param("-nodisplay") != 0
-	if r.NoDisplay {
-		return 1
-	}
-
-	if sdl.WasInit(sdl.INIT_VIDEO) == 0 {
-		if !sdl.InitSubSystem(sdl.INIT_VIDEO) {
-			console.Printf("SDL_InitSubSystem(VIDEO) failed: %s\n", sdl.GetError())
-			return 0
-		}
-	}
-	return 1
-}
-
-func (r *Renderer) shutdownDisplay() {
-	r.shutdownDeviceAll()
-
-	if r.NoDisplay {
-		return
-	}
-
-	if sdl.WasInit(sdl.INIT_VIDEO) != 0 {
-		sdl.QuitSubSystem(sdl.INIT_VIDEO)
-	}
-}
-
-func (r *Renderer) openDisplay(width, height uint, fullscreen int, palette []byte) *display {
-	d := &display{}
-
-	if r.NoDisplay {
-		d.width = width
-		d.height = height
-		d.fullscreen = qmath.Btoi(fullscreen != 0)
-		// the white texture gets its number here, as it does with a device
-		r.initTextureTable()
-		return d
-	}
-
-	if width == 0 || height == 0 {
-		dm := sdl.GetCurrentDisplayMode(sdl.GetPrimaryDisplay())
-		if dm != nil {
-			if width == 0 {
-				width = uint(dm.W)
-			}
-			if height == 0 {
-				height = uint(dm.H)
-			}
-		} else {
-			if width == 0 {
-				width = 640
-			}
-			if height == 0 {
-				height = 480
-			}
-		}
-	}
-
-	flags := sdl.WINDOW_HIGH_PIXEL_DENSITY | sdl.WINDOW_HIDDEN
-	if fullscreen != 0 {
-		flags |= sdl.WINDOW_FULLSCREEN
-	} else {
-		flags |= sdl.WINDOW_RESIZABLE
-	}
-
-	d.window = sdl.CreateWindow("classicQ", int32(width), int32(height), flags)
-	if d.window == nil {
-		console.Printf("SDL_CreateWindow failed: %s\n", sdl.GetError())
-		return nil
-	}
-	sdl.SetWindowPosition(d.window, sdl.WINDOWPOS_CENTERED, sdl.WINDOWPOS_CENTERED)
-	sdl.ShowWindow(d.window)
-
-	if runtime.GOOS != "windows" {
-		// Windows takes the icon from the exe resource; other platforms get the PNG
-		iconPixels, iconW, iconH, err := image.LoadPNG("icons/256.png", 0, 0)
-		if imageLoaded(err) {
-			icon := sdl.CreateSurfaceFrom(int32(iconW), int32(iconH), sdl.PIXELFORMAT_RGBA32,
-				unsafe.Pointer(&iconPixels[0]), int32(iconW*4))
-			if icon != nil {
-				sdl.SetWindowIcon(d.window, icon)
-				sdl.DestroySurface(icon)
-			}
-			runtime.KeepAlive(iconPixels)
-		}
-	}
-
-	if r.initDevice(d.window, int(vsync.Float())) == 0 {
-		sdl.DestroyWindow(d.window)
-		return nil
-	}
-
-	w, h := int32(width), int32(height)
-	sdl.GetWindowSizeInPixels(d.window, &w, &h)
-	d.width = uint(w)
-	d.height = uint(h)
-	d.fullscreen = qmath.Btoi(fullscreen != 0)
-
-	return d
-}
-
-func (r *Renderer) closeDisplay(display *display) {
-	d := display
-	if d == nil {
-		return
-	}
-
-	r.shutdownDevice()
-	if d.window != nil {
-		sdl.DestroyWindow(d.window)
-	}
-}
-
-func displayBuffers(display *display) uint {
-	return 2
-}
-
-func (r *Renderer) endDisplayFrame(display *display) bool {
-	return r.endDeviceFrame()
-}
-
-func displayKeyEvent(d *display) (key input.Key, down, ok bool) {
-	if d == nil {
+// KeyEvent takes the next key event off the queue of the window, if there is
+// one.
+func (w *Window) KeyEvent() (key input.Key, down, ok bool) {
+	if !w.open {
 		return 0, false, false
 	}
 
-	key, down, ok = d.input.Next()
+	key, down, ok = w.input.Next()
 	if !ok {
-		pumpEvents(d)
-		key, down, ok = d.input.Next()
+		w.pumpEvents()
+		key, down, ok = w.input.Next()
 	}
 	return key, down, ok
 }
 
-func displayMouseMovement(display *display) (mouseX, mouseY int) {
-	d := display
-	if d == nil {
-		return 0, 0
+// MouseMovement returns how far the mouse has moved since the last call. The
+// network goroutine calls it too.
+func (w *Window) MouseMovement() (dx, dy int) {
+	w.mu.Lock()
+
+	if w.open {
+		dx, dy = w.input.Motion()
 	}
-	return d.input.Motion()
+
+	w.mu.Unlock()
+
+	return dx, dy
 }
 
-func grabMouse(display *display, grab int) {
-	d := display
-	if d != nil && d.window != nil {
-		sdl.SetWindowRelativeMouseMode(d.window, grab != 0)
-	}
+// SetMouseGrab says whether the game wants the mouse to itself.
+func (w *Window) SetMouseGrab(on bool) {
+	w.grabWanted = on
+
+	w.refreshGrab()
 }
 
-func setWindowTitle(display *display, text string) {
-	d := display
-	if d != nil && d.window != nil {
-		sdl.SetWindowTitle(d.window, text)
-	}
-}
-
-func displayWidth(display *display) uint {
-	if display != nil {
-		return display.width
-	}
-	return 0
-}
-
-func displayHeight(display *display) uint {
-	if display != nil {
-		return display.height
-	}
-	return 0
-}
-
-func displayFullscreen(display *display) bool {
-	return display != nil && display.fullscreen != 0
-}
-
-func displayFocusChanged(display *display) int {
-	d := display
-	if d == nil {
-		return 0
-	}
-	v := d.focusChanged
-	d.focusChanged = 0
-	return v
-}
-
-func (r *Renderer) beginDisplayFrame(display *display) {
-	d := display
-	if d != nil && d.window != nil {
-		r.beginDeviceFrame(uint32(d.width), uint32(d.height))
+// refreshGrab holds the mouse in a fullscreen window always and in any other
+// when the game wants it and in_grab_windowed_mouse lets it.
+func (w *Window) refreshGrab() {
+	if !w.open {
 		return
 	}
-	if r.NoDisplay {
-		// nothing presents the frame, so nothing else empties the buffers
-		r.resetUI()
-		r.resetBatches()
+
+	grab := w.fullscreen || (w.grabWanted && GrabWindowedMouse.Float() != 0)
+	if grab != w.grabbed {
+		w.grabbed = grab
+		if w.handle != nil {
+			sdl.SetWindowRelativeMouseMode(w.handle, grab)
+		}
+	}
+}
+
+// FocusChanged reports whether the window has gained or lost the focus since
+// the last call.
+func (w *Window) FocusChanged() bool {
+	changed := w.focusChanged
+	w.focusChanged = false
+	return changed
+}
+
+// SetTitle sets the title of the window.
+func (w *Window) SetTitle(text string) {
+	if !w.open {
+		return
+	}
+
+	w.title = text
+	if w.handle != nil {
+		sdl.SetWindowTitle(w.handle, text)
 	}
 }
 
@@ -297,8 +365,9 @@ func cStringFromSDL(p *byte) string {
 	return string(unsafe.Slice(p, n))
 }
 
-func (r *Renderer) displayClipboardText(display *display) string {
-	if r.NoDisplay {
+// ClipboardText returns the text on the clipboard.
+func (w *Window) ClipboardText() string {
+	if w.NoDisplay {
 		return ""
 	}
 	p := sdl.GetClipboardText()
@@ -307,8 +376,9 @@ func (r *Renderer) displayClipboardText(display *display) string {
 	return text
 }
 
-func (r *Renderer) setDisplayClipboardText(display *display, text string) {
-	if r.NoDisplay {
+// SetClipboardText puts text on the clipboard.
+func (w *Window) SetClipboardText(text string) {
+	if w.NoDisplay {
 		return
 	}
 	sdl.SetClipboardText(text)

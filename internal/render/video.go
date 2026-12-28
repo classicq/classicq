@@ -20,10 +20,7 @@ package render
 import (
 	"fmt"
 
-	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
-	"github.com/classicq/classicq/internal/input"
-	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -65,41 +62,19 @@ func (r *Renderer) onConHeight(v *cvar.Var, value string) bool {
 	return false
 }
 
-func (r *Renderer) onGrabWindowedMouse(v *cvar.Var, value string) bool {
-	v.SetFloatRaw(float32(qtext.Atof(value)))
-
-	r.refreshMouseGrab()
-
-	return false
-}
-
-var videoRef = cvar.Var{Name: "vid_ref", Default: "gl", Flags: cvar.ROM}
-
-// The display to open.
-var (
-	VideoFullscreen = cvar.Var{Name: "vid_fullscreen", Default: "1", Flags: cvar.Archive}
-	VideoWidth      = cvar.Var{Name: "vid_width", Default: "640", Flags: cvar.Archive}
-	VideoHeight     = cvar.Var{Name: "vid_height", Default: "480", Flags: cvar.Archive}
-	VideoMode       = cvar.Var{Name: "vid_mode", Default: "", Flags: cvar.Archive}
-)
-
 // The size of the 2D canvas, zero for one worked out from the window.
 var (
 	VideoConWidth  = cvar.Var{Name: "vid_conwidth", Default: "0", Flags: cvar.Archive}
 	VideoConHeight = cvar.Var{Name: "vid_conheight", Default: "0", Flags: cvar.Archive}
 )
 
-// GrabWindowedMouse keeps the mouse in the window also where the game does not
-// need it.
-var GrabWindowedMouse = cvar.Var{Name: "in_grab_windowed_mouse", Default: "0", Flags: cvar.Archive}
-
 func (r *Renderer) setConSize() {
 	var N int
 	var autoW, autoH int
 
-	if r.display != nil {
-		r.displayWidth = uint32(displayWidth(r.display))
-		r.displayHeight = uint32(displayHeight(r.display))
+	if r.window != nil {
+		r.displayWidth = uint32(r.window.Width())
+		r.displayHeight = uint32(r.window.Height())
 	} else {
 		r.displayWidth = 320
 		r.displayHeight = 240
@@ -171,34 +146,17 @@ func (r *Renderer) setConSize() {
 // CheckResize follows the window when its size has changed: the 2D canvas and
 // the view are worked out again. Call it once per frame.
 func (r *Renderer) CheckResize() {
-	if r.display == nil {
+	if r.window == nil {
 		return
 	}
 
-	w := uint32(displayWidth(r.display))
-	h := uint32(displayHeight(r.display))
-	if w == 0 || h == 0 || (w == r.displayWidth && h == r.displayHeight) {
+	width := uint32(r.window.Width())
+	height := uint32(r.window.Height())
+	if width == 0 || height == 0 || (width == r.displayWidth && height == r.displayHeight) {
 		return
 	}
 
 	r.setConSize()
-}
-
-func (r *Renderer) refreshMouseGrab() {
-	if r.display == nil {
-		return
-	}
-
-	newState := 0
-
-	if displayFullscreen(r.display) || (r.mouseGrabWanted != 0 && GrabWindowedMouse.Float() != 0) {
-		newState = 1
-	}
-
-	if newState != r.mouseGrabbed {
-		r.mouseGrabbed = newState
-		grabMouse(r.display, r.mouseGrabbed)
-	}
 }
 
 // Init gives the renderer the game palette and sets what does not start
@@ -223,190 +181,87 @@ func (r *Renderer) Init(palette []byte) {
 	r.flatChainTail = &r.flatChain
 	r.currentMVP = r.viewProj[:]
 	r.shadeDots = &vertexNormalDots[0]
-
-	if r.initDisplay() == 0 {
-		sys.Fatalf("couldn't start the video subsystem")
-	}
 }
 
 // Shutdown is the other end of Init.
 func (r *Renderer) Shutdown() {
-	r.shutdownDisplay()
-
-	r.windowTitle = ""
+	r.shutdownDeviceAll()
 }
 
-// RegisterVideo registers the cvars of the display.
+// RegisterVideo registers the cvars of the 2D canvas.
 func (r *Renderer) RegisterVideo() {
 	VideoConWidth.OnChange = r.onConWidth
 	VideoConHeight.OnChange = r.onConHeight
-	GrabWindowedMouse.OnChange = r.onGrabWindowedMouse
 
 	cvar.SetGroup(cvar.GroupVideo)
-	cvar.Register(&videoRef)
-	cvar.Register(&VideoFullscreen)
-	cvar.Register(&VideoWidth)
-	cvar.Register(&VideoHeight)
-	cvar.Register(&VideoMode)
 	cvar.Register(&VideoConWidth)
 	cvar.Register(&VideoConHeight)
-
-	cvar.SetGroup(cvar.GroupInputMouse)
-	cvar.Register(&GrabWindowedMouse)
-	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")
 	cvar.ResetGroup()
-
-	r.registerDisplay()
 }
 
-// Open opens the display and loads what the renderer draws with. It
+// Open starts drawing into w and loads what the renderer draws with. It
 // returns the gamma of the command line and whether one was given.
-func (r *Renderer) Open() (float32, bool) {
-	fullscreen := int(VideoFullscreen.Float())
-	width := int(VideoWidth.Float())
-	height := int(VideoHeight.Float())
-
-	r.displayMu.Lock()
-	r.display = r.openDisplay(uint(width), uint(height), fullscreen, r.gamePalette)
-	r.displayMu.Unlock()
-	if r.display != nil {
-		r.NumPages = int(displayBuffers(r.display))
-
-		r.setConSize()
-
-		if r.windowTitle != "" {
-			setWindowTitle(r.display, r.windowTitle)
-		}
-
-		r.mouseGrabbed = 2
-		r.refreshMouseGrab()
-
-		r.init3D()
-
-		gamma, given := r.checkGamma(r.gamePalette)
-		r.setPalette(r.gamePalette)
-
-		r.RecalcView = true // force a surface cache flush
-
-		r.loadEffectTextures()
-		r.initParticleTextures()
-
-		r.loadPictures()
-
-		return gamma, given
+func (r *Renderer) Open(w *Window) (float32, bool) {
+	if w.Handle() == nil {
+		// the white texture gets its number here, as it does with a device
+		r.initTextureTable()
+	} else if r.initDevice(w.Handle(), int(vsync.Float())) == 0 {
+		sys.Fatalf("unable to open a display")
 	}
+	r.window = w
 
-	sys.Fatalf("unable to open a display")
-	return 0, false
+	r.NumPages = 2
+
+	r.setConSize()
+
+	r.init3D()
+
+	gamma, given := r.checkGamma(r.gamePalette)
+	r.setPalette(r.gamePalette)
+
+	r.RecalcView = true // force a surface cache flush
+
+	r.loadEffectTextures()
+	r.initParticleTextures()
+
+	r.loadPictures()
+
+	return gamma, given
 }
 
-// IsOpen reports whether there is a display.
+// IsOpen reports whether there is a window to draw into.
 func (r *Renderer) IsOpen() bool {
-	return r.display != nil
+	return r.window != nil
 }
 
-// Close frees what Open loaded and closes the display.
+// Close frees what Open loaded and lets go of the window.
 func (r *Renderer) Close() {
-	r.displayMu.Lock()
-
 	r.freePictures()
 
-	if r.display != nil {
+	if r.window != nil {
 		r.shutdown3D()
-		r.closeDisplay(r.display)
+		r.shutdownDevice()
 
-		r.display = nil
+		r.window = nil
 	}
-
-	r.displayMu.Unlock()
 }
 
 // BeginFrame starts a frame and takes its size from the window.
 func (r *Renderer) BeginFrame() {
-	r.beginDisplayFrame(r.display)
+	w := r.window
+	if w.Handle() != nil {
+		r.beginDeviceFrame(uint32(w.Width()), uint32(w.Height()))
+	} else {
+		// nothing presents the frame, so nothing else empties the buffers
+		r.resetUI()
+		r.resetBatches()
+	}
 
-	r.FrameWidth = int(displayWidth(r.display))
-	r.FrameHeight = int(displayHeight(r.display))
+	r.FrameWidth = int(w.Width())
+	r.FrameHeight = int(w.Height())
 }
 
 // EndFrame sends the frame to the device and reports whether it went out.
 func (r *Renderer) EndFrame() bool {
-	return r.endDisplayFrame(r.display)
-}
-
-// KeyEvent takes the next key event off the queue of the window, if there is
-// one.
-func (r *Renderer) KeyEvent() (key input.Key, down, ok bool) {
-	return displayKeyEvent(r.display)
-}
-
-// MouseMovement returns how far the mouse has moved since the last call. The
-// network goroutine calls it too.
-func (r *Renderer) MouseMovement() (dx, dy int) {
-	r.displayMu.Lock()
-
-	if r.display != nil {
-		dx, dy = displayMouseMovement(r.display)
-	}
-
-	r.displayMu.Unlock()
-
-	return dx, dy
-}
-
-// SetMouseGrab says whether the game wants the mouse to itself.
-func (r *Renderer) SetMouseGrab(on bool) {
-	r.mouseGrabWanted = qmath.Btoi(on)
-
-	r.refreshMouseGrab()
-}
-
-// SetCaption sets the title of the window.
-func (r *Renderer) SetCaption(text string) {
-	if r.display != nil {
-		r.windowTitle = text
-
-		setWindowTitle(r.display, text)
-	}
-}
-
-// ClipboardText returns the text on the clipboard.
-func (r *Renderer) ClipboardText() string {
-	return r.displayClipboardText(r.display)
-}
-
-// SetClipboardText puts text on the clipboard.
-func (r *Renderer) SetClipboardText(text string) {
-	r.setDisplayClipboardText(r.display, text)
-}
-
-// WindowWidth is the width of the window in pixels.
-func (r *Renderer) WindowWidth() uint {
-	return displayWidth(r.display)
-}
-
-// WindowHeight is the height of the window in pixels.
-func (r *Renderer) WindowHeight() uint {
-	return displayHeight(r.display)
-}
-
-// Fullscreen reports whether the display is fullscreen.
-func (r *Renderer) Fullscreen() bool {
-	return displayFullscreen(r.display)
-}
-
-// Restarted makes the next FocusChanged report a change.
-func (r *Renderer) Restarted() {
-	r.justRestarted = 1
-}
-
-// FocusChanged reports whether the window has gained or lost the focus since
-// the last call.
-func (r *Renderer) FocusChanged() bool {
-	if r.justRestarted != 0 {
-		r.justRestarted = 0
-		return true
-	}
-
-	return displayFocusChanged(r.display) != 0
+	return r.endDeviceFrame()
 }

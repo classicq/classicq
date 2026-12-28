@@ -30,7 +30,8 @@ import (
 
 // Browser is the server browser screen over the server scanner.
 type Browser struct {
-	renderer *render.Renderer
+	renderer   *render.Renderer
+	gameWindow *render.Window
 
 	scanner      *scanner
 	checkScanner bool
@@ -91,10 +92,12 @@ type Browser struct {
 	sortedPlayers []*playerInfo // kept between frames
 }
 
-// New returns a server browser that draws through r.
-func New(r *render.Renderer) *Browser {
+// New returns a server browser that draws through r and copies addresses
+// to the clipboard of w.
+func New(r *render.Renderer, w *render.Window) *Browser {
 	return &Browser{
 		renderer:        r,
+		gameWindow:      w,
 		defaultSettings: true,
 		helpPrev:        -1,
 		countWidth:      1,

@@ -212,7 +212,7 @@ func (b *Browser) setClipboardCommand() {
 		text[i] = qtext.Readable[text[i]] & 127
 	}
 
-	b.renderer.SetClipboardText(string(text))
+	b.gameWindow.SetClipboardText(string(text))
 }
 
 type friend struct {

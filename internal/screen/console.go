@@ -77,11 +77,11 @@ func (s *Screen) ToggleConsole() {
 	if input.KeyDest == input.DestConsole {
 		if !s.needConsoleBackground() {
 			input.KeyDest = input.DestGame
-			s.renderer.SetMouseGrab(true)
+			s.window.SetMouseGrab(true)
 		}
 	} else {
 		input.KeyDest = input.DestConsole
-		s.renderer.SetMouseGrab(false)
+		s.window.SetMouseGrab(false)
 	}
 
 	if client.ClearNotify.Float() != 0 {

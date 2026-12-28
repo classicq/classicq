@@ -104,10 +104,10 @@ func (m *Menu) drawVideo() {
 	m.drawPic(m.videoTitlePic, (320-216)/2, 4, 216, 24)
 
 	m.print(160-(6*8)-4, 36, "Current mode:")
-	if m.renderer.Fullscreen() {
-		modeString = fmt.Sprintf("Fullscreen, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
+	if m.window.Fullscreen() {
+		modeString = fmt.Sprintf("Fullscreen, %dx%d", m.window.Width(), m.window.Height())
 	} else {
-		modeString = fmt.Sprintf("Windowed, %dx%d", m.renderer.WindowWidth(), m.renderer.WindowHeight())
+		modeString = fmt.Sprintf("Windowed, %dx%d", m.window.Width(), m.window.Height())
 	}
 
 	m.print(160-(len(modeString)*4), 44, modeString)
@@ -137,7 +137,7 @@ func (m *Menu) drawVideo() {
 
 		m.print(160-((16*8)/2), 84, "Available modes:")
 		for i, j = m.videoWindowBegin, 0; i < numWindowedResolutions && j < modeLines; i, j = i+1, j+1 {
-			if !m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedResolutions[i].width && m.renderer.WindowHeight() == windowedResolutions[i].height {
+			if !m.window.Fullscreen() && m.window.Width() == windowedResolutions[i].width && m.window.Height() == windowedResolutions[i].height {
 				m.printWhite(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
 			} else {
 				m.print(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
@@ -194,7 +194,7 @@ func (m *Menu) videoKey(key input.Key) {
 		m.enterSound = true
 
 		if m.videoType == 0 {
-			if !(!m.renderer.Fullscreen() && m.renderer.WindowWidth() == windowedResolutions[m.videoWindowCursor].width && m.renderer.WindowHeight() == windowedResolutions[m.videoWindowCursor].height) {
+			if !(!m.window.Fullscreen() && m.window.Width() == windowedResolutions[m.videoWindowCursor].width && m.window.Height() == windowedResolutions[m.videoWindowCursor].height) {
 				render.VideoWidth.SetFloat(float32(windowedResolutions[m.videoWindowCursor].width))
 				render.VideoHeight.SetFloat(float32(windowedResolutions[m.videoWindowCursor].height))
 				render.VideoFullscreen.SetFloat(0)

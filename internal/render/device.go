@@ -26,6 +26,7 @@ import (
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/sdl"
 	"github.com/classicq/classicq/internal/sys"
 )
@@ -520,6 +521,20 @@ func (r *Renderer) createSceneTargets(width, height uint32) int {
 	r.sceneWidth = width
 	r.sceneHeight = height
 	return 1
+}
+
+var vsync = cvar.Var{Name: "vid_vsync", Default: "0", Flags: cvar.Archive}
+
+func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
+	v.SetFloatRaw(qtext.ParseFloat(value))
+	r.setVsync(int(v.Float()))
+	return false
+}
+
+// RegisterVsync registers vid_vsync.
+func (r *Renderer) RegisterVsync() {
+	vsync.OnChange = r.onVsync
+	cvar.Register(&vsync)
 }
 
 func (r *Renderer) setVsync(vsync int) {

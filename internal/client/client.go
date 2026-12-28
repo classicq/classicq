@@ -331,7 +331,7 @@ func (c *Client) makeActive() {
 	}
 
 	if !c.Session.DemoPlayback {
-		c.renderer.SetCaption(fmt.Sprintf("classicQ: %s", c.Session.serverName))
+		c.window.SetTitle(fmt.Sprintf("classicQ: %s", c.Session.serverName))
 	}
 
 	console.ClearNotify()
@@ -339,7 +339,7 @@ func (c *Client) makeActive() {
 	c.ignorePostNewMap()
 
 	if input.KeyDest == input.DestGame {
-		c.renderer.SetMouseGrab(true)
+		c.window.SetMouseGrab(true)
 	}
 }
 
@@ -550,7 +550,7 @@ func (c *Client) Disconnect() {
 	c.Session.extensions2 = 0
 	c.Session.mvdExtensions = 0
 
-	c.renderer.SetCaption("classicQ")
+	c.window.SetTitle("classicQ")
 
 	// stop sounds (especially looping!)
 	c.mixer.StopAll()
@@ -574,7 +574,7 @@ func (c *Client) Disconnect() {
 	c.Session.serverAddr = sys.Addr{}
 	c.Session.State = Disconnected
 
-	c.renderer.SetMouseGrab(false)
+	c.window.SetMouseGrab(false)
 
 	if c.Session.Conn != nil {
 		c.Session.Conn.close()
@@ -1008,13 +1008,16 @@ func (c *Client) Init() {
 
 	c.initView()
 
+	if !c.window.Init() {
+		sys.Fatalf("couldn't start the video subsystem")
+	}
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
 	c.mixer.FileLoaded = func(name string, data []byte) {
 		c.checkModelFile(name, data)
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
-	c.mixer.NoDevice = c.renderer.NoDisplay // no SDL to open one with
+	c.mixer.NoDevice = c.window.NoDisplay // no SDL to open one with
 	c.mixer.Init()
 
 	c.Session.UserInfo = c.Session.UserInfo.SetStar("*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)

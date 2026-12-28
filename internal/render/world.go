@@ -2170,9 +2170,9 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 		}
 	}
 
-	// without a display the batches are still recorded against the CPU copy
+	// without a device the batches are still recorded against the CPU copy
 	buf := r.createVertexBuffer(verts)
-	if buf == nil && !r.NoDisplay {
+	if buf == nil && r.device != nil {
 		return
 	}
 

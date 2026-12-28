@@ -233,7 +233,7 @@ func (s *Screen) consoleKey(key input.Key) {
 		return
 	}
 	if ((key == 'V' || key == 'v') && input.Down(input.KeyCtrl)) || key == input.KeyPaste {
-		if clipText := s.renderer.ClipboardText(); clipText != "" {
+		if clipText := s.window.ClipboardText(); clipText != "" {
 			length := len(clipText)
 			if length+lineLen() > maxCommandLine-1 {
 				length = maxCommandLine - 1 - lineLen()
@@ -639,7 +639,7 @@ func (s *Screen) messageKey(key input.Key) {
 
 	// the paste goes into the console line, not into the chat line
 	if (key == 'V' || key == 'v') && input.Down(input.KeyCtrl) {
-		if clipText := s.renderer.ClipboardText(); clipText != "" {
+		if clipText := s.window.ClipboardText(); clipText != "" {
 			line := &s.keyLines[s.editIndex]
 			lineLen := len(qtext.CString(line[:]))
 			length := len(clipText)

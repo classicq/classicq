@@ -448,7 +448,7 @@ func (m *Menu) demosKey(key input.Key) {
 		} else {
 			input.KeyDest = input.DestGame
 			m.state = stateNone
-			m.renderer.SetMouseGrab(true)
+			m.window.SetMouseGrab(true)
 			if input.Down(input.KeyCtrl) {
 				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", m.demoDir, m.demoList[m.demoCursor+m.demoBase].name))
 			} else {
