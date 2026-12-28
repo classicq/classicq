@@ -830,10 +830,7 @@ type macro struct {
 var macros [maxMacros]macro
 var numMacros = 0
 
-// AddMacroFlags registers a $macro; f gives its text when a line is
-// expanded. A line that uses a teamplay macro may only run the commands
-// meant for team messages.
-func AddMacroFlags(name string, f func() string, teamplay bool) {
+func addMacro(name string, f func() string, teamplay bool) {
 	if numMacros == maxMacros {
 		sys.Fatalf("cmd: too many macros")
 	}
@@ -843,9 +840,15 @@ func AddMacroFlags(name string, f func() string, teamplay bool) {
 	numMacros++
 }
 
-// AddMacro registers a $macro that is not a teamplay one.
+// AddMacro registers a $macro; f gives its text when a line is expanded.
 func AddMacro(name string, f func() string) {
-	AddMacroFlags(name, f, false)
+	addMacro(name, f, false)
+}
+
+// AddTeamplayMacro registers a $macro of the team messages. A line that
+// uses one may only run the commands meant for team messages.
+func AddTeamplayMacro(name string, f func() string) {
+	addMacro(name, f, true)
 }
 
 // MacroValue returns the text of the macro s starts with, the length of

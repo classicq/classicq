@@ -840,53 +840,51 @@ func (c *Client) macroCountLastNearbyFriendlyPlayers() string {
 // Note: longer macro names like "armortype" must be defined
 // _before_ the shorter ones like "armor" to be parsed properly
 func (c *Client) addMacros() {
-	teamplay := true /* Yeah, I should fix this up some day */
-
 	cmd.AddMacro("qt", macroQuote)
 	cmd.AddMacro("latency", c.macroLatency)
 	cmd.AddMacro("time", c.macroTime)
 	cmd.AddMacro("date", c.macroDate)
 
-	cmd.AddMacroFlags("health", c.macroHealth, teamplay)
-	cmd.AddMacroFlags("armortype", c.macroArmorType, teamplay)
-	cmd.AddMacroFlags("armor", c.macroArmor, teamplay)
+	cmd.AddTeamplayMacro("health", c.macroHealth)
+	cmd.AddTeamplayMacro("armortype", c.macroArmorType)
+	cmd.AddTeamplayMacro("armor", c.macroArmor)
 
-	cmd.AddMacroFlags("shells", c.macroShells, teamplay)
-	cmd.AddMacroFlags("nails", c.macroNails, teamplay)
-	cmd.AddMacroFlags("rockets", c.macroRockets, teamplay)
-	cmd.AddMacroFlags("cells", c.macroCells, teamplay)
+	cmd.AddTeamplayMacro("shells", c.macroShells)
+	cmd.AddTeamplayMacro("nails", c.macroNails)
+	cmd.AddTeamplayMacro("rockets", c.macroRockets)
+	cmd.AddTeamplayMacro("cells", c.macroCells)
 
 	cmd.AddMacro("weaponnum", c.macroWeaponNum)
-	cmd.AddMacroFlags("weapons", c.macroWeapons, teamplay)
+	cmd.AddTeamplayMacro("weapons", c.macroWeapons)
 	cmd.AddMacro("weapon", c.macroWeapon)
 
-	cmd.AddMacroFlags("ammo", c.macroAmmo, teamplay)
+	cmd.AddTeamplayMacro("ammo", c.macroAmmo)
 
-	cmd.AddMacroFlags("bestweapon", c.macroBestWeapon, teamplay)
-	cmd.AddMacroFlags("bestammo", c.macroBestAmmo, teamplay)
+	cmd.AddTeamplayMacro("bestweapon", c.macroBestWeapon)
+	cmd.AddTeamplayMacro("bestammo", c.macroBestAmmo)
 
-	cmd.AddMacroFlags("powerups", c.macroPowerups, teamplay)
+	cmd.AddTeamplayMacro("powerups", c.macroPowerups)
 
-	cmd.AddMacroFlags("location", c.macroLocation, teamplay)
-	cmd.AddMacroFlags("deathloc", c.macroLastDeath, teamplay)
+	cmd.AddTeamplayMacro("location", c.macroLocation)
+	cmd.AddTeamplayMacro("deathloc", c.macroLastDeath)
 
-	cmd.AddMacroFlags("tookatloc", c.macroTookAtLoc, teamplay)
-	cmd.AddMacroFlags("tookloc", c.macroTookLoc, teamplay)
-	cmd.AddMacroFlags("took", c.macroTook, teamplay)
+	cmd.AddTeamplayMacro("tookatloc", c.macroTookAtLoc)
+	cmd.AddTeamplayMacro("tookloc", c.macroTookLoc)
+	cmd.AddTeamplayMacro("took", c.macroTook)
 
-	cmd.AddMacroFlags("pointatloc", c.macroPointNameAtLocation, teamplay)
-	cmd.AddMacroFlags("pointloc", c.macroPointLocation, teamplay)
-	cmd.AddMacroFlags("point", c.macroPointName, teamplay)
+	cmd.AddTeamplayMacro("pointatloc", c.macroPointNameAtLocation)
+	cmd.AddTeamplayMacro("pointloc", c.macroPointLocation)
+	cmd.AddTeamplayMacro("point", c.macroPointName)
 
-	cmd.AddMacroFlags("need", c.macroNeed, teamplay)
+	cmd.AddTeamplayMacro("need", c.macroNeed)
 
-	cmd.AddMacroFlags("droploc", c.macroLastDrop, teamplay)
-	cmd.AddMacroFlags("droptime", c.macroLastDropTime, teamplay)
+	cmd.AddTeamplayMacro("droploc", c.macroLastDrop)
+	cmd.AddTeamplayMacro("droptime", c.macroLastDropTime)
 
 	cmd.AddMacro("tf_skin", c.macroTFSkin)
 
 	cmd.AddMacro("triggermatch", c.macroLastTriggerMatch)
 
-	cmd.AddMacroFlags("ledpoint", c.macroPointLED, teamplay)
-	cmd.AddMacroFlags("ledstatus", c.macroMyStatusLED, teamplay)
+	cmd.AddTeamplayMacro("ledpoint", c.macroPointLED)
+	cmd.AddTeamplayMacro("ledstatus", c.macroMyStatusLED)
 }
