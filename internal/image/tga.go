@@ -136,7 +136,7 @@ func decodeTGA(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, h
 		}
 	} else if header.imageType == tgaMapped || header.imageType == tgaMappedRLE {
 		if header.pixelSize != 8 {
-			return nil, 0, 0, errors.New("bad pixel size for a colour mapped image")
+			return nil, 0, 0, errors.New("bad pixel size for a color mapped image")
 		}
 		if !(header.colormapSize == 15 || header.colormapSize == 16 || header.colormapSize == 24 || header.colormapSize == 32) {
 			return nil, 0, 0, errors.New("bad colormap size")

@@ -67,7 +67,7 @@ func (m *Mixer) openDevice() {
 	}
 
 	if m.NoDevice {
-		console.ErrorPrintf("Unable to initialise sound output.\n")
+		console.ErrorPrintf("Unable to initialize sound output.\n")
 		m.started = false
 		return
 	}
@@ -90,7 +90,7 @@ func (m *Mixer) openDevice() {
 	}
 
 	if m.dev == nil {
-		console.ErrorPrintf("Unable to initialise sound output.\n")
+		console.ErrorPrintf("Unable to initialize sound output.\n")
 		if !auto {
 			console.Printf("WARNING: You have specified a custom s_driver which may be the cause of failure. Try setting it to \"auto\"\n")
 		}

@@ -129,7 +129,7 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 
 	if data != nil {
 		if cvar.Developer.Float() != 0 || cvar.WarnCmd.Float() != 0 {
-			console.Printf("Static coloured lighting loaded (%s)\n", source)
+			console.Printf("Static colored lighting loaded (%s)\n", source)
 		}
 
 		m.LightData = data

@@ -543,7 +543,7 @@ func (cn *Conn) doReceive() {
 
 								cn.huffman = netchan.FindHuffman(value)
 								if cn.huffman == nil {
-									console.Printf("Unable to initialise Huffman coding\n")
+									console.Printf("Unable to initialize Huffman coding\n")
 								} else {
 									cn.huffmanCRC = value
 								}
