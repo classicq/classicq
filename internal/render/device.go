@@ -531,16 +531,16 @@ func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
 	return false
 }
 
-func (r *Renderer) setVsync(vsync int) {
+func (r *Renderer) setVsync(want int) {
 	mode := sdl.GPU_PRESENTMODE_VSYNC
 
 	if r.device == nil || r.deviceWindow == nil {
 		return
 	}
 
-	if vsync == 0 && sdl.WindowSupportsGPUPresentMode(r.device, r.deviceWindow, sdl.GPU_PRESENTMODE_IMMEDIATE) {
+	if want == 0 && sdl.WindowSupportsGPUPresentMode(r.device, r.deviceWindow, sdl.GPU_PRESENTMODE_IMMEDIATE) {
 		mode = sdl.GPU_PRESENTMODE_IMMEDIATE
-	} else if vsync == -1 && sdl.WindowSupportsGPUPresentMode(r.device, r.deviceWindow, sdl.GPU_PRESENTMODE_MAILBOX) {
+	} else if want == -1 && sdl.WindowSupportsGPUPresentMode(r.device, r.deviceWindow, sdl.GPU_PRESENTMODE_MAILBOX) {
 		mode = sdl.GPU_PRESENTMODE_MAILBOX
 	}
 
@@ -572,7 +572,7 @@ func (r *Renderer) rebuildPostPipeline() int {
 
 // device, pipelines and shared buffers live for the whole process;
 // vid_restart only cycles the window, the swapchain and the texture table
-func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
+func (r *Renderer) initDevice(window *sdl.Window, want int) int {
 	var bci sdl.GPUBufferCreateInfo
 	var tci sdl.GPUTransferBufferCreateInfo
 	created := false
@@ -691,7 +691,7 @@ func (r *Renderer) initDevice(window *sdl.Window, vsync int) int {
 	}
 
 	r.initTextureTable()
-	r.setVsync(vsync)
+	r.setVsync(want)
 
 	return 1
 }

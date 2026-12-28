@@ -26,10 +26,10 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
-// NextFreeSuffix returns the lowest n for which no file filename_NNN exists
+// NextFreeSuffix returns the lowest n for which no file name_NNN exists
 // with any of the extensions; ok is false when all are taken. A relative
 // name is looked up under the base directory.
-func NextFreeSuffix(filename string, ext []string) (n int, ok bool) {
+func NextFreeSuffix(name string, ext []string) (n int, ok bool) {
 	maxExtLen := 0
 	for _, e := range ext {
 		if len(e) > maxExtLen {
@@ -38,10 +38,10 @@ func NextFreeSuffix(filename string, ext []string) (n int, ok bool) {
 	}
 
 	var base string
-	if qtext.At(filename, 0) == '/' || filepath.IsAbs(filename) {
-		base = filename
+	if qtext.At(name, 0) == '/' || filepath.IsAbs(name) {
+		base = name
 	} else {
-		base = BaseDir + "/" + filename
+		base = BaseDir + "/" + name
 	}
 
 	if len(base)+5+maxExtLen >= 1024 {

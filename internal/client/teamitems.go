@@ -304,7 +304,7 @@ func (c *Client) findNearestItem(flags int, found **item) int {
 	var ent, bestEnt *protocol.EntityState
 	var bestDist, dist float32
 	var org, v qmath.Vec3
-	var item *item
+	var it *item
 
 	org = c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
 
@@ -315,19 +315,19 @@ func (c *Client) findNearestItem(flags int, found **item) int {
 	*found = nil
 	for i := 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = c.modelItems[ent.ModelIndex]
-		if item == nil || item.flag&flags == 0 {
+		it = c.modelItems[ent.ModelIndex]
+		if it == nil || it.flag&flags == 0 {
 			continue
 		}
 
 		v = qmath.Sub(ent.Origin, org)
-		v = qmath.Add(v, item.offset)
+		v = qmath.Add(v, it.offset)
 		dist = qmath.Dot(&v, &v)
 
 		if dist <= bestDist {
 			bestDist = dist
 			bestEnt = ent
-			*found = item
+			*found = it
 		}
 	}
 
@@ -457,7 +457,7 @@ func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 }
 
 func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
-	var item *item
+	var it *item
 
 	if c.Game.Spectator != 0 {
 		return
@@ -491,8 +491,8 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 
 	// weapons
 	if s == "weapons/pkup.wav" {
-		if c.findNearestItem(itemWeapons, &item) != 0 {
-			c.execTookTrigger(item.cvar.String(), item.flag, org)
+		if c.findNearestItem(itemWeapons, &it) != 0 {
+			c.execTookTrigger(it.cvar.String(), it.flag, org)
 		} else if c.teamVars.statFrameCounts[protocol.StatItems] == c.Session.FrameCount {
 			if c.teamVars.items&^c.teamVars.oldItems&protocol.ItemLightning != 0 {
 				c.execTookTrigger(nameLG.String(), itemLG, c.Game.simOrigin)
@@ -517,7 +517,7 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 		var armorType int
 
 		armorUpdated = (c.teamVars.statFrameCounts[protocol.StatArmor] == c.Session.FrameCount)
-		armorType = c.findNearestItem(itemArmor, &item)
+		armorType = c.findNearestItem(itemArmor, &it)
 		if armorType == 1 || (armorType == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 100) {
 			c.execTookTrigger(nameGA.String(), itemGA, org)
 		} else if armorType == 2 || (armorType == 0 && armorUpdated && c.Game.Stats[protocol.StatArmor] == 150) {
@@ -530,10 +530,10 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 
 	// backpack, ammo or runes
 	if s == "weapons/lock4.wav" {
-		if c.findNearestItem(itemAmmo|itemPack|itemRunes, &item) == 0 {
+		if c.findNearestItem(itemAmmo|itemPack|itemRunes, &it) == 0 {
 			return
 		}
-		c.execTookTrigger(item.cvar.String(), item.flag, org)
+		c.execTookTrigger(it.cvar.String(), it.flag, org)
 	}
 }
 
@@ -552,54 +552,54 @@ type ItemVis struct {
 
 // ItemVisible reports whether the thing is in view with nothing solid in the
 // way.
-func (c *Client) ItemVisible(item *ItemVis) bool {
+func (c *Client) ItemVisible(vis *ItemVis) bool {
 	var end, v qmath.Vec3
 
-	if item.Dist <= item.Radius {
+	if vis.Dist <= vis.Radius {
 		return true
 	}
 
-	v = qmath.Neg(item.Dir)
+	v = qmath.Neg(vis.Dir)
 	v.NormalizeFast()
-	end = qmath.MA(item.EntityOrigin, item.Radius, v)
-	trace := c.moveState.TraceLine(&item.ViewOrigin, &end)
+	end = qmath.MA(vis.EntityOrigin, vis.Radius, v)
+	trace := c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(item.EntityOrigin, item.Radius, item.Right)
-	v = qmath.Sub(item.ViewOrigin, end)
+	end = qmath.MA(vis.EntityOrigin, vis.Radius, vis.Right)
+	v = qmath.Sub(vis.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, item.Radius, v)
-	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
+	end = qmath.MA(end, vis.Radius, v)
+	trace = c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(item.EntityOrigin, -item.Radius, item.Right)
-	v = qmath.Sub(item.ViewOrigin, end)
+	end = qmath.MA(vis.EntityOrigin, -vis.Radius, vis.Right)
+	v = qmath.Sub(vis.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, item.Radius, v)
-	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
+	end = qmath.MA(end, vis.Radius, v)
+	trace = c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
-	end = qmath.MA(item.EntityOrigin, item.Radius, item.Up)
-	v = qmath.Sub(item.ViewOrigin, end)
+	end = qmath.MA(vis.EntityOrigin, vis.Radius, vis.Up)
+	v = qmath.Sub(vis.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, item.Radius, v)
-	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
+	end = qmath.MA(end, vis.Radius, v)
+	trace = c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	if trace.Fraction == 1 {
 		return true
 	}
 
 	// use half the radius, otherwise it's possible to see through floor in some places
-	end = qmath.MA(item.EntityOrigin, -item.Radius/2, item.Up)
-	v = qmath.Sub(item.ViewOrigin, end)
+	end = qmath.MA(vis.EntityOrigin, -vis.Radius/2, vis.Up)
+	v = qmath.Sub(vis.ViewOrigin, end)
 	v.NormalizeFast()
-	end = qmath.MA(end, item.Radius, v)
-	trace = c.moveState.TraceLine(&item.ViewOrigin, &end)
+	end = qmath.MA(end, vis.Radius, v)
+	trace = c.moveState.TraceLine(&vis.ViewOrigin, &end)
 	return trace.Fraction == 1
 }
 
@@ -634,7 +634,7 @@ func (c *Client) findPoint() {
 	var best, rank float32 = -1, 0
 	var bestEnt *protocol.EntityState
 	var ang qmath.Vec3
-	var item, bestItem *item
+	var it, bestItem *item
 	var state, bestState *PlayerState
 	var info, bestInfo *Player
 	var visItem ItemVis
@@ -679,13 +679,13 @@ func (c *Client) findPoint() {
 	pak = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities
 	for i := 0; i < pak.Count; i++ {
 		ent = &pak.Entities[i]
-		item = c.modelItems[ent.ModelIndex]
-		if item == nil || item.flag&pointFlagsDMM == 0 {
+		it = c.modelItems[ent.ModelIndex]
+		if it == nil || it.flag&pointFlagsDMM == 0 {
 			continue
 		}
 		// special check for armors; the C switch falls through, so green needs
 		// all three flags and yellow the last two
-		if item.flag == (itemRA | itemYA | itemGA) {
+		if it.flag == (itemRA | itemYA | itemGA) {
 			if ent.SkinNum == 0 && pointFlagsDMM&itemGA == 0 {
 				continue
 			}
@@ -697,13 +697,13 @@ func (c *Client) findPoint() {
 			}
 		}
 
-		visItem.EntityOrigin = qmath.Add(ent.Origin, item.offset)
+		visItem.EntityOrigin = qmath.Add(ent.Origin, it.offset)
 		visItem.Dir = qmath.Sub(visItem.EntityOrigin, visItem.ViewOrigin)
 		visItem.Dist = qmath.Dot(&visItem.Dir, &visItem.Forward)
 		if ent.Effects&(effectBlue|effectRed|effectDimLight|effectBrightLight) != 0 {
 			visItem.Radius = 200
 		} else {
-			visItem.Radius = item.radius
+			visItem.Radius = it.radius
 		}
 
 		if rank = rankPoint(&visItem); rank < 0 {
@@ -714,7 +714,7 @@ func (c *Client) findPoint() {
 		if (rank < best || best < 0) && c.ItemVisible(&visItem) {
 			best = rank
 			bestEnt = ent
-			bestItem = item
+			bestItem = it
 		}
 	}
 

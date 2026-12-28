@@ -212,7 +212,7 @@ func (m *Menu) sortDemos() {
 
 func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
 	var order int
-	var sign int
+	var dir int
 
 	if order = int(d2.kind - d1.kind); order != 0 || d1.kind > entryDir {
 		return order
@@ -223,18 +223,18 @@ func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
 	}
 
 	if m.demoReverse {
-		sign = -1
+		dir = -1
 	} else {
-		sign = 1
+		dir = 1
 	}
 
 	switch m.demoSort {
 	case sortByName:
-		return sign * qtext.CompareFold(d1.name, d2.name)
+		return dir * qtext.CompareFold(d1.name, d2.name)
 	case sortBySize:
-		return sign * (d1.size - d2.size)
+		return dir * (d1.size - d2.size)
 	case sortByTime:
-		return -sign * d1.time.Compare(d2.time)
+		return -dir * d1.time.Compare(d2.time)
 	default:
 		sys.Fatalf("menu: unknown demo sort order %d", m.demoSort)
 		return 0

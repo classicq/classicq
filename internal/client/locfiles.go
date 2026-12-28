@@ -84,7 +84,7 @@ func byteAt(b []byte, i int) byte {
 func (c *Client) loadLocFile(path string, quiet bool) bool {
 	var p int
 	var locName string
-	var location []byte
+	var data []byte
 	var n, sign, line, numEntries int
 	var overflow bool
 	var coord qmath.Vec3
@@ -173,14 +173,14 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 
 		// parse location name
 		overflow = false
-		location = location[:0]
+		data = data[:0]
 	name:
 		for {
 			switch ch := byteAt(buf, p); ch {
 			case '\r':
 				p++
 			case '\n', 0:
-				c.addLocNode(coord, string(location))
+				c.addLocNode(coord, string(data))
 				numEntries++
 				if ch == '\n' {
 					p++
@@ -188,8 +188,8 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 
 				break name
 			default:
-				if len(location) < maxLocName-1 {
-					location = append(location, ch)
+				if len(data) < maxLocName-1 {
+					data = append(data, ch)
 				} else if !overflow {
 					overflow = true
 					console.Printf("Locfile warning (line %d): truncating loc name to %d chars\n", line, maxLocName-1)

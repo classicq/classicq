@@ -33,7 +33,7 @@ type filter struct {
 type filterField struct {
 	kind  int // 0 is a number, 1 is text
 	name  string
-	match func(server *serverInfo, filter *filter) bool
+	match func(server *serverInfo, f *filter) bool
 }
 
 const numFilterFields = 6
@@ -130,34 +130,34 @@ func compareText(sv, fv string, op int) bool {
 	return false
 }
 
-func matchPlayers(server *serverInfo, filter *filter) bool {
-	return compareNumber(float32(server.numPlayers), filter.number, filter.op)
+func matchPlayers(server *serverInfo, f *filter) bool {
+	return compareNumber(float32(server.numPlayers), f.number, f.op)
 }
 
-func matchMap(server *serverInfo, filter *filter) bool {
+func matchMap(server *serverInfo, f *filter) bool {
 	if server.mapName != nil {
-		return compareText(*server.mapName, filter.value, filter.op)
+		return compareText(*server.mapName, f.value, f.op)
 	}
 	return false
 }
 
-func matchHostname(server *serverInfo, filter *filter) bool {
+func matchHostname(server *serverInfo, f *filter) bool {
 	if server.hostname != nil {
-		return compareText(*server.hostname, filter.value, filter.op)
+		return compareText(*server.hostname, f.value, f.op)
 	}
 	return false
 }
 
-func matchTeamplay(server *serverInfo, filter *filter) bool {
-	return compareNumber(float32(server.teamplay), filter.number, filter.op)
+func matchTeamplay(server *serverInfo, f *filter) bool {
+	return compareNumber(float32(server.teamplay), f.number, f.op)
 }
 
-func matchMaxClients(server *serverInfo, filter *filter) bool {
-	return compareNumber(float32(server.maxClients), filter.number, filter.op)
+func matchMaxClients(server *serverInfo, f *filter) bool {
+	return compareNumber(float32(server.maxClients), f.number, f.op)
 }
 
-func matchPing(server *serverInfo, filter *filter) bool {
-	return compareNumber(float32(server.pingTime/1000), filter.number, filter.op)
+func matchPing(server *serverInfo, f *filter) bool {
+	return compareNumber(float32(server.pingTime/1000), f.number, f.op)
 }
 
 func hasPlayer(name string, server *serverInfo) bool {

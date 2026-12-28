@@ -168,11 +168,11 @@ func (c *Client) writeDemoCmd(pcmd *protocol.UserCmd) {
 }
 
 // Dumps the current net message, prefixed by the length and view angles
-func (c *Client) writeDemoMessage(msg *protocol.Buffer) {
+func (c *Client) writeDemoMessage(message *protocol.Buffer) {
 	c.demoWrite(f32le(c.demoRecordTime()))
 	c.demoWrite([]byte{protocol.DemRead})
-	c.demoWrite(i32le(int32(msg.Size)))
-	c.demoWrite(msg.Data[:msg.Size])
+	c.demoWrite(i32le(int32(message.Size)))
+	c.demoWrite(message.Data[:message.Size])
 	demoFlush()
 }
 
@@ -189,17 +189,17 @@ func (c *Client) writeDemoEntities() {
 	c.Session.demoMessage.WriteInt16(0) // end of packetentities
 }
 
-func (c *Client) writeStartupDemoMessage(msg *protocol.Buffer, seq int) {
+func (c *Client) writeStartupDemoMessage(message *protocol.Buffer, seq int) {
 	if !c.Session.demoRecording {
 		return
 	}
 
 	c.demoWrite(f32le(c.demoRecordTime()))
 	c.demoWrite([]byte{protocol.DemRead})
-	c.demoWrite(i32le(int32(msg.Size + 8)))
+	c.demoWrite(i32le(int32(message.Size + 8)))
 	c.demoWrite(i32le(int32(seq)))
 	c.demoWrite(i32le(int32(seq)))
-	c.demoWrite(msg.Data[:msg.Size])
+	c.demoWrite(message.Data[:message.Size])
 	demoFlush()
 }
 

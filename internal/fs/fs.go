@@ -104,13 +104,13 @@ func OpenRead(path string) (f *os.File, size int, err error) {
 
 // WriteFile writes data to a file under the base directory, creating the
 // directories on the way.
-func WriteFile(filename string, data []byte) error {
-	name := qtext.Truncate(BaseDir+"/"+filename, qtext.MaxOSPath)
+func WriteFile(name string, data []byte) error {
+	path := qtext.Truncate(BaseDir+"/"+name, qtext.MaxOSPath)
 
-	f, err := os.Create(name)
+	f, err := os.Create(path)
 	if err != nil {
-		CreatePath(name)
-		if f, err = os.Create(name); err != nil {
+		CreatePath(path)
+		if f, err = os.Create(path); err != nil {
 			return err
 		}
 	}
@@ -141,7 +141,7 @@ func compareName(p packFile, name string) int {
 // Open finds the file in the search path and returns it positioned at the
 // data, with the size of the data. A file inside a pak is the pak itself,
 // so reading goes on past that size.
-func Open(filename string) (f *os.File, size int, err error) {
+func Open(name string) (f *os.File, size int, err error) {
 	// search through the path, one element at a time
 	for search := searchPaths; search != nil; search = search.next {
 
@@ -149,10 +149,10 @@ func Open(filename string) (f *os.File, size int, err error) {
 		if search.pack != nil {
 			// look through all the pak file elements
 			pak := search.pack
-			if i, found := slices.BinarySearchFunc(pak.files, filename, compareName); found {
+			if i, found := slices.BinarySearchFunc(pak.files, name, compareName); found {
 				entry := &pak.files[i]
 				if cvar.Developer.Float() != 0 {
-					sys.Printf("PackFile: %s : %s\n", pak.filename, filename)
+					sys.Printf("PackFile: %s : %s\n", pak.filename, name)
 				}
 				// open a new file on the pakfile
 				f, err = os.Open(pak.filename)
@@ -163,7 +163,7 @@ func Open(filename string) (f *os.File, size int, err error) {
 				return f, int(entry.size), nil
 			}
 		} else {
-			path := qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath)
+			path := qtext.Truncate(search.filename+"/"+name, qtext.MaxOSPath)
 			f, err = os.Open(path)
 			if err != nil {
 				continue
@@ -176,24 +176,24 @@ func Open(filename string) (f *os.File, size int, err error) {
 	}
 
 	if cvar.Developer.Float() != 0 {
-		sys.Printf("FindFile: can't find %s\n", filename)
+		sys.Printf("FindFile: can't find %s\n", name)
 	}
-	return nil, 0, &os.PathError{Op: "open", Path: filename, Err: os.ErrNotExist}
+	return nil, 0, &os.PathError{Op: "open", Path: name, Err: os.ErrNotExist}
 }
 
 // Exists reports whether the search path has the file.
-func Exists(filename string) bool {
+func Exists(name string) bool {
 	// search through the path, one element at a time
 	for search := searchPaths; search != nil; search = search.next {
 		// is the element a pak file?
 		if search.pack != nil {
 			// look through all the pak file elements
 			pak := search.pack
-			if _, found := slices.BinarySearchFunc(pak.files, filename, compareName); found {
+			if _, found := slices.BinarySearchFunc(pak.files, name, compareName); found {
 				return true
 			}
 		} else {
-			f, err := os.Open(qtext.Truncate(search.filename+"/"+filename, qtext.MaxOSPath))
+			f, err := os.Open(qtext.Truncate(search.filename+"/"+name, qtext.MaxOSPath))
 			if err != nil {
 				continue
 			}
@@ -205,8 +205,8 @@ func Exists(filename string) bool {
 }
 
 // Load reads a whole file from the search path.
-func Load(path string) ([]byte, error) {
-	f, size, err := Open(path)
+func Load(name string) ([]byte, error) {
+	f, size, err := Open(name)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +215,7 @@ func Load(path string) ([]byte, error) {
 	_, err = io.ReadFull(f, buf)
 	f.Close()
 	if err != nil {
-		return nil, fmt.Errorf("reading %s: %w", path, err)
+		return nil, fmt.Errorf("reading %s: %w", name, err)
 	}
 
 	return buf, nil

@@ -734,18 +734,18 @@ func (c *Client) printHiddenMessage(buf *string) {
 		name = name[:31]
 	}
 
-	var msg string
+	var line string
 	if team {
-		msg = qtext.Snprintf(4096, "(%s): %s\n", name, parseFunChars(string(dest), true))
+		line = qtext.Snprintf(4096, "(%s): %s\n", name, parseFunChars(string(dest), true))
 	} else {
-		msg = qtext.Snprintf(4096, "%s: %s\n", name, parseFunChars(string(dest), true))
+		line = qtext.Snprintf(4096, "%s: %s\n", name, parseFunChars(string(dest), true))
 	}
 
-	flags = c.categorizeMessage(msg, &offset)
+	flags = c.categorizeMessage(line, &offset)
 
 	if flags == 2 {
-		tail, ok := c.filterMessage(msg[offset:])
-		msg = msg[:offset] + tail
+		tail, ok := c.filterMessage(line[offset:])
+		line = line[:offset] + tail
 		if !ok {
 			return
 		}
@@ -756,16 +756,16 @@ func (c *Client) printHiddenMessage(buf *string) {
 	}
 
 	if noFake.Float() == 1 || (noFake.Float() == 2 && flags != 2) {
-		m := []byte(msg)
+		m := []byte(line)
 		for i := range m {
 			if m[i] == 0x0D || (m[i] == 0x0A && i+1 < len(m)) {
 				m[i] = ' '
 			}
 		}
-		msg = string(m)
+		line = string(m)
 	}
 
-	console.Printf("%s", parseWhiteText(msg, team, offset))
+	console.Printf("%s", parseWhiteText(line, team, offset))
 }
 
 func (c *Client) countNearbyPlayers(dead bool) {

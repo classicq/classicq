@@ -82,11 +82,11 @@ func (v *Var) Bool() bool { return v.val != 0 }
 
 // SetStringRaw stores the string without callbacks, userinfo or the
 // number: for a value put back right after.
-func (v *Var) SetStringRaw(s string) { v.str, v.live = s, true }
+func (v *Var) SetStringRaw(value string) { v.str, v.live = value, true }
 
 // SetFloatRaw stores the number alone, the way a callback overrides a
 // change or a temporary switch is made.
-func (v *Var) SetFloatRaw(f float32) { v.val = f }
+func (v *Var) SetFloatRaw(value float32) { v.val = value }
 
 // Group is a named set of variables, the way the settings menu lists them.
 type Group struct {

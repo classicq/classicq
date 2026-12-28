@@ -237,12 +237,12 @@ func find(name string) (*Model, error) {
 			return nil, fmt.Errorf("%s: the map is not loaded", name)
 		}
 
-		submodel := qtext.Atoi(after)
-		if !(submodel > 0 && submodel < mod.NumSubmodels) {
+		index := qtext.Atoi(after)
+		if !(index > 0 && index < mod.NumSubmodels) {
 			return nil, fmt.Errorf("%s: no such submodel", name)
 		}
 
-		mod = &mod.Submodels[submodel-1]
+		mod = &mod.Submodels[index-1]
 	} else if mod == nil {
 		mod = &Model{}
 		mod.Name = name

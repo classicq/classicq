@@ -28,11 +28,11 @@ import (
 func (c *Client) calculateSkinForPlayer(slot uint) {
 	var ourPlayerNum int
 	var isTeam bool
-	var skin string
+	var name string
 	var state *PlayerState
 	var effects uint
 
-	skin = c.Game.Players[slot].userInfo.Value("skin")
+	name = c.Game.Players[slot].userInfo.Value("skin")
 
 	if c.Game.Spectator != 0 {
 		ourPlayerNum = c.TrackNum()
@@ -54,9 +54,9 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 		}
 
 		if isTeam && teamSkin.String() != "" {
-			skin = teamSkin.String()
+			name = teamSkin.String()
 		} else if !isTeam && enemySkin.String() != "" {
-			skin = enemySkin.String()
+			name = enemySkin.String()
 		}
 
 		state = &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[slot]
@@ -65,27 +65,27 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 
 			if effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
 				if isTeam && teamBothSkin.String() != "" {
-					skin = teamBothSkin.String()
+					name = teamBothSkin.String()
 				} else if !isTeam && enemyBothSkin.String() != "" {
-					skin = enemyBothSkin.String()
+					name = enemyBothSkin.String()
 				}
 			} else if effects&effectBlue != 0 {
 				if isTeam && teamQuadSkin.String() != "" {
-					skin = teamQuadSkin.String()
+					name = teamQuadSkin.String()
 				} else if !isTeam && enemyQuadSkin.String() != "" {
-					skin = enemyQuadSkin.String()
+					name = enemyQuadSkin.String()
 				}
 			} else if effects&effectRed != 0 {
 				if isTeam && teamPentSkin.String() != "" {
-					skin = teamPentSkin.String()
+					name = teamPentSkin.String()
 				} else if !isTeam && enemyPentSkin.String() != "" {
-					skin = enemyPentSkin.String()
+					name = enemyPentSkin.String()
 				}
 			}
 		}
 	}
 
-	c.Game.Players[slot].Skin = qtext.Truncate(skin, 64)
+	c.Game.Players[slot].Skin = qtext.Truncate(name, 64)
 }
 
 func (c *Client) calculateColorsForPlayer(slot uint) {

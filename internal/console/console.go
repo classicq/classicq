@@ -475,29 +475,29 @@ func Print(text string) {
 	}
 }
 
-// ScrollUp moves the view back by at most lines.
-func ScrollUp(lines uint32) {
+// ScrollUp moves the view back by at most n lines.
+func ScrollUp(n uint32) {
 	distance := int32(display - first)
 	if distance < 0 {
 		distance += int32(maxLines)
 	}
-	if lines > uint32(distance) {
-		lines = uint32(distance)
+	if n > uint32(distance) {
+		n = uint32(distance)
 	}
-	display -= lines
+	display -= n
 	display %= maxLines
 }
 
-// ScrollDown moves the view forward by at most lines.
-func ScrollDown(lines uint32) {
+// ScrollDown moves the view forward by at most n lines.
+func ScrollDown(n uint32) {
 	distance := int32(last - display)
 	if distance < 0 {
 		distance += int32(maxLines)
 	}
-	if lines > uint32(distance) {
-		lines = uint32(distance)
+	if n > uint32(distance) {
+		n = uint32(distance)
 	}
-	display += lines
+	display += n
 	display %= maxLines
 }
 

@@ -69,16 +69,16 @@ func (b *Browser) addFilterCommand() {
 		return
 	}
 
-	filter := -1
+	field := -1
 
 	for i := range numFilterFields {
 		if filterFields[i].name == qtext.Argv(2) {
-			filter = i
+			field = i
 			break
 		}
 	}
 
-	if filter == -1 {
+	if field == -1 {
 		console.Printf("%s: filter type %s not found.\n", qtext.Argv(0), qtext.Argv(2))
 		console.Printf("use sb_list_filter_types to get a list of available filters.\n")
 		return
@@ -87,7 +87,7 @@ func (b *Browser) addFilterCommand() {
 	operator := -1
 
 	var operators []string
-	if filterFields[filter].kind == 0 {
+	if filterFields[field].kind == 0 {
 		operators = numberOperators
 	} else {
 		operators = textOperators
@@ -108,7 +108,7 @@ func (b *Browser) addFilterCommand() {
 
 	b.defaultSettings = false
 
-	addFilter(tab, filter, operator, qtext.Argv(4))
+	addFilter(tab, field, operator, qtext.Argv(4))
 }
 
 func (b *Browser) tabLayoutCommand() {
@@ -179,11 +179,11 @@ func (b *Browser) writeConfig(f io.Writer) {
 		fmt.Fprintf(f, "sb_add_tab %s\n", tab.name)
 
 		if tab.name != "friends" {
-			for _, filter := range tab.filters {
-				if filterFields[filter.field].kind == 0 {
-					fmt.Fprintf(f, "sb_add_filter %s %s %s %f\n", tab.name, filterFields[filter.field].name, numberOperators[filter.op], filter.number)
+			for _, flt := range tab.filters {
+				if filterFields[flt.field].kind == 0 {
+					fmt.Fprintf(f, "sb_add_filter %s %s %s %f\n", tab.name, filterFields[flt.field].name, numberOperators[flt.op], flt.number)
 				} else {
-					fmt.Fprintf(f, "sb_add_filter %s %s %s %s\n", tab.name, filterFields[filter.field].name, textOperators[filter.op], filter.value)
+					fmt.Fprintf(f, "sb_add_filter %s %s %s %s\n", tab.name, filterFields[flt.field].name, textOperators[flt.op], flt.value)
 				}
 			}
 		}

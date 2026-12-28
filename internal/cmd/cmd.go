@@ -686,9 +686,9 @@ func Commands() iter.Seq[*Command] {
 	}
 }
 
-// AddCommand registers a command. One with a nil function is forwarded
+// AddCommand registers a command. One with a nil handler is forwarded
 // to the server.
-func AddCommand(name string, function Handler) {
+func AddCommand(name string, handler Handler) {
 	if cvar.Sealed {
 		fmt.Printf("Command \"%s\" registered too late\n", name)
 	}
@@ -709,7 +709,7 @@ func AddCommand(name string, function Handler) {
 		}
 	}
 
-	cmd := &Command{Name: name, fn: function}
+	cmd := &Command{Name: name, fn: handler}
 	cmd.next = commands
 	commands = cmd
 	cmd.hashNext = hash[key]
@@ -852,12 +852,12 @@ func AddMacro(name string, f func() string) {
 // its name and whether there is one.
 func MacroValue(s string) (value string, nameLen int, ok bool) {
 	for i := 0; i < numMacros; i++ {
-		macro := &macros[i]
-		if qtext.CompareFoldN(s, macro.name, uint(len(macro.name))) == 0 {
-			if CurrentBuffer == MainBuffer && macro.teamplay {
+		m := &macros[i]
+		if qtext.CompareFoldN(s, m.name, uint(len(m.name))) == 0 {
+			if CurrentBuffer == MainBuffer && m.teamplay {
 				CurrentBuffer = commsBuffer
 			}
-			return macro.function(), len(macro.name), true
+			return m.function(), len(m.name), true
 		}
 	}
 	return "", 0, false

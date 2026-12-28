@@ -649,12 +649,12 @@ func (c *Client) nextUpload() {
 	}
 	percent := c.uploadPos * 100 / size
 
-	msg := make([]byte, 0, 4+r)
-	msg = append(msg, protocol.ClcUpload)
-	msg = binary.LittleEndian.AppendUint16(msg, uint16(r))
-	msg = append(msg, byte(percent))
-	msg = append(msg, buffer...)
-	c.Session.Conn.AppendReliable(msg)
+	chunk := make([]byte, 0, 4+r)
+	chunk = append(chunk, protocol.ClcUpload)
+	chunk = binary.LittleEndian.AppendUint16(chunk, uint16(r))
+	chunk = append(chunk, byte(percent))
+	chunk = append(chunk, buffer...)
+	c.Session.Conn.AppendReliable(chunk)
 
 	console.DPrintf("UPLOAD: %6d: %d written\n", c.uploadPos-r, r)
 

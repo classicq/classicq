@@ -214,13 +214,13 @@ func FlatShotSurfaces(mod *model.Model, trace *pmove.Trace, hit func(*model.Surf
 				return
 			}
 
-			var vertex *model.Vertex
+			var v *model.Vertex
 			if e >= 0 {
-				vertex = &mod.Vertexes[mod.Edges[e].V[0]]
+				v = &mod.Vertexes[mod.Edges[e].V[0]]
 			} else {
-				vertex = &mod.Vertexes[mod.Edges[-e].V[1]]
+				v = &mod.Vertexes[mod.Edges[-e].V[1]]
 			}
-			points[x] = vertex.Position
+			points[x] = v.Position
 		}
 
 		if pointOnSurface(points, surface.NumEdges, trace.EndPos) != 0 && trace.DrawPlane == surface.Plane {
