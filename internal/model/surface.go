@@ -167,15 +167,15 @@ func (m *Model) loadEdgesBSP2(l *lump) error {
 
 // calcSurfaceExtents fills in the texture mins and the extents of a surface.
 func (m *Model) calcSurfaceExtents(s *Surface) error {
-	var mins, maxs [2]float32
-	var bmins, bmaxs [2]int
-	var v *Vertex
+	var mins [2]float32
 
 	mins[0], mins[1] = 999999, 999999
+	var maxs [2]float32
 	maxs[0], maxs[1] = -99999, -99999
 
 	tex := s.TexInfo
 
+	var v *Vertex
 	for i := 0; i < s.NumEdges; i++ {
 		e := m.SurfEdges[s.FirstEdge+i]
 		if e < 0 {
@@ -206,6 +206,7 @@ func (m *Model) calcSurfaceExtents(s *Surface) error {
 		}
 	}
 
+	var bmins, bmaxs [2]int
 	for i := range 2 {
 		bmins[i] = int(math.Floor(float64(mins[i] / 16)))
 		bmaxs[i] = int(math.Ceil(float64(maxs[i] / 16)))
@@ -268,13 +269,13 @@ func (m *Model) loadFaces(l *lump) error {
 	for surfNum := range count {
 		b := in[surfNum*faceSize:]
 		o := &out[surfNum]
-		var flags SurfFlags
 
 		o.FirstEdge = int(leLong(b[4:]))
 		o.NumEdges = int(leShort(b[8:]))
 
 		planeNum := int(leShort(b))
 		side := leShort(b[2:])
+		var flags SurfFlags
 		if side != 0 {
 			flags |= SurfPlaneBack
 		}
@@ -315,13 +316,13 @@ func (m *Model) loadFacesBSP2(l *lump) error {
 	for surfNum := range count {
 		b := in[surfNum*faceSizeBSP2:]
 		o := &out[surfNum]
-		var flags SurfFlags
 
 		o.FirstEdge = int(leLong(b[8:]))
 		o.NumEdges = int(leLong(b[12:]))
 
 		planeNum := int(leLong(b))
 		side := leLong(b[4:])
+		var flags SurfFlags
 		if side != 0 {
 			flags |= SurfPlaneBack
 		}

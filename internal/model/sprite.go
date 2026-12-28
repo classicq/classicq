@@ -84,8 +84,6 @@ type Sprite struct {
 }
 
 func (m *Model) loadSpriteFrame(data []byte, dst **SpriteFrame, frameNum int) []byte {
-	var origin [2]int
-
 	baseName := qtext.TruncateStripExt(qtext.FileName(m.Name), 64)
 
 	width := int(leLong(data[8:]))
@@ -98,6 +96,7 @@ func (m *Model) loadSpriteFrame(data []byte, dst **SpriteFrame, frameNum int) []
 
 	frame.width = width
 	frame.height = height
+	var origin [2]int
 	origin[0] = int(leLong(data))
 	origin[1] = int(leLong(data[4:]))
 

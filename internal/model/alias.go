@@ -188,7 +188,6 @@ const fillFifoMask = fillFifoSize - 1
 // floodFillSkin fills the background of a skin so mipmapping has no haloes.
 func floodFillSkin(skin []byte, width, height int) {
 	fillColor := skin[0] // assume this is the pixel to fill
-	var fifo [fillFifoSize]fillPoint
 	in, out := 0, 0
 
 	// The search for opaque black in the palette compares against a value
@@ -200,6 +199,7 @@ func floodFillSkin(skin []byte, width, height int) {
 		return
 	}
 
+	var fifo [fillFifoSize]fillPoint
 	fifo[in].x, fifo[in].y = 0, 0
 	in = (in + 1) & fillFifoMask
 
@@ -237,8 +237,6 @@ func floodFillSkin(skin []byte, width, height int) {
 }
 
 func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) ([]byte, error) {
-	var texNum, fbTexNum int
-
 	// taken once, as in the original: every flood fill works on the first skin
 	skin := data[4:]
 
@@ -261,7 +259,7 @@ func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) ([]byte, erro
 
 			identifier := qtext.Truncate(fmt.Sprintf("%s_%d", baseName, i), 64)
 
-			texNum, fbTexNum = host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[4:4+s])
+			texNum, fbTexNum := host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[4:4+s])
 
 			for k := range 4 {
 				alias.Tex[i][k] = texNum
@@ -283,7 +281,7 @@ func (m *Model) loadSkins(alias *Alias, numSkins int, data []byte) ([]byte, erro
 
 				identifier := qtext.Truncate(fmt.Sprintf("%s_%d_%d", baseName, i, j), 64)
 
-				texNum, fbTexNum = host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[:s])
+				texNum, fbTexNum := host.LoadSkin(m, identifier, alias.skinWidth, alias.skinHeight, data[:s])
 
 				alias.Tex[i][j&3] = texNum
 				alias.Fullbright[i][j&3] = fbTexNum

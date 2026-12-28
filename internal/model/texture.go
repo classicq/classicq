@@ -142,8 +142,6 @@ func IsAlphaTexture(name string) bool {
 const miptexSize = 40
 
 func (m *Model) loadTextures(l *lump) error {
-	var anims, altAnims [10]*Texture
-
 	if l.length == 0 {
 		m.Textures = nil
 		return nil
@@ -163,8 +161,6 @@ func (m *Model) loadTextures(l *lump) error {
 	}
 
 	for i := range numMiptex {
-		var offsets [MipLevels]uint32
-
 		offset := leLong(data[4+i*4:])
 		if offset == -1 {
 			continue
@@ -194,6 +190,7 @@ func (m *Model) loadTextures(l *lump) error {
 			return fmt.Errorf("texture %.16s is not 16 aligned", name)
 		}
 
+		var offsets [MipLevels]uint32
 		if !noData {
 			for j := range MipLevels {
 				offsets[j] = uint32(leLong(mt[24+j*4:]))
@@ -222,8 +219,8 @@ func (m *Model) loadTextures(l *lump) error {
 		}
 
 		// find the number of frames in the animation
-		anims = [10]*Texture{}
-		altAnims = [10]*Texture{}
+		anims := [10]*Texture{}
+		altAnims := [10]*Texture{}
 
 		total := int(qtext.At(tx.Name, 1))
 		altTotal := 0
@@ -350,15 +347,14 @@ func (m *Model) loadTexInfo(l *lump) error {
 }
 
 func openEntityWads(data string) error {
-	var token string
-	var ok bool
-
 	texWads.Close()
 
 	if data == "" {
 		return nil
 	}
-	if token, data, ok = qtext.Parse(data); !ok {
+	var ok bool
+	token, data, ok := qtext.Parse(data)
+	if !ok {
 		return nil
 	}
 

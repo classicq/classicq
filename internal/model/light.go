@@ -33,8 +33,6 @@ var LoadLitFiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 // loadLitFile returns the colored lighting of the world from its .lit file,
 // or nil.
 func loadLitFile(name string, litName *string, litSize *int) []byte {
-	var data []byte
-
 	if LoadLitFiles.Float() == 0 {
 		return nil
 	}
@@ -69,6 +67,7 @@ func loadLitFile(name string, litName *string, litSize *int) []byte {
 		f, size, err = fs.Open(*litName)
 	}
 
+	var data []byte
 	if err == nil {
 		var buf [8]byte
 
@@ -93,10 +92,6 @@ func loadLitFile(name string, litName *string, litSize *int) []byte {
 }
 
 func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
-	var litName string
-	var litSize int
-	var source string
-
 	m.LightData = nil
 	if l.length == 0 {
 		return
@@ -109,11 +104,14 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 	}
 
 	// check for a .lit file (highest priority for backwards compat)
+	var litName string
+	var litSize int
 	data := loadLitFile(m.Name, &litName, &litSize)
 	if data != nil && int(l.length)*3 != litSize {
 		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litName))
 		data = nil
 	}
+	var source string
 	if data != nil {
 		source = ".lit"
 	} else {
