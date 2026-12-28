@@ -531,12 +531,6 @@ func (r *Renderer) onVsync(v *cvar.Var, value string) bool {
 	return false
 }
 
-// RegisterVsync registers vid_vsync.
-func (r *Renderer) RegisterVsync() {
-	vsync.OnChange = r.onVsync
-	cvar.Register(&vsync)
-}
-
 func (r *Renderer) setVsync(vsync int) {
 	mode := sdl.GPU_PRESENTMODE_VSYNC
 

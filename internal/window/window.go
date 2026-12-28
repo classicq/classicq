@@ -70,21 +70,16 @@ type Window struct {
 	grabbed    bool
 }
 
-// Register registers the cvars of the window.
+// Register registers the cvars of the window and of the mouse grab.
 func (w *Window) Register() {
+	GrabWindowedMouse.OnChange = w.onGrabWindowedMouse
+
 	cvar.SetGroup(cvar.GroupVideo)
 	cvar.Register(&videoRef)
 	cvar.Register(&VideoFullscreen)
 	cvar.Register(&VideoWidth)
 	cvar.Register(&VideoHeight)
 	cvar.Register(&VideoMode)
-	cvar.ResetGroup()
-}
-
-// RegisterMouse registers the cvar of the mouse grab.
-func (w *Window) RegisterMouse() {
-	GrabWindowedMouse.OnChange = w.onGrabWindowedMouse
-
 	cvar.SetGroup(cvar.GroupInputMouse)
 	cvar.Register(&GrabWindowedMouse)
 	cmd.AddLegacy("_windowed_mouse", "in_grab_windowed_mouse")

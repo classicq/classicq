@@ -109,8 +109,6 @@ func Init(args []string) {
 
 	win.Register()
 	renderer.RegisterVideo()
-	win.RegisterMouse()
-	renderer.RegisterVsync()
 	cmd.AddCommand("vid_restart", restartVideo)
 	mixer.Register()
 	screen.RegisterImage()

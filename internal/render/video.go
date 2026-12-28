@@ -189,15 +189,17 @@ func (r *Renderer) Shutdown() {
 	r.shutdownDeviceAll()
 }
 
-// RegisterVideo registers the cvars of the 2D canvas.
+// RegisterVideo registers the cvars of the 2D canvas and of the vsync.
 func (r *Renderer) RegisterVideo() {
 	VideoConWidth.OnChange = r.onConWidth
 	VideoConHeight.OnChange = r.onConHeight
+	vsync.OnChange = r.onVsync
 
 	cvar.SetGroup(cvar.GroupVideo)
 	cvar.Register(&VideoConWidth)
 	cvar.Register(&VideoConHeight)
 	cvar.ResetGroup()
+	cvar.Register(&vsync)
 }
 
 // Open starts drawing into w and loads what the renderer draws with. It
