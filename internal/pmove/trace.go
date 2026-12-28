@@ -148,9 +148,6 @@ func HullCheck(hull *model.Hull, start, end *qmath.Vec3, trace *Trace) bool {
 // hullCheck traces the part of the line from p1 to p2 below clip node num.
 // p1f and p2f are the fractions of the whole trace at p1 and p2.
 func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, trace *Trace) bool {
-	var t1, t2, frac, midf float32
-	var mid qmath.Vec3
-
 	// check for empty
 	if num < 0 {
 		if num != model.ContentsSolid {
@@ -174,6 +171,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	node := &hull.ClipNodes[num]
 	plane := &hull.Planes[node.PlaneNum]
 
+	var t1, t2 float32
 	if plane.Type < 3 {
 		t1 = p1[plane.Type] - plane.Dist
 		t2 = p2[plane.Type] - plane.Dist
@@ -190,6 +188,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	}
 
 	// put the crosspoint distEpsilon units on the near side
+	var frac float32
 	if t1 < 0 {
 		frac = float32((float64(t1) + distEpsilon) / float64(t1-t2))
 	} else {
@@ -197,7 +196,8 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	}
 	frac = qtext.Bound(0, frac, 1)
 
-	midf = p1f + (p2f-p1f)*frac
+	midf := p1f + (p2f-p1f)*frac
+	var mid qmath.Vec3
 	for i := range 3 {
 		mid[i] = p1[i] + frac*(p2[i]-p1[i])
 	}
@@ -280,16 +280,14 @@ func (pm *State) testPlayerPosition(pos *qmath.Vec3) bool {
 // PlayerTrace moves the player's box from start to end against the PhysEnts
 // and returns the first thing it hits.
 func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
-	var trace, total Trace
-	var offset, localStart, localEnd, mins, maxs qmath.Vec3
-	var hull *model.Hull
-
 	// fill in a default trace
-	total = Trace{}
+	total := Trace{}
 	total.Fraction = 1
 	total.Ent = -1
 	total.EndPos = *end
 
+	var offset, localStart, localEnd, mins, maxs qmath.Vec3
+	var hull *model.Hull
 	for i := 0; i < pm.NumPhysEnts; i++ {
 		pe := &pm.PhysEnts[i]
 		// get the clipping hull
@@ -308,7 +306,7 @@ func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
 		localEnd.SetSub(end, &offset)
 
 		// fill in a default trace
-		trace = Trace{}
+		trace := Trace{}
 		trace.Fraction = 1
 		trace.AllSolid = true
 		trace.EndPos = *end
@@ -337,16 +335,14 @@ func (pm *State) PlayerTrace(start, end *qmath.Vec3) Trace {
 
 // TraceLine is PlayerTrace for a point instead of the player's box.
 func (pm *State) TraceLine(start, end *qmath.Vec3) Trace {
-	var trace, total Trace
-	var offset, localStart, localEnd qmath.Vec3
-	var hull *model.Hull
-
 	// fill in a default trace
-	total = Trace{}
+	total := Trace{}
 	total.Fraction = 1
 	total.Ent = -1
 	total.EndPos = *end
 
+	var localStart, localEnd qmath.Vec3
+	var hull *model.Hull
 	for i := 0; i < pm.NumPhysEnts; i++ {
 		pe := &pm.PhysEnts[i]
 		// get the clipping hull
@@ -356,13 +352,13 @@ func (pm *State) TraceLine(start, end *qmath.Vec3) Trace {
 			hull = hullForBox(&pe.Mins, &pe.Maxs)
 		}
 
-		offset = pe.Origin
+		offset := pe.Origin
 
 		localStart.SetSub(start, &offset)
 		localEnd.SetSub(end, &offset)
 
 		// fill in a default trace
-		trace = Trace{}
+		trace := Trace{}
 		trace.Fraction = 1
 		trace.AllSolid = true
 		trace.EndPos = *end

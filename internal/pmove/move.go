@@ -147,22 +147,21 @@ const maxClipPlanes = 5
 // The basic solid body movement clip that slides along multiple planes
 func (pm *State) slideMove() int {
 	var i, j int
-	var dir, primalVelocity, originalVelocity, end qmath.Vec3
+	var end qmath.Vec3
 	var planes [maxClipPlanes]qmath.Vec3
-	var trace Trace
 
 	numBumps := 4
 
 	blocked := 0
-	originalVelocity = pm.Velocity
-	primalVelocity = pm.Velocity
+	originalVelocity := pm.Velocity
+	primalVelocity := pm.Velocity
 	numPlanes := 0
 
 	timeLeft := pm.frameTime
 
 	for range numBumps {
 		end.SetMA(&pm.Origin, timeLeft, &pm.Velocity)
-		trace = pm.PlayerTrace(&pm.Origin, &end)
+		trace := pm.PlayerTrace(&pm.Origin, &end)
 
 		if trace.StartSolid || trace.AllSolid {
 			// entity is trapped in another solid
@@ -229,7 +228,7 @@ func (pm *State) slideMove() int {
 				pm.Velocity = qmath.Vec3{}
 				break
 			}
-			dir = qmath.Cross(planes[0], planes[1])
+			dir := qmath.Cross(planes[0], planes[1])
 			d := qmath.Dot(&dir, &pm.Velocity)
 			pm.Velocity.SetScale(&dir, d)
 		}
@@ -249,15 +248,10 @@ func (pm *State) slideMove() int {
 
 // Each intersection will try to step over the obstruction instead of sliding along it.
 func (pm *State) stepSlideMove(inAir bool) int {
-	var dest qmath.Vec3
-	var trace Trace
-	var original, originalVel, down, up, downVel qmath.Vec3
-	var downDist, upDist, step float32
-
 	// try sliding forward both on ground and up 16 pixels
 	// take the move that goes farthest
-	original = pm.Origin
-	originalVel = pm.Velocity
+	original := pm.Origin
+	originalVel := pm.Velocity
 
 	blocked := pm.slideMove()
 
@@ -265,6 +259,7 @@ func (pm *State) stepSlideMove(inAir bool) int {
 		return blocked // moved the entire distance
 	}
 
+	var step float32
 	if inAir {
 		// don't let us step up unless it's indeed a step we bumped in
 		// (that is, there's solid ground below)
@@ -278,9 +273,9 @@ func (pm *State) stepSlideMove(inAir bool) int {
 		} else {
 			org = original
 		}
-		dest = org
+		dest := org
 		dest[2] -= stepSize
-		trace = pm.PlayerTrace(&org, &dest)
+		trace := pm.PlayerTrace(&org, &dest)
 		if trace.Fraction == 1 || float64(trace.Plane.Normal[2]) < minStepNormal {
 			return blocked
 		}
@@ -292,16 +287,16 @@ func (pm *State) stepSlideMove(inAir bool) int {
 		step = stepSize
 	}
 
-	down = pm.Origin
-	downVel = pm.Velocity
+	down := pm.Origin
+	downVel := pm.Velocity
 
 	pm.Origin = original
 	pm.Velocity = originalVel
 
 	// move up a stair height
-	dest = pm.Origin
+	dest := pm.Origin
 	dest[2] += step
-	trace = pm.PlayerTrace(&pm.Origin, &dest)
+	trace := pm.PlayerTrace(&pm.Origin, &dest)
 	if !trace.StartSolid && !trace.AllSolid {
 		pm.Origin = trace.EndPos
 	}
@@ -327,11 +322,11 @@ func (pm *State) stepSlideMove(inAir bool) int {
 		if pm.Origin[2] < original[2] {
 			useDown = true
 		} else {
-			up = pm.Origin
+			up := pm.Origin
 
 			// decide which one went farther
-			downDist = (down[0]-original[0])*(down[0]-original[0]) + (down[1]-original[1])*(down[1]-original[1])
-			upDist = (up[0]-original[0])*(up[0]-original[0]) + (up[1]-original[1])*(up[1]-original[1])
+			downDist := (down[0]-original[0])*(down[0]-original[0]) + (down[1]-original[1])*(down[1]-original[1])
+			upDist := (up[0]-original[0])*(up[0]-original[0]) + (up[1]-original[1])*(up[1]-original[1])
 
 			if downDist >= upDist {
 				useDown = true
@@ -360,9 +355,6 @@ func (pm *State) stepSlideMove(inAir bool) int {
 
 // Handles both ground friction and water friction
 func (pm *State) friction() {
-	var drop float32
-	var start, stop qmath.Vec3
-
 	if pm.WaterJumpTime != 0 {
 		return
 	}
@@ -377,6 +369,7 @@ func (pm *State) friction() {
 		return
 	}
 
+	var drop float32
 	if pm.WaterLevel >= 2 {
 		// apply water friction, even if in fly mode
 		drop = speed * pm.Vars.WaterFriction * float32(pm.WaterLevel) * pm.frameTime
@@ -389,7 +382,9 @@ func (pm *State) friction() {
 
 		// if the leading edge is over a dropoff, increase friction
 		if pm.OnGround {
+			var start qmath.Vec3
 			start[0] = pm.Origin[0] + pm.Velocity[0]/speed*16
+			var stop qmath.Vec3
 			stop[0] = start[0]
 			start[1] = pm.Origin[1] + pm.Velocity[1]/speed*16
 			stop[1] = start[1]
@@ -444,7 +439,6 @@ func (pm *State) accelerate(wishDir *qmath.Vec3, wishSpeed, accel float32) {
 }
 
 func (pm *State) airAccelerate(wishDir *qmath.Vec3, wishSpeed, accel float32) {
-	var originalSpeed float32
 	wishSpd := wishSpeed
 
 	if pm.Type == Dead {
@@ -454,6 +448,7 @@ func (pm *State) airAccelerate(wishDir *qmath.Vec3, wishSpeed, accel float32) {
 		return
 	}
 
+	var originalSpeed float32
 	if pm.Vars.BunnySpeedCap > 0 {
 		originalSpeed = float32(math.Sqrt(float64(pm.Velocity[0]*pm.Velocity[0] + pm.Velocity[1]*pm.Velocity[1])))
 	}
@@ -485,7 +480,7 @@ func (pm *State) airAccelerate(wishDir *qmath.Vec3, wishSpeed, accel float32) {
 }
 
 func (pm *State) waterMove() {
-	var wishVel, wishDir qmath.Vec3
+	var wishVel qmath.Vec3
 
 	// user intentions
 	for i := range 3 {
@@ -498,7 +493,7 @@ func (pm *State) waterMove() {
 		wishVel[2] += float32(pm.Cmd.UpMove)
 	}
 
-	wishDir = wishVel
+	wishDir := wishVel
 	wishSpeed := wishDir.Normalize()
 
 	if wishSpeed > pm.Vars.MaxSpeed {
@@ -514,7 +509,7 @@ func (pm *State) waterMove() {
 }
 
 func (pm *State) flyMove() {
-	var wishVel, wishDir qmath.Vec3
+	var wishVel qmath.Vec3
 
 	for i := range 3 {
 		wishVel[i] = pm.forward[i]*float32(pm.Cmd.ForwardMove) + pm.right[i]*float32(pm.Cmd.SideMove)
@@ -522,7 +517,7 @@ func (pm *State) flyMove() {
 
 	wishVel[2] += float32(pm.Cmd.UpMove)
 
-	wishDir = wishVel
+	wishDir := wishVel
 	wishSpeed := wishDir.Normalize()
 
 	if wishSpeed > pm.Vars.MaxSpeed {
@@ -536,8 +531,6 @@ func (pm *State) flyMove() {
 }
 
 func (pm *State) airMove() {
-	var wishVel, wishDir qmath.Vec3
-
 	forwardMove := float32(pm.Cmd.ForwardMove)
 	sideMove := float32(pm.Cmd.SideMove)
 
@@ -546,12 +539,13 @@ func (pm *State) airMove() {
 	pm.forward.Normalize()
 	pm.right.Normalize()
 
+	var wishVel qmath.Vec3
 	for i := range 2 {
 		wishVel[i] = pm.forward[i]*forwardMove + pm.right[i]*sideMove
 	}
 	wishVel[2] = 0
 
-	wishDir = wishVel
+	wishDir := wishVel
 	wishSpeed := wishDir.Normalize()
 
 	// clamp to server defined max speed
@@ -596,7 +590,6 @@ func (pm *State) airMove() {
 // the Origin and snaps a standing player to the ground.
 func (pm *State) CategorizePosition() {
 	var point qmath.Vec3
-	var trace Trace
 
 	// if the player hull point one unit down is solid, the player is on ground
 
@@ -604,6 +597,7 @@ func (pm *State) CategorizePosition() {
 	point[0] = pm.Origin[0]
 	point[1] = pm.Origin[1]
 	point[2] = pm.Origin[2] - 1
+	var trace Trace
 	if pm.Velocity[2] > 180 {
 		pm.OnGround = false
 	} else {
@@ -722,9 +716,6 @@ func (pm *State) checkJump() {
 }
 
 func (pm *State) checkWaterJump() {
-	var spot qmath.Vec3
-	var flatForward qmath.Vec3
-
 	if pm.WaterJumpTime != 0 {
 		return
 	}
@@ -735,12 +726,13 @@ func (pm *State) checkWaterJump() {
 	}
 
 	// see if near an edge
+	var flatForward qmath.Vec3
 	flatForward[0] = pm.forward[0]
 	flatForward[1] = pm.forward[1]
 	flatForward[2] = 0
 	flatForward.Normalize()
 
-	spot = qmath.MA(pm.Origin, 24, flatForward)
+	spot := qmath.MA(pm.Origin, 24, flatForward)
 	spot[2] += 8
 	cont := pm.pointContents(&spot)
 	if cont != model.ContentsSolid {
@@ -784,8 +776,6 @@ func (pm *State) nudgePosition() {
 }
 
 func (pm *State) spectatorMove() {
-	var wishVel, wishDir qmath.Vec3
-
 	// friction
 	speed := pm.Velocity.Length()
 	if speed < 1 {
@@ -817,12 +807,13 @@ func (pm *State) spectatorMove() {
 	pm.forward.Normalize()
 	pm.right.Normalize()
 
+	var wishVel qmath.Vec3
 	for i := range 3 {
 		wishVel[i] = pm.forward[i]*forwardMove + pm.right[i]*sideMove
 	}
 	wishVel[2] += float32(pm.Cmd.UpMove)
 
-	wishDir = wishVel
+	wishDir := wishVel
 	wishSpeed := wishDir.Normalize()
 
 	// clamp to server defined max speed
