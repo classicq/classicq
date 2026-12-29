@@ -31,7 +31,7 @@ import (
 
 // Number is the client version, as shown in the window title and sent
 // in the userinfo.
-const Number = "3.6.0"
+const Number = "3.7.0"
 
 // Platform names the operating system the way the version strings do.
 var Platform = map[string]string{
