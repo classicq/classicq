@@ -99,7 +99,7 @@ func ColoredLen(s string) int {
 	return count
 }
 
-// ColoredOffset returns the byte offset after maxLen visible characters;
+// ColoredOffset returns the byte offset after maxLen visible characters.
 // lastColor, when not nil, receives the color in effect there.
 func ColoredOffset(s string, maxLen uint, lastColor *uint16) int {
 	count := uint(0)
@@ -183,8 +183,8 @@ func ParseRGB(source string, rgb *[3]float32) bool {
 
 var hourBuf [8]byte
 
-// HourString formats seconds as hh:mm:ss. The HUD asks every frame, so the
-// result shares one buffer and is valid until the next call.
+// HourString formats seconds as hh:mm:ss. The result shares one buffer
+// because the HUD asks every frame, and is valid until the next call.
 func HourString(total int) string {
 	tensHours := (total / 36000) % 10
 	hours := (total / 3600) % 10

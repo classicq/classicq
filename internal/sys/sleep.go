@@ -32,8 +32,8 @@ var sleepGranularity uint
 
 const numSamples = 50
 
-// abs(sleeptime - avg) of C: the unsigned difference is truncated to int
-// before abs
+// sleepDist returns the distance between t and avg. The unsigned difference
+// is cut to 32 bits before the absolute value is taken.
 func sleepDist(t uint64, avg uint) uint {
 	d := int32(uint32(t - uint64(avg)))
 	if d < 0 {

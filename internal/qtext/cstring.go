@@ -94,7 +94,8 @@ func Atoi(s string) int {
 	return int(v)
 }
 
-// Atof parses the longest decimal prefix like C's atof; no inf, nan or hex.
+// Atof parses the longest decimal prefix like C's atof, without inf, nan
+// or hex.
 func Atof(s string) float64 {
 	i := 0
 	for i < len(s) && (s[i] == ' ' || (s[i] >= '\t' && s[i] <= '\r')) {
@@ -180,8 +181,7 @@ func Snprintf(size int, format string, a ...any) string {
 var scratchBuf []byte
 
 // Scratchf is Snprintf into one reused buffer, for the frame paths. The
-// string is a view of that buffer, valid until the next call, so use it
-// right away.
+// string is a view of that buffer and is valid until the next call.
 func Scratchf(size int, format string, a ...any) string {
 	scratchBuf = fmt.Appendf(scratchBuf[:0], format, a...)
 	if len(scratchBuf) > size-1 {

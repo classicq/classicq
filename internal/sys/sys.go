@@ -37,8 +37,8 @@ func Printf(format string, a ...any) {
 	fmt.Fprintf(os.Stdout, format, a...)
 }
 
-// OnShutdown runs before the process exits through Fatalf or
-// Quit; the host sets it to its shutdown.
+// OnShutdown runs before the process exits through Fatalf or Quit. The
+// host sets it to its shutdown.
 var OnShutdown func()
 
 var inError bool
@@ -59,8 +59,8 @@ func Fatalf(format string, a ...any) {
 	os.Exit(1)
 }
 
-// StartupFatalf reports a failure before SDL is up. A GUI process has
-// no console, so Windows gets a native message box instead.
+// StartupFatalf reports a failure before SDL is up. On Windows it shows a
+// native message box because a GUI process has no console.
 func StartupFatalf(format string, a ...any) {
 	text := fmt.Sprintf(format, a...)
 	fmt.Fprintf(os.Stderr, "FATAL: %s\n", text)
@@ -76,12 +76,10 @@ func Quit() {
 	os.Exit(0)
 }
 
-// Sleep sleeps for about d; on Windows only for whole milliseconds of it.
+// Sleep sleeps for about d, on Windows only for whole milliseconds of it.
 func Sleep(d time.Duration) {
-	// C rounds up to whole milliseconds for Sleep(). Rounding down instead
-	// keeps the measured sleep granularity at zero: time.Sleep on Windows
-	// is too uneven for the granularity probe, and this way the limiter
-	// never sleeps past its deadline and spins the sub-millisecond rest.
+	// Rounding down keeps the frame limiter from sleeping past its deadline.
+	// It spins through the rest.
 	if runtime.GOOS == "windows" {
 		time.Sleep(d.Truncate(time.Millisecond))
 		return
@@ -107,7 +105,7 @@ func userSubdir() string {
 }
 
 // ExeDir returns the directory holding the executable, on macOS the one
-// holding the application bundle; "" when it cannot be found.
+// holding the application bundle, or "" when it cannot be found.
 func ExeDir() string {
 	path, err := os.Executable()
 	if err != nil {

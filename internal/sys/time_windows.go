@@ -22,9 +22,9 @@ import (
 	"unsafe"
 )
 
-// The Go monotonic clock on Windows steps with the system timer, too coarse
-// for the connection thread and the sleep granularity measurement, so the
-// performance counter is read directly.
+// The performance counter is read directly. The Go monotonic clock on
+// Windows steps with the system timer, too coarse for the connection thread
+// and the sleep granularity measurement.
 
 var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
@@ -36,7 +36,7 @@ var (
 	}()
 )
 
-// syscall.SyscallN keeps the pointer on the stack; (*LazyProc).Call would
+// syscall.SyscallN keeps the pointer on the stack. (*LazyProc).Call would
 // move it to the heap on every call, and the frame limiter spins on this.
 func performanceCounter() uint64 {
 	var now int64
@@ -44,7 +44,7 @@ func performanceCounter() uint64 {
 	return uint64(now)
 }
 
-// Seconds returns a monotonic time in seconds; only differences mean
+// Seconds returns a monotonic time in seconds. Only differences mean
 // anything.
 func Seconds() float64 {
 	return float64(performanceCounter()) / float64(qpcFreq)

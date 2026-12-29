@@ -52,7 +52,7 @@ func encodeByte(table *[256]encEntry, b byte, dst []byte, length *uint) {
 	for size != 0 {
 		n := min(bitsLeft, size)
 		// incompressible input runs past the end before the caller falls
-		// back to a raw copy; C has slack in its buffers, Go needs the check
+		// back to a raw copy
 		if o < uint(len(dst)) {
 			dst[o] |= bitSwap[code>>(16-bitsLeft)]
 		}
@@ -138,8 +138,7 @@ func (h *Huffman) Decompress(src, dst []byte) uint {
 		return srcLen - 1
 	}
 
-	// the decoder peeks up to two bytes past the data, as C does in its
-	// larger scratch buffer
+	// the decoder peeks up to two bytes past the data
 	var padded [protocol.MaxMsgLen + 1 + 4]byte
 	copy(padded[:], src[1:])
 

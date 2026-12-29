@@ -127,8 +127,7 @@ func (f *File) readDirectory() error {
 	for i := range f.lumps {
 		e := &f.lumps[i]
 
-		// cleanName stops at the first NUL, so a full 16 byte name is
-		// the unterminated case
+		// a name of the full 16 bytes has no terminating NUL
 		if len(e.name) == 16 {
 			return errors.New("unterminated lump name")
 		}

@@ -23,7 +23,7 @@ import "time"
 
 var startTime = time.Now()
 
-// Seconds returns a monotonic time in seconds; only differences mean
+// Seconds returns a monotonic time in seconds. Only differences mean
 // anything.
 func Seconds() float64 {
 	return time.Since(startTime).Seconds()

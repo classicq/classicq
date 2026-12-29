@@ -67,7 +67,7 @@ func (t *Textures) Close() {
 	t.lumps = nil
 }
 
-// Open adds the lumps of a WAD3 file to the set; a lump replaces an earlier
+// Open adds the lumps of a WAD3 file to the set. A lump replaces an earlier
 // one of the same name.
 func (t *Textures) Open(filename string) error {
 	var file *os.File
@@ -109,7 +109,7 @@ func (t *Textures) add(file *os.File) error {
 		return errors.New("too many textures in the open wads")
 	}
 
-	// the seek is absolute, so a wad inside a pak reads wrong
+	// a wad inside a pak reads wrong because the seek is absolute
 	dirOffset := int(int32(binary.LittleEndian.Uint32(header[8:])))
 	if _, err := file.Seek(int64(dirOffset), io.SeekStart); err != nil {
 		return err

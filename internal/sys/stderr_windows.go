@@ -30,7 +30,8 @@ func stderrHandleOK() bool {
 	return err == nil && h != 0 && h != syscall.InvalidHandle
 }
 
-// The runtime looks the handle up on every write, so panics follow it.
+// replaceStderr makes f the standard error handle. Panics go to f as well
+// because the runtime looks the handle up on every write.
 func replaceStderr(f *os.File) error {
 	which := int32(syscall.STD_ERROR_HANDLE) // a negative constant passed as a DWORD
 	r, _, err := setStdHandle.Call(uintptr(uint32(which)), f.Fd())

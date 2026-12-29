@@ -6,7 +6,7 @@ import (
 	"runtime"
 )
 
-// Mkdir creates the directory; failures are ignored.
+// Mkdir creates the directory and ignores failures.
 func Mkdir(path string) {
 	os.Mkdir(path, 0777)
 }
@@ -17,8 +17,8 @@ func Exists(path string) bool {
 	return err == nil
 }
 
-// Rename renames a file. On Windows it fails when the target exists, as
-// the C runtime does there.
+// Rename renames a file. On Windows it fails when the target exists, where
+// os.Rename would replace it.
 func Rename(oldpath, newpath string) error {
 	if runtime.GOOS == "windows" {
 		if _, err := os.Lstat(newpath); err == nil {

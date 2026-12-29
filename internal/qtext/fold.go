@@ -1,7 +1,7 @@
 package qtext
 
-// char is signed on x86, so bytes with the high bit set
-// compare as negative numbers.
+// signedLower lowers an ASCII letter and returns the byte as signed. Bytes
+// with the high bit set compare as negative numbers.
 func signedLower(c byte) int8 {
 	if c >= 'A' && c <= 'Z' {
 		return int8(c + ('a' - 'A'))

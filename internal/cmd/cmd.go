@@ -122,7 +122,7 @@ func InsertText(text string) {
 	MainBuffer.InsertText(text)
 }
 
-// Execute runs every buffer but the server's, which the client runs
+// Execute runs every buffer but the server's. The client runs that one
 // itself.
 func Execute() {
 	// drain startup commands stranded by a wait during the one-shot replay
@@ -246,7 +246,7 @@ func (b *Buffer) Execute() {
 			}
 		}
 
-		// don't execute lines without ending \n; this fixes problems with
+		// don't execute lines without ending \n. This fixes problems with
 		// partially stuffed aliases not being executed properly
 		if b == ServerBuffer && i == curSize {
 			break
@@ -347,7 +347,7 @@ func execCommand() {
 	if err != nil {
 		p := qtext.FileName(name)
 		if !strings.Contains(p, ".") {
-			// no extension, so try the default (.cfg)
+			// try the default extension
 			name += ".cfg"
 			f, err = fs.Load(name)
 		}
@@ -840,7 +840,7 @@ func addMacro(name string, f func() string, teamplay bool) {
 	numMacros++
 }
 
-// AddMacro registers a $macro; f gives its text when a line is expanded.
+// AddMacro registers a $macro whose text f gives when a line is expanded.
 func AddMacro(name string, f func() string) {
 	addMacro(name, f, false)
 }
@@ -981,7 +981,7 @@ func inList(list []string, name string) bool {
 	return false
 }
 
-// A complete command line has been parsed, so try to execute it
+// executeIn runs one command line with context as the current buffer.
 func executeIn(context *Buffer, text string) {
 	oldContext := CurrentBuffer
 	CurrentBuffer = context
@@ -1169,8 +1169,8 @@ func ifCommand() {
 }
 
 // EnableFunctions lets all commands run. Until the host calls it only
-// config loading does, and the other startup lines are held back; they
-// run here.
+// config loading does, and the other startup lines are held back to run
+// here.
 func EnableFunctions() {
 	functionsEnabled = true
 	savedBuffer.Execute()
@@ -1192,7 +1192,7 @@ func Init() {
 	AddCommand("if", ifCommand)
 	AddCommand("macrolist", macroListCommand)
 
-	// the cvar commands; the order of registration shows in completion
+	// the cvar commands, whose order of registration shows in completion
 	AddCommand("cvarlist", cvar.ListCommand)
 	AddCommand("toggle", cvar.ToggleCommand)
 	AddCommand("set", cvar.SetCommand)

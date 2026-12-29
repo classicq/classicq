@@ -51,8 +51,8 @@ var (
 // to a file, nil otherwise.
 var Log io.Writer
 
-// ParseColors mirrors the con_parsecolors cvar for the line layout;
-// the cvar callback keeps it current.
+// ParseColors mirrors the con_parsecolors cvar for the line layout. The
+// cvar callback keeps it current.
 var ParseColors = true
 
 // maxNotifyLines is how many recent lines can show over the game view.
@@ -365,7 +365,7 @@ func NotifyRows(max uint32, lifetime, now uint64) uint32 {
 	return max
 }
 
-// Suppress stops printed text from reaching the console; the log still
+// Suppress stops printed text from reaching the console. The log still
 // gets it.
 func Suppress() {
 	suppressed = true

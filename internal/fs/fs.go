@@ -65,7 +65,7 @@ type pack struct {
 	files    []packFile
 }
 
-// on disk: "PACK", dirofs, dirlen; then 64 byte entries of name[56], filepos, filelen
+// on disk: "PACK", dirofs, dirlen, then 64 byte entries of name[56], filepos, filelen
 const (
 	dpackheaderSize = 12
 	dpackfileSize   = 64
@@ -449,7 +449,7 @@ func Init() {
 		baseDirs = append(baseDirs, userDir)
 	}
 
-	// -basedir has been a no-op for a long time; C adds the user path again.
+	// -basedir does not set the directory and only adds the user path again.
 	if i := sys.Param("-basedir"); i != 0 && i < len(sys.Args())-1 && userDir != "" {
 		BaseDir = strings.ReplaceAll(BaseDir, "\\", "/")
 		baseDirs = append(baseDirs, userDir)

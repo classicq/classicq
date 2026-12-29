@@ -29,7 +29,7 @@ var mu sync.Mutex
 const maxPrint = 4096
 
 // Redirect receives every printed line instead of the console and the log
-// when it is set; the tests capture output through it.
+// when it is set. The tests capture output through it.
 var Redirect func(string)
 
 // Printf prints to the console, to standard output and to the log. It may
@@ -55,7 +55,7 @@ func Printf(format string, a ...any) {
 	Print(msg)
 }
 
-// Developer reports whether DPrintf prints; the cvar package points it at
+// Developer reports whether DPrintf prints. The cvar package points it at
 // the developer variable.
 var Developer = func() bool { return false }
 

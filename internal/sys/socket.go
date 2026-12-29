@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Every UDP socket has a reader goroutine that feeds a channel; Receive
+// Every UDP socket has a reader goroutine that feeds a channel. Receive
 // takes from the channel without blocking and Wait waits on it.
 
 type packet struct {
@@ -82,8 +82,8 @@ func ResolveName(name string, address *Addr) bool {
 	return true
 }
 
-// ResolveAddr returns the host name of an address. It never resolves on
-// Windows: the C client had the lookup disabled there.
+// ResolveAddr returns the host name of an address. The lookup is off on
+// Windows.
 func ResolveAddr(address *Addr) (string, bool) {
 	if runtime.GOOS == "windows" {
 		return "", false
@@ -181,8 +181,7 @@ func (s *Socket) Close() {
 	}
 }
 
-// Bind moves the socket to the given port. A Go socket is bound when it is
-// opened, so it is opened again.
+// Bind moves the socket to the given port by opening it again.
 func (s *Socket) Bind(port uint16) error {
 	s.Close()
 	return s.listen(int(port))

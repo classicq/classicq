@@ -27,7 +27,7 @@ import (
 )
 
 // NextFreeSuffix returns the lowest n for which no file name_NNN exists
-// with any of the extensions; ok is false when all are taken. A relative
+// with any of the extensions, and ok is false when all are taken. A relative
 // name is looked up under the base directory.
 func NextFreeSuffix(name string, ext []string) (n int, ok bool) {
 	maxExtLen := 0

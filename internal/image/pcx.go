@@ -56,8 +56,7 @@ func decodePCX(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, h
 	pix := pcxData
 	out := 0
 
-	// the position is checked after the read, so a byte past the end reads
-	// as zero
+	// a byte past the end reads as zero
 	next := func() int {
 		b := 0
 		if pix < len(buf) {

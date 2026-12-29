@@ -39,8 +39,8 @@ var FPS = 77
 // Seed seeds the random generator of a dump run.
 var Seed = 1
 
-// Open opens the dump file; "" leaves the dump off. The host sets FPS and
-// Seed from the command line before.
+// Open opens the dump file, or leaves the dump off when file is "". The
+// host sets FPS and Seed from the command line before.
 func Open(file string) error {
 	if file == "" {
 		return nil

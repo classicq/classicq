@@ -29,7 +29,7 @@ type Table struct {
 	items  []string
 }
 
-// NewTable starts a table; a sorted one prints its items in order.
+// NewTable starts a table. A sorted one prints its items in order.
 func NewTable(sorted bool) *Table {
 	return &Table{sorted: sorted}
 }

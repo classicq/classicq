@@ -43,12 +43,12 @@ const (
 )
 
 // Var is a console variable. A declaration gives Name, Default, Flags and
-// the callbacks; Register takes it from there.
+// the callbacks, and Register takes it from there.
 type Var struct {
 	Name    string
 	Default string
 	Flags   Flag
-	// OnChange sees a change first; returning true keeps the old value.
+	// OnChange sees a change first. Returning true keeps the old value.
 	OnChange func(v *Var, value string) bool
 	// PostChange runs after the value changed.
 	PostChange func(v *Var)
@@ -62,8 +62,8 @@ type Var struct {
 	next        *Var
 }
 
-// String is the current value; before the variable is registered or set
-// it is the declared default.
+// String is the current value, or the declared default before the variable
+// is registered or set.
 func (v *Var) String() string {
 	if !v.live {
 		return v.Default
@@ -613,7 +613,6 @@ func Create(name, value string, flags Flag) *Var {
 		return v
 	}
 
-	// Cvar doesn't exist, so we create it
 	v := &Var{}
 	v.next = vars
 	vars = v

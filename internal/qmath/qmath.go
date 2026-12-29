@@ -20,8 +20,8 @@ package qmath
 import "math"
 
 // Vec3 is a point, a direction or a set of angles. The Set methods take
-// pointers and write in place, for the frame paths; the value functions read
-// better everywhere else.
+// pointers and write in place for the frame paths, and the value functions
+// read better everywhere else.
 type Vec3 [3]float32
 
 // Indexes into a Vec3 of angles.
@@ -31,7 +31,8 @@ const (
 	Roll  = 2 // fall over
 )
 
-// The C macros take floats and compute in double, hence float64 here.
+// degToRad converts in double precision and the callers round the result to
+// float32.
 func degToRad(a float64) float64 { return (a * math.Pi) / 180.0 }
 
 // Plane is a BSP plane.

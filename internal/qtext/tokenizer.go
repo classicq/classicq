@@ -41,7 +41,8 @@ func Argv(i int) string {
 	return tokArgv[i]
 }
 
-// SetArgv replaces one token; the client lowercases the command it forwards.
+// SetArgv replaces one token. The client uses it to lowercase the command
+// it forwards.
 func SetArgv(i int, s string) {
 	if i < tokArgc {
 		tokArgv[i] = s

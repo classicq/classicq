@@ -1,6 +1,6 @@
 package qtext
 
-// C reads the terminating NUL (and one byte past it after an unterminated quote)
+// tokenChar reads s[i], or 0 past the end.
 func tokenChar(s string, i int) byte {
 	if i < len(s) {
 		return s[i]

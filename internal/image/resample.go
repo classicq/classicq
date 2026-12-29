@@ -76,8 +76,8 @@ func lerpLine24(in []byte, out []byte, inWidth, outWidth int) {
 	}
 }
 
-// resampleRows is the vertical pass shared by both pixel sizes; lerpLine
-// scales one row.
+// resampleRows is the vertical pass shared by both pixel sizes, and
+// lerpLine scales one row.
 func resampleRows(in []byte, inWidth, inHeight int, out []byte, outWidth, outHeight, bpp int,
 	lerpLine func(in, out []byte, inWidth, outWidth int)) {
 	inRowBytes := inWidth * bpp

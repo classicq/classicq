@@ -138,8 +138,8 @@ const (
 	ClcUpload    = 7 // a piece of a file for the server
 )
 
-// Flags of SvcPlayerInfo: the fields that follow the player number, the
-// flags, the origin and the frame, which are always sent.
+// Flags of SvcPlayerInfo, one for each optional field. The player number,
+// the flags, the origin and the frame are always sent.
 const (
 	PFMsec        = 1 << 0
 	PFCommand     = 1 << 1
@@ -183,7 +183,7 @@ const (
 )
 
 // Flags of SvcSound. The word they sit in has the channel in bits 0-2 and
-// the entity in bits 3-12; a sound with no channel is a local one.
+// the entity in bits 3-12. A sound with no channel is a local one.
 const (
 	SndVolume      = 1 << 15 // a byte
 	SndAttenuation = 1 << 14 // a byte
@@ -218,7 +218,7 @@ const (
 	PrintChat   = 3 // chat messages
 )
 
-// GameType is the kind of game a server runs; its deathmatch key tells.
+// GameType is the kind of game a server runs, told by its deathmatch key.
 type GameType int
 
 // The game types.
@@ -287,7 +287,7 @@ const (
 	MVD1Supported = 0
 )
 
-// Kinds of records in a demo file; from DemMultiple on they are MVD only.
+// Kinds of records in a demo file. From DemMultiple on they are MVD only.
 const (
 	DemCmd      = 0
 	DemRead     = 1

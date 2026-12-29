@@ -59,7 +59,7 @@ func decodePNG(buf []byte, matchWidth, matchHeight int) (pixels []byte, width, h
 		for y := range height {
 			copy(pixels[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
-	case *image.RGBA: // opaque truecolor, so premultiplied makes no difference
+	case *image.RGBA: // opaque truecolor, where premultiplied alpha makes no difference
 		for y := range height {
 			copy(pixels[y*width*4:(y+1)*width*4], im.Pix[y*im.Stride:y*im.Stride+width*4])
 		}
