@@ -294,7 +294,7 @@ nextLine:
 				}
 				c.weaponClasses[c.numWeaponClasses].keyword = token
 				c.weaponClasses[c.numWeaponClasses].name = qtext.Argv(3)
-				// C overwrites the name here and never fills shortname
+				// kept as is: the fifth argument, meant as a short name, replaces the name
 				if argc == 5 {
 					c.weaponClasses[c.numWeaponClasses].name = qtext.Argv(4)
 				}
@@ -630,7 +630,7 @@ func (c *Client) statsParsePrint(s string, level int) {
 		return
 	}
 
-	// each line keeps its newline; the tail after the last one is parsed too
+	// each line keeps its newline, and the tail after the last one is parsed too
 	start := 0
 	for {
 		end := strings.IndexByte(s[start:], '\n')

@@ -541,8 +541,8 @@ func (c *Client) clearState() {
 	c.renderer.ClearEfrags()
 }
 
-// Disconnect tells the server goodbye and stops whatever was going on. A
-// host error calls it too, so it must not cause one.
+// Disconnect tells the server goodbye and stops whatever was going on. It
+// must not cause a host error because a host error calls it too.
 func (c *Client) Disconnect() {
 	c.Game.TeamFortress = false
 	c.Session.Extensions = 0
@@ -633,7 +633,7 @@ func (c *Client) reconnectCommand() {
 	c.beginServerConnect()
 }
 
-// the leading int of the current network message, as C reads it in place
+// netMessageID returns the leading int of the current network message.
 func (c *Client) netMessageID() int32 {
 	return int32(binary.LittleEndian.Uint32(c.netMessage.Data[:4]))
 }
@@ -822,7 +822,7 @@ func SaveArgv(argv []string) {
 	CmdLine.ForceSet(savedArgs.String())
 }
 
-// Register registers the variables and commands of the client proper; the
+// Register registers the variables and commands of the client proper. The
 // other Register methods take care of their own files.
 func (c *Client) Register() {
 	cvar.OnUserinfo = c.userInfoChanged

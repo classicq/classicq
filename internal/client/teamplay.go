@@ -271,7 +271,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 // RegisterTeamplay registers the variables, commands and macros of the team
 // messages.
 func (c *Client) RegisterTeamplay() {
-	// the callback reads these variables back, which their literals cannot name
+	// the callback reads these variables back and cannot stand in their literals
 	for _, v := range []*cvar.Var{&teamSkin, &enemySkin, &teamQuadSkin, &enemyQuadSkin, &teamPentSkin, &enemyPentSkin, &teamBothSkin, &enemyBothSkin} {
 		v.PostChange = c.skinForcingChanged
 	}

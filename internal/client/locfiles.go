@@ -72,7 +72,7 @@ func locSkipToEOL(buf []byte, p *int) {
 	}
 }
 
-// at for a byte buffer: 0 past the end, like the NUL FS_LoadFile appends in C
+// byteAt reads b[i], or 0 past the end.
 func byteAt(b []byte, i int) byte {
 	if i < len(b) {
 		return b[i]

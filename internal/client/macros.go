@@ -345,8 +345,8 @@ func (c *Client) macroTookAtLoc() string {
 	return c.macroBuf
 }
 
-// pointing calculations are CPU expensive, so the results are cached
-// in vars.pointname & vars.pointloc
+// pointing calculations are CPU expensive and the results are cached
+// in teamVars.pointName and pointLoc
 func (c *Client) macroPointName() string {
 	c.findPoint()
 	return c.teamVars.pointName
@@ -661,7 +661,8 @@ func (c *Client) macroLastSeenPowerup() string {
 	return c.macroBuf
 }
 
-// C trims the "\x7f!<player>\n" marker in place; the result goes back through buf
+// suppressMessage trims the "\x7f!<player>\n" marker off buf and reports
+// whether the marker names this player.
 func (c *Client) suppressMessage(buf *string) bool {
 	length := len(*buf)
 	if length < 4 {

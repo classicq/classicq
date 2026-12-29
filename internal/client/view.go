@@ -607,8 +607,8 @@ func (c *Client) calcView() {
 	c.Scene.View.Origin = c.Game.simOrigin
 
 	// never let it sit exactly on a node line, because a water plane can
-	// dissapear when viewed with the eye exactly on it.
-	// the server protocol only specifies to 1/8 pixel, so add 1/16 in each axis
+	// disappear when viewed with the eye exactly on it.
+	// adding 1/16 in each axis does it, as the server protocol only specifies to 1/8 pixel
 	c.Scene.View.Origin[0] = float32(float64(c.Scene.View.Origin[0]) + 1.0/16)
 	c.Scene.View.Origin[1] = float32(float64(c.Scene.View.Origin[1]) + 1.0/16)
 	c.Scene.View.Origin[2] = float32(float64(c.Scene.View.Origin[2]) + 1.0/16)

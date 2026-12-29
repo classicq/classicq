@@ -36,7 +36,7 @@ import (
 	"github.com/classicq/classicq/internal/version"
 )
 
-// ASCII tolower per byte, as the C loops do it in place
+// asciiLower lowers the ASCII letters of s and leaves the other bytes alone.
 func asciiLower(s string) string {
 	b := []byte(s)
 	for i, c := range b {
@@ -104,7 +104,7 @@ func (c *Client) allowSnapChanged(v *cvar.Var, s string) bool {
 }
 
 // The screenshot for a server is a JPEG of the size and quality ezQuake
-// sends, so one admin tool reads both.
+// sends, for one admin tool to read both.
 const (
 	snapWidth   = 800
 	snapHeight  = 600
@@ -231,7 +231,6 @@ func (c *Client) packetCommand() {
 	if addr.Type == sys.IPv4 && addr.V4.Port == 0 {
 		addr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
 	} else if addr.Type == sys.IPv6 && addr.V6.Port == 0 {
-		// C tests the ipv4 half of the union here
 		addr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
 	}
 

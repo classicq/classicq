@@ -27,7 +27,7 @@ import (
 	"github.com/classicq/classicq/internal/render"
 )
 
-// The records that read the client state; the file and the format are in
+// The records that read the client state. The file and the format are in
 // package dump.
 
 func hv(v qmath.Vec3) string {

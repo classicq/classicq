@@ -243,8 +243,8 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 }
 
 // Find and execute sound triggers. A sound trigger must be terminated by either a CR or LF.
-// Returns true if a sound was found and played. The trigger is cut out of the
-// message, which comes back as the first result.
+// Returns the message with the trigger cut out, and true if a sound was
+// found and played.
 func (c *Client) checkSoundTrigger(str string) (string, bool) {
 	if soundTrigger.String() == "" {
 		return str, false

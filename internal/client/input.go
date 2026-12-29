@@ -114,7 +114,7 @@ func keyUp(b *Button) {
 	if c != "" {
 		k = qtext.Atoi(c)
 	} else {
-		// typed manually at the console, assume for unsticking, so clear all
+		// typed manually at the console, probably to unstick the key
 		b.Down[0] = 0
 		b.Down[1] = 0
 		b.State &^= 1

@@ -201,8 +201,6 @@ func (c *Client) playerNames() (name1, name2 string) {
 func (c *Client) teamNames(teams *[protocol.MaxClients]string, max int) int {
 	count := 0
 
-	// C clears only sizeof(pointer) bytes here and leaves the rest of the
-	// caller's array as it was
 	*teams = [protocol.MaxClients]string{}
 
 	for i := range protocol.MaxClients {

@@ -134,7 +134,7 @@ func (c *Client) movieFinishFrame() {
 		c.movieStartDate.Hour(), c.movieStartDate.Minute(), c.movieStartDate.Second(), c.movieFrameCount, c.imageExt)
 	c.host.Screenshot(fname)
 	c.movieFrameCount++
-	// movieLen is demo time; the wall clock runs slower than the demo while writing frames
+	// movieLen is demo time. The wall clock runs slower than the demo while writing frames.
 	if float64(c.movieFrameCount)*movieStartFrame() >= c.movieLen {
 		c.movieStop()
 	}
@@ -149,9 +149,8 @@ func (c *Client) movieDirChanged(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Set, which skips OnChange, and the original
-	// is vetoed.
+	// The cleaned value goes in through a nested Set that skips OnChange,
+	// and the original is vetoed.
 	processed := qtext.CleanFileName(str)
 	if !qtext.ValidFileName(processed) {
 		console.Printf("%s", qtext.InvalidFileNameMsg("demo_capture_dir"))

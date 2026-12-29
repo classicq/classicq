@@ -415,7 +415,7 @@ func (c *Client) parsePacketEntities(delta bool) {
 		}
 
 		if c.Session.NetChan.OutgoingSequence-c.Session.NetChan.IncomingSequence >= protocol.UpdateBackup-1 {
-			// there are no valid frames left, so drop it
+			// no valid frames are left to delta from
 			c.flushEntityPacket()
 			c.Game.ValidSequence = 0
 			return
@@ -431,9 +431,9 @@ func (c *Client) parsePacketEntities(delta bool) {
 		if c.Session.NetChan.OutgoingSequence-oldPacket >= protocol.UpdateBackup-1 {
 			// we can't use this, it is too old
 			c.flushEntityPacket()
-			// don't clear the valid sequence, so that frames can still be rendered;
-			// it is possible that a fresh packet will be received before
-			// (outgoing_sequence - incoming_sequence) exceeds UPDATE_BACKUP - 1
+			// keep the valid sequence to go on rendering frames. A fresh packet
+			// may arrive before (outgoing_sequence - incoming_sequence) exceeds
+			// UPDATE_BACKUP - 1
 			return
 		}
 
@@ -967,8 +967,7 @@ func (c *Client) parsePlayerInfo() {
 		state.Frame = c.netMessage.ReadUint8()
 
 		// the other player's last move was likely some time before the
-		// packet was sent out, so accurately track the exact time it was
-		// valid at
+		// packet was sent out. Track the exact time it was valid at.
 		if flags&protocol.PFMsec != 0 {
 			msec := c.netMessage.ReadUint8()
 			state.stateTime = c.parseCountTime - float64(msec)*0.001

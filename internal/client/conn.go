@@ -429,9 +429,9 @@ func (cn *Conn) handlePacket(packet *netPacket) {
 		cn.packetLoss = byte(((lostPackets * 100) + (packetLossHistory - 1)) / packetLossHistory)
 	}
 
-	// A packet the server sends without waiting for one of ours, as on a map
-	// change, is numbered past the last one it has seen, so its own sequence
-	// number does not tell what it answers.
+	// The acknowledged number is read from the packet. The packet's own
+	// sequence number does not tell what it answers when the server sends
+	// without waiting for one of ours, as on a map change.
 	acked := binary.LittleEndian.Uint32(buf[4:]) &^ (1 << 31)
 
 	if cn.reliableSent != 0 && acked >= cn.reliableSequence {
@@ -521,7 +521,7 @@ func (cn *Conn) doReceive() {
 				}
 
 				if i < 16 {
-					// reset wishlist; OR-in per server FTEX advertisement
+					// reset the wishlist and OR in what the server advertises
 					wishlist := cn.ftex
 					cn.ftex = 0
 
@@ -885,8 +885,6 @@ func (cn *Conn) run() {
 	}
 }
 
-// C falls back to running the connection on the main thread when it cannot
-// start one; a goroutine always starts.
 func newConn(hostString, userinfo string, qport uint16, ftex uint32, mouse *input.Mouse) *Conn {
 	conn := &Conn{}
 

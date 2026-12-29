@@ -65,9 +65,8 @@ func logDirChanged(v *cvar.Var, str string) bool {
 		return false
 	}
 
-	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Set, which skips OnChange, and the original
-	// is vetoed.
+	// The cleaned value goes in through a nested Set that skips OnChange,
+	// and the original is vetoed.
 	processed := qtext.CleanFileName(str)
 	if !qtext.ValidFileName(processed) {
 		console.Printf("%s", qtext.InvalidFileNameMsg(v.Name))

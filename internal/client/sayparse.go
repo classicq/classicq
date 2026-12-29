@@ -209,7 +209,6 @@ func (c *Client) parseMacroString(s string) string {
 	return string(buf)
 }
 
-// Doesn't check for overflows, so strlen(s) should be < maxMacroString
 func parseFunChars(s string, chat bool) string {
 	if funChars.Float() == 0 {
 		return s

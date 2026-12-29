@@ -39,7 +39,7 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-// .qwz playback through qizmo.exe is not supported; the flags keep the
+// .qwz playback through qizmo.exe is not supported. The flags keep the
 // control flow.
 var qwzUnpacking = false
 var qwzPlayback = false
@@ -63,8 +63,8 @@ func i32le(i int32) []byte {
 func lef32(b []byte) float32 { return math.Float32frombits(binary.LittleEndian.Uint32(b)) }
 func lei32(b []byte) int32   { return int32(binary.LittleEndian.Uint32(b)) }
 
-// usercmd_t as C lays it out in memory: msec, three bytes of padding,
-// angles, the three shorts, buttons and impulse. Demos store it raw.
+// A user command as demos store it: msec, three bytes of padding, angles,
+// the three shorts, buttons and impulse.
 const userCmdSize = 24
 
 func userCmdBytes(cmd *protocol.UserCmd) []byte {
@@ -148,7 +148,7 @@ func (c *Client) demoWrite(data []byte) {
 	}
 }
 
-// os.File is unbuffered, so fflush has nothing to do here.
+// demoFlush is empty because os.File is unbuffered.
 func demoFlush() {
 }
 
@@ -225,8 +225,8 @@ func (c *Client) writeStartupData() {
 	buf.Init(bufData[:])
 
 	buf.WriteUint8(protocol.SvcServerData)
-	// Unlike C, keep the negotiated extensions: without them playback reads
-	// playerinfo and coords in the vanilla layout and the demo is illegible.
+	// Without the negotiated extensions playback reads playerinfo and coords
+	// in the vanilla layout and the demo is illegible.
 	if c.Session.Extensions != 0 {
 		buf.WriteInt32(protocol.ExtFTEX)
 		buf.WriteInt32(int(c.Session.Extensions))
@@ -710,9 +710,8 @@ func demoDirChanged(v *cvar.Var, str string) bool {
 		return false
 	}
 
-	// C cleans the incoming string in place; here the cleaned value goes
-	// in through a nested Set, which skips OnChange, and the original
-	// is vetoed.
+	// The cleaned value goes in through a nested Set that skips OnChange,
+	// and the original is vetoed.
 	processed := qtext.CleanFileName(str)
 
 	if !qtext.ValidFileName(processed) {
@@ -1120,8 +1119,8 @@ func (c *Client) timeDemoCommand() {
 		return
 	}
 
-	// timeDemoStartTime will be grabbed at the second frame of the demo, so all
-	// the loading time doesn't get counted
+	// timeDemoStartTime is taken at the second frame of the demo to keep the
+	// loading time out of the count
 	c.Session.timeDemo = true
 	c.timeDemoStartTime = 0
 	c.timeDemoStartFrame = c.Session.FrameCount

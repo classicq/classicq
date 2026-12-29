@@ -34,7 +34,7 @@ const (
 
 func (c *Client) tfColorToTeamFailsafe(color int) string {
 	var j int
-	var teamCounts [protocol.MaxClients]int // 8 in C, which overflows past eight teams
+	var teamCounts [protocol.MaxClients]int
 	numTeamsSeen := 0
 	best := -1
 	var teams [protocol.MaxClients]string
@@ -123,8 +123,8 @@ func (c *Client) TFTeamToColor(team string) int {
 	return 0
 }
 
-// qsort comparator over player pointers; the pointer difference is the slot
-// difference
+// playerCompare orders two player slots: players before spectators, by team
+// in a team game, and by slot when nothing else tells them apart.
 func (c *Client) playerCompare(p1, p2 int) int {
 	player1 := &c.Game.Players[p1]
 	player2 := &c.Game.Players[p2]

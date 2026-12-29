@@ -1099,12 +1099,12 @@ func (c *Client) parseClientData() {
 		if latency < c.Session.latency {
 			c.Session.latency = latency
 		} else {
-			c.Session.latency = float32(float64(c.Session.latency) + 0.001) // drift up, so correction is needed
+			c.Session.latency = float32(float64(c.Session.latency) + 0.001) // drift up until a correction is needed
 		}
 	}
 }
 
-// allkeys stands for the NULL key of C: everything changed
+// allKeys is set when every key changed, whatever key holds.
 func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys bool) {
 	player.Name = qtext.Truncate(player.userInfo.Value("name"), MaxScoreboardName)
 
@@ -1216,7 +1216,7 @@ func (c *Client) setInfo() {
 
 // Called by fullServerInfoCommand and parseServerInfoChange
 func (c *Client) processServerInfo() {
-	// the status bar checks the game type; deathmatch unless the key says no
+	// the status bar checks the game type, deathmatch unless the key says no
 	if p := c.Game.ServerInfo.Value("deathmatch"); p != "" {
 		if qtext.Atoi(p) != 0 {
 			c.Game.GameType = protocol.GameDeathmatch
@@ -1541,7 +1541,6 @@ func (c *Client) setStat(stat int, value int) {
 	}
 
 	if c.Session.mvdPlayback {
-		// C indexes the players array with lastto unchecked
 		if c.Session.lastTo >= 0 && c.Session.lastTo < protocol.MaxClients {
 			c.Game.Players[c.Session.lastTo].stats[stat] = value
 		}
@@ -1981,7 +1980,7 @@ func (c *Client) parseServerMessage() {
 			c.parseQizmoVoice()
 		}
 
-		// C never updates prevcmd, so the error above always says -1
+		// prevCmd is never updated and the error above always says -1
 
 		if c.Session.demoRecording {
 			if c.Session.demoMessage.Size == 0 {

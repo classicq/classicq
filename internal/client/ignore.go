@@ -238,7 +238,6 @@ func (c *Client) ignoreTeamCommand() {
 				console.Printf("You cannot ignore more than %d teams\n", maxTeamIgnoreList)
 			}
 
-			// C writes past the array when the list is full
 			if j < maxTeamIgnoreList {
 				c.ignoreTeamList[j] = qtext.Truncate(arg, 17)
 			}

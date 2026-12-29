@@ -518,8 +518,8 @@ func (c *Client) checkPickupSound(s string, org qmath.Vec3) {
 	}
 }
 
-// ItemVis is a thing looked for from the view: where the eye is, which way it
-// looks and where the thing is.
+// ItemVis is a thing looked for from the view: the eye, its direction and
+// the place of the thing.
 type ItemVis struct {
 	ViewOrigin   qmath.Vec3
 	Forward      qmath.Vec3
@@ -654,8 +654,8 @@ func (c *Client) findPoint() {
 		if it == nil || it.flag&pointFlagsDMM == 0 {
 			continue
 		}
-		// special check for armors; the C switch falls through, so green needs
-		// all three flags and yellow the last two
+		// special check for armors: green needs all three flags and yellow
+		// the last two
 		if it.flag == (itemRA | itemYA | itemGA) {
 			if ent.SkinNum == 0 && pointFlagsDMM&itemGA == 0 {
 				continue

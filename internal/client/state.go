@@ -159,7 +159,7 @@ const (
 	demoStart                 // starting up a demo
 	Connected                 // the channel is up, waiting for SvcServerData
 	onServer                  // processing data lists, downloading, etc
-	Active                    // everything is in, so frames can be rendered
+	Active                    // everything is in and frames can be rendered
 )
 
 type downloadType int // download type
@@ -199,7 +199,7 @@ type Session struct {
 	// private userinfo for sending to masterless servers
 	UserInfo protocol.Info
 
-	// the game directory of the connection; on a local server it may differ
+	// the game directory of the connection. On a local server it may differ
 	// from the one of the file system
 	GameDirFile string
 	gameDir     string
@@ -258,7 +258,7 @@ type Game struct {
 
 	ParseCount       int // server message counter
 	oldParseCount    int
-	ValidSequence    int // sequence of the last good entity update; no frame is drawn while it is 0
+	ValidSequence    int // sequence of the last good entity update. No frame is drawn while it is 0.
 	oldValidSequence int
 
 	Spectator int
@@ -274,9 +274,9 @@ type Game struct {
 
 	colorShifts [numShifts]colorShift // color shifts for damage, powerups and content types
 
-	// the client maintains its own idea of view angles, which are
-	// sent to the server each frame. And only reset at level change
-	// and teleport times
+	// the client maintains its own idea of view angles and sends them to
+	// the server each frame. They are only reset at level change and
+	// teleport times
 	viewAngles qmath.Vec3
 
 	// the client simulates or interpolates movement to get these values
@@ -379,7 +379,7 @@ type Client struct {
 	imitatedOSNum     int
 	ServerActive      bool
 	// StatusBarUpdates counts the frames the status bar was drawn in since it last
-	// changed; past the number of video pages it is left alone.
+	// changed. Past the number of video pages it is left alone.
 	StatusBarUpdates int
 
 	// player input
@@ -482,12 +482,10 @@ type Client struct {
 	rgbMapColors  []byte
 	bobTime       float64
 	bob           float32
-	// The player's clipping box goes from (-16 -16 -24) to (16 16 32) from
-	// the entity origin, so any view position inside that will be valid
-	viewFrame   *Frame
-	viewMessage *PlayerState
-	basePalette []byte
-	colormap    []byte
+	viewFrame     *Frame
+	viewMessage   *PlayerState
+	basePalette   []byte
+	colormap      []byte
 
 	// demo playback and recording
 	oldDemoTime        float32
@@ -572,7 +570,7 @@ type Client struct {
 	ignoreTeamList [maxTeamIgnoreList]string // 16 chars each
 	floodList      [floodListSize]floodEntry
 	floodIndex     int
-	// C pushes each name at the head of a list, so the replay runs newest first
+	// ignored names, replayed newest first
 	ignoredNames []string
 
 	// f_ replies and file checks
@@ -586,8 +584,8 @@ type Client struct {
 
 	ruleset *ruleset
 
-	// The large tables come last, so that what the frame reads most sits at
-	// small offsets.
+	// The large tables come last to keep what the frame reads most at small
+	// offsets.
 
 	// Scene is what the client has the renderer draw, filled in place from
 	// frame to frame.

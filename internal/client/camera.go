@@ -135,7 +135,7 @@ func (c *Client) camDoTrace(vec1, vec2 qmath.Vec3) pmove.Trace {
 	return c.moveState.PlayerTrace(&c.moveState.Origin, &vec2)
 }
 
-// Returns distance or 9999 if invalid for some reason; vec comes back as
+// Returns distance or 9999 if invalid for some reason. vec comes back as
 // the end position of the trace.
 func (c *Client) camTryFlyby(self, player *PlayerState, vec *qmath.Vec3, checkVis bool) float32 {
 	var v qmath.Vec3
@@ -464,8 +464,8 @@ func (c *Client) camTryLock() {
 	}
 
 	if c.Session.RealTime-float64(c.camLastLockTime) > 0.3 {
-		// Couldn't lock to any player for 0.3 seconds, so assume the
-		// spectator switched to free spectator mode
+		// After 0.3 seconds without a lock assume the spectator switched to
+		// free spectator mode
 		c.AutoCam = CamNone
 		c.SpecTrack = 0
 		c.camLocked = false

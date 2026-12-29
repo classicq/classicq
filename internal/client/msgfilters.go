@@ -29,8 +29,8 @@ import (
 
 const maxFilterLength = 4
 
-// returns false if the message shouldn't be printed.
-// Matching filters are stripped from the message, which comes back as the first result
+// filterMessage strips the matching filters from the message and returns
+// it. The second result is false if the message shouldn't be printed.
 func (c *Client) filterMessage(s string) (string, bool) {
 	if c.numFilters == 0 {
 		return s, true
