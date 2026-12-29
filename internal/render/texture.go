@@ -189,7 +189,8 @@ func (r *Renderer) setTexturePrefs(texNum int, prefs int) {
 	}
 }
 
-// per-frame refresh (netgraph); reuses the texture when dimensions match
+// updateTextureRGBA is the per-frame refresh of the netgraph. It reuses the
+// texture when the dimensions match.
 func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint32, prefs int) {
 	device := r.device
 

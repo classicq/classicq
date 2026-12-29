@@ -99,8 +99,8 @@ func (r *Renderer) splitEntityOnNode(mod *model.Model, nodeNum uint32) {
 	}
 }
 
-// AddEfrags links a static entity into the leafs it touches, so that it is
-// drawn when one of them is in view.
+// AddEfrags links a static entity into the leafs it touches. It is drawn
+// when one of them is in view.
 func (r *Renderer) AddEfrags(ent *Entity) {
 	if ent.Model == nil {
 		return

@@ -78,7 +78,7 @@ type batch struct {
 	depthMin   float32 // viewport depth range, viewmodel squashes to 0..0.3
 	depthMax   float32
 	mvp        [16]float32
-	params     [maxBatchParams]float32 // sky: origin xyz + speed1, speed2; water: cltime
+	params     [maxBatchParams]float32 // sky: origin xyz, speed1, speed2. water: cltime
 }
 
 const (
@@ -118,8 +118,8 @@ const (
 	vertexSize   = uint32(unsafe.Sizeof(vertex{}))
 )
 
-// The blobs come from the embedded shaders/compiled; name is the file
-// base, like "ui.vert".
+// loadShader makes a shader from the embedded shaders/compiled. name is the
+// file base, like "ui.vert".
 func (r *Renderer) loadShader(stage sdl.GPUShaderStage, name string, numSamplers, numUniformBuffers uint32) *sdl.GPUShader {
 	var ci sdl.GPUShaderCreateInfo
 	formats := sdl.GetGPUShaderFormats(r.device)
@@ -546,7 +546,7 @@ func (r *Renderer) setVsync(want int) {
 	sdl.SetGPUSwapchainParameters(r.device, r.deviceWindow, sdl.GPU_SWAPCHAINCOMPOSITION_SDR, mode)
 }
 
-// post pipeline targets the swapchain format, which can change with the window
+// the post pipeline targets the swapchain format, and that can change with the window
 func (r *Renderer) rebuildPostPipeline() int {
 	if r.postPipe != nil {
 		sdl.ReleaseGPUGraphicsPipeline(r.device, r.postPipe)
@@ -569,7 +569,7 @@ func (r *Renderer) rebuildPostPipeline() int {
 	return qmath.Btoi(r.postPipe != nil)
 }
 
-// device, pipelines and shared buffers live for the whole process;
+// device, pipelines and shared buffers live for the whole process.
 // vid_restart only cycles the window, the swapchain and the texture table
 func (r *Renderer) initDevice(window *sdl.Window, want int) int {
 	created := false
@@ -1244,7 +1244,8 @@ func (r *Renderer) ensureCRTTargets() int {
 		return 1
 	}
 
-	// &info goes to SDL, so it lives on the heap: not before the early return
+	// declared after the early return because &info goes to SDL and puts it
+	// on the heap
 	var info sdl.GPUTextureCreateInfo
 	info.Type = sdl.GPU_TEXTURETYPE_2D
 	info.Format = sdl.GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
@@ -1280,8 +1281,8 @@ func (r *Renderer) recordCRTPass(cb *sdl.GPUCommandBuffer, pipe *sdl.GPUGraphics
 		return
 	}
 
-	// mask density tracks ~480 logical pixels across, not the physical resolution;
-	// scale 1 would alias the mask away, so small windows get a coarser grid instead
+	// The mask density tracks about 480 logical pixels across. Small windows
+	// get a coarser grid because scale 1 would alias the mask away.
 	scale := max(int(float32(r.sceneWidth)/480.0+0.5), 2)
 	var ubo struct {
 		res [2]float32

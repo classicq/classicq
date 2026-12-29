@@ -330,7 +330,7 @@ func (r *Renderer) SetDefaultSkin(data []byte, width, height int) {
 	}
 }
 
-// FreeSkins drops every loaded player skin; they load again when next drawn.
+// FreeSkins drops every loaded player skin. They load again when next drawn.
 func (r *Renderer) FreeSkins() {
 	for r.skinSources != nil {
 		r.deleteSkinSource(r.skinSources)

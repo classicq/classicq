@@ -369,7 +369,7 @@ func (r *Renderer) FlatWriteConfig() {
 	f.Close()
 }
 
-// FlatNewMap colors the surfaces of the new map; mapName names the config
+// FlatNewMap colors the surfaces of the new map. mapName names the config
 // with the colors of single surfaces.
 func (r *Renderer) FlatNewMap(mapName string) {
 	r.flatMap = mapName

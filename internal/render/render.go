@@ -48,8 +48,7 @@ type PlayerSkin struct {
 	BottomColor byte
 }
 
-// Entity is one model in the scene: where it stands, which frame and skin it
-// shows.
+// Entity is one model in the scene: its place, frame and skin.
 type Entity struct {
 	Origin    qmath.Vec3
 	Angles    qmath.Vec3
@@ -267,7 +266,7 @@ type Renderer struct {
 	// static entities by the leafs they touch
 	freeEfrags *efrag
 	leafEfrags []*efrag // by leaf number
-	// the entity being split over the leafs; the top node is an index like
+	// the entity being split over the leafs. The top node is an index like
 	// Entity.topNode: leafs past the nodes, 0xffffffff for none
 	addEnt     *Entity
 	addMins    qmath.Vec3
@@ -325,7 +324,7 @@ type Renderer struct {
 
 	// pictures of gfx.wad and the character set
 	drawInited   byte
-	Wad          *wad.File // gfx.wad, which the client loads
+	Wad          *wad.File // gfx.wad, loaded by the client
 	drawChars    []byte    // 8*8 graphic characters
 	charTexture  int
 	dummyPicture *Picture
@@ -437,7 +436,7 @@ type Scene struct {
 	Entities  []Entity
 	Alpha     []Entity
 
-	// ViewModel is the weapon in the player's hand; without a model there is
+	// ViewModel is the weapon in the player's hand. Without a model there is
 	// none to draw.
 	ViewModel Entity
 }

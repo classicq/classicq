@@ -27,7 +27,7 @@ var maxSizeDefault = 2048
 
 var maxSize = cvar.Var{Name: "gl_max_size", Default: "512"}
 
-// NetGraph switches the network graph on; the screen code draws it.
+// NetGraph switches the network graph on. The screen code draws it.
 var NetGraph = cvar.Var{Name: "r_netgraph", Default: "0"}
 
 // ClearFrame has every frame start from a cleared screen.

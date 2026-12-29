@@ -78,7 +78,7 @@ func (r *Renderer) setConSize() {
 		r.displayHeight = 240
 	}
 
-	// integer multiplier; >=720p uses N >= 2, lower keeps native raster
+	// integer multiplier: >=720p uses N >= 2, lower keeps native raster
 	var autoW, autoH int
 	if r.displayHeight >= 720 {
 		N := max((int(r.displayHeight)+180)/360, 2)
@@ -253,7 +253,7 @@ func (r *Renderer) BeginFrame() {
 	if w.Handle() != nil {
 		r.beginDeviceFrame(uint32(w.Width()), uint32(w.Height()))
 	} else {
-		// nothing presents the frame, so nothing else empties the buffers
+		// without a present nothing else empties the buffers
 		r.resetUI()
 		r.resetBatches()
 	}

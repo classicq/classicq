@@ -300,8 +300,8 @@ func (r *Renderer) initCustomCrosshair() {
 	r.customCrosshair |= customText
 }
 
-// ViewRectChanged takes the rectangle of the 3D view, which the crosshair is
-// centered in.
+// ViewRectChanged takes the rectangle of the 3D view and centers the
+// crosshair in it.
 func (r *Renderer) ViewRectChanged(view Rect) {
 	r.crosshairView = view
 	r.recalcCrosshair()
@@ -468,7 +468,7 @@ func (r *Renderer) drawCharacter(x, y int, num byte) {
 		color)
 }
 
-// BeginText starts a run of text drawing; runs nest.
+// BeginText starts a run of text drawing. Runs nest.
 func (r *Renderer) BeginText() {
 	r.textRendering++
 }
@@ -514,7 +514,7 @@ func (r *Renderer) recalcCrosshair() {
 		ofs2 = 4 + 4.0/16
 	} else {
 		if Crosshair.Float() >= 2 {
-			// C indexes the table unchecked; DrawCrosshair only uses it in range
+			// DrawCrosshair only uses the texture of a crosshair in range
 			if idx := int(Crosshair.Float()) - 2; idx < numCrosshairs {
 				r.crosshairTexNum = r.crosshairTextures[idx]
 			} else {
@@ -714,7 +714,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 			trans[16+i] = byte(top + i)
 		}
 	} else {
-		// id palette skin ranges run backwards; mirror for slider direction
+		// id palette skin ranges run backwards, mirrored for the slider direction
 		for i := range 16 {
 			trans[16+i] = byte(top + 15 - i)
 		}
@@ -838,7 +838,7 @@ func (r *Renderer) findPicture(name string) *Picture {
 	return picture
 }
 
-// FreePicture gives back a picture of LoadPicture; nil is fine.
+// FreePicture gives back a picture of LoadPicture. A nil picture is fine.
 func (r *Renderer) FreePicture(picture *Picture) {
 	if picture != nil && picture != r.dummyPicture {
 		r.setTexture(picture.texNum, nil, 0, 0, 0)

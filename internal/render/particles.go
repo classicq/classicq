@@ -370,7 +370,7 @@ func (r *Renderer) drawClassic() {
 		frameTime = 0
 	}
 	time3 := frameTime * 15
-	time2 := frameTime * 10 // 15;
+	time2 := frameTime * 10
 	time1 := frameTime * 5
 	grav := float32(float64(frameTime*800) * 0.05)
 	dvel := 4 * frameTime
@@ -515,7 +515,7 @@ func (r *Renderer) RunParticleEffect(now float64, org, dir qmath.Vec3, color, co
 }
 
 // ParticleTrail lays a trail from start to end. trailOrigin is where the trail
-// of the entity stopped; it is moved on.
+// of the entity stopped, and it is moved on.
 func (r *Renderer) ParticleTrail(now float64, start, end qmath.Vec3, trailOrigin *qmath.Vec3, kind Trail) {
 	if r.QMBLoaded && PartTrails.Float() != 0 {
 		r.qmbTrail(now, start, end, trailOrigin, kind)
@@ -524,8 +524,8 @@ func (r *Renderer) ParticleTrail(now float64, start, end qmath.Vec3, trailOrigin
 	}
 }
 
-// ParticleExplosion reports whether the explosion was the classic one, which
-// the caller completes with its sprite.
+// ParticleExplosion reports whether the explosion was the classic one. The
+// caller completes that one with its sprite.
 func (r *Renderer) ParticleExplosion(now float64, org qmath.Vec3) bool {
 	if r.QMBLoaded && PartExplosions.Float() != 0 {
 		r.qmbExplosion(now, org)

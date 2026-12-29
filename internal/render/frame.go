@@ -206,7 +206,7 @@ func (r *Renderer) pushLights() {
 				if (r.scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MaxLights {
 					l := &r.scene.Lights[i*32+j]
 
-					// C shifts a 32-bit int by up to 63 here, x86 masks the count to 5 bits
+					// lights past 31 share the bits of the first 32
 					r.markLights(r.world, l, 1<<((i*32+j)&31), 0)
 				}
 			}
@@ -513,7 +513,7 @@ func (r *Renderer) ClearMap() {
 	r.world = nil
 }
 
-// PreMapLoad fixes the settings a map is loaded under; call it before the
+// PreMapLoad fixes the settings a map is loaded under. Call it before the
 // models of a new map load.
 func (r *Renderer) PreMapLoad() {
 	if lightMode.Float() == 0 {

@@ -408,7 +408,7 @@ func registerParticles() {
 	cvar.ResetGroup()
 }
 
-// C writes -0 into the sparkray gravity
+// negZero is -0, the gravity of the spark rays.
 var negZero = float32(math.Copysign(0, -1))
 
 func (r *Renderer) initParticleTextures() {
@@ -519,7 +519,6 @@ func (r *Renderer) updateQMB() {
 	for i := range int(numPartTypes) {
 		pt := &r.qmbTypes[i]
 
-		// C aliases pt->start as the previous particle's next; a link pointer does the same
 		link := &pt.start
 		next := pt.start
 		for p := next; p != nil; p = next {
@@ -752,7 +751,8 @@ func (r *Renderer) drawQMB() {
 	r.flushRun()
 }
 
-// initParticle; the color copy takes three components like VectorCopy
+// initParticle links a free particle into the type. The color is copied
+// without its alpha.
 func (r *Renderer) initParticle(now float64, pt *qmbType, color *partColor, size, time float32) *qmbParticle {
 	p := r.qmbFree
 	r.qmbFree = p.next
@@ -1054,7 +1054,7 @@ func (r *Renderer) qmbRunEffect(now float64, org, dir qmath.Vec3, col, count int
 		r.addParticle(now, partChunk, org, 10, 1, 4, nil, zeroDir)
 		r.addParticle(now, partSpark, org, 8, 105, 0.9, nil, zeroDir)
 	default:
-		// C stores 2.274, 1.516 and 0.758 into an int scale; the spark values it also sets are never read
+		// scale is 2.274, 1.516 or 0.758 cut to a whole number
 		var scale, blastCount, blastSize, chunkCount int
 		var blastTime float32
 		if count > 130 {
@@ -1243,8 +1243,8 @@ func (r *Renderer) DetpackExplosion(now float64, org qmath.Vec3) {
 	}
 }
 
-// InfernoFlame adds the flames of a burning entity at org; frameTime paces
-// them.
+// InfernoFlame adds the flames of a burning entity at org, paced by
+// frameTime.
 func (r *Renderer) InfernoFlame(now, frameTime float64, org qmath.Vec3) {
 	if frameTime != 0 {
 		r.addParticle(now, partInfernoFlame, org, 1, 30, float32(13.125*frameTime), nil, zeroDir)
@@ -1356,7 +1356,7 @@ func (r *Renderer) renderLights() {
 					l := &r.scene.Lights[i*32+j]
 
 					if l.Bubble != 0 && int(FlashBlend.Float()) != 2 {
-						// C shifts an int by up to 63; x86 masks the count to 5 bits
+						// lights past 31 share the bits of the first 32
 						r.markLights(r.world, l, 1<<((i*32+j)&31), 0)
 					} else {
 						r.renderLight(l)

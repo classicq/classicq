@@ -61,7 +61,7 @@ func (r *Renderer) spriteFrame(e *Entity) *model.SpriteFrame {
 
 	time := float32(r.scene.Time)
 
-	// intervals are all positive, so no division by 0
+	// no division by 0 because intervals are all positive
 	targetTime := time - float32(int(time/fullInterval))*fullInterval
 
 	i := 0
@@ -220,8 +220,8 @@ func (r *Renderer) aliasLighting(ent *Entity) {
 	}
 }
 
-// trivertxL2Compare compares packed byte vertices; the squared distance is
-// worked out in integers.
+// trivertxL2Compare compares packed byte vertices, with the squared
+// distance worked out in integers.
 func trivertxL2Compare(v, w [3]byte, m float32) bool {
 	d0 := int(v[0]) - int(w[0])
 	d1 := int(v[1]) - int(w[1])

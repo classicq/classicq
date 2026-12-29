@@ -86,7 +86,8 @@ func (r *Renderer) findWorldVB(mod *model.Model) *worldVB {
 	return nil
 }
 
-// drops all world GPU objects; also runs on vid_restart while the old device is alive
+// shutdownWorld drops all world GPU objects. It also runs on vid_restart
+// while the old device is alive.
 func (r *Renderer) shutdownWorld() {
 	for i := 0; i < r.numWorldVBs; i++ {
 		r.releaseBuffer(r.worldVBs[i].buf)
@@ -620,7 +621,7 @@ var turbSin = [turbSinSize]byte{
 }
 
 func sinTableApprox(time float32) float32 {
-	// TURBSCALE is a double in C, (float)turbSinSize / (2 * M_PI)
+	// the turbulence scale, turbSinSize / 2 pi, in double precision
 	sinLerpF := float32(float64(time) * (float64(turbSinSize) / (2 * float64(math.Pi))))
 	sinLerp1 := int(math.Floor(float64(sinLerpF)))
 	sinLerp2 := sinLerp1 + 1
@@ -1089,8 +1090,8 @@ func subdividePolygon(warpFace *model.Surface, numVerts int, verts []float32) {
 	}
 }
 
-// SubdivideSurface breaks a surface up along axial boundaries, so that the
-// water and sky warps have vertices to bend.
+// SubdivideSurface breaks a surface up along axial boundaries to give the
+// water and sky warps vertices to bend.
 func SubdivideSurface(mod *model.Model, surface *model.Surface) {
 	// Build simple verts for fastturb/fastsky
 	surface.FastPolys = make([]float32, surface.NumEdges*3)
@@ -1418,8 +1419,8 @@ const (
 	sideOn    = 2
 )
 
-// C keeps these on the stack; Go would zero them on every call, which is most
-// of the sky cost, so each recursion stage owns one set instead
+// skyClipBuf is the scratch space of one clipping stage. The renderer keeps
+// one per stage because local arrays would be zeroed on every call.
 type skyClipBuf struct {
 	dists    [maxClipVerts]float32
 	sides    [maxClipVerts]int
@@ -1435,7 +1436,7 @@ func (r *Renderer) clipSkyPolygon(numPoints int, vecs []float32, stage int) {
 	}
 
 	if stage == 6 {
-		// fully clipped, so draw it
+		// draw the fully clipped polygon
 		r.drawSkyPolygon(numPoints, vecs)
 		return
 	}
@@ -1668,7 +1669,7 @@ func (r *Renderer) drawBrushModel(e *Entity) {
 				for lj := range 32 {
 					if (r.scene.ActiveLights[li]&(1<<lj)) != 0 && li*32+lj < MaxLights {
 						k := li*32 + lj
-						// C shifts a 32-bit int by k, x86 masks the count to 5 bits
+						// lights past 31 share the bits of the first 32
 						if FlashBlend.Float() == 0 || (r.scene.Lights[k].Bubble != 0 && FlashBlend.Float() != 2) {
 							r.markLights(mdl, &r.scene.Lights[k], 1<<(k&31), uint32(mdl.Hulls[0].FirstClipNode))
 						}
@@ -1799,7 +1800,7 @@ func (r *Renderer) recursiveWorldNode(mod *model.Model, nodeNum uint32, clipFlag
 			r.storeEfrags(ef)
 		}
 	} else {
-		// node is just a decision point, so go down the apropriate sides
+		// node is just a decision point
 		// find which side of the node we are on
 		plane := &mod.Planes[node.PlaneNum]
 		dot := plane.Diff(&r.modelOrg)
@@ -1874,8 +1875,8 @@ func (r *Renderer) drawWorld() {
 
 	r.recursiveWorldNode(r.world, 0, 15)
 
-	// a batch keeps the buffer it was recorded with, so the flat colors
-	// swap the buffer before the sky records the first ones
+	// The flat colors swap the buffer before the sky records the first
+	// batches, because a batch keeps the buffer it was recorded with.
 	r.updateFlatColors(r.world)
 
 	// draw the world sky
@@ -2090,7 +2091,7 @@ func (r *Renderer) buildModelBuffer(m *model.Model) {
 	if total == 0 {
 		return
 	}
-	// sanity guard for corrupt data; big community maps exceed 150k legitimately
+	// sanity guard for corrupt data. Big community maps exceed 150k legitimately.
 	if total > (1 << 22) {
 		console.Printf("Model \"%s\" has %d verts, not building a vertex buffer\n", m.Name, total)
 		return

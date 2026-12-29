@@ -99,8 +99,8 @@ func checkerboard(width, height, step int) []byte {
 }
 
 // LoadModelTexture loads a texture of a map or brush model from its miptex
-// record mt; noData is set when the map has no pixels. Replacement images
-// are looked up under the map name and the map group.
+// record mt. noData is set when the map has no pixels, and replacement
+// images are looked up under the map name and the map group.
 func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []byte, offsets [model.MipLevels]uint32, noData bool, mapName, groupName string) {
 	if !noData && offsets[0] != 0 {
 		pixel := mt[offsets[0]+((tx.Height*tx.Width)>>1)]
@@ -153,7 +153,6 @@ func (r *Renderer) LoadModelTexture(mod *model.Model, tx *model.Texture, mt []by
 		height = int(tx.Height) >> mipTexLevel
 		data = mt[offsets[mipTexLevel]:]
 	} else {
-		// C points at the checkerboard mip and then draws a fresh one over it
 		texName = model.NoTexture.Name
 		width = 32 >> mipTexLevel
 		height = 32 >> mipTexLevel
