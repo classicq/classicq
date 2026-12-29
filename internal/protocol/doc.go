@@ -20,6 +20,6 @@
 // writes and reads, delta coding of user commands and entities, info
 // strings and the checksum of a move. Coordinates and angles of a server
 // message are read by the client, because their width depends on the
-// extensions of the connection. From protocol.h and the message, sizebuf
+// extensions of the connection. From protocol.h, com_msg.c and the sizebuf
 // and info string parts of common.c.
 package protocol

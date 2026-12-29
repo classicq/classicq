@@ -21,6 +21,6 @@
 // token parser of config files and entity lumps, the command line
 // tokenizer that every command handler reads its arguments from, color
 // codes, the readable-character table, file name rules. It prints nothing
-// and reads no files. From common.c, cmd.c, utils.c, tokenize_string.c and
-// the string helpers of the port.
+// and reads no files. From common.c, cmd.c, utils.c, tokenize_string.c,
+// qstring.c and readablechars.c.
 package qtext
