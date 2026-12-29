@@ -55,7 +55,7 @@ jobs:
             artifact_path: |
               assets/classicq-windows-amd64.exe
               assets/SDL3.dll
-          - os: macos-latest
+          - os: ubuntu-latest
             platform: macos-arm64
             goos: darwin
             goarch: arm64
