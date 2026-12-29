@@ -383,7 +383,7 @@ func (m *Mixer) Start(entity, entChannel int, sfx *Effect, origin qmath.Vec3, vo
 
 // Stop ends the sound an entity plays on a channel.
 func (m *Mixer) Stop(entity, entChannel int) {
-	// the scan C does: from the ambient channels on, short of the last
+	// deliberately from the ambient channels on and short of the last
 	// dynamic ones
 	for i := range maxDynamicChannels {
 		if m.channels[i].entity == entity && m.channels[i].entChannel == entChannel {

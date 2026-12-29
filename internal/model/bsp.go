@@ -118,7 +118,8 @@ type bspxHeader struct {
 	lumps    []bspxLump
 }
 
-// the file of the map being loaded; lump offsets count from its start
+// fileBase is the file of the map being loaded. Lump offsets count from
+// its start.
 var fileBase []byte
 
 func lumpData(l *lump) []byte {

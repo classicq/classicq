@@ -123,7 +123,7 @@ var stVerts [maxAliasVerts]stVert
 var triangles [maxAliasTris]triangle
 
 // a pose is a single set of vertexes.  a frame may be
-// an animating sequence of poses; each entry is the file data from the
+// an animating sequence of poses. Each entry is the file data from the
 // pose's first vertex on
 var poseVerts [maxAliasFrames][]byte
 var poseNum int
@@ -134,7 +134,7 @@ func (a *Alias) loadFrame(data []byte, frame *AliasFrame) []byte {
 	frame.NumPoses = 1
 
 	for i := range 3 {
-		// these are byte values, so we don't have to worry about endianness
+		// these are byte values and need no byte swapping
 		frame.BBoxMin[i] = float32(data[i])*a.Scale[i] + a.ScaleOrigin[i]
 		frame.BBoxMax[i] = float32(data[4+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
@@ -155,7 +155,7 @@ func (a *Alias) loadFrameGroup(data []byte, frame *AliasFrame) []byte {
 	frame.NumPoses = numFrames
 
 	for i := range 3 {
-		// these are byte values, so we don't have to worry about endianness
+		// these are byte values and need no byte swapping
 		frame.BBoxMin[i] = float32(data[4+i])*a.Scale[i] + a.ScaleOrigin[i]
 		frame.BBoxMax[i] = float32(data[8+i])*a.Scale[i] + a.ScaleOrigin[i]
 	}
@@ -190,8 +190,7 @@ func floodFillSkin(skin []byte, width, height int) {
 	fillColor := skin[0] // assume this is the pixel to fill
 	in, out := 0, 0
 
-	// The search for opaque black in the palette compares against a value
-	// no entry has, so the fill has always used color 0.
+	// The fill color is index 0, whichever palette entry is black.
 	const filledColor = 0
 
 	// can't fill to filled color or to transparent color (used as visited marker)

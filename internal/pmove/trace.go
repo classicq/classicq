@@ -48,8 +48,8 @@ var boxHull model.Hull
 var boxClipNodes [6]model.ClipNode
 var boxPlanes [6]qmath.Plane
 
-// The box hull: six axial planes chained into a hull, so that a bounding box
-// only stores its six distances to be traced like a BSP model.
+// The box hull is six axial planes chained into a hull. A bounding box
+// stores its six distances in it and is traced like a BSP model.
 func init() {
 	boxHull.ClipNodes = boxClipNodes[:]
 	boxHull.Planes = boxPlanes[:]

@@ -95,7 +95,7 @@ func (m *Model) decompressVis(in []byte) []byte {
 	row := (m.NumLeafs + 7) >> 3
 	out := 0
 
-	if in == nil { // no vis info, so make all visible
+	if in == nil { // without vis info everything is visible
 		for row > 0 {
 			decompressed[out] = 0xff
 			out++

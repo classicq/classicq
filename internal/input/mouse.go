@@ -29,7 +29,7 @@ import (
 // Sensitivity scales all mouse movement.
 var Sensitivity = cvar.Var{Name: "sensitivity", Default: "4", Flags: cvar.Archive}
 
-// MousePitch is the pitch per unit of mouse movement; a negative value
+// MousePitch is the pitch per unit of mouse movement. A negative value
 // inverts the mouse.
 var MousePitch = cvar.Var{Name: "m_pitch", Default: "0.022", Flags: cvar.Archive}
 
@@ -37,8 +37,8 @@ var mouseYaw = cvar.Var{Name: "m_yaw", Default: "0.022"}
 var mouseAccel = cvar.Var{Name: "m_accel", Default: "0"}
 var mouseFilter = cvar.Var{Name: "m_filter", Default: "0"}
 
-// Mouse turns mouse movement into view angles. The network goroutine asks
-// for the angles as well as the main thread, hence the lock.
+// Mouse turns mouse movement into view angles. It has a lock because the
+// network goroutine asks for the angles as well as the main thread.
 type Mouse struct {
 	// Motion returns the mouse movement since its last call.
 	Motion func() (dx, dy int)

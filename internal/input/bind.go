@@ -32,8 +32,8 @@ var bindings [256]*string // nil is unbound, an empty binding is legal
 // keys whose button command waits for its release
 var held [256]bool
 
-// twoSided reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin, which
-// stand for the left and the right key that follow them.
+// twoSided reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin. Each
+// stands for the left and the right key that follow it.
 func (k Key) twoSided() bool {
 	return k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin
 }
@@ -208,7 +208,7 @@ func bindCommand() {
 				printBinding(k+2, "")
 			}
 		} else {
-			// prints "not bound" for KeyCtrl and the like, which hold no binding themselves
+			// prints "not bound" for KeyCtrl and the like, as they hold no binding themselves
 			printBinding(k, qtext.Argv(1))
 		}
 		return

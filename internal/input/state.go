@@ -30,7 +30,7 @@ func Down(k Key) bool {
 }
 
 // SetDown records a key going down or up. It returns the repeat count of
-// the key, which is above one while it autorepeats and zero once it is up.
+// the key, above one while it autorepeats and zero once it is up.
 func SetDown(k Key, down bool) int {
 	pressed[k] = down
 	if !down {

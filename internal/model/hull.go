@@ -37,7 +37,7 @@ const (
 )
 
 // ClipNode is a node of a collision hull. A negative child is the contents
-// on that side; the 16 bit children of the Quake format are sign extended.
+// on that side. The 16 bit children of the Quake format are sign extended.
 type ClipNode struct {
 	PlaneNum int
 	Children [2]int
@@ -102,7 +102,7 @@ func (m *Model) loadClipNodesBSP2(l *lump) error {
 
 	m.clipNodes = out
 
-	// BSP2 has no HL variant; hull dimensions follow vanilla Q1 values.
+	// BSP2 has no HL variant and its hulls have the Quake sizes.
 	m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
 	m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
 

@@ -31,10 +31,9 @@ var desiredSamples = cvar.Var{Name: "s_desiredsamples", Default: "512", Flags: c
 // seconds of mixed audio kept queued ahead of the device, never under two fragments
 var mixAhead = cvar.Var{Name: "s_mixahead", Default: "0.03", Flags: cvar.Archive}
 
-// feed tops the stream up to s_mixahead. The main thread does it once per
-// frame instead of mixing in an SDL callback: no Go code runs on a foreign
-// thread and the mixer needs no lock. The price is s_mixahead of latency,
-// and a gap when a frame takes longer than that.
+// feed tops the stream up to s_mixahead once per frame on the main thread.
+// Mixing here and not in an SDL callback keeps Go code off foreign threads
+// and the mixer without a lock, at the price of s_mixahead of latency.
 func (m *Mixer) feed() {
 	dev := m.dev
 	if dev.stream == nil {

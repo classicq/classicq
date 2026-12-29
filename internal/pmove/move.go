@@ -572,7 +572,7 @@ func (pm *State) airMove() {
 
 		pm.stepSlideMove(false)
 	} else {
-		// not on ground, so little effect on velocity
+		// in the air, with little effect on velocity
 		pm.airAccelerate(&wishDir, wishSpeed, pm.Vars.Accelerate)
 
 		// add gravity
@@ -684,7 +684,7 @@ func (pm *State) checkJump() {
 	}
 
 	if !pm.OnGround {
-		return // in air, so no effect
+		return // no effect in the air
 	}
 
 	if pm.JumpHeld && pm.JumpMsec == 0 {
