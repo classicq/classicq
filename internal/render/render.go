@@ -373,8 +373,7 @@ type Renderer struct {
 	netGraphTexels  [netGraphHeight][netGraphWidth]byte
 	netGraphPixels  [netGraphHeight * netGraphWidth * 4]byte
 
-	// The big tables come last so that everything above keeps a small
-	// offset.
+	// The big tables come last to keep everything above at a small offset.
 
 	efrags [maxEfrags]efrag
 

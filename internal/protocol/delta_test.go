@@ -82,7 +82,7 @@ func TestPacketEntities(t *testing.T) {
 	want := []byte{
 		SvcDeltaPacketEntities, 9,
 		// entity 5 from baseline: origin1 only. USolid is set after the
-		// more bits check, so on its own it never reaches the wire.
+		// more bits check and on its own never reaches the wire.
 		5, byte(UOrigin1 >> 8), 64, 0,
 		// entity 7 removed
 		7, byte(URemove >> 8),
