@@ -38,7 +38,7 @@ const (
 )
 
 // qtvRequest asks the QTV lookup service for the stream of a server, from
-// a goroutine of its own; thread is closed when that ends.
+// a goroutine of its own. thread is closed when that ends.
 type qtvRequest struct {
 	thread chan struct{}
 	mu     sync.Mutex

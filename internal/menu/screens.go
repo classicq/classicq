@@ -173,7 +173,7 @@ func (m *Menu) AskQuit() {
 		}
 		m.wasInMenus = (input.KeyDest == input.DestMenu)
 		m.quitPrevState = m.state
-		sys.Rand() // the original picks a quit message here; the sequence has to stay
+		sys.Rand() // the original picks a quit message here, and the sequence has to stay
 		m.enter(stateQuit)
 	} else {
 		m.host.Quit()

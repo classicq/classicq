@@ -87,8 +87,8 @@ type Browser struct {
 	serverInsertPort    [512]byte
 	serverInsertPortPos int
 
-	// the line being drawn, cut at 511 bytes; kept between frames so that
-	// drawing allocates nothing
+	// the line being drawn, cut at 511 bytes and kept between frames to
+	// draw without allocating
 	row           []byte
 	sortedPlayers []*playerInfo // kept between frames
 }

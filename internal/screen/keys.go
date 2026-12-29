@@ -87,7 +87,7 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 		}
 	}
 
-	// handle escape specialy, so the user can never unbind it
+	// escape is handled here and can never be unbound
 	if key == input.KeyEscape {
 		if !down {
 			return
@@ -119,7 +119,7 @@ func (s *Screen) KeyEvent(key input.Key, down bool) {
 
 	// key up events only generate commands if the game key binding is a button command (leading + sign).
 	// These will occur even in console mode, to keep the character from continuing an action started before a
-	// console switch.  Button commands include the kenum as a parameter, so multiple downs can be matched with ups
+	// console switch.  Button commands include the kenum as a parameter, to match multiple downs with ups
 	if !down {
 		input.Release(key, s.client.MovementKey)
 		return

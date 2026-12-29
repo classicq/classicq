@@ -80,8 +80,8 @@ type Screen struct {
 	speedLastTime   float64
 	speedLastPlayer int
 
-	// Drawn every frame while the values change once a second or less, so the
-	// text is kept, not formatted anew.
+	// These are drawn every frame and change once a second or less. The text
+	// is kept between frames.
 	fpsText         string
 	fpsTextValue    float32
 	fpsTextMode     float32
@@ -196,8 +196,8 @@ func (s *Screen) Register() {
 	cmd.AddCommand("messagemode2", s.messageMode2Command)
 }
 
-// LoadPictures loads the pictures of the screen; nothing is drawn before
-// it. The host calls it when the display opens.
+// LoadPictures loads the pictures of the screen, and nothing is drawn
+// before it. The host calls it when the display opens.
 func (s *Screen) LoadPictures() {
 	s.netPic = s.renderer.LoadPicture("wad:net")
 	s.turtlePic = s.renderer.LoadPicture("wad:turtle")

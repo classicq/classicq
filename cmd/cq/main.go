@@ -75,10 +75,9 @@ func main() {
 	}
 }
 
-// Developer flags. -memprofile <file> rewrites the allocation profile every
-// few seconds, so the run can be killed at any point and still leave data
-// behind. -cpuprofile <file> samples seconds 10 to 40 of the run, skipping
-// the loading phase, and must finish before the process is killed.
+// startProfiles handles the developer flags. -memprofile <file> rewrites
+// the allocation profile every few seconds. -cpuprofile <file> samples
+// seconds 10 to 40 of the run and must finish before the process is killed.
 func startProfiles(args []string) {
 	for i, a := range args {
 		if i+1 >= len(args) {

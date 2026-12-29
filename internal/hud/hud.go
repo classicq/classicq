@@ -56,7 +56,7 @@ type HUD struct {
 	armorInvuln *render.Picture
 	items       [6]*render.Picture
 
-	// 0 is dead, 1-4 are alive; 0 is static, 1 is temporary animation
+	// first index: 0 is dead, 1-4 are alive. Second: 0 is static, 1 is temporary animation
 	faces           [5][2]*render.Picture
 	faceInvis       *render.Picture
 	faceQuad        *render.Picture

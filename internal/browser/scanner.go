@@ -107,8 +107,8 @@ type scannedServer struct {
 }
 
 // scanner asks the master servers for the server list, then queries and
-// pings every server from a goroutine of its own. The lists are behind mu
-// and the state is atomic; the servers handed out are read without a lock.
+// pings every server from a goroutine of its own. The lists are behind mu,
+// the state is atomic and the servers handed out are read without a lock.
 type scanner struct {
 	sockets         [sys.NumAddrTypes]*sys.Socket
 	thread          chan struct{} // closed when the thread has ended

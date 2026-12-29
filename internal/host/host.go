@@ -259,7 +259,7 @@ func handleError(msg string) {
 var isDown = false
 
 // shutdown stops every part. sys calls it when the process quits and on a
-// fatal error, which may come from inside it.
+// fatal error, and such an error may come from inside it.
 func shutdown() {
 	if isDown {
 		sys.Printf("recursive shutdown\n")

@@ -223,7 +223,7 @@ func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.K
 	}
 }
 
-// findKeysForCommand finds up to two keys bound to command; -1 stands for
+// findKeysForCommand finds up to two keys bound to command, with -1 for
 // none.
 func findKeysForCommand(command string, pair *[2]input.Key) {
 	pair[0] = -1

@@ -390,8 +390,8 @@ func (h *HUD) drawNormal() {
 
 var compactWeapons = [7]string{"sg", "bs", "ng", "sn", "gl", "rl", "lg"}
 
-// compactCount formats an ammo count for the compact bars, which have three
-// columns for it.
+// compactCount formats an ammo count for the three columns the compact
+// bars have for it.
 func compactCount(buf *[20]byte, count int) []byte {
 	str := strconv.AppendInt(buf[:0], int64(count), 10)
 	return str[:min(len(str), 3)]

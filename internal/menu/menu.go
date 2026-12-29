@@ -49,7 +49,7 @@ type Menu struct {
 
 	state      menuState
 	topMenu    menuState // set if a submenu was entered via a menu_* command
-	enterSound bool      // play after drawing a frame, so caching won't disrupt the sound
+	enterSound bool      // play after drawing a frame, to keep caching from disrupting the sound
 
 	width   int
 	height  int

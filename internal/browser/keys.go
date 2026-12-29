@@ -310,8 +310,8 @@ func (b *Browser) serverInsertKey(key input.Key) {
 	}
 }
 
-// editTextBox applies a key to the text in str, which ends at its first
-// zero byte, and to the cursor.
+// editTextBox applies a key to the cursor and to the text in str. The text
+// ends at the first zero byte.
 func editTextBox(key input.Key, str []byte, position *int) {
 	size := len(str)
 	length := qtext.BufEnd(str, 0)

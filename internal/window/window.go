@@ -160,7 +160,7 @@ func (w *Window) Open() error {
 		sdl.ShowWindow(handle)
 
 		if runtime.GOOS != "windows" {
-			// Windows takes the icon from the exe resource; other platforms get the PNG
+			// Windows takes the icon from the exe resource, other platforms get the PNG
 			setIcon(handle)
 		}
 
