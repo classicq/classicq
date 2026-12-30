@@ -1,0 +1,220 @@
+// Copyright (C) 2001-2002 A Nourai
+// Copyright (C) 2006-2008, 2010-2011 Mark Olsen
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package qtext
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"unsafe"
+)
+
+// ValidFileName reports whether s is safe to use as a file name: plain
+// ASCII, no wildcards and no way up the directory tree.
+func ValidFileName(s string) bool {
+	const badChars = "?*:<>\""
+
+	if s == "" {
+		return false
+	}
+
+	if strings.Contains(s, "../") || strings.Contains(s, "..\\") {
+		return false
+	}
+
+	for i := 0; i < len(s); i++ {
+		if s[i] < 32 || s[i] >= 127 || strings.IndexByte(badChars, s[i]) >= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// InvalidFileNameMsg returns the console message for a name ValidFileName
+// rejects.
+func InvalidFileNameMsg(s string) string {
+	return Truncate(fmt.Sprintf("%s is not a valid filename (?*:<>\" are illegal characters)\n", s), 192)
+}
+
+// CleanFileName turns backslashes into slashes and drops a leading slash.
+func CleanFileName(s string) string {
+	s = strings.ReplaceAll(s, "\\", "/")
+	if At(s, 0) == '/' {
+		s = s[1:]
+	}
+	return s
+}
+
+func isHex(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+func hexVal(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		return int(c-'A') + 10
+	}
+	return 0
+}
+
+func validColorInfo(s string, i int) bool {
+	return isHex(At(s, i)) && isHex(At(s, i+1)) && isHex(At(s, i+2))
+}
+
+// ColoredLen returns the visible length of a string with &cRGB and &r
+// color codes.
+func ColoredLen(s string) int {
+	count := 0
+	i := 0
+	for At(s, i) != 0 {
+		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
+			i += 5
+		} else if s[i] == '&' && At(s, i+1) == 'r' {
+			i += 2
+		} else {
+			i++
+			count++
+		}
+	}
+	return count
+}
+
+// ColoredOffset returns the byte offset after maxLen visible characters.
+// lastColor, when not nil, receives the color in effect there.
+func ColoredOffset(s string, maxLen uint, lastColor *uint16) int {
+	count := uint(0)
+	i := 0
+	var color uint16 = 0x0fff
+
+	for At(s, i) != 0 && count != maxLen {
+		if s[i] == '&' && At(s, i+1) == 'c' && validColorInfo(s, i+2) {
+			if lastColor != nil {
+				color = uint16(hexVal(s[i+2])<<8 | hexVal(s[i+3])<<4 | hexVal(s[i+4]))
+			}
+			i += 5
+		} else if s[i] == '&' && At(s, i+1) == 'r' {
+			i += 2
+		} else {
+			i++
+			count++
+		}
+	}
+
+	if lastColor != nil {
+		*lastColor = color
+	}
+
+	return i
+}
+
+// ParseRGB parses "rgb:r,g,b" (case insensitive, up to the first space)
+// into rgb.
+func ParseRGB(source string, rgb *[3]float32) bool {
+	var desc []byte
+
+	for i := 0; i < len(source) && source[i] != ' ' && i+1 < 64; i++ {
+		if source[i] >= 'A' && source[i] <= 'Z' {
+			desc = append(desc, 'a'+(source[i]-'A'))
+		} else {
+			desc = append(desc, source[i])
+		}
+	}
+
+	if !(len(desc) >= 4 && desc[0] == 'r' && desc[1] == 'g' && desc[2] == 'b' && desc[3] == ':') {
+		return false
+	}
+	rest := string(desc[4:])
+
+	// strtod must consume each field whole
+	parse := func(s string) (float32, bool) {
+		f, err := strconv.ParseFloat(s, 64)
+		return float32(f), err == nil
+	}
+
+	p := strings.IndexByte(rest, ',')
+	if p <= 0 {
+		return false
+	}
+	v, ok := parse(rest[:p])
+	rgb[0] = v
+	if !ok {
+		return false
+	}
+	rest = rest[p+1:]
+
+	p = strings.IndexByte(rest, ',')
+	if p <= 0 {
+		return false
+	}
+	v, ok = parse(rest[:p])
+	rgb[1] = v
+	if !ok {
+		return false
+	}
+	rest = rest[p+1:]
+
+	if rest == "" {
+		return false
+	}
+	v, ok = parse(rest)
+	rgb[2] = v
+	return ok
+}
+
+var hourBuf [8]byte
+
+// HourString formats seconds as hh:mm:ss. The result shares one buffer
+// because the HUD asks every frame, and is valid until the next call.
+func HourString(total int) string {
+	tensHours := (total / 36000) % 10
+	hours := (total / 3600) % 10
+	tensMinutes := (total / 600) % 6
+	minutes := (total / 60) % 10
+	tensSeconds := (total / 10) % 6
+	seconds := total % 10
+	b := strconv.AppendInt(hourBuf[:0], int64(tensHours), 10)
+	b = strconv.AppendInt(b, int64(hours), 10)
+	b = append(b, ':')
+	b = strconv.AppendInt(b, int64(tensMinutes), 10)
+	b = strconv.AppendInt(b, int64(minutes), 10)
+	b = append(b, ':')
+	b = strconv.AppendInt(b, int64(tensSeconds), 10)
+	b = strconv.AppendInt(b, int64(seconds), 10)
+	return unsafe.String(&b[0], len(b))
+}
+
+// IndexFold returns the index of substr in s, ignoring ASCII case,
+// or -1.
+func IndexFold(s, substr string) int {
+	if substr == "" {
+		return 0
+	}
+
+	up := func(c byte) byte {
+		if c >= 'a' && c <= 'z' {
+			return c - 32
+		}
+		return c
+	}
+
+	for pos := 0; pos < len(s); pos++ {
+		if up(s[pos]) == up(substr[0]) {
+			i, j := pos+1, 1
+			for i < len(s) && j < len(substr) && up(s[i]) == up(substr[j]) {
+				i++
+				j++
+			}
+			if j == len(substr) {
+				return pos
+			}
+		}
+	}
+
+	return -1
+}

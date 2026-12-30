@@ -1,0 +1,461 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package menu
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/classicq/classicq/internal/client"
+	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/input"
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sys"
+)
+
+const maxDemoName = qtext.MaxOSPath
+const maxDemoFiles = 2048
+const demoMaxLines = 17
+
+type entryType int
+
+const (
+	entryFile entryType = iota
+	entryDir
+	entryUp
+	entryMessage
+)
+
+type demoSortType int
+
+const (
+	sortByName demoSortType = iota
+	sortBySize
+	sortByTime
+)
+
+type dirEntry struct {
+	kind entryType
+	name string
+	size int
+	time time.Time
+}
+
+func (m *Menu) demosCommand() {
+	m.enter(stateDemos)
+
+	if !m.demoDirInit {
+		m.demoDirInit = true
+		if client.DemoDir.String() != "" {
+			s := client.DemoDir.String()
+			for s != "" && (s[0] == '/' || s[0] == '\\') {
+				s = s[1:]
+			}
+			if s != "" {
+				m.demoDir = "/"
+				m.demoDir = qtext.Append(m.demoDir, s, qtext.MaxOSPath)
+
+				for m.demoDir[len(m.demoDir)-1] == '/' || m.demoDir[len(m.demoDir)-1] == '\\' {
+					m.demoDir = m.demoDir[:len(m.demoDir)-1]
+				}
+			}
+		} else {
+			m.demoDir = "/qw"
+		}
+	}
+
+	m.readDemoDirectory()
+}
+
+func (m *Menu) readDemoDirectory() {
+	m.demoCount = 0
+	m.demoBase = 0
+	m.demoCursor = 0
+
+	for i := range maxDemoFiles {
+		m.demoData[i].name = ""
+	}
+
+	if m.demoDir != "" {
+		m.demoData[0].name = ".."
+		m.demoData[0].kind = entryUp
+		m.demoCount = 1
+	}
+
+	m.scanDemoDirectory(fs.BaseDir, false)
+
+	// the demos shipped with the game, unless one of the same name is there already
+	if fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+		m.scanDemoDirectory(fs.ReadOnlyDir, true)
+	}
+
+	if m.demoCount == 0 {
+		m.demoData[0].name = "[ no files ]"
+		m.demoData[0].kind = entryMessage
+		m.demoCount = 1
+	}
+
+	m.sortDemos()
+	m.positionDemoCursor()
+}
+
+// scanDemoDirectory adds the demos and directories under base to the list,
+// with dedupe leaving out the names that are on it already.
+func (m *Menu) scanDemoDirectory(base string, dedupe bool) {
+	entries, err := os.ReadDir(base + m.demoDir)
+	if err != nil {
+		return
+	}
+
+	var size int
+	var kind entryType
+	var t time.Time
+	for _, e := range entries {
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+
+		if info.IsDir() {
+			kind = entryDir
+			size = 0
+			t = time.Time{}
+		} else {
+			i := len(e.Name())
+			if i < 5 || !isDemoExtension(e.Name()[i-4:]) {
+				continue
+			}
+			kind = entryFile
+			size = demoFileSize(info.Size())
+			t = info.ModTime()
+		}
+
+		name := qtext.Truncate(e.Name(), maxDemoName)
+
+		if dedupe {
+			dup := false
+			for j := 0; j < m.demoCount; j++ {
+				if m.demoData[j].name != "" && m.demoData[j].name == name {
+					dup = true
+					break
+				}
+			}
+			if dup {
+				continue
+			}
+		}
+
+		if m.demoCount == maxDemoFiles {
+			break
+		}
+
+		m.demoData[m.demoCount].name = name
+		m.demoData[m.demoCount].kind = kind
+		m.demoData[m.demoCount].size = size
+		m.demoData[m.demoCount].time = t
+		m.demoCount++
+	}
+}
+
+// Windows lists compressed qwz demos as well, and keeps the low 32 bits of a
+// file size.
+func isDemoExtension(ext string) bool {
+	if qtext.CompareFold(ext, ".qwd") == 0 || qtext.CompareFold(ext, ".mvd") == 0 {
+		return true
+	}
+	return runtime.GOOS == "windows" && qtext.CompareFold(ext, ".qwz") == 0
+}
+
+func demoFileSize(size int64) int {
+	if runtime.GOOS == "windows" {
+		return int(uint32(size))
+	}
+	return int(size)
+}
+
+func (m *Menu) sortDemos() {
+	m.lastDemoTime = 0
+
+	for i := 0; i < m.demoCount; i++ {
+		m.demoList[i] = &m.demoData[i]
+	}
+
+	sort.Slice(m.demoList[:m.demoCount], func(a, b int) bool {
+		return m.compareDemos(m.demoList[a], m.demoList[b]) < 0
+	})
+}
+
+func (m *Menu) compareDemos(d1, d2 *dirEntry) int {
+	if order := int(d2.kind - d1.kind); order != 0 || d1.kind > entryDir {
+		return order
+	}
+
+	if d1.kind == entryDir {
+		return qtext.CompareFold(d1.name, d2.name)
+	}
+
+	var dir int
+	if m.demoReverse {
+		dir = -1
+	} else {
+		dir = 1
+	}
+
+	switch m.demoSort {
+	case sortByName:
+		return dir * qtext.CompareFold(d1.name, d2.name)
+	case sortBySize:
+		return dir * (d1.size - d2.size)
+	case sortByTime:
+		return -dir * d1.time.Compare(d2.time)
+	default:
+		sys.Fatalf("menu: unknown demo sort order %d", m.demoSort)
+		return 0
+	}
+}
+
+func (m *Menu) positionDemoCursor() {
+	m.lastDemoTime = 0
+	m.demoBase = 0
+	m.demoCursor = 0
+
+	if m.demoPrev != "" {
+		for i := 0; i < m.demoCount; i++ {
+			if m.demoList[i].name == m.demoPrev {
+				m.demoCursor = i
+				if m.demoCursor >= demoMaxLines {
+					m.demoBase += m.demoCursor - (demoMaxLines - 1)
+					m.demoCursor = demoMaxLines - 1
+				}
+				break
+			}
+		}
+	}
+	m.demoPrev = ""
+}
+
+const demoNameWidth = 29
+
+func (m *Menu) drawDemos() {
+	m.print(140, 8, "DEMOS")
+	var nameScroll string
+	if m.demoDir != "" {
+		nameScroll = qtext.Truncate(m.demoDir, 38+1)
+	} else {
+		nameScroll = "/"
+	}
+	m.printWhite(16, 16, nameScroll)
+	m.print(8, 24, "\x1d\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1f \x1d\x1e\x1e\x1e\x1e\x1e\x1f")
+
+	var demoSize string
+	for i := 0; i < m.demoCount-m.demoBase && i < demoMaxLines; i++ {
+		d := m.demoList[m.demoBase+i]
+		y := 32 + 8*i
+		demoName := qtext.Truncate(d.name, demoNameWidth)
+
+		switch d.kind {
+		case entryFile:
+			m.print(24, y, demoName)
+			if d.size > 99999*1024 {
+				demoSize = qtext.Snprintf(36-demoNameWidth, "%5dM", d.size>>20)
+			} else {
+				demoSize = qtext.Snprintf(36-demoNameWidth, "%5dK", d.size>>10)
+			}
+			demoSize = formatDemoSize(demoSize)
+			m.printWhite(24+8*demoNameWidth, y, demoSize)
+		case entryDir:
+			m.printWhite(24, y, demoName)
+			m.printWhite(24+8*demoNameWidth, y, "folder")
+		case entryUp:
+			m.printWhite(24, y, demoName)
+			m.printWhite(24+8*demoNameWidth, y, "    up")
+		case entryMessage:
+			m.print(24, y, demoName)
+		default:
+			sys.Fatalf("menu: unknown demo list entry %d", d.kind)
+		}
+	}
+
+	m.drawCharacter(8, 32+m.demoCursor*8, 12+(int(sys.CurTime*4)&1))
+
+	demoIndex := m.demoBase + m.demoCursor
+	if m.demoList[demoIndex].kind == entryFile {
+		stamp := float32(sys.Seconds())
+		var scrollIndex int
+		var frac float32
+		if m.lastDemoTime == 0 || m.lastDemoIndex != demoIndex {
+			m.lastDemoIndex = demoIndex
+			m.lastDemoTime = stamp
+			frac = 0
+			scrollIndex = 0
+			m.lastDemoName = qtext.Snprintf(maxDemoName+7, "%s  ***  ", m.demoList[demoIndex].name)
+			m.lastDemoLength = len(m.lastDemoName)
+		} else {
+
+			elapsed := float32(3.5 * math.Max(float64(stamp-m.lastDemoTime)-0.75, 0))
+			scrollIndex = int(elapsed)
+			frac = qtext.Bound(0, elapsed-float32(scrollIndex), 1)
+			scrollIndex = scrollIndex % m.lastDemoLength
+		}
+
+		if m.lastDemoLength <= 38+7 {
+			nameScroll = qtext.Truncate(m.demoList[demoIndex].name, 38+1)
+			m.printWhite(160-len(nameScroll)*4, 40+8*demoMaxLines, nameScroll)
+		} else {
+			b := make([]byte, 38)
+			for i := range 38 {
+				b[i] = m.lastDemoName[(scrollIndex+i)%m.lastDemoLength]
+			}
+			nameScroll = string(b)
+			m.printWhite(12-int(8*frac), 40+8*demoMaxLines, nameScroll)
+		}
+	} else {
+		m.lastDemoTime = 0
+	}
+
+}
+
+func formatDemoSize(t string) string {
+	b := []byte(t)
+
+	for i := range b {
+		if b[i] >= '0' && b[i] <= '9' {
+			b[i] = b[i] - '0' + 18
+		} else {
+			b[i] |= 128
+		}
+	}
+	return string(b)
+}
+
+func (m *Menu) demosKey(key input.Key) {
+	switch key {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
+			m.topMenu = stateNone
+		}
+		m.demoPrev = qtext.Truncate(m.demoList[m.demoCursor+m.demoBase].name, maxDemoName)
+		m.leave(stateMultiplayer)
+
+	case input.KeyUpArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demoCursor > 0 {
+			m.demoCursor--
+		} else if m.demoBase > 0 {
+			m.demoBase--
+		}
+
+	case input.KeyDownArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demoCursor+m.demoBase < m.demoCount-1 {
+			if m.demoCursor < demoMaxLines-1 {
+				m.demoCursor++
+			} else {
+				m.demoBase++
+			}
+		}
+
+	case input.KeyHome:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demoCursor = 0
+		m.demoBase = 0
+
+	case input.KeyEnd:
+		m.mixer.StartLocal("misc/menu1.wav")
+		if m.demoCount > demoMaxLines {
+			m.demoCursor = demoMaxLines - 1
+			m.demoBase = m.demoCount - m.demoCursor - 1
+		} else {
+			m.demoBase = 0
+			m.demoCursor = m.demoCount - 1
+		}
+
+	case input.KeyPgUp:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demoCursor -= demoMaxLines - 1
+		if m.demoCursor < 0 {
+			m.demoBase += m.demoCursor
+			if m.demoBase < 0 {
+				m.demoBase = 0
+			}
+			m.demoCursor = 0
+		}
+
+	case input.KeyPgDn:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.demoCursor += demoMaxLines - 1
+		if m.demoBase+m.demoCursor >= m.demoCount {
+			m.demoCursor = m.demoCount - m.demoBase - 1
+		}
+		if m.demoCursor >= demoMaxLines {
+			m.demoBase += m.demoCursor - (demoMaxLines - 1)
+			m.demoCursor = demoMaxLines - 1
+			if m.demoBase+m.demoCursor >= m.demoCount {
+				m.demoBase = m.demoCount - m.demoCursor - 1
+			}
+		}
+
+	case input.KeyEnter:
+		if m.demoCount == 0 || m.demoList[m.demoBase+m.demoCursor].kind == entryMessage {
+			break
+		}
+
+		if m.demoList[m.demoBase+m.demoCursor].kind != entryFile {
+			if m.demoList[m.demoBase+m.demoCursor].kind == entryUp {
+				if p := strings.LastIndexByte(m.demoDir, '/'); p != -1 {
+					m.demoPrev = qtext.Truncate(m.demoDir[p+1:], maxDemoName)
+					m.demoDir = m.demoDir[:p]
+				}
+			} else {
+				m.demoDir = qtext.Append(m.demoDir, "/", qtext.MaxOSPath)
+				m.demoDir = qtext.Append(m.demoDir, m.demoList[m.demoBase+m.demoCursor].name, qtext.MaxOSPath)
+			}
+			m.demoCursor = 0
+			m.readDemoDirectory()
+		} else {
+			input.KeyDest = input.DestGame
+			m.state = stateNone
+			m.window.SetMouseGrab(true)
+			if input.Down(input.KeyCtrl) {
+				cmd.AddText(fmt.Sprintf("timedemo \"..%s/%s\"\n", m.demoDir, m.demoList[m.demoCursor+m.demoBase].name))
+			} else {
+				cmd.AddText(fmt.Sprintf("playdemo \"..%s/%s\"\n", m.demoDir, m.demoList[m.demoCursor+m.demoBase].name))
+			}
+			m.demoPrev = qtext.Truncate(m.demoList[m.demoBase+m.demoCursor].name, maxDemoName)
+		}
+
+	case 'n', 's', 't':
+		if !input.Down(input.KeyCtrl) {
+			break
+		}
+
+		var sortTarget demoSortType
+		if key == 'n' {
+			sortTarget = sortByName
+		} else if key == 's' {
+			sortTarget = sortBySize
+		} else {
+			sortTarget = sortByTime
+		}
+		if m.demoSort == sortTarget {
+			m.demoReverse = !m.demoReverse
+		} else {
+			m.demoSort = sortTarget
+			m.demoReverse = false
+		}
+		m.demoPrev = qtext.Truncate(m.demoList[m.demoCursor+m.demoBase].name, maxDemoName)
+		m.sortDemos()
+		m.positionDemoCursor()
+
+	case input.KeySpace:
+		m.demoPrev = qtext.Truncate(m.demoList[m.demoCursor+m.demoBase].name, maxDemoName)
+		m.readDemoDirectory()
+	}
+}

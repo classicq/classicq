@@ -1,8 +1,8 @@
-![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white) ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white) ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black) ![SDL3](https://img.shields.io/badge/SDL-3-1E4E79) ![Vulkan](https://img.shields.io/badge/Vulkan-A41E22?logo=vulkan&logoColor=white) ![Direct3D 12](https://img.shields.io/badge/Direct3D_12-107C10) ![Metal](https://img.shields.io/badge/Metal-8A8A8E?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white) ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white) ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black) ![Go](https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white) ![SDL3](https://img.shields.io/badge/SDL-3-1E4E79) ![Vulkan](https://img.shields.io/badge/Vulkan-A41E22?logo=vulkan&logoColor=white) ![Direct3D 12](https://img.shields.io/badge/Direct3D_12-107C10) ![Metal](https://img.shields.io/badge/Metal-8A8A8E?logo=apple&logoColor=white)
 
 # classicQ
 
-Classic-feel Quake multiplayer (QuakeWorld) with modern renderer.
+Classic-feel Quake multiplayer (QuakeWorld) with a modern renderer, written in Go.
 
 ![classicq-screenshot.webp](assets/icons/classicq-screenshot.webp)
 
@@ -31,7 +31,7 @@ To be precise: "damaged" is Apple-speak for "nobody paid us the $99/year protect
 3. Run `go build -o assets/ ./cmd/cq`.
 4. Drop the SDL3 library for your system from [classicq/sdl3](https://github.com/classicq/sdl3/releases) into `assets/`.
 
-Binary lands in `assets/` next to the configs. Run from there. On Windows add `-ldflags -H=windowsgui` to the build to hide the console window.
+The binary (`cq`) lands in `assets/` next to the configs. Drop your `.pak` files into `assets/id1/` and run it from there. On Windows add `-ldflags -H=windowsgui` to the build to hide the console window.
 
 ## Credits
 

@@ -1,0 +1,224 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package menu
+
+import (
+	"github.com/classicq/classicq/internal/client"
+	"github.com/classicq/classicq/internal/input"
+	"github.com/classicq/classicq/internal/sys"
+	"github.com/classicq/classicq/internal/version"
+)
+
+const mainItems = 4
+
+func (m *Menu) mainCommand() {
+	m.enter(stateMain)
+}
+
+func (m *Menu) drawMain() {
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.mainTitlePic, (320-96)/2, 4, 96, 24)
+	m.drawPic(m.mainMenuPic, 72, 32, 240, 112)
+
+	f := int(sys.CurTime*10) % 6
+	m.drawPic(m.dotPics[f], 54, 32+m.mainCursor*20, 16, 24)
+}
+
+func (m *Menu) mainKey(key input.Key) {
+	switch key {
+	case input.KeyEscape:
+		input.KeyDest = input.DestGame
+		m.state = stateNone
+		m.window.SetMouseGrab(true)
+
+	case input.KeyUpArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.mainCursor--
+		if m.mainCursor < 0 {
+			m.mainCursor = mainItems - 1
+		}
+
+	case input.KeyDownArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.mainCursor++
+		if m.mainCursor >= mainItems {
+			m.mainCursor = 0
+		}
+
+	case input.KeyHome, input.KeyPgUp:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.mainCursor = 0
+
+	case input.KeyEnd, input.KeyPgDn:
+		m.mixer.StartLocal("misc/menu1.wav")
+		m.mainCursor = mainItems - 1
+
+	case input.KeyEnter:
+		m.enterSound = true
+
+		switch m.mainCursor {
+		case 0:
+			m.singlePlayerCommand()
+
+		case 1:
+			m.multiplayerCommand()
+
+		case 2:
+			m.optionsCommand()
+
+		case 3:
+			m.AskQuit()
+		}
+	}
+}
+
+func (m *Menu) singlePlayerCommand() {
+	m.enter(stateSinglePlayer)
+}
+
+func (m *Menu) drawSinglePlayer() {
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.singleTitlePic, (320-128)/2, 4, 128, 24)
+
+	m.drawTextBox(60, 10*8, 23, 4)
+	m.printWhite(100, 12*8, "classicQ is for")
+	m.printWhite(88, 13*8, "Internet play only")
+}
+
+func (m *Menu) singlePlayerKey(key input.Key) {
+	switch key {
+	case input.KeyBackspace, input.KeyEscape, input.KeyEnter:
+		if key == input.KeyBackspace {
+			m.topMenu = stateNone
+		}
+		m.leave(stateMain)
+	}
+}
+
+func (m *Menu) multiplayerCommand() {
+	m.enter(stateMultiplayer)
+}
+
+func (m *Menu) openBrowser() {
+	input.KeyDest = input.DestGame
+	m.state = stateNone
+	m.window.SetMouseGrab(true)
+	m.browser.Activate()
+}
+
+func (m *Menu) drawMultiplayer() {
+	m.drawPic(m.plaquePic, 16, 4, 32, 144)
+	m.drawPic(m.multiTitlePic, (320-216)/2, 4, 216, 24)
+
+	m.drawPage(m.multiplayerPage)
+}
+
+const numHelpPages = 6
+
+func (m *Menu) helpCommand() {
+	m.enter(stateHelp)
+	m.helpPage = 0
+}
+
+func (m *Menu) drawHelp() {
+	m.drawPic(m.helpPics[m.helpPage], 0, 0, 320, 200)
+}
+
+func (m *Menu) helpKey(key input.Key) {
+	switch key {
+	case input.KeyBackspace, input.KeyEscape:
+		if key == input.KeyBackspace {
+			m.topMenu = stateNone
+		}
+		m.leave(stateMain)
+
+	case input.KeyUpArrow, input.KeyRightArrow:
+		m.enterSound = true
+		m.helpPage++
+		if m.helpPage >= numHelpPages {
+			m.helpPage = 0
+		}
+
+	case input.KeyDownArrow, input.KeyLeftArrow:
+		m.enterSound = true
+		m.helpPage--
+		if m.helpPage < 0 {
+			m.helpPage = numHelpPages - 1
+		}
+	}
+
+}
+
+// AskQuit opens the screen that asks whether to quit, or quits at once
+// when cl_confirmquit is off.
+func (m *Menu) AskQuit() {
+	if client.ConfirmQuit.Float() != 0 {
+		if m.state == stateQuit {
+			return
+		}
+		m.wasInMenus = (input.KeyDest == input.DestMenu)
+		m.quitPrevState = m.state
+		sys.Rand() // the original picks a quit message here, and the sequence has to stay
+		m.enter(stateQuit)
+	} else {
+		m.host.Quit()
+	}
+}
+
+func (m *Menu) quitKey(key input.Key) {
+	switch key {
+	case input.KeyEscape, 'n', 'N':
+		if m.wasInMenus {
+			m.state = m.quitPrevState
+			m.enterSound = true
+		} else {
+			input.KeyDest = input.DestGame
+			m.state = stateNone
+			m.window.SetMouseGrab(true)
+		}
+
+	case input.KeyEnter, 'Y', 'y':
+		input.KeyDest = input.DestConsole
+		m.host.Quit()
+
+	default:
+	}
+}
+
+var quitMessages = []string{
+	"0classicQ v" + version.Number,
+	"0",
+	"1Programming:",
+	"0David Walton",
+	"0Florian Zwoch",
+	"0Jacek Piszczek",
+	"0Jonny Tornbom",
+	"0Juergen Legler",
+	"0Mark Olsen",
+	"0Morten Bojsen-Hansen",
+	"0",
+	"1Artwork:",
+	"0Marcin Kornas",
+	"0",
+	"1Based on:",
+	"0FuhQuake by A Nourai",
+	"0ZQuake by Anton Gavrilov",
+	"0Quakeworld by Id Software",
+	"0",
+	"1Press 'y' to exit classicQ",
+}
+
+func (m *Menu) drawQuit() {
+	m.drawTextBox(0, 11, 38, 21)
+	y := 24
+	for _, p := range quitMessages {
+		x := 18 + (36-len(p[1:]))*4
+		if p[0] == '0' {
+			m.printWhite(x, y, p[1:])
+		} else {
+			m.print(x, y, p[1:])
+		}
+		y += 8
+	}
+}

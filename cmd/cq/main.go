@@ -1,19 +1,5 @@
 // Copyright (C) 2026 classicQ contributors
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-//
-// See the GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+// SPDX-License-Identifier: GPL-2.0-or-later
 
 // Command cq is the game client. SDL3 is loaded from the shared
 // library next to the executable, or from CLASSICQ_SDL3_PATH.
@@ -25,8 +11,11 @@ import (
 	"runtime/pprof"
 	"time"
 
-	"github.com/classicq/classicq/internal/engine"
+	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/host"
 	"github.com/classicq/classicq/internal/sdl"
+	"github.com/classicq/classicq/internal/sys"
 )
 
 func init() {
@@ -35,45 +24,46 @@ func init() {
 }
 
 func main() {
-	stderrpath := engine.Sys_CaptureStderr()
+	stderrPath := sys.CaptureStderr()
 
 	path, err := sdl.DefaultPath()
 	if err == nil {
 		err = sdl.Load(path)
 	}
 	if err != nil {
-		engine.Sys_StartupError("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
+		sys.StartupFatalf("%v\n\nclassicQ needs the SDL3 library next to the executable; CLASSICQ_SDL3_PATH points elsewhere.", err)
 	}
 
 	sdl.SetMainReady()
 
 	if !sdl.Init(0) {
-		engine.Sys_StartupError("SDL_Init failed: %s", sdl.GetError())
+		sys.StartupFatalf("SDL_Init failed: %s", sdl.GetError())
 	}
 
 	startProfiles(os.Args)
-	engine.HostInit(os.Args)
+	host.Init(os.Args)
 
-	if stderrpath != "" {
-		engine.Com_Printf("stderr goes to %s\n", stderrpath)
+	if stderrPath != "" {
+		console.Printf("stderr goes to %s\n", stderrPath)
 	}
 
-	if engine.DumpActive() {
-		engine.DumpMain()
+	if dump.Active() {
+		host.RunDump()
+		dump.Close()
+		host.Quit()
 	}
 
-	oldtime := engine.SysDoubleTime()
+	last := sys.Seconds()
 	for {
-		newtime := engine.SysDoubleTime()
-		engine.HostFrame(newtime - oldtime)
-		oldtime = newtime
+		now := sys.Seconds()
+		host.Frame(now - last)
+		last = now
 	}
 }
 
-// Developer flags. -memprofile <file> rewrites the allocation profile every
-// few seconds, so the run can be killed at any point and still leave data
-// behind. -cpuprofile <file> samples seconds 10 to 40 of the run, skipping
-// the loading phase, and must finish before the process is killed.
+// startProfiles handles the developer flags. -memprofile <file> rewrites
+// the allocation profile every few seconds. -cpuprofile <file> samples
+// seconds 10 to 40 of the run and must finish before the process is killed.
 func startProfiles(args []string) {
 	for i, a := range args {
 		if i+1 >= len(args) {

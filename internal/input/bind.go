@@ -1,0 +1,258 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package input
+
+import (
+	"fmt"
+	"io"
+
+	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/qtext"
+)
+
+var bindings [256]*string // nil is unbound, an empty binding is legal
+
+// keys whose button command waits for its release
+var held [256]bool
+
+// twoSided reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin. Each
+// stands for the left and the right key that follow it.
+func (k Key) twoSided() bool {
+	return k == KeyCtrl || k == KeyAlt || k == KeyShift || k == KeyWin
+}
+
+// Bind attaches a command to a key, or to both keys of a two-sided one.
+func Bind(k Key, command string) {
+	if k == noKey {
+		return
+	}
+
+	if k.twoSided() {
+		Bind(k+1, command)
+		Bind(k+2, command)
+		return
+	}
+
+	bindings[k] = &command
+}
+
+// Unbind removes the command from a key.
+func Unbind(k Key) {
+	if k == noKey {
+		return
+	}
+
+	if k.twoSided() {
+		Unbind(k + 1)
+		Unbind(k + 2)
+		return
+	}
+
+	bindings[k] = nil
+}
+
+// Binding returns the command bound to a key.
+func Binding(k Key) (command string, ok bool) {
+	if b := bindings[k]; b != nil {
+		return *b, true
+	}
+	return "", false
+}
+
+// SidesMatch reports whether k is KeyCtrl, KeyAlt, KeyShift or KeyWin and
+// its left and right keys are bound to the same command.
+func SidesMatch(k Key) bool {
+	if k < 0 || k >= 256 {
+		return false
+	}
+
+	return k.twoSided() && bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2]
+}
+
+// Press runs the binding of a key that went down. A button command, one
+// starting with a plus, gets the key number appended so that the release
+// can be matched with it, and a movement command gets token as well.
+func Press(k Key, token int) {
+	b := bindings[k]
+	if b == nil {
+		return
+	}
+
+	if qtext.At(*b, 0) == '+' {
+		var text string
+		if isMovement(*b) {
+			text = fmt.Sprintf("%s %d %d\n", *b, k, token)
+		} else {
+			text = fmt.Sprintf("%s %d\n", *b, k)
+		}
+
+		cmd.AddText(qtext.Truncate(text, 1024))
+		held[k] = true
+	} else {
+		cmd.AddText(*b)
+		cmd.AddText("\n")
+	}
+}
+
+// Hold marks a key as having started a button command.
+func Hold(k Key) {
+	held[k] = true
+}
+
+// Release ends the button command a key started, and the one bound to
+// its shifted character.
+func Release(k Key, token int) {
+	releaseButton(k, k, token)
+	if shifted := shiftMap[k]; shifted != k {
+		releaseButton(shifted, k, token)
+	}
+}
+
+func releaseButton(bound, k Key, token int) {
+	b := bindings[bound]
+	if b == nil || qtext.At(*b, 0) != '+' || !held[bound] {
+		return
+	}
+
+	var text string
+	if isMovement(*b) {
+		text = fmt.Sprintf("-%s %d %d\n", (*b)[1:], k, token)
+	} else {
+		text = fmt.Sprintf("-%s %d\n", (*b)[1:], k)
+	}
+
+	cmd.AddText(qtext.Truncate(text, 1024))
+	held[bound] = false
+}
+
+func isMovement(command string) bool {
+	/* World'command ugliest hack */
+
+	if qtext.At(command, 0) != '+' && qtext.At(command, 0) != '-' {
+		return false
+	}
+
+	return command[1:] == "forward" || command[1:] == "back" || command[1:] == "moveleft" || command[1:] == "moveright"
+}
+
+// WriteBindings writes a bind command for every bound key.
+func WriteBindings(w io.Writer) {
+	for k := Key(0); k < 256; k++ {
+		sides := SidesMatch(k)
+		if sides || bindings[k] != nil {
+			if k == ';' {
+				fmt.Fprintf(w, "bind \";\" \"%s\"\n", *bindings[k])
+			} else {
+				b := bindings[k]
+				if sides {
+					b = bindings[k+1]
+				}
+				fmt.Fprintf(w, "bind %s \"%s\"\n", k.String(), *b)
+			}
+
+			if sides {
+				k += 2
+			}
+		}
+	}
+}
+
+// Register adds the bind commands and the wheel cvar.
+func Register() {
+	cmd.AddCommand("bindlist", bindListCommand)
+	cmd.AddCommand("bind", bindCommand)
+	cmd.AddCommand("unbind", unbindCommand)
+	cmd.AddCommand("unbindall", unbindAllCommand)
+
+	cvar.SetGroup(cvar.GroupInputMouse)
+	cvar.Register(&wheelFactor)
+
+	cvar.ResetGroup()
+}
+
+func bindCommand() {
+	argc := qtext.Argc()
+
+	if argc < 2 {
+		console.Printf("Usage: %s <key> [command] : attach a command to a key\n", qtext.Argv(0))
+		return
+	}
+	k := parseKey(qtext.Argv(1))
+	if k == noKey {
+		console.Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
+		return
+	}
+	if argc == 2 {
+		if k.twoSided() && (bindings[k+1] != nil || bindings[k+2] != nil) {
+			if bindings[k+1] != nil && bindings[k+2] != nil && *bindings[k+1] == *bindings[k+2] {
+				console.Printf("\"%s\" = \"%s\"\n", qtext.Argv(1), *bindings[k+1])
+			} else {
+				printBinding(k+1, "")
+				printBinding(k+2, "")
+			}
+		} else {
+			// prints "not bound" for KeyCtrl and the like, as they hold no binding themselves
+			printBinding(k, qtext.Argv(1))
+		}
+		return
+	}
+
+	// copy the rest of the command line
+	Bind(k, qtext.ArgsFrom(2))
+}
+
+func bindListCommand() {
+	for k := Key(0); k < 256; k++ {
+		if SidesMatch(k) {
+			console.Printf("%s \"%s\"\n", k.String(), *bindings[k+1])
+			k += 2
+		} else {
+			if bindings[k] != nil {
+				console.Printf("%s \"%s\"\n", k.String(), *bindings[k])
+			}
+		}
+	}
+}
+
+func unbindCommand() {
+	if qtext.Argc() != 2 {
+		console.Printf("Usage:  %s <key> : remove commands from a key\n", qtext.Argv(0))
+		return
+	}
+
+	k := parseKey(qtext.Argv(1))
+	if k == noKey {
+		console.Printf("\"%s\" isn't a valid key\n", qtext.Argv(1))
+		return
+	}
+
+	Unbind(k)
+}
+
+func unbindAllCommand() {
+	for k := range Key(256) {
+		if bindings[k] != nil {
+			Unbind(k)
+		}
+	}
+}
+
+func printBinding(k Key, name string) {
+	if name == "" {
+		name = k.String()
+	}
+
+	if k == noKey {
+		console.Printf("\"%s\" isn't a valid key\n", name)
+		return
+	}
+
+	if bindings[k] != nil {
+		console.Printf("\"%s\" = \"%s\"\n", name, *bindings[k])
+	} else {
+		console.Printf("\"%s\" is not bound\n", name)
+	}
+}

@@ -73,6 +73,9 @@ jobs:
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           staticcheck ./...
 
+      - name: go test
+        run: go test ./...
+
   build:
     name: Build ${{ matrix.platform }}
     strategy:
@@ -97,7 +100,7 @@ jobs:
             artifact_path: |
               assets/classicq-windows-amd64.exe
               assets/SDL3.dll
-          - os: macos-latest
+          - os: ubuntu-latest
             platform: macos-arm64
             goos: darwin
             goarch: arm64

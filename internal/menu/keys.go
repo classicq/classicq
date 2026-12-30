@@ -1,0 +1,255 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package menu
+
+import (
+	"github.com/classicq/classicq/internal/input"
+	"github.com/classicq/classicq/internal/sys"
+)
+
+// an empty command is a separator row
+var bindNames = [][2]string{
+	{"+forward", "move forward"},
+	{"+back", "move back"},
+	{"+moveleft", "move left"},
+	{"+moveright", "move right"},
+	{"+jump", "jump"},
+	{"", ""},
+	{"+weapon_rocket", "rocket launcher"},
+	{"+weapon_thunderbolt", "thunderbolt"},
+	{"+weapon_grenade", "grenade launcher"},
+	{"", ""},
+	{"+weapon_axe", "axe"},
+	{"+weapon_shotgun", "shotgun"},
+	{"+weapon_nailgun", "nailgun"},
+	{"", ""},
+	{"+moveup", "swim up"},
+	{"+movedown", "swim down"},
+	{"", ""},
+	{"+weapon_hook", "CTF grapple hook"},
+	{"tossflag", "CTF toss the flag"},
+	{"tossrune", "CTF toss the rune"},
+	{"", ""},
+	{"impulse 12", "noob: prev weapon"},
+	{"impulse 10", "noob: next weapon"},
+	{"+attack", "noob: attack"},
+	{"", ""},
+	{"+use", "use"},
+	{"messagemode", "say"},
+}
+
+func (m *Menu) keysCommand() {
+	m.enter(stateKeys)
+}
+
+func (m *Menu) drawKeys() {
+	m.drawBindings(bindNames, m.keysCursor, m.bindGrab)
+}
+
+func (m *Menu) keysKey(k input.Key) {
+	m.bindingsKey(bindNames, &m.keysCursor, &m.bindGrab, k)
+}
+
+var teamCommsBindNames = [][2]string{
+	{"tp_msgreport", "report"},
+	{"tp_msgpoint", "point at location"},
+	{"tp_msgtook", "took item"},
+	{"tp_msgreplace", "replace"},
+	{"", ""},
+	{"tp_msgquaddead", "quad dead"},
+	{"tp_msglost", "lost location"},
+	{"tp_msgneed", "need item"},
+	{"tp_msgkillme", "kill me"},
+	{"", ""},
+	{"tp_msggetquad", "get quad"},
+	{"tp_msggetpent", "get pent"},
+	{"tp_msgenemypwr", "enemy quad"},
+	{"tp_msgteampwr", "team power"},
+	{"", ""},
+	{"tp_msgyesok", "yes/ok"},
+	{"tp_msgnocancel", "no/cancel"},
+	{"tp_msghelp", "help"},
+	{"tp_msgcoming", "coming"},
+	{"tp_msgwaiting", "waiting"},
+	{"tp_msgsafe", "safe"},
+	{"tp_msgslipped", "enemy slipped"},
+	{"tp_msgtrick", "trick"},
+	{"tp_msgutake", "you take"},
+	{"", ""},
+	{"messagemode2", "say (team)"},
+}
+
+func (m *Menu) teamCommsCommand() {
+	m.enter(stateTeamComms)
+}
+
+func (m *Menu) drawTeamComms() {
+	m.drawBindings(teamCommsBindNames, m.teamCommsCursor, m.teamCommsGrab)
+}
+
+func (m *Menu) teamCommsKey(k input.Key) {
+	m.bindingsKey(teamCommsBindNames, &m.teamCommsCursor, &m.teamCommsGrab, k)
+}
+
+// the keys and team comms screens share their drawing and key handling
+func (m *Menu) drawBindings(names [][2]string, cursor int, grab bool) {
+	m.drawPic(m.customizeTitlePic, (320-184)/2, 4, 184, 24)
+
+	if grab {
+		m.print(12, 32, "Press a key or button for this action")
+	} else {
+		m.print(18, 32, "Enter to change, del to clear")
+	}
+
+	// search for known bindings
+	var keys [2]input.Key
+	for i := range names {
+		y := 48 + 8*i
+
+		if names[i][0] == "" {
+			continue
+		}
+
+		m.print(16, y, names[i][1])
+
+		findKeysForCommand(names[i][0], &keys)
+
+		if keys[0] == -1 {
+			m.print(172, y, "???")
+		} else {
+			name := keys[0].String()
+			m.print(172, y, name)
+			x := len(name) * 8
+			if keys[1] != -1 {
+				m.print(172+x+8, y, "or")
+				m.print(172+x+32, y, keys[1].String())
+			}
+		}
+	}
+
+	if grab {
+		m.drawCharacter(158, 48+cursor*8, '=')
+	} else {
+		m.drawCharacter(158, 48+cursor*8, 12+(int(sys.CurTime*4)&1))
+	}
+}
+
+func (m *Menu) bindingsKey(names [][2]string, cursor *int, grab *bool, k input.Key) {
+	if *grab {
+		// defining a key
+		m.mixer.StartLocal("misc/menu1.wav")
+		if k == input.KeyEscape {
+			*grab = false
+		} else if k != '`' {
+			input.Bind(k, names[*cursor][0])
+		}
+
+		*grab = false
+		return
+	}
+
+	switch k {
+	case input.KeyBackspace, input.KeyEscape:
+		if k == input.KeyBackspace {
+			m.topMenu = stateNone
+		}
+		m.leave(stateOptions)
+
+	case input.KeyLeftArrow, input.KeyUpArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		for {
+			*cursor--
+			if *cursor < 0 {
+				*cursor = len(names) - 1
+			}
+			if names[*cursor][0] != "" {
+				break
+			}
+		}
+
+	case input.KeyDownArrow, input.KeyRightArrow:
+		m.mixer.StartLocal("misc/menu1.wav")
+		for {
+			*cursor++
+			if *cursor >= len(names) {
+				*cursor = 0
+			}
+			if names[*cursor][0] != "" {
+				break
+			}
+		}
+
+	case input.KeyHome, input.KeyPgUp:
+		m.mixer.StartLocal("misc/menu1.wav")
+		*cursor = 0
+		for names[*cursor][0] == "" {
+			*cursor++
+		}
+
+	case input.KeyEnd, input.KeyPgDn:
+		m.mixer.StartLocal("misc/menu1.wav")
+		*cursor = len(names) - 1
+		for names[*cursor][0] == "" {
+			*cursor--
+		}
+
+	case input.KeyEnter: // go into bind mode
+		var keys [2]input.Key
+		findKeysForCommand(names[*cursor][0], &keys)
+		m.mixer.StartLocal("misc/menu2.wav")
+		if keys[1] != -1 {
+			unbindCommand(names[*cursor][0])
+		}
+		*grab = true
+
+	case input.KeyDel: // delete bindings
+		m.mixer.StartLocal("misc/menu2.wav")
+		unbindCommand(names[*cursor][0])
+	}
+}
+
+// findKeysForCommand finds up to two keys bound to command, with -1 for
+// none.
+func findKeysForCommand(command string, pair *[2]input.Key) {
+	pair[0] = -1
+	pair[1] = -1
+	count := 0
+
+	for j := range input.Key(256) {
+		b, ok := input.Binding(j)
+		if !ok {
+			continue
+		}
+		if b == command {
+			if count != 0 {
+				if j == pair[0]+1 && (pair[0] == input.KeyLCtrl || pair[0] == input.KeyLShift || pair[0] == input.KeyLAlt) {
+
+					pair[0]--
+					continue
+				}
+			}
+			pair[count] = j
+			count++
+			if count == 2 {
+
+				if input.SidesMatch(pair[1]) {
+					pair[1]++
+				}
+				break
+			}
+		}
+	}
+}
+
+func unbindCommand(command string) {
+	for j := range input.Key(256) {
+		b, ok := input.Binding(j)
+		if !ok {
+			continue
+		}
+		if b == command {
+			input.Unbind(j)
+		}
+	}
+}

@@ -1,21 +1,7 @@
 // Copyright (C) 2026 classicQ contributors
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-//
-// See the GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+// SPDX-License-Identifier: GPL-2.0-or-later
 
-// Command cqconsole runs the engine without display and sound: each line
+// Command cqconsole runs the client without display and sound: each line
 // from stdin goes to the command buffer and one frame runs. With -dump
 // <file> and +playdemo it plays the demo on a fixed clock and writes the
 // state dump instead. Run it from a directory holding id1/ with
@@ -27,18 +13,16 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/classicq/classicq/internal/engine"
+	"github.com/classicq/classicq/internal/cmd"
+	"github.com/classicq/classicq/internal/dump"
+	"github.com/classicq/classicq/internal/host"
 )
 
 func main() {
-	engine.HostInit(append(os.Args, "-nodisplay", "-nosound"))
+	host.Init(append(os.Args, "-nodisplay", "-nosound"))
 
-	if engine.DumpActive() {
-		dt := engine.DumpFrameTime()
-		engine.HostFrame(dt)
-		for frames := 0; engine.DemoPlaying() && frames < 1000000; frames++ {
-			engine.HostFrame(dt)
-		}
+	if dump.Active() {
+		host.RunDump()
 		return
 	}
 
@@ -49,8 +33,8 @@ func main() {
 		if line == "quit" {
 			break
 		}
-		engine.ConsoleInput(line)
-		engine.HostFrame(0.016)
+		cmd.AddText(line + "\n")
+		host.Frame(0.016)
 		fmt.Print("] ")
 	}
 }

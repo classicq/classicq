@@ -1,0 +1,324 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package model
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/classicq/classicq/internal/fs"
+	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/qtext"
+)
+
+// Flags are the bits in the header of an alias model: the trail the client
+// gives an entity that uses it, or its spin.
+type Flags int32
+
+// The flags of an alias model.
+const (
+	FlagRocket  Flags = 1
+	FlagGrenade Flags = 2
+	FlagGib     Flags = 4
+	FlagRotate  Flags = 8
+	FlagTracer  Flags = 16
+	FlagZomGib  Flags = 32
+	FlagTracer2 Flags = 64
+	FlagTracer3 Flags = 128
+)
+
+// The first four bytes of an alias model and of a sprite. Any other file is
+// loaded as a map.
+const (
+	AliasMagic  = 'O'<<24 + 'P'<<16 + 'D'<<8 + 'I'
+	spriteMagic = 'P'<<24 + 'S'<<16 + 'D'<<8 + 'I'
+)
+
+// syncType is the animation sync field of the alias and sprite headers. It is
+// kept as loaded, nothing uses it.
+type syncType int
+
+// Type is the kind of a model.
+type Type int
+
+// The kinds of models: a map or a part of one, a sprite, an alias model.
+const (
+	TypeBrush Type = iota
+	TypeSprite
+	TypeAlias
+)
+
+// Hint marks the few models the client and the renderer treat specially.
+type Hint int
+
+// The hints, set from the file name of an alias model.
+const (
+	HintNormal Hint = iota
+	HintPlayer
+	HintEyes
+	HintFlame
+	HintThunderbolt
+	HintBackpack
+)
+
+// Model is a loaded map, alias model or sprite. A map carries its inline
+// models in Submodels, the other kinds have their own data behind Alias and
+// Sprite.
+type Model struct {
+	next     *Model
+	Name     string
+	needLoad bool // the file is yet to be read
+	Hint     Hint
+	Type     Type
+
+	NumFrames int
+	sync      syncType
+
+	Flags Flags
+
+	// volume occupied by the model graphics
+	Mins, Maxs qmath.Vec3
+	Radius     float32
+
+	// brush model
+	FirstModelSurface, NumModelSurfaces int
+
+	NumSubmodels int
+	Submodels    []Model
+
+	Planes []qmath.Plane
+
+	NumLeafs int // number of visible leafs, not counting 0
+	Leafs    []Leaf
+
+	Vertexes []Vertex
+
+	NumEdges int
+	Edges    []Edge
+
+	Nodes []Node
+
+	texInfo []TexInfo
+
+	Surfaces []Surface
+
+	SurfEdges []int
+
+	clipNodes []ClipNode
+
+	MarkSurfaces []uint32
+
+	Hulls [maxMapHulls]Hull
+
+	Textures []*Texture
+
+	visData   []byte
+	LightData []byte
+	entities  []byte
+
+	checksum  uint32
+	Checksum2 uint32
+
+	BSPVersion int
+	IsWorld    bool
+
+	SurfVisible []uint32
+	SurfFlags   []SurfFlags
+	LeafSolid   []uint32
+
+	NumVerts uint32
+
+	ColorsDirty bool
+
+	VertCoords []float32
+	VertColors []float32
+
+	// additional model data
+	alias  *Alias
+	sprite *Sprite
+}
+
+var firstModel *Model
+
+// Host is what loading a model needs from the engine above it: the client
+// knows the map and its own models, the renderer keeps the textures.
+type Host interface {
+	// FileLoaded is called with every model file before it is parsed.
+	FileLoaded(name string, data []byte)
+	// MapName is the current map: maps/<name>.bsp is the world.
+	MapName() string
+	// MapGroup returns the map whose lit files the given one shares, and
+	// whether that group is a built-in one.
+	MapGroup(mapName string) (group string, system bool)
+	// PlayerSkin gets the texels of each skin of the player model.
+	PlayerSkin(pixels []byte, width, height int)
+
+	// LoadTexture uploads a texture of a map and sets its texture numbers.
+	// miptex is its record in the map, offsets the mip offsets read from
+	// it, noData is set when the map has no pixels for it.
+	LoadTexture(m *Model, tx *Texture, miptex []byte, offsets [MipLevels]uint32, noData bool)
+	// LoadSkin uploads a skin of an alias model and returns its texture and
+	// its fullbright mask, or 0.
+	LoadSkin(m *Model, name string, width, height int, pixels []byte) (tex, fullbright int)
+	// LoadSpriteFrame uploads a frame of a sprite and returns its texture.
+	LoadSpriteFrame(m *Model, name string, width, height int, pixels []byte) int
+	// SetSkyName sets the skybox a Half-Life map asks for.
+	SetSkyName(name string)
+	// Subdivide cuts a sky or water surface into the polygons it is drawn
+	// with.
+	Subdivide(m *Model, s *Surface)
+}
+
+var host Host
+
+// Alias returns the data of an alias model, nil for any other model.
+func (m *Model) Alias() *Alias {
+	return m.alias
+}
+
+// Sprite returns the data of a sprite, nil for any other model.
+func (m *Model) Sprite() *Sprite {
+	return m.sprite
+}
+
+// Clear forgets all loaded models and closes the texture wads.
+func Clear() {
+	firstModel = nil
+
+	texWads.Close()
+}
+
+// find returns the model of that name, a new one that is yet to be loaded
+// when there is none. A * and a number after the name of a loaded map pick
+// one of its inline models.
+func find(name string) (*Model, error) {
+	var searchName string
+
+	before, after, ok := strings.Cut(name, "*")
+	if ok {
+		searchName = before
+	} else {
+		searchName = name
+	}
+
+	if searchName == "" {
+		return nil, errors.New("model without a name")
+	}
+
+	// search the currently loaded models
+	mod := firstModel
+	for mod != nil {
+		if mod.Name == searchName {
+			break
+		}
+		mod = mod.next
+	}
+
+	if ok {
+		if mod == nil {
+			return nil, fmt.Errorf("%s: the map is not loaded", name)
+		}
+
+		index := qtext.Atoi(after)
+		if !(index > 0 && index < mod.NumSubmodels) {
+			return nil, fmt.Errorf("%s: no such submodel", name)
+		}
+
+		mod = &mod.Submodels[index-1]
+	} else if mod == nil {
+		mod = &Model{}
+		mod.Name = name
+		mod.needLoad = true
+
+		mod.next = firstModel
+		firstModel = mod
+	}
+
+	return mod, nil
+}
+
+// load reads and parses the file of the model, unless that is done.
+func (m *Model) load() error {
+	if !m.needLoad {
+		return nil
+	}
+
+	// load the file
+	buf, err := fs.Load(m.Name)
+	if err != nil {
+		return err
+	}
+
+	host.FileLoaded(m.Name, buf)
+
+	// call the apropriate loader
+	m.needLoad = false
+
+	var ident uint32
+	if len(buf) >= 4 {
+		ident = binary.LittleEndian.Uint32(buf)
+	}
+
+	switch ident {
+	case AliasMagic:
+		err = m.loadAlias(buf)
+	case spriteMagic:
+		err = m.loadSprite(buf)
+	default:
+		err = m.loadBrush(buf)
+	}
+	if err != nil {
+		m.needLoad = true
+		return fmt.Errorf("%s: %w", m.Name, err)
+	}
+
+	return nil
+}
+
+// ForName returns the model of that name, loading it on first use.
+func ForName(name string) (*Model, error) {
+	mod, err := find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := mod.load(); err != nil {
+		return nil, err
+	}
+	return mod, nil
+}
+
+func leFloat(b []byte) float32 { return math.Float32frombits(binary.LittleEndian.Uint32(b)) }
+func leLong(b []byte) int32    { return int32(binary.LittleEndian.Uint32(b)) }
+func leShort(b []byte) int16   { return int16(binary.LittleEndian.Uint16(b)) }
+
+func radiusFromBounds(mins, maxs qmath.Vec3) float32 {
+	var corner qmath.Vec3
+
+	for i := range 3 {
+		if math.Abs(float64(mins[i])) > math.Abs(float64(maxs[i])) {
+			corner[i] = float32(math.Abs(float64(mins[i])))
+		} else {
+			corner[i] = float32(math.Abs(float64(maxs[i])))
+		}
+	}
+
+	return corner.Length()
+}
+
+// Init sets the engine the loader calls into.
+func Init(h Host) {
+	host = h
+
+	for i := range noVis {
+		noVis[i] = 0xff
+	}
+}
+
+// Shutdown forgets all loaded models.
+func Shutdown() {
+	Clear()
+}

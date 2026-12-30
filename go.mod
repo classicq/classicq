@@ -1,5 +1,5 @@
 module github.com/classicq/classicq
 
-go 1.27.3
+go 1.27.5
 
 require github.com/ebitengine/purego v0.11.3

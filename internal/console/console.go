@@ -1,0 +1,498 @@
+// Copyright (C) 2010-2013 Mark Olsen
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package console
+
+import (
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"unsafe"
+
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sys"
+)
+
+// The line store: a ring of text and a ring of line starts into it. The
+// counters are 32 bit because the arithmetic relies on them wrapping.
+var (
+	buf         []byte
+	tail        uint32
+	size        uint32
+	partialLine uint32
+
+	lines       []uint32
+	lineColors  []uint16
+	maxLines    uint32 // Must be a power of 2
+	first       uint32
+	last        uint32
+	display     uint32
+	textColumns uint32
+	stitch      string // the line that crosses the end of the buffer, in one piece
+	suppressed  bool
+)
+
+// Log receives every printed line while the client logs the console
+// to a file, nil otherwise.
+var Log io.Writer
+
+// ParseColors mirrors the con_parsecolors cvar for the line layout. The
+// cvar callback keeps it current.
+var ParseColors = true
+
+// maxNotifyLines is how many recent lines can show over the game view.
+const maxNotifyLines = 16
+
+// notifyTimes holds the time each of the recent lines was printed, zero
+// for a line that should not show.
+var notifyTimes [maxNotifyLines]uint64
+
+// notifyStart is the first line the notify area may show.
+var notifyStart uint32
+
+func copyIn(text []byte) {
+	n := uint32(len(text))
+	if tail+n <= size {
+		copy(buf[tail:], text)
+		tail += n
+		if tail == size {
+			tail = 0
+		}
+	} else {
+		copy(buf[tail:], text[:size-tail])
+		copy(buf, text[size-tail:])
+		tail = n - (size - tail)
+	}
+}
+
+// lineLength returns the length of the line starting at offset, following
+// it around the end of the buffer.
+func lineLength(offset uint32) uint32 {
+	i := offset
+	for i < size && buf[i] != 0 {
+		i++
+	}
+	n := i - offset
+	if i == size {
+		i = 0
+		for i < offset && buf[i] != 0 {
+			i++
+		}
+		n += i
+	}
+	return n
+}
+
+func coloredLength(offset uint32) uint32 {
+	n := lineLength(offset)
+	if offset+n > size {
+		if stitch != "" {
+			return uint32(qtext.ColoredLen(stitch[uint32(len(stitch))-n:]))
+		}
+		return 0
+	}
+	return uint32(qtext.ColoredLen(string(buf[offset : offset+n])))
+}
+
+func coloredOffset(offset uint32, maxLen uint32, lastColor *uint16) uint32 {
+	n := lineLength(offset)
+	if offset+n > size {
+		if stitch != "" {
+			return uint32(qtext.ColoredOffset(stitch[uint32(len(stitch))-n:], uint(maxLen), lastColor))
+		}
+		return n
+	}
+	return uint32(qtext.ColoredOffset(string(buf[offset:offset+n]), uint(maxLen), lastColor))
+}
+
+func findLinebreak(offset uint32, max uint32, lastColor *uint16) uint32 {
+	var i uint32
+
+	if ParseColors {
+		max = coloredLength(offset)
+		if max <= textColumns {
+			return lineLength(offset)
+		}
+		i = coloredOffset(offset, textColumns, lastColor)
+	} else {
+		if max <= textColumns {
+			return max
+		}
+		i = textColumns
+		*lastColor = 0x0fff
+	}
+
+	for i > 0 && buf[(offset+i)%size] != ' ' && buf[(offset+i)%size] != (' '|0x80) {
+		i--
+	}
+
+	if i == 0 {
+		return textColumns
+	}
+
+	for buf[(offset+i)%size] == ' ' || buf[(offset+i)%size] == (' '|0x80) {
+		i++
+	}
+
+	return i
+}
+
+func expandLines() bool {
+	newLines := make([]uint32, maxLines*2)
+	newColors := make([]uint16, maxLines*2)
+
+	i := uint32(0)
+	j := first
+	for j != (last+1)%maxLines {
+		newLines[i] = lines[j]
+		newColors[i] = lineColors[j]
+		i++
+		j++
+		j %= maxLines
+	}
+
+	display = (display - first) % maxLines
+	last = (last - first) % maxLines
+	first = 0
+
+	lines = newLines
+	lineColors = newColors
+	maxLines *= 2
+
+	return true
+}
+
+func layoutLine(offset uint32) {
+	var lastColor uint16
+	var startColor uint16 = 0x0fff
+
+	i := lineLength(offset)
+
+	for {
+		j := findLinebreak(offset, i, &lastColor)
+
+		if (last+2)%maxLines == first {
+			if !expandLines() {
+				first++
+				first = first % maxLines
+			}
+		}
+
+		if display == last {
+			display++
+			display %= maxLines
+		}
+
+		last++
+		last %= maxLines
+
+		lines[last] = offset
+		lineColors[last] = startColor
+
+		notifyTimes[notifyStart] = sys.Micros()
+		notifyStart++
+		notifyStart %= maxNotifyLines
+
+		offset += j
+		offset %= size
+
+		i -= j
+
+		startColor = lastColor
+
+		if i == 0 {
+			break
+		}
+	}
+}
+
+// Relayout wraps the stored text into lines again, after the width or
+// the color parsing changed.
+func Relayout() {
+	if first != (last+1)%maxLines {
+		i := lines[first]
+
+		first = 0
+		last = maxLines - 1
+		display = last
+
+		for i != tail {
+			layoutLine(i)
+			i += lineLength(i) + 1
+			i %= size
+		}
+	}
+}
+
+// Clear empties the console.
+func Clear() {
+	tail = 0
+	partialLine = 0
+	first = 0
+	last = maxLines - 1
+	display = last
+}
+
+// Init allocates the line store. Until then Print writes to standard
+// output.
+func Init() {
+	size = 1024 * 256
+	buf = make([]byte, size)
+	lines = make([]uint32, 512)
+	lineColors = make([]uint16, 512)
+	maxLines = 512
+	last = maxLines - 1
+	display = last
+	textColumns = 65536
+}
+
+// Shutdown frees the line store.
+func Shutdown() {
+	buf = nil
+	lines = nil
+}
+
+// Resize sets the text width from the width of the console in pixels.
+func Resize(pixels uint32) {
+	columns := pixels / 8
+	if columns > 2 {
+		columns -= 2
+	} else {
+		columns = 1
+	}
+
+	if columns != textColumns {
+		textColumns = columns
+
+		Relayout()
+	}
+}
+
+// Columns returns the width of the console in characters.
+func Columns() uint32 {
+	return textColumns
+}
+
+// Newest returns the newest line.
+func Newest() uint32 {
+	return last
+}
+
+// Tail returns the first of the lines to show and how many there are: at
+// most max lines that end at the newest one, or at the one scrolled to.
+func Tail(max uint32, scrolled bool) (line, n uint32) {
+	if first == (last+1)%maxLines || max == 0 {
+		return 0, 0
+	}
+
+	end := last
+	if scrolled {
+		end = display
+	}
+	if first > end {
+		end += maxLines
+	}
+
+	if first+max-1 <= end {
+		return (end - max + 1) % maxLines, max
+	}
+	return first % maxLines, end - first + 1
+}
+
+// Line returns the text of a line, the color it starts in and the line
+// after it. The text is a view of the store, good until the next Print.
+func Line(i uint32) (text string, color uint16, next uint32) {
+	next = (i + 1) % maxLines
+
+	start := lines[i]
+	rest := lineLength(start)
+	n := rest
+	if next != (last+1)%maxLines {
+		// a wrapped line ends where its next row starts
+		var d uint32
+		if lines[next] < start {
+			d = size - start + lines[next]
+		} else {
+			d = lines[next] - start
+		}
+		n = min(n, d)
+	}
+
+	if start+n > size {
+		// across the end of the buffer: the row is in the copy of its
+		// line, as far from the end of it as the line still runs
+		if rest > uint32(len(stitch)) {
+			return "", lineColors[i], next
+		}
+		return stitch[uint32(len(stitch))-rest:][:n], lineColors[i], next
+	}
+	return unsafe.String(&buf[start], n), lineColors[i], next
+}
+
+// ClearNotify hides the lines shown over the game view.
+func ClearNotify() {
+	notifyTimes = [maxNotifyLines]uint64{}
+}
+
+// NotifyRows counts the newest lines, max at most, that are younger than
+// lifetime microseconds at the time now and were not cleared.
+func NotifyRows(max uint32, lifetime, now uint64) uint32 {
+	max = min(max, maxNotifyLines)
+
+	i := (notifyStart + (maxNotifyLines - max)) % maxNotifyLines
+	// time zero is a cleared line, not one printed when the clock started
+	for max != 0 && (notifyTimes[i] == 0 || notifyTimes[i]+lifetime < now) {
+		i++
+		i %= maxNotifyLines
+		max--
+	}
+
+	return max
+}
+
+// Suppress stops printed text from reaching the console. The log still
+// gets it.
+func Suppress() {
+	suppressed = true
+}
+
+// Unsuppress undoes Suppress.
+func Unsuppress() {
+	suppressed = false
+}
+
+func clearSpace(n uint32) {
+	for first != (last+1)%maxLines && ((lines[first] >= tail && lines[first] < tail+n) || (tail+n >= size && lines[first] < (tail+n)%size)) {
+		if display == first {
+			display++
+			display %= maxLines
+		}
+		lines[first] = 0
+		first++
+		first %= maxLines
+	}
+}
+
+// Print adds text to the console and to the log, when one is open.
+func Print(text string) {
+	if Log != nil {
+		io.WriteString(Log, text)
+	}
+
+	if suppressed {
+		return
+	}
+
+	if lines == nil {
+		fmt.Printf("%s\n", text)
+		return
+	}
+
+	if uint32(len(text)) >= size {
+		return
+	}
+
+	if qtext.At(text, 0) == 1 || qtext.At(text, 0) == 2 {
+		// OMGWTFBBQ
+		b := []byte(text[1:])
+		for k := range b {
+			if b[k] != '\n' {
+				b[k] |= 128
+			}
+		}
+		text = string(b)
+	}
+
+	for {
+		newline := strings.IndexByte(text, '\n')
+		if newline < 0 {
+			break
+		}
+
+		if cr := strings.IndexByte(text, '\r'); cr >= 0 && cr < newline {
+			text = text[cr+1:]
+			newline -= cr + 1
+		}
+
+		i := uint32(newline + 1)
+
+		if i+partialLine < size {
+			clearSpace(i)
+
+			var lineBegin uint32
+			if partialLine != 0 {
+				lineBegin = partialLine
+			} else {
+				lineBegin = tail
+			}
+
+			copyIn([]byte(text[:i]))
+
+			var j uint32
+			if tail == 0 {
+				j = size - 1
+			} else {
+				j = tail - 1
+			}
+			buf[j] = 0
+
+			if tail < lineBegin {
+				stitch = qtext.CString(slices.Concat(buf[lineBegin:], buf[:tail]))
+			}
+
+			layoutLine(lineBegin)
+		}
+
+		partialLine = 0
+		text = text[i:]
+	}
+
+	if text != "" {
+		i := uint32(len(text))
+		if i+partialLine < size {
+			if partialLine == 0 {
+				partialLine = tail
+			}
+			clearSpace(i + 1)
+			copyIn([]byte(text))
+			buf[tail] = 0
+		}
+	}
+}
+
+// ScrollUp moves the view back by at most n lines.
+func ScrollUp(n uint32) {
+	distance := int32(display - first)
+	if distance < 0 {
+		distance += int32(maxLines)
+	}
+	if n > uint32(distance) {
+		n = uint32(distance)
+	}
+	display -= n
+	display %= maxLines
+}
+
+// ScrollDown moves the view forward by at most n lines.
+func ScrollDown(n uint32) {
+	distance := int32(last - display)
+	if distance < 0 {
+		distance += int32(maxLines)
+	}
+	if n > uint32(distance) {
+		n = uint32(distance)
+	}
+	display += n
+	display %= maxLines
+}
+
+// Home moves the view to the oldest line.
+func Home() {
+	display = first
+}
+
+// End moves the view to the newest line.
+func End() {
+	display = last
+}

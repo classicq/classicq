@@ -15,4 +15,5 @@ version rewrites every blob, so recompile one shader at a time.
 
 SDL_GPU register conventions: fragment textures/samplers tN/sN in space2,
 cbuffer b0 in space3; vertex cbuffer b0 in space1. Entry point: main.
-New shaders also need a load_shader + pipeline hookup in gpu_vid.go.
+New shaders also need a loadShader + pipeline hookup in
+internal/render/device.go.

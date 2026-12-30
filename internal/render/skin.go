@@ -1,0 +1,331 @@
+// Copyright (C) 2012 Mark Olsen
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package render
+
+import (
+	"fmt"
+
+	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/image"
+	"github.com/classicq/classicq/internal/qtext"
+)
+
+var baseSkin = cvar.Var{Name: "baseskin", Default: "base"}
+var noSkins = cvar.Var{Name: "noskins", Default: "0"}
+
+type skinSourceKind int
+
+const (
+	sourceSolidColor skinSourceKind = iota
+	sourcePaletted
+	sourcePalettedTranslated
+	sourceTruecolor
+)
+
+// kind says whether the colors or the pixels are set
+type skinSource struct {
+	next *skinSource
+
+	kind skinSourceKind
+
+	translations *skinTranslation
+
+	name string
+
+	colors [3]float32
+
+	width  int
+	height int
+	data   []byte
+}
+
+type skinTranslation struct {
+	next *skinTranslation
+
+	top    uint
+	bottom uint
+
+	tex *skinTex
+}
+
+func setupSkinTexture(source *skinSource) {
+	width := source.width
+	height := source.height
+
+	if width > 296 {
+		width = 296
+	}
+
+	if height > 194 {
+		height = 194
+	}
+
+	source.kind = sourcePaletted
+
+	p := 0
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			c := source.data[p+x]
+			if (c >= 16 && c < 32) || (c >= 96 && c < 112) {
+				source.kind = sourcePalettedTranslated
+				break
+			}
+		}
+
+		if source.kind == sourcePalettedTranslated {
+			break
+		}
+
+		p += source.width
+	}
+}
+
+func (s *skinSource) loadPNG(name string) bool {
+	var err error
+	s.data, s.width, s.height, err = image.LoadPNG(name, 0, 0)
+	return imageLoaded(err)
+}
+
+func (s *skinSource) loadPCX(name string) bool {
+	var err error
+	s.data, s.width, s.height, err = image.LoadPCX(name, 0, 0)
+	return imageLoaded(err)
+}
+
+func (r *Renderer) findSkinSource(skinName string) *skinSource {
+	if skinName == "" || noSkins.Float() == 1 {
+		skinName = baseSkin.String()
+	}
+
+	source := r.skinSources
+	for source != nil {
+		if source.name == skinName {
+			return source
+		}
+
+		source = source.next
+	}
+
+	source = &skinSource{}
+	source.name = skinName
+
+	ok := true
+
+	if qtext.ParseRGB(skinName, &source.colors) {
+		source.kind = sourceSolidColor
+	} else if skinName != "" && source.loadPNG(fmt.Sprintf("skins/%s.png", skinName)) {
+		source.kind = sourceTruecolor
+	} else if skinName != "" && source.loadPCX(fmt.Sprintf("skins/%s.pcx", skinName)) {
+		setupSkinTexture(source)
+	} else if source.loadPCX("skins/base.pcx") {
+		setupSkinTexture(source)
+	} else if skinName == "base" {
+		if r.defaultSkin != nil {
+			source.data = make([]byte, 296*194)
+			copy(source.data, r.defaultSkin)
+			source.width = 296
+			source.height = 194
+			setupSkinTexture(source)
+		} else {
+			source.kind = sourceSolidColor
+			source.colors[0] = 1
+			source.colors[1] = 0
+			source.colors[2] = 1
+		}
+	} else {
+		ok = false
+	}
+
+	if ok {
+		source.next = r.skinSources
+		r.skinSources = source
+
+		return source
+	}
+
+	if skinName != "base" {
+		return r.findSkinSource("base")
+	}
+
+	return nil
+}
+
+func (r *Renderer) deleteSkinSource(source *skinSource) {
+	next := source.translations
+	for next != nil {
+		translation := next
+		next = translation.next
+
+		r.freeSkinTex(translation.tex)
+	}
+
+	if source == r.skinSources {
+		r.skinSources = source.next
+	} else {
+		s := r.skinSources
+		for s != nil {
+			if s.next == source {
+				s.next = source.next
+				break
+			}
+
+			s = s.next
+		}
+	}
+}
+
+func (r *Renderer) translatedSkin(skinName string, topColor, bottomColor uint) *skinTex {
+	source := r.findSkinSource(skinName)
+	if source == nil {
+		return nil
+	}
+
+	if topColor > 13 {
+		topColor = 13
+	}
+
+	if bottomColor > 13 {
+		bottomColor = 13
+	}
+
+	translation := source.translations
+	for translation != nil {
+		if (translation.top == topColor && translation.bottom == bottomColor) ||
+			source.kind == sourceSolidColor ||
+			source.kind == sourcePaletted {
+			return translation.tex
+		}
+
+		translation = translation.next
+	}
+
+	translation = &skinTranslation{}
+
+	var skin *skinTex
+	if source.kind == sourceSolidColor {
+		skin = r.newSolidSkin(source.colors[:])
+	} else if source.kind == sourcePaletted {
+		skin = r.newPalettedSkin(source.data, 296, 194, source.width)
+	} else if source.kind == sourcePalettedTranslated {
+		var table [256]byte
+
+		translated := make([]byte, 296*194)
+
+		top := topColor * 16
+		bottom := bottomColor * 16
+
+		for i := range uint(16) {
+			table[i] = byte(i)
+		}
+
+		if top < 128 {
+			for i := range uint(16) {
+				table[i+16] = byte(top + i)
+			}
+		} else {
+			for i := range uint(16) {
+				table[i+16] = byte(top + 15 - i)
+			}
+		}
+
+		for i := 32; i < 96; i++ {
+			table[i] = byte(i)
+		}
+
+		if bottom < 128 {
+			for i := range uint(16) {
+				table[i+96] = byte(bottom + i)
+			}
+		} else {
+			for i := range uint(16) {
+				table[i+96] = byte(bottom + 15 - i)
+			}
+		}
+
+		for i := 112; i < 256; i++ {
+			table[i] = byte(i)
+		}
+
+		src := 0
+		dst := 0
+
+		width := min(source.width, 296)
+
+		height := min(source.height, 194)
+
+		y := 0
+		for y = 0; y < height; y++ {
+			x := 0
+			for x = 0; x < width; x++ {
+				translated[dst+x] = table[source.data[src+x]]
+			}
+
+			for ; x < 296; x++ {
+				translated[dst+x] = 0
+			}
+
+			src += source.width
+			dst += 296
+		}
+
+		if y != 194 {
+			for i := dst; i < dst+(194-y)*296; i++ {
+				translated[i] = 0
+			}
+		}
+
+		skin = r.newPalettedSkin(translated, 296, 194, 296)
+	} else if source.kind == sourceTruecolor {
+		skin = r.newTruecolorSkin(source.data, source.width, source.height)
+	}
+
+	if skin != nil {
+		translation.top = topColor
+		translation.bottom = bottomColor
+		translation.tex = skin
+
+		translation.next = source.translations
+		source.translations = translation
+
+		return skin
+	}
+
+	return nil
+}
+
+// SetDefaultSkin keeps the skin of the player model, for players without one
+// of their own.
+func (r *Renderer) SetDefaultSkin(data []byte, width, height int) {
+	if width < 296 || height < 194 {
+		return
+	}
+
+	if r.defaultSkin == nil {
+		r.defaultSkin = make([]byte, 296*194)
+	}
+
+	src := 0
+	dst := 0
+
+	for range 194 {
+		copy(r.defaultSkin[dst:dst+296], data[src:src+296])
+
+		src += width
+		dst += 296
+	}
+}
+
+// FreeSkins drops every loaded player skin. They load again when next drawn.
+func (r *Renderer) FreeSkins() {
+	for r.skinSources != nil {
+		r.deleteSkinSource(r.skinSources)
+	}
+}
+
+// ShutdownSkins frees the player skins and forgets the default one.
+func (r *Renderer) ShutdownSkins() {
+	r.FreeSkins()
+
+	r.defaultSkin = nil
+}

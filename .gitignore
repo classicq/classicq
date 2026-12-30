@@ -1,8 +1,12 @@
 .*.swp
 
-/classicq
-/classicq.exe
+/cq
+/cq.exe
+/cqconsole
+/cqconsole.exe
 *.syso
+assets/cq
+assets/cq.exe
 assets/classicq-windows-amd64.exe
 assets/classicq-linux-amd64
 assets/classicq-macos-arm64

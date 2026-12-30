@@ -1,0 +1,540 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// Copyright (C) 2026 classicQ contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package render
+
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/console"
+	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/protocol"
+	"github.com/classicq/classicq/internal/qmath"
+	"github.com/classicq/classicq/internal/sys"
+)
+
+func mat4Identity(m []float32) {
+	for i := range m[:16] {
+		m[i] = 0
+	}
+	m[0], m[5], m[10], m[15] = 1, 1, 1, 1
+}
+
+func mat4Multiply(a, b, out []float32) {
+	var tmp [16]float32
+
+	for col := range 4 {
+		for row := range 4 {
+			tmp[col*4+row] = a[0*4+row]*b[col*4+0] +
+				a[1*4+row]*b[col*4+1] +
+				a[2*4+row]*b[col*4+2] +
+				a[3*4+row]*b[col*4+3]
+		}
+	}
+
+	copy(out[:16], tmp[:])
+}
+
+func mat4Translate(m []float32, x, y, z float32) {
+	m[12] += m[0]*x + m[4]*y + m[8]*z
+	m[13] += m[1]*x + m[5]*y + m[9]*z
+	m[14] += m[2]*x + m[6]*y + m[10]*z
+	m[15] += m[3]*x + m[7]*y + m[11]*z
+}
+
+// Rotate* multiply in place like glRotatef, m = m * R
+
+func mat4RotateX(m []float32, deg float32) {
+	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
+	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
+
+	for i := range 4 {
+		t := m[4+i]
+		m[4+i] = t*c + m[8+i]*s
+		m[8+i] = m[8+i]*c - t*s
+	}
+}
+
+func mat4RotateY(m []float32, deg float32) {
+	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
+	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
+
+	for i := range 4 {
+		t := m[i]
+		m[i] = t*c - m[8+i]*s
+		m[8+i] = t*s + m[8+i]*c
+	}
+}
+
+func mat4RotateZ(m []float32, deg float32) {
+	c := float32(math.Cos(float64(deg) * (float64(math.Pi) / 180.0)))
+	s := float32(math.Sin(float64(deg) * (float64(math.Pi) / 180.0)))
+
+	for i := range 4 {
+		t := m[i]
+		m[i] = t*c + m[4+i]*s
+		m[4+i] = m[4+i]*c - t*s
+	}
+}
+
+// Returns true if the box is completely outside the frustum
+func (r *Renderer) cullBox(mins, maxs *qmath.Vec3) bool {
+	for i := range 4 {
+		if r.frustum[i].BoxSide(mins, maxs) == 2 {
+			return true
+		}
+	}
+	return false
+}
+
+// CullSphere reports whether the sphere is completely outside the view
+// frustum.
+func (r *Renderer) CullSphere(center *qmath.Vec3, radius float32) bool {
+	for i := range 4 {
+		if r.frustum[i].Diff(center) <= -radius {
+			return true
+		}
+	}
+
+	return false
+}
+
+func signbitsForPlane(out *qmath.Plane) int {
+	// for fast box on planeside test
+	bits := 0
+	for j := range 3 {
+		if out.Normal[j] < 0 {
+			bits |= 1 << j
+		}
+	}
+	return bits
+}
+
+func (r *Renderer) setFrustum() {
+	// rotate VPN right by FOV_X/2 degrees
+	r.frustum[0].Normal = qmath.RotateAround(r.ViewUp, r.ViewForward, -(90 - r.scene.View.FovX/2))
+	// rotate VPN left by FOV_X/2 degrees
+	r.frustum[1].Normal = qmath.RotateAround(r.ViewUp, r.ViewForward, 90-r.scene.View.FovX/2)
+	// rotate VPN up by FOV_Y/2 degrees
+	r.frustum[2].Normal = qmath.RotateAround(r.ViewRight, r.ViewForward, 90-r.scene.View.FovY/2)
+	// rotate VPN down by FOV_Y/2 degrees
+	r.frustum[3].Normal = qmath.RotateAround(r.ViewRight, r.ViewForward, -(90 - r.scene.View.FovY/2))
+
+	for i := range 4 {
+		r.frustum[i].Type = model.PlaneAnyZ
+		r.frustum[i].Dist = qmath.Dot(&r.ViewOrigin, &r.frustum[i].Normal)
+		r.frustum[i].SignBits = byte(signbitsForPlane(&r.frustum[i]))
+	}
+}
+
+func (r *Renderer) animateLight() {
+	// light animations : 'm' is normal light, 'a' is no light, 'z' is double bright
+	i := int(r.scene.Time * 10)
+	for j := range protocol.MaxLightStyles {
+		if r.scene.LightStyles[j].Length == 0 {
+			r.lightStyleValue[j] = 256
+			continue
+		}
+
+		k := i % r.scene.LightStyles[j].Length
+		k = int(r.scene.LightStyles[j].Map[k]) - 'a'
+		k = k * 22
+		r.lightStyleValue[j] = k
+	}
+}
+
+func (r *Renderer) markLights(mod *model.Model, light *Light, bit int, nodeNum uint32) {
+	if nodeNum >= uint32(len(mod.Nodes)) {
+		return
+	}
+
+	node := &mod.Nodes[nodeNum]
+
+	splitPlane := &mod.Planes[node.PlaneNum]
+	dist := splitPlane.Diff(&light.Origin)
+
+	if dist > light.Radius {
+		r.markLights(mod, light, bit, node.Children[0])
+		return
+	}
+	if dist < -light.Radius {
+		r.markLights(mod, light, bit, node.Children[1])
+		return
+	}
+
+	dlightFrameCount := r.lightFrameCount
+
+	// mark the polygons
+	for i := uint32(0); i < node.NumSurfaces; i++ {
+		surf := &r.world.Surfaces[node.FirstSurface+i]
+		if surf.DlightFrame != dlightFrameCount {
+			surf.DlightBits = 0
+			surf.DlightFrame = dlightFrameCount
+		}
+		surf.DlightBits |= bit
+	}
+
+	r.markLights(mod, light, bit, node.Children[0])
+	r.markLights(mod, light, bit, node.Children[1])
+}
+
+func (r *Renderer) pushLights() {
+	if FlashBlend.Float() != 0 {
+		return
+	}
+
+	r.lightFrameCount = r.frameCount + 1 // because the count hasn't advanced yet for this frame
+
+	for i := range MaxLights / 32 {
+		if r.scene.ActiveLights[i] != 0 {
+			for j := range 32 {
+				if (r.scene.ActiveLights[i]&(1<<j)) != 0 && i*32+j < MaxLights {
+					l := &r.scene.Lights[i*32+j]
+
+					// lights past 31 share the bits of the first 32
+					r.markLights(r.world, l, 1<<((i*32+j)&31), 0)
+				}
+			}
+		}
+	}
+}
+
+func (r *Renderer) recursiveLightPoint(mod *model.Model, color *qmath.Vec3, nodeNum uint32, start, end *qmath.Vec3) bool {
+	var node *model.Node
+	var front, back float32
+
+	for {
+		if nodeNum >= uint32(len(mod.Nodes)) {
+			return false // didn't hit anything
+		}
+
+		node = &mod.Nodes[nodeNum]
+
+		plane := &mod.Planes[node.PlaneNum]
+
+		// calculate mid point
+		if plane.Type < 3 {
+			front = start[plane.Type] - plane.Dist
+			back = end[plane.Type] - plane.Dist
+		} else {
+			front = qmath.Dot(start, &plane.Normal) - plane.Dist
+			back = qmath.Dot(end, &plane.Normal) - plane.Dist
+		}
+		// optimized recursion
+		if (back < 0) != (front < 0) {
+			break
+		}
+		nodeNum = node.Children[qmath.Btoi(front < 0)]
+	}
+
+	frac := front / (front - back)
+	var mid qmath.Vec3
+	mid[0] = start[0] + (end[0]-start[0])*frac
+	mid[1] = start[1] + (end[1]-start[1])*frac
+	mid[2] = start[2] + (end[2]-start[2])*frac
+
+	// go down front side
+	if r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front < 0)], start, &mid) {
+		return true // hit something
+	}
+
+	// check for impact on this node
+	for i := uint32(0); i < node.NumSurfaces; i++ {
+		surf := &r.world.Surfaces[node.FirstSurface+i]
+		if r.world.SurfFlags[node.FirstSurface+i]&model.SurfDrawTiled != 0 {
+			continue // no lightmaps
+		}
+		ds := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.TexInfo.Vecs[0][:])) + surf.TexInfo.Vecs[0][3])
+		dt := int(qmath.Dot(&mid, (*qmath.Vec3)(surf.TexInfo.Vecs[1][:])) + surf.TexInfo.Vecs[1][3])
+		if ds < int(surf.TextureMins[0]) || dt < int(surf.TextureMins[1]) {
+			continue
+		}
+
+		ds -= int(surf.TextureMins[0])
+		dt -= int(surf.TextureMins[1])
+
+		if ds > int(surf.Extents[0]) || dt > int(surf.Extents[1]) {
+			continue
+		}
+
+		if surf.Samples != nil {
+			// enhanced to interpolate lighting
+			var r00, g00, b00, r01, g01, b01, r10, g10, b10, r11, g11, b11 int
+			dsfrac := ds & 15
+			dtfrac := dt & 15
+			line3 := ((int(surf.Extents[0]) >> 4) + 1) * 3
+			lightmap := ((dt>>4)*((int(surf.Extents[0])>>4)+1) + (ds >> 4)) * 3 // LordHavoc: *3 for color
+
+			for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
+				lm := surf.Samples[lightmap:]
+				scale := float32(float64(r.lightStyleValue[surf.Styles[maps]]) * 1.0 / 256.0)
+				r00 = int(float32(r00) + float32(lm[0])*scale)
+				g00 = int(float32(g00) + float32(lm[1])*scale)
+				b00 = int(float32(b00) + float32(lm[2])*scale)
+
+				r01 = int(float32(r01) + float32(lm[3])*scale)
+				g01 = int(float32(g01) + float32(lm[4])*scale)
+				b01 = int(float32(b01) + float32(lm[5])*scale)
+
+				r10 = int(float32(r10) + float32(lm[line3+0])*scale)
+				g10 = int(float32(g10) + float32(lm[line3+1])*scale)
+				b10 = int(float32(b10) + float32(lm[line3+2])*scale)
+
+				r11 = int(float32(r11) + float32(lm[line3+3])*scale)
+				g11 = int(float32(g11) + float32(lm[line3+4])*scale)
+				b11 = int(float32(b11) + float32(lm[line3+5])*scale)
+
+				lightmap += ((int(surf.Extents[0]) >> 4) + 1) * ((int(surf.Extents[1]) >> 4) + 1) * 3 // LordHavoc: *3 for colored lighting
+			}
+			color[0] += float32((((((((r11 - r10) * dsfrac) >> 4) + r10) - ((((r01 - r00) * dsfrac) >> 4) + r00)) * dtfrac) >> 4) +
+				((((r01 - r00) * dsfrac) >> 4) + r00))
+			color[1] += float32((((((((g11 - g10) * dsfrac) >> 4) + g10) - ((((g01 - g00) * dsfrac) >> 4) + g00)) * dtfrac) >> 4) +
+				((((g01 - g00) * dsfrac) >> 4) + g00))
+			color[2] += float32((((((((b11 - b10) * dsfrac) >> 4) + b10) - ((((b01 - b00) * dsfrac) >> 4) + b00)) * dtfrac) >> 4) +
+				((((b01 - b00) * dsfrac) >> 4) + b00))
+		}
+		return true // success
+	}
+	// go down back side
+	return r.recursiveLightPoint(mod, color, node.Children[qmath.Btoi(front >= 0)], &mid, end)
+}
+
+func (r *Renderer) lightPoint(p *qmath.Vec3) int {
+	if r.world.LightData == nil {
+		return 255
+	}
+
+	var end qmath.Vec3
+	end[0] = p[0]
+	end[1] = p[1]
+	end[2] = p[2] - 2048
+
+	r.lightColor[0], r.lightColor[1], r.lightColor[2] = 0, 0, 0
+	r.recursiveLightPoint(r.world, &r.lightColor, 0, p, &end)
+	return int(float64(r.lightColor[0]+r.lightColor[1]+r.lightColor[2]) / 3.0)
+}
+
+func (r *Renderer) setupFrame() {
+	// don't allow cheats in multiplayer
+	fullbright.SetFloatRaw(0)
+	lightmapOnly.SetFloatRaw(0)
+
+	r.animateLight()
+
+	r.frameCount++
+
+	// build the transformation matrix for the given view angles
+	r.ViewOrigin = r.scene.View.Origin
+	qmath.AngleVectors(r.scene.View.Angles, &r.ViewForward, &r.ViewRight, &r.ViewUp)
+
+	// current viewleaf
+	r.oldViewLeaf = r.viewLeaf
+	r.oldViewLeaf2 = r.viewLeaf2
+
+	r.viewLeaf = r.world.PointInLeaf(r.ViewOrigin)
+	r.viewLeaf2 = nil
+
+	// check above and below so crossing solid water doesn't draw wrong
+	if r.viewLeaf.Contents <= model.ContentsWater && r.viewLeaf.Contents >= model.ContentsLava {
+		// look up a bit
+		testOrigin := r.ViewOrigin
+		testOrigin[2] += 10
+		leaf := r.world.PointInLeaf(testOrigin)
+		if leaf.Contents == model.ContentsEmpty {
+			r.viewLeaf2 = leaf
+		}
+	} else if r.viewLeaf.Contents == model.ContentsEmpty {
+		// look down a bit
+		testOrigin := r.ViewOrigin
+		testOrigin[2] -= 10
+		leaf := r.world.PointInLeaf(testOrigin)
+		if leaf.Contents <= model.ContentsWater && leaf.Contents >= model.ContentsLava {
+			r.viewLeaf2 = leaf
+		}
+	}
+
+	r.brushPolys = 0
+	r.aliasPolys = 0
+}
+
+// projection and view matrices, replaces R_SetupGL
+func (r *Renderer) setupScene() {
+	// viewport, top-left origin for SDL_GPU
+	x := r.scene.View.Rect.X * r.FrameWidth / int(r.ConWidth)
+	x2 := (r.scene.View.Rect.X + r.scene.View.Rect.Width) * r.FrameWidth / int(r.ConWidth)
+	y := r.scene.View.Rect.Y * r.FrameHeight / int(r.ConHeight)
+	y2 := (r.scene.View.Rect.Y + r.scene.View.Rect.Height) * r.FrameHeight / int(r.ConHeight)
+	w := x2 - x
+	h := y2 - y
+
+	r.setViewport(float32(x), float32(y), float32(w), float32(h))
+
+	aspect := float32(r.scene.View.Rect.Width) / float32(r.scene.View.Rect.Height)
+	far := max(int(farClip.Float()), 4096)
+	zNear := float32(4)
+	zfar := float32(far)
+	f := float32(1 / math.Tan(float64(r.scene.View.FovY)*math.Pi/360.0))
+
+	// projection, clip-space depth 0..1
+	var proj [16]float32
+	proj[0] = f / aspect
+	proj[5] = f
+	proj[10] = zfar / (zNear - zfar)
+	proj[11] = -1
+	proj[14] = zNear * zfar / (zNear - zfar)
+
+	// view, rotation rows vright / vup / -vpn
+	var view [16]float32
+	mat4Identity(view[:])
+	view[0], view[4], view[8] = r.ViewRight[0], r.ViewRight[1], r.ViewRight[2]
+	view[1], view[5], view[9] = r.ViewUp[0], r.ViewUp[1], r.ViewUp[2]
+	view[2], view[6], view[10] = -r.ViewForward[0], -r.ViewForward[1], -r.ViewForward[2]
+	view[12] = -qmath.Dot(&r.ViewRight, &r.scene.View.Origin)
+	view[13] = -qmath.Dot(&r.ViewUp, &r.scene.View.Origin)
+	view[14] = qmath.Dot(&r.ViewForward, &r.scene.View.Origin)
+
+	mat4Multiply(proj[:], view[:], r.viewProj[:])
+
+	// GL-convention projection and bottom-left viewport for qglProject
+	glProj := proj
+	glProj[10] = -(zfar + zNear) / (zfar - zNear)
+	glProj[14] = -2 * zfar * zNear / (zfar - zNear)
+
+	var vp [4]int
+	vp[0] = x
+	vp[1] = r.FrameHeight - (y + h)
+	vp[2] = w
+	vp[3] = h
+	r.setSceneMatrices(view[:], glProj[:], vp[:])
+}
+
+func (r *Renderer) drawEntityList(list []Entity) {
+	if drawEntities.Float() == 0 || len(list) == 0 {
+		return
+	}
+
+	for i := range list {
+		r.currentEntity = &list[i]
+		switch r.currentEntity.Model.Type {
+		case model.TypeBrush:
+			r.drawBrushModel(r.currentEntity)
+		case model.TypeAlias:
+			r.drawAlias(r.currentEntity)
+		case model.TypeSprite:
+			r.drawSprite(r.currentEntity)
+		}
+	}
+}
+
+// RenderView draws the scene into the frame. The static entities it finds in
+// view are added to the lists of the scene.
+func (r *Renderer) RenderView(scene *Scene) {
+	r.scene = scene
+
+	r.pushLights()
+
+	if r.worldEntity.Model == nil || r.world == nil {
+		sys.Fatalf("render: RenderView without a world")
+	}
+
+	var time1 float64
+	if speeds.Float() != 0 {
+		time1 = sys.Seconds()
+		r.brushPolys = 0
+		r.aliasPolys = 0
+	}
+
+	// no R_Clear, the scene pass clears its targets
+
+	r.setupFrame()
+
+	r.setFrustum()
+
+	r.setupScene()
+
+	r.markLeaves() // done here so we know if we're in water
+
+	r.drawWorld() // adds static entities to the list
+
+	r.drawEntityList(r.scene.Entities)
+	r.drawEntityList(r.scene.Alpha)
+
+	r.drawWaterSurfaces()
+
+	r.renderLights()
+	r.drawParticles()
+
+	r.drawViewModel()
+
+	if speeds.Float() != 0 {
+		time2 := sys.Seconds()
+		console.Printf("%3d ms  %4d wpoly %4d epoly\n", int((time2-time1)*1000), r.brushPolys, r.aliasPolys)
+	}
+}
+
+func (r *Renderer) init3D() int {
+	r.initTextures()
+
+	if r.initParticles() == 0 {
+		return 0
+	}
+
+	return 1
+}
+
+func (r *Renderer) loadEffectTextures() {
+	r.loadClassicTextures()
+	r.initOtherTextures()
+}
+
+func (r *Renderer) shutdown3D() {
+	r.shutdownWorld()
+	r.shutdownParticles()
+	r.shutdownTextures()
+}
+
+// ClearMap forgets the world of the map the client has left.
+func (r *Renderer) ClearMap() {
+	r.world = nil
+}
+
+// PreMapLoad fixes the settings a map is loaded under. Call it before the
+// models of a new map load.
+func (r *Renderer) PreMapLoad() {
+	if lightMode.Float() == 0 {
+		r.mapLightMode = 0
+	} else {
+		r.mapLightMode = 2
+	}
+}
+
+// NewMap takes the world of the map the client has loaded and builds what
+// drawing needs for every brush model in models.
+func (r *Renderer) NewMap(world *model.Model, models []*model.Model) {
+	r.world = world
+
+	for i := range 256 {
+		r.lightStyleValue[i] = 264 // normal light value
+	}
+
+	r.worldEntity = Entity{}
+	r.worldEntity.Model = r.world
+
+	r.leafEfrags = make([]*efrag, len(r.world.Leafs))
+
+	r.viewLeaf = nil
+	r.clearParticles()
+
+	r.buildLightmaps(models)
+
+	for i := 0; i < len(r.world.Textures); i++ {
+		if r.world.Textures[i] == nil {
+			continue
+		}
+		for waterline := range 2 {
+			r.world.Textures[i].Chain[waterline] = nil
+			r.world.Textures[i].ChainTail[waterline] = &r.world.Textures[i].Chain[waterline]
+		}
+	}
+}

@@ -1,0 +1,91 @@
+// Copyright (C) 2026 classicQ contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package render
+
+import (
+	"math"
+
+	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sys"
+)
+
+// checkGamma corrects the palette with the gamma of the -gamma parameter.
+// It returns that gamma and whether the parameter was there.
+func (r *Renderer) checkGamma(pal []byte) (float32, bool) {
+	given := false
+	if i := sys.Param("-gamma"); i != 0 && i+1 < len(sys.Args()) {
+		r.Gamma = float32(qtext.Bound(0.3, float64(qtext.ParseFloat(sys.Args()[i+1])), 1))
+		given = true
+	} else {
+		r.Gamma = 1
+	}
+
+	if r.Gamma != 1 {
+		for i := range 256 {
+			inf := float32(255*math.Pow((float64(i)+0.5)/255.5, float64(r.Gamma)) + 0.5)
+			if inf > 255 {
+				inf = 255
+			}
+
+			r.gammaTable[i] = byte(inf)
+		}
+	} else {
+		for i := range 256 {
+			r.gammaTable[i] = byte(i)
+		}
+	}
+
+	var palette [768]byte
+	for i := range 768 {
+		palette[i] = r.gammaTable[pal[i]]
+	}
+
+	copy(pal, palette[:])
+
+	return r.Gamma, given
+}
+
+func (r *Renderer) setPalette(palette []byte) {
+	// 8 8 8 encoding
+	pal := palette
+	for i := range 256 {
+		red := uint32(pal[0])
+		green := uint32(pal[1])
+		blue := uint32(pal[2])
+		pal = pal[3:]
+
+		r.paletteRGBA[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
+	}
+	r.paletteRGBA[255] = 0 // 255 is transparent
+
+	// Tonik: create a brighter palette for bmodel textures
+	pal = palette
+	for i := range 256 {
+		red := min(uint32(float64(pal[0])*(2.0/1.5)), 255)
+		green := min(uint32(float64(pal[1])*(2.0/1.5)), 255)
+		blue := min(uint32(float64(pal[2])*(2.0/1.5)), 255)
+		pal = pal[3:]
+		r.paletteRGBABright[i] = (255 << 24) + (blue << 16) + (green << 8) + (red << 0)
+	}
+
+	r.paletteRGBABright[255] = 0 // 255 is transparent
+}
+
+// A color as "r g b" or as a palette index, with full alpha.
+func (r *Renderer) stringToRGB(s string) [4]byte {
+	qtext.Tokenize(s)
+	var rgb [4]byte
+	if qtext.Argc() == 3 {
+		rgb[0] = byte(qtext.ParseInt(qtext.Argv(0)))
+		rgb[1] = byte(qtext.ParseInt(qtext.Argv(1)))
+		rgb[2] = byte(qtext.ParseInt(qtext.Argv(2)))
+	} else {
+		col := r.paletteRGBA[byte(qtext.ParseInt(s))]
+		rgb[0] = byte(col)
+		rgb[1] = byte(col >> 8)
+		rgb[2] = byte(col >> 16)
+	}
+	rgb[3] = 255
+	return rgb
+}

@@ -1,0 +1,128 @@
+// Copyright (C) 1996-1997 Id Software, Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package model
+
+import (
+	"errors"
+
+	"github.com/classicq/classicq/internal/qmath"
+)
+
+// a map has a collision hull per size of box
+const maxMapHulls = 4
+
+// What a leaf is filled with.
+const (
+	ContentsEmpty = -1
+	ContentsSolid = -2
+	ContentsWater = -3
+	ContentsSlime = -4
+	ContentsLava  = -5
+	ContentsSky   = -6
+)
+
+// ClipNode is a node of a collision hull. A negative child is the contents
+// on that side. The 16 bit children of the Quake format are sign extended.
+type ClipNode struct {
+	PlaneNum int
+	Children [2]int
+}
+
+// Hull is a BSP tree for collision against a box of one size. ClipNodes and
+// Planes are the whole arrays of the map, indexed by node number.
+type Hull struct {
+	ClipNodes     []ClipNode
+	Planes        []qmath.Plane
+	FirstClipNode int
+	LastClipNode  int
+	ClipMins      qmath.Vec3
+	ClipMaxs      qmath.Vec3
+}
+
+func (m *Model) setHull(hull *Hull, count int, mins, maxs qmath.Vec3) {
+	hull.ClipNodes = m.clipNodes
+	hull.FirstClipNode = 0
+	hull.LastClipNode = count - 1
+	hull.Planes = m.Planes
+	hull.ClipMins = mins
+	hull.ClipMaxs = maxs
+}
+
+func (m *Model) loadClipNodes(l *lump) error {
+	if l.length%clipNodeSize != 0 {
+		return errors.New("bad clipnode lump size")
+	}
+	count := int(l.length) / clipNodeSize
+	in := lumpData(l)
+	out := make([]ClipNode, count)
+
+	m.clipNodes = out
+
+	if m.BSPVersion == BSPVersionHL {
+		m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -36}, qmath.Vec3{16, 16, 36})
+		m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -32}, qmath.Vec3{32, 32, 32})
+		m.setHull(&m.Hulls[3], count, qmath.Vec3{-16, -16, -18}, qmath.Vec3{16, 16, 18})
+	} else {
+		m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+		m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
+	}
+
+	for i := range count {
+		b := in[i*clipNodeSize:]
+		out[i].PlaneNum = int(leLong(b))
+		out[i].Children[0] = int(leShort(b[4:]))
+		out[i].Children[1] = int(leShort(b[6:]))
+	}
+
+	return nil
+}
+
+func (m *Model) loadClipNodesBSP2(l *lump) error {
+	if l.length%clipNodeSizeBSP2 != 0 {
+		return errors.New("bad clipnode lump size")
+	}
+	count := int(l.length) / clipNodeSizeBSP2
+	in := lumpData(l)
+	out := make([]ClipNode, count)
+
+	m.clipNodes = out
+
+	// BSP2 has no HL variant and its hulls have the Quake sizes.
+	m.setHull(&m.Hulls[1], count, qmath.Vec3{-16, -16, -24}, qmath.Vec3{16, 16, 32})
+	m.setHull(&m.Hulls[2], count, qmath.Vec3{-32, -32, -24}, qmath.Vec3{32, 32, 64})
+
+	for i := range count {
+		b := in[i*clipNodeSizeBSP2:]
+		out[i].PlaneNum = int(leLong(b))
+		out[i].Children[0] = int(leLong(b[4:]))
+		out[i].Children[1] = int(leLong(b[8:]))
+	}
+
+	return nil
+}
+
+// makeHull0 builds the clipping hull for points from the drawing tree.
+func (m *Model) makeHull0() {
+	hull := &m.Hulls[0]
+
+	count := len(m.Nodes)
+	out := make([]ClipNode, count)
+
+	hull.ClipNodes = out
+	hull.FirstClipNode = 0
+	hull.LastClipNode = count - 1
+	hull.Planes = m.Planes
+
+	for i := range count {
+		in := &m.Nodes[i]
+		out[i].PlaneNum = int(in.PlaneNum)
+		for j := range 2 {
+			if in.Children[j] >= uint32(len(m.Nodes)) {
+				out[i].Children[j] = int(m.Leafs[in.Children[j]-uint32(len(m.Nodes))].Contents)
+			} else {
+				out[i].Children[j] = int(in.Children[j])
+			}
+		}
+	}
+}
