@@ -654,7 +654,7 @@ type matchState struct {
 func (c *Client) delayedEndMatch() {
 	c.matchState.endTime = 0
 
-	c.autoLogStopMatch()
+	c.log.autoLogStopMatch()
 	c.autoRecordStopMatch()
 }
 
@@ -683,7 +683,7 @@ func (c *Client) cancelMatch() {
 	c.matchState.status = 0
 	c.matchState.endTime = 0
 
-	c.autoLogCancelMatch()
+	c.log.autoLogCancelMatch()
 	c.autoRecordCancelMatch()
 }
 
@@ -710,7 +710,7 @@ func (c *Client) startMatch() {
 	}
 
 	c.autoRecordStartMatch(c.matchState.matchName)
-	c.autoLogStartMatch(c.matchState.matchName)
+	c.log.autoLogStartMatch(c.matchState.matchName)
 
 	c.statsReset()
 }
@@ -762,12 +762,12 @@ func matchTempDirectory() string {
 
 func (c *Client) saveMatchCommand() {
 	demoStatus := c.autoRecordStatus()
-	logStatus := c.autoLogStatus()
+	logStatus := c.log.autoLogStatus()
 
 	if (demoStatus&2) != 0 || (logStatus&2) != 0 {
 		console.Printf("\x02Saving match...\n")
 		c.autoRecordSaveMatch()
-		c.autoLogSaveMatch()
+		c.log.autoLogSaveMatch()
 	} else {
 		if (demoStatus&1) != 0 || (logStatus&1) != 0 {
 			if (demoStatus&1) != 0 && (logStatus&1) != 0 {

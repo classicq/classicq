@@ -553,6 +553,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.checks = checks{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, imitation: &c.imitation}
 	c.Download = Download{session: &c.Session}
 	c.upload = upload{session: &c.Session}
+	c.log = consoleLog{session: &c.Session}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01
