@@ -255,8 +255,12 @@ func (m *Model) load() error {
 
 	host.FileLoaded(m.Name, buf)
 
-	// call the apropriate loader
+	// The flag is cleared before the loader runs because a map copies itself
+	// into its inline models. A loader that fails, or panics on a broken
+	// file, leaves the model to be loaded again.
+	loaded := false
 	m.needLoad = false
+	defer func() { m.needLoad = !loaded }()
 
 	var ident uint32
 	if len(buf) >= 4 {
@@ -272,10 +276,10 @@ func (m *Model) load() error {
 		err = m.loadBrush(buf)
 	}
 	if err != nil {
-		m.needLoad = true
 		return fmt.Errorf("%s: %w", m.Name, err)
 	}
 
+	loaded = true
 	return nil
 }
 
