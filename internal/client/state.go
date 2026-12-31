@@ -490,7 +490,6 @@ type Client struct {
 	// match tools
 	matchInfo         matchInfo
 	matchState        matchState
-	matchTempDir      string
 	AutoShotCountdown int
 	AutoMatchName     string
 

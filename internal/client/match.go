@@ -754,12 +754,10 @@ func (c *Client) matchDisconnect() {
 	c.matchClearState()
 }
 
-func (c *Client) matchTempDirectory() string {
-	if c.matchTempDir == "" {
-		c.matchTempDir = qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.BaseDir)
-	}
-
-	return c.matchTempDir
+// matchTempDirectory is where the demo and the log of a match wait to be
+// saved.
+func matchTempDirectory() string {
+	return qtext.Snprintf(qtext.MaxOSPath*2, "%s/classicq/temp", fs.BaseDir)
 }
 
 func (c *Client) saveMatchCommand() {

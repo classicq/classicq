@@ -219,7 +219,7 @@ func (c *Client) autoLogStartMatch(logName string) {
 	c.logAutoMatchName = qtext.Truncate(logName, 2*qtext.MaxOSPath)
 
 	extendedName := qtext.ForceExt(qtext.Truncate(tempLogName, qtext.MaxOSPath*2), ".log")
-	fullName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), extendedName)
+	fullName := fmt.Sprintf("%s/%s", matchTempDirectory(), extendedName)
 
 	tempLog, err := logOpen(fullName)
 	if err != nil {
@@ -256,7 +256,7 @@ func (c *Client) autoLogSaveMatch() {
 	c.tempLogReady = false
 
 	dir := c.logDirectory()
-	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempLogName)
+	tempName := fmt.Sprintf("%s/%s", matchTempDirectory(), tempLogName)
 
 	fullSavedName := fmt.Sprintf("%s/%s", dir, c.logAutoMatchName)
 	num, ok := fs.NextFreeSuffix(fullSavedName, exts)

@@ -935,7 +935,7 @@ func (c *Client) autoRecordStartMatch(demoName string) {
 
 	c.demoAutoMatchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
 
-	if !c.recordDemo(c.matchTempDirectory(), tempDemoName, true) {
+	if !c.recordDemo(matchTempDirectory(), tempDemoName, true) {
 		console.Printf("Auto demo recording failed to start!\n")
 		return
 	}
@@ -965,7 +965,7 @@ func (c *Client) autoRecordSaveMatch() {
 	c.tempDemoReady = false
 
 	dir := c.demoDirectory()
-	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempDemoName)
+	tempName := fmt.Sprintf("%s/%s", matchTempDirectory(), tempDemoName)
 	fullSavedName := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
 	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
 	if !ok {
