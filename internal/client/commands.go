@@ -570,7 +570,7 @@ func (c *Client) changingCommand() {
 	c.mixer.StopAll()
 	c.Session.State = Connected // not active anymore, but not disconnected
 
-	c.ignore.ignorePreNewMap()
+	c.ignore.saveNames()
 
 	if c.Session.Conn != nil {
 		c.Session.Conn.setDeltaPoint(-1)
