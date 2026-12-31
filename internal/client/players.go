@@ -191,6 +191,7 @@ func (g *Game) playerNameToSlot(name string) int {
 	return playerNameNoMatch
 }
 
+// slotOf is the slot of an element of Players.
 func (g *Game) slotOf(player *Player) int {
 	for i := range g.Players {
 		if &g.Players[i] == player {

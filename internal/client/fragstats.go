@@ -543,9 +543,9 @@ func (c *Client) statsParsePrintLine(s string) {
 	return
 
 foundMatch:
-	i = c.Game.playerSlot(player1)
+	i = c.Game.slotOf(player1)
 	if player2 != nil {
-		j = c.Game.playerSlot(player2)
+		j = c.Game.slotOf(player2)
 	}
 
 	var killer, victim int

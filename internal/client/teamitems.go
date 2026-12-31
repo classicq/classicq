@@ -384,19 +384,9 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 	}
 }
 
-// info is an element of Game.Players
-func (g *Game) playerSlot(info *Player) int {
-	for i := range g.Players {
-		if &g.Players[i] == info {
-			return i
-		}
-	}
-	return -1
-}
-
 func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 	if state.effects&(effectBlue|effectRed) != oldState.effects&(effectBlue|effectRed) {
-		c.calculateSkinForPlayer(uint(c.Game.playerSlot(info)))
+		c.calculateSkinForPlayer(uint(c.Game.slotOf(info)))
 	}
 
 	if c.Game.Spectator == 0 && c.Game.Teamplay != 0 && info.Team != c.Game.playerTeam() {
@@ -417,7 +407,7 @@ func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 			}
 		}
 	}
-	if c.Game.Spectator == 0 && !c.Game.TeamFortress && c.Game.playerSlot(info) == c.Game.PlayerNum {
+	if c.Game.Spectator == 0 && !c.Game.TeamFortress && c.Game.slotOf(info) == c.Game.PlayerNum {
 		if state.effects&(effectFlag1|effectFlag2) != 0 && oldState.effects&(effectFlag1|effectFlag2) == 0 {
 			c.execTookTrigger(nameFlag.String(), itemFlag, c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin)
 		} else if state.effects&(effectFlag1|effectFlag2) == 0 && oldState.effects&(effectFlag1|effectFlag2) != 0 {
