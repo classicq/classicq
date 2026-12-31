@@ -77,16 +77,8 @@ func cleanString(str string, allowSpacesAndSlashes bool) string {
 	return qtext.CleanFileName(string(out))
 }
 
-func (m *Match) matchPlayerName() string {
-	return m.game.playerName()
-}
-
-func (m *Match) matchPlayerTeam() string {
-	return m.game.playerTeam()
-}
-
 func (m *Match) enemyName() string {
-	myName := m.matchPlayerName()
+	myName := m.game.playerName()
 
 	for i := range protocol.MaxClients {
 		if m.game.Players[i].Name != "" && m.game.Players[i].Spectator == 0 {
@@ -101,7 +93,7 @@ func (m *Match) enemyName() string {
 }
 
 func (m *Match) enemyTeam() string {
-	myTeam := m.matchPlayerTeam()
+	myTeam := m.game.playerTeam()
 
 	for i := range protocol.MaxClients {
 		if m.game.Players[i].Name != "" && m.game.Players[i].Spectator == 0 {
@@ -113,10 +105,6 @@ func (m *Match) enemyTeam() string {
 	}
 
 	return ""
-}
-
-func (m *Match) matchCountPlayers() int {
-	return m.game.CountPlayers()
 }
 
 func (m *Match) countTeamMembers(team string) int {
@@ -367,16 +355,16 @@ func (m *Match) readInfo() *matchInfo {
 	numTeams := m.teamNames(&teamNames, protocol.MaxClients)
 
 	info.spectator = m.game.Spectator != 0
-	info.myName = qtext.Truncate(m.matchPlayerName(), protocol.MaxInfoString)
+	info.myName = qtext.Truncate(m.game.playerName(), protocol.MaxInfoString)
 
 	if m.game.Spectator != 0 {
 		info.player1, info.player2 = m.playerNames()
 		info.team1 = qtext.Truncate(teamNames[0], protocol.MaxInfoString)
 		info.team2 = qtext.Truncate(teamNames[1], protocol.MaxInfoString)
 	} else {
-		info.player1 = qtext.Truncate(m.matchPlayerName(), protocol.MaxInfoString)
+		info.player1 = qtext.Truncate(m.game.playerName(), protocol.MaxInfoString)
 		info.player2 = qtext.Truncate(m.enemyName(), protocol.MaxInfoString)
-		info.team1 = qtext.Truncate(m.matchPlayerTeam(), protocol.MaxInfoString)
+		info.team1 = qtext.Truncate(m.game.playerTeam(), protocol.MaxInfoString)
 		info.team2 = qtext.Truncate(m.enemyTeam(), protocol.MaxInfoString)
 	}
 
@@ -412,7 +400,7 @@ func (m *Match) readInfo() *matchInfo {
 	}
 	info.maxTeamSize = maxTeamSize
 
-	info.numPlayers = m.matchCountPlayers()
+	info.numPlayers = m.game.CountPlayers()
 
 	info.timeLimit = qtext.ParseInt(m.game.ServerInfo.Value("timelimit"))
 	info.fragLimit = qtext.ParseInt(m.game.ServerInfo.Value("fraglimit"))
