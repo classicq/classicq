@@ -6,6 +6,7 @@ package client
 import (
 	"fmt"
 	"math/bits"
+	"strings"
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/netchan"
@@ -50,7 +51,7 @@ func (c *Client) versionRequest(s string) bool {
 		return false
 	}
 
-	if c.fMatch(s, "f_version") || c.fMatch(s, "fuh_version") {
+	if fMatch(s, "f_version") || fMatch(s, "fuh_version") {
 		c.versionReply()
 		c.versionReplyTime = float32(c.Session.RealTime)
 		return true
@@ -64,7 +65,7 @@ func (c *Client) skinsRequest(s string) bool {
 		return false
 	}
 
-	if c.fMatch(s, "f_skins") {
+	if fMatch(s, "f_skins") {
 		skinsReply(fbSkins)
 		c.skinsReplyTime = float32(c.Session.RealTime)
 		return true
@@ -77,7 +78,7 @@ func (c *Client) checkModRequest(s string) bool {
 		return false
 	}
 
-	if c.fMatch(s, "f_modified") {
+	if fMatch(s, "f_modified") {
 		c.modifiedReply()
 		c.modReplyTime = float32(c.Session.RealTime)
 		return true
@@ -91,7 +92,7 @@ func (c *Client) checkServerRequest(s string) bool {
 	}
 
 	var addr sys.Addr
-	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
+	if fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
 		c.serverReply()
 		c.serverReplyTime = float32(c.Session.RealTime)
 		return true
@@ -104,7 +105,7 @@ func (c *Client) checkRulesetRequest(s string) bool {
 		return false
 	}
 
-	if c.fMatch(s, "f_ruleset") {
+	if fMatch(s, "f_ruleset") {
 		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.ruleset.name))
 		c.rulesetReplyTime = float32(c.Session.RealTime)
 		return true
@@ -112,7 +113,39 @@ func (c *Client) checkRulesetRequest(s string) bool {
 	return false
 }
 
-func (c *Client) checkRequest(s string) {
+// fMatch reports whether s is the request, alone or with a number after it.
+func fMatch(s, request string) bool {
+	if !strings.HasPrefix(s, request) {
+		return false
+	}
+	status := 0
+	for i := len(request); i < len(s); i++ {
+		if qtext.IsDigit(s[i]) && status <= 1 {
+			status = 1
+		} else if qtext.IsSpace(s[i]) {
+			if status == 1 {
+				status = 2
+			}
+		} else {
+			return false
+		}
+	}
+	return true
+}
+
+// checkRequest answers an f_ request in a chat line. flags and offset are
+// what categorizeMessage made of the line.
+func (c *Client) checkRequest(s string, flags, offset int) {
+	if flags != 1 && flags != 4 {
+		return
+	}
+
+	b := []byte(s[offset:])
+	for i := range b {
+		b[i] &^= 128
+	}
+	s = string(b)
+
 	c.versionRequest(s)
 	c.skinsRequest(s)
 	c.checkModRequest(s)

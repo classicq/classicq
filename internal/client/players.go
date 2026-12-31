@@ -243,36 +243,3 @@ func (g *Game) playerArgSlot(arg string) int {
 
 	return playerNumNoMatch
 }
-
-func (c *Client) fMatch(text, request string) bool {
-	var offset int
-
-	flags := c.categorizeMessage(text, &offset)
-
-	if flags != 1 && flags != 4 {
-		return false
-	}
-
-	b := []byte(text[offset:])
-	for i := range b {
-		b[i] &^= 128
-	}
-	s := string(b)
-
-	if !strings.HasPrefix(s, request) {
-		return false
-	}
-	status := 0
-	for i := len(request); i < len(s); i++ {
-		if qtext.IsDigit(s[i]) && status <= 1 {
-			status = 1
-		} else if qtext.IsSpace(s[i]) {
-			if status == 1 {
-				status = 2
-			}
-		} else {
-			return false
-		}
-	}
-	return true
-}
