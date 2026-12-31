@@ -331,7 +331,7 @@ func (h *HUD) Draw() {
 
 	// top line
 	if h.Lines > 24 {
-		if h.client.Game.Spectator == 0 || h.client.AutoCam == client.CamTrack {
+		if h.client.Game.Spectator == 0 || h.client.Camera.AutoCam == client.CamTrack {
 			h.drawInventory()
 		}
 
@@ -343,7 +343,7 @@ func (h *HUD) Draw() {
 	// main area
 	if h.Lines > 0 {
 		if h.client.Game.Spectator != 0 {
-			if h.client.AutoCam != client.CamTrack {
+			if h.client.Camera.AutoCam != client.CamTrack {
 				h.drawPic(0, 0, h.scoreBar, 320, 24)
 				h.drawString(160-7*8, 4, "SPECTATOR MODE")
 				h.drawString(160-14*8+4, 12, "Press [ATTACK] for AutoCamera")
@@ -374,7 +374,7 @@ func (h *HUD) Draw() {
 
 		h.renderer.TileClear(320+h.xOffset, int(h.renderer.ConHeight)-h.Lines, int(h.renderer.ConWidth)-(320+h.xOffset), h.Lines) // right
 	}
-	if !headsUp && h.client.Game.Spectator != 0 && h.client.AutoCam != client.CamTrack && h.Lines > barHeight {
+	if !headsUp && h.client.Game.Spectator != 0 && h.client.Camera.AutoCam != client.CamTrack && h.Lines > barHeight {
 		h.renderer.TileClear(h.xOffset, int(h.renderer.ConHeight)-h.Lines, 320, h.Lines-barHeight)
 	}
 
@@ -386,7 +386,7 @@ func (h *HUD) Draw() {
 // drawTracking names the tracked player in the line over the bar. It draws
 // in pieces because a formatted line would allocate every frame.
 func (h *HUD) drawTracking() {
-	name := h.client.Game.Players[h.client.SpecTrack].Name
+	name := h.client.Game.Players[h.client.Camera.SpecTrack].Name
 	name = name[:min(len(name), 13)]
 
 	h.drawString(0, -8, "Tracking ")

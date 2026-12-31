@@ -900,9 +900,9 @@ func (c *Client) parsePlayerInfo() {
 		*state = *prevState
 
 		if c.Session.findTrack && info.stats[protocol.StatHealth] > 0 {
-			c.AutoCam = CamTrack
+			c.Camera.AutoCam = CamTrack
 			c.camLock(num)
-			c.idealTrack = num
+			c.Camera.idealTrack = num
 			c.Session.findTrack = false
 		}
 

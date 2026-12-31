@@ -681,7 +681,7 @@ func (c *Client) getDemoMessage() bool {
 					}
 				case protocol.DemSingle:
 					trackNum := c.TrackNum()
-					if trackNum == -1 || c.Session.lastTo != c.SpecTrack {
+					if trackNum == -1 || c.Session.lastTo != c.Camera.SpecTrack {
 						continue
 					}
 				}

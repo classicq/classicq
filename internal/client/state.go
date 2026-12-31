@@ -395,16 +395,7 @@ type Client struct {
 	lerpOffNext     bool
 	lerpLatency     float64
 
-	// the spectator camera
-	desiredPosition qmath.Vec3 // where the camera wants to be
-	camLocked       bool
-	oldButtons      int
-	camLastViewTime float64
-	SpecTrack       int // player# of who we are tracking
-	AutoCam         int
-	idealTrack      int
-	lastLock        float32
-	camLastLockTime float32
+	Camera Camera
 
 	// packet being read
 	netFrom    sys.Addr
