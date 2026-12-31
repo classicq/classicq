@@ -173,7 +173,7 @@ func (c *Client) nextModelDownload() {
 		if strings.Contains(c.Game.ModelNames[c.Download.downloadNumber], "*") {
 			continue // inline brush model
 		}
-		if !c.checkOrDownloadFile(c.Game.ModelNames[c.Download.downloadNumber]) {
+		if !c.Download.checkOrDownloadFile(c.Game.ModelNames[c.Download.downloadNumber]) {
 			return // started a download
 		}
 	}
@@ -252,7 +252,7 @@ func (c *Client) nextSoundDownload() {
 	c.Download.downloadType = downloadSound
 	for ; c.Download.downloadNumber < protocol.MaxSounds && c.Game.soundNames[c.Download.downloadNumber] != ""; c.Download.downloadNumber++ {
 		s := c.Game.soundNames[c.Download.downloadNumber]
-		if !c.checkOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
+		if !c.Download.checkOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
 			return // started a download
 		}
 	}
@@ -1483,7 +1483,7 @@ func (c *Client) parseServerMessage() {
 			c.parseServerInfoChange()
 
 		case protocol.SvcDownload:
-			if c.parseDownload(&c.netMessage) {
+			if c.Download.parseDownload(&c.netMessage) {
 				c.requestNextDownload()
 			}
 

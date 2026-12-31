@@ -98,7 +98,7 @@ const (
 )
 
 func (c *Client) snapCommand() {
-	if c.uploading() {
+	if c.upload.uploading() {
 		return // already one pending
 	}
 
@@ -124,7 +124,7 @@ func (c *Client) snapCommand() {
 	c.ApplyPost(pixels)
 	if err := image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight); err == nil {
 		console.Printf("Sending screenshot to server...\n")
-		c.startUpload(filename)
+		c.upload.startUpload(filename)
 	}
 
 	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -627,9 +627,9 @@ func (c *Client) checkServerCommand() bool {
 	case "fullserverinfo":
 		c.fullServerInfoCommand()
 	case "nextul":
-		c.nextUpload()
+		c.upload.nextUpload()
 	case "stopul":
-		c.stopUpload()
+		c.upload.stopUpload()
 	case "fov":
 		fovCommand()
 	case "r_drawviewmodel":

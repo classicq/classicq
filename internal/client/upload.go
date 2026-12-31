@@ -14,61 +14,63 @@ import (
 )
 
 type upload struct {
+	session *Session
+
 	uploadData []byte
 	uploadPos  int
 	uploadSize int
 }
 
-func (c *Client) nextUpload() {
-	if c.upload.uploadData == nil {
+func (u *upload) nextUpload() {
+	if u.uploadData == nil {
 		return
 	}
 
-	r := min(c.upload.uploadSize-c.upload.uploadPos, 768)
-	buffer := c.upload.uploadData[c.upload.uploadPos : c.upload.uploadPos+r]
+	r := min(u.uploadSize-u.uploadPos, 768)
+	buffer := u.uploadData[u.uploadPos : u.uploadPos+r]
 
-	c.upload.uploadPos += r
-	size := c.upload.uploadSize
+	u.uploadPos += r
+	size := u.uploadSize
 	if size == 0 {
 		size = 1
 	}
-	percent := c.upload.uploadPos * 100 / size
+	percent := u.uploadPos * 100 / size
 
 	chunk := make([]byte, 0, 4+r)
 	chunk = append(chunk, protocol.ClcUpload)
 	chunk = binary.LittleEndian.AppendUint16(chunk, uint16(r))
 	chunk = append(chunk, byte(percent))
 	chunk = append(chunk, buffer...)
-	c.Session.Conn.AppendReliable(chunk)
+	u.session.Conn.AppendReliable(chunk)
 
-	console.DPrintf("UPLOAD: %6d: %d written\n", c.upload.uploadPos-r, r)
+	console.DPrintf("UPLOAD: %6d: %d written\n", u.uploadPos-r, r)
 
-	if c.upload.uploadPos != c.upload.uploadSize {
+	if u.uploadPos != u.uploadSize {
 		return
 	}
 
 	console.Printf("Upload completed\n")
 
-	c.upload.uploadData = nil
-	c.upload.uploadPos = 0
-	c.upload.uploadSize = 0
+	u.uploadData = nil
+	u.uploadPos = 0
+	u.uploadSize = 0
 }
 
-func (c *Client) uploading() bool {
-	return c.upload.uploadData != nil
+func (u *upload) uploading() bool {
+	return u.uploadData != nil
 }
 
-func (c *Client) stopUpload() {
-	c.upload.uploadData = nil
+func (u *upload) stopUpload() {
+	u.uploadData = nil
 }
 
-func (c *Client) startUpload(filename string) {
-	if c.Session.State < onServer {
+func (u *upload) startUpload(filename string) {
+	if u.session.State < onServer {
 		return // gotta be connected
 	}
 
-	if c.uploading() {
-		c.stopUpload()
+	if u.uploading() {
+		u.stopUpload()
 	}
 
 	f, size, err := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -78,16 +80,16 @@ func (c *Client) startUpload(filename string) {
 
 	console.DPrintf("Upload starting of %d...\n", size)
 
-	c.upload.uploadData = make([]byte, size)
-	if n, _ := io.ReadFull(f, c.upload.uploadData); n != size {
+	u.uploadData = make([]byte, size)
+	if n, _ := io.ReadFull(f, u.uploadData); n != size {
 		f.Close()
-		c.stopUpload()
+		u.stopUpload()
 		return
 	}
 	f.Close()
 
-	c.upload.uploadSize = size
-	c.upload.uploadPos = 0
+	u.uploadSize = size
+	u.uploadPos = 0
 
-	c.nextUpload()
+	u.nextUpload()
 }
