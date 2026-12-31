@@ -356,7 +356,7 @@ func (c *Client) parseDelta(from, to *protocol.EntityState, bits int) {
 		c.netMessage.ReadUint8()
 	}
 
-	if to.ModelIndex >= protocol.MaxModels {
+	if uint(to.ModelIndex) >= protocol.MaxModels {
 		qerr.Errorf("model index %d out of range", to.ModelIndex)
 	}
 }
@@ -526,6 +526,9 @@ func (c *Client) parsePacketEntities(delta bool) {
 			if word&protocol.URemove != 0 {
 				oldIndex++
 				continue
+			}
+			if tooMany() {
+				qerr.Errorf("too many entities in a packet")
 			}
 			c.parseDelta(&oldp.Entities[oldIndex], &newp.Entities[newIndex], word)
 			c.setupPacketEntity(newNum, &newp.Entities[newIndex], word > 511)
@@ -874,7 +877,7 @@ func (c *Client) setupPlayerEntity(num int, state *PlayerState) {
 
 func (c *Client) parsePlayerInfo() {
 	num := c.netMessage.ReadUint8()
-	if num >= protocol.MaxClients {
+	if uint(num) >= protocol.MaxClients {
 		qerr.Errorf("player info with a bad player number")
 	}
 
@@ -976,7 +979,8 @@ func (c *Client) parsePlayerInfo() {
 		if flags&protocol.PFModel != 0 {
 			state.ModelIndex = c.netMessage.ReadUint8()
 		} else {
-			state.ModelIndex = c.ModelIndices[ModelPlayer]
+			// no model when the server did not list the player model
+			state.ModelIndex = max(c.ModelIndices[ModelPlayer], 0)
 		}
 
 		if flags&protocol.PFSkinNum != 0 {
@@ -1032,6 +1036,10 @@ func (c *Client) parsePlayerInfo() {
 				state.moveType = pmove.Normal
 			}
 		}
+	}
+
+	if c.netMessage.BadRead {
+		qerr.Errorf("player info cut short")
 	}
 
 	state.viewAngles = state.command.Angles

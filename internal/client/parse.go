@@ -581,6 +581,10 @@ func (c *Client) parseQWDownload() {
 		return
 	}
 
+	if size < 0 || c.netMessage.ReadPos+size > c.netMessage.Size {
+		qerr.Errorf("svc_download with a bad size %d", size)
+	}
+
 	// open the file if not opened yet
 	if c.Session.Download == nil {
 		if !c.openDownloadFile() {
@@ -819,6 +823,9 @@ func (c *Client) parseServerData() {
 			c.Game.Spectator = 1
 			c.Game.PlayerNum &^= 128
 		}
+		if uint(c.Game.PlayerNum) >= protocol.MaxClients {
+			qerr.Errorf("svc_serverdata with a bad player number")
+		}
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
 
@@ -976,6 +983,9 @@ func (c *Client) parseStatic() {
 	sent := &staticEntity{}
 
 	c.parseBaseline(&es)
+	if c.netMessage.BadRead {
+		qerr.Errorf("svc_spawnstatic cut short")
+	}
 
 	ent := &sent.entity
 
@@ -1001,6 +1011,9 @@ func (c *Client) parseStaticSound() {
 	soundNum := c.netMessage.ReadUint8()
 	vol := c.netMessage.ReadUint8()
 	atten := c.netMessage.ReadUint8()
+	if c.netMessage.BadRead {
+		qerr.Errorf("svc_spawnstaticsound cut short")
+	}
 
 	if staticSounds.Float() != 0 {
 		c.mixer.StartStatic(c.Game.sounds[soundNum], org, float32(vol), float32(atten))
@@ -1031,6 +1044,9 @@ func (c *Client) parseStartSoundPacket() {
 	var pos qmath.Vec3
 	for i := range 3 {
 		pos[i] = c.readCoord()
+	}
+	if c.netMessage.BadRead {
+		qerr.Errorf("svc_sound cut short")
 	}
 
 	ent := (channel >> 3) & 1023
@@ -1160,7 +1176,7 @@ func playerLeaveSlot(player *Player) {
 
 func (c *Client) updateUserInfo() {
 	slot := c.netMessage.ReadUint8()
-	if slot >= protocol.MaxClients {
+	if uint(slot) >= protocol.MaxClients {
 		qerr.Errorf("svc_updateuserinfo for a bad player number")
 	}
 
@@ -1182,7 +1198,7 @@ func (c *Client) updateUserInfo() {
 
 func (c *Client) setInfo() {
 	slot := c.netMessage.ReadUint8()
-	if slot >= protocol.MaxClients {
+	if uint(slot) >= protocol.MaxClients {
 		qerr.Errorf("svc_setinfo for a bad player number")
 	}
 
@@ -1525,6 +1541,9 @@ func (c *Client) setStat(stat int, value int) {
 	if stat < 0 || stat >= protocol.MaxStats {
 		qerr.Errorf("bad stat number %d", stat)
 	}
+	if stat == protocol.StatWeapon && uint(value) >= protocol.MaxModels {
+		qerr.Errorf("bad weapon model %d", value)
+	}
 
 	if c.Session.mvdPlayback {
 		if c.Session.lastTo >= 0 && c.Session.lastTo < protocol.MaxClients {
@@ -1743,7 +1762,7 @@ func (c *Client) parseServerMessage() {
 
 		case protocol.SvcLightStyle:
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxLightStyles {
+			if uint(i) >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle for a bad style number")
 			}
 			c.Scene.LightStyles[i].Map = qtext.Truncate(c.netMessage.ReadString(), protocol.MaxStyleString)
@@ -1759,21 +1778,21 @@ func (c *Client) parseServerMessage() {
 		case protocol.SvcUpdateFrags:
 			c.StatusBarUpdates = 0
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxClients {
+			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updatefrags for a bad player number")
 			}
 			c.Game.Players[i].Frags = c.netMessage.ReadInt16()
 
 		case protocol.SvcUpdatePing:
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxClients {
+			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updateping for a bad player number")
 			}
 			c.Game.Players[i].Ping = c.netMessage.ReadInt16()
 
 		case protocol.SvcUpdatePL:
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxClients {
+			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updatepl for a bad player number")
 			}
 			c.Game.Players[i].PacketLoss = byte(c.netMessage.ReadUint8())
@@ -1781,7 +1800,7 @@ func (c *Client) parseServerMessage() {
 		case protocol.SvcUpdateEnterTime:
 			// time is sent over as seconds ago
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxClients {
+			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updateentertime for a bad player number")
 			}
 			now := c.Session.RealTime
@@ -1935,7 +1954,7 @@ func (c *Client) parseServerMessage() {
 				qerr.Errorf("unexpected svcfte_lightstylecol")
 			}
 			i = c.netMessage.ReadUint8()
-			if i >= protocol.MaxLightStyles {
+			if uint(i) >= protocol.MaxLightStyles {
 				qerr.Errorf("svc_lightstyle for a bad style number")
 			}
 			c.netMessage.ReadUint8() // Discard the color
