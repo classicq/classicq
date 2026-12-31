@@ -488,7 +488,7 @@ func makeShort(i int) int16 {
 func (c *Client) finishMove(cmd *protocol.UserCmd) {
 	var frameTime float32
 
-	if c.movieCapturing() && movieSteadyCam.Float() != 0 {
+	if c.movie.movieCapturing() && movieSteadyCam.Float() != 0 {
 		if movieFPS.Float() > 0 {
 			frameTime = float32(1.0 / float64(movieFPS.Float()))
 		} else {

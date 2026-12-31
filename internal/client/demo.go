@@ -1004,8 +1004,8 @@ func (c *Client) StopPlayback() {
 		return
 	}
 
-	if c.movieCapturing() {
-		c.movieStop()
+	if c.movie.movieCapturing() {
+		c.movie.movieStop()
 	}
 
 	if c.playbackFile != nil {

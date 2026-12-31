@@ -537,6 +537,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.upload = upload{session: &c.Session}
 	c.log = consoleLog{session: &c.Session}
 	c.FragStats = FragStats{game: &c.Game, session: &c.Session}
+	c.movie = movie{session: &c.Session, host: host}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01

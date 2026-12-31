@@ -951,7 +951,7 @@ func (c *Client) BeginLocalConnection() {
 }
 
 func (c *Client) minFrameTime() float64 {
-	if c.Session.timeDemo || c.movieCapturing() {
+	if c.Session.timeDemo || c.movie.movieCapturing() {
 		return 0
 	}
 
@@ -995,7 +995,7 @@ func (c *Client) BeginFrame(dt float64) bool {
 	// Ugliest hack ever
 	c.MovementKey = sys.Rand()
 
-	if c.movieCapturing() {
+	if c.movie.movieCapturing() {
 		c.Session.FrameTime = movieStartFrame()
 	} else {
 		c.Session.FrameTime = min(0.2, c.Session.TrueFrameTime)
@@ -1118,8 +1118,8 @@ func (c *Client) EndFrame() {
 
 	c.matchFrame()
 
-	if c.movieCapturing() {
-		c.movieFinishFrame()
+	if c.movie.movieCapturing() {
+		c.movie.movieFinishFrame()
 	}
 
 	c.Session.FrameCount++
