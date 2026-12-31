@@ -75,13 +75,13 @@ func rulesetChanged(v *cvar.Var, str string) bool {
 var wantedRuleset = cvar.Var{Name: "cl_ruleset", Default: "eql"}
 
 func (c *Client) activateRuleset() {
-	c.ruleset = &rulesetDefault
+	c.ruleset = rulesetDefault
 	for _, r := range rulesets {
 		if r.name == wantedRuleset.String() {
 			if r.init != nil {
 				r.init()
 			}
-			c.ruleset = r
+			c.ruleset = *r
 			break
 		}
 	}

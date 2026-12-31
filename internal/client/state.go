@@ -563,7 +563,7 @@ type Client struct {
 	fileWarnTime     float32
 	fileChecks       [numCheckedFiles]fileCheck
 
-	ruleset *ruleset
+	ruleset ruleset // a copy of the one in effect
 
 	// The large tables come last to keep what the frame reads most at small
 	// offsets.
@@ -616,7 +616,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.pointFlags = defaultPointFlags
 	c.allowRemoteCmd = true
 	c.extraTime = 0.001
-	c.ruleset = &rulesetDefault
+	c.ruleset = rulesetDefault
 }
 
 // Host is what the client asks of the layers above it.
