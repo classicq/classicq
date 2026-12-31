@@ -433,27 +433,19 @@ type Client struct {
 	basePalette   []byte
 	colormap      []byte
 
-	// demo playback and recording
+	// demo playback
 	oldDemoTime        float32
 	nextDemoTime       float32
 	timeDemoLastFrame  float32 // to meter out one message a frame
 	timeDemoStartFrame int     // frame count at start
 	timeDemoStartTime  float32 // realtime at second frame of timedemo
-	recordFile         *os.File
-	playbackRecordTime float32
-	demoCache          protocol.Buffer
-	demoCacheAvailable bool
 	playbackFile       *os.File
 	demoScratch        [userCmdSize]byte // a local array would escape through the file
 	demoPrevTime       float32
-	demoName           string
-	autoRecording      bool
-	tempDemoReady      bool
-	demoAutoMatchName  string
-	autoStartTime      float32
 	DemoStartTime      float64
 
-	movie movie
+	recorder recorder
+	movie    movie
 
 	// teamplay
 	suppress              bool

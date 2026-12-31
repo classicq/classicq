@@ -79,9 +79,23 @@ func userCmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 	cmd.Impulse = b[23]
 }
 
+// recorder writes a demo of the game, on a command or for the length of a
+// match.
+type recorder struct {
+	recordFile         *os.File
+	playbackRecordTime float32
+	demoCache          protocol.Buffer
+	demoCacheAvailable bool
+	demoName           string
+	autoRecording      bool
+	tempDemoReady      bool
+	demoAutoMatchName  string
+	autoStartTime      float32
+}
+
 func (c *Client) demoRecordTime() float32 {
 	if c.Session.DemoPlayback {
-		return c.playbackRecordTime
+		return c.recorder.playbackRecordTime
 	}
 	return float32(c.Session.RealTime)
 }
@@ -92,45 +106,45 @@ const (
 )
 
 func (c *Client) demoOpen(name string) bool {
-	if c.demoCacheAvailable {
-		c.demoCache.Clear()
+	if c.recorder.demoCacheAvailable {
+		c.recorder.demoCache.Clear()
 	}
 	f, err := os.Create(name)
 	if err != nil {
 		return false
 	}
-	c.recordFile = f
+	c.recorder.recordFile = f
 	return true
 }
 
 func (c *Client) demoClose() {
-	if c.demoCacheAvailable {
-		c.recordFile.Write(c.demoCache.Data[:c.demoCache.Size])
+	if c.recorder.demoCacheAvailable {
+		c.recorder.recordFile.Write(c.recorder.demoCache.Data[:c.recorder.demoCache.Size])
 	}
-	c.recordFile.Close()
-	c.recordFile = nil
+	c.recorder.recordFile.Close()
+	c.recorder.recordFile = nil
 }
 
 func (c *Client) demoWrite(data []byte) {
 	size := len(data)
-	if c.demoCacheAvailable {
-		if size > c.demoCache.MaxSize {
+	if c.recorder.demoCacheAvailable {
+		if size > c.recorder.demoCache.MaxSize {
 			sys.Fatalf("client: demo write larger than the demo cache")
-		} else if size > c.demoCache.MaxSize-c.demoCache.Size {
+		} else if size > c.recorder.demoCache.MaxSize-c.recorder.demoCache.Size {
 			console.Printf("Warning: democache overflow...flushing\n")
-			overflow := size - (c.demoCache.MaxSize - c.demoCache.Size)
+			overflow := size - (c.recorder.demoCache.MaxSize - c.recorder.demoCache.Size)
 			if overflow <= demoCacheFlushSize {
-				overflow = min(demoCacheFlushSize, c.demoCache.Size)
+				overflow = min(demoCacheFlushSize, c.recorder.demoCache.Size)
 			}
-			c.recordFile.Write(c.demoCache.Data[:overflow])
-			copy(c.demoCache.Data, c.demoCache.Data[overflow:c.demoCache.Size])
-			c.demoCache.Size -= overflow
-			c.demoCache.Write(data)
+			c.recorder.recordFile.Write(c.recorder.demoCache.Data[:overflow])
+			copy(c.recorder.demoCache.Data, c.recorder.demoCache.Data[overflow:c.recorder.demoCache.Size])
+			c.recorder.demoCache.Size -= overflow
+			c.recorder.demoCache.Write(data)
 		} else {
-			c.demoCache.Write(data)
+			c.recorder.demoCache.Write(data)
 		}
 	} else {
-		c.recordFile.Write(data)
+		c.recorder.recordFile.Write(data)
 	}
 }
 
@@ -554,7 +568,7 @@ func (c *Client) getDemoMessage() bool {
 
 		c.Session.actualDemoTime = float64(demoTime) - c.Session.firstDemoStamp
 
-		c.playbackRecordTime = demoTime
+		c.recorder.playbackRecordTime = demoTime
 
 		// decide if it is time to grab the next message
 		if c.Session.timeDemo {
@@ -736,7 +750,7 @@ func (c *Client) stopCommand() {
 		console.Printf("Not recording a demo\n")
 		return
 	}
-	if c.autoRecording {
+	if c.recorder.autoRecording {
 		c.autoRecordStopMatch()
 	} else {
 		c.stopRecording()
@@ -754,10 +768,10 @@ func (c *Client) demoDirectory() string {
 func (c *Client) recordCommand() {
 	switch qtext.Argc() {
 	case 1:
-		if c.autoRecording {
+		if c.recorder.autoRecording {
 			console.Printf("Auto demo recording is in progress\n")
 		} else if c.Session.demoRecording {
-			console.Printf("Recording to %s\n", c.demoName)
+			console.Printf("Recording to %s\n", c.recorder.demoName)
 		} else {
 			console.Printf("Not recording\n")
 		}
@@ -770,7 +784,7 @@ func (c *Client) recordCommand() {
 			console.Printf("Cannot record whilst connecting\n")
 			return
 		}
-		if c.autoRecording {
+		if c.recorder.autoRecording {
 			console.Printf("Auto demo recording must be stopped first!\n")
 			return
 		}
@@ -794,7 +808,7 @@ func (c *Client) recordCommand() {
 		if c.Session.State == Active {
 			c.writeStartupData()
 		}
-		c.demoName = qtext.Truncate(nameExt, 2*qtext.MaxOSPath)
+		c.recorder.demoName = qtext.Truncate(nameExt, 2*qtext.MaxOSPath)
 		console.Printf("Recording to %s\n", nameExt)
 	default:
 		console.Printf("Usage: %s [demoname]\n", qtext.Argv(0))
@@ -812,7 +826,7 @@ func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
 		console.Printf("Cannot record during mvd playback\n")
 		return false
 	}
-	if c.autoRecording {
+	if c.recorder.autoRecording {
 		console.Printf("Auto demo recording must be stopped first!\n")
 		return false
 	}
@@ -856,7 +870,7 @@ func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
 
 	if !autoRecord {
 		console.Printf("Recording to %s\n", extendedName)
-		c.demoName = qtext.Truncate(extendedName, 2*qtext.MaxOSPath)
+		c.recorder.demoName = qtext.Truncate(extendedName, 2*qtext.MaxOSPath)
 	}
 
 	return true
@@ -881,13 +895,13 @@ func (c *Client) easyRecordCommand() {
 const tempDemoName = "_!_temp_!_.qwd"
 
 func (c *Client) autoRecordStopMatch() {
-	if !c.autoRecording {
+	if !c.recorder.autoRecording {
 		return
 	}
 
-	c.autoRecording = false
+	c.recorder.autoRecording = false
 	c.stopRecording()
-	c.tempDemoReady = true
+	c.recorder.tempDemoReady = true
 
 	if matchAutoRecord.Float() == 2 {
 		c.autoRecordSaveMatch()
@@ -897,16 +911,16 @@ func (c *Client) autoRecordStopMatch() {
 }
 
 func (c *Client) autoRecordCancelMatch() {
-	if !c.autoRecording {
+	if !c.recorder.autoRecording {
 		return
 	}
 
-	c.autoRecording = false
+	c.recorder.autoRecording = false
 	c.stopRecording()
-	c.tempDemoReady = true
+	c.recorder.tempDemoReady = true
 
 	if matchAutoRecord.Float() == 2 {
-		if float32(c.Session.RealTime)-c.autoStartTime > matchAutoMinLength.Float() {
+		if float32(c.Session.RealTime)-c.recorder.autoStartTime > matchAutoMinLength.Float() {
 			c.autoRecordSaveMatch()
 		} else {
 			console.Printf("Auto demo recording cancelled\n")
@@ -917,15 +931,15 @@ func (c *Client) autoRecordCancelMatch() {
 }
 
 func (c *Client) autoRecordStartMatch(demoName string) {
-	c.tempDemoReady = false
+	c.recorder.tempDemoReady = false
 
 	if matchAutoRecord.Float() == 0 {
 		return
 	}
 
 	if c.Session.demoRecording {
-		if c.autoRecording {
-			c.autoRecording = false
+		if c.recorder.autoRecording {
+			c.recorder.autoRecording = false
 			c.stopRecording()
 		} else {
 			console.Printf("Auto demo recording skipped (already recording)\n")
@@ -933,23 +947,23 @@ func (c *Client) autoRecordStartMatch(demoName string) {
 		}
 	}
 
-	c.demoAutoMatchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
+	c.recorder.demoAutoMatchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
 
 	if !c.recordDemo(matchTempDirectory(), tempDemoName, true) {
 		console.Printf("Auto demo recording failed to start!\n")
 		return
 	}
 
-	c.autoRecording = true
-	c.autoStartTime = float32(c.Session.RealTime)
+	c.recorder.autoRecording = true
+	c.recorder.autoStartTime = float32(c.Session.RealTime)
 	console.Printf("Auto demo recording commenced\n")
 }
 
 func (c *Client) autoRecordStatus() int {
-	if c.tempDemoReady {
+	if c.recorder.tempDemoReady {
 		return 2
 	}
-	if c.autoRecording {
+	if c.recorder.autoRecording {
 		return 1
 	}
 	return 0
@@ -958,21 +972,21 @@ func (c *Client) autoRecordStatus() int {
 func (c *Client) autoRecordSaveMatch() {
 	exts := []string{"qwd", "qwz"}
 
-	if !c.tempDemoReady {
+	if !c.recorder.tempDemoReady {
 		return
 	}
 
-	c.tempDemoReady = false
+	c.recorder.tempDemoReady = false
 
 	dir := c.demoDirectory()
 	tempName := fmt.Sprintf("%s/%s", matchTempDirectory(), tempDemoName)
-	fullSavedName := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
+	fullSavedName := fmt.Sprintf("%s/%s", dir, c.recorder.demoAutoMatchName)
 	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
 	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.demoAutoMatchName, num), 2*qtext.MaxOSPath)
+	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.recorder.demoAutoMatchName, num), 2*qtext.MaxOSPath)
 	fullSavedName = fmt.Sprintf("%s/%s", dir, savedName)
 
 	f, err := os.Open(tempName)
@@ -1206,12 +1220,12 @@ func (c *Client) RegisterDemo() {
 }
 
 func (c *Client) initDemo() {
-	c.demoCacheAvailable = false
+	c.recorder.demoCacheAvailable = false
 	if parm := sys.Param("-democache"); parm != 0 && parm+1 < len(sys.Args()) {
 		democacheSize := qtext.ParseInt(sys.Args()[parm+1]) * 1024
 		democacheSize = max(democacheSize, demoCacheMinSize)
 		console.Printf("Democache initialized (%.1fMB)\n", float32(democacheSize)/(1024*1024))
-		c.demoCache.Init(make([]byte, democacheSize))
-		c.demoCacheAvailable = true
+		c.recorder.demoCache.Init(make([]byte, democacheSize))
+		c.recorder.demoCacheAvailable = true
 	}
 }
