@@ -821,14 +821,15 @@ func (c *Client) parseServerData() {
 			c.Game.Frames[i].Players[c.Game.PlayerNum].moveType = pmove.Spectator
 		}
 	} else {
-		c.Game.PlayerNum = c.netMessage.ReadUint8()
-		if c.Game.PlayerNum&128 != 0 {
+		num := c.netMessage.ReadUint8()
+		if num&128 != 0 {
 			c.Game.Spectator = 1
-			c.Game.PlayerNum &^= 128
+			num &^= 128
 		}
-		if uint(c.Game.PlayerNum) >= protocol.MaxClients {
+		if uint(num) >= protocol.MaxClients {
 			qerr.Errorf("svc_serverdata with a bad player number")
 		}
+		c.Game.PlayerNum = num
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
 
