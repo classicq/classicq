@@ -584,7 +584,9 @@ func (c *Client) connectionlessPacket() {
 		remaining := c.netMessage.Size - c.netMessage.ReadPos
 		if remaining >= 6 && string(c.netMessage.Data[c.netMessage.ReadPos:c.netMessage.ReadPos+6]) == "\\chunk" {
 			c.netMessage.ReadPos += 6
-			c.parseChunkedDownloadOOB()
+			if c.parseChunkedDownloadOOB(&c.netMessage) {
+				c.requestNextDownload()
+			}
 			break
 		}
 		console.Printf("%s: print\n", c.netFrom.String())
@@ -1054,7 +1056,9 @@ func (c *Client) Update() {
 
 	if c.Session.Conn != nil {
 		c.runConnection()
-		c.sendChunkedDownloadRequests()
+		if c.sendChunkedDownloadRequests() {
+			c.requestNextDownload()
+		}
 		if c.Game.Spectator != 0 {
 			var cmd protocol.UserCmd
 			c.Camera.track(&cmd)

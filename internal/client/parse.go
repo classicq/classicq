@@ -1483,7 +1483,9 @@ func (c *Client) parseServerMessage() {
 			c.parseServerInfoChange()
 
 		case protocol.SvcDownload:
-			c.parseDownload()
+			if c.parseDownload(&c.netMessage) {
+				c.requestNextDownload()
+			}
 
 		case protocol.SvcPlayerInfo:
 			c.parsePlayerInfo()

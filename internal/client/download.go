@@ -100,11 +100,6 @@ func (c *Client) cleanupActiveDownload(completed bool) {
 	c.Session.DownloadPercent = 0
 }
 
-func (c *Client) finishDownloadFile() {
-	c.cleanupActiveDownload(true)
-	c.requestNextDownload()
-}
-
 const (
 	chunkSize = 1024
 	maxChunks = 1024 // must be a power of two
@@ -139,21 +134,23 @@ func (c *Client) sendChunkRequest(chunkNum int) {
 	}
 }
 
-func (c *Client) sendChunkedDownloadRequests() {
+// sendChunkedDownloadRequests asks for the next chunks of the file and
+// reports whether that was the end of it.
+func (c *Client) sendChunkedDownloadRequests() bool {
 	const chunksPerTick = 30 // matches mvdsv sv_downloadchunksperframe cap
 
 	if c.Session.Download == nil {
-		return
+		return false
 	}
 	if c.Session.Extensions&protocol.FTEXChunkedDownloads == 0 {
-		return
+		return false
 	}
 
 	if c.Session.Conn != nil {
 		now := sys.Seconds()
 		interval := float64(c.Session.Conn.frameTime()) / 1000000.0
 		if now-c.chunkedLastPushTime < interval {
-			return
+			return false
 		}
 		c.chunkedLastPushTime = now
 	}
@@ -163,14 +160,15 @@ func (c *Client) sendChunkedDownloadRequests() {
 		if i < 0 {
 			c.sendChunkRequest(-1)
 			c.Session.DownloadPercent = 100
-			c.finishDownloadFile()
-			return
+			c.cleanupActiveDownload(true)
+			return true
 		}
 		c.sendChunkRequest(i)
 	}
+	return false
 }
 
-func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
+func (c *Client) chunkedDownloadHeader(fileSize int, filename string) bool {
 	if c.Session.Download != nil {
 		if fileSize != -3 {
 			console.Printf("cls.download shouldn't have been set\n")
@@ -181,7 +179,7 @@ func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
 	}
 
 	if c.Session.DemoPlayback {
-		return
+		return false
 	}
 
 	if fileSize < 0 {
@@ -193,13 +191,11 @@ func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
 		default:
 			console.Printf("\"%s\" not found on server\n", filename)
 		}
-		c.requestNextDownload()
-		return
+		return true
 	}
 
 	if !c.openDownloadFile() {
-		c.requestNextDownload()
-		return
+		return true
 	}
 
 	c.Session.DownloadPercent = 0
@@ -209,12 +205,13 @@ func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
 	c.chunkedFirstBlock = 0
 	c.chunkedBlockCycle = -1 // first request asks for block 0
 	c.chunkedReceived = [maxChunks]int{}
+	return false
 }
 
-func (c *Client) chunkedDownloadData(chunkNum int) {
+func (c *Client) chunkedDownloadData(msg *protocol.Buffer, chunkNum int) {
 	var data [chunkSize]byte
 
-	c.netMessage.ReadBytes(data[:])
+	msg.ReadBytes(data[:])
 
 	if c.Session.Download == nil || c.Session.DemoPlayback {
 		return
@@ -256,46 +253,46 @@ func (c *Client) chunkedDownloadData(chunkNum int) {
 	}
 }
 
-func (c *Client) parseChunkedDownload() {
-	chunkNum := c.netMessage.ReadInt32()
+func (c *Client) parseChunkedDownload(msg *protocol.Buffer) bool {
+	chunkNum := msg.ReadInt32()
 	if chunkNum < 0 {
-		fileSize := c.netMessage.ReadInt32()
-		filename := c.netMessage.ReadString()
-		c.chunkedDownloadHeader(fileSize, filename)
-		return
+		fileSize := msg.ReadInt32()
+		filename := msg.ReadString()
+		return c.chunkedDownloadHeader(fileSize, filename)
 	}
-	c.chunkedDownloadData(chunkNum)
+	c.chunkedDownloadData(msg, chunkNum)
+	return false
 }
 
 // OOB chunks (mvdsv burst format)
-func (c *Client) parseChunkedDownloadOOB() {
-	if c.netMessage.ReadPos+4 > c.netMessage.Size {
-		return
+func (c *Client) parseChunkedDownloadOOB(msg *protocol.Buffer) bool {
+	if msg.ReadPos+4 > msg.Size {
+		return false
 	}
-	number := c.netMessage.ReadInt32()
+	number := msg.ReadInt32()
 	if number != c.chunkedDownloadNumber {
 		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", number, c.chunkedDownloadNumber)
-		return
+		return false
 	}
-	if c.netMessage.ReadPos+1 > c.netMessage.Size {
-		return
+	if msg.ReadPos+1 > msg.Size {
+		return false
 	}
-	if c.netMessage.ReadUint8() != protocol.SvcDownload {
-		return
+	if msg.ReadUint8() != protocol.SvcDownload {
+		return false
 	}
-	c.parseChunkedDownload()
+	return c.parseChunkedDownload(msg)
 }
 
-func (c *Client) parseQWDownload() {
+func (c *Client) parseQWDownload(msg *protocol.Buffer) bool {
 	// read the data
-	size := c.netMessage.ReadInt16()
-	percent := c.netMessage.ReadUint8()
+	size := msg.ReadInt16()
+	percent := msg.ReadUint8()
 
 	if c.Session.DemoPlayback {
 		if size > 0 {
-			c.netMessage.ReadPos += size
+			msg.ReadPos += size
 		}
-		return // not in demo playback
+		return false // not in demo playback
 	}
 
 	if size == -1 {
@@ -305,26 +302,24 @@ func (c *Client) parseQWDownload() {
 			c.Session.Download.Close()
 			c.Session.Download = nil
 		}
-		c.requestNextDownload()
-		return
+		return true
 	}
 
-	if size < 0 || c.netMessage.ReadPos+size > c.netMessage.Size {
+	if size < 0 || msg.ReadPos+size > msg.Size {
 		qerr.Errorf("svc_download with a bad size %d", size)
 	}
 
 	// open the file if not opened yet
 	if c.Session.Download == nil {
 		if !c.openDownloadFile() {
-			c.netMessage.ReadPos += size
+			msg.ReadPos += size
 			console.Printf("Failed to open %s\n", c.Session.downloadTempName)
-			c.requestNextDownload()
-			return
+			return true
 		}
 	}
 
-	c.Session.Download.Write(c.netMessage.Data[c.netMessage.ReadPos : c.netMessage.ReadPos+size])
-	c.netMessage.ReadPos += size
+	c.Session.Download.Write(msg.Data[msg.ReadPos : msg.ReadPos+size])
+	msg.ReadPos += size
 
 	elapsed := sys.Seconds() - c.Session.downloadStartTime
 	bytes, _ := c.Session.Download.Seek(0, io.SeekCurrent)
@@ -339,15 +334,17 @@ func (c *Client) parseQWDownload() {
 		if len(buf) < 128 {
 			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
-	} else {
-		c.finishDownloadFile()
+		return false
 	}
+	c.cleanupActiveDownload(true)
+	return true
 }
 
-func (c *Client) parseDownload() {
+// parseDownload reads a download message. It reports whether the file is
+// over, received or not, and the next one can be asked for.
+func (c *Client) parseDownload(msg *protocol.Buffer) bool {
 	if c.Session.Extensions&protocol.FTEXChunkedDownloads != 0 {
-		c.parseChunkedDownload()
-	} else {
-		c.parseQWDownload()
+		return c.parseChunkedDownload(msg)
 	}
+	return c.parseQWDownload(msg)
 }
