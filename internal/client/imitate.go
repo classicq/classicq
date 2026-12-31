@@ -59,11 +59,11 @@ var versionOSNames = []string{
 type imitation struct {
 	session *Session
 
-	imitatedClientNum int
-	imitatedOSNum     int
+	client int // index into validClientNames
+	os     int // index into validOSNames
 }
 
-func (im *imitation) imitateClientChanged(v *cvar.Var, str string) bool {
+func (im *imitation) clientChanged(v *cvar.Var, str string) bool {
 	i := 0
 	for ; i < len(validClientNames); i++ {
 		if qtext.CompareFold(validClientNames[i], str) == 0 {
@@ -79,20 +79,20 @@ func (im *imitation) imitateClientChanged(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	if qtext.CompareFold(str, validClientNames[im.imitatedClientNum]) == 0 {
+	if qtext.CompareFold(str, validClientNames[im.client]) == 0 {
 		return false
 	}
 
-	im.imitatedClientNum = i
+	im.client = i
 
-	im.initClientVersionInfo()
+	im.setUserInfo()
 
 	console.Printf("Client information will be updated after (re)connecting to a server.\n")
 
 	return false
 }
 
-func (im *imitation) imitateOSChanged(v *cvar.Var, str string) bool {
+func (im *imitation) osChanged(v *cvar.Var, str string) bool {
 	i := 0
 	for ; i < len(validOSNames); i++ {
 		if qtext.CompareFold(validOSNames[i], str) == 0 {
@@ -108,24 +108,24 @@ func (im *imitation) imitateOSChanged(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	im.imitatedOSNum = i
+	im.os = i
 
 	return false
 }
 
-func (im *imitation) initClientVersionInfo() {
+func (im *imitation) setUserInfo() {
 	im.session.UserInfo = im.session.UserInfo.Remove("*FuhQuake")
 	im.session.UserInfo = im.session.UserInfo.Remove("*client")
 	im.session.UserInfo = im.session.UserInfo.Remove("*Fodquake")
 	im.session.UserInfo = im.session.UserInfo.Remove("*classicQ")
 
-	if im.imitatedClientNum == clientEzQuake1144 {
+	if im.client == clientEzQuake1144 {
 		im.session.UserInfo = im.session.UserInfo.SetStar("*client", "ezQuake 1144", protocol.MaxInfoString)
-	} else if im.imitatedClientNum == clientEzQuake1517 {
+	} else if im.client == clientEzQuake1517 {
 		im.session.UserInfo = im.session.UserInfo.SetStar("*client", "ezQuake 1517", protocol.MaxInfoString)
-	} else if im.imitatedClientNum == clientEzQuake182 {
+	} else if im.client == clientEzQuake182 {
 		im.session.UserInfo = im.session.UserInfo.SetStar("*client", "ezQuake 2029", protocol.MaxInfoString)
-	} else if im.imitatedClientNum == clientFuhQuake031 {
+	} else if im.client == clientFuhQuake031 {
 		im.session.UserInfo = im.session.UserInfo.SetStar("*FuhQuake", "0.31", protocol.MaxInfoString)
 	} else {
 		im.session.UserInfo = im.session.UserInfo.SetStar("*classicQ", version.Number, protocol.MaxInfoString)
@@ -133,8 +133,8 @@ func (im *imitation) initClientVersionInfo() {
 }
 
 func (im *imitation) versionReply() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[im.imitatedClientNum], versionOSNames[im.imitatedOSNum])
-	if im.imitatedClientNum == clientClassicQ {
+	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[im.client], versionOSNames[im.os])
+	if im.client == clientClassicQ {
 		// braces make the text white in the chat of the clients that parse them
 		reply = "{" + reply + "}"
 	}

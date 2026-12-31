@@ -83,7 +83,7 @@ var checkedFiles = [...]checkedFile{
 
 const numCheckedFiles = len(checkedFiles)
 
-func (ck *checks) checkModelFile(name string, data []byte) {
+func (ck *checks) checkFile(name string, data []byte) {
 	i := 0
 	for ; i < numCheckedFiles; i++ {
 		if qtext.CompareFold(name, checkedFiles[i].name) == 0 {
@@ -105,14 +105,14 @@ func (ck *checks) checkModelFile(name string, data []byte) {
 		}
 	}
 
-	if ck.fileChecks[i].checked && !ck.fileChecks[i].modified && modified {
+	if ck.files[i].checked && !ck.files[i].modified && modified {
 		if ck.fileWarnTime == 0 || ck.session.RealTime-float64(ck.fileWarnTime) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
 			ck.fileWarnTime = float32(ck.session.RealTime)
 		}
 	}
-	ck.fileChecks[i].modified = modified
-	ck.fileChecks[i].checked = true
+	ck.files[i].modified = modified
+	ck.files[i].checked = true
 }
 
 // RegisterFileChecks registers what the f_modified answer needs.
@@ -125,7 +125,7 @@ func (ck *checks) modifiedReply() {
 
 	count := 0
 	for i := range numCheckedFiles {
-		if ck.fileChecks[i].checked && ck.fileChecks[i].modified {
+		if ck.files[i].checked && ck.files[i].modified {
 			if len(buf) < 240 {
 				buf += fmt.Sprintf(" %s", qtext.FileName(checkedFiles[i].name))
 				count++

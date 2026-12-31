@@ -30,7 +30,7 @@ type checks struct {
 	skinsReplyTime   float32
 	serverReplyTime  float32
 	fileWarnTime     float32
-	fileChecks       [numCheckedFiles]fileCheck
+	files            [numCheckedFiles]fileCheck
 }
 
 func (ck *checks) serverReply() {
@@ -80,7 +80,7 @@ func (ck *checks) skinsRequest(s string) bool {
 	return false
 }
 
-func (ck *checks) checkModRequest(s string) bool {
+func (ck *checks) modRequest(s string) bool {
 	if ck.game.Spectator != 0 || (ck.modReplyTime != 0 && ck.session.RealTime-float64(ck.modReplyTime) < 20) {
 		return false
 	}
@@ -93,7 +93,7 @@ func (ck *checks) checkModRequest(s string) bool {
 	return false
 }
 
-func (ck *checks) checkServerRequest(s string) bool {
+func (ck *checks) serverRequest(s string) bool {
 	if ck.game.Spectator != 0 || (ck.serverReplyTime != 0 && ck.session.RealTime-float64(ck.serverReplyTime) < 20) {
 		return false
 	}
@@ -107,7 +107,7 @@ func (ck *checks) checkServerRequest(s string) bool {
 	return false
 }
 
-func (ck *checks) checkRulesetRequest(s string) bool {
+func (ck *checks) rulesetRequest(s string) bool {
 	if ck.game.Spectator != 0 || (ck.rulesetReplyTime != 0 && ck.session.RealTime-float64(ck.rulesetReplyTime) < 20) {
 		return false
 	}
@@ -142,7 +142,7 @@ func fMatch(s, request string) bool {
 
 // checkRequest answers an f_ request in a chat line. flags and offset are
 // what categorizeMessage made of the line.
-func (ck *checks) checkRequest(s string, flags, offset int) {
+func (ck *checks) request(s string, flags, offset int) {
 	if flags != 1 && flags != 4 {
 		return
 	}
@@ -155,9 +155,9 @@ func (ck *checks) checkRequest(s string, flags, offset int) {
 
 	ck.versionRequest(s)
 	ck.skinsRequest(s)
-	ck.checkModRequest(s)
-	ck.checkServerRequest(s)
-	ck.checkRulesetRequest(s)
+	ck.modRequest(s)
+	ck.serverRequest(s)
+	ck.rulesetRequest(s)
 }
 
 // RegisterChecks registers what the answers to the f_ requests in chat need.
