@@ -751,6 +751,9 @@ func (c *Client) parseServerData() {
 
 	// game directory
 	str := c.netMessage.ReadString()
+	if !fs.ValidGameDir(str) {
+		qerr.Errorf("server sent a bad game directory")
+	}
 
 	c.Game.TeamFortress = qtext.CompareFold(str, "fortress") == 0
 	if c.Game.TeamFortress {
