@@ -159,7 +159,7 @@ func (c *Client) teamplayNewMap() {
 		c.clearLocs() // clear loc file
 		if loadLocs.Float() != 0 && c.Game.deathmatch != 0 && !c.Session.DemoPlayback {
 			if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
-				if group, system := c.MapGroupName(level); group != "" && !system {
+				if group, system := c.MapGroups.MapGroupName(level); group != "" && !system {
 					c.loadLocFile(fmt.Sprintf("%s.loc", group), true)
 				}
 			}

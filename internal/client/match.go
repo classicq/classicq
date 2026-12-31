@@ -856,7 +856,7 @@ func (c *Client) RegisterMatch() {
 	cmd.AddCommand("match_format_macrolist", matchMacroListCommand)
 	cmd.AddCommand("match_forcestart", c.matchForceStartCommand)
 	cmd.AddCommand("match_save", c.saveMatchCommand)
-	cmd.AddCommand("mapgroup", c.mapGroupCommand)
+	cmd.AddCommand("mapgroup", c.MapGroups.mapGroupCommand)
 
 	cvar.SetGroup(cvar.GroupMatchTools)
 	cvar.Register(&matchFormatSolo)
@@ -894,5 +894,5 @@ func (c *Client) initMatch() {
 
 	c.matchClearState()
 
-	c.addMapGroups()
+	c.MapGroups.addMapGroups()
 }
