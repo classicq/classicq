@@ -488,14 +488,13 @@ type Client struct {
 	numFilters      int
 
 	// match tools
-	matchInfo          matchInfo
-	matchState         matchState
-	matchTempDir       string
-	AutoShotCountdown  int
-	AutoMatchName      string
-	mapGroups          *mapGroup
-	lastSystemMapGroup *mapGroup
-	mapGroupsInit      bool
+	matchInfo         matchInfo
+	matchState        matchState
+	matchTempDir      string
+	AutoShotCountdown int
+	AutoMatchName     string
+
+	MapGroups MapGroups
 
 	// match log
 	logFile          *os.File

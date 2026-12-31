@@ -22,15 +22,23 @@ type mapGroup struct {
 	numMembers int
 }
 
+// MapGroups are named sets of maps that share files such as textures and
+// locations.
+type MapGroups struct {
+	mapGroups          *mapGroup
+	lastSystemMapGroup *mapGroup
+	mapGroupsInit      bool
+}
+
 func (c *Client) firstUserGroup() *mapGroup {
-	if c.lastSystemMapGroup != nil {
-		return c.lastSystemMapGroup.next
+	if c.MapGroups.lastSystemMapGroup != nil {
+		return c.MapGroups.lastSystemMapGroup.next
 	}
-	return c.mapGroups
+	return c.MapGroups.mapGroups
 }
 
 func (c *Client) groupWithName(groupName string) *mapGroup {
-	for node := c.mapGroups; node != nil; node = node.next {
+	for node := c.MapGroups.mapGroups; node != nil; node = node.next {
 		if qtext.CompareFold(node.name, groupName) == 0 {
 			return node
 		}
@@ -39,7 +47,7 @@ func (c *Client) groupWithName(groupName string) *mapGroup {
 }
 
 func (c *Client) groupWithMember(member string) *mapGroup {
-	for node := c.mapGroups; node != nil; node = node.next {
+	for node := c.MapGroups.mapGroups; node != nil; node = node.next {
 		for j := 0; j < node.numMembers; j++ {
 			if qtext.CompareFold(node.members[j], member) == 0 {
 				return node
@@ -61,13 +69,13 @@ func (c *Client) deleteMapGroup(group *mapGroup) {
 		group.next.prev = group.prev
 	}
 
-	if group == c.mapGroups {
-		c.mapGroups = c.mapGroups.next
-		if group == c.lastSystemMapGroup {
-			c.lastSystemMapGroup = nil
+	if group == c.MapGroups.mapGroups {
+		c.MapGroups.mapGroups = c.MapGroups.mapGroups.next
+		if group == c.MapGroups.lastSystemMapGroup {
+			c.MapGroups.lastSystemMapGroup = nil
 		}
-	} else if group == c.lastSystemMapGroup {
-		c.lastSystemMapGroup = c.lastSystemMapGroup.prev
+	} else if group == c.MapGroups.lastSystemMapGroup {
+		c.MapGroups.lastSystemMapGroup = c.MapGroups.lastSystemMapGroup.prev
 	}
 }
 
@@ -188,15 +196,15 @@ func (c *Client) mapGroupCommand() {
 	if group == nil {
 		group = &mapGroup{}
 		group.name = qtext.Truncate(groupName, qtext.MaxQPath)
-		group.system = !c.mapGroupsInit
-		if c.mapGroups != nil {
-			tempNode := c.mapGroups
+		group.system = !c.MapGroups.mapGroupsInit
+		if c.MapGroups.mapGroups != nil {
+			tempNode := c.MapGroups.mapGroups
 			for ; tempNode.next != nil; tempNode = tempNode.next {
 			}
 			tempNode.next = group
 			group.prev = tempNode
 		} else {
-			c.mapGroups = group
+			c.MapGroups.mapGroups = group
 		}
 	} else {
 		member := qtext.Argv(2)
@@ -240,12 +248,12 @@ func (c *Client) addMapGroups() {
 	qtext.Tokenize("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
 	c.mapGroupCommand()
 
-	tempNode := c.mapGroups
+	tempNode := c.MapGroups.mapGroups
 	for ; tempNode.next != nil; tempNode = tempNode.next {
 	}
-	c.lastSystemMapGroup = tempNode
+	c.MapGroups.lastSystemMapGroup = tempNode
 
-	c.mapGroupsInit = true
+	c.MapGroups.mapGroupsInit = true
 }
 
 // MapGroupName returns the group a map belongs to, or "", and whether that
