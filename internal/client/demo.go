@@ -509,25 +509,38 @@ func (r *recorder) writeStartupData() {
 	r.writeSetMessage()
 }
 
+// Playback reads the messages of a demo file in place of the server.
+type Playback struct {
+	oldDemoTime        float32
+	nextDemoTime       float32
+	timeDemoLastFrame  float32 // to meter out one message a frame
+	timeDemoStartFrame int     // frame count at start
+	timeDemoStartTime  float32 // realtime at second frame of timedemo
+	playbackFile       *os.File
+	demoScratch        [userCmdSize]byte // a local array would escape through the file
+	demoPrevTime       float32
+	DemoStartTime      float64
+}
+
 func (c *Client) demoRead(buf []byte) {
-	if _, err := io.ReadFull(c.playbackFile, buf); err != nil {
+	if _, err := io.ReadFull(c.Playback.playbackFile, buf); err != nil {
 		qerr.Errorf("unexpected end of demo")
 	}
 }
 
 func (c *Client) demoReadByte() byte {
-	c.demoRead(c.demoScratch[:1])
-	return c.demoScratch[0]
+	c.demoRead(c.Playback.demoScratch[:1])
+	return c.Playback.demoScratch[0]
 }
 
 func (c *Client) demoReadInt32() int {
-	c.demoRead(c.demoScratch[:4])
-	return int(lei32(c.demoScratch[:]))
+	c.demoRead(c.Playback.demoScratch[:4])
+	return int(lei32(c.Playback.demoScratch[:]))
 }
 
 func (c *Client) demoReadFloat32() float32 {
-	c.demoRead(c.demoScratch[:4])
-	return lef32(c.demoScratch[:])
+	c.demoRead(c.Playback.demoScratch[:4])
+	return lef32(c.Playback.demoScratch[:])
 }
 
 func (c *Client) getDemoMessage() bool {
@@ -553,11 +566,11 @@ func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 	}
 
 	if c.Session.mvdPlayback {
-		if c.demoPrevTime < c.nextDemoTime {
-			c.demoPrevTime = c.nextDemoTime
+		if c.Playback.demoPrevTime < c.Playback.nextDemoTime {
+			c.Playback.demoPrevTime = c.Playback.nextDemoTime
 		}
-		if c.Session.DemoTime+1.0 < float64(c.nextDemoTime) {
-			c.Session.DemoTime = float64(c.nextDemoTime) - 1.0
+		if c.Session.DemoTime+1.0 < float64(c.Playback.nextDemoTime) {
+			c.Session.DemoTime = float64(c.Playback.nextDemoTime) - 1.0
 		}
 	}
 
@@ -568,14 +581,14 @@ func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 		if c.Session.mvdPlayback {
 			sizeofDemotime = 1
 			newTime := c.demoReadByte()
-			demoTime = float32(float64(c.demoPrevTime) + float64(newTime)*0.001)
-			if c.Session.DemoTime-float64(c.nextDemoTime) > 0.0001 && c.nextDemoTime != demoTime {
-				c.oldDemoTime = c.nextDemoTime
+			demoTime = float32(float64(c.Playback.demoPrevTime) + float64(newTime)*0.001)
+			if c.Session.DemoTime-float64(c.Playback.nextDemoTime) > 0.0001 && c.Playback.nextDemoTime != demoTime {
+				c.Playback.oldDemoTime = c.Playback.nextDemoTime
 				c.Session.NetChan.IncomingSequence++
 				c.Session.NetChan.IncomingAcknowledged++
 				c.Session.NetChan.FrameLatency = 0
 				c.Session.NetChan.LastReceived = float32(c.Session.DemoTime) // just to happy timeout check
-				c.nextDemoTime = demoTime
+				c.Playback.nextDemoTime = demoTime
 			}
 		} else {
 			demoTime = c.demoReadFloat32()
@@ -591,31 +604,31 @@ func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 
 		// decide if it is time to grab the next message
 		if c.Session.timeDemo {
-			if c.timeDemoLastFrame < 0 {
-				c.timeDemoLastFrame = demoTime
-			} else if demoTime > c.timeDemoLastFrame {
-				c.timeDemoLastFrame = demoTime
-				c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-				return false, false                                  // already read this frame's message
+			if c.Playback.timeDemoLastFrame < 0 {
+				c.Playback.timeDemoLastFrame = demoTime
+			} else if demoTime > c.Playback.timeDemoLastFrame {
+				c.Playback.timeDemoLastFrame = demoTime
+				c.Playback.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+				return false, false                                           // already read this frame's message
 			}
-			if c.timeDemoStartTime == 0 && c.Session.State == Active {
-				c.timeDemoStartTime = float32(sys.Seconds())
-				c.timeDemoStartFrame = c.Session.FrameCount
+			if c.Playback.timeDemoStartTime == 0 && c.Session.State == Active {
+				c.Playback.timeDemoStartTime = float32(sys.Seconds())
+				c.Playback.timeDemoStartFrame = c.Session.FrameCount
 			}
 			c.Session.DemoTime = float64(demoTime) // warp
 		} else if c.Game.Paused&pausedServer == 0 && c.Session.State == Active { // always grab until fully connected
 			if c.Session.mvdPlayback {
-				if c.nextDemoTime < demoTime {
-					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false, false                                  // don't need another message yet
+				if c.Playback.nextDemoTime < demoTime {
+					c.Playback.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false, false                                           // don't need another message yet
 				}
 			} else {
 				if c.Session.DemoTime < float64(demoTime) {
 					if c.Session.DemoTime+1.0 < float64(demoTime) {
 						c.Session.DemoTime = float64(demoTime) - 1.0 // too far back
 					}
-					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false, false                                  // don't need another message yet
+					c.Playback.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false, false                                           // don't need another message yet
 				}
 			}
 		} else {
@@ -623,7 +636,7 @@ func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 		}
 
 		if c.Session.mvdPlayback {
-			c.demoPrevTime = demoTime
+			c.Playback.demoPrevTime = demoTime
 		}
 
 		kind := c.demoReadByte() // get the msg type
@@ -634,13 +647,13 @@ func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 			// user sent input
 			i := c.Session.NetChan.OutgoingSequence & protocol.UpdateMask
 			pcmd := &c.Game.Frames[i].cmd
-			raw := c.demoScratch[:userCmdSize]
+			raw := c.Playback.demoScratch[:userCmdSize]
 			c.demoRead(raw)
 			userCmdFromBytes(raw, pcmd)
 			c.Game.Frames[i].sentTime = c.Session.RealTime
 			c.Game.Frames[i].receivedTime = -1 // we haven't gotten a reply yet
 			c.Session.NetChan.OutgoingSequence++
-			angles := c.demoScratch[:12]
+			angles := c.Playback.demoScratch[:12]
 			c.demoRead(angles)
 			for j := range 3 {
 				c.Game.viewAngles[j] = lef32(angles[4*j:])
@@ -1039,10 +1052,10 @@ func (c *Client) StopPlayback() {
 		c.movie.stop()
 	}
 
-	if c.playbackFile != nil {
-		c.playbackFile.Close()
+	if c.Playback.playbackFile != nil {
+		c.Playback.playbackFile.Close()
 	}
-	c.playbackFile = nil
+	c.Playback.playbackFile = nil
 	c.Session.mvdPlayback = false
 	c.Session.DemoPlayback = false
 	c.Game.Paused &^= pausedDemo
@@ -1052,8 +1065,8 @@ func (c *Client) StopPlayback() {
 	if c.Session.timeDemo {
 		c.Session.timeDemo = false
 
-		frames := c.Session.FrameCount - c.timeDemoStartFrame - 1
-		time := float32(sys.Seconds()) - c.timeDemoStartTime
+		frames := c.Session.FrameCount - c.Playback.timeDemoStartFrame - 1
+		time := float32(sys.Seconds()) - c.Playback.timeDemoStartTime
 		if time <= 0 {
 			time = 1
 		}
@@ -1074,27 +1087,27 @@ func (c *Client) playCommand() {
 	name := qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 	if runtime.GOOS == "windows" && len(name) > 4 && qtext.CompareFold(name[len(name)-4:], ".qwz") == 0 {
 		playQWZDemo()
-		if c.playbackFile == nil && !qwzPlayback {
+		if c.Playback.playbackFile == nil && !qwzPlayback {
 			return
 		}
 	} else {
 		for _, e := range ext {
-			if c.playbackFile != nil {
+			if c.Playback.playbackFile != nil {
 				break
 			}
 			name = qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 			name = qtext.DefaultExt(name, e, 2*qtext.MaxOSPath)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				c.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
-				if c.playbackFile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
-					c.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
+				c.Playback.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
+				if c.Playback.playbackFile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+					c.Playback.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
 				}
 			} else {
-				c.playbackFile, _, _ = fs.Open(name)
+				c.Playback.playbackFile, _, _ = fs.Open(name)
 			}
 		}
 
-		if c.playbackFile == nil {
+		if c.Playback.playbackFile == nil {
 			console.Printf("Error: Couldn't open %s\n", qtext.Argv(1))
 			return
 		}
@@ -1109,11 +1122,11 @@ func (c *Client) playCommand() {
 	c.Session.State = demoStart
 	c.Session.NetChan.Setup(netchan.ClientSide, c.netFrom, 0)
 	c.Session.DemoTime = 0
-	c.DemoStartTime = -1.0
+	c.Playback.DemoStartTime = -1.0
 	c.Session.firstDemoStamp = -1
 	c.Session.actualDemoTime = 0
-	c.oldDemoTime = 0
-	c.nextDemoTime = 0
+	c.Playback.oldDemoTime = 0
+	c.Playback.nextDemoTime = 0
 	c.Session.findTrack = true
 	c.Session.lastTo = 0
 	c.Session.lastType = 0
@@ -1139,9 +1152,9 @@ func (c *Client) timeDemoCommand() {
 	// timeDemoStartTime is taken at the second frame of the demo to keep the
 	// loading time out of the count
 	c.Session.timeDemo = true
-	c.timeDemoStartTime = 0
-	c.timeDemoStartFrame = c.Session.FrameCount
-	c.timeDemoLastFrame = -1 // get a new message this frame
+	c.Playback.timeDemoStartTime = 0
+	c.Playback.timeDemoStartFrame = c.Session.FrameCount
+	c.Playback.timeDemoLastFrame = -1 // get a new message this frame
 	c.Session.firstDemoStamp = -1
 	c.Session.actualDemoTime = 0
 }
@@ -1210,7 +1223,7 @@ func (c *Client) demoJumpCommand() {
 	if relative != 0 {
 		newDemoTime = c.Session.DemoTime + float64(relative*seconds)
 	} else {
-		newDemoTime = c.DemoStartTime + float64(seconds)
+		newDemoTime = c.Playback.DemoStartTime + float64(seconds)
 	}
 
 	if newDemoTime < c.Session.DemoTime {

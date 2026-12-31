@@ -405,9 +405,9 @@ func (c *Client) parseServerData() {
 
 	// parse player slot, high bit means spectator
 	if c.Session.mvdPlayback {
-		c.oldDemoTime = c.netMessage.ReadFloat32()
-		c.nextDemoTime = c.oldDemoTime
-		c.Session.NetChan.LastReceived = c.oldDemoTime
+		c.Playback.oldDemoTime = c.netMessage.ReadFloat32()
+		c.Playback.nextDemoTime = c.Playback.oldDemoTime
+		c.Session.NetChan.LastReceived = c.Playback.oldDemoTime
 		c.Game.PlayerNum = protocol.MaxClients - 1
 		c.Game.Spectator = 1
 		for i := range protocol.UpdateBackup {

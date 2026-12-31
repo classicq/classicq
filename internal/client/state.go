@@ -4,8 +4,6 @@
 package client
 
 import (
-	"os"
-
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
@@ -433,16 +431,7 @@ type Client struct {
 	basePalette   []byte
 	colormap      []byte
 
-	// demo playback
-	oldDemoTime        float32
-	nextDemoTime       float32
-	timeDemoLastFrame  float32 // to meter out one message a frame
-	timeDemoStartFrame int     // frame count at start
-	timeDemoStartTime  float32 // realtime at second frame of timedemo
-	playbackFile       *os.File
-	demoScratch        [userCmdSize]byte // a local array would escape through the file
-	demoPrevTime       float32
-	DemoStartTime      float64
+	Playback Playback
 
 	recorder recorder
 	movie    movie

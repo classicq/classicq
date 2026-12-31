@@ -224,7 +224,7 @@ func (c *Client) makeActive() {
 	c.Session.State = Active
 	if c.Session.DemoPlayback {
 		c.skipFrame = true
-		c.DemoStartTime = c.Session.DemoTime
+		c.Playback.DemoStartTime = c.Session.DemoTime
 	}
 
 	if !c.Session.DemoPlayback {
