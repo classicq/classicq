@@ -552,12 +552,7 @@ type Client struct {
 	flagCaptured     bool
 	statsLastGameDir string
 
-	// ignore lists
-	ignoreTeamList [maxTeamIgnoreList]string // 16 chars each
-	floodList      [floodListSize]floodEntry
-	floodIndex     int
-	// ignored names, replayed newest first
-	ignoredNames []string
+	ignore ignore
 
 	// f_ replies and file checks
 	rulesetReplyTime float32

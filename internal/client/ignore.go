@@ -37,6 +37,16 @@ type floodEntry struct {
 	time float32
 }
 
+// ignore holds the chat ignore lists. The ignored players themselves are
+// flagged in Game.Players.
+type ignore struct {
+	ignoreTeamList [maxTeamIgnoreList]string // 16 chars each
+	floodList      [floodListSize]floodEntry
+	floodIndex     int
+	// ignored names, replayed newest first
+	ignoredNames []string
+}
+
 func (c *Client) isIgnored(slot int) bool {
 	return c.Game.Players[slot].ignored
 }
@@ -53,8 +63,8 @@ func (c *Client) displayIgnoreList() {
 
 	console.Printf("\x02" + "Team Ignore List:\n")
 	tp = console.NewTable(true)
-	for i := 0; i < maxTeamIgnoreList && c.ignoreTeamList[i] != ""; i++ {
-		tp.Add(c.ignoreTeamList[i])
+	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
+		tp.Add(c.ignore.ignoreTeamList[i])
 	}
 	tp.Print()
 
@@ -213,8 +223,8 @@ func (c *Client) ignoreTeamCommand() {
 	for i := range protocol.MaxClients {
 		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 && arg == c.Game.Players[i].Team {
 			j := 0
-			for ; j < maxTeamIgnoreList && c.ignoreTeamList[j] != ""; j++ {
-				if qtext.EqualN(arg, c.ignoreTeamList[j], 16) {
+			for ; j < maxTeamIgnoreList && c.ignore.ignoreTeamList[j] != ""; j++ {
+				if qtext.EqualN(arg, c.ignore.ignoreTeamList[j], 16) {
 					console.Printf("Team %s is already ignored\n", arg)
 					return
 				}
@@ -225,11 +235,11 @@ func (c *Client) ignoreTeamCommand() {
 			}
 
 			if j < maxTeamIgnoreList {
-				c.ignoreTeamList[j] = qtext.Truncate(arg, 17)
+				c.ignore.ignoreTeamList[j] = qtext.Truncate(arg, 17)
 			}
 
 			if j+1 < maxTeamIgnoreList {
-				c.ignoreTeamList[j+1] = ""
+				c.ignore.ignoreTeamList[j+1] = ""
 			}
 
 			console.Printf("Added team %s to ignore list\n", arg)
@@ -252,18 +262,18 @@ func (c *Client) unignoreTeamCommand() {
 	}
 
 	arg := qtext.Argv(1)
-	for i := 0; i < maxTeamIgnoreList && c.ignoreTeamList[i] != ""; i++ {
-		if qtext.EqualN(arg, c.ignoreTeamList[i], 16) {
+	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
+		if qtext.EqualN(arg, c.ignore.ignoreTeamList[i], 16) {
 			j := i
-			for ; j < maxTeamIgnoreList && c.ignoreTeamList[j] != ""; j++ {
+			for ; j < maxTeamIgnoreList && c.ignore.ignoreTeamList[j] != ""; j++ {
 			}
 
 			j--
 			if j > i {
-				c.ignoreTeamList[i] = qtext.Truncate(c.ignoreTeamList[j], 17)
+				c.ignore.ignoreTeamList[i] = qtext.Truncate(c.ignore.ignoreTeamList[j], 17)
 			}
 
-			c.ignoreTeamList[j] = ""
+			c.ignore.ignoreTeamList[j] = ""
 			console.Printf("Removed team %s from ignore list\n", arg)
 
 			return
@@ -291,7 +301,7 @@ func (c *Client) unignoreTeamAllCommand() {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
-	c.ignoreTeamList[0] = ""
+	c.ignore.ignoreTeamList[0] = ""
 	console.Printf("Team ignore list cleared\n")
 }
 
@@ -322,7 +332,7 @@ func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
 		return noIgnoreNoAdd
 	}
 	for i := range floodListSize {
-		if c.floodList[i].data != "" && qtext.EqualN(c.floodList[i].data, s, 2047) && c.Session.RealTime-float64(c.floodList[i].time) < float64(ignoreFloodDuration.Float()) {
+		if c.ignore.floodList[i].data != "" && qtext.EqualN(c.ignore.floodList[i].data, s, 2047) && c.Session.RealTime-float64(c.ignore.floodList[i].time) < float64(ignoreFloodDuration.Float()) {
 			return ignoreNoAdd
 		}
 	}
@@ -331,11 +341,11 @@ func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
 }
 
 func (c *Client) ignoreFloodAdd(s string) {
-	c.floodList[c.floodIndex].data = qtext.Truncate(s, 2048)
-	c.floodList[c.floodIndex].time = float32(c.Session.RealTime)
-	c.floodIndex++
-	if c.floodIndex == floodListSize {
-		c.floodIndex = 0
+	c.ignore.floodList[c.ignore.floodIndex].data = qtext.Truncate(s, 2048)
+	c.ignore.floodList[c.ignore.floodIndex].time = float32(c.Session.RealTime)
+	c.ignore.floodIndex++
+	if c.ignore.floodIndex == floodListSize {
+		c.ignore.floodIndex = 0
 	}
 }
 
@@ -389,8 +399,8 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 		return false
 	}
 
-	for i := 0; i < maxTeamIgnoreList && c.ignoreTeamList[i] != ""; i++ {
-		if qtext.EqualN(c.Game.Players[slot].Team, c.ignoreTeamList[i], 16) {
+	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
+		if qtext.EqualN(c.Game.Players[slot].Team, c.ignore.ignoreTeamList[i], 16) {
 			return true
 		}
 	}
@@ -400,10 +410,10 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 
 func (c *Client) ignoreResetFloodList() {
 	for i := range floodListSize {
-		c.floodList[i].data = ""
+		c.ignore.floodList[i].data = ""
 	}
 
-	c.floodIndex = 0
+	c.ignore.floodIndex = 0
 }
 
 // RegisterIgnore registers the variables and commands of the ignore lists.
@@ -430,7 +440,7 @@ func (c *Client) RegisterIgnore() {
 
 func (c *Client) initIgnore() {
 	for i := range maxTeamIgnoreList {
-		c.ignoreTeamList[i] = ""
+		c.ignore.ignoreTeamList[i] = ""
 	}
 
 	c.ignoreResetFloodList()
@@ -439,13 +449,13 @@ func (c *Client) initIgnore() {
 func (c *Client) ignorePreNewMap() {
 	for i := range protocol.MaxClients {
 		if c.Game.Players[i].ignored {
-			c.ignoredNames = append(c.ignoredNames, c.Game.Players[i].Name)
+			c.ignore.ignoredNames = append(c.ignore.ignoredNames, c.Game.Players[i].Name)
 		}
 	}
 }
 
 func (c *Client) ignorePostNewMap() {
-	for _, v := range slices.Backward(c.ignoredNames) {
+	for _, v := range slices.Backward(c.ignore.ignoredNames) {
 		slot := c.Game.playerStringToSlot(v)
 
 		if slot != playerIDNoMatch && slot != playerNameNoMatch {
@@ -453,5 +463,5 @@ func (c *Client) ignorePostNewMap() {
 		}
 	}
 
-	c.ignoredNames = nil
+	c.ignore.ignoredNames = nil
 }
