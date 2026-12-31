@@ -221,13 +221,6 @@ func (g *Game) CountPlayers() int {
 	return count
 }
 
-func (c *Client) myName() string {
-	if c.Session.DemoPlayback {
-		return c.Session.UserInfo.Value("name")
-	}
-	return c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
-}
-
 func (g *Game) playerArgSlot(arg string) int {
 	response := g.playerStringToSlot(arg)
 	if response >= 0 || response == playerIDNoMatch {

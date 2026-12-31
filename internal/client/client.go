@@ -324,7 +324,7 @@ func (c *Client) makeActive() {
 
 	console.ClearNotify()
 	c.execTrigger("f_spawn")
-	c.ignorePostNewMap()
+	c.ignore.ignorePostNewMap()
 
 	if input.KeyDest == input.DestGame {
 		c.window.SetMouseGrab(true)
@@ -1035,7 +1035,7 @@ func (c *Client) Init() {
 
 	c.initMatch()
 	c.initDemo()
-	c.initIgnore()
+	c.ignore.initIgnore()
 	c.initStats()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 }

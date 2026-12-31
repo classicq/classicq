@@ -169,7 +169,7 @@ func (c *Client) teamplayNewMap() {
 		}
 	}
 	c.execTrigger("f_newmap")
-	c.ignoreResetFloodList()
+	c.ignore.ignoreResetFloodList()
 }
 
 /*

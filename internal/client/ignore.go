@@ -40,6 +40,9 @@ type floodEntry struct {
 // ignore holds the chat ignore lists. The ignored players themselves are
 // flagged in Game.Players.
 type ignore struct {
+	game    *Game
+	session *Session
+
 	ignoreTeamList [maxTeamIgnoreList]string // 16 chars each
 	floodList      [floodListSize]floodEntry
 	floodIndex     int
@@ -47,24 +50,24 @@ type ignore struct {
 	ignoredNames []string
 }
 
-func (c *Client) isIgnored(slot int) bool {
-	return c.Game.Players[slot].ignored
+func (ig *ignore) isIgnored(slot int) bool {
+	return ig.game.Players[slot].ignored
 }
 
-func (c *Client) displayIgnoreList() {
+func (ig *ignore) displayIgnoreList() {
 	console.Printf("\x02" + "User Ignore List:\n")
 	tp := console.NewTable(true)
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && c.Game.Players[i].ignored {
-			tp.Add(c.Game.Players[i].Name)
+		if ig.game.Players[i].Name != "" && ig.game.Players[i].ignored {
+			tp.Add(ig.game.Players[i].Name)
 		}
 	}
 	tp.Print()
 
 	console.Printf("\x02" + "Team Ignore List:\n")
 	tp = console.NewTable(true)
-	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
-		tp.Add(c.ignore.ignoreTeamList[i])
+	for i := 0; i < maxTeamIgnoreList && ig.ignoreTeamList[i] != ""; i++ {
+		tp.Add(ig.ignoreTeamList[i])
 	}
 	tp.Print()
 
@@ -72,66 +75,66 @@ func (c *Client) displayIgnoreList() {
 		console.Printf("\x02" + "Opponents are Ignored\n")
 	}
 
-	if ignoreSpec.Float() == 2 || (ignoreSpec.Float() == 1 && c.Game.Spectator == 0) {
+	if ignoreSpec.Float() == 2 || (ignoreSpec.Float() == 1 && ig.game.Spectator == 0) {
 		console.Printf("\x02" + "Spectators are Ignored\n")
 	}
 	console.Printf("\n")
 }
 
-func (c *Client) ignoreListAdd(slot int) bool {
-	if c.isIgnored(slot) {
+func (ig *ignore) ignoreListAdd(slot int) bool {
+	if ig.isIgnored(slot) {
 		return false
 	}
 
-	c.Game.Players[slot].ignored = true
+	ig.game.Players[slot].ignored = true
 	return true
 }
 
-func (c *Client) ignoreListDel(slot int) bool {
-	if !c.Game.Players[slot].ignored {
+func (ig *ignore) ignoreListDel(slot int) bool {
+	if !ig.game.Players[slot].ignored {
 		return false
 	}
 
-	c.Game.Players[slot].ignored = false
+	ig.game.Players[slot].ignored = false
 	return true
 }
 
-func (c *Client) ignoreCommand() {
+func (ig *ignore) ignoreCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
 
-	slot := c.Game.playerStringToSlot(qtext.Argv(1))
+	slot := ig.game.playerStringToSlot(qtext.Argv(1))
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == playerNameNoMatch {
 		console.Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
-		if c.ignoreListAdd(slot) {
-			console.Printf("Added user %s to ignore list\n", c.Game.Players[slot].Name)
+		if ig.ignoreListAdd(slot) {
+			console.Printf("Added user %s to ignore list\n", ig.game.Players[slot].Name)
 		} else {
-			console.Printf("User %s is already ignored\n", c.Game.Players[slot].Name)
+			console.Printf("User %s is already ignored\n", ig.game.Players[slot].Name)
 		}
 	}
 }
 
-func (c *Client) ignoreListCommand() {
+func (ig *ignore) ignoreListCommand() {
 	if qtext.Argc() != 1 {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 	} else {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 	}
 }
 
-func (c *Client) ignoreIDCommand() {
+func (ig *ignore) ignoreIDCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [userid]\n", qtext.Argv(0))
@@ -145,46 +148,46 @@ func (c *Client) ignoreIDCommand() {
 		}
 	}
 	userID := qtext.ParseInt(arg)
-	slot := c.Game.playerIDToSlot(userID)
+	slot := ig.game.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
 	}
-	if c.ignoreListAdd(slot) {
-		console.Printf("Added user %s to ignore list\n", c.Game.Players[slot].Name)
+	if ig.ignoreListAdd(slot) {
+		console.Printf("Added user %s to ignore list\n", ig.game.Players[slot].Name)
 	} else {
-		console.Printf("User %s is already ignored\n", c.Game.Players[slot].Name)
+		console.Printf("User %s is already ignored\n", ig.game.Players[slot].Name)
 	}
 }
 
-func (c *Client) unignoreCommand() {
+func (ig *ignore) unignoreCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [userid | name]\n", qtext.Argv(0))
 		return
 	}
 
-	slot := c.Game.playerStringToSlot(qtext.Argv(1))
+	slot := ig.game.playerStringToSlot(qtext.Argv(1))
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == playerNameNoMatch {
 		console.Printf("%s : no player with name %s\n", qtext.Argv(0), qtext.Argv(1))
 	} else {
-		if c.ignoreListDel(slot) {
-			console.Printf("Removed user %s from ignore list\n", c.Game.Players[slot].Name)
+		if ig.ignoreListDel(slot) {
+			console.Printf("Removed user %s from ignore list\n", ig.game.Players[slot].Name)
 		} else {
-			console.Printf("User %s is not being ignored\n", c.Game.Players[slot].Name)
+			console.Printf("User %s is not being ignored\n", ig.game.Players[slot].Name)
 		}
 	}
 }
 
-func (c *Client) unignoreIDCommand() {
+func (ig *ignore) unignoreIDCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [userid]\n", qtext.Argv(0))
@@ -198,22 +201,22 @@ func (c *Client) unignoreIDCommand() {
 		}
 	}
 	userID := qtext.ParseInt(arg)
-	slot := c.Game.playerIDToSlot(userID)
+	slot := ig.game.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
 	}
-	if c.ignoreListDel(slot) {
-		console.Printf("Removed user %s from ignore list\n", c.Game.Players[slot].Name)
+	if ig.ignoreListDel(slot) {
+		console.Printf("Removed user %s from ignore list\n", ig.game.Players[slot].Name)
 	} else {
-		console.Printf("User %s is not being ignored\n", c.Game.Players[slot].Name)
+		console.Printf("User %s is not being ignored\n", ig.game.Players[slot].Name)
 	}
 }
 
-func (c *Client) ignoreTeamCommand() {
+func (ig *ignore) ignoreTeamCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [team]\n", qtext.Argv(0))
@@ -221,10 +224,10 @@ func (c *Client) ignoreTeamCommand() {
 	}
 	arg := qtext.Argv(1)
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 && arg == c.Game.Players[i].Team {
+		if ig.game.Players[i].Name != "" && ig.game.Players[i].Spectator == 0 && arg == ig.game.Players[i].Team {
 			j := 0
-			for ; j < maxTeamIgnoreList && c.ignore.ignoreTeamList[j] != ""; j++ {
-				if qtext.EqualN(arg, c.ignore.ignoreTeamList[j], 16) {
+			for ; j < maxTeamIgnoreList && ig.ignoreTeamList[j] != ""; j++ {
+				if qtext.EqualN(arg, ig.ignoreTeamList[j], 16) {
 					console.Printf("Team %s is already ignored\n", arg)
 					return
 				}
@@ -235,11 +238,11 @@ func (c *Client) ignoreTeamCommand() {
 			}
 
 			if j < maxTeamIgnoreList {
-				c.ignore.ignoreTeamList[j] = qtext.Truncate(arg, 17)
+				ig.ignoreTeamList[j] = qtext.Truncate(arg, 17)
 			}
 
 			if j+1 < maxTeamIgnoreList {
-				c.ignore.ignoreTeamList[j+1] = ""
+				ig.ignoreTeamList[j+1] = ""
 			}
 
 			console.Printf("Added team %s to ignore list\n", arg)
@@ -251,10 +254,10 @@ func (c *Client) ignoreTeamCommand() {
 	console.Printf("%s : no team with name %s\n", qtext.Argv(0), arg)
 }
 
-func (c *Client) unignoreTeamCommand() {
+func (ig *ignore) unignoreTeamCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		c.displayIgnoreList()
+		ig.displayIgnoreList()
 		return
 	} else if argc != 2 {
 		console.Printf("Usage: %s [team]\n", qtext.Argv(0))
@@ -262,18 +265,18 @@ func (c *Client) unignoreTeamCommand() {
 	}
 
 	arg := qtext.Argv(1)
-	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
-		if qtext.EqualN(arg, c.ignore.ignoreTeamList[i], 16) {
+	for i := 0; i < maxTeamIgnoreList && ig.ignoreTeamList[i] != ""; i++ {
+		if qtext.EqualN(arg, ig.ignoreTeamList[i], 16) {
 			j := i
-			for ; j < maxTeamIgnoreList && c.ignore.ignoreTeamList[j] != ""; j++ {
+			for ; j < maxTeamIgnoreList && ig.ignoreTeamList[j] != ""; j++ {
 			}
 
 			j--
 			if j > i {
-				c.ignore.ignoreTeamList[i] = qtext.Truncate(c.ignore.ignoreTeamList[j], 17)
+				ig.ignoreTeamList[i] = qtext.Truncate(ig.ignoreTeamList[j], 17)
 			}
 
-			c.ignore.ignoreTeamList[j] = ""
+			ig.ignoreTeamList[j] = ""
 			console.Printf("Removed team %s from ignore list\n", arg)
 
 			return
@@ -283,29 +286,36 @@ func (c *Client) unignoreTeamCommand() {
 	console.Printf("Team %s is not being ignored\n", arg)
 }
 
-func (c *Client) unignoreAllCommand() {
+func (ig *ignore) unignoreAllCommand() {
 	if qtext.Argc() != 1 {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
 
 	for i := range protocol.MaxClients {
-		c.Game.Players[i].ignored = false
+		ig.game.Players[i].ignored = false
 	}
 
 	console.Printf("User ignore list cleared\n")
 }
 
-func (c *Client) unignoreTeamAllCommand() {
+func (ig *ignore) unignoreTeamAllCommand() {
 	if qtext.Argc() != 1 {
 		console.Printf("%s : no arguments expected\n", qtext.Argv(0))
 		return
 	}
-	c.ignore.ignoreTeamList[0] = ""
+	ig.ignoreTeamList[0] = ""
 	console.Printf("Team ignore list cleared\n")
 }
 
-func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
+func (ig *ignore) myName() string {
+	if ig.session.DemoPlayback {
+		return ig.session.UserInfo.Value("name")
+	}
+	return ig.game.Players[ig.game.PlayerNum].userInfo.Value("name")
+}
+
+func (ig *ignore) ignoreCheckFlood(s string, flags, offset int) int {
 	if !((ignoreFlood.Float() == 1 && (flags == 1 || flags == 4)) ||
 		(ignoreFlood.Float() == 2 && flags != 0)) {
 		return noIgnoreNoAdd
@@ -328,11 +338,11 @@ func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
 	length := qtext.Bound(0, q-p+1, protocol.MaxInfoString-1)
 
 	name := qtext.Substr(s, p, length)
-	if !c.Session.DemoPlayback && name == c.myName() {
+	if !ig.session.DemoPlayback && name == ig.myName() {
 		return noIgnoreNoAdd
 	}
 	for i := range floodListSize {
-		if c.ignore.floodList[i].data != "" && qtext.EqualN(c.ignore.floodList[i].data, s, 2047) && c.Session.RealTime-float64(c.ignore.floodList[i].time) < float64(ignoreFloodDuration.Float()) {
+		if ig.floodList[i].data != "" && qtext.EqualN(ig.floodList[i].data, s, 2047) && ig.session.RealTime-float64(ig.floodList[i].time) < float64(ignoreFloodDuration.Float()) {
 			return ignoreNoAdd
 		}
 	}
@@ -340,23 +350,23 @@ func (c *Client) ignoreCheckFlood(s string, flags, offset int) int {
 	return noIgnoreAdd
 }
 
-func (c *Client) ignoreFloodAdd(s string) {
-	c.ignore.floodList[c.ignore.floodIndex].data = qtext.Truncate(s, 2048)
-	c.ignore.floodList[c.ignore.floodIndex].time = float32(c.Session.RealTime)
-	c.ignore.floodIndex++
-	if c.ignore.floodIndex == floodListSize {
-		c.ignore.floodIndex = 0
+func (ig *ignore) ignoreFloodAdd(s string) {
+	ig.floodList[ig.floodIndex].data = qtext.Truncate(s, 2048)
+	ig.floodList[ig.floodIndex].time = float32(ig.session.RealTime)
+	ig.floodIndex++
+	if ig.floodIndex == floodListSize {
+		ig.floodIndex = 0
 	}
 }
 
-func (c *Client) ignoreMessage(s string, flags, offset int) bool {
+func (ig *ignore) ignoreMessage(s string, flags, offset int) bool {
 	if ignoreMode.Float() == 0 && flags&2 != 0 {
 		return false
 	}
 
 	if ignoreSpec.Float() == 2 && (flags == 4 || (flags == 8 && ignoreMode.Float() != 0)) {
 		return true
-	} else if ignoreSpec.Float() == 1 && flags == 4 && c.Game.Spectator == 0 {
+	} else if ignoreSpec.Float() == 1 && flags == 4 && ig.game.Spectator == 0 {
 		return true
 	}
 
@@ -377,30 +387,30 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 	length := qtext.Bound(0, q-p+1, 31)
 	name := qtext.Substr(s, p, length)
 
-	slot := c.Game.playerNameToSlot(name)
+	slot := ig.game.playerNameToSlot(name)
 	if slot == playerNameNoMatch {
 		return false
 	}
 
-	if c.Game.Players[slot].ignored {
+	if ig.game.Players[slot].ignored {
 		return true
 	}
 
-	if ignoreOpponents.Float() != 0 && flags == 1 && c.Game.Spectator == 0 && slot != c.Game.PlayerNum &&
-		(c.Game.Teamplay == 0 || c.Game.Players[slot].Team != c.Game.Players[c.Game.PlayerNum].Team) {
+	if ignoreOpponents.Float() != 0 && flags == 1 && ig.game.Spectator == 0 && slot != ig.game.PlayerNum &&
+		(ig.game.Teamplay == 0 || ig.game.Players[slot].Team != ig.game.Players[ig.game.PlayerNum].Team) {
 		return true
 	}
 
-	if c.Game.Teamplay == 0 {
+	if ig.game.Teamplay == 0 {
 		return false
 	}
 
-	if c.Game.Players[slot].Spectator != 0 || c.myName() == name {
+	if ig.game.Players[slot].Spectator != 0 || ig.myName() == name {
 		return false
 	}
 
-	for i := 0; i < maxTeamIgnoreList && c.ignore.ignoreTeamList[i] != ""; i++ {
-		if qtext.EqualN(c.Game.Players[slot].Team, c.ignore.ignoreTeamList[i], 16) {
+	for i := 0; i < maxTeamIgnoreList && ig.ignoreTeamList[i] != ""; i++ {
+		if qtext.EqualN(ig.game.Players[slot].Team, ig.ignoreTeamList[i], 16) {
 			return true
 		}
 	}
@@ -408,12 +418,12 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 	return false
 }
 
-func (c *Client) ignoreResetFloodList() {
+func (ig *ignore) ignoreResetFloodList() {
 	for i := range floodListSize {
-		c.ignore.floodList[i].data = ""
+		ig.floodList[i].data = ""
 	}
 
-	c.ignore.floodIndex = 0
+	ig.floodIndex = 0
 }
 
 // RegisterIgnore registers the variables and commands of the ignore lists.
@@ -427,41 +437,41 @@ func (c *Client) RegisterIgnore() {
 
 	cvar.ResetGroup()
 
-	cmd.AddCommand("ignore", c.ignoreCommand)
-	cmd.AddCommand("ignorelist", c.ignoreListCommand)
-	cmd.AddCommand("unignore", c.unignoreCommand)
-	cmd.AddCommand("ignore_team", c.ignoreTeamCommand)
-	cmd.AddCommand("unignore_team", c.unignoreTeamCommand)
-	cmd.AddCommand("unignoreAll", c.unignoreAllCommand)
-	cmd.AddCommand("unignoreAll_team", c.unignoreTeamAllCommand)
-	cmd.AddCommand("unignore_id", c.unignoreIDCommand)
-	cmd.AddCommand("ignore_id", c.ignoreIDCommand)
+	cmd.AddCommand("ignore", c.ignore.ignoreCommand)
+	cmd.AddCommand("ignorelist", c.ignore.ignoreListCommand)
+	cmd.AddCommand("unignore", c.ignore.unignoreCommand)
+	cmd.AddCommand("ignore_team", c.ignore.ignoreTeamCommand)
+	cmd.AddCommand("unignore_team", c.ignore.unignoreTeamCommand)
+	cmd.AddCommand("unignoreAll", c.ignore.unignoreAllCommand)
+	cmd.AddCommand("unignoreAll_team", c.ignore.unignoreTeamAllCommand)
+	cmd.AddCommand("unignore_id", c.ignore.unignoreIDCommand)
+	cmd.AddCommand("ignore_id", c.ignore.ignoreIDCommand)
 }
 
-func (c *Client) initIgnore() {
+func (ig *ignore) initIgnore() {
 	for i := range maxTeamIgnoreList {
-		c.ignore.ignoreTeamList[i] = ""
+		ig.ignoreTeamList[i] = ""
 	}
 
-	c.ignoreResetFloodList()
+	ig.ignoreResetFloodList()
 }
 
-func (c *Client) ignorePreNewMap() {
+func (ig *ignore) ignorePreNewMap() {
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].ignored {
-			c.ignore.ignoredNames = append(c.ignore.ignoredNames, c.Game.Players[i].Name)
+		if ig.game.Players[i].ignored {
+			ig.ignoredNames = append(ig.ignoredNames, ig.game.Players[i].Name)
 		}
 	}
 }
 
-func (c *Client) ignorePostNewMap() {
-	for _, v := range slices.Backward(c.ignore.ignoredNames) {
-		slot := c.Game.playerStringToSlot(v)
+func (ig *ignore) ignorePostNewMap() {
+	for _, v := range slices.Backward(ig.ignoredNames) {
+		slot := ig.game.playerStringToSlot(v)
 
 		if slot != playerIDNoMatch && slot != playerNameNoMatch {
-			c.ignoreListAdd(slot)
+			ig.ignoreListAdd(slot)
 		}
 	}
 
-	c.ignore.ignoredNames = nil
+	ig.ignoredNames = nil
 }

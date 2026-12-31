@@ -1433,7 +1433,7 @@ func (c *Client) parsePrint() {
 
 		c.checkRequest(s)
 
-		if c.ignoreMessage(s, flags, offset) {
+		if c.ignore.ignoreMessage(s, flags, offset) {
 			return
 		}
 
@@ -1445,11 +1445,11 @@ func (c *Client) parsePrint() {
 			}
 		}
 
-		checkFlood := c.ignoreCheckFlood(s, flags, offset)
+		checkFlood := c.ignore.ignoreCheckFlood(s, flags, offset)
 		if checkFlood == ignoreNoAdd {
 			return
 		} else if checkFlood == noIgnoreAdd {
-			c.ignoreFloodAdd(s)
+			c.ignore.ignoreFloodAdd(s)
 		}
 
 		suppressTalksound := false
