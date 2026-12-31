@@ -20,23 +20,34 @@ var (
 	movieSteadyCam = cvar.Var{Name: "demo_capture_steadycam", Default: "0"}
 )
 
+// movie saves the frames of a demo as numbered screenshots.
+type movie struct {
+	capturing       bool
+	movieFirstFrame bool
+	movieStartTime  float64
+	movieLen        float64
+	movieFrameCount int
+	imageExt        string // 3 chars
+	movieStartDate  time.Time
+}
+
 func (c *Client) movieCapturing() bool {
-	return c.Session.DemoPlayback && !c.Session.timeDemo && c.capturing
+	return c.Session.DemoPlayback && !c.Session.timeDemo && c.movie.capturing
 }
 
 func (c *Client) movieStart(at float64) {
-	c.movieStartDate = time.Now()
-	c.movieFirstFrame, c.capturing = true, true
-	c.movieLen = at
-	c.movieStartTime = c.Session.RealTime
+	c.movie.movieStartDate = time.Now()
+	c.movie.movieFirstFrame, c.movie.capturing = true, true
+	c.movie.movieLen = at
+	c.movie.movieStartTime = c.Session.RealTime
 
-	c.movieFrameCount = 0
-	c.imageExt = "tga"
+	c.movie.movieFrameCount = 0
+	c.movie.imageExt = "tga"
 }
 
 func (c *Client) movieStop() {
-	c.capturing = false
-	console.Printf("Captured %d frames (%.2fs).\n", c.movieFrameCount, float32(c.Session.RealTime-c.movieStartTime))
+	c.movie.capturing = false
+	console.Printf("Captured %d frames (%.2fs).\n", c.movie.movieFrameCount, float32(c.Session.RealTime-c.movie.movieStartTime))
 }
 
 func (c *Client) demoCaptureCommand() {
@@ -103,25 +114,25 @@ func (c *Client) movieFinishFrame() {
 	}
 
 	// latch here, the real time is not valid yet when capture starts from the command line
-	if c.movieFirstFrame {
-		c.movieStartTime = c.Session.RealTime
-		c.movieFirstFrame = false
+	if c.movie.movieFirstFrame {
+		c.movie.movieStartTime = c.Session.RealTime
+		c.movie.movieFirstFrame = false
 	}
 
 	// Windows prints the calendar date, the others print the raw struct tm
 	// fields: month from 0 and years since 1900
-	day, month, year := c.movieStartDate.Day(), int(c.movieStartDate.Month()), c.movieStartDate.Year()
+	day, month, year := c.movie.movieStartDate.Day(), int(c.movie.movieStartDate.Month()), c.movie.movieStartDate.Year()
 	if runtime.GOOS != "windows" {
 		month--
 		year -= 1900
 	}
 	fname := qtext.Snprintf(128, "%s/capture_%02d-%02d-%04d_%02d-%02d-%02d/shot-%06d.%s",
 		movieDir.String(), day, month, year,
-		c.movieStartDate.Hour(), c.movieStartDate.Minute(), c.movieStartDate.Second(), c.movieFrameCount, c.imageExt)
+		c.movie.movieStartDate.Hour(), c.movie.movieStartDate.Minute(), c.movie.movieStartDate.Second(), c.movie.movieFrameCount, c.movie.imageExt)
 	c.host.Screenshot(fname)
-	c.movieFrameCount++
+	c.movie.movieFrameCount++
 	// movieLen is demo time. The wall clock runs slower than the demo while writing frames.
-	if float64(c.movieFrameCount)*movieStartFrame() >= c.movieLen {
+	if float64(c.movie.movieFrameCount)*movieStartFrame() >= c.movie.movieLen {
 		c.movieStop()
 	}
 }

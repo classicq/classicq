@@ -5,7 +5,6 @@ package client
 
 import (
 	"os"
-	"time"
 
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
@@ -454,14 +453,7 @@ type Client struct {
 	autoStartTime      float32
 	DemoStartTime      float64
 
-	// demo capture
-	capturing       bool
-	movieFirstFrame bool
-	movieStartTime  float64
-	movieLen        float64
-	movieFrameCount int
-	imageExt        string // 3 chars
-	movieStartDate  time.Time
+	movie movie
 
 	// teamplay
 	suppress              bool
