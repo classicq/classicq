@@ -71,7 +71,7 @@ func FuzzServerMessage(f *testing.F) {
 			t.Skip()
 		}
 
-		// a connection that got as far as the server data, with no thread
+		// a connection that waits for the server data, with no thread
 		// behind it
 		conn := &Conn{done: make(chan struct{})}
 		close(conn.done)
