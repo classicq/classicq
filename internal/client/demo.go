@@ -530,16 +530,26 @@ func (c *Client) demoReadFloat32() float32 {
 	return lef32(c.demoScratch[:])
 }
 
+func (c *Client) getDemoMessage() bool {
+	got, oversized := c.readDemoMessage(&c.netMessage)
+	if oversized {
+		console.DPrintf("Demo message larger than the message buffer\n")
+		c.EndGame()
+		panic(qerr.Abort{})
+	}
+	return got
+}
+
 // When a demo is playing back nothing is sent, and the messages come from
 // the demo file: whenever the game time gets past the last one, another
-// is read.
-func (c *Client) getDemoMessage() bool {
+// is read into msg. oversized reports a message that does not fit in it.
+func (c *Client) readDemoMessage(msg *protocol.Buffer) (got, oversized bool) {
 	if qwzUnpacking {
-		return false
+		return false, false
 	}
 
 	if c.Game.Paused&pausedDemo != 0 {
-		return false
+		return false, false
 	}
 
 	if c.Session.mvdPlayback {
@@ -586,7 +596,7 @@ func (c *Client) getDemoMessage() bool {
 			} else if demoTime > c.timeDemoLastFrame {
 				c.timeDemoLastFrame = demoTime
 				c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-				return false                                         // already read this frame's message
+				return false, false                                  // already read this frame's message
 			}
 			if c.timeDemoStartTime == 0 && c.Session.State == Active {
 				c.timeDemoStartTime = float32(sys.Seconds())
@@ -597,7 +607,7 @@ func (c *Client) getDemoMessage() bool {
 			if c.Session.mvdPlayback {
 				if c.nextDemoTime < demoTime {
 					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                         // don't need another message yet
+					return false, false                                  // don't need another message yet
 				}
 			} else {
 				if c.Session.DemoTime < float64(demoTime) {
@@ -605,7 +615,7 @@ func (c *Client) getDemoMessage() bool {
 						c.Session.DemoTime = float64(demoTime) - 1.0 // too far back
 					}
 					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                         // don't need another message yet
+					return false, false                                  // don't need another message yet
 				}
 			}
 		} else {
@@ -676,24 +686,22 @@ func (c *Client) getDemoMessage() bool {
 
 		default:
 			qerr.Errorf("corrupted demo")
-			return false
+			return false, false
 		}
 
 		if read {
 			// get the next message
-			c.netMessage.Size = c.demoReadInt32()
-			if c.netMessage.Size > c.netMessage.MaxSize {
-				console.DPrintf("Demo message larger than the message buffer\n")
-				c.EndGame()
-				panic(qerr.Abort{})
+			msg.Size = c.demoReadInt32()
+			if msg.Size > msg.MaxSize {
+				return false, true
 			}
-			if c.netMessage.Size < 0 {
+			if msg.Size < 0 {
 				qerr.Errorf("unexpected end of demo")
 			}
-			if c.netMessage.Size == 0 {
+			if msg.Size == 0 {
 				continue
 			}
-			c.demoRead(c.netMessage.Data[:c.netMessage.Size])
+			c.demoRead(msg.Data[:msg.Size])
 
 			if c.Session.mvdPlayback {
 				switch c.Session.lastType {
@@ -709,7 +717,7 @@ func (c *Client) getDemoMessage() bool {
 					}
 				}
 			}
-			return true
+			return true, false
 		}
 	}
 }
