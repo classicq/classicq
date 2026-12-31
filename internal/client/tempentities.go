@@ -383,11 +383,12 @@ func (c *Client) updateBeams() {
 			}
 		}
 
-		// add new entities for the lightning
+		// add new entities for the lightning, no more than the scene holds:
+		// the length is whatever the server sent
 		org := b.start
 		d := dist.Normalize()
 		dist.SetScale(&dist, 30)
-		for ; d > 0; d -= 30 {
+		for n := 0; d > 0 && n < cap(c.Scene.Entities); n, d = n+1, d-30 {
 			ent.Origin = org
 			ent.Model = b.model
 			ent.Angles[0] = pitch

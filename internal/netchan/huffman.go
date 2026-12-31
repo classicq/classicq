@@ -124,11 +124,18 @@ func (h *Huffman) Decompress(src, dst []byte) uint {
 		return srcLen - 1
 	}
 
+	// Compress never makes more than a message of data, or more padding
+	// than the data has bits.
+	pad := uint(src[0])
+	if srcLen-1 > protocol.MaxMsgLen || pad > (srcLen-1)*8 {
+		return 0
+	}
+
 	// the decoder peeks up to two bytes past the data
 	var padded [protocol.MaxMsgLen + 1 + 4]byte
 	copy(padded[:], src[1:])
 
-	bits := (srcLen-1)*8 - uint(src[0])
+	bits := (srcLen-1)*8 - pad
 
 	var outLen uint
 	i := 0

@@ -426,8 +426,13 @@ type Scene struct {
 	ViewModel Entity
 }
 
-// Add puts a copy of ent on the list of its pass, unless the list is full.
+// Add puts a copy of ent on the list of its pass, unless the list is full
+// or the entity has no model.
 func (s *Scene) Add(ent *Entity) {
+	if ent.Model == nil {
+		return // on the server's list but not loaded
+	}
+
 	list := &s.Entities
 	if ent.Model.Type == model.TypeSprite {
 		list = &s.Alpha

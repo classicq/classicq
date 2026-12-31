@@ -6,7 +6,9 @@ package client
 import (
 	"encoding/binary"
 	"fmt"
+	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -749,6 +751,26 @@ func (c *Client) getMessage() bool {
 	return false
 }
 
+// parseMessage parses the server message in the buffer. The message comes
+// from another machine, and a runtime error in the parser ends the
+// connection like any other bad message.
+func (c *Client) parseMessage() {
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		err, ok := r.(runtime.Error)
+		if !ok {
+			panic(r)
+		}
+		fmt.Fprintf(os.Stderr, "%v\n%s", err, debug.Stack())
+		qerr.Errorf("bad server message: %v", err)
+	}()
+
+	c.parseServerMessage()
+}
+
 func (c *Client) readPackets() {
 	// Check connectionless messages (such as rcon) over the non-game socket
 	for netchan.Receive(netchan.ClientSide, &c.netMessage, &c.netFrom) {
@@ -777,7 +799,7 @@ func (c *Client) readPackets() {
 			c.Session.NetChan.IncomingAcknowledged = c.netMessage.ReadInt32() & 0x7fffffff
 		}
 
-		c.parseServerMessage()
+		c.parseMessage()
 	}
 }
 
