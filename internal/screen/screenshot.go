@@ -156,11 +156,11 @@ func (s *Screen) screenshotCommand() {
 func (s *Screen) checkAutoScreenshot() {
 	exts := []string{"pcx", "tga", "png", "jpg"}
 
-	if s.client.AutoShotCountdown == 0 {
+	if s.client.Match.AutoShotCountdown == 0 {
 		return
 	}
-	s.client.AutoShotCountdown--
-	if s.client.AutoShotCountdown != 0 {
+	s.client.Match.AutoShotCountdown--
+	if s.client.Match.AutoShotCountdown != 0 {
 		return
 	}
 
@@ -168,7 +168,7 @@ func (s *Screen) checkAutoScreenshot() {
 		return
 	}
 
-	filename := s.client.AutoMatchName
+	filename := s.client.Match.AutoMatchName
 	for len(filename) > 0 && (filename[0] == '/' || filename[0] == '\\') {
 		filename = filename[1:]
 	}
@@ -179,14 +179,14 @@ func (s *Screen) checkAutoScreenshot() {
 	}
 	ext := screenshotExt(screenshotFormatForName(filename))
 
-	fullSavedName := fmt.Sprintf("%s/%s", shotDir, s.client.AutoMatchName)
+	fullSavedName := fmt.Sprintf("%s/%s", shotDir, s.client.Match.AutoMatchName)
 	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
 	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
 
-	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
+	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d%s", s.client.Match.AutoMatchName, num, ext), 2*qtext.MaxOSPath)
 	fullSavedName = fmt.Sprintf("%s/%s", shotDir, savedName)
 
 	if s.Screenshot(fullSavedName) == nil {

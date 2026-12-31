@@ -360,8 +360,8 @@ func (c *Client) currentMatchType(info *matchInfo) matchType {
 }
 
 func (c *Client) readMatchInfo() *matchInfo {
-	c.matchInfo = matchInfo{}
-	info := &c.matchInfo
+	c.Match.matchInfo = matchInfo{}
+	info := &c.Match.matchInfo
 	var teamNames [protocol.MaxClients]string
 	numTeams := c.teamNames(&teamNames, protocol.MaxClients)
 
@@ -651,8 +651,20 @@ type matchState struct {
 	matchType    matchType
 }
 
+// Match follows the match being played. It names the match and starts and
+// stops the demo, the console log and the screenshot kept of it.
+type Match struct {
+	matchInfo  matchInfo
+	matchState matchState
+
+	// The screen takes the screenshot of the match when the countdown, in
+	// frames, runs out.
+	AutoShotCountdown int
+	AutoMatchName     string
+}
+
 func (c *Client) delayedEndMatch() {
-	c.matchState.endTime = 0
+	c.Match.matchState.endTime = 0
 
 	c.log.stopMatch()
 	c.recorder.stopMatch()
@@ -661,66 +673,66 @@ func (c *Client) delayedEndMatch() {
 func (c *Client) endMatch() {
 	c.takeScreenshot()
 
-	if c.matchState.status == 0 {
+	if c.Match.matchState.status == 0 {
 		return
 	}
 
-	c.matchState.startTime = 0
-	c.matchState.status = 0
-	c.matchState.endTime = float32(c.Session.RealTime)
+	c.Match.matchState.startTime = 0
+	c.Match.matchState.status = 0
+	c.Match.matchState.endTime = float32(c.Session.RealTime)
 }
 
 func (c *Client) cancelMatch() {
-	if c.matchState.endTime != 0 {
+	if c.Match.matchState.endTime != 0 {
 		c.delayedEndMatch()
 	}
 
-	if c.matchState.status == 0 {
+	if c.Match.matchState.status == 0 {
 		return
 	}
 
-	c.matchState.startTime = 0
-	c.matchState.status = 0
-	c.matchState.endTime = 0
+	c.Match.matchState.startTime = 0
+	c.Match.matchState.status = 0
+	c.Match.matchState.endTime = 0
 
 	c.log.cancelMatch()
 	c.recorder.cancelMatch()
 }
 
 func (c *Client) startMatch() {
-	if c.matchState.endTime != 0 {
+	if c.Match.matchState.endTime != 0 {
 		c.delayedEndMatch()
 	}
 
-	if c.matchState.status != 0 {
+	if c.Match.matchState.status != 0 {
 		c.cancelMatch()
 	}
 
-	c.matchState.status = 1
-	c.matchState.startTime = float32(c.Session.RealTime)
-	c.matchState.endTime = 0
+	c.Match.matchState.status = 1
+	c.Match.matchState.startTime = float32(c.Session.RealTime)
+	c.Match.matchState.endTime = 0
 
 	if c.Session.State < Active {
-		c.matchState.matchType = matchEmpty
-		c.matchState.matchName = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
+		c.Match.matchState.matchType = matchEmpty
+		c.Match.matchState.matchName = qtext.Truncate("No match in progress", 2*qtext.MaxOSPath)
 	} else {
 		info := c.readMatchInfo()
-		c.matchState.matchType = info.matchType
-		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
+		c.Match.matchState.matchType = info.matchType
+		c.Match.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
 	}
 
-	c.recorder.startMatch(c.matchState.matchName)
-	c.log.startMatch(c.matchState.matchName)
+	c.recorder.startMatch(c.Match.matchState.matchName)
+	c.log.startMatch(c.Match.matchState.matchName)
 
 	c.FragStats.reset()
 }
 
 func (c *Client) matchClearState() {
-	c.matchState = matchState{}
+	c.Match.matchState = matchState{}
 }
 
 func (c *Client) matchFrame() {
-	if c.matchState.endTime != 0 && c.Session.RealTime >= float64(c.matchState.endTime+scoreboardShowTime) {
+	if c.Match.matchState.endTime != 0 && c.Session.RealTime >= float64(c.Match.matchState.endTime+scoreboardShowTime) {
 		c.delayedEndMatch()
 	}
 
@@ -728,20 +740,20 @@ func (c *Client) matchFrame() {
 		return
 	}
 
-	if c.matchState.standby && !c.Game.Standby && c.Game.Intermission == 0 {
+	if c.Match.matchState.standby && !c.Game.Standby && c.Game.Intermission == 0 {
 		if c.Game.Spectator == 0 || matchAutoSpectating.Float() != 0 {
 			c.startMatch()
 		}
 	}
 
-	if c.matchState.intermission == 0 && c.Game.Intermission != 0 {
+	if c.Match.matchState.intermission == 0 && c.Game.Intermission != 0 {
 		c.endMatch()
-	} else if c.matchState.status != 0 && !c.matchState.standby && c.Game.Standby {
+	} else if c.Match.matchState.status != 0 && !c.Match.matchState.standby && c.Game.Standby {
 		c.cancelMatch()
 	}
 
-	c.matchState.standby = c.Game.Standby
-	c.matchState.intermission = c.Game.Intermission
+	c.Match.matchState.standby = c.Game.Standby
+	c.Match.matchState.intermission = c.Game.Intermission
 }
 
 func (c *Client) matchNewMap() {
@@ -802,7 +814,7 @@ func (c *Client) takeScreenshot() {
 	}
 
 	// don't bother screen-shotting solo games etc
-	if !matchVars[c.matchState.matchType].autoShot {
+	if !matchVars[c.Match.matchState.matchType].autoShot {
 		return
 	}
 
@@ -821,18 +833,18 @@ func (c *Client) takeScreenshot() {
 		return
 	}
 
-	if c.matchState.status == 0 {
+	if c.Match.matchState.status == 0 {
 		info := c.readMatchInfo()
-		c.matchState.matchType = info.matchType
-		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
+		c.Match.matchState.matchType = info.matchType
+		c.Match.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
 	}
-	c.autoScreenshot(c.matchState.matchName)
+	c.autoScreenshot(c.Match.matchState.matchName)
 }
 
 func (c *Client) autoScreenshot(matchName string) {
 	if c.Game.Intermission == 1 {
-		c.AutoShotCountdown = c.renderer.NumPages
-		c.AutoMatchName = qtext.Truncate(matchName, 2*qtext.MaxOSPath)
+		c.Match.AutoShotCountdown = c.renderer.NumPages
+		c.Match.AutoMatchName = qtext.Truncate(matchName, 2*qtext.MaxOSPath)
 	}
 }
 

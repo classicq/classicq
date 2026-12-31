@@ -324,7 +324,7 @@ func (s *Screen) drawElements() {
 		}
 	}
 
-	if s.client.AutoShotCountdown == 0 {
+	if s.client.Match.AutoShotCountdown == 0 {
 		s.drawConsole()
 		s.drawMenu()
 	}

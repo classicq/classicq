@@ -459,11 +459,7 @@ type Client struct {
 	filterStrings   [8]string
 	numFilters      int
 
-	// match tools
-	matchInfo         matchInfo
-	matchState        matchState
-	AutoShotCountdown int
-	AutoMatchName     string
+	Match Match
 
 	MapGroups MapGroups
 
