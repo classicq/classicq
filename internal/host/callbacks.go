@@ -45,7 +45,7 @@ func (modelHost) MapName() string {
 }
 
 func (modelHost) MapGroup(mapName string) (string, bool) {
-	return cl.MapGroups.MapGroupName(mapName)
+	return cl.MapGroups.Name(mapName)
 }
 
 func (modelHost) PlayerSkin(pixels []byte, width, height int) {

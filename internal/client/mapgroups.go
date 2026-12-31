@@ -25,20 +25,20 @@ type mapGroup struct {
 // MapGroups are named sets of maps that share files such as textures and
 // locations.
 type MapGroups struct {
-	mapGroups          *mapGroup
-	lastSystemMapGroup *mapGroup
-	mapGroupsInit      bool
+	first       *mapGroup
+	lastSystem  *mapGroup
+	systemAdded bool
 }
 
-func (g *MapGroups) firstUserGroup() *mapGroup {
-	if g.lastSystemMapGroup != nil {
-		return g.lastSystemMapGroup.next
+func (g *MapGroups) firstUser() *mapGroup {
+	if g.lastSystem != nil {
+		return g.lastSystem.next
 	}
-	return g.mapGroups
+	return g.first
 }
 
-func (g *MapGroups) groupWithName(groupName string) *mapGroup {
-	for node := g.mapGroups; node != nil; node = node.next {
+func (g *MapGroups) byName(groupName string) *mapGroup {
+	for node := g.first; node != nil; node = node.next {
 		if qtext.CompareFold(node.name, groupName) == 0 {
 			return node
 		}
@@ -46,8 +46,8 @@ func (g *MapGroups) groupWithName(groupName string) *mapGroup {
 	return nil
 }
 
-func (g *MapGroups) groupWithMember(member string) *mapGroup {
-	for node := g.mapGroups; node != nil; node = node.next {
+func (g *MapGroups) withMember(member string) *mapGroup {
+	for node := g.first; node != nil; node = node.next {
 		for j := 0; j < node.numMembers; j++ {
 			if qtext.CompareFold(node.members[j], member) == 0 {
 				return node
@@ -57,7 +57,7 @@ func (g *MapGroups) groupWithMember(member string) *mapGroup {
 	return nil
 }
 
-func (g *MapGroups) deleteMapGroup(group *mapGroup) {
+func (g *MapGroups) remove(group *mapGroup) {
 	if group == nil {
 		return
 	}
@@ -69,13 +69,13 @@ func (g *MapGroups) deleteMapGroup(group *mapGroup) {
 		group.next.prev = group.prev
 	}
 
-	if group == g.mapGroups {
-		g.mapGroups = g.mapGroups.next
-		if group == g.lastSystemMapGroup {
-			g.lastSystemMapGroup = nil
+	if group == g.first {
+		g.first = g.first.next
+		if group == g.lastSystem {
+			g.lastSystem = nil
 		}
-	} else if group == g.lastSystemMapGroup {
-		g.lastSystemMapGroup = g.lastSystemMapGroup.prev
+	} else if group == g.lastSystem {
+		g.lastSystem = g.lastSystem.prev
 	}
 }
 
@@ -129,15 +129,15 @@ func addGroupMember(group *mapGroup, member string) {
 	group.numMembers++
 }
 
-func (g *MapGroups) mapGroupCommand() {
+func (g *MapGroups) command() {
 	removeFlag := false
 
 	argc := qtext.Argc()
 	if argc == 1 {
-		if g.firstUserGroup() == nil {
+		if g.firstUser() == nil {
 			console.Printf("No map groups defined\n")
 		} else {
-			for node := g.firstUserGroup(); node != nil; node = node.next {
+			for node := g.firstUser(); node != nil; node = node.next {
 				console.Printf("\x02%s: ", node.name)
 				for j := 0; j < node.numMembers; j++ {
 					console.Printf("%s ", node.members[j])
@@ -152,9 +152,9 @@ func (g *MapGroups) mapGroupCommand() {
 
 	if argc == 2 && qtext.CompareFold(groupName, "clear") == 0 {
 		var tempNode *mapGroup
-		for node := g.firstUserGroup(); node != nil; node = tempNode {
+		for node := g.firstUser(); node != nil; node = tempNode {
 			tempNode = node.next
-			g.deleteMapGroup(node)
+			g.remove(node)
 		}
 		return
 	}
@@ -164,7 +164,7 @@ func (g *MapGroups) mapGroupCommand() {
 		return
 	}
 
-	group := g.groupWithName(groupName)
+	group := g.byName(groupName)
 
 	if argc == 2 {
 		if group == nil {
@@ -188,7 +188,7 @@ func (g *MapGroups) mapGroupCommand() {
 		if group == nil {
 			console.Printf("\"%s\" is not a map group name\n", groupName)
 		} else {
-			g.deleteMapGroup(group)
+			g.remove(group)
 		}
 		return
 	}
@@ -196,15 +196,15 @@ func (g *MapGroups) mapGroupCommand() {
 	if group == nil {
 		group = &mapGroup{}
 		group.name = qtext.Truncate(groupName, qtext.MaxQPath)
-		group.system = !g.mapGroupsInit
-		if g.mapGroups != nil {
-			tempNode := g.mapGroups
+		group.system = !g.systemAdded
+		if g.first != nil {
+			tempNode := g.first
 			for ; tempNode.next != nil; tempNode = tempNode.next {
 			}
 			tempNode.next = group
 			group.prev = tempNode
 		} else {
-			g.mapGroups = group
+			g.first = group
 		}
 	} else {
 		member := qtext.Argv(2)
@@ -224,7 +224,7 @@ func (g *MapGroups) mapGroupCommand() {
 		}
 
 		if !removeFlag {
-			if tempNode := g.groupWithMember(member); tempNode != nil && tempNode != group {
+			if tempNode := g.withMember(member); tempNode != nil && tempNode != group {
 				if cvar.WarnCmd.Float() != 0 || cvar.Developer.Float() != 0 {
 					console.Printf("Warning: \"%s\" is already a member of group \"%s\"...ignoring\n", member, tempNode.name)
 				}
@@ -240,40 +240,40 @@ func (g *MapGroups) mapGroupCommand() {
 	}
 
 	if group.numMembers == 0 {
-		g.deleteMapGroup(group)
+		g.remove(group)
 	}
 }
 
-func (g *MapGroups) addMapGroups() {
+func (g *MapGroups) addSystem() {
 	qtext.Tokenize("mapgroup exmy start e1m1 e1m2 e1m3 e1m4 e1m5 e1m6 e1m7 e1m8 e2m1 e2m2 e2m3 e2m4 e2m5 e2m6 e2m7 e3m1 e3m2 e3m3 e3m4 e3m5 e3m6 e3m7 e4m1 e4m2 e4m3 e4m4 e4m5 e4m6 e4m7 e4m8")
-	g.mapGroupCommand()
+	g.command()
 
-	tempNode := g.mapGroups
+	tempNode := g.first
 	for ; tempNode.next != nil; tempNode = tempNode.next {
 	}
-	g.lastSystemMapGroup = tempNode
+	g.lastSystem = tempNode
 
-	g.mapGroupsInit = true
+	g.systemAdded = true
 }
 
-// MapGroupName returns the group a map belongs to, or "", and whether that
-// group is a built-in one.
-func (g *MapGroups) MapGroupName(mapName string) (name string, system bool) {
-	group := g.groupWithMember(mapName)
+// Name returns the group a map belongs to, or "", and whether that group is
+// a built-in one.
+func (g *MapGroups) Name(mapName string) (name string, system bool) {
+	group := g.withMember(mapName)
 	if group != nil && mapName != group.name {
 		return group.name, group.system
 	}
 	return "", false
 }
 
-// WriteMapGroups writes the map groups of the user as commands, for the
+// Write writes the map groups of the user as commands, for the
 // configuration file.
-func (g *MapGroups) WriteMapGroups(f io.Writer) {
-	if g.firstUserGroup() == nil {
+func (g *MapGroups) Write(f io.Writer) {
+	if g.firstUser() == nil {
 		fmt.Fprintf(f, "mapgroup clear\n")
 		return
 	}
-	for node := g.firstUserGroup(); node != nil; node = node.next {
+	for node := g.firstUser(); node != nil; node = node.next {
 		fmt.Fprintf(f, "mapgroup %s ", node.name)
 		for j := 0; j < node.numMembers; j++ {
 			fmt.Fprintf(f, "%s ", node.members[j])

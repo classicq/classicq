@@ -308,7 +308,7 @@ func writeTeamplay(f io.Writer) {
 }
 
 func writeMisc(f io.Writer) {
-	cl.MapGroups.WriteMapGroups(f)
+	cl.MapGroups.Write(f)
 	fmt.Fprintln(f)
 
 	if cl.Game.TeamFortress {
