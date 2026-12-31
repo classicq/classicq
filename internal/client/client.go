@@ -1135,7 +1135,7 @@ func (c *Client) Shutdown() {
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
 	c.shutdownTeamplay()
-	c.log.logShutdown()
+	c.log.shutdown()
 	c.basePalette = nil
 	c.colormap = nil
 	c.renderer.Wad = nil
