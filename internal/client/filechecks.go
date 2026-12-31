@@ -105,14 +105,14 @@ func (c *Client) checkModelFile(name string, data []byte) {
 		}
 	}
 
-	if c.fileChecks[i].checked && !c.fileChecks[i].modified && modified {
-		if c.fileWarnTime == 0 || c.Session.RealTime-float64(c.fileWarnTime) >= 3 {
+	if c.checks.fileChecks[i].checked && !c.checks.fileChecks[i].modified && modified {
+		if c.checks.fileWarnTime == 0 || c.Session.RealTime-float64(c.checks.fileWarnTime) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			c.fileWarnTime = float32(c.Session.RealTime)
+			c.checks.fileWarnTime = float32(c.Session.RealTime)
 		}
 	}
-	c.fileChecks[i].modified = modified
-	c.fileChecks[i].checked = true
+	c.checks.fileChecks[i].modified = modified
+	c.checks.fileChecks[i].checked = true
 }
 
 // RegisterFileChecks registers what the f_modified answer needs.
@@ -125,7 +125,7 @@ func (c *Client) modifiedReply() {
 
 	count := 0
 	for i := range numCheckedFiles {
-		if c.fileChecks[i].checked && c.fileChecks[i].modified {
+		if c.checks.fileChecks[i].checked && c.checks.fileChecks[i].modified {
 			if len(buf) < 240 {
 				buf += fmt.Sprintf(" %s", qtext.FileName(checkedFiles[i].name))
 				count++

@@ -16,6 +16,18 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// checks holds the times of the last f_ replies and what the checked files
+// showed.
+type checks struct {
+	rulesetReplyTime float32
+	modReplyTime     float32
+	versionReplyTime float32
+	skinsReplyTime   float32
+	serverReplyTime  float32
+	fileWarnTime     float32
+	fileChecks       [numCheckedFiles]fileCheck
+}
+
 func (c *Client) serverReply() {
 	var addr sys.Addr
 
@@ -37,13 +49,13 @@ func skinsReply(fbSkins float32) {
 }
 
 func (c *Client) versionRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.versionReplyTime != 0 && c.Session.RealTime-float64(c.versionReplyTime) < 20) {
+	if c.Game.Spectator != 0 || (c.checks.versionReplyTime != 0 && c.Session.RealTime-float64(c.checks.versionReplyTime) < 20) {
 		return false
 	}
 
 	if fMatch(s, "f_version") || fMatch(s, "fuh_version") {
 		c.versionReply()
-		c.versionReplyTime = float32(c.Session.RealTime)
+		c.checks.versionReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
@@ -51,53 +63,53 @@ func (c *Client) versionRequest(s string) bool {
 
 func (c *Client) skinsRequest(s string) bool {
 	fbSkins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Game.fullbrightSkins)
-	if c.Game.Spectator != 0 || fbSkins == 0 || (c.skinsReplyTime != 0 && c.Session.RealTime-float64(c.skinsReplyTime) < 20) {
+	if c.Game.Spectator != 0 || fbSkins == 0 || (c.checks.skinsReplyTime != 0 && c.Session.RealTime-float64(c.checks.skinsReplyTime) < 20) {
 		return false
 	}
 
 	if fMatch(s, "f_skins") {
 		skinsReply(fbSkins)
-		c.skinsReplyTime = float32(c.Session.RealTime)
+		c.checks.skinsReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) checkModRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.modReplyTime != 0 && c.Session.RealTime-float64(c.modReplyTime) < 20) {
+	if c.Game.Spectator != 0 || (c.checks.modReplyTime != 0 && c.Session.RealTime-float64(c.checks.modReplyTime) < 20) {
 		return false
 	}
 
 	if fMatch(s, "f_modified") {
 		c.modifiedReply()
-		c.modReplyTime = float32(c.Session.RealTime)
+		c.checks.modReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) checkServerRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.serverReplyTime != 0 && c.Session.RealTime-float64(c.serverReplyTime) < 20) {
+	if c.Game.Spectator != 0 || (c.checks.serverReplyTime != 0 && c.Session.RealTime-float64(c.checks.serverReplyTime) < 20) {
 		return false
 	}
 
 	var addr sys.Addr
 	if fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
 		c.serverReply()
-		c.serverReplyTime = float32(c.Session.RealTime)
+		c.checks.serverReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false
 }
 
 func (c *Client) checkRulesetRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.rulesetReplyTime != 0 && c.Session.RealTime-float64(c.rulesetReplyTime) < 20) {
+	if c.Game.Spectator != 0 || (c.checks.rulesetReplyTime != 0 && c.Session.RealTime-float64(c.checks.rulesetReplyTime) < 20) {
 		return false
 	}
 
 	if fMatch(s, "f_ruleset") {
 		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.ruleset.name))
-		c.rulesetReplyTime = float32(c.Session.RealTime)
+		c.checks.rulesetReplyTime = float32(c.Session.RealTime)
 		return true
 	}
 	return false

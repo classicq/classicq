@@ -55,6 +55,12 @@ var versionOSNames = []string{
 	"Win32",
 }
 
+// imitation is the client and the system this one claims to be.
+type imitation struct {
+	imitatedClientNum int
+	imitatedOSNum     int
+}
+
 func (c *Client) imitateClientChanged(v *cvar.Var, str string) bool {
 	i := 0
 	for ; i < len(validClientNames); i++ {
@@ -71,11 +77,11 @@ func (c *Client) imitateClientChanged(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	if qtext.CompareFold(str, validClientNames[c.imitatedClientNum]) == 0 {
+	if qtext.CompareFold(str, validClientNames[c.imitation.imitatedClientNum]) == 0 {
 		return false
 	}
 
-	c.imitatedClientNum = i
+	c.imitation.imitatedClientNum = i
 
 	c.initClientVersionInfo()
 
@@ -100,7 +106,7 @@ func (c *Client) imitateOSChanged(v *cvar.Var, str string) bool {
 		return true
 	}
 
-	c.imitatedOSNum = i
+	c.imitation.imitatedOSNum = i
 
 	return false
 }
@@ -111,13 +117,13 @@ func (c *Client) initClientVersionInfo() {
 	c.Session.UserInfo = c.Session.UserInfo.Remove("*Fodquake")
 	c.Session.UserInfo = c.Session.UserInfo.Remove("*classicQ")
 
-	if c.imitatedClientNum == clientEzQuake1144 {
+	if c.imitation.imitatedClientNum == clientEzQuake1144 {
 		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1144", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake1517 {
+	} else if c.imitation.imitatedClientNum == clientEzQuake1517 {
 		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1517", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake182 {
+	} else if c.imitation.imitatedClientNum == clientEzQuake182 {
 		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 2029", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientFuhQuake031 {
+	} else if c.imitation.imitatedClientNum == clientFuhQuake031 {
 		c.Session.UserInfo = c.Session.UserInfo.SetStar("*FuhQuake", "0.31", protocol.MaxInfoString)
 	} else {
 		c.Session.UserInfo = c.Session.UserInfo.SetStar("*classicQ", version.Number, protocol.MaxInfoString)
@@ -125,8 +131,8 @@ func (c *Client) initClientVersionInfo() {
 }
 
 func (c *Client) versionReply() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitatedClientNum], versionOSNames[c.imitatedOSNum])
-	if c.imitatedClientNum == clientClassicQ {
+	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitation.imitatedClientNum], versionOSNames[c.imitation.imitatedOSNum])
+	if c.imitation.imitatedClientNum == clientClassicQ {
 		// braces make the text white in the chat of the clients that parse them
 		reply = "{" + reply + "}"
 	}

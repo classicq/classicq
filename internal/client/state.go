@@ -355,15 +355,13 @@ type Client struct {
 	Session Session
 
 	// frame
-	MovementKey       int
-	skipFrame         bool // used in demo playback
-	FPSCount          int
-	VideoInitialized  bool
-	extraTime         float64
-	allowRemoteCmd    bool
-	imitatedClientNum int
-	imitatedOSNum     int
-	ServerActive      bool
+	MovementKey      int
+	skipFrame        bool // used in demo playback
+	FPSCount         int
+	VideoInitialized bool
+	extraTime        float64
+	allowRemoteCmd   bool
+	ServerActive     bool
 	// StatusBarUpdates counts the frames the status bar was drawn in since it last
 	// changed. Past the number of video pages it is left alone.
 	StatusBarUpdates int
@@ -552,18 +550,10 @@ type Client struct {
 	flagCaptured     bool
 	statsLastGameDir string
 
-	ignore ignore
-
-	// f_ replies and file checks
-	rulesetReplyTime float32
-	modReplyTime     float32
-	versionReplyTime float32
-	skinsReplyTime   float32
-	serverReplyTime  float32
-	fileWarnTime     float32
-	fileChecks       [numCheckedFiles]fileCheck
-
-	ruleset ruleset // a copy of the one in effect
+	ruleset   ruleset // a copy of the one in effect
+	imitation imitation
+	ignore    ignore
+	checks    checks
 
 	// The large tables come last to keep what the frame reads most at small
 	// offsets.
