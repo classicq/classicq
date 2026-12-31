@@ -303,6 +303,9 @@ var clipParticles = cvar.Var{Name: "gl_clipparticles", Default: "1"}
 var bounceParticles = cvar.Var{Name: "gl_bounceparticles", Default: "1"}
 
 func (r *Renderer) pointContents(p *qmath.Vec3) int {
+	if r.world == nil {
+		return model.ContentsEmpty // an effect that came before the map
+	}
 	return pmove.HullPointContents(&r.world.Hulls[0], p)
 }
 

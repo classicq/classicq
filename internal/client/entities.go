@@ -551,6 +551,9 @@ func (c *Client) parsePacketEntities(delta bool) {
 	}
 
 	if c.Session.State == onServer { // we can now render a frame
+		if c.Game.WorldModel == nil {
+			qerr.Errorf("packet entities before the map is loaded")
+		}
 		c.makeActive()
 	}
 }
@@ -1314,7 +1317,7 @@ func (c *Client) setUpPlayerPrediction(predict bool) {
 		} else {
 			// only predict half the move to minimize overruns
 			msec := int(500 * (playerTime - state.stateTime))
-			if msec <= 0 || predictPlayers.Float() == 0 || !predict || c.Session.mvdPlayback {
+			if msec <= 0 || predictPlayers.Float() == 0 || !predict || c.Session.mvdPlayback || c.Game.WorldModel == nil {
 				predicted.origin = state.Origin
 			} else {
 				// predict players movement

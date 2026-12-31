@@ -267,6 +267,9 @@ func (c *Client) nextModelDownload() {
 	if c.Game.WorldModel == nil {
 		qerr.Errorf("no world model")
 	}
+	if c.Game.WorldModel.Type != model.TypeBrush {
+		qerr.Errorf("the world model %s is not a map", c.Game.ModelNames[1])
+	}
 
 	c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
 	c.teamplayNewMap()
