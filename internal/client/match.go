@@ -655,7 +655,7 @@ func (c *Client) delayedEndMatch() {
 	c.matchState.endTime = 0
 
 	c.log.stopMatch()
-	c.recorder.autoRecordStopMatch()
+	c.recorder.stopMatch()
 }
 
 func (c *Client) endMatch() {
@@ -684,7 +684,7 @@ func (c *Client) cancelMatch() {
 	c.matchState.endTime = 0
 
 	c.log.cancelMatch()
-	c.recorder.autoRecordCancelMatch()
+	c.recorder.cancelMatch()
 }
 
 func (c *Client) startMatch() {
@@ -709,7 +709,7 @@ func (c *Client) startMatch() {
 		c.matchState.matchName = qtext.Truncate(c.nameForMatchInfo(info), 2*qtext.MaxOSPath)
 	}
 
-	c.recorder.autoRecordStartMatch(c.matchState.matchName)
+	c.recorder.startMatch(c.matchState.matchName)
 	c.log.startMatch(c.matchState.matchName)
 
 	c.FragStats.reset()
@@ -761,12 +761,12 @@ func matchTempDirectory() string {
 }
 
 func (c *Client) saveMatchCommand() {
-	demoStatus := c.recorder.autoRecordStatus()
+	demoStatus := c.recorder.matchStatus()
 	logStatus := c.log.matchStatus()
 
 	if (demoStatus&2) != 0 || (logStatus&2) != 0 {
 		console.Printf("\x02Saving match...\n")
-		c.recorder.autoRecordSaveMatch()
+		c.recorder.saveMatch()
 		c.log.saveMatch()
 	} else {
 		if (demoStatus&1) != 0 || (logStatus&1) != 0 {

@@ -610,7 +610,7 @@ func (c *Client) runConnection() {
 		c.Camera.finishMove(&c.Game.Frames[startFrame].cmd)
 
 		if c.Session.demoRecording {
-			c.recorder.writeDemoCmd(&c.Game.Frames[startFrame].cmd)
+			c.recorder.writeCmd(&c.Game.Frames[startFrame].cmd)
 		}
 
 		startFrame++
@@ -926,7 +926,7 @@ func (c *Client) Init() {
 	c.initTempEntities()
 
 	c.initMatch()
-	c.recorder.initDemo()
+	c.recorder.init()
 	c.ignore.clear()
 	c.FragStats.init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
