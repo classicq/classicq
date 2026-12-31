@@ -224,7 +224,7 @@ func (c *Client) makeActive() {
 	c.Session.State = Active
 	if c.Session.DemoPlayback {
 		c.skipFrame = true
-		c.Playback.DemoStartTime = c.Session.DemoTime
+		c.Playback.StartTime = c.Session.DemoTime
 	}
 
 	if !c.Session.DemoPlayback {
@@ -458,7 +458,7 @@ func (c *Client) Disconnect() {
 	}
 
 	if c.Session.DemoPlayback {
-		c.Playback.StopPlayback()
+		c.Playback.Stop()
 	} else if c.Session.State != Disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
 		c.Session.NetChan.Transmit(final)

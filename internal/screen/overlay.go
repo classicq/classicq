@@ -355,7 +355,7 @@ func (s *Screen) drawDemoClock() {
 	if demoClock.Float() == 2 {
 		str = qtext.HourString(int(s.client.Session.DemoTime))
 	} else {
-		str = qtext.HourString(int(s.client.Session.DemoTime - s.client.Playback.DemoStartTime))
+		str = qtext.HourString(int(s.client.Session.DemoTime - s.client.Playback.StartTime))
 	}
 
 	x := s.elementX(&demoClockX, str)

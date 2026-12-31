@@ -211,7 +211,7 @@ func (c *Client) setupPacketEntity(number int, state *protocol.EntityState, chan
 				cent.oldOrigin = cent.current.Origin
 				cent.oldAngles = cent.current.Angles
 				if c.Session.mvdPlayback {
-					cent.deltaLerp = float64(c.Playback.nextDemoTime - c.Playback.oldDemoTime)
+					cent.deltaLerp = float64(c.Playback.nextTime - c.Playback.oldTime)
 					cent.startLerp = c.Session.DemoTime
 				} else {
 					cent.deltaLerp = c.Game.Time - cent.startLerp
@@ -862,7 +862,7 @@ func (c *Client) setupPlayerEntity(num int, state *PlayerState) {
 			cent.oldOrigin = cent.current.Origin
 			cent.oldAngles = cent.current.Angles
 			if c.Session.mvdPlayback {
-				cent.deltaLerp = float64(c.Playback.nextDemoTime - c.Playback.oldDemoTime)
+				cent.deltaLerp = float64(c.Playback.nextTime - c.Playback.oldTime)
 				cent.startLerp = c.Session.DemoTime
 			} else {
 				cent.deltaLerp = c.Game.Time - cent.startLerp
@@ -1428,7 +1428,7 @@ func (c *Client) mvdInitInterpolation() {
 		return
 	}
 
-	if c.Playback.nextDemoTime <= c.Playback.oldDemoTime {
+	if c.Playback.nextTime <= c.Playback.oldTime {
 		return
 	}
 
@@ -1487,7 +1487,7 @@ func (c *Client) mvdInitInterpolation() {
 			continue
 		}
 
-		predicted.oldVelocity.SetScale(&dist, 1/(c.Playback.nextDemoTime-c.Playback.oldDemoTime))
+		predicted.oldVelocity.SetScale(&dist, 1/(c.Playback.nextTime-c.Playback.oldTime))
 		predicted.oldOrigin = state.Origin
 		predicted.oldAngles = state.command.Angles
 
@@ -1515,8 +1515,8 @@ func (c *Client) mvdInterpolate() {
 	self.Velocity = oldSelf.Velocity
 	self.viewAngles = oldSelf.viewAngles
 
-	if c.mvdInterpolateOld != c.Playback.nextDemoTime {
-		c.mvdInterpolateOld = c.Playback.nextDemoTime
+	if c.mvdInterpolateOld != c.Playback.nextTime {
+		c.mvdInterpolateOld = c.Playback.nextTime
 		c.mvdInitInterpolation()
 	}
 
@@ -1528,14 +1528,14 @@ func (c *Client) mvdInterpolate() {
 		return
 	}
 
-	if c.Playback.nextDemoTime <= c.Playback.oldDemoTime {
+	if c.Playback.nextTime <= c.Playback.oldTime {
 		return
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 	oldFrame := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
-	f := float32(qtext.Bound(0.0, (c.Session.DemoTime-float64(c.Playback.oldDemoTime))/float64(c.Playback.nextDemoTime-c.Playback.oldDemoTime), 1.0))
+	f := float32(qtext.Bound(0.0, (c.Session.DemoTime-float64(c.Playback.oldTime))/float64(c.Playback.nextTime-c.Playback.oldTime), 1.0))
 
 	// interpolate nails
 	for i := 0; i < c.numProjectiles; i++ {
