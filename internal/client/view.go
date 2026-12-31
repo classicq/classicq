@@ -682,10 +682,11 @@ func (c *Client) updateViewModel() {
 	if cent.current.ModelIndex == 0 || cent.current.ModelIndex >= protocol.MaxModels {
 		return
 	}
-	gun.Model = c.Game.Models[cent.current.ModelIndex]
-	if gun.Model == nil {
+	mod := c.Game.Models[cent.current.ModelIndex]
+	if mod == nil || mod.Type != model.TypeAlias {
 		return
 	}
+	gun.Model = mod
 
 	gun.Origin = cent.current.Origin
 	gun.Angles = cent.current.Angles

@@ -217,7 +217,7 @@ func hullCheck(hull *model.Hull, num int, p1f, p2f float32, p1, p2 *qmath.Vec3, 
 	for hullPointContents(hull, hull.FirstClipNode, &mid) == model.ContentsSolid {
 		// shouldn't really happen, but does occasionally
 		frac = float32(float64(frac) - 0.1)
-		if frac < 0 {
+		if !(frac >= 0) { // written so that a NaN ends the loop too
 			trace.Fraction = midf
 			trace.EndPos = mid
 			console.DPrintf("backup past 0\n")

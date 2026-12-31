@@ -630,9 +630,9 @@ func (c *Client) linkPacketEntities() {
 		}
 
 		ent.Model = mod
-		if state.ModelIndex == c.ModelIndices[modelRocket] {
-			if RocketToGrenade.Float() != 0 && c.ModelIndices[modelGrenade] != -1 {
-				ent.Model = c.Game.Models[c.ModelIndices[modelGrenade]]
+		if state.ModelIndex == c.ModelIndices[modelRocket] && RocketToGrenade.Float() != 0 {
+			if i := c.ModelIndices[modelGrenade]; i != -1 && c.Game.Models[i] != nil {
+				ent.Model = c.Game.Models[i]
 			}
 		}
 		ent.SkinNum = state.SkinNum

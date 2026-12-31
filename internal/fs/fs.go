@@ -336,6 +336,23 @@ func AddGameDir(dir string) {
 	}
 }
 
+// ValidGameDir reports whether dir can name a game directory: a single file
+// name that fits the search path under every base directory.
+func ValidGameDir(dir string) bool {
+	if strings.Contains(dir, "..") || strings.ContainsAny(dir, `/\:`) {
+		return false
+	}
+	if len(dir)+2 >= qtext.MaxQPath {
+		return false
+	}
+	for _, base := range baseDirs {
+		if len(base)+len(dir)+2 >= qtext.MaxOSPath {
+			return false
+		}
+	}
+	return true
+}
+
 // SetGameDir switches to another game directory: the search path drops
 // the old one and gets the new one.
 func SetGameDir(dir string) {

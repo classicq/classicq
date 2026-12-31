@@ -272,6 +272,9 @@ func loadBSPX(data []byte) *bspxHeader {
 func (m *Model) loadBrush(buffer []byte) error {
 	m.Type = TypeBrush
 
+	if len(buffer) < headerSize {
+		return errors.New("file too short for a map")
+	}
 	hdr := readHeader(buffer)
 
 	m.BSPVersion = int(hdr.version)
