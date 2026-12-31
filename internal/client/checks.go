@@ -14,17 +14,7 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
-	"github.com/classicq/classicq/internal/version"
 )
-
-func (c *Client) versionReply() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitatedClientNum], versionOSNames[c.imitatedOSNum])
-	if c.imitatedClientNum == clientClassicQ {
-		// braces make the text white in the chat of the clients that parse them
-		reply = "{" + reply + "}"
-	}
-	cmd.AddText("say " + reply + "\n")
-}
 
 func (c *Client) serverReply() {
 	var addr sys.Addr

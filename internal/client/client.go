@@ -28,7 +28,6 @@ import (
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
-	"github.com/classicq/classicq/internal/version"
 	"github.com/classicq/classicq/internal/wad"
 )
 
@@ -146,96 +145,6 @@ func (c *Client) netLagEzCheatChanged(v *cvar.Var, str string) bool {
 	if c.Session.Conn != nil {
 		c.Session.Conn.setLagEzCheat(qmath.Btoi(value != 0))
 	}
-	return false
-}
-
-const (
-	clientClassicQ = iota
-	clientEzQuake1144
-	clientEzQuake1517
-	clientEzQuake182
-	clientFuhQuake031
-)
-
-var validClientNames = []string{
-	"none",
-	"ezquake-1144",
-	"ezquake-1517",
-	"ezquake-1.8.2",
-	"FuhQuake-0.31-675",
-}
-
-var versionClientNames = []string{
-	"classicQ v" + version.Number,
-	"ezQuake version 1144",
-	"ezQuake version 1517",
-	"ezQuake 1.8.2 stable (build 2029)",
-	"FuhQuake version 0.31 (build 675)",
-}
-
-var validOSNames = []string{
-	"none",
-	"Cygwin",
-	"Linux",
-	"MorphOS",
-	"Win32",
-}
-
-var versionOSNames = []string{
-	version.Platform,
-	"Cygwin",
-	"Linux",
-	"MorphOS",
-	"Win32",
-}
-
-func (c *Client) imitateClientChanged(v *cvar.Var, str string) bool {
-	i := 0
-	for ; i < len(validClientNames); i++ {
-		if qtext.CompareFold(validClientNames[i], str) == 0 {
-			break
-		}
-	}
-
-	if i == len(validClientNames) {
-		console.Printf("Client name \"%s\" is invalid. Valid client names are:\n", str)
-		for i := range validClientNames {
-			console.Printf(" - %s\n", validClientNames[i])
-		}
-		return true
-	}
-
-	if qtext.CompareFold(str, validClientNames[c.imitatedClientNum]) == 0 {
-		return false
-	}
-
-	c.imitatedClientNum = i
-
-	c.initClientVersionInfo()
-
-	console.Printf("Client information will be updated after (re)connecting to a server.\n")
-
-	return false
-}
-
-func (c *Client) imitateOSChanged(v *cvar.Var, str string) bool {
-	i := 0
-	for ; i < len(validOSNames); i++ {
-		if qtext.CompareFold(validOSNames[i], str) == 0 {
-			break
-		}
-	}
-
-	if i == len(validOSNames) {
-		console.Printf("OS name \"%s\" is invalid. Valid OS names are:\n", str)
-		for i := range validOSNames {
-			console.Printf(" - %s\n", validOSNames[i])
-		}
-		return true
-	}
-
-	c.imitatedOSNum = i
-
 	return false
 }
 
@@ -963,25 +872,6 @@ func (c *Client) Register() {
 	cmd.AddMacro("connectiontype", c.macroConnectionType)
 	cmd.AddMacro("demoplayback", c.macroDemoPlayback)
 	cmd.AddMacro("matchstatus", c.macroServerStatus)
-}
-
-func (c *Client) initClientVersionInfo() {
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*FuhQuake")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*client")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*Fodquake")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*classicQ")
-
-	if c.imitatedClientNum == clientEzQuake1144 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1144", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake1517 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1517", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake182 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 2029", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientFuhQuake031 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*FuhQuake", "0.31", protocol.MaxInfoString)
-	} else {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*classicQ", version.Number, protocol.MaxInfoString)
-	}
 }
 
 // Init brings the client up once the configuration has run: the palette, the
