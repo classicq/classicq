@@ -153,7 +153,7 @@ var playerModelName = "pmodel"
 
 // ModelFileLoaded sees every model file before it is parsed.
 func (c *Client) ModelFileLoaded(name string, data []byte) {
-	c.checkModelFile(name, data)
+	c.checks.checkModelFile(name, data)
 
 	// the server compares the player and eyes models with its own
 	var key string
@@ -752,8 +752,8 @@ func (c *Client) Register() {
 	netMaxFPS.OnChange = c.netMaxFPSChanged
 	netLag.OnChange = c.netLagChanged
 	netLagEzCheat.OnChange = c.netLagEzCheatChanged
-	imitateClient.OnChange = c.imitateClientChanged
-	imitateOS.OnChange = c.imitateOSChanged
+	imitateClient.OnChange = c.imitation.imitateClientChanged
+	imitateOS.OnChange = c.imitation.imitateOSChanged
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&whiteText)
@@ -893,11 +893,11 @@ func (c *Client) Init() {
 	if c.basePalette, err = fs.Load("gfx/palette.lmp"); err != nil {
 		sys.Fatalf("%v", err)
 	}
-	c.checkModelFile("gfx/palette.lmp", c.basePalette)
+	c.checks.checkModelFile("gfx/palette.lmp", c.basePalette)
 	if c.colormap, err = fs.Load("gfx/colormap.lmp"); err != nil {
 		sys.Fatalf("%v", err)
 	}
-	c.checkModelFile("gfx/colormap.lmp", c.colormap)
+	c.checks.checkModelFile("gfx/colormap.lmp", c.colormap)
 
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
@@ -910,7 +910,7 @@ func (c *Client) Init() {
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
 	c.mixer.FileLoaded = func(name string, data []byte) {
-		c.checkModelFile(name, data)
+		c.checks.checkModelFile(name, data)
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
 	c.mixer.NoDevice = c.window.NoDisplay // no SDL to open one with
@@ -918,7 +918,7 @@ func (c *Client) Init() {
 
 	c.Session.UserInfo = c.Session.UserInfo.SetStar("*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
-	c.initClientVersionInfo()
+	c.imitation.initClientVersionInfo()
 
 	c.initEntities()
 	c.initTempEntities()

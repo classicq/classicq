@@ -1431,7 +1431,7 @@ func (c *Client) parsePrint() {
 
 		flags = c.categorizeMessage(s, &offset)
 
-		c.checkRequest(s, flags, offset)
+		c.checks.checkRequest(s, flags, offset)
 
 		if c.ignore.matches(s, flags, offset) {
 			return

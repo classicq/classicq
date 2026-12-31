@@ -592,7 +592,9 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.mixer = mixer
 	c.mouse = mouse
 
+	c.imitation = imitation{session: &c.Session}
 	c.ignore = ignore{game: &c.Game, session: &c.Session}
+	c.checks = checks{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, imitation: &c.imitation}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01
