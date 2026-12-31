@@ -148,17 +148,8 @@ const (
 	Active                    // everything is in and frames can be rendered
 )
 
-type downloadType int // download type
-
-const (
-	downloadNone downloadType = iota
-	downloadModel
-	downloadSound
-	downloadSingle
-)
-
 // Session is what lasts through any number of connections: the connection
-// itself, the clocks, the download and the demo in progress.
+// itself, the clocks and the demo in progress.
 type Session struct {
 	// connection information
 	State State
@@ -189,15 +180,6 @@ type Session struct {
 	// from the one of the file system
 	GameDirFile string
 	gameDir     string
-
-	Download          *os.File // file transfer from server
-	downloadTempName  string
-	DownloadName      string
-	downloadNumber    int
-	downloadType      downloadType
-	DownloadPercent   int
-	DownloadRate      int // KB/s, average since the download started
-	downloadStartTime float64
 
 	// demo recording info must be here, because record is started before
 	// entering a map (and clearing Game)
@@ -401,23 +383,14 @@ type Client struct {
 	netFrom    sys.Addr
 	netMessage protocol.Buffer
 
-	// server messages and downloads
-	oldParseCountMod      int
-	parseCountMod         int
-	parseCountTime        float64
-	chunkedDownloadNumber int // bumped per file header, never reset
-	chunkedSize           int
-	chunkedReceivedBytes  int
-	chunkedFirstBlock     int
-	chunkedBlockCycle     int
-	chunkedLastPushTime   float64
-	uploadData            []byte
-	uploadPos             int
-	uploadSize            int
-	CenterString          string
-	CenterTimeStart       float32 // for slow victory printing
-	CenterTimeOff         float32
-	CenterLines           int
+	// server messages
+	oldParseCountMod int
+	parseCountMod    int
+	parseCountTime   float64
+	CenterString     string
+	CenterTimeStart  float32 // for slow victory printing
+	CenterTimeOff    float32
+	CenterLines      int
 
 	// entities
 	modelNames            [numKnownModels]string
@@ -545,6 +518,7 @@ type Client struct {
 	imitation imitation
 	ignore    ignore
 	checks    checks
+	upload    upload
 
 	// The large tables come last to keep what the frame reads most at small
 	// offsets.
@@ -563,7 +537,7 @@ type Client struct {
 	explosions       [maxExplosions]explosion
 	netMessageBuffer [protocol.MaxMsgLen * 2]byte
 	PacketLatency    [netTimings]int
-	chunkedReceived  [maxChunks]int
+	Download         Download
 	modelItems       [protocol.MaxModels]*item
 	weaponClasses    [maxWeaponClasses]weaponClass
 	fragFile         fragFile

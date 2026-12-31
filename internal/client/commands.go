@@ -292,17 +292,17 @@ func (c *Client) downloadCommand() {
 		return
 	}
 
-	c.Session.DownloadName = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	c.Download.DownloadName = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	for p := 0; ; {
-		q := strings.IndexByte(c.Session.DownloadName[p:], '/')
+		q := strings.IndexByte(c.Download.DownloadName[p:], '/')
 		if q < 0 {
 			break
 		}
-		sys.Mkdir(c.Session.DownloadName[:p+q])
+		sys.Mkdir(c.Download.DownloadName[:p+q])
 		p += q + 1
 	}
-	c.Session.downloadTempName = c.Session.DownloadName
-	c.Session.downloadType = downloadSingle
+	c.Download.downloadTempName = c.Download.DownloadName
+	c.Download.downloadType = downloadSingle
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
@@ -563,7 +563,7 @@ changing, fullserverinfo, nextul, stopul
 func (c *Client) changingCommand() {
 	c.Game.Intermission = 0
 
-	if c.Session.Download != nil { // don't change when downloading
+	if c.Download.Download != nil { // don't change when downloading
 		return
 	}
 

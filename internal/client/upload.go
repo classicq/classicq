@@ -13,20 +13,26 @@ import (
 	"github.com/classicq/classicq/internal/protocol"
 )
 
+type upload struct {
+	uploadData []byte
+	uploadPos  int
+	uploadSize int
+}
+
 func (c *Client) nextUpload() {
-	if c.uploadData == nil {
+	if c.upload.uploadData == nil {
 		return
 	}
 
-	r := min(c.uploadSize-c.uploadPos, 768)
-	buffer := c.uploadData[c.uploadPos : c.uploadPos+r]
+	r := min(c.upload.uploadSize-c.upload.uploadPos, 768)
+	buffer := c.upload.uploadData[c.upload.uploadPos : c.upload.uploadPos+r]
 
-	c.uploadPos += r
-	size := c.uploadSize
+	c.upload.uploadPos += r
+	size := c.upload.uploadSize
 	if size == 0 {
 		size = 1
 	}
-	percent := c.uploadPos * 100 / size
+	percent := c.upload.uploadPos * 100 / size
 
 	chunk := make([]byte, 0, 4+r)
 	chunk = append(chunk, protocol.ClcUpload)
@@ -35,25 +41,25 @@ func (c *Client) nextUpload() {
 	chunk = append(chunk, buffer...)
 	c.Session.Conn.AppendReliable(chunk)
 
-	console.DPrintf("UPLOAD: %6d: %d written\n", c.uploadPos-r, r)
+	console.DPrintf("UPLOAD: %6d: %d written\n", c.upload.uploadPos-r, r)
 
-	if c.uploadPos != c.uploadSize {
+	if c.upload.uploadPos != c.upload.uploadSize {
 		return
 	}
 
 	console.Printf("Upload completed\n")
 
-	c.uploadData = nil
-	c.uploadPos = 0
-	c.uploadSize = 0
+	c.upload.uploadData = nil
+	c.upload.uploadPos = 0
+	c.upload.uploadSize = 0
 }
 
 func (c *Client) uploading() bool {
-	return c.uploadData != nil
+	return c.upload.uploadData != nil
 }
 
 func (c *Client) stopUpload() {
-	c.uploadData = nil
+	c.upload.uploadData = nil
 }
 
 func (c *Client) startUpload(filename string) {
@@ -72,16 +78,16 @@ func (c *Client) startUpload(filename string) {
 
 	console.DPrintf("Upload starting of %d...\n", size)
 
-	c.uploadData = make([]byte, size)
-	if n, _ := io.ReadFull(f, c.uploadData); n != size {
+	c.upload.uploadData = make([]byte, size)
+	if n, _ := io.ReadFull(f, c.upload.uploadData); n != size {
 		f.Close()
 		c.stopUpload()
 		return
 	}
 	f.Close()
 
-	c.uploadSize = size
-	c.uploadPos = 0
+	c.upload.uploadSize = size
+	c.upload.uploadPos = 0
 
 	c.nextUpload()
 }

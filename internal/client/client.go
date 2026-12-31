@@ -413,8 +413,8 @@ func (c *Client) clearState() {
 	console.DPrintf("Clearing memory\n")
 
 	c.cleanupActiveDownload(false)
-	c.Session.downloadType = downloadNone
-	c.Session.downloadNumber = 0
+	c.Download.downloadType = downloadNone
+	c.Download.downloadNumber = 0
 
 	c.ClearTempEntities()
 	c.clearScene()
@@ -480,8 +480,8 @@ func (c *Client) Disconnect() {
 	c.Camera.reset()
 
 	c.cleanupActiveDownload(false)
-	c.Session.downloadType = downloadNone
-	c.Session.downloadNumber = 0
+	c.Download.downloadType = downloadNone
+	c.Download.downloadNumber = 0
 
 	c.stopUpload()
 	cmd.DeleteServerAliases()
@@ -507,7 +507,7 @@ func (c *Client) disconnectCommand() {
 
 // The server is changing levels
 func (c *Client) reconnectCommand() {
-	if c.Session.Download != nil { // don't change when downloading
+	if c.Download.Download != nil { // don't change when downloading
 		return
 	}
 
