@@ -4,7 +4,6 @@
 package client
 
 import (
-	"bufio"
 	"os"
 	"time"
 
@@ -495,14 +494,7 @@ type Client struct {
 
 	MapGroups MapGroups
 
-	// match log
-	logFile          *os.File
-	logWriter        *bufio.Writer // stdio buffering
-	logFilename      string
-	autoLogging      bool
-	logAutoMatchName string
-	tempLogReady     bool
-	logAutoStartTime float32
+	log consoleLog
 
 	// frag messages
 	numWeaponClasses int
