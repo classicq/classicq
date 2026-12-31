@@ -477,7 +477,7 @@ func (c *Client) Disconnect() {
 		c.Session.Conn = nil
 	}
 
-	c.Camera.camReset()
+	c.Camera.reset()
 
 	c.cleanupActiveDownload(false)
 	c.Session.downloadType = downloadNone
@@ -605,7 +605,7 @@ func (c *Client) runConnection() {
 	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startFrame, &numFrames)
 
 	for numFrames != 0 {
-		c.Camera.camFinishMove(&c.Game.Frames[startFrame].cmd)
+		c.Camera.finishMove(&c.Game.Frames[startFrame].cmd)
 
 		if c.Session.demoRecording {
 			c.writeDemoCmd(&c.Game.Frames[startFrame].cmd)
@@ -1057,7 +1057,7 @@ func (c *Client) Update() {
 		c.sendChunkedDownloadRequests()
 		if c.Game.Spectator != 0 {
 			var cmd protocol.UserCmd
-			c.Camera.camTrack(&cmd)
+			c.Camera.track(&cmd)
 		}
 	} else if c.Session.mvdPlayback {
 		frame := &c.Game.Frames[c.Session.NetChan.OutgoingSequence&protocol.UpdateMask]
@@ -1069,11 +1069,11 @@ func (c *Client) Update() {
 
 		// if we are spectator, try autocam
 		if c.Game.Spectator != 0 {
-			c.Camera.camTrack(cmd)
+			c.Camera.track(cmd)
 		}
 
 		c.finishMove(cmd)
-		c.Camera.camFinishMove(cmd)
+		c.Camera.finishMove(cmd)
 
 		c.Session.NetChan.OutgoingSequence++
 	}
@@ -1081,7 +1081,7 @@ func (c *Client) Update() {
 	c.teamplayFrame()
 
 	if c.Session.State >= onServer { // !!! Tonik
-		c.Camera.camSetViewPlayer()
+		c.Camera.setViewPlayer()
 
 		// Set up prediction for other players
 		c.setUpPlayerPrediction(false)

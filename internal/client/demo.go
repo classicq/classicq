@@ -613,7 +613,7 @@ func (c *Client) getDemoMessage() bool {
 				c.Game.viewAngles[j] = lef32(angles[4*j:])
 			}
 			if c.Game.Spectator != 0 {
-				c.Camera.camTryLock()
+				c.Camera.tryLock()
 			}
 			if c.Session.demoRecording {
 				c.writeDemoCmd(pcmd)

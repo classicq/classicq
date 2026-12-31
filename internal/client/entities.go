@@ -901,7 +901,7 @@ func (c *Client) parsePlayerInfo() {
 
 		if c.Session.findTrack && info.stats[protocol.StatHealth] > 0 {
 			c.Camera.AutoCam = CamTrack
-			c.Camera.camLock(num)
+			c.Camera.lock(num)
 			c.Camera.idealTrack = num
 			c.Session.findTrack = false
 		}
@@ -1177,7 +1177,7 @@ func (c *Client) linkPlayers() {
 		}
 
 		// the player object never gets added
-		if j == c.Game.PlayerNum || !c.Camera.camDrawPlayer(j) {
+		if j == c.Game.PlayerNum || !c.Camera.drawPlayer(j) {
 			continue
 		}
 
