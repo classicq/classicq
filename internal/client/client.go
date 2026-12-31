@@ -928,7 +928,7 @@ func (c *Client) Init() {
 	c.initMatch()
 	c.initDemo()
 	c.ignore.clear()
-	c.FragStats.initStats()
+	c.FragStats.init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 }
 

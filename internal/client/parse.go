@@ -231,7 +231,7 @@ func (c *Client) nextModelDownload() {
 	c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
 	c.teamplayNewMap()
 	c.matchNewMap()
-	c.FragStats.statsNewMap()
+	c.FragStats.newMap()
 	c.renderer.FlatNewMap(MapName.String())
 
 	if c.Session.Conn != nil {
@@ -756,7 +756,7 @@ func (c *Client) playerEnterSlot(player *Player) {
 	player.ignored = false
 	slot := c.Game.slotOf(player)
 	c.oldPlayerStates[slot] = PlayerState{}
-	c.FragStats.statsEnterSlot(slot)
+	c.FragStats.enterSlot(slot)
 }
 
 func playerLeaveSlot(player *Player) {
@@ -943,7 +943,7 @@ func (c *Client) flushPrint(s string, level int, team bool, offset int) {
 	}
 
 	c.searchForMsgTriggers(s[offset:], level)
-	c.FragStats.statsParsePrint(s, level)
+	c.FragStats.parsePrint(s, level)
 }
 
 // Returns the text from the innermost proxy name on, or false when there is
