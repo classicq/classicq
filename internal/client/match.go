@@ -712,7 +712,7 @@ func (c *Client) startMatch() {
 	c.autoRecordStartMatch(c.matchState.matchName)
 	c.log.startMatch(c.matchState.matchName)
 
-	c.statsReset()
+	c.FragStats.statsReset()
 }
 
 func (c *Client) matchClearState() {

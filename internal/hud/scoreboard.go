@@ -75,7 +75,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 
 	statsWidth := 0
 	statsTeam, statsTouches, statsCaps := 0, 0, 0
-	if scoreboardShowFrags.Float() != 0 && h.client.StatsActive() {
+	if scoreboardShowFrags.Float() != 0 && h.client.FragStats.StatsActive() {
 		if rankWidth+statsWidth+rankWidthBasicStats < int(h.renderer.ConWidth)-16 {
 			statsWidth += rankWidthBasicStats
 			if h.client.Game.Teamplay != 0 {
@@ -86,7 +86,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 						statsTeam++
 					}
 				}
-				if h.client.FlagStatsParsed() {
+				if h.client.FragStats.FlagStatsParsed() {
 					if rankWidth+statsWidth+rankWidthTouchStats < int(h.renderer.ConWidth)-16 {
 						statsWidth += rankWidthTouchStats
 						statsTouches++
@@ -301,9 +301,9 @@ func (h *HUD) drawDeathmatchOverlay() {
 			h.renderer.DrawString(x, y, scoreRow)
 
 			if statsWidth != 0 {
-				h.client.BasicStats(k, playerStats[:])
+				h.client.FragStats.BasicStats(k, playerStats[:])
 				if statsTouches != 0 || statsCaps != 0 {
-					h.client.FlagStats(k, playerStats[4:])
+					h.client.FragStats.FlagStats(k, playerStats[4:])
 				}
 
 				scoreRow = ""
