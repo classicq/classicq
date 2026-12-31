@@ -496,14 +496,6 @@ type Client struct {
 
 	log consoleLog
 
-	// frag messages
-	numWeaponClasses int
-	fragMsgIndexes   [26]int
-	flagDropped      bool
-	flagTouched      bool
-	flagCaptured     bool
-	statsLastGameDir string
-
 	ruleset   ruleset // a copy of the one in effect
 	imitation imitation
 	ignore    ignore
@@ -529,9 +521,7 @@ type Client struct {
 	PacketLatency    [netTimings]int
 	Download         Download
 	modelItems       [protocol.MaxModels]*item
-	weaponClasses    [maxWeaponClasses]weaponClass
-	fragFile         fragFile
-	fragStats        [protocol.MaxClients]fragStats
+	FragStats        FragStats
 
 	// the game, wiped at every server signon, and its entities
 	Game     Game
