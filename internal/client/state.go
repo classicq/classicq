@@ -520,6 +520,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.FragStats = FragStats{game: &c.Game, session: &c.Session}
 	c.movie = movie{session: &c.Session, host: host}
 	c.recorder = recorder{game: &c.Game, session: &c.Session, entities: &c.entities, move: &c.moveState, scene: &c.Scene, netMessage: &c.netMessage}
+	c.Playback = Playback{game: &c.Game, session: &c.Session, camera: &c.Camera, movie: &c.movie, recorder: &c.recorder}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01

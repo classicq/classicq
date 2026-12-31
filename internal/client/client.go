@@ -458,7 +458,7 @@ func (c *Client) Disconnect() {
 	}
 
 	if c.Session.DemoPlayback {
-		c.StopPlayback()
+		c.Playback.StopPlayback()
 	} else if c.Session.State != Disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
 		c.Session.NetChan.Transmit(final)
