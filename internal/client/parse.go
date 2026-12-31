@@ -110,16 +110,16 @@ func (c *Client) readAngle() float32 {
 
 // writeCoord and writeAngle write what readCoord and
 // readAngle read back on this connection.
-func (c *Client) writeCoord(buf *protocol.Buffer, f float32) {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
+func (s *Session) writeCoord(buf *protocol.Buffer, f float32) {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
 		buf.WriteFloat32(f)
 	} else {
 		buf.WriteCoord(f)
 	}
 }
 
-func (c *Client) writeAngle(buf *protocol.Buffer, f float32) {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
+func (s *Session) writeAngle(buf *protocol.Buffer, f float32) {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
 		buf.WriteAngle16(f)
 	} else {
 		buf.WriteAngle(f)

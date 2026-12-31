@@ -358,8 +358,8 @@ func (c *Client) writeStartupData() {
 			buf.WriteUint8(0)
 			buf.WriteUint8(ent.SkinNum)
 			for k := range 3 {
-				c.writeCoord(&buf, ent.Origin[k])
-				c.writeAngle(&buf, ent.Angles[k])
+				c.Session.writeCoord(&buf, ent.Origin[k])
+				c.Session.writeAngle(&buf, ent.Angles[k])
 			}
 		}
 
@@ -392,8 +392,8 @@ func (c *Client) writeStartupData() {
 				buf.WriteUint8(es.Colormap)
 				buf.WriteUint8(es.SkinNum)
 				for j := range 3 {
-					c.writeCoord(&buf, es.Origin[j])
-					c.writeAngle(&buf, es.Angles[j])
+					c.Session.writeCoord(&buf, es.Origin[j])
+					c.Session.writeAngle(&buf, es.Angles[j])
 				}
 			}
 
