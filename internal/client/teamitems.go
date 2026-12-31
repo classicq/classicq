@@ -819,7 +819,7 @@ func (c *Client) isEyesModel(x int) bool {
 }
 
 func (c *Client) parseWeaponModel(mod *model.Model) {
-	if c.Game.TeamFortress && (c.Game.Spectator == 0 || c.TrackNum() != -1) {
+	if c.Game.TeamFortress && (c.Game.Spectator == 0 || c.Camera.TrackNum() != -1) {
 		if mod != nil && c.lastWeaponModel == nil {
 			c.execTrigger("f_reloadend")
 		} else if mod == nil && c.lastWeaponModel != nil {

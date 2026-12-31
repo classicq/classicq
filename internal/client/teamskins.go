@@ -17,7 +17,7 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 	name := c.Game.Players[slot].userInfo.Value("skin")
 
 	if c.Game.Spectator != 0 {
-		ourPlayerNum = c.TrackNum()
+		ourPlayerNum = c.Camera.TrackNum()
 	} else {
 		ourPlayerNum = c.Game.PlayerNum
 	}
@@ -75,7 +75,7 @@ func (c *Client) calculateColorsForPlayer(slot uint) {
 	var ourPlayerNum int
 
 	if c.Game.Spectator != 0 {
-		ourPlayerNum = c.TrackNum()
+		ourPlayerNum = c.Camera.TrackNum()
 	} else {
 		ourPlayerNum = c.Game.PlayerNum
 	}
@@ -138,7 +138,7 @@ func (c *Client) skinForcingChanged(v *cvar.Var) {
 
 func (c *Client) teamplayFrame() {
 	if c.Game.Spectator != 0 {
-		num := c.TrackNum()
+		num := c.Camera.TrackNum()
 		if num != -1 && num != c.ourLastPlayerNum {
 			c.recalculateSkins()
 			c.recalculateColors()

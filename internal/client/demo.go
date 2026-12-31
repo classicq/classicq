@@ -613,7 +613,7 @@ func (c *Client) getDemoMessage() bool {
 				c.Game.viewAngles[j] = lef32(angles[4*j:])
 			}
 			if c.Game.Spectator != 0 {
-				c.camTryLock()
+				c.Camera.camTryLock()
 			}
 			if c.Session.demoRecording {
 				c.writeDemoCmd(pcmd)
@@ -675,12 +675,12 @@ func (c *Client) getDemoMessage() bool {
 			if c.Session.mvdPlayback {
 				switch c.Session.lastType {
 				case protocol.DemMultiple:
-					trackNum := c.TrackNum()
+					trackNum := c.Camera.TrackNum()
 					if trackNum == -1 || c.Session.lastTo&(1<<uint(trackNum)) == 0 {
 						continue
 					}
 				case protocol.DemSingle:
-					trackNum := c.TrackNum()
+					trackNum := c.Camera.TrackNum()
 					if trackNum == -1 || c.Session.lastTo != c.Camera.SpecTrack {
 						continue
 					}

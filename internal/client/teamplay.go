@@ -185,7 +185,7 @@ player "unnamed" in your team and "(unnamed)" in the enemy team. The result will
 func (c *Client) categorizeMessage(s string, offset *int) int {
 	trackNum := -1
 	if c.Game.Spectator != 0 {
-		trackNum = c.TrackNum()
+		trackNum = c.Camera.TrackNum()
 	}
 	var team string
 	if c.Game.Spectator != 0 && trackNum != -1 {

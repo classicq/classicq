@@ -26,7 +26,7 @@ func (h *HUD) playerNum() int {
 	myNum := -1
 
 	if h.client.Game.Spectator != 0 {
-		myNum = h.client.TrackNum()
+		myNum = h.client.Camera.TrackNum()
 	}
 	if h.client.Game.Spectator == 0 || myNum == -1 {
 		myNum = h.client.Game.PlayerNum

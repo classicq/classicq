@@ -390,7 +390,7 @@ func (c *Client) jumpDown() {
 		c.Game.waterLevel >= 2 &&
 		(!c.Game.TeamFortress || c.ForwardButton.State&1 == 0) {
 		c.upDown()
-	} else if condition && c.Game.Spectator != 0 && c.TrackNum() == -1 {
+	} else if condition && c.Game.Spectator != 0 && c.Camera.TrackNum() == -1 {
 		c.upDown()
 	} else {
 		if c.Session.Conn != nil {

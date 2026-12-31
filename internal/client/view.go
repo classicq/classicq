@@ -521,7 +521,7 @@ func (c *Client) addViewWeapon(bob float32) {
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && FOV.Float() > 90) ||
 		(c.viewMessage.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
-		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.camDrawViewModel() {
+		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.Camera.camDrawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
 	}

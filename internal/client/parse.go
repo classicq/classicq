@@ -1064,7 +1064,7 @@ func (c *Client) parseStartSoundPacket() {
 	}
 
 	if c.Session.mvdPlayback {
-		trackNum := c.TrackNum()
+		trackNum := c.Camera.TrackNum()
 		if c.Game.Spectator != 0 && trackNum != -1 && ent == trackNum+1 {
 			ent = c.Game.PlayerNum + 1
 		}
@@ -1147,7 +1147,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 	updateSkin := allKeys ||
 		(player.Spectator == 0 && (key == "skin" || colorsChanged || teamChanged))
 
-	if (c.Game.Spectator != 0 && c.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
+	if (c.Game.Spectator != 0 && c.Camera.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
 		if teamChanged {
 			c.recalculateSkins()
 			c.recalculateColors()
@@ -1547,7 +1547,7 @@ func (c *Client) setStat(stat int, value int) {
 		if c.Session.lastTo >= 0 && c.Session.lastTo < protocol.MaxClients {
 			c.Game.Players[c.Session.lastTo].stats[stat] = value
 		}
-		if c.TrackNum() != c.Session.lastTo {
+		if c.Camera.TrackNum() != c.Session.lastTo {
 			return
 		}
 	}
@@ -1745,13 +1745,13 @@ func (c *Client) parseServerMessage() {
 			if c.Session.mvdPlayback {
 				j = c.netMessage.ReadUint8()
 				c.mvdFixAngle |= 1 << uint(j)
-				if j != c.TrackNum() {
+				if j != c.Camera.TrackNum() {
 					for i = range 3 {
 						c.readAngle()
 					}
 				}
 			}
-			if !c.Session.mvdPlayback || (c.Session.mvdPlayback && j == c.TrackNum()) {
+			if !c.Session.mvdPlayback || (c.Session.mvdPlayback && j == c.Camera.TrackNum()) {
 				for i = range 3 {
 					c.Game.viewAngles[i] = c.readAngle()
 				}

@@ -901,7 +901,7 @@ func (c *Client) parsePlayerInfo() {
 
 		if c.Session.findTrack && info.stats[protocol.StatHealth] > 0 {
 			c.Camera.AutoCam = CamTrack
-			c.camLock(num)
+			c.Camera.camLock(num)
 			c.Camera.idealTrack = num
 			c.Session.findTrack = false
 		}
@@ -1177,7 +1177,7 @@ func (c *Client) linkPlayers() {
 		}
 
 		// the player object never gets added
-		if j == c.Game.PlayerNum || !c.camDrawPlayer(j) {
+		if j == c.Game.PlayerNum || !c.Camera.camDrawPlayer(j) {
 			continue
 		}
 
@@ -1450,7 +1450,7 @@ func (c *Client) mvdInitInterpolation() {
 
 		predicted.predict = false
 
-		trackNum := c.TrackNum()
+		trackNum := c.Camera.TrackNum()
 		if c.mvdFixAngle&(1<<uint(i)) != 0 {
 			if i == trackNum {
 				state.command.Angles = c.Game.viewAngles

@@ -239,7 +239,7 @@ func (s *Screen) drawSpeed() {
 	var myNum int
 	if s.client.Game.Spectator == 0 {
 		myNum = s.client.Game.PlayerNum
-	} else if myNum = s.client.TrackNum(); myNum == -1 {
+	} else if myNum = s.client.Camera.TrackNum(); myNum == -1 {
 		myNum = s.client.Game.PlayerNum
 	}
 
@@ -392,7 +392,7 @@ func (s *Screen) setupAutoID() {
 	}
 
 	if s.client.Game.Spectator != 0 {
-		trackNum = s.client.TrackNum()
+		trackNum = s.client.Camera.TrackNum()
 	}
 
 	var visItem client.ItemVis
