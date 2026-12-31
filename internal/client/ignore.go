@@ -96,7 +96,7 @@ func (c *Client) ignoreCommand() {
 		return
 	}
 
-	slot := c.playerStringToSlot(qtext.Argv(1))
+	slot := c.Game.playerStringToSlot(qtext.Argv(1))
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == playerNameNoMatch {
@@ -135,7 +135,7 @@ func (c *Client) ignoreIDCommand() {
 		}
 	}
 	userID := qtext.ParseInt(arg)
-	slot := c.playerIDToSlot(userID)
+	slot := c.Game.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
@@ -157,7 +157,7 @@ func (c *Client) unignoreCommand() {
 		return
 	}
 
-	slot := c.playerStringToSlot(qtext.Argv(1))
+	slot := c.Game.playerStringToSlot(qtext.Argv(1))
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), qtext.ParseInt(qtext.Argv(1)))
 	} else if slot == playerNameNoMatch {
@@ -188,7 +188,7 @@ func (c *Client) unignoreIDCommand() {
 		}
 	}
 	userID := qtext.ParseInt(arg)
-	slot := c.playerIDToSlot(userID)
+	slot := c.Game.playerIDToSlot(userID)
 	if slot == playerIDNoMatch {
 		console.Printf("%s : no player with userid %d\n", qtext.Argv(0), userID)
 		return
@@ -367,7 +367,7 @@ func (c *Client) ignoreMessage(s string, flags, offset int) bool {
 	length := qtext.Bound(0, q-p+1, 31)
 	name := qtext.Substr(s, p, length)
 
-	slot := c.playerNameToSlot(name)
+	slot := c.Game.playerNameToSlot(name)
 	if slot == playerNameNoMatch {
 		return false
 	}
@@ -446,7 +446,7 @@ func (c *Client) ignorePreNewMap() {
 
 func (c *Client) ignorePostNewMap() {
 	for _, v := range slices.Backward(c.ignoredNames) {
-		slot := c.playerStringToSlot(v)
+		slot := c.Game.playerStringToSlot(v)
 
 		if slot != playerIDNoMatch && slot != playerNameNoMatch {
 			c.ignoreListAdd(slot)

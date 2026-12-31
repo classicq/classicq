@@ -1162,18 +1162,9 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 	}
 }
 
-func (c *Client) slotOf(player *Player) int {
-	for i := range c.Game.Players {
-		if &c.Game.Players[i] == player {
-			return i
-		}
-	}
-	return -1
-}
-
 func (c *Client) playerEnterSlot(player *Player) {
 	player.ignored = false
-	slot := c.slotOf(player)
+	slot := c.Game.slotOf(player)
 	c.oldPlayerStates[slot] = PlayerState{}
 	c.statsEnterSlot(slot)
 }

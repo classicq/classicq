@@ -134,7 +134,7 @@ func (h *HUD) sortTeams() {
 			h.teams[j].frags = s.Frags
 			h.teams[j].players = 1
 			if h.client.Game.TeamFortress {
-				h.teams[j].topColor = h.client.TFTeamToColor(t)
+				h.teams[j].topColor = h.client.Game.TFTeamToColor(t)
 				h.teams[j].bottomColor = h.teams[j].topColor
 			} else {
 				h.teams[j].topColor, h.teams[j].bottomColor = playerColors(s)
@@ -210,8 +210,8 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 
 	var teamOne, teamTwo string
 	if h.client.Game.TeamFortress {
-		teamOne = h.client.TFColorToTeam(int(p1.RealBottomColor))
-		teamTwo = h.client.TFColorToTeam(int(p2.RealBottomColor))
+		teamOne = h.client.Game.TFColorToTeam(int(p1.RealBottomColor))
+		teamTwo = h.client.Game.TFColorToTeam(int(p2.RealBottomColor))
 	} else {
 		teamOne = p1.Team
 		teamTwo = p2.Team
@@ -246,7 +246,7 @@ func (h *HUD) compareTeamsAndFrags(a, b int) int {
 }
 
 func (h *HUD) sortTeamsAndFrags(specs bool) {
-	realTeamplay := h.client.Game.Teamplay != 0 && (h.client.CountPlayers() > 2)
+	realTeamplay := h.client.Game.Teamplay != 0 && (h.client.Game.CountPlayers() > 2)
 
 	if !realTeamplay || scoreboardTeamSort.Float() == 0 {
 		h.sortFrags(specs)

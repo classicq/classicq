@@ -18,7 +18,7 @@ const (
 	playerNumNoMatch  = -3
 )
 
-func (c *Client) tfColorToTeamFailsafe(color int) string {
+func (g *Game) tfColorToTeamFailsafe(color int) string {
 	var j int
 	var teamCounts [protocol.MaxClients]int
 	numTeamsSeen := 0
@@ -26,19 +26,19 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 	var teams [protocol.MaxClients]string
 
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name == "" || c.Game.Players[i].Spectator != 0 {
+		if g.Players[i].Name == "" || g.Players[i].Spectator != 0 {
 			continue
 		}
-		if int(c.Game.Players[i].RealBottomColor) != color {
+		if int(g.Players[i].RealBottomColor) != color {
 			continue
 		}
 		for j = 0; j < numTeamsSeen; j++ {
-			if c.Game.Players[i].Team == teams[j] {
+			if g.Players[i].Team == teams[j] {
 				break
 			}
 		}
 		if j == numTeamsSeen {
-			teams[numTeamsSeen] = c.Game.Players[i].Team
+			teams[numTeamsSeen] = g.Players[i].Team
 			teamCounts[numTeamsSeen] = 1
 			numTeamsSeen++
 		} else {
@@ -57,53 +57,53 @@ func (c *Client) tfColorToTeamFailsafe(color int) string {
 }
 
 // TFColorToTeam is the Team Fortress team of a bottom color.
-func (c *Client) TFColorToTeam(color int) string {
+func (g *Game) TFColorToTeam(color int) string {
 	switch color {
 	case 13:
-		if s := c.Game.ServerInfo.Value("team1"); s != "" {
+		if s := g.ServerInfo.Value("team1"); s != "" {
 			return s
 		}
-		if s := c.Game.ServerInfo.Value("t1"); s != "" {
+		if s := g.ServerInfo.Value("t1"); s != "" {
 			return s
 		}
 	case 4:
-		if s := c.Game.ServerInfo.Value("team2"); s != "" {
+		if s := g.ServerInfo.Value("team2"); s != "" {
 			return s
 		}
-		if s := c.Game.ServerInfo.Value("t2"); s != "" {
+		if s := g.ServerInfo.Value("t2"); s != "" {
 			return s
 		}
 	case 12:
-		if s := c.Game.ServerInfo.Value("team3"); s != "" {
+		if s := g.ServerInfo.Value("team3"); s != "" {
 			return s
 		}
-		if s := c.Game.ServerInfo.Value("t3"); s != "" {
+		if s := g.ServerInfo.Value("t3"); s != "" {
 			return s
 		}
 	case 11:
-		if s := c.Game.ServerInfo.Value("team4"); s != "" {
+		if s := g.ServerInfo.Value("team4"); s != "" {
 			return s
 		}
-		if s := c.Game.ServerInfo.Value("t4"); s != "" {
+		if s := g.ServerInfo.Value("t4"); s != "" {
 			return s
 		}
 	}
 
-	return c.tfColorToTeamFailsafe(color)
+	return g.tfColorToTeamFailsafe(color)
 }
 
 // TFTeamToColor is the bottom color of a Team Fortress team.
-func (c *Client) TFTeamToColor(team string) int {
-	if qtext.CompareFold(team, c.TFColorToTeam(13)) == 0 {
+func (g *Game) TFTeamToColor(team string) int {
+	if qtext.CompareFold(team, g.TFColorToTeam(13)) == 0 {
 		return 13
 	}
-	if qtext.CompareFold(team, c.TFColorToTeam(4)) == 0 {
+	if qtext.CompareFold(team, g.TFColorToTeam(4)) == 0 {
 		return 4
 	}
-	if qtext.CompareFold(team, c.TFColorToTeam(12)) == 0 {
+	if qtext.CompareFold(team, g.TFColorToTeam(12)) == 0 {
 		return 12
 	}
-	if qtext.CompareFold(team, c.TFColorToTeam(11)) == 0 {
+	if qtext.CompareFold(team, g.TFColorToTeam(11)) == 0 {
 		return 11
 	}
 	return 0
@@ -111,9 +111,9 @@ func (c *Client) TFTeamToColor(team string) int {
 
 // playerCompare orders two player slots: players before spectators, by team
 // in a team game, and by slot when nothing else tells them apart.
-func (c *Client) playerCompare(p1, p2 int) int {
-	player1 := &c.Game.Players[p1]
-	player2 := &c.Game.Players[p2]
+func (g *Game) playerCompare(p1, p2 int) int {
+	player1 := &g.Players[p1]
+	player2 := &g.Players[p2]
 
 	if player1.Spectator != 0 {
 		if player2.Spectator != 0 {
@@ -125,7 +125,7 @@ func (c *Client) playerCompare(p1, p2 int) int {
 		return -1
 	}
 
-	if c.Game.Teamplay != 0 {
+	if g.Teamplay != 0 {
 		if teamComp := strings.Compare(player1.Team, player2.Team); teamComp != 0 {
 			return teamComp
 		}
@@ -134,15 +134,15 @@ func (c *Client) playerCompare(p1, p2 int) int {
 	return p1 - p2
 }
 
-func (c *Client) playerNumToSlot(num int) int {
+func (g *Game) playerNumToSlot(num int) int {
 	players := make([]int, 0, protocol.MaxClients)
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" {
+		if g.Players[i].Name != "" {
 			players = append(players, i)
 		}
 	}
 
-	sort.Slice(players, func(a, b int) bool { return c.playerCompare(players[a], players[b]) < 0 })
+	sort.Slice(players, func(a, b int) bool { return g.playerCompare(players[a], players[b]) < 0 })
 
 	if num < 1 || num > len(players) {
 		return playerNumNoMatch
@@ -151,18 +151,18 @@ func (c *Client) playerNumToSlot(num int) int {
 	return players[num-1]
 }
 
-func (c *Client) playerIDToSlot(id int) int {
+func (g *Game) playerIDToSlot(id int) int {
 	for j := range protocol.MaxClients {
-		if c.Game.Players[j].Name != "" && c.Game.Players[j].userID == id {
+		if g.Players[j].Name != "" && g.Players[j].userID == id {
 			return j
 		}
 	}
 	return -1
 }
 
-func (c *Client) playerStringToSlot(arg string) int {
+func (g *Game) playerStringToSlot(arg string) int {
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && qtext.EqualN(arg, c.Game.Players[i].Name, MaxScoreboardName-1) {
+		if g.Players[i].Name != "" && qtext.EqualN(arg, g.Players[i].Name, MaxScoreboardName-1) {
 			return i
 		}
 	}
@@ -176,19 +176,48 @@ func (c *Client) playerStringToSlot(arg string) int {
 			return playerNameNoMatch
 		}
 	}
-	if slot := c.playerIDToSlot(qtext.ParseInt(arg)); slot >= 0 {
+	if slot := g.playerIDToSlot(qtext.ParseInt(arg)); slot >= 0 {
 		return slot
 	}
 	return playerIDNoMatch
 }
 
-func (c *Client) playerNameToSlot(name string) int {
+func (g *Game) playerNameToSlot(name string) int {
 	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && qtext.EqualN(c.Game.Players[i].userInfo.Value("name"), name, 31) {
+		if g.Players[i].Name != "" && qtext.EqualN(g.Players[i].userInfo.Value("name"), name, 31) {
 			return i
 		}
 	}
 	return playerNameNoMatch
+}
+
+func (g *Game) slotOf(player *Player) int {
+	for i := range g.Players {
+		if &g.Players[i] == player {
+			return i
+		}
+	}
+	return -1
+}
+
+func (g *Game) playerName() string {
+	return g.Players[g.PlayerNum].userInfo.Value("name")
+}
+
+func (g *Game) playerTeam() string {
+	return g.Players[g.PlayerNum].Team
+}
+
+// CountPlayers is the number of players in the game, spectators aside.
+func (g *Game) CountPlayers() int {
+	count := 0
+
+	for i := range protocol.MaxClients {
+		if g.Players[i].Name != "" && g.Players[i].Spectator == 0 {
+			count++
+		}
+	}
+	return count
 }
 
 func (c *Client) myName() string {
@@ -198,8 +227,8 @@ func (c *Client) myName() string {
 	return c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
 }
 
-func (c *Client) playerArgSlot(arg string) int {
-	response := c.playerStringToSlot(arg)
+func (g *Game) playerArgSlot(arg string) int {
+	response := g.playerStringToSlot(arg)
 	if response >= 0 || response == playerIDNoMatch {
 		return response
 	}
@@ -214,7 +243,7 @@ func (c *Client) playerArgSlot(arg string) int {
 		}
 	}
 
-	if response = c.playerNumToSlot(qtext.ParseInt(arg[1:])); response >= 0 {
+	if response = g.playerNumToSlot(qtext.ParseInt(arg[1:])); response >= 0 {
 		return response
 	}
 

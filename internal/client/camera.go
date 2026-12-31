@@ -489,7 +489,7 @@ func (c *Client) trackCommand() {
 	}
 
 	arg := qtext.Argv(1)
-	slot := c.playerArgSlot(arg)
+	slot := c.Game.playerArgSlot(arg)
 	if slot == playerNameNoMatch {
 		console.Printf("%s : no such player %s\n", qtext.Argv(0), arg)
 		return

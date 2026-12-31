@@ -769,7 +769,7 @@ func (c *Client) countNearbyPlayers(dead bool) {
 		state := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask].Players[i]
 		info := &c.Game.Players[i]
 		if i != c.Game.PlayerNum && state.MessageNum == c.Game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
-			if c.Game.Teamplay != 0 && info.Team == c.playerTeam() {
+			if c.Game.Teamplay != 0 && info.Team == c.Game.playerTeam() {
 				c.teamVars.numFriendlies++
 			} else {
 				c.teamVars.numEnemies++

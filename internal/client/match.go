@@ -78,11 +78,11 @@ func cleanString(str string, allowSpacesAndSlashes bool) string {
 }
 
 func (c *Client) matchPlayerName() string {
-	return c.playerName()
+	return c.Game.playerName()
 }
 
 func (c *Client) matchPlayerTeam() string {
-	return c.playerTeam()
+	return c.Game.playerTeam()
 }
 
 func (c *Client) enemyName() string {
@@ -116,7 +116,7 @@ func (c *Client) enemyTeam() string {
 }
 
 func (c *Client) matchCountPlayers() int {
-	return c.CountPlayers()
+	return c.Game.CountPlayers()
 }
 
 func (c *Client) countTeamMembers(team string) int {

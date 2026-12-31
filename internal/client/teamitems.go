@@ -385,9 +385,9 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 }
 
 // info is an element of Game.Players
-func (c *Client) playerSlot(info *Player) int {
-	for i := range c.Game.Players {
-		if &c.Game.Players[i] == info {
+func (g *Game) playerSlot(info *Player) int {
+	for i := range g.Players {
+		if &g.Players[i] == info {
 			return i
 		}
 	}
@@ -396,10 +396,10 @@ func (c *Client) playerSlot(info *Player) int {
 
 func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 	if state.effects&(effectBlue|effectRed) != oldState.effects&(effectBlue|effectRed) {
-		c.calculateSkinForPlayer(uint(c.playerSlot(info)))
+		c.calculateSkinForPlayer(uint(c.Game.playerSlot(info)))
 	}
 
-	if c.Game.Spectator == 0 && c.Game.Teamplay != 0 && info.Team != c.playerTeam() {
+	if c.Game.Spectator == 0 && c.Game.Teamplay != 0 && info.Team != c.Game.playerTeam() {
 		eyes := state.ModelIndex != 0 && c.Game.Models[state.ModelIndex] != nil && c.Game.Models[state.ModelIndex].Hint == model.HintEyes
 
 		if state.effects&(effectBlue|effectRed) != 0 || eyes {
@@ -417,7 +417,7 @@ func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 			}
 		}
 	}
-	if c.Game.Spectator == 0 && !c.Game.TeamFortress && c.playerSlot(info) == c.Game.PlayerNum {
+	if c.Game.Spectator == 0 && !c.Game.TeamFortress && c.Game.playerSlot(info) == c.Game.PlayerNum {
 		if state.effects&(effectFlag1|effectFlag2) != 0 && oldState.effects&(effectFlag1|effectFlag2) == 0 {
 			c.execTookTrigger(nameFlag.String(), itemFlag, c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin)
 		} else if state.effects&(effectFlag1|effectFlag2) == 0 && oldState.effects&(effectFlag1|effectFlag2) != 0 {
@@ -710,7 +710,7 @@ func (c *Client) findPoint() {
 					continue
 				}
 			} else {
-				if c.Game.Teamplay != 0 && info.Team == c.playerTeam() {
+				if c.Game.Teamplay != 0 && info.Team == c.Game.playerTeam() {
 					if pointFlagsDMM&itemTeammate == 0 {
 						continue
 					}
@@ -734,7 +734,7 @@ func (c *Client) findPoint() {
 		eyes := bestState.ModelIndex != 0 && c.Game.Models[bestState.ModelIndex] != nil &&
 			c.Game.Models[bestState.ModelIndex].Hint == model.HintEyes
 		if c.Game.TeamFortress {
-			teammate = c.TFColorToTeam(int(bestInfo.RealBottomColor)) == c.playerTeam()
+			teammate = c.Game.TFColorToTeam(int(bestInfo.RealBottomColor)) == c.Game.playerTeam()
 
 			if eyes {
 				name = nameEyes.String() // duck on 2night2
@@ -758,7 +758,7 @@ func (c *Client) findPoint() {
 				name = fmt.Sprintf("%s%s%s", name, sep, c.skinToTFSkin(bestInfo.userInfo.Value("skin")))
 			}
 		} else {
-			teammate = (c.Game.Teamplay != 0 && bestInfo.Team == c.playerTeam())
+			teammate = (c.Game.Teamplay != 0 && bestInfo.Team == c.Game.playerTeam())
 
 			if eyes {
 				name = nameEyes.String()

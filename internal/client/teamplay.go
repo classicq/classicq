@@ -150,26 +150,6 @@ const (
 	fpdLimitYaw     = 1 << 15
 )
 
-func (c *Client) playerName() string {
-	return c.Game.Players[c.Game.PlayerNum].userInfo.Value("name")
-}
-
-func (c *Client) playerTeam() string {
-	return c.Game.Players[c.Game.PlayerNum].Team
-}
-
-// CountPlayers is the number of players in the game, spectators aside.
-func (c *Client) CountPlayers() int {
-	count := 0
-
-	for i := range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
-			count++
-		}
-	}
-	return count
-}
-
 func (c *Client) teamplayNewMap() {
 	c.teamVars = teamVars{}
 	c.findModelNumbers()
