@@ -412,9 +412,9 @@ func (c *Client) clearState() {
 
 	console.DPrintf("Clearing memory\n")
 
-	c.Download.cleanupActiveDownload(false)
-	c.Download.downloadType = downloadNone
-	c.Download.downloadNumber = 0
+	c.Download.close(false)
+	c.Download.kind = downloadNone
+	c.Download.index = 0
 
 	c.ClearTempEntities()
 	c.clearScene()
@@ -479,11 +479,11 @@ func (c *Client) Disconnect() {
 
 	c.Camera.reset()
 
-	c.Download.cleanupActiveDownload(false)
-	c.Download.downloadType = downloadNone
-	c.Download.downloadNumber = 0
+	c.Download.close(false)
+	c.Download.kind = downloadNone
+	c.Download.index = 0
 
-	c.upload.stopUpload()
+	c.upload.stop()
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
@@ -507,7 +507,7 @@ func (c *Client) disconnectCommand() {
 
 // The server is changing levels
 func (c *Client) reconnectCommand() {
-	if c.Download.Download != nil { // don't change when downloading
+	if c.Download.File != nil { // don't change when downloading
 		return
 	}
 
@@ -584,7 +584,7 @@ func (c *Client) connectionlessPacket() {
 		remaining := c.netMessage.Size - c.netMessage.ReadPos
 		if remaining >= 6 && string(c.netMessage.Data[c.netMessage.ReadPos:c.netMessage.ReadPos+6]) == "\\chunk" {
 			c.netMessage.ReadPos += 6
-			if c.Download.parseChunkedDownloadOOB(&c.netMessage) {
+			if c.Download.parseOOB(&c.netMessage) {
 				c.requestNextDownload()
 			}
 			break
@@ -1056,7 +1056,7 @@ func (c *Client) Update() {
 
 	if c.Session.Conn != nil {
 		c.runConnection()
-		if c.Download.sendChunkedDownloadRequests() {
+		if c.Download.requestChunks() {
 			c.requestNextDownload()
 		}
 		if c.Game.Spectator != 0 {

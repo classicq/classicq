@@ -98,7 +98,7 @@ const (
 )
 
 func (c *Client) snapCommand() {
-	if c.upload.uploading() {
+	if c.upload.active() {
 		return // already one pending
 	}
 
@@ -124,7 +124,7 @@ func (c *Client) snapCommand() {
 	c.ApplyPost(pixels)
 	if err := image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight); err == nil {
 		console.Printf("Sending screenshot to server...\n")
-		c.upload.startUpload(filename)
+		c.upload.start(filename)
 	}
 
 	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -292,17 +292,17 @@ func (c *Client) downloadCommand() {
 		return
 	}
 
-	c.Download.DownloadName = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	c.Download.Name = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	for p := 0; ; {
-		q := strings.IndexByte(c.Download.DownloadName[p:], '/')
+		q := strings.IndexByte(c.Download.Name[p:], '/')
 		if q < 0 {
 			break
 		}
-		sys.Mkdir(c.Download.DownloadName[:p+q])
+		sys.Mkdir(c.Download.Name[:p+q])
 		p += q + 1
 	}
-	c.Download.downloadTempName = c.Download.DownloadName
-	c.Download.downloadType = downloadSingle
+	c.Download.tempName = c.Download.Name
+	c.Download.kind = downloadSingle
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
@@ -563,7 +563,7 @@ changing, fullserverinfo, nextul, stopul
 func (c *Client) changingCommand() {
 	c.Game.Intermission = 0
 
-	if c.Download.Download != nil { // don't change when downloading
+	if c.Download.File != nil { // don't change when downloading
 		return
 	}
 
@@ -627,9 +627,9 @@ func (c *Client) checkServerCommand() bool {
 	case "fullserverinfo":
 		c.fullServerInfoCommand()
 	case "nextul":
-		c.upload.nextUpload()
+		c.upload.next()
 	case "stopul":
-		c.upload.stopUpload()
+		c.upload.stop()
 	case "fov":
 		fovCommand()
 	case "r_drawviewmodel":

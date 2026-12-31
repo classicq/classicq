@@ -163,17 +163,17 @@ func (c *Client) CalcNet() int {
 }
 
 func (c *Client) nextModelDownload() {
-	if c.Download.downloadNumber == 0 {
+	if c.Download.index == 0 {
 		console.Printf("Checking models...\n")
-		c.Download.downloadNumber = 1
+		c.Download.index = 1
 	}
 
-	c.Download.downloadType = downloadModel
-	for ; c.Download.downloadNumber < protocol.MaxModels && c.Game.ModelNames[c.Download.downloadNumber] != ""; c.Download.downloadNumber++ {
-		if strings.Contains(c.Game.ModelNames[c.Download.downloadNumber], "*") {
+	c.Download.kind = downloadModel
+	for ; c.Download.index < protocol.MaxModels && c.Game.ModelNames[c.Download.index] != ""; c.Download.index++ {
+		if strings.Contains(c.Game.ModelNames[c.Download.index], "*") {
 			continue // inline brush model
 		}
-		if !c.Download.checkOrDownloadFile(c.Game.ModelNames[c.Download.downloadNumber]) {
+		if !c.Download.check(c.Game.ModelNames[c.Download.index]) {
 			return // started a download
 		}
 	}
@@ -244,15 +244,15 @@ func (c *Client) nextModelDownload() {
 }
 
 func (c *Client) nextSoundDownload() {
-	if c.Download.downloadNumber == 0 {
+	if c.Download.index == 0 {
 		console.Printf("Checking sounds...\n")
-		c.Download.downloadNumber = 1
+		c.Download.index = 1
 	}
 
-	c.Download.downloadType = downloadSound
-	for ; c.Download.downloadNumber < protocol.MaxSounds && c.Game.soundNames[c.Download.downloadNumber] != ""; c.Download.downloadNumber++ {
-		s := c.Game.soundNames[c.Download.downloadNumber]
-		if !c.Download.checkOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
+	c.Download.kind = downloadSound
+	for ; c.Download.index < protocol.MaxSounds && c.Game.soundNames[c.Download.index] != ""; c.Download.index++ {
+		s := c.Game.soundNames[c.Download.index]
+		if !c.Download.check(fmt.Sprintf("sound/%s", s)) {
 			return // started a download
 		}
 	}
@@ -279,7 +279,7 @@ func (c *Client) nextSoundDownload() {
 }
 
 func (c *Client) requestNextDownload() {
-	switch c.Download.downloadType {
+	switch c.Download.kind {
 	case downloadSingle:
 	case downloadModel:
 		c.nextModelDownload()
@@ -487,8 +487,8 @@ func (c *Client) parseSoundList() {
 		return
 	}
 
-	c.Download.downloadNumber = 0
-	c.Download.downloadType = downloadSound
+	c.Download.index = 0
+	c.Download.kind = downloadSound
 	c.nextSoundDownload()
 }
 
@@ -542,8 +542,8 @@ func (c *Client) parseModelList(extended int) {
 		return
 	}
 
-	c.Download.downloadNumber = 0
-	c.Download.downloadType = downloadModel
+	c.Download.index = 0
+	c.Download.kind = downloadModel
 	c.nextModelDownload()
 }
 
@@ -1483,7 +1483,7 @@ func (c *Client) parseServerMessage() {
 			c.parseServerInfoChange()
 
 		case protocol.SvcDownload:
-			if c.Download.parseDownload(&c.netMessage) {
+			if c.Download.parse(&c.netMessage) {
 				c.requestNextDownload()
 			}
 

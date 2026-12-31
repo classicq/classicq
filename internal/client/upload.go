@@ -16,25 +16,25 @@ import (
 type upload struct {
 	session *Session
 
-	uploadData []byte
-	uploadPos  int
-	uploadSize int
+	data []byte
+	pos  int
+	size int
 }
 
-func (u *upload) nextUpload() {
-	if u.uploadData == nil {
+func (u *upload) next() {
+	if u.data == nil {
 		return
 	}
 
-	r := min(u.uploadSize-u.uploadPos, 768)
-	buffer := u.uploadData[u.uploadPos : u.uploadPos+r]
+	r := min(u.size-u.pos, 768)
+	buffer := u.data[u.pos : u.pos+r]
 
-	u.uploadPos += r
-	size := u.uploadSize
+	u.pos += r
+	size := u.size
 	if size == 0 {
 		size = 1
 	}
-	percent := u.uploadPos * 100 / size
+	percent := u.pos * 100 / size
 
 	chunk := make([]byte, 0, 4+r)
 	chunk = append(chunk, protocol.ClcUpload)
@@ -43,34 +43,34 @@ func (u *upload) nextUpload() {
 	chunk = append(chunk, buffer...)
 	u.session.Conn.AppendReliable(chunk)
 
-	console.DPrintf("UPLOAD: %6d: %d written\n", u.uploadPos-r, r)
+	console.DPrintf("UPLOAD: %6d: %d written\n", u.pos-r, r)
 
-	if u.uploadPos != u.uploadSize {
+	if u.pos != u.size {
 		return
 	}
 
 	console.Printf("Upload completed\n")
 
-	u.uploadData = nil
-	u.uploadPos = 0
-	u.uploadSize = 0
+	u.data = nil
+	u.pos = 0
+	u.size = 0
 }
 
-func (u *upload) uploading() bool {
-	return u.uploadData != nil
+func (u *upload) active() bool {
+	return u.data != nil
 }
 
-func (u *upload) stopUpload() {
-	u.uploadData = nil
+func (u *upload) stop() {
+	u.data = nil
 }
 
-func (u *upload) startUpload(filename string) {
+func (u *upload) start(filename string) {
 	if u.session.State < onServer {
 		return // gotta be connected
 	}
 
-	if u.uploading() {
-		u.stopUpload()
+	if u.active() {
+		u.stop()
 	}
 
 	f, size, err := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -80,16 +80,16 @@ func (u *upload) startUpload(filename string) {
 
 	console.DPrintf("Upload starting of %d...\n", size)
 
-	u.uploadData = make([]byte, size)
-	if n, _ := io.ReadFull(f, u.uploadData); n != size {
+	u.data = make([]byte, size)
+	if n, _ := io.ReadFull(f, u.data); n != size {
 		f.Close()
-		u.stopUpload()
+		u.stop()
 		return
 	}
 	f.Close()
 
-	u.uploadSize = size
-	u.uploadPos = 0
+	u.size = size
+	u.pos = 0
 
-	u.nextUpload()
+	u.next()
 }

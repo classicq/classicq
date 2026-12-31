@@ -17,41 +17,43 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
-type downloadType int // download type
+type downloadKind int
 
 const (
-	downloadNone downloadType = iota
+	downloadNone downloadKind = iota
 	downloadModel
 	downloadSound
 	downloadSingle
 )
 
-// Download is the transfer of a file from the server and the place in the
-// list of files being checked.
+// Download gets the files the client lacks from the server, one at a time.
 type Download struct {
 	session *Session
 
-	Download          *os.File // file transfer from server
-	downloadTempName  string
-	DownloadName      string
-	downloadNumber    int
-	downloadType      downloadType
-	DownloadPercent   int
-	DownloadRate      int // KB/s, average since the download started
-	downloadStartTime float64
+	File      *os.File // nil when no file is on its way
+	Name      string
+	tempName  string
+	Percent   int
+	Rate      int // KB/s, average since the download started
+	startTime float64
 
-	chunkedDownloadNumber int // bumped per file header, never reset
-	chunkedSize           int
-	chunkedReceivedBytes  int
-	chunkedFirstBlock     int
-	chunkedBlockCycle     int
-	chunkedLastPushTime   float64
-	chunkedReceived       [maxChunks]int
+	// the list being checked for missing files and the place in it
+	kind  downloadKind
+	index int
+
+	// chunked downloads
+	chunkedNumber        int // bumped per file header, never reset
+	chunkedSize          int
+	chunkedReceivedBytes int
+	chunkedFirstBlock    int
+	chunkedBlockCycle    int
+	chunkedLastPushTime  float64
+	chunkedReceived      [maxChunks]int
 }
 
 // Returns true if the file exists, otherwise it attempts to start a download
 // from the server.
-func (d *Download) checkOrDownloadFile(filename string) bool {
+func (d *Download) check(filename string) bool {
 	if strings.Contains(filename, "..") {
 		console.Printf("Refusing to download a path with ..\n")
 		return true
@@ -64,7 +66,7 @@ func (d *Download) checkOrDownloadFile(filename string) bool {
 
 	// ZOID - can't download when recording
 	if d.session.demoRecording {
-		console.Printf("Unable to download %s in record mode.\n", d.DownloadName)
+		console.Printf("Unable to download %s in record mode.\n", d.Name)
 		return true
 	}
 	// ZOID - can't download when playback
@@ -72,37 +74,37 @@ func (d *Download) checkOrDownloadFile(filename string) bool {
 		return true
 	}
 
-	d.DownloadName = filename
-	console.Printf("Downloading %s...\n", d.DownloadName)
-	d.DownloadRate = 0
-	d.downloadStartTime = sys.Seconds()
+	d.Name = filename
+	console.Printf("Downloading %s...\n", d.Name)
+	d.Rate = 0
+	d.startTime = sys.Seconds()
 
 	// download to a temp name, and only rename to the real name when done,
 	// so if interrupted a runt file wont be left
-	d.downloadTempName = qtext.TruncateStripExt(d.DownloadName, qtext.MaxOSPath) + ".tmp"
+	d.tempName = qtext.TruncateStripExt(d.Name, qtext.MaxOSPath) + ".tmp"
 
-	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, d.DownloadName)
+	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, d.Name)
 	if len(buf) < 1500 {
 		d.session.Conn.AppendReliable(append([]byte(buf), 0))
-		d.downloadNumber++
+		d.index++
 		return false
 	}
 	return true
 }
 
-func (d *Download) downloadPath(name string) string {
+func (d *Download) path(name string) string {
 	if !strings.HasPrefix(name, "skins/") {
 		return d.session.gameDir + "/" + name
 	}
 	return "qw/" + name
 }
 
-func (d *Download) openDownloadFile() bool {
-	name := qtext.Truncate(d.downloadPath(d.downloadTempName), 1024)
+func (d *Download) open() bool {
+	name := qtext.Truncate(d.path(d.tempName), 1024)
 	fs.CreatePath(name)
 	f, err := os.Create(name)
 	if err == nil {
-		d.Download = f
+		d.File = f
 		return true
 	}
 	console.ErrorPrintf("Failed to open output file \"%s\" for writing.\n", name)
@@ -110,18 +112,18 @@ func (d *Download) openDownloadFile() bool {
 }
 
 // Close download: rename .tmp on completion, else delete.
-func (d *Download) cleanupActiveDownload(completed bool) {
-	if d.Download == nil {
+func (d *Download) close(completed bool) {
+	if d.File == nil {
 		return
 	}
-	d.Download.Close()
-	d.Download = nil
+	d.File.Close()
+	d.File = nil
 
-	oldn := qtext.Truncate(d.downloadPath(d.downloadTempName), qtext.MaxOSPath)
+	oldn := qtext.Truncate(d.path(d.tempName), qtext.MaxOSPath)
 
 	if completed {
-		if d.downloadTempName != d.DownloadName {
-			newn := qtext.Truncate(d.downloadPath(d.DownloadName), qtext.MaxOSPath)
+		if d.tempName != d.Name {
+			newn := qtext.Truncate(d.path(d.Name), qtext.MaxOSPath)
 			if sys.Rename(oldn, newn) != nil {
 				console.Printf("failed to rename.\n")
 			}
@@ -129,7 +131,7 @@ func (d *Download) cleanupActiveDownload(completed bool) {
 	} else {
 		os.Remove(oldn)
 	}
-	d.DownloadPercent = 0
+	d.Percent = 0
 }
 
 const (
@@ -137,7 +139,7 @@ const (
 	maxChunks = 1024 // must be a power of two
 )
 
-func (d *Download) nextChunkToRequest() int {
+func (d *Download) nextChunk() int {
 	totalBlocks := (d.chunkedSize + chunkSize - 1) / chunkSize
 	for range maxChunks {
 		d.chunkedBlockCycle++
@@ -152,11 +154,11 @@ func (d *Download) nextChunkToRequest() int {
 	return -1
 }
 
-func (d *Download) sendChunkRequest(chunkNum int) {
+func (d *Download) requestChunk(chunkNum int) {
 	if d.session.Conn == nil {
 		return
 	}
-	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunkNum, d.DownloadPercent, d.chunkedDownloadNumber)
+	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunkNum, d.Percent, d.chunkedNumber)
 	if len(buf) < 64 {
 		if chunkNum < 0 {
 			d.session.Conn.AppendReliable(append([]byte(buf), 0))
@@ -166,12 +168,12 @@ func (d *Download) sendChunkRequest(chunkNum int) {
 	}
 }
 
-// sendChunkedDownloadRequests asks for the next chunks of the file and
-// reports whether that was the end of it.
-func (d *Download) sendChunkedDownloadRequests() bool {
+// requestChunks asks for the next chunks of the file and reports whether
+// that was the end of it.
+func (d *Download) requestChunks() bool {
 	const chunksPerTick = 30 // matches mvdsv sv_downloadchunksperframe cap
 
-	if d.Download == nil {
+	if d.File == nil {
 		return false
 	}
 	if d.session.Extensions&protocol.FTEXChunkedDownloads == 0 {
@@ -188,26 +190,26 @@ func (d *Download) sendChunkedDownloadRequests() bool {
 	}
 
 	for range chunksPerTick {
-		i := d.nextChunkToRequest()
+		i := d.nextChunk()
 		if i < 0 {
-			d.sendChunkRequest(-1)
-			d.DownloadPercent = 100
-			d.cleanupActiveDownload(true)
+			d.requestChunk(-1)
+			d.Percent = 100
+			d.close(true)
 			return true
 		}
-		d.sendChunkRequest(i)
+		d.requestChunk(i)
 	}
 	return false
 }
 
-func (d *Download) chunkedDownloadHeader(fileSize int, filename string) bool {
-	if d.Download != nil {
+func (d *Download) chunkedHeader(fileSize int, filename string) bool {
+	if d.File != nil {
 		if fileSize != -3 {
 			console.Printf("cls.download shouldn't have been set\n")
 		}
-		d.Download.Close()
-		d.Download = nil
-		d.DownloadPercent = 0
+		d.File.Close()
+		d.File = nil
+		d.Percent = 0
 	}
 
 	if d.session.DemoPlayback {
@@ -226,12 +228,12 @@ func (d *Download) chunkedDownloadHeader(fileSize int, filename string) bool {
 		return true
 	}
 
-	if !d.openDownloadFile() {
+	if !d.open() {
 		return true
 	}
 
-	d.DownloadPercent = 0
-	d.chunkedDownloadNumber++
+	d.Percent = 0
+	d.chunkedNumber++
 	d.chunkedSize = fileSize
 	d.chunkedReceivedBytes = 0
 	d.chunkedFirstBlock = 0
@@ -240,12 +242,12 @@ func (d *Download) chunkedDownloadHeader(fileSize int, filename string) bool {
 	return false
 }
 
-func (d *Download) chunkedDownloadData(msg *protocol.Buffer, chunkNum int) {
+func (d *Download) chunkedData(msg *protocol.Buffer, chunkNum int) {
 	var data [chunkSize]byte
 
 	msg.ReadBytes(data[:])
 
-	if d.Download == nil || d.session.DemoPlayback {
+	if d.File == nil || d.session.DemoPlayback {
 		return
 	}
 	if chunkNum < d.chunkedFirstBlock {
@@ -268,42 +270,42 @@ func (d *Download) chunkedDownloadData(msg *protocol.Buffer, chunkNum int) {
 		d.chunkedFirstBlock++
 	}
 
-	d.Download.Seek(int64(chunkNum)*chunkSize, io.SeekStart)
+	d.File.Seek(int64(chunkNum)*chunkSize, io.SeekStart)
 	if d.chunkedSize-chunkNum*chunkSize < chunkSize {
-		d.Download.Write(data[:d.chunkedSize-chunkNum*chunkSize])
+		d.File.Write(data[:d.chunkedSize-chunkNum*chunkSize])
 	} else {
-		d.Download.Write(data[:])
+		d.File.Write(data[:])
 	}
 
 	if d.chunkedSize > 0 {
 		// 64-bit math to avoid int32 wrap on files >21 MB
-		d.DownloadPercent = int((int64(d.chunkedReceivedBytes) * 100) / int64(d.chunkedSize))
+		d.Percent = int((int64(d.chunkedReceivedBytes) * 100) / int64(d.chunkedSize))
 	}
-	elapsed := sys.Seconds() - d.downloadStartTime
+	elapsed := sys.Seconds() - d.startTime
 	if elapsed > 0 {
-		d.DownloadRate = int(float64(d.chunkedReceivedBytes) / 1024.0 / elapsed)
+		d.Rate = int(float64(d.chunkedReceivedBytes) / 1024.0 / elapsed)
 	}
 }
 
-func (d *Download) parseChunkedDownload(msg *protocol.Buffer) bool {
+func (d *Download) parseChunked(msg *protocol.Buffer) bool {
 	chunkNum := msg.ReadInt32()
 	if chunkNum < 0 {
 		fileSize := msg.ReadInt32()
 		filename := msg.ReadString()
-		return d.chunkedDownloadHeader(fileSize, filename)
+		return d.chunkedHeader(fileSize, filename)
 	}
-	d.chunkedDownloadData(msg, chunkNum)
+	d.chunkedData(msg, chunkNum)
 	return false
 }
 
 // OOB chunks (mvdsv burst format)
-func (d *Download) parseChunkedDownloadOOB(msg *protocol.Buffer) bool {
+func (d *Download) parseOOB(msg *protocol.Buffer) bool {
 	if msg.ReadPos+4 > msg.Size {
 		return false
 	}
 	number := msg.ReadInt32()
-	if number != d.chunkedDownloadNumber {
-		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", number, d.chunkedDownloadNumber)
+	if number != d.chunkedNumber {
+		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", number, d.chunkedNumber)
 		return false
 	}
 	if msg.ReadPos+1 > msg.Size {
@@ -312,10 +314,10 @@ func (d *Download) parseChunkedDownloadOOB(msg *protocol.Buffer) bool {
 	if msg.ReadUint8() != protocol.SvcDownload {
 		return false
 	}
-	return d.parseChunkedDownload(msg)
+	return d.parseChunked(msg)
 }
 
-func (d *Download) parseQWDownload(msg *protocol.Buffer) bool {
+func (d *Download) parseQW(msg *protocol.Buffer) bool {
 	// read the data
 	size := msg.ReadInt16()
 	percent := msg.ReadUint8()
@@ -329,10 +331,10 @@ func (d *Download) parseQWDownload(msg *protocol.Buffer) bool {
 
 	if size == -1 {
 		console.Printf("File not found.\n")
-		if d.Download != nil {
+		if d.File != nil {
 			console.Printf("cls.download shouldn't have been set\n")
-			d.Download.Close()
-			d.Download = nil
+			d.File.Close()
+			d.File = nil
 		}
 		return true
 	}
@@ -342,41 +344,41 @@ func (d *Download) parseQWDownload(msg *protocol.Buffer) bool {
 	}
 
 	// open the file if not opened yet
-	if d.Download == nil {
-		if !d.openDownloadFile() {
+	if d.File == nil {
+		if !d.open() {
 			msg.ReadPos += size
-			console.Printf("Failed to open %s\n", d.downloadTempName)
+			console.Printf("Failed to open %s\n", d.tempName)
 			return true
 		}
 	}
 
-	d.Download.Write(msg.Data[msg.ReadPos : msg.ReadPos+size])
+	d.File.Write(msg.Data[msg.ReadPos : msg.ReadPos+size])
 	msg.ReadPos += size
 
-	elapsed := sys.Seconds() - d.downloadStartTime
-	bytes, _ := d.Download.Seek(0, io.SeekCurrent)
+	elapsed := sys.Seconds() - d.startTime
+	bytes, _ := d.File.Seek(0, io.SeekCurrent)
 	if elapsed > 0 && bytes > 0 {
-		d.DownloadRate = int(float64(bytes) / 1024.0 / elapsed)
+		d.Rate = int(float64(bytes) / 1024.0 / elapsed)
 	}
 
 	if percent != 100 {
 		// request next block
-		d.DownloadPercent = percent
+		d.Percent = percent
 		buf := fmt.Sprintf("%cnextdl", protocol.ClcStringCmd)
 		if len(buf) < 128 {
 			d.session.Conn.AppendReliable(append([]byte(buf), 0))
 		}
 		return false
 	}
-	d.cleanupActiveDownload(true)
+	d.close(true)
 	return true
 }
 
-// parseDownload reads a download message. It reports whether the file is
-// over, received or not, and the next one can be asked for.
-func (d *Download) parseDownload(msg *protocol.Buffer) bool {
+// parse reads a download message. It reports whether the file is over,
+// received or not, and the next one can be asked for.
+func (d *Download) parse(msg *protocol.Buffer) bool {
 	if d.session.Extensions&protocol.FTEXChunkedDownloads != 0 {
-		return d.parseChunkedDownload(msg)
+		return d.parseChunked(msg)
 	}
-	return d.parseQWDownload(msg)
+	return d.parseQW(msg)
 }

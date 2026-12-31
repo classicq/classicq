@@ -58,7 +58,7 @@ func FuzzServerMessage(f *testing.F) {
 	}
 	netchan.Init()
 	f.Cleanup(func() {
-		c.Download.cleanupActiveDownload(false)
+		c.Download.close(false)
 		netchan.Shutdown()
 		if ownBuffers {
 			cmd.ShutdownBuffers()
