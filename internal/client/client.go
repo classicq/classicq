@@ -451,7 +451,7 @@ func (c *Client) Disconnect() {
 	// stop sounds (especially looping!)
 	c.mixer.StopAll()
 
-	c.Match.matchDisconnect()
+	c.Match.disconnect()
 
 	if c.Session.demoRecording && c.Session.State != Disconnected {
 		c.recorder.stopCommand()
@@ -1116,7 +1116,7 @@ func (c *Client) EndFrame() {
 	}
 	c.mixer.Update(&listener)
 
-	c.Match.matchFrame()
+	c.Match.frame()
 
 	if c.movie.capturing() {
 		c.movie.finishFrame()

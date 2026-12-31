@@ -917,7 +917,7 @@ func (c *Client) easyRecordCommand() {
 
 	switch qtext.Argc() {
 	case 1:
-		name = c.Match.matchName()
+		name = c.Match.name()
 	case 2:
 		name = qtext.Argv(1)
 	default:

@@ -230,7 +230,7 @@ func (c *Client) nextModelDownload() {
 
 	c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
 	c.teamplayNewMap()
-	c.Match.matchNewMap()
+	c.Match.newMap()
 	c.FragStats.newMap()
 	c.renderer.FlatNewMap(MapName.String())
 
