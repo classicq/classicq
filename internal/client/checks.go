@@ -105,7 +105,7 @@ func (c *Client) checkRulesetRequest(s string) bool {
 	}
 
 	if c.fMatch(s, "f_ruleset") {
-		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.rulesetName()))
+		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.ruleset.name))
 		c.rulesetReplyTime = float32(c.Session.RealTime)
 		return true
 	}

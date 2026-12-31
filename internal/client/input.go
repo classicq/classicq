@@ -52,7 +52,7 @@ state bit 1 is edge triggered on the up to down transition
 
 func (c *Client) checkMovementRuleset() bool {
 	// Ugliest hack in the world
-	if c.allowMovementScripts() {
+	if c.ruleset.movementScripts {
 		return true
 	}
 
@@ -447,7 +447,7 @@ func (c *Client) rotateCommand() {
 		return
 	}
 
-	if c.Game.fpd&fpdLimitYaw != 0 || !c.allowRJScripts() {
+	if c.Game.fpd&fpdLimitYaw != 0 || !c.ruleset.rjScripts {
 		return
 	}
 

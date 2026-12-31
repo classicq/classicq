@@ -203,7 +203,7 @@ func (c *Client) packetCommand() {
 		return
 	}
 
-	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !c.allowPacketCmd() {
+	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !c.ruleset.packetCmd {
 		console.Printf("Packet commands is disabled during match\n")
 		return
 	}

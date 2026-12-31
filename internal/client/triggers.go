@@ -7,6 +7,7 @@ package client
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -74,7 +75,7 @@ func (c *Client) execTrigger(trigger string) {
 	}
 
 	if alias := cmd.FindAlias(trigger); alias != nil {
-		if c.allowFTrigger(trigger) {
+		if !slices.Contains(c.ruleset.noFTriggers, trigger) {
 			cmd.MainBuffer.AddText(fmt.Sprintf("%s\n", alias.Value))
 		}
 	}
@@ -203,7 +204,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 	if c.Session.DemoPlayback {
 		return
 	}
-	if useMsgTriggers.Float() == 0 || !c.allowMsgTriggers() {
+	if useMsgTriggers.Float() == 0 || !c.ruleset.msgTriggers {
 		return
 	}
 
