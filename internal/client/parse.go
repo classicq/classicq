@@ -1583,7 +1583,7 @@ func (c *Client) parseServerMessage() {
 				c.Session.demoMessage.Write(c.netMessage.Data[:8])
 			}
 			if svc == protocol.SvcDeltaPacketEntities {
-				c.writeDemoEntities()
+				c.recorder.writeDemoEntities()
 			} else {
 				c.Session.demoMessage.Write(c.netMessage.Data[msgSvcStart:c.netMessage.ReadPos])
 			}
@@ -1592,7 +1592,7 @@ func (c *Client) parseServerMessage() {
 
 	if c.Session.demoRecording {
 		if c.Session.demoMessage.Size != 0 {
-			c.writeDemoMessage(&c.Session.demoMessage)
+			c.recorder.writeDemoMessage(&c.Session.demoMessage)
 		}
 	}
 
