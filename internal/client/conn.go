@@ -258,10 +258,6 @@ func (cn *Conn) generateFrames() {
 			cn.normalImpulse = 0
 		}
 
-		for i := range 3 {
-			hej.Angles[i] = float32(float64(qmath.Rint(float64(hej.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
-		}
-
 		hej.Msec = byte(cn.moveTimeCounter / 1000)
 		cn.moveTimeCounter %= 1000
 		hej.Angles = cn.mouse.Angles()
