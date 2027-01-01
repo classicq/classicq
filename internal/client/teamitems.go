@@ -386,7 +386,7 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 
 func (c *Client) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 	if state.effects&(effectBlue|effectRed) != oldState.effects&(effectBlue|effectRed) {
-		c.calculateSkinForPlayer(uint(c.Game.slotOf(info)))
+		c.TeamSkins.calculateSkinForPlayer(uint(c.Game.slotOf(info)))
 	}
 
 	if c.Game.Spectator == 0 && c.Game.Teamplay != 0 && info.Team != c.Game.playerTeam() {

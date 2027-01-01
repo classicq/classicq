@@ -14,6 +14,9 @@ import (
 // TeamSkins forces skins and colors on the other players: teammates get one
 // look and enemies another.
 type TeamSkins struct {
+	game   *Game
+	camera *Camera
+
 	ourLastPlayerNum int
 	// The forced colors. A top color of -1 leaves the side its own colors.
 	TeamTopColor     int
@@ -22,29 +25,29 @@ type TeamSkins struct {
 	EnemyBottomColor int
 }
 
-func (c *Client) calculateSkinForPlayer(slot uint) {
+func (ts *TeamSkins) calculateSkinForPlayer(slot uint) {
 	var ourPlayerNum int
 
-	name := c.Game.Players[slot].userInfo.Value("skin")
+	name := ts.game.Players[slot].userInfo.Value("skin")
 
-	if c.Game.Spectator != 0 {
-		ourPlayerNum = c.Camera.TrackNum()
+	if ts.game.Spectator != 0 {
+		ourPlayerNum = ts.camera.TrackNum()
 	} else {
-		ourPlayerNum = c.Game.PlayerNum
+		ourPlayerNum = ts.game.PlayerNum
 	}
 
-	if !c.Game.TeamFortress && c.Game.fpd&fpdNoForceSkin == 0 {
+	if !ts.game.TeamFortress && ts.game.fpd&fpdNoForceSkin == 0 {
 		if ourPlayerNum == -1 {
-			ourPlayerNum = c.TeamSkins.ourLastPlayerNum
+			ourPlayerNum = ts.ourLastPlayerNum
 		} else {
-			c.TeamSkins.ourLastPlayerNum = ourPlayerNum
+			ts.ourLastPlayerNum = ourPlayerNum
 		}
 
 		var isTeam bool
 		if ourPlayerNum == -1 {
 			isTeam = false
 		} else {
-			isTeam = c.Game.Teamplay != 0 && c.Game.Players[ourPlayerNum].Team == c.Game.Players[slot].Team
+			isTeam = ts.game.Teamplay != 0 && ts.game.Players[ourPlayerNum].Team == ts.game.Players[slot].Team
 		}
 
 		if isTeam && teamSkin.String() != "" {
@@ -53,8 +56,8 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 			name = enemySkin.String()
 		}
 
-		state := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask].Players[slot]
-		if state.MessageNum == c.Game.ParseCount {
+		state := &ts.game.Frames[ts.game.ParseCount&protocol.UpdateMask].Players[slot]
+		if state.MessageNum == ts.game.ParseCount {
 			effects := uint(state.effects)
 
 			if effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
@@ -79,85 +82,85 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 		}
 	}
 
-	c.Game.Players[slot].Skin = qtext.Truncate(name, 64)
+	ts.game.Players[slot].Skin = qtext.Truncate(name, 64)
 }
 
-func (c *Client) calculateColorsForPlayer(slot uint) {
+func (ts *TeamSkins) calculateColorsForPlayer(slot uint) {
 	var ourPlayerNum int
 
-	if c.Game.Spectator != 0 {
-		ourPlayerNum = c.Camera.TrackNum()
+	if ts.game.Spectator != 0 {
+		ourPlayerNum = ts.camera.TrackNum()
 	} else {
-		ourPlayerNum = c.Game.PlayerNum
+		ourPlayerNum = ts.game.PlayerNum
 	}
 
 	if ourPlayerNum == -1 {
-		ourPlayerNum = c.TeamSkins.ourLastPlayerNum
+		ourPlayerNum = ts.ourLastPlayerNum
 	} else {
-		c.TeamSkins.ourLastPlayerNum = ourPlayerNum
+		ts.ourLastPlayerNum = ourPlayerNum
 	}
 
 	var isTeam bool
 	if ourPlayerNum == -1 {
 		isTeam = false
 	} else {
-		isTeam = c.Game.Teamplay != 0 && c.Game.Players[ourPlayerNum].Team == c.Game.Players[slot].Team
+		isTeam = ts.game.Teamplay != 0 && ts.game.Players[ourPlayerNum].Team == ts.game.Players[slot].Team
 	}
 
 	if isTeam {
-		if c.TeamSkins.TeamTopColor != -1 {
-			c.Game.Players[slot].TopColor = byte(c.TeamSkins.TeamTopColor)
-			c.Game.Players[slot].BottomColor = byte(c.TeamSkins.TeamBottomColor)
+		if ts.TeamTopColor != -1 {
+			ts.game.Players[slot].TopColor = byte(ts.TeamTopColor)
+			ts.game.Players[slot].BottomColor = byte(ts.TeamBottomColor)
 		} else {
-			c.Game.Players[slot].TopColor = c.Game.Players[slot].RealTopColor
-			c.Game.Players[slot].BottomColor = c.Game.Players[slot].RealBottomColor
+			ts.game.Players[slot].TopColor = ts.game.Players[slot].RealTopColor
+			ts.game.Players[slot].BottomColor = ts.game.Players[slot].RealBottomColor
 		}
 	} else {
-		if c.TeamSkins.EnemyTopColor != -1 {
-			c.Game.Players[slot].TopColor = byte(c.TeamSkins.EnemyTopColor)
-			c.Game.Players[slot].BottomColor = byte(c.TeamSkins.EnemyBottomColor)
+		if ts.EnemyTopColor != -1 {
+			ts.game.Players[slot].TopColor = byte(ts.EnemyTopColor)
+			ts.game.Players[slot].BottomColor = byte(ts.EnemyBottomColor)
 		} else {
-			c.Game.Players[slot].TopColor = c.Game.Players[slot].RealTopColor
-			c.Game.Players[slot].BottomColor = c.Game.Players[slot].RealBottomColor
+			ts.game.Players[slot].TopColor = ts.game.Players[slot].RealTopColor
+			ts.game.Players[slot].BottomColor = ts.game.Players[slot].RealBottomColor
 		}
 	}
 }
 
-func (c *Client) recalculateSkins() {
+func (ts *TeamSkins) recalculateSkins() {
 	var i uint
 
 	for i = range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
-			c.calculateSkinForPlayer(i)
+		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
+			ts.calculateSkinForPlayer(i)
 		}
 	}
 }
 
-func (c *Client) recalculateColors() {
+func (ts *TeamSkins) recalculateColors() {
 	var i uint
 
 	for i = range protocol.MaxClients {
-		if c.Game.Players[i].Name != "" && c.Game.Players[i].Spectator == 0 {
-			c.calculateColorsForPlayer(i)
+		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
+			ts.calculateColorsForPlayer(i)
 		}
 	}
 }
 
-func (c *Client) skinForcingChanged(v *cvar.Var) {
-	c.recalculateSkins()
+func (ts *TeamSkins) skinForcingChanged(v *cvar.Var) {
+	ts.recalculateSkins()
 }
 
-func (c *Client) teamplayFrame() {
-	if c.Game.Spectator != 0 {
-		num := c.Camera.TrackNum()
-		if num != -1 && num != c.TeamSkins.ourLastPlayerNum {
-			c.recalculateSkins()
-			c.recalculateColors()
+func (ts *TeamSkins) teamplayFrame() {
+	if ts.game.Spectator != 0 {
+		num := ts.camera.TrackNum()
+		if num != -1 && num != ts.ourLastPlayerNum {
+			ts.recalculateSkins()
+			ts.recalculateColors()
 		}
 	}
 }
 
-func (c *Client) colorForcing(topColor, bottomColor *int) {
+func (ts *TeamSkins) colorForcing(topColor, bottomColor *int) {
 	if qtext.Argc() == 1 {
 		if *topColor < 0 {
 			console.Printf("\"%s\" is \"off\"\n", qtext.Argv(0))
@@ -170,7 +173,7 @@ func (c *Client) colorForcing(topColor, bottomColor *int) {
 	if qtext.CompareFold(qtext.Argv(1), "off") == 0 {
 		*topColor = -1
 
-		c.recalculateColors()
+		ts.recalculateColors()
 		return
 	}
 
@@ -191,13 +194,13 @@ func (c *Client) colorForcing(topColor, bottomColor *int) {
 	*topColor = top
 	*bottomColor = bottom
 
-	c.recalculateColors()
+	ts.recalculateColors()
 }
 
-func (c *Client) teamColorCommand() {
-	c.colorForcing(&c.TeamSkins.TeamTopColor, &c.TeamSkins.TeamBottomColor)
+func (ts *TeamSkins) teamColorCommand() {
+	ts.colorForcing(&ts.TeamTopColor, &ts.TeamBottomColor)
 }
 
-func (c *Client) enemyColorCommand() {
-	c.colorForcing(&c.TeamSkins.EnemyTopColor, &c.TeamSkins.EnemyBottomColor)
+func (ts *TeamSkins) enemyColorCommand() {
+	ts.colorForcing(&ts.EnemyTopColor, &ts.EnemyBottomColor)
 }

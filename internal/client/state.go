@@ -513,6 +513,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.Match = Match{game: &c.Game, session: &c.Session, renderer: renderer, log: &c.log, recorder: &c.recorder, stats: &c.FragStats}
 	c.locations = locations{game: &c.Game, session: &c.Session, mapGroups: &c.MapGroups}
 	c.Triggers = Triggers{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, mixer: mixer}
+	c.TeamSkins = TeamSkins{game: &c.Game, camera: &c.Camera}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01

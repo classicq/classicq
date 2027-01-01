@@ -227,7 +227,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 func (c *Client) RegisterTeamplay() {
 	// the callback reads these variables back and cannot stand in their literals
 	for _, v := range []*cvar.Var{&teamSkin, &enemySkin, &teamQuadSkin, &enemyQuadSkin, &teamPentSkin, &enemyPentSkin, &teamBothSkin, &enemyBothSkin} {
-		v.PostChange = c.skinForcingChanged
+		v.PostChange = c.TeamSkins.skinForcingChanged
 	}
 
 	c.addMacros()
@@ -325,8 +325,8 @@ func (c *Client) RegisterTeamplay() {
 	cmd.AddCommand("loadloc", c.locations.loadCommand)
 	cmd.AddCommand("filter", c.MsgFilters.command)
 	cmd.AddCommand("msg_trigger", c.Triggers.command)
-	cmd.AddCommand("teamcolor", c.teamColorCommand)
-	cmd.AddCommand("enemycolor", c.enemyColorCommand)
+	cmd.AddCommand("teamcolor", c.TeamSkins.teamColorCommand)
+	cmd.AddCommand("enemycolor", c.TeamSkins.enemyColorCommand)
 	cmd.AddCommand("tp_took", c.tookCommand)
 	cmd.AddCommand("tp_pickup", c.pickupCommand)
 	cmd.AddCommand("tp_point", c.pointCommand)

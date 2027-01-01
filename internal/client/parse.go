@@ -739,15 +739,15 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 
 	if (c.Game.Spectator != 0 && c.Camera.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
 		if teamChanged {
-			c.recalculateSkins()
-			c.recalculateColors()
+			c.TeamSkins.recalculateSkins()
+			c.TeamSkins.recalculateColors()
 		}
 	} else {
 		if updateSkin {
-			c.calculateSkinForPlayer(uint(slot))
+			c.TeamSkins.calculateSkinForPlayer(uint(slot))
 		}
 		if colorsChanged || teamChanged {
-			c.calculateColorsForPlayer(uint(slot))
+			c.TeamSkins.calculateColorsForPlayer(uint(slot))
 		}
 	}
 }
@@ -910,8 +910,8 @@ func (c *Client) processServerInfo() {
 	c.Game.Teamplay = teamplay
 	c.Game.fpd = fpd
 	if skinRefresh {
-		c.recalculateColors()
-		c.recalculateSkins()
+		c.TeamSkins.recalculateColors()
+		c.TeamSkins.recalculateSkins()
 	}
 }
 
