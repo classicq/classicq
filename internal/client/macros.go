@@ -264,7 +264,7 @@ func (c *Client) macroPowerups() string {
 }
 
 func (c *Client) macroLocation() string {
-	c.teamVars.lastReportedLoc = qtext.Truncate(c.locationName(c.Game.simOrigin), maxLocName)
+	c.teamVars.lastReportedLoc = qtext.Truncate(c.locs.locationName(c.Game.simOrigin), maxLocName)
 	return c.teamVars.lastReportedLoc
 }
 
@@ -279,7 +279,7 @@ func (c *Client) macroLastLocation() string {
 	if c.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.teamVars.deathTriggerTime <= 5 {
 		c.teamVars.lastReportedLoc = qtext.Truncate(c.teamVars.lastDeathLoc, maxLocName)
 	} else {
-		c.teamVars.lastReportedLoc = qtext.Truncate(c.locationName(c.Game.simOrigin), maxLocName)
+		c.teamVars.lastReportedLoc = qtext.Truncate(c.locs.locationName(c.Game.simOrigin), maxLocName)
 	}
 	return c.teamVars.lastReportedLoc
 }
