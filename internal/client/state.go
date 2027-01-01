@@ -384,8 +384,6 @@ type Client struct {
 	rgbMapColors  []byte
 	bobTime       float64
 	bob           float32
-	viewFrame     *Frame
-	viewMessage   *PlayerState
 	basePalette   []byte
 	colormap      []byte
 

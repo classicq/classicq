@@ -515,12 +515,12 @@ func (c *Client) calcViewRoll() {
 	}
 }
 
-func (c *Client) addViewWeapon(bob float32) {
+func (c *Client) addViewWeapon(player *PlayerState, bob float32) {
 	cent := &c.Game.viewEntity
 	c.Teamplay.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && FOV.Float() > 90) ||
-		(c.viewMessage.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
+		(player.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
 		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.Camera.drawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
@@ -556,14 +556,14 @@ func (c *Client) addViewWeapon(bob float32) {
 	if cent.current.ModelIndex != weapon {
 		c.Game.viewEntity.frameTime = -1
 	} else {
-		if cent.current.Frame != c.viewMessage.weaponFrame {
+		if cent.current.Frame != player.weaponFrame {
 			cent.frameTime = c.Game.Time
 			cent.oldFrame = cent.current.Frame
 		}
 	}
 
 	cent.current.ModelIndex = weapon
-	cent.current.Frame = c.viewMessage.weaponFrame
+	cent.current.Frame = player.weaponFrame
 }
 
 func (c *Client) calcIntermissionView() {
@@ -580,7 +580,7 @@ func (c *Client) calcIntermissionView() {
 	idleScale.SetFloatRaw(old)
 }
 
-func (c *Client) calcView() {
+func (c *Client) calcView(player *PlayerState) {
 	var heightAdjustment float32
 
 	if viewHeight.Float() != 0 {
@@ -600,9 +600,9 @@ func (c *Client) calcView() {
 	c.Scene.View.Origin[2] = float32(float64(c.Scene.View.Origin[2]) + 1.0/16)
 
 	// add view height
-	if c.viewMessage.flags&protocol.PFGib != 0 {
+	if player.flags&protocol.PFGib != 0 {
 		c.Scene.View.Origin[2] += 8 // gib view height
-	} else if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+	} else if player.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
 		c.Scene.View.Origin[2] -= 16 // corpse view height
 	} else {
 		c.Scene.View.Origin[2] += 22 // normal view height
@@ -628,11 +628,11 @@ func (c *Client) calcView() {
 		c.Scene.View.Angles[qmath.Pitch] = float32(float64(c.Scene.View.Angles[qmath.Pitch]) + float64(c.Game.punchAngle)*0.5)
 	}
 
-	if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+	if player.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
 		c.Scene.View.Angles[qmath.Roll] = 80 // dead view angle
 	}
 
-	c.addViewWeapon(heightAdjustment)
+	c.addViewWeapon(player, heightAdjustment)
 }
 
 func (c *Client) dropPunchAngle() {
@@ -738,14 +738,14 @@ func (c *Client) RenderView() {
 		return
 	}
 
-	c.viewFrame = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
-	c.viewMessage = &c.viewFrame.Players[c.Game.viewPlayerNum]
+	frame := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
+	player := &frame.Players[c.Game.viewPlayerNum]
 
 	c.dropPunchAngle()
 	if c.Game.Intermission != 0 { // intermission / finale rendering
 		c.calcIntermissionView()
 	} else {
-		c.calcView()
+		c.calcView(player)
 	}
 
 	c.DrawScene()
