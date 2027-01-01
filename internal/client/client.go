@@ -993,7 +993,7 @@ func (c *Client) BeginFrame(dt float64) bool {
 	c.Session.FrameDev = c.extraTime
 
 	// Ugliest hack ever
-	c.MovementKey = sys.Rand()
+	c.Input.MovementKey = sys.Rand()
 
 	if c.movie.capturing() {
 		c.Session.FrameTime = movieStartFrame()

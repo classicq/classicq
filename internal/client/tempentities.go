@@ -311,10 +311,10 @@ func (c *Client) updateBeams() {
 				// a demo has no connection to take the frame time from
 				if trueLightning.Float() == 2 && c.Session.Conn != nil {
 					frameTime := c.Session.Conn.frameTime()
-					if uint(c.Session.NetChan.OutgoingSequence) > c.attackOutgoingSequence {
-						myTime := uint64(uint(c.Session.NetChan.OutgoingSequence-1)-c.attackOutgoingSequence) * frameTime
+					if uint(c.Session.NetChan.OutgoingSequence) > c.Input.attackOutgoingSequence {
+						myTime := uint64(uint(c.Session.NetChan.OutgoingSequence-1)-c.Input.attackOutgoingSequence) * frameTime
 						myTime = myTime - (myTime % 100000) + (frameTime - 1)
-						mySeqNum := c.attackOutgoingSequence + uint(myTime/frameTime)
+						mySeqNum := c.Input.attackOutgoingSequence + uint(myTime/frameTime)
 						destAngles = c.Game.Frames[mySeqNum&protocol.UpdateMask].cmd.Angles
 					} else {
 						destAngles = c.Game.Frames[(c.Session.NetChan.OutgoingSequence-1)&protocol.UpdateMask].cmd.Angles

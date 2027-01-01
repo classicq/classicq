@@ -269,15 +269,15 @@ func writeButton(f io.Writer, b *client.Button, name string) {
 }
 
 func writeButtons(f io.Writer) {
-	writeButton(f, &cl.UpButton, "moveup")
-	writeButton(f, &cl.DownButton, "movedown")
-	writeButton(f, &cl.ForwardButton, "forward")
-	writeButton(f, &cl.BackButton, "back")
-	writeButton(f, &cl.MoveLeftButton, "moveleft")
-	writeButton(f, &cl.MoveRightButton, "moveright")
-	writeButton(f, &cl.AttackButton, "attack")
-	writeButton(f, &cl.UseButton, "use")
-	writeButton(f, &cl.JumpButton, "jump")
+	writeButton(f, &cl.Input.UpButton, "moveup")
+	writeButton(f, &cl.Input.DownButton, "movedown")
+	writeButton(f, &cl.Input.ForwardButton, "forward")
+	writeButton(f, &cl.Input.BackButton, "back")
+	writeButton(f, &cl.Input.MoveLeftButton, "moveleft")
+	writeButton(f, &cl.Input.MoveRightButton, "moveright")
+	writeButton(f, &cl.Input.AttackButton, "attack")
+	writeButton(f, &cl.Input.UseButton, "use")
+	writeButton(f, &cl.Input.JumpButton, "jump")
 	writeHeld(f, "showscores", statusBar.ScoresShown())
 	writeHeld(f, "showteamscores", statusBar.TeamScoresShown())
 }

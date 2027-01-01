@@ -547,8 +547,8 @@ func (c *Client) addViewWeapon(bob float32) {
 	}
 
 	var weapon int
-	if c.PreselectedWeapon != 0 && c.PreselectedWeapon >= 1 && c.PreselectedWeapon <= 8 && c.Game.weaponModels[c.PreselectedWeapon-1] != 0 {
-		weapon = c.Game.weaponModels[c.PreselectedWeapon-1]
+	if c.Input.PreselectedWeapon != 0 && c.Input.PreselectedWeapon >= 1 && c.Input.PreselectedWeapon <= 8 && c.Game.weaponModels[c.Input.PreselectedWeapon-1] != 0 {
+		weapon = c.Game.weaponModels[c.Input.PreselectedWeapon-1]
 	} else {
 		weapon = c.Game.Stats[protocol.StatWeapon]
 	}

@@ -333,7 +333,6 @@ type Client struct {
 	Session Session
 
 	// frame
-	MovementKey      int
 	skipFrame        bool // used in demo playback
 	FPSCount         int
 	VideoInitialized bool
@@ -344,22 +343,7 @@ type Client struct {
 	// changed. Past the number of video pages it is left alone.
 	StatusBarUpdates int
 
-	// player input
-	PreselectedWeapon      int
-	ForwardButton          Button
-	BackButton             Button
-	MoveLeftButton         Button
-	MoveRightButton        Button
-	UseButton              Button
-	JumpButton             Button
-	AttackButton           Button
-	UpButton               Button
-	DownButton             Button
-	impulse                int
-	otherImpulse           int
-	idleWeaponList         [8]byte
-	attackOutgoingSequence uint
-	extraMsec              float64
+	Input Input
 
 	// movement prediction
 	crouchOldOrigin qmath.Vec3
