@@ -4,7 +4,6 @@
 package hud
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -492,12 +491,19 @@ func (h *HUD) drawSoloScoreboard() {
 
 	h.drawPic(0, 0, h.scoreBar, 320, 24)
 
+	var buf [32]byte
 	if h.client.Game.GameType == protocol.GameCoop {
-		str := fmt.Sprintf("Monsters:%3d /%3d", h.client.Game.Stats[protocol.StatMonsters], h.client.Game.Stats[protocol.StatTotalMonsters])
-		h.drawString(8, 4, str)
+		str := append(buf[:0], "Monsters:"...)
+		str = qtext.AppendPadInt(str, int64(h.client.Game.Stats[protocol.StatMonsters]), 3)
+		str = append(str, " /"...)
+		str = qtext.AppendPadInt(str, int64(h.client.Game.Stats[protocol.StatTotalMonsters]), 3)
+		h.drawString(8, 4, string(str))
 
-		str = fmt.Sprintf("Secrets :%3d /%3d", h.client.Game.Stats[protocol.StatSecrets], h.client.Game.Stats[protocol.StatTotalSecrets])
-		h.drawString(8, 12, str)
+		str = append(buf[:0], "Secrets :"...)
+		str = qtext.AppendPadInt(str, int64(h.client.Game.Stats[protocol.StatSecrets]), 3)
+		str = append(str, " /"...)
+		str = qtext.AppendPadInt(str, int64(h.client.Game.Stats[protocol.StatTotalSecrets]), 3)
+		h.drawString(8, 12, string(str))
 	}
 
 	// time
@@ -519,8 +525,12 @@ func (h *HUD) drawSoloScoreboard() {
 	seconds := int(time - float64(60*minutes))
 	tens := seconds / 10
 	units := seconds - 10*tens
-	str := fmt.Sprintf("Time :%3d:%d%d", minutes, tens, units)
-	h.drawString(184, 4, str)
+	str := append(buf[:0], "Time :"...)
+	str = qtext.AppendPadInt(str, int64(minutes), 3)
+	str = append(str, ':')
+	str = strconv.AppendInt(str, int64(tens), 10)
+	str = strconv.AppendInt(str, int64(units), 10)
+	h.drawString(184, 4, string(str))
 
 	if h.client.Game.GameType == protocol.GameCoop {
 		// draw level name

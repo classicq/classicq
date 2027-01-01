@@ -4,7 +4,6 @@
 package hud
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/classicq/classicq/internal/client"
@@ -42,6 +41,17 @@ func scoreboardName(s *client.Player, leftover int) string {
 		}
 	}
 	return name
+}
+
+// drawColoredNum draws num right-justified in width columns, in the color of
+// the code. It returns the columns the number took.
+func (h *HUD) drawColoredNum(x, y int, code string, num, width int, red bool) int {
+	var buf [32]byte
+
+	str := qtext.AppendPadInt(append(buf[:0], code...), int64(num), width)
+	h.renderer.DrawColoredString(x, y, string(str), red)
+
+	return len(str) - len(code)
 }
 
 func (h *HUD) drawDeathmatchOverlay() {
@@ -126,26 +136,26 @@ func (h *HUD) drawDeathmatchOverlay() {
 
 	var statsOffset int
 	if statsWidth != 0 {
-		temp := ""
-
-		if statsTeam != 0 {
-			temp += "kills tks dths"
-		} else {
-			temp += "kills dths"
-		}
-		if statsTouches != 0 {
-			temp += " tchs"
-		}
-		if statsCaps != 0 {
-			temp += " caps"
-		}
-
 		if h.client.Game.Teamplay != 0 {
 			statsOffset = 41 * 8
 		} else {
 			statsOffset = 36 * 8
 		}
-		h.renderer.DrawString(left+1+statsOffset, y-8, temp)
+
+		title := "kills dths"
+		if statsTeam != 0 {
+			title = "kills tks dths"
+		}
+		tx := left + 1 + statsOffset
+		h.renderer.DrawString(tx, y-8, title)
+		tx += len(title) * 8
+		if statsTouches != 0 {
+			h.renderer.DrawString(tx, y-8, " tchs")
+			tx += 5 * 8
+		}
+		if statsCaps != 0 {
+			h.renderer.DrawString(tx, y-8, " caps")
+		}
 	}
 
 	if scoreboardTitleSeparator.Float() != 0 {
@@ -188,7 +198,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 	}
 
 	var playerStats [7]int
-	var scoreRow string
+	var buf [32]byte
 	for i := 0; i < h.scoreboardLines && y <= h.lastScoreboardRow(); i++ {
 		k := h.fragSort[i]
 		s := &h.client.Game.Players[k]
@@ -221,19 +231,16 @@ func (h *HUD) drawDeathmatchOverlay() {
 			p = 999
 		}
 
-		num := qtext.Scratchf(12, "&cAAD%4d", p)
-		h.renderer.DrawColoredString(x, y, num, false)
+		h.drawColoredNum(x, y, "&cAAD", p, 4, false)
 		x += 32 // move it forward, ready to print next column
 
 		// draw pl
 		p = int(s.PacketLoss)
 
 		if p > 25 {
-			num = qtext.Scratchf(12, "&cD33%3d", p)
-			h.renderer.DrawColoredString(x, y, num, true)
+			h.drawColoredNum(x, y, "&cD33", p, 3, true)
 		} else {
-			num = qtext.Scratchf(12, "&cDB0%3d", p)
-			h.renderer.DrawColoredString(x, y, num, false)
+			h.drawColoredNum(x, y, "&cDB0", p, 3, false)
 		}
 
 		x += 32
@@ -282,15 +289,21 @@ func (h *HUD) drawDeathmatchOverlay() {
 				bl, br = 16, 17
 			}
 
-			// team
-			if h.client.Game.Teamplay != 0 {
-				team := qtext.Truncate(s.Team, 5)
-				scoreRow = qtext.Scratchf(64, " %3d %c%3d%c %-4s %s", minutes, bl, s.Frags, br, team, name)
-			} else {
-				scoreRow = qtext.Scratchf(64, " %3d %c%3d%c %s", minutes, bl, s.Frags, br, name)
-			}
+			// The row goes out in pieces because a formatted line would
+			// allocate every frame.
+			row := append(buf[:0], ' ')
+			row = qtext.AppendPadInt(row, int64(minutes), 3)
+			row = append(row, ' ', bl)
+			row = qtext.AppendPadInt(row, int64(s.Frags), 3)
+			row = append(row, br, ' ')
+			h.renderer.DrawString(x, y, string(row))
 
-			h.renderer.DrawString(x, y, scoreRow)
+			nameX := x + len(row)*8
+			if h.client.Game.Teamplay != 0 {
+				h.renderer.DrawString(nameX, y, qtext.Truncate(s.Team, 5))
+				nameX += 5 * 8
+			}
+			h.renderer.DrawString(nameX, y, name)
 
 			if statsWidth != 0 {
 				h.client.FragStats.Basic(k, playerStats[:])
@@ -298,22 +311,19 @@ func (h *HUD) drawDeathmatchOverlay() {
 					h.client.FragStats.Flags(k, playerStats[4:])
 				}
 
-				scoreRow = ""
-
+				// each number, then the blanks up to the next one
+				sx := x + statsOffset - 8*8
+				sx += (h.drawColoredNum(sx, y, "&c0B4", playerStats[0], 3, false) + 2) * 8
 				if statsTeam != 0 {
-					scoreRow = qtext.Scratchf(64, " &c0B4%3d  &cF60%3d &cF00%3d ", playerStats[0], playerStats[2], playerStats[1])
-				} else {
-					scoreRow = qtext.Scratchf(64, " &c0B4%3d  &cF00%3d ", playerStats[0], playerStats[1])
+					sx += (h.drawColoredNum(sx, y, "&cF60", playerStats[2], 3, false) + 1) * 8
 				}
-
+				sx += (h.drawColoredNum(sx, y, "&cF00", playerStats[1], 3, false) + 3) * 8
 				if statsTouches != 0 {
-					scoreRow += fmt.Sprintf("  &cFD0%2d ", playerStats[4])
+					sx += (h.drawColoredNum(sx, y, "&cFD0", playerStats[4], 2, false) + 3) * 8
 				}
 				if statsCaps != 0 {
-					scoreRow += fmt.Sprintf("  &c24F%2d ", playerStats[6])
+					h.drawColoredNum(sx, y, "&c24F", playerStats[6], 2, false)
 				}
-
-				h.renderer.DrawColoredString(x+statsOffset-9*8, y, scoreRow, false)
 			}
 
 			y += skip
@@ -366,6 +376,7 @@ func (h *HUD) drawTeamOverlay() int {
 	h.sortTeams() // sort the teams
 
 	var pingAvg int
+	var buf [32]byte
 	for i := 0; i < h.scoreboardTeams && y <= h.lastScoreboardRow(); i++ {
 		k := h.teamSort[i]
 		tm := &h.teams[k]
@@ -392,20 +403,24 @@ func (h *HUD) drawTeamOverlay() int {
 			pingAvg = 999
 		}
 
-		num := qtext.Scratchf(12, "%3d/%3d/%3d", pingLow, pingAvg, pingHigh)
-		h.renderer.DrawString(x, y, num)
+		num := qtext.AppendPadInt(buf[:0], int64(pingLow), 3)
+		num = append(num, '/')
+		num = qtext.AppendPadInt(num, int64(pingAvg), 3)
+		num = append(num, '/')
+		num = qtext.AppendPadInt(num, int64(pingHigh), 3)
+		h.renderer.DrawString(x, y, string(num))
 
 		// draw team
 		team := qtext.Truncate(tm.name, 5)
 		h.renderer.DrawString(x+104, y, team)
 
 		// draw total
-		num = qtext.Scratchf(12, "%5d", tm.frags)
-		h.renderer.DrawString(x+104+40, y, num)
+		num = qtext.AppendPadInt(buf[:0], int64(tm.frags), 5)
+		h.renderer.DrawString(x+104+40, y, string(num))
 
 		// draw players
-		num = qtext.Scratchf(12, "%5d", tm.players)
-		h.renderer.DrawString(x+104+88, y, num)
+		num = qtext.AppendPadInt(buf[:0], int64(tm.players), 5)
+		h.renderer.DrawString(x+104+88, y, string(num))
 
 		if tm.mine {
 			h.renderer.DrawCharacter(x+104-8, y, 16)
@@ -441,6 +456,7 @@ func (h *HUD) drawMiniOverlay() {
 	myNum := h.playerNum()
 
 	x := 324
+	var buf [24]byte
 
 	// a narrow screen in a team game with scr_drawVFrags 2 gets the team
 	// list alone
@@ -493,9 +509,11 @@ func (h *HUD) drawMiniOverlay() {
 			if k == myNum {
 				bl, br = 16, 17
 			}
-			num := qtext.Scratchf(6+1, "%c%3d%c", bl, s.Frags, br)
+			num := append(buf[:0], bl)
+			num = qtext.AppendPadInt(num, int64(s.Frags), 3)
+			num = append(num, br)
 
-			h.renderer.DrawString(x, y, num)
+			h.renderer.DrawString(x, y, string(num[:min(len(num), 6)]))
 
 			// team
 			if h.client.Game.Teamplay != 0 {
@@ -547,7 +565,7 @@ func (h *HUD) drawMiniOverlay() {
 		// draw total
 		h.renderer.Fill(x+40, y+1, 48, 3, paletteColor(tm.topColor))
 		h.renderer.Fill(x+40, y+4, 48, 4, paletteColor(tm.bottomColor))
-		num := qtext.Scratchf(6+1, "%4d", tm.frags)
+		num := qtext.AppendPadInt(buf[:0], int64(tm.frags), 4)
 		h.renderer.DrawCharacter(x+40+8, y, num[0])
 		h.renderer.DrawCharacter(x+40+16, y, num[1])
 		h.renderer.DrawCharacter(x+40+24, y, num[2])
