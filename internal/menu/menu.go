@@ -56,9 +56,9 @@ type Menu struct {
 	quitPrevState     menuState
 	wasInMenus        bool
 
-	videoType         uint
-	videoWindowCursor uint
-	videoWindowBegin  uint
+	videoType         int
+	videoWindowCursor int
+	videoWindowBegin  int
 
 	setupCursor    int
 	setupName      string // char[16]
