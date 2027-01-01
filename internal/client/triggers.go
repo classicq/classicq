@@ -15,12 +15,18 @@ import (
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
 
 // Triggers runs the aliases set off by events of the game and by lines the
 // server prints.
 type Triggers struct {
+	game    *Game
+	session *Session
+	ruleset *ruleset
+	mixer   *sound.Mixer
+
 	msgTriggers      *msgTrigger
 	lastTriggerMatch string // the line the last message trigger fired on
 }
@@ -47,8 +53,8 @@ var fTriggers = []fTrigger{
 
 var numFTriggers = len(fTriggers)
 
-func (c *Client) execTrigger(trigger string) {
-	if useTriggers.Float() == 0 || c.Session.DemoPlayback || c.Game.Spectator != 0 {
+func (tr *Triggers) execTrigger(trigger string) {
+	if useTriggers.Float() == 0 || tr.session.DemoPlayback || tr.game.Spectator != 0 {
 		return
 	}
 
@@ -63,14 +69,14 @@ func (c *Client) execTrigger(trigger string) {
 	}
 
 	if fTriggers[i].teamplay && forceTriggers.Float() == 0 {
-		if c.Game.Teamplay == 0 {
+		if tr.game.Teamplay == 0 {
 			return
 		}
 
 		numTeammates := 0
 		for j := range protocol.MaxClients {
-			if c.Game.Players[j].Name != "" && c.Game.Players[j].Spectator == 0 && j != c.Game.PlayerNum {
-				if c.Game.Players[j].Team == c.Game.Players[c.Game.PlayerNum].Team {
+			if tr.game.Players[j].Name != "" && tr.game.Players[j].Spectator == 0 && j != tr.game.PlayerNum {
+				if tr.game.Players[j].Team == tr.game.Players[tr.game.PlayerNum].Team {
 					numTeammates++
 				}
 			}
@@ -82,15 +88,15 @@ func (c *Client) execTrigger(trigger string) {
 	}
 
 	if alias := cmd.FindAlias(trigger); alias != nil {
-		if !slices.Contains(c.ruleset.noFTriggers, trigger) {
+		if !slices.Contains(tr.ruleset.noFTriggers, trigger) {
 			cmd.MainBuffer.AddText(fmt.Sprintf("%s\n", alias.Value))
 		}
 	}
 }
 
-func (c *Client) triggersNewMap() {
-	c.Triggers.lastTriggerMatch = ""
-	c.execTrigger("f_newmap")
+func (tr *Triggers) triggersNewMap() {
+	tr.lastTriggerMatch = ""
+	tr.execTrigger("f_newmap")
 }
 
 type msgTrigger struct {
@@ -101,14 +107,14 @@ type msgTrigger struct {
 }
 
 // ResetTriggers forgets every message trigger.
-func (c *Client) ResetTriggers() {
-	c.Triggers.msgTriggers = nil
+func (tr *Triggers) ResetTriggers() {
+	tr.msgTriggers = nil
 }
 
 // WriteTriggers writes the message triggers as commands, for the
 // configuration file.
-func (c *Client) WriteTriggers(f io.Writer) {
-	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
+func (tr *Triggers) WriteTriggers(f io.Writer) {
+	for t := tr.msgTriggers; t != nil; t = t.next {
 		if t.level == protocol.PrintHigh {
 			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.text)
 		} else {
@@ -121,8 +127,8 @@ func (c *Client) WriteTriggers(f io.Writer) {
 	}
 }
 
-func (c *Client) findTrigger(name string) *msgTrigger {
-	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
+func (tr *Triggers) findTrigger(name string) *msgTrigger {
+	for t := tr.msgTriggers; t != nil; t = t.next {
 		if t.name == name {
 			return t
 		}
@@ -131,7 +137,7 @@ func (c *Client) findTrigger(name string) *msgTrigger {
 	return nil
 }
 
-func (c *Client) msgTriggerCommand() {
+func (tr *Triggers) msgTriggerCommand() {
 	argc := qtext.Argc()
 
 	if argc > 5 {
@@ -140,10 +146,10 @@ func (c *Client) msgTriggerCommand() {
 	}
 
 	if argc == 1 {
-		if c.Triggers.msgTriggers == nil {
+		if tr.msgTriggers == nil {
 			console.Printf("no triggers defined\n")
 		} else {
-			for trig := c.Triggers.msgTriggers; trig != nil; trig = trig.next {
+			for trig := tr.msgTriggers; trig != nil; trig = trig.next {
 				console.Printf("%s : \"%s\"\n", trig.name, trig.text)
 			}
 		}
@@ -157,7 +163,7 @@ func (c *Client) msgTriggerCommand() {
 	}
 
 	if argc == 2 {
-		trig := c.findTrigger(name)
+		trig := tr.findTrigger(name)
 		if trig != nil {
 			console.Printf("%s: \"%s\"\n", trig.name, trig.text)
 		} else {
@@ -172,12 +178,12 @@ func (c *Client) msgTriggerCommand() {
 			return
 		}
 
-		trig := c.findTrigger(name)
+		trig := tr.findTrigger(name)
 		if trig == nil {
 			// allocate new trigger
 			trig = &msgTrigger{}
-			trig.next = c.Triggers.msgTriggers
-			c.Triggers.msgTriggers = trig
+			trig.next = tr.msgTriggers
+			tr.msgTriggers = trig
 			trig.name = name
 			trig.level = protocol.PrintHigh
 		}
@@ -212,27 +218,27 @@ func isFlagMessage(message string) bool {
 	return false
 }
 
-func (c *Client) searchForMsgTriggers(s string, level int) {
-	if c.Session.DemoPlayback {
+func (tr *Triggers) searchForMsgTriggers(s string, level int) {
+	if tr.session.DemoPlayback {
 		return
 	}
-	if useMsgTriggers.Float() == 0 || !c.ruleset.msgTriggers {
+	if useMsgTriggers.Float() == 0 || !tr.ruleset.msgTriggers {
 		return
 	}
 
-	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
+	for t := tr.msgTriggers; t != nil; t = t.next {
 		if (t.level == level || (t.level == 3 && level == 4)) && t.text != "" && strings.Contains(s, t.text) {
 			if level == protocol.PrintChat && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
 				strings.Contains(s, "f_server") || strings.Contains(s, "f_speed") || strings.Contains(s, "f_modified")) {
 				continue // don't let llamas fake proxy replies
 			}
 
-			if c.Game.TeamFortress && level == protocol.PrintHigh && isFlagMessage(s) {
+			if tr.game.TeamFortress && level == protocol.PrintHigh && isFlagMessage(s) {
 				continue
 			}
 
 			if str, ok := cmd.AliasValue(t.name); ok {
-				c.Triggers.lastTriggerMatch = qtext.Truncate(s, 256)
+				tr.lastTriggerMatch = qtext.Truncate(s, 256)
 				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
@@ -244,7 +250,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 // Find and execute sound triggers. A sound trigger must be terminated by either a CR or LF.
 // Returns the message with the trigger cut out, and true if a sound was
 // found and played.
-func (c *Client) checkSoundTrigger(str string) (string, bool) {
+func (tr *Triggers) checkSoundTrigger(str string) (string, bool) {
 	if soundTrigger.String() == "" {
 		return str, false
 	}
@@ -284,7 +290,7 @@ func (c *Client) checkSoundTrigger(str string) (string, bool) {
 				// clean up the message
 				b = append(b[:j], b[i:]...)
 
-				if !c.mixer.Registered() {
+				if !tr.mixer.Registered() {
 					return string(b), false
 				}
 
@@ -296,7 +302,7 @@ func (c *Client) checkSoundTrigger(str string) (string, bool) {
 				}
 
 				// now play the sound
-				c.mixer.StartLocal(soundName)
+				tr.mixer.StartLocal(soundName)
 				return string(b), true
 			}
 			if b[j] == '\\' {

@@ -151,7 +151,7 @@ const (
 func (c *Client) teamplayNewMap() {
 	c.teamVarsNewMap()
 	c.locations.newMap()
-	c.triggersNewMap()
+	c.Triggers.triggersNewMap()
 	c.ignore.resetFlood()
 }
 
@@ -324,7 +324,7 @@ func (c *Client) RegisterTeamplay() {
 
 	cmd.AddCommand("loadloc", c.locations.loadCommand)
 	cmd.AddCommand("filter", c.MsgFilters.command)
-	cmd.AddCommand("msg_trigger", c.msgTriggerCommand)
+	cmd.AddCommand("msg_trigger", c.Triggers.msgTriggerCommand)
 	cmd.AddCommand("teamcolor", c.teamColorCommand)
 	cmd.AddCommand("enemycolor", c.enemyColorCommand)
 	cmd.AddCommand("tp_took", c.tookCommand)
