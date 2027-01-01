@@ -15,6 +15,14 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// locations is the loc file of the map: the named points that team messages
+// give as the place of something.
+type locations struct {
+	locations             *location
+	locationNameRecursive bool
+	lastMap               string
+}
+
 type location struct {
 	coord qmath.Vec3
 	name  string
@@ -22,7 +30,7 @@ type location struct {
 }
 
 func (c *Client) clearLocs() {
-	c.locations = nil
+	c.locs.locations = nil
 }
 
 func (c *Client) addLocNode(coord qmath.Vec3, name string) {
@@ -31,13 +39,13 @@ func (c *Client) addLocNode(coord qmath.Vec3, name string) {
 	newNode.next = nil
 	newNode.coord = coord
 
-	if c.locations == nil {
-		c.locations = newNode
+	if c.locs.locations == nil {
+		c.locs.locations = newNode
 		return
 	}
 
 	var node *location
-	for node = c.locations; node.next != nil; node = node.next {
+	for node = c.locs.locations; node.next != nil; node = node.next {
 	}
 
 	node.next = newNode
@@ -196,13 +204,13 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 // locsNewMap loads the loc file of a new map, or the one of its map group.
 func (c *Client) locsNewMap() {
 	level := MapName.String()
-	if level == c.lastMap {
+	if level == c.locs.lastMap {
 		return
 	}
 
 	c.clearLocs()
 	if loadLocs.Float() == 0 || c.Game.deathmatch == 0 || c.Session.DemoPlayback {
-		c.lastMap = ""
+		c.locs.lastMap = ""
 		return
 	}
 	if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
@@ -210,7 +218,7 @@ func (c *Client) locsNewMap() {
 			c.loadLocFile(fmt.Sprintf("%s.loc", group), true)
 		}
 	}
-	c.lastMap = qtext.Truncate(level, qtext.MaxQPath)
+	c.locs.lastMap = qtext.Truncate(level, qtext.MaxQPath)
 }
 
 func (c *Client) loadLocFileCommand() {
@@ -247,18 +255,18 @@ var locMacros = []locMacro{
 var numLocMacros = len(locMacros)
 
 func (c *Client) locationName(origin qmath.Vec3) string {
-	if c.locations == nil || c.Session.State != Active {
+	if c.locs.locations == nil || c.Session.State != Active {
 		return nameSomeplace.String()
 	}
 
-	if c.locationNameRecursive {
+	if c.locs.locationNameRecursive {
 		return ""
 	}
 
 	var best *location
 	var minDist float32
 
-	for node := c.locations; node != nil; node = node.next {
+	for node := c.locs.locations; node != nil; node = node.next {
 		vec := qmath.Sub(origin, node.coord)
 		dist := vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
 		if best == nil || dist < minDist {
@@ -303,9 +311,9 @@ func (c *Client) locationName(origin qmath.Vec3) string {
 	}
 doneLocMacros:
 
-	c.locationNameRecursive = true
+	c.locs.locationNameRecursive = true
 	buf := cmd.Expand(string(out), 1024)
-	c.locationNameRecursive = false
+	c.locs.locationNameRecursive = false
 
 	return buf
 }

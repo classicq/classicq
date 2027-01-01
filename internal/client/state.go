@@ -437,22 +437,20 @@ type Client struct {
 	movie    movie
 
 	// teamplay
-	suppress              bool
-	teamVars              teamVars
-	macroBuf              string
-	nearbyFrameCount      int
-	ourLastPlayerNum      int
-	TeamTopColor          int
-	TeamBottomColor       int
-	EnemyTopColor         int
-	EnemyBottomColor      int
-	locations             *location
-	locationNameRecursive bool
+	suppress         bool
+	teamVars         teamVars
+	macroBuf         string
+	nearbyFrameCount int
+	ourLastPlayerNum int
+	TeamTopColor     int
+	TeamBottomColor  int
+	EnemyTopColor    int
+	EnemyBottomColor int
+	locs             locations
 
 	// teamplay items and triggers
 	msgTriggers      *msgTrigger
 	lastTriggerMatch string // the line the last message trigger fired on
-	lastMap          string
 	pickupFlags      int
 	tookFlags        int
 	pointFlags       int
