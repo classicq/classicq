@@ -193,6 +193,26 @@ func (c *Client) loadLocFile(path string, quiet bool) bool {
 	return true
 }
 
+// locsNewMap loads the loc file of a new map, or the one of its map group.
+func (c *Client) locsNewMap() {
+	level := MapName.String()
+	if level == c.lastMap {
+		return
+	}
+
+	c.clearLocs()
+	if loadLocs.Float() == 0 || c.Game.deathmatch == 0 || c.Session.DemoPlayback {
+		c.lastMap = ""
+		return
+	}
+	if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
+		if group, system := c.MapGroups.Name(level); group != "" && !system {
+			c.loadLocFile(fmt.Sprintf("%s.loc", group), true)
+		}
+	}
+	c.lastMap = qtext.Truncate(level, qtext.MaxQPath)
+}
+
 func (c *Client) loadLocFileCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("loadloc <filename> : load a loc file\n")

@@ -450,14 +450,15 @@ type Client struct {
 	locationNameRecursive bool
 
 	// teamplay items and triggers
-	msgTriggers     *msgTrigger
-	lastMap         string
-	pickupFlags     int
-	tookFlags       int
-	pointFlags      int
-	lastWeaponModel *model.Model
-	filterStrings   [8]string
-	numFilters      int
+	msgTriggers      *msgTrigger
+	lastTriggerMatch string // the line the last message trigger fired on
+	lastMap          string
+	pickupFlags      int
+	tookFlags        int
+	pointFlags       int
+	lastWeaponModel  *model.Model
+	filterStrings    [8]string
+	numFilters       int
 
 	Match Match
 

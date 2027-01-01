@@ -5,7 +5,6 @@
 package client
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -132,7 +131,6 @@ type teamVars struct {
 	lastReportedLoc  string // maxLocName
 	lastDropTime     float64
 	lastDropLoc      string // maxLocName
-	lastTriggerMatch string // 256
 
 	numEnemies        int
 	numFriendlies     int
@@ -151,25 +149,15 @@ const (
 )
 
 func (c *Client) teamplayNewMap() {
+	c.teamVarsNewMap()
+	c.locsNewMap()
+	c.triggersNewMap()
+	c.ignore.resetFlood()
+}
+
+func (c *Client) teamVarsNewMap() {
 	c.teamVars = teamVars{}
 	c.findModelNumbers()
-
-	level := MapName.String()
-	if level != c.lastMap { // map name has changed
-		c.clearLocs() // clear loc file
-		if loadLocs.Float() != 0 && c.Game.deathmatch != 0 && !c.Session.DemoPlayback {
-			if !c.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
-				if group, system := c.MapGroups.Name(level); group != "" && !system {
-					c.loadLocFile(fmt.Sprintf("%s.loc", group), true)
-				}
-			}
-			c.lastMap = qtext.Truncate(level, qtext.MaxQPath)
-		} else {
-			c.lastMap = ""
-		}
-	}
-	c.execTrigger("f_newmap")
-	c.ignore.resetFlood()
 }
 
 /*
@@ -342,8 +330,4 @@ func (c *Client) RegisterTeamplay() {
 	cmd.AddCommand("tp_took", c.tookCommand)
 	cmd.AddCommand("tp_pickup", c.pickupCommand)
 	cmd.AddCommand("tp_point", c.pointCommand)
-}
-
-func (c *Client) shutdownTeamplay() {
-	c.clearLocs()
 }

@@ -81,6 +81,11 @@ func (c *Client) execTrigger(trigger string) {
 	}
 }
 
+func (c *Client) triggersNewMap() {
+	c.lastTriggerMatch = ""
+	c.execTrigger("f_newmap")
+}
+
 type msgTrigger struct {
 	name  string // 32
 	text  string // 64
@@ -220,7 +225,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 			}
 
 			if str, ok := cmd.AliasValue(t.name); ok {
-				c.teamVars.lastTriggerMatch = qtext.Truncate(s, 256)
+				c.lastTriggerMatch = qtext.Truncate(s, 256)
 				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
