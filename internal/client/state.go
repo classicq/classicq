@@ -75,6 +75,10 @@ type Player struct {
 	Team     string
 }
 
+// SortLast sets the frags of the player below any real count. The
+// scoreboards call it for spectators, who then sort after the players.
+func (p *Player) SortLast() { p.Frags = -999 }
+
 type projectileLerp struct {
 	interpolate bool
 	origin      qmath.Vec3

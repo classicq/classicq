@@ -156,11 +156,7 @@ func (s *Screen) screenshotCommand() {
 func (s *Screen) checkAutoScreenshot() {
 	exts := []string{"pcx", "tga", "png", "jpg"}
 
-	if s.client.Match.AutoShotCountdown == 0 {
-		return
-	}
-	s.client.Match.AutoShotCountdown--
-	if s.client.Match.AutoShotCountdown != 0 {
+	if !s.client.Match.AutoShotDue() {
 		return
 	}
 

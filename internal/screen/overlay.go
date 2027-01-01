@@ -100,7 +100,7 @@ func (s *Screen) drawCenterString() {
 }
 
 func (s *Screen) checkDrawCenterString() {
-	s.client.CenterTimeOff = float32(float64(s.client.CenterTimeOff) - s.client.Session.FrameTime)
+	s.client.AdvanceCenterPrint()
 
 	if s.client.CenterTimeOff <= 0 && s.client.Game.Intermission == 0 {
 		return

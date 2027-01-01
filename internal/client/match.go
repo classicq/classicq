@@ -844,6 +844,16 @@ func (m *Match) autoScreenshot(matchName string) {
 	}
 }
 
+// AutoShotDue counts a frame off the wait for the screenshot of the match
+// and reports whether the wait ended with it.
+func (m *Match) AutoShotDue() bool {
+	if m.AutoShotCountdown == 0 {
+		return false
+	}
+	m.AutoShotCountdown--
+	return m.AutoShotCountdown == 0
+}
+
 func (m *Match) macroKind() string {
 	if m.session.State < Active {
 		return "No match in progress"

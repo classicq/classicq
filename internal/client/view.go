@@ -613,6 +613,13 @@ func (c *Client) dropPunchAngle() {
 	}
 }
 
+// SetView sets the part of the screen the view is drawn in and its field of
+// view.
+func (c *Client) SetView(rect render.Rect, fovX, fovY float32) {
+	c.Scene.View.Rect = rect
+	c.Scene.View.FovX, c.Scene.View.FovY = fovX, fovY
+}
+
 // UpdateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
 func (c *Client) UpdateScene() {

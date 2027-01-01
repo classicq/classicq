@@ -60,7 +60,7 @@ func (h *HUD) sortFrags(spec bool) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
 			if h.client.Game.Players[i].Spectator != 0 {
-				h.client.Game.Players[i].Frags = -999
+				h.client.Game.Players[i].SortLast()
 			}
 		}
 	}
@@ -259,7 +259,7 @@ func (h *HUD) sortTeamsAndFrags(specs bool) {
 			h.fragSort[h.scoreboardLines] = i
 			h.scoreboardLines++
 			if h.client.Game.Players[i].Spectator != 0 {
-				h.client.Game.Players[i].Frags = -999
+				h.client.Game.Players[i].SortLast()
 			}
 		}
 	}

@@ -1114,6 +1114,12 @@ func (c *Client) parseStuffText() {
 	}
 }
 
+// AdvanceCenterPrint takes the time of the frame off the time the center
+// print has left.
+func (c *Client) AdvanceCenterPrint() {
+	c.CenterTimeOff = float32(float64(c.CenterTimeOff) - c.Session.FrameTime)
+}
+
 // Called for important messages that should stay in the center of the screen for a few moments
 func (c *Client) centerPrint(str string) {
 	c.CenterString = qtext.Truncate(str, 1024)
