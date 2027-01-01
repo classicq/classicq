@@ -1048,8 +1048,8 @@ func playQWZDemo() {
 	console.Printf("Error: .qwz playback through qizmo.exe is not available yet\n")
 }
 
-// Stop ends the demo being played.
-func (p *Playback) Stop() {
+// stop ends the demo being played.
+func (p *Playback) stop() {
 	if !p.session.DemoPlayback {
 		return
 	}

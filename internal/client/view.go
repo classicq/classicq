@@ -620,9 +620,9 @@ func (c *Client) SetView(rect render.Rect, fovX, fovY float32) {
 	c.Scene.View.FovX, c.Scene.View.FovY = fovX, fovY
 }
 
-// UpdateScene copies the clocks of the client and the server's rules for
+// updateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
-func (c *Client) UpdateScene() {
+func (c *Client) updateScene() {
 	c.Scene.Time = c.Game.Time
 	c.Scene.FrameTime = c.Session.FrameTime
 	c.Scene.Paused = c.Game.Paused != 0
@@ -678,10 +678,10 @@ func (c *Client) updateViewModel() {
 	}
 }
 
-// DrawScene has the renderer draw the scene and works out the screen
+// drawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
-func (c *Client) DrawScene() {
-	c.UpdateScene()
+func (c *Client) drawScene() {
+	c.updateScene()
 
 	leaf := c.Game.WorldModel.PointInLeaf(c.Scene.View.Origin)
 	c.setContentsColor(int(leaf.Contents))
@@ -713,7 +713,7 @@ func (c *Client) RenderView() {
 		c.calcView(player)
 	}
 
-	c.DrawScene()
+	c.drawScene()
 }
 
 func (c *Client) idleChanged(v *cvar.Var, value string) bool {

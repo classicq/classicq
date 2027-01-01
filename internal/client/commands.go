@@ -53,7 +53,7 @@ func (c *Client) forwardToServer() {
 	}
 
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 }
 
@@ -76,7 +76,7 @@ func (c *Client) forwardToServerCommand() {
 	if qtext.Argc() > 1 {
 		buf := fmt.Sprintf("%c%s", protocol.ClcStringCmd, qtext.Args())
 		if len(buf) < 1500 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -107,7 +107,7 @@ func (c *Client) snapCommand() {
 	}
 
 	if AllowSnap.Float() == 0 {
-		c.Session.Conn.AppendReliable([]byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
+		c.Session.Conn.appendReliable([]byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
 		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}
@@ -175,7 +175,7 @@ func (c *Client) sayCommand() {
 		buf = fmt.Sprintf("%c%s %s", protocol.ClcStringCmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 
 	if !qizmo {
@@ -306,7 +306,7 @@ func (c *Client) downloadCommand() {
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 }
 
@@ -501,7 +501,7 @@ func (c *Client) skinsCommand() {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, c.Game.serverCount)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 	} else {

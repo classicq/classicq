@@ -85,7 +85,7 @@ func (d *Download) check(filename string) bool {
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, d.Name)
 	if len(buf) < 1500 {
-		d.session.Conn.AppendReliable(append([]byte(buf), 0))
+		d.session.Conn.appendReliable(append([]byte(buf), 0))
 		d.index++
 		return false
 	}
@@ -161,7 +161,7 @@ func (d *Download) requestChunk(chunkNum int) {
 	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunkNum, d.Percent, d.chunkedNumber)
 	if len(buf) < 64 {
 		if chunkNum < 0 {
-			d.session.Conn.AppendReliable(append([]byte(buf), 0))
+			d.session.Conn.appendReliable(append([]byte(buf), 0))
 		} else {
 			d.session.Conn.appendUnreliable(append([]byte(buf), 0))
 		}
@@ -366,7 +366,7 @@ func (d *Download) parseQW(msg *protocol.Buffer) bool {
 		d.Percent = percent
 		buf := fmt.Sprintf("%cnextdl", protocol.ClcStringCmd)
 		if len(buf) < 128 {
-			d.session.Conn.AppendReliable(append([]byte(buf), 0))
+			d.session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 		return false
 	}

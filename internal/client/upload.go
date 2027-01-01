@@ -41,7 +41,7 @@ func (u *upload) next() {
 	chunk = binary.LittleEndian.AppendUint16(chunk, uint16(r))
 	chunk = append(chunk, byte(percent))
 	chunk = append(chunk, buffer...)
-	u.session.Conn.AppendReliable(chunk)
+	u.session.Conn.appendReliable(chunk)
 
 	console.DPrintf("UPLOAD: %6d: %d written\n", u.pos-r, r)
 

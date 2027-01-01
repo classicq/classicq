@@ -178,7 +178,7 @@ func (c *Client) ModelFileLoaded(name string, data []byte) {
 			st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, key, int(crc))
 
 			if len(st) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(st), 0))
+				c.Session.Conn.appendReliable(append([]byte(st), 0))
 			}
 		}
 	}
@@ -251,7 +251,7 @@ func (c *Client) userInfoChanged(key, str string) {
 			if c.Session.Conn != nil {
 				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", protocol.ClcStringCmd, key, s)
 				if len(buf) < 1400 {
-					c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+					c.Session.Conn.appendReliable(append([]byte(buf), 0))
 				}
 			}
 		}
@@ -270,9 +270,9 @@ func (c *Client) RequestPings() {
 	if c.Session.State != Active || c.Session.DemoPlayback {
 		return
 	}
-	if c.Session.RealTime-c.Game.LastPingRequest >= 2 {
-		c.Game.LastPingRequest = c.Session.RealTime
-		c.Session.Conn.AppendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
+	if c.Session.RealTime-c.Game.lastPingRequest >= 2 {
+		c.Game.lastPingRequest = c.Session.RealTime
+		c.Session.Conn.appendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
 	}
 }
 
@@ -434,7 +434,7 @@ func (c *Client) clearState() {
 	c.Download.kind = downloadNone
 	c.Download.index = 0
 
-	c.TempEntities.Clear()
+	c.tempEntities.clear()
 	c.clearScene()
 	c.freeStatics()
 
@@ -476,7 +476,7 @@ func (c *Client) Disconnect() {
 	}
 
 	if c.Session.DemoPlayback {
-		c.Playback.Stop()
+		c.Playback.stop()
 	} else if c.Session.State != Disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
 		c.Session.NetChan.Transmit(final)
@@ -534,7 +534,7 @@ func (c *Client) reconnectCommand() {
 	if c.Session.State == Connected {
 		console.Printf("reconnecting...\n")
 		if c.Session.Conn != nil {
-			c.Session.Conn.AppendReliable([]byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
+			c.Session.Conn.appendReliable([]byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
@@ -939,7 +939,7 @@ func (c *Client) Init() {
 	c.imitation.setUserInfo()
 
 	c.initEntities()
-	c.TempEntities.precache()
+	c.tempEntities.precache()
 
 	c.initMatch()
 	c.recorder.init()

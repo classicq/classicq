@@ -36,9 +36,9 @@ type explosion struct {
 	model      *model.Model
 }
 
-// TempEntities are the effects the server only announces and the client
+// tempEntities are the effects the server only announces and the client
 // plays out itself: the lightning beams and the explosion sprites.
-type TempEntities struct {
+type tempEntities struct {
 	game     *Game
 	session  *Session
 	scene    *render.Scene
@@ -67,7 +67,7 @@ type TempEntities struct {
 	explosions [maxExplosions]explosion
 }
 
-func (te *TempEntities) precache() {
+func (te *tempEntities) precache() {
 	te.sfxWizHit = te.mixer.Precache("wizard/hit.wav")
 	te.sfxKnightHit = te.mixer.Precache("hknight/hit.wav")
 	te.sfxTink1 = te.mixer.Precache("weapons/tink1.wav")
@@ -77,8 +77,8 @@ func (te *TempEntities) precache() {
 	te.sfxExplosion = te.mixer.Precache("weapons/r_exp3.wav")
 }
 
-// Clear forgets the beams and the explosions.
-func (te *TempEntities) Clear() {
+// clear forgets the beams and the explosions.
+func (te *tempEntities) clear() {
 	te.explosionModel = nil
 	te.bolt1Model = nil
 	te.bolt2Model = nil
@@ -97,7 +97,7 @@ func (te *TempEntities) Clear() {
 	}
 }
 
-func (te *TempEntities) allocExplosion() *explosion {
+func (te *tempEntities) allocExplosion() *explosion {
 	var ex *explosion
 
 	if te.freeExplosions != nil {
@@ -120,7 +120,7 @@ func (te *TempEntities) allocExplosion() *explosion {
 	return ex
 }
 
-func (te *TempEntities) freeExplosion(ex *explosion) {
+func (te *tempEntities) freeExplosion(ex *explosion) {
 	// remove from linked active list
 	ex.prev.next = ex.next
 	ex.next.prev = ex.prev
@@ -130,7 +130,7 @@ func (te *TempEntities) freeExplosion(ex *explosion) {
 	te.freeExplosions = ex
 }
 
-func (te *TempEntities) parseBeam(msg *protocol.Buffer, m *model.Model) {
+func (te *tempEntities) parseBeam(msg *protocol.Buffer, m *model.Model) {
 	var start qmath.Vec3
 
 	ent := msg.ReadInt16()
@@ -184,7 +184,7 @@ func requiredModel(name string) *model.Model {
 	return mod
 }
 
-func (te *TempEntities) explosionSprite(pos qmath.Vec3) {
+func (te *tempEntities) explosionSprite(pos qmath.Vec3) {
 	ex := te.allocExplosion()
 	ex.origin = pos
 	ex.start = float32(te.game.Time)
@@ -194,7 +194,7 @@ func (te *TempEntities) explosionSprite(pos qmath.Vec3) {
 	ex.model = te.explosionModel
 }
 
-func (te *TempEntities) readPos(msg *protocol.Buffer) qmath.Vec3 {
+func (te *tempEntities) readPos(msg *protocol.Buffer) qmath.Vec3 {
 	var pos qmath.Vec3
 	pos[0] = te.session.readCoord(msg)
 	pos[1] = te.session.readCoord(msg)
@@ -202,7 +202,7 @@ func (te *TempEntities) readPos(msg *protocol.Buffer) qmath.Vec3 {
 	return pos
 }
 
-func (te *TempEntities) spikeSound(pos qmath.Vec3) {
+func (te *tempEntities) spikeSound(pos qmath.Vec3) {
 	if sys.Rand()%5 != 0 {
 		te.mixer.Start(-1, 0, te.sfxTink1, pos, 1, 1)
 	} else {
@@ -217,7 +217,7 @@ func (te *TempEntities) spikeSound(pos qmath.Vec3) {
 	}
 }
 
-func (te *TempEntities) parse(msg *protocol.Buffer) {
+func (te *tempEntities) parse(msg *protocol.Buffer) {
 	kind := msg.ReadUint8()
 	switch kind {
 	case protocol.TEWizSpike: // spike hitting wall
@@ -320,7 +320,7 @@ func (te *TempEntities) parse(msg *protocol.Buffer) {
 	}
 }
 
-func (te *TempEntities) updateBeams() {
+func (te *tempEntities) updateBeams() {
 	var ent render.Entity
 	var dist qmath.Vec3
 	var yaw, pitch float32
@@ -435,7 +435,7 @@ func (te *TempEntities) updateBeams() {
 	}
 }
 
-func (te *TempEntities) updateExplosions() {
+func (te *tempEntities) updateExplosions() {
 	var ent render.Entity
 
 	head := &te.explosionsHead
@@ -457,7 +457,7 @@ func (te *TempEntities) updateExplosions() {
 	}
 }
 
-func (te *TempEntities) update() {
+func (te *tempEntities) update() {
 	te.updateBeams()
 	te.updateExplosions()
 }

@@ -1250,9 +1250,9 @@ func (c *Client) linkPlayers() {
 	}
 }
 
-// SetSolidEntities builds the list of entities the player's movement collides
+// setSolidEntities builds the list of entities the player's movement collides
 // with in the current frame.
-func (c *Client) SetSolidEntities() {
+func (c *Client) setSolidEntities() {
 	c.moveState.PhysEnts[0].Model = c.Game.WorldModel
 	c.moveState.PhysEnts[0].Origin = qmath.Vec3{}
 	c.moveState.PhysEnts[0].Info = 0
@@ -1297,7 +1297,7 @@ func (c *Client) emitEntities() {
 	c.linkPlayers()
 	c.linkPacketEntities()
 	c.linkProjectiles()
-	c.TempEntities.update()
+	c.tempEntities.update()
 }
 
 func mvdTranslateFlags(src int) int {

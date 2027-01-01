@@ -242,7 +242,7 @@ func (c *Client) nextModelDownload() {
 		// done with modellist, request first of static signon messages
 		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, c.Game.serverCount, int32(c.Game.WorldModel.Checksum2))
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -266,10 +266,10 @@ func (c *Client) ReloadModels() error {
 		c.Game.WorldModel = c.Game.Models[1]
 		c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
 		c.renderer.FlatNewMap(MapName.String())
-		c.SetSolidEntities() // they still point at the freed models
+		c.setSolidEntities() // they still point at the freed models
 	}
 
-	c.TempEntities.Clear() // so do the beams and explosions
+	c.tempEntities.clear() // so do the beams and explosions
 	return nil
 }
 
@@ -303,7 +303,7 @@ func (c *Client) nextSoundDownload() {
 	if c.Session.Conn != nil {
 		buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -481,7 +481,7 @@ func (c *Client) parseServerData() {
 		c.Game.soundNames = [protocol.MaxSounds]string{}
 		buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 
@@ -511,7 +511,7 @@ func (c *Client) parseSoundList() {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, n)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
@@ -566,7 +566,7 @@ func (c *Client) parseModelList(extended int) {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, nextIndex)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
@@ -1443,7 +1443,7 @@ func (c *Client) parseServerMessage() {
 			c.parseStatic()
 
 		case protocol.SvcTempEntity:
-			c.TempEntities.parse(&c.netMessage)
+			c.tempEntities.parse(&c.netMessage)
 
 		case protocol.SvcKilledMonster:
 			c.Game.Stats[protocol.StatMonsters]++
@@ -1631,5 +1631,5 @@ func (c *Client) parseServerMessage() {
 		}
 	}
 
-	c.SetSolidEntities()
+	c.setSolidEntities()
 }

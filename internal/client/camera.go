@@ -104,7 +104,7 @@ func (cam *Camera) unlock() {
 	if cam.session.Conn != nil {
 		st := fmt.Sprintf("%cptrack", protocol.ClcStringCmd)
 		if len(st) < 40 {
-			cam.session.Conn.AppendReliable(append([]byte(st), 0))
+			cam.session.Conn.appendReliable(append([]byte(st), 0))
 		}
 		cam.session.Conn.unlockMovement()
 	}
@@ -124,7 +124,7 @@ func (cam *Camera) lock(playerNum int) {
 	if cam.session.Conn != nil {
 		st := fmt.Sprintf("%cptrack %d", protocol.ClcStringCmd, playerNum)
 		if len(st) < 40 {
-			cam.session.Conn.AppendReliable(append([]byte(st), 0))
+			cam.session.Conn.appendReliable(append([]byte(st), 0))
 		}
 		cam.session.Conn.lockMovement()
 	}
