@@ -431,6 +431,8 @@ func (cn *Conn) handlePacket(packet *netPacket) {
 		} else {
 			// And it has! Great, free up the buffers then.
 
+			cn.mu.Lock()
+
 			for i := uint32(0); i < cn.reliableSent; i++ {
 				reliable := cn.reliableHead
 				cn.reliableHead = reliable.next
@@ -439,6 +441,8 @@ func (cn *Conn) handlePacket(packet *netPacket) {
 			if cn.reliableHead == nil {
 				cn.reliableTail = nil
 			}
+
+			cn.mu.Unlock()
 
 			cn.reliableSent = 0
 		}
