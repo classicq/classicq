@@ -23,7 +23,7 @@ func (b *Browser) drawServers(now float64) {
 		return
 	}
 
-	if b.serverCount == 0 {
+	if len(b.servers) == 0 {
 		return
 	}
 
@@ -207,7 +207,7 @@ func (b *Browser) drawServers(now float64) {
 	}
 	b.renderer.DrawString(0, 24+offset*8, ">")
 
-	if b.serverCount == 0 {
+	if len(b.servers) == 0 {
 		return
 	}
 
@@ -218,12 +218,12 @@ func (b *Browser) drawServers(now float64) {
 	if tab.serverIndex != nil {
 		x = tab.position
 		x = tab.serverIndex[x]
-		if x > int(b.serverCount) {
+		if x > len(b.servers) {
 			return
 		}
 		server = &b.servers[x]
 	} else {
-		if tab.position > int(b.serverCount) {
+		if tab.position > len(b.servers) {
 			return
 		}
 		server = &b.servers[tab.position]
