@@ -1297,7 +1297,7 @@ func (c *Client) emitEntities() {
 	c.linkPlayers()
 	c.linkPacketEntities()
 	c.linkProjectiles()
-	c.updateTempEntities()
+	c.TempEntities.updateTempEntities()
 }
 
 func mvdTranslateFlags(src int) int {

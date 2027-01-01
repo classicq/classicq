@@ -416,7 +416,7 @@ func (c *Client) clearState() {
 	c.Download.kind = downloadNone
 	c.Download.index = 0
 
-	c.ClearTempEntities()
+	c.TempEntities.ClearTempEntities()
 	c.clearScene()
 	c.freeStatics()
 
@@ -923,7 +923,7 @@ func (c *Client) Init() {
 	c.imitation.setUserInfo()
 
 	c.initEntities()
-	c.initTempEntities()
+	c.TempEntities.initTempEntities()
 
 	c.initMatch()
 	c.recorder.init()
