@@ -168,9 +168,8 @@ func hasFullbrights(pixels []byte, size int) bool {
 	return false
 }
 
-func (r *Renderer) loadExternalSkin(mod *model.Model, identifier string, fbTexNum *int) int {
+func (r *Renderer) loadExternalSkin(mod *model.Model, identifier string) int {
 	if mod.Hint == model.HintEyes || mod.Hint == model.HintBackpack {
-		*fbTexNum = 0
 		return 0
 	}
 
@@ -187,7 +186,6 @@ func (r *Renderer) loadExternalSkin(mod *model.Model, identifier string, fbTexNu
 		texNum = r.loadTextureImage(loadPath, identifier, 0, 0, texMode)
 	}
 
-	*fbTexNum = 0
 	return texNum
 }
 
@@ -199,7 +197,7 @@ func (r *Renderer) LoadModelSkin(mod *model.Model, identifier string, width, hei
 		texMode |= texNoScale
 	}
 
-	if texNum = r.loadExternalSkin(mod, identifier, &fbTexNum); texNum == 0 {
+	if texNum = r.loadExternalSkin(mod, identifier); texNum == 0 {
 		texNum = r.loadTexture(identifier, width, height, pixels, texMode, 1)
 
 		if hasFullbrights(pixels, width*height) {
