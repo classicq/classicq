@@ -89,7 +89,14 @@ type scannedServer struct {
 	nextPinging     *scannedServer
 	nextPingWaiting *scannedServer
 	sendTime        uint64
+	pingPending     bool // from the status reply until the ping is answered or times out
 	info            serverInfo
+}
+
+// canRescan reports whether a rescan may queue the server. One that still
+// waits for its ping is on the ping lists and must not get there twice.
+func (sv *scannedServer) canRescan() bool {
+	return sv.info.status == serverDone && !sv.pingPending
 }
 
 // scanner asks the master servers for the server list, then queries and
@@ -554,6 +561,7 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 				s.mu.Lock()
 
 				scanned.info.pingTime = uint32(sys.Micros() - scanned.sendTime)
+				scanned.pingPending = false
 
 				s.updated = true
 
@@ -646,6 +654,7 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 			s.updated = true
 
 			s.parseStatusReply(scanned, data)
+			scanned.pingPending = true
 
 			s.mu.Unlock()
 
@@ -693,6 +702,7 @@ func (s *scanner) checkTimeouts() {
 		if scanned.sendTime+serverTimeout <= now {
 			scanned.info.pingTime = 999999
 			scanned.info.status = serverFailed
+			scanned.pingPending = false
 			s.updated = true
 
 			if prev != nil {
@@ -1022,7 +1032,7 @@ func (s *scanner) rescanServer(server *serverInfo) {
 		}
 	}
 
-	if priv != nil && priv.info.status == serverDone {
+	if priv != nil && priv.canRescan() {
 		priv.info.status = serverWaiting
 		priv.nextScanWaiting = s.scanWaiting
 		s.scanWaiting = priv
@@ -1043,7 +1053,7 @@ func (s *scanner) rescanAll() {
 	s.mu.Lock()
 
 	for priv := s.servers; priv != nil; priv = priv.next {
-		if priv.info.status == serverDone {
+		if priv.canRescan() {
 			priv.info.status = serverWaiting
 			priv.nextScanWaiting = s.scanWaiting
 			s.scanWaiting = priv
