@@ -62,6 +62,9 @@ jobs:
             exit 1
           fi
 
+      - name: go mod tidy
+        run: go mod tidy -diff
+
       - name: go vet, every platform
         run: |
           go vet ./...
