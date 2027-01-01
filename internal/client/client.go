@@ -143,7 +143,7 @@ func (c *Client) netLagChanged(v *cvar.Var, str string) bool {
 func (c *Client) netLagEzCheatChanged(v *cvar.Var, str string) bool {
 	value := qtext.ParseFloat(str)
 	if c.Session.Conn != nil {
-		c.Session.Conn.setLagEzCheat(qmath.Btoi(value != 0))
+		c.Session.Conn.setLagEzCheat(value != 0)
 	}
 	return false
 }
@@ -283,7 +283,7 @@ func (c *Client) beginServerConnect() {
 	if c.Session.Conn != nil {
 		console.Printf("Connecting to %s...\n", c.Session.serverName)
 		c.Session.Conn.setLag(uint(netLag.Float() * 1000))
-		c.Session.Conn.setLagEzCheat(qmath.Btoi(netLagEzCheat.Float() != 0))
+		c.Session.Conn.setLagEzCheat(netLagEzCheat.Float() != 0)
 	} else {
 		console.Printf("Unable to create connection\n")
 	}
