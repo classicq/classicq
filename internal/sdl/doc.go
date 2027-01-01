@@ -4,9 +4,9 @@
 // Package sdl is a thin purego binding to the SDL3 functions classicQ uses.
 //
 // Functions, types and constants carry the names of the SDL headers without
-// the SDL_ prefix, so a name here is the name to look up in the SDL
-// documentation; the constants stay in capitals for that reason. Signatures
-// and struct layouts mirror the C ones.
+// the SDL_ prefix, and the constants stay in capitals. A name here is the
+// name to look up in the SDL documentation. Signatures and struct layouts
+// mirror the C ones.
 //
 // The declarations came out of the SDL 3.4 headers and are kept by hand: a
 // new function goes into the variable list and into register the way the
