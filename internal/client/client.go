@@ -258,6 +258,18 @@ func (c *Client) userInfoChanged(key, str string) {
 	}
 }
 
+// RequestPings asks the server for the ping times of the players, at most
+// every two seconds.
+func (c *Client) RequestPings() {
+	if c.Session.State != Active || c.Session.DemoPlayback {
+		return
+	}
+	if c.Session.RealTime-c.Game.LastPingRequest >= 2 {
+		c.Game.LastPingRequest = c.Session.RealTime
+		c.Session.Conn.AppendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
+	}
+}
+
 func (c *Client) beginServerConnect() {
 	c.activateRuleset()
 

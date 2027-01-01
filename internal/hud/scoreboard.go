@@ -8,7 +8,6 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/client"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -55,14 +54,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 		start = 0
 	}
 
-	if h.client.Session.State == client.Active && !h.client.Session.DemoPlayback {
-		// request new ping times every two seconds
-		if h.client.Session.RealTime-h.client.Game.LastPingRequest >= 2 {
-			h.client.Game.LastPingRequest = h.client.Session.RealTime
-
-			h.client.Session.Conn.AppendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
-		}
-	}
+	h.client.RequestPings()
 
 	myNum := h.playerNum()
 
