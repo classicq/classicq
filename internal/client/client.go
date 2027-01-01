@@ -1069,14 +1069,14 @@ func (c *Client) Update() {
 		frame.sentTime = c.Session.RealTime
 		frame.receivedTime = -1
 
-		c.baseMove(cmd)
+		c.Input.baseMove(cmd)
 
 		// if we are spectator, try autocam
 		if c.Game.Spectator != 0 {
 			c.Camera.track(cmd)
 		}
 
-		c.finishMove(cmd)
+		c.Input.finishMove(cmd)
 		c.Camera.finishMove(cmd)
 
 		c.Session.NetChan.OutgoingSequence++
