@@ -457,8 +457,7 @@ type Client struct {
 	tookFlags        int
 	pointFlags       int
 	lastWeaponModel  *model.Model
-	filterStrings    [8]string
-	numFilters       int
+	MsgFilters       MsgFilters
 
 	Match Match
 

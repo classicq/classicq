@@ -13,12 +13,19 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// MsgFilters is the list of filters set with the filter command. A team
+// message that ends in a filter is printed only when the list has it.
+type MsgFilters struct {
+	filterStrings [8]string
+	numFilters    int
+}
+
 const maxFilterLength = 4
 
 // filterMessage strips the matching filters from the message and returns
 // it. The second result is false if the message shouldn't be printed.
 func (c *Client) filterMessage(s string) (string, bool) {
-	if c.numFilters == 0 {
+	if c.MsgFilters.numFilters == 0 {
 		return s, true
 	}
 
@@ -41,8 +48,8 @@ func (c *Client) filterMessage(s string) (string, bool) {
 		return s, true // no filter at all
 	}
 
-	for j := 0; j < c.numFilters; j++ {
-		if qtext.CompareFold(s[i+1:length-1], c.filterStrings[j]) == 0 {
+	for j := 0; j < c.MsgFilters.numFilters; j++ {
+		if qtext.CompareFold(s[i+1:length-1], c.MsgFilters.filterStrings[j]) == 0 {
 			// strip the filter from message
 			if i != 0 && s[i-1] == ' ' {
 				// there's a space just before the filter, remove it
@@ -59,27 +66,27 @@ func (c *Client) filterMessage(s string) (string, bool) {
 func (c *Client) msgFilterCommand() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		if c.numFilters == 0 {
+		if c.MsgFilters.numFilters == 0 {
 			console.Printf("No filters defined\n")
 			return
 		}
-		for i := 0; i < c.numFilters; i++ {
+		for i := 0; i < c.MsgFilters.numFilters; i++ {
 			sep := ""
 			if i != 0 {
 				sep = " "
 			}
-			console.Printf("%s#%s", sep, c.filterStrings[i])
+			console.Printf("%s#%s", sep, c.MsgFilters.filterStrings[i])
 		}
 		console.Printf("\n")
 		return
 	}
 
 	if argc == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
-		c.numFilters = 0
+		c.MsgFilters.numFilters = 0
 		return
 	}
 
-	c.numFilters = 0
+	c.MsgFilters.numFilters = 0
 	for i := 1; i < argc; i++ {
 		s := qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
@@ -90,9 +97,9 @@ func (c *Client) msgFilterCommand() {
 			console.Printf("A filter may not contain spaces\n")
 			return
 		}
-		c.filterStrings[c.numFilters] = qtext.Truncate(s[1:], maxFilterLength+1)
-		c.numFilters++
-		if c.numFilters >= 8 {
+		c.MsgFilters.filterStrings[c.MsgFilters.numFilters] = qtext.Truncate(s[1:], maxFilterLength+1)
+		c.MsgFilters.numFilters++
+		if c.MsgFilters.numFilters >= 8 {
 			break
 		}
 	}
@@ -102,12 +109,12 @@ func (c *Client) msgFilterCommand() {
 // configuration file.
 func (c *Client) WriteMsgFilters(f io.Writer) {
 	fmt.Fprintf(f, "filter       ")
-	if c.numFilters == 0 {
+	if c.MsgFilters.numFilters == 0 {
 		fmt.Fprintf(f, "clear")
 	}
 
-	for i := 0; i < c.numFilters; i++ {
-		fmt.Fprintf(f, "#%s ", c.filterStrings[i])
+	for i := 0; i < c.MsgFilters.numFilters; i++ {
+		fmt.Fprintf(f, "#%s ", c.MsgFilters.filterStrings[i])
 	}
 
 	fmt.Fprintf(f, "\n")
