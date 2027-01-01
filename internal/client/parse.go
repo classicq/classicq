@@ -1028,7 +1028,7 @@ func (c *Client) parsePrint() {
 		}
 
 		if flags == 2 {
-			tail, ok := c.filterMessage(s[offset:])
+			tail, ok := c.MsgFilters.filterMessage(s[offset:])
 			s = s[:offset] + tail
 			if !ok {
 				return
