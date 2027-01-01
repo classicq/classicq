@@ -173,7 +173,7 @@ func (m *Menu) buildPages() {
 		entry("Reset to defaults", button{resetToDefaults}),
 		&item{label: "Save configuration", white: true, control: button{saveConfiguration}},
 		spacer(),
-		entry("Sound volume", slider{&sound.Volume, 0, 0.5, 0.05}),
+		entry("Sound volume", slider{&sound.Volume, 0, 1, 0.1}),
 		spacer(),
 		entry("Invert mouse", sign{&input.MousePitch}),
 		entry("Mouse speed", slider{&input.Sensitivity, 1, 11, 0.5}),
