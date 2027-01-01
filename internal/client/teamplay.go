@@ -323,7 +323,7 @@ func (c *Client) RegisterTeamplay() {
 	cvar.ResetGroup()
 
 	cmd.AddCommand("loadloc", c.loadLocFileCommand)
-	cmd.AddCommand("filter", c.MsgFilters.msgFilterCommand)
+	cmd.AddCommand("filter", c.MsgFilters.command)
 	cmd.AddCommand("msg_trigger", c.msgTriggerCommand)
 	cmd.AddCommand("teamcolor", c.teamColorCommand)
 	cmd.AddCommand("enemycolor", c.enemyColorCommand)

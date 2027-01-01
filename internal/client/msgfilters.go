@@ -16,16 +16,16 @@ import (
 // MsgFilters is the list of filters set with the filter command. A team
 // message that ends in a filter is printed only when the list has it.
 type MsgFilters struct {
-	filterStrings [8]string
-	numFilters    int
+	names [8]string
+	count int
 }
 
 const maxFilterLength = 4
 
-// filterMessage strips the matching filters from the message and returns
+// filter strips the matching filter from the end of the message and returns
 // it. The second result is false if the message shouldn't be printed.
-func (mf *MsgFilters) filterMessage(s string) (string, bool) {
-	if mf.numFilters == 0 {
+func (mf *MsgFilters) filter(s string) (string, bool) {
+	if mf.count == 0 {
 		return s, true
 	}
 
@@ -48,8 +48,8 @@ func (mf *MsgFilters) filterMessage(s string) (string, bool) {
 		return s, true // no filter at all
 	}
 
-	for j := 0; j < mf.numFilters; j++ {
-		if qtext.CompareFold(s[i+1:length-1], mf.filterStrings[j]) == 0 {
+	for j := 0; j < mf.count; j++ {
+		if qtext.CompareFold(s[i+1:length-1], mf.names[j]) == 0 {
 			// strip the filter from message
 			if i != 0 && s[i-1] == ' ' {
 				// there's a space just before the filter, remove it
@@ -63,30 +63,30 @@ func (mf *MsgFilters) filterMessage(s string) (string, bool) {
 	return s, false // this message is not for us, don't print it
 }
 
-func (mf *MsgFilters) msgFilterCommand() {
+func (mf *MsgFilters) command() {
 	argc := qtext.Argc()
 	if argc == 1 {
-		if mf.numFilters == 0 {
+		if mf.count == 0 {
 			console.Printf("No filters defined\n")
 			return
 		}
-		for i := 0; i < mf.numFilters; i++ {
+		for i := 0; i < mf.count; i++ {
 			sep := ""
 			if i != 0 {
 				sep = " "
 			}
-			console.Printf("%s#%s", sep, mf.filterStrings[i])
+			console.Printf("%s#%s", sep, mf.names[i])
 		}
 		console.Printf("\n")
 		return
 	}
 
 	if argc == 2 && (qtext.Argv(1) == "" || qtext.CompareFold(qtext.Argv(1), "clear") == 0) {
-		mf.numFilters = 0
+		mf.count = 0
 		return
 	}
 
-	mf.numFilters = 0
+	mf.count = 0
 	for i := 1; i < argc; i++ {
 		s := qtext.Argv(i)
 		if qtext.At(s, 0) != '#' {
@@ -97,24 +97,23 @@ func (mf *MsgFilters) msgFilterCommand() {
 			console.Printf("A filter may not contain spaces\n")
 			return
 		}
-		mf.filterStrings[mf.numFilters] = qtext.Truncate(s[1:], maxFilterLength+1)
-		mf.numFilters++
-		if mf.numFilters >= 8 {
+		mf.names[mf.count] = qtext.Truncate(s[1:], maxFilterLength+1)
+		mf.count++
+		if mf.count >= 8 {
 			break
 		}
 	}
 }
 
-// WriteMsgFilters writes the message filters as a command, for the
-// configuration file.
-func (mf *MsgFilters) WriteMsgFilters(f io.Writer) {
+// Write writes the filters as a command, for the configuration file.
+func (mf *MsgFilters) Write(f io.Writer) {
 	fmt.Fprintf(f, "filter       ")
-	if mf.numFilters == 0 {
+	if mf.count == 0 {
 		fmt.Fprintf(f, "clear")
 	}
 
-	for i := 0; i < mf.numFilters; i++ {
-		fmt.Fprintf(f, "#%s ", mf.filterStrings[i])
+	for i := 0; i < mf.count; i++ {
+		fmt.Fprintf(f, "#%s ", mf.names[i])
 	}
 
 	fmt.Fprintf(f, "\n")

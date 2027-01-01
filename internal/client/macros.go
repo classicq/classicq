@@ -724,7 +724,7 @@ func (c *Client) printHiddenMessage(buf *string) {
 	flags := c.categorizeMessage(line, &offset)
 
 	if flags == 2 {
-		tail, ok := c.MsgFilters.filterMessage(line[offset:])
+		tail, ok := c.MsgFilters.filter(line[offset:])
 		line = line[:offset] + tail
 		if !ok {
 			return

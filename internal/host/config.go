@@ -302,7 +302,7 @@ func writeTeamplay(f io.Writer) {
 	fmt.Fprintln(f)
 	cl.WriteFlagCommands(f)
 	fmt.Fprintln(f)
-	cl.MsgFilters.WriteMsgFilters(f)
+	cl.MsgFilters.Write(f)
 	fmt.Fprintln(f)
 	cl.WriteTriggers(f)
 }
