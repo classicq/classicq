@@ -13,6 +13,25 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// prediction works out where the players are between server updates. The
+// player's own commands the server has not answered yet are run locally, and
+// the other players are moved on by their last command.
+type prediction struct {
+	// stair step smoothing
+	crouchOldOrigin qmath.Vec3
+	crouchOldZ      float32
+	crouchExtra     float32
+	crouchSpeed     float32
+
+	// interpolation between physics frames
+	lerpLastSeq int
+	lerpTimes   [3]float64
+	lerpOrigin  [3]qmath.Vec3
+	lerpOff     [2]bool
+	lerpOffNext bool
+	lerpLatency float64
+}
+
 var noPredict = cvar.Var{Name: "cl_nopred", Default: "0"}
 var pushLatency = cvar.Var{Name: "pushlatency", Default: "-999", OnChange: pushLatencyChanged}
 
@@ -87,50 +106,50 @@ func (c *Client) categorizePosition() {
 // Smooth out stair step ups.
 // Called before emitEntities so that the player's lightning model origin is updated properly
 func (c *Client) calcCrouch() {
-	teleported := !qmath.L2Compare(&c.Game.simOrigin, &c.crouchOldOrigin, 48)
-	c.crouchOldOrigin = c.Game.simOrigin
+	teleported := !qmath.L2Compare(&c.Game.simOrigin, &c.prediction.crouchOldOrigin, 48)
+	c.prediction.crouchOldOrigin = c.Game.simOrigin
 
 	if teleported {
 		// possibly teleported or respawned
-		c.crouchOldZ = c.Game.simOrigin[2]
-		c.crouchExtra = 0
-		c.crouchSpeed = 100
+		c.prediction.crouchOldZ = c.Game.simOrigin[2]
+		c.prediction.crouchExtra = 0
+		c.prediction.crouchSpeed = 100
 		c.Game.crouch = 0
-		c.crouchOldOrigin = c.Game.simOrigin
+		c.prediction.crouchOldOrigin = c.Game.simOrigin
 		return
 	}
 
-	if c.Game.onGround && c.Game.simOrigin[2]-c.crouchOldZ > 0 {
-		if c.Game.simOrigin[2]-c.crouchOldZ > 20 {
+	if c.Game.onGround && c.Game.simOrigin[2]-c.prediction.crouchOldZ > 0 {
+		if c.Game.simOrigin[2]-c.prediction.crouchOldZ > 20 {
 			// if on steep stairs, increase speed
-			if c.crouchSpeed < 160 {
-				c.crouchExtra = float32(float64(c.Game.simOrigin[2]-c.crouchOldZ) - c.Session.FrameTime*200 - 15)
-				c.crouchExtra = min(c.crouchExtra, 5)
+			if c.prediction.crouchSpeed < 160 {
+				c.prediction.crouchExtra = float32(float64(c.Game.simOrigin[2]-c.prediction.crouchOldZ) - c.Session.FrameTime*200 - 15)
+				c.prediction.crouchExtra = min(c.prediction.crouchExtra, 5)
 			}
-			c.crouchSpeed = 160
+			c.prediction.crouchSpeed = 160
 		}
 
-		c.crouchOldZ = float32(float64(c.crouchOldZ) + c.Session.FrameTime*float64(c.crouchSpeed))
-		if c.crouchOldZ > c.Game.simOrigin[2] {
-			c.crouchOldZ = c.Game.simOrigin[2]
+		c.prediction.crouchOldZ = float32(float64(c.prediction.crouchOldZ) + c.Session.FrameTime*float64(c.prediction.crouchSpeed))
+		if c.prediction.crouchOldZ > c.Game.simOrigin[2] {
+			c.prediction.crouchOldZ = c.Game.simOrigin[2]
 		}
 
-		if c.Game.simOrigin[2]-c.crouchOldZ > 15+c.crouchExtra {
-			c.crouchOldZ = c.Game.simOrigin[2] - 15 - c.crouchExtra
+		if c.Game.simOrigin[2]-c.prediction.crouchOldZ > 15+c.prediction.crouchExtra {
+			c.prediction.crouchOldZ = c.Game.simOrigin[2] - 15 - c.prediction.crouchExtra
 		}
-		c.crouchExtra = float32(float64(c.crouchExtra) - c.Session.FrameTime*200)
-		c.crouchExtra = max(c.crouchExtra, 0)
+		c.prediction.crouchExtra = float32(float64(c.prediction.crouchExtra) - c.Session.FrameTime*200)
+		c.prediction.crouchExtra = max(c.prediction.crouchExtra, 0)
 
-		c.Game.crouch = c.crouchOldZ - c.Game.simOrigin[2]
+		c.Game.crouch = c.prediction.crouchOldZ - c.Game.simOrigin[2]
 	} else {
 		// in air or moving down
-		c.crouchOldZ = c.Game.simOrigin[2]
+		c.prediction.crouchOldZ = c.Game.simOrigin[2]
 		c.Game.crouch = float32(float64(c.Game.crouch) + c.Session.FrameTime*150)
 		if c.Game.crouch > 0 {
 			c.Game.crouch = 0
 		}
-		c.crouchSpeed = 100
-		c.crouchExtra = 0
+		c.prediction.crouchSpeed = 100
+		c.prediction.crouchExtra = 0
 	}
 }
 
@@ -138,59 +157,59 @@ func (c *Client) calcCrouch() {
 
 func (c *Client) lerpMove() {
 	seq := c.Session.NetChan.OutgoingSequence
-	physFrame := seq != c.lerpLastSeq
+	physFrame := seq != c.prediction.lerpLastSeq
 
-	if seq < c.lerpLastSeq || seq-c.lerpLastSeq > protocol.UpdateBackup/2 {
-		c.lerpLastSeq = seq
-		c.lerpTimes[0] = 0
-		c.lerpTimes[1] = 0
-		c.lerpTimes[2] = 0
-		c.lerpLatency = 0.01
-		c.lerpOff[0] = false
-		c.lerpOff[1] = false
-		c.lerpOffNext = false
+	if seq < c.prediction.lerpLastSeq || seq-c.prediction.lerpLastSeq > protocol.UpdateBackup/2 {
+		c.prediction.lerpLastSeq = seq
+		c.prediction.lerpTimes[0] = 0
+		c.prediction.lerpTimes[1] = 0
+		c.prediction.lerpTimes[2] = 0
+		c.prediction.lerpLatency = 0.01
+		c.prediction.lerpOff[0] = false
+		c.prediction.lerpOff[1] = false
+		c.prediction.lerpOffNext = false
 		return
 	}
 
 	if physFrame {
-		c.lerpLastSeq = seq
+		c.prediction.lerpLastSeq = seq
 
-		c.lerpTimes[2] = c.lerpTimes[1]
-		c.lerpTimes[1] = c.lerpTimes[0]
-		c.lerpTimes[0] = c.Game.Frames[(seq-1)&protocol.UpdateMask].sentTime
+		c.prediction.lerpTimes[2] = c.prediction.lerpTimes[1]
+		c.prediction.lerpTimes[1] = c.prediction.lerpTimes[0]
+		c.prediction.lerpTimes[0] = c.Game.Frames[(seq-1)&protocol.UpdateMask].sentTime
 
-		c.lerpOrigin[2] = c.lerpOrigin[1]
-		c.lerpOrigin[1] = c.lerpOrigin[0]
-		c.lerpOrigin[0] = c.Game.simOrigin
+		c.prediction.lerpOrigin[2] = c.prediction.lerpOrigin[1]
+		c.prediction.lerpOrigin[1] = c.prediction.lerpOrigin[0]
+		c.prediction.lerpOrigin[0] = c.Game.simOrigin
 
-		c.lerpOff[1] = c.lerpOff[0]
-		c.lerpOff[0] = c.lerpOffNext
-		c.lerpOffNext = false
+		c.prediction.lerpOff[1] = c.prediction.lerpOff[0]
+		c.prediction.lerpOff[0] = c.prediction.lerpOffNext
+		c.prediction.lerpOffNext = false
 
 		for i := range 3 {
-			if math.Abs(float64(c.lerpOrigin[0][i]-c.lerpOrigin[1][i])) > 100 {
-				c.lerpOff[0] = true
+			if math.Abs(float64(c.prediction.lerpOrigin[0][i]-c.prediction.lerpOrigin[1][i])) > 100 {
+				c.prediction.lerpOff[0] = true
 				break
 			}
 		}
 	}
 
-	if c.lerpTimes[2] <= 0 {
+	if c.prediction.lerpTimes[2] <= 0 {
 		return
 	}
 
-	simTime := c.Session.RealTime - c.lerpLatency
+	simTime := c.Session.RealTime - c.prediction.lerpLatency
 
-	if simTime > c.lerpTimes[0] {
-		c.lerpLatency = c.Session.RealTime - c.lerpTimes[0]
-	} else if simTime < c.lerpTimes[2] {
-		c.lerpLatency = c.Session.RealTime - c.lerpTimes[2]
+	if simTime > c.prediction.lerpTimes[0] {
+		c.prediction.lerpLatency = c.Session.RealTime - c.prediction.lerpTimes[0]
+	} else if simTime < c.prediction.lerpTimes[2] {
+		c.prediction.lerpLatency = c.Session.RealTime - c.prediction.lerpTimes[2]
 	} else if physFrame {
-		c.lerpLatency -= min((c.lerpTimes[0]-c.lerpTimes[1])*0.005, 0.001)
+		c.prediction.lerpLatency -= min((c.prediction.lerpTimes[0]-c.prediction.lerpTimes[1])*0.005, 0.001)
 	}
 
 	var from, to int
-	if simTime > c.lerpTimes[1] {
+	if simTime > c.prediction.lerpTimes[1] {
 		from = 1
 		to = 0
 	} else {
@@ -198,18 +217,18 @@ func (c *Client) lerpMove() {
 		to = 1
 	}
 
-	if c.lerpOff[to] {
+	if c.prediction.lerpOff[to] {
 		return
 	}
 
-	span := c.lerpTimes[to] - c.lerpTimes[from]
+	span := c.prediction.lerpTimes[to] - c.prediction.lerpTimes[from]
 	if span <= 0 {
 		return
 	}
 
 	for i := range 3 {
-		c.Game.simOrigin[i] = float32(float64(c.lerpOrigin[from][i]) +
-			float64(c.lerpOrigin[to][i]-c.lerpOrigin[from][i])*qtext.Bound(0.0, (simTime-c.lerpTimes[from])/span, 1.0))
+		c.Game.simOrigin[i] = float32(float64(c.prediction.lerpOrigin[from][i]) +
+			float64(c.prediction.lerpOrigin[to][i]-c.prediction.lerpOrigin[from][i])*qtext.Bound(0.0, (simTime-c.prediction.lerpTimes[from])/span, 1.0))
 	}
 }
 

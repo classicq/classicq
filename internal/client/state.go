@@ -345,17 +345,7 @@ type Client struct {
 
 	Input Input
 
-	// movement prediction
-	crouchOldOrigin qmath.Vec3
-	crouchOldZ      float32
-	crouchExtra     float32
-	crouchSpeed     float32
-	lerpLastSeq     int
-	lerpTimes       [3]float64
-	lerpOrigin      [3]qmath.Vec3
-	lerpOff         [2]bool
-	lerpOffNext     bool
-	lerpLatency     float64
+	prediction prediction
 
 	Camera Camera
 
@@ -494,8 +484,8 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 		locations: &c.locations, triggers: &c.Triggers, skins: &c.TeamSkins, filters: &c.MsgFilters,
 	}
 
-	c.crouchSpeed = 100
-	c.lerpLatency = 0.01
+	c.prediction.crouchSpeed = 100
+	c.prediction.lerpLatency = 0.01
 	c.shiftEmpty = colorShift{destColor: [3]int{130, 80, 50}}
 	c.Teamplay.nearbyFrameCount = -1
 	c.TeamSkins.lastPlayerNum = -1
