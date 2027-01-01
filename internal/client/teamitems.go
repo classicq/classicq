@@ -386,7 +386,7 @@ func (tp *Teamplay) execTookTrigger(s string, flag int, org qmath.Vec3) {
 
 func (tp *Teamplay) watchPlayerInfo(oldState, state *PlayerState, info *Player) {
 	if state.effects&(effectBlue|effectRed) != oldState.effects&(effectBlue|effectRed) {
-		tp.skins.calculateSkin(uint(tp.game.slotOf(info)))
+		tp.skins.calculateSkin(tp.game.slotOf(info))
 	}
 
 	if tp.game.Spectator == 0 && tp.game.Teamplay != 0 && info.Team != tp.game.playerTeam() {
