@@ -247,6 +247,32 @@ func (c *Client) nextModelDownload() {
 	}
 }
 
+// ReloadModels loads the models of the map again after a video restart has
+// freed them.
+func (c *Client) ReloadModels() error {
+	for i := 1; i < protocol.MaxModels; i++ {
+		if c.Game.ModelNames[i] == "" {
+			break
+		}
+
+		mod, err := model.ForName(c.Game.ModelNames[i])
+		if err != nil {
+			return err
+		}
+		c.Game.Models[i] = mod
+	}
+
+	if c.Game.Models[1] != nil {
+		c.Game.WorldModel = c.Game.Models[1]
+		c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
+		c.renderer.FlatNewMap(MapName.String())
+		c.SetSolidEntities() // they still point at the freed models
+	}
+
+	c.TempEntities.Clear() // so do the beams and explosions
+	return nil
+}
+
 func (c *Client) nextSoundDownload() {
 	if c.Download.index == 0 {
 		console.Printf("Checking sounds...\n")

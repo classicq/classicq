@@ -387,7 +387,7 @@ func resetTeamplay() {
 func resetMisc() {
 	cmd.AddText("mapgroup clear\n")
 	for _, key := range []string{"ec", "exec_class", "em", "exec_map"} {
-		cl.Session.UserInfo = cl.Session.UserInfo.Remove(key)
+		cl.RemoveUserInfo(key)
 	}
 }
 

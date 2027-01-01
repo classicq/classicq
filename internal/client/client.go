@@ -258,6 +258,12 @@ func (c *Client) userInfoChanged(key, str string) {
 	}
 }
 
+// RemoveUserInfo takes a key out of the user info without telling the
+// server.
+func (c *Client) RemoveUserInfo(key string) {
+	c.Session.UserInfo = c.Session.UserInfo.Remove(key)
+}
+
 // RequestPings asks the server for the ping times of the players, at most
 // every two seconds.
 func (c *Client) RequestPings() {
