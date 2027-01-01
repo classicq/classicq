@@ -371,22 +371,6 @@ type Client struct {
 	mvdFixAngle           int
 	mvdInterpolateOld     float32
 
-	// temporary entities
-	playerBeamEnd  qmath.Vec3
-	explosionsHead explosion
-	freeExplosions *explosion // the free ones, linked
-	explosionModel *model.Model
-	bolt1Model     *model.Model
-	bolt2Model     *model.Model
-	bolt3Model     *model.Model
-	sfxWizHit      *sound.Effect
-	sfxKnightHit   *sound.Effect
-	sfxTink1       *sound.Effect
-	sfxRic1        *sound.Effect
-	sfxRic2        *sound.Effect
-	sfxRic3        *sound.Effect
-	sfxExplosion   *sound.Effect
-
 	// view
 	damageTime  float32
 	damageRoll  float32
@@ -441,8 +425,7 @@ type Client struct {
 	oldPlayerStates  [protocol.MaxClients]PlayerState
 	projectiles      [maxProjectiles]projectile
 	oldProjectiles   [maxProjectiles]projectile
-	beams            [maxBeams]beam
-	explosions       [maxExplosions]explosion
+	TempEntities     TempEntities
 	netMessageBuffer [protocol.MaxMsgLen * 2]byte
 	PacketLatency    [netTimings]int
 	Download         Download

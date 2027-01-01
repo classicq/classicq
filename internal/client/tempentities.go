@@ -13,6 +13,7 @@ import (
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
+	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -34,53 +35,76 @@ type explosion struct {
 	model      *model.Model
 }
 
+// TempEntities are the effects the server only announces and the client
+// plays out itself: the lightning beams and the explosion sprites.
+type TempEntities struct {
+	playerBeamEnd  qmath.Vec3
+	explosionsHead explosion
+	freeExplosions *explosion // the free ones, linked
+	explosionModel *model.Model
+	bolt1Model     *model.Model
+	bolt2Model     *model.Model
+	bolt3Model     *model.Model
+
+	sfxWizHit    *sound.Effect
+	sfxKnightHit *sound.Effect
+	sfxTink1     *sound.Effect
+	sfxRic1      *sound.Effect
+	sfxRic2      *sound.Effect
+	sfxRic3      *sound.Effect
+	sfxExplosion *sound.Effect
+
+	beams      [maxBeams]beam
+	explosions [maxExplosions]explosion
+}
+
 func (c *Client) initTempEntities() {
-	c.sfxWizHit = c.mixer.Precache("wizard/hit.wav")
-	c.sfxKnightHit = c.mixer.Precache("hknight/hit.wav")
-	c.sfxTink1 = c.mixer.Precache("weapons/tink1.wav")
-	c.sfxRic1 = c.mixer.Precache("weapons/ric1.wav")
-	c.sfxRic2 = c.mixer.Precache("weapons/ric2.wav")
-	c.sfxRic3 = c.mixer.Precache("weapons/ric3.wav")
-	c.sfxExplosion = c.mixer.Precache("weapons/r_exp3.wav")
+	c.TempEntities.sfxWizHit = c.mixer.Precache("wizard/hit.wav")
+	c.TempEntities.sfxKnightHit = c.mixer.Precache("hknight/hit.wav")
+	c.TempEntities.sfxTink1 = c.mixer.Precache("weapons/tink1.wav")
+	c.TempEntities.sfxRic1 = c.mixer.Precache("weapons/ric1.wav")
+	c.TempEntities.sfxRic2 = c.mixer.Precache("weapons/ric2.wav")
+	c.TempEntities.sfxRic3 = c.mixer.Precache("weapons/ric3.wav")
+	c.TempEntities.sfxExplosion = c.mixer.Precache("weapons/r_exp3.wav")
 }
 
 // ClearTempEntities forgets the beams and the explosions.
 func (c *Client) ClearTempEntities() {
-	c.explosionModel = nil
-	c.bolt1Model = nil
-	c.bolt2Model = nil
-	c.bolt3Model = nil
+	c.TempEntities.explosionModel = nil
+	c.TempEntities.bolt1Model = nil
+	c.TempEntities.bolt2Model = nil
+	c.TempEntities.bolt3Model = nil
 
-	c.beams = [maxBeams]beam{}
-	c.explosions = [maxExplosions]explosion{}
+	c.TempEntities.beams = [maxBeams]beam{}
+	c.TempEntities.explosions = [maxExplosions]explosion{}
 
 	// link explosions
-	c.freeExplosions = &c.explosions[0]
-	c.explosionsHead.next = &c.explosionsHead
-	c.explosionsHead.prev = &c.explosionsHead
+	c.TempEntities.freeExplosions = &c.TempEntities.explosions[0]
+	c.TempEntities.explosionsHead.next = &c.TempEntities.explosionsHead
+	c.TempEntities.explosionsHead.prev = &c.TempEntities.explosionsHead
 
 	for i := range maxExplosions - 1 {
-		c.explosions[i].next = &c.explosions[i+1]
+		c.TempEntities.explosions[i].next = &c.TempEntities.explosions[i+1]
 	}
 }
 
 func (c *Client) allocExplosion() *explosion {
 	var ex *explosion
 
-	if c.freeExplosions != nil {
+	if c.TempEntities.freeExplosions != nil {
 		// take a free explosion if possible
-		ex = c.freeExplosions
-		c.freeExplosions = ex.next
+		ex = c.TempEntities.freeExplosions
+		c.TempEntities.freeExplosions = ex.next
 	} else {
 		// grab the oldest one otherwise
-		ex = c.explosionsHead.prev
+		ex = c.TempEntities.explosionsHead.prev
 		ex.prev.next = ex.next
 		ex.next.prev = ex.prev
 	}
 
 	// put the explosion at the start of the list
-	ex.prev = &c.explosionsHead
-	ex.next = c.explosionsHead.next
+	ex.prev = &c.TempEntities.explosionsHead
+	ex.next = c.TempEntities.explosionsHead.next
 	ex.next.prev = ex
 	ex.prev.next = ex
 
@@ -93,8 +117,8 @@ func (c *Client) freeExplosion(ex *explosion) {
 	ex.next.prev = ex.prev
 
 	// insert into front linked free list
-	ex.next = c.freeExplosions
-	c.freeExplosions = ex
+	ex.next = c.TempEntities.freeExplosions
+	c.TempEntities.freeExplosions = ex
 }
 
 func (c *Client) parseBeam(msg *protocol.Buffer, m *model.Model) {
@@ -112,12 +136,12 @@ func (c *Client) parseBeam(msg *protocol.Buffer, m *model.Model) {
 	end[2] = c.Session.readCoord(msg)
 
 	if ent == c.Game.viewPlayerNum+1 {
-		c.playerBeamEnd = end // for trueLightning
+		c.TempEntities.playerBeamEnd = end // for trueLightning
 	}
 
 	// override any beam with the same entity
 	for i := range maxBeams {
-		b := &c.beams[i]
+		b := &c.TempEntities.beams[i]
 		if b.entity == ent {
 			b.model = m
 			b.endTime = float32(c.Game.Time + 0.2)
@@ -129,7 +153,7 @@ func (c *Client) parseBeam(msg *protocol.Buffer, m *model.Model) {
 
 	// find a free beam
 	for i := range maxBeams {
-		b := &c.beams[i]
+		b := &c.TempEntities.beams[i]
 		if b.model == nil || float64(b.endTime) < c.Game.Time {
 			b.entity = ent
 			b.model = m
@@ -155,10 +179,10 @@ func (c *Client) explosionSprite(pos qmath.Vec3) {
 	ex := c.allocExplosion()
 	ex.origin = pos
 	ex.start = float32(c.Game.Time)
-	if c.explosionModel == nil {
-		c.explosionModel = requiredModel("progs/s_explod.spr")
+	if c.TempEntities.explosionModel == nil {
+		c.TempEntities.explosionModel = requiredModel("progs/s_explod.spr")
 	}
-	ex.model = c.explosionModel
+	ex.model = c.TempEntities.explosionModel
 }
 
 func (c *Client) readTempEntityPos(msg *protocol.Buffer) qmath.Vec3 {
@@ -171,15 +195,15 @@ func (c *Client) readTempEntityPos(msg *protocol.Buffer) qmath.Vec3 {
 
 func (c *Client) spikeSound(pos qmath.Vec3) {
 	if sys.Rand()%5 != 0 {
-		c.mixer.Start(-1, 0, c.sfxTink1, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.TempEntities.sfxTink1, pos, 1, 1)
 	} else {
 		rnd := sys.Rand() & 3
 		if rnd == 1 {
-			c.mixer.Start(-1, 0, c.sfxRic1, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.TempEntities.sfxRic1, pos, 1, 1)
 		} else if rnd == 2 {
-			c.mixer.Start(-1, 0, c.sfxRic2, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.TempEntities.sfxRic2, pos, 1, 1)
 		} else {
-			c.mixer.Start(-1, 0, c.sfxRic3, pos, 1, 1)
+			c.mixer.Start(-1, 0, c.TempEntities.sfxRic3, pos, 1, 1)
 		}
 	}
 }
@@ -190,12 +214,12 @@ func (c *Client) parseTempEntity(msg *protocol.Buffer) {
 	case protocol.TEWizSpike: // spike hitting wall
 		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 20, 30)
-		c.mixer.Start(-1, 0, c.sfxWizHit, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.TempEntities.sfxWizHit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
 		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 226, 20)
-		c.mixer.Start(-1, 0, c.sfxKnightHit, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.TempEntities.sfxKnightHit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
 		pos := c.readTempEntityPos(msg)
@@ -235,30 +259,30 @@ func (c *Client) parseTempEntity(msg *protocol.Buffer) {
 			dl.Decay = 300
 			dl.Type = lightColor(explosionLightColor.Float(), render.LightExplosion, true)
 		}
-		c.mixer.Start(-1, 0, c.sfxExplosion, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.TempEntities.sfxExplosion, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
 		pos := c.readTempEntityPos(msg)
 		c.renderer.BlobExplosion(c.Game.Time, pos)
-		c.mixer.Start(-1, 0, c.sfxExplosion, pos, 1, 1)
+		c.mixer.Start(-1, 0, c.TempEntities.sfxExplosion, pos, 1, 1)
 
 	case protocol.TELightning1: // lightning bolts
-		if c.bolt1Model == nil {
-			c.bolt1Model = requiredModel("progs/bolt.mdl")
+		if c.TempEntities.bolt1Model == nil {
+			c.TempEntities.bolt1Model = requiredModel("progs/bolt.mdl")
 		}
-		c.parseBeam(msg, c.bolt1Model)
+		c.parseBeam(msg, c.TempEntities.bolt1Model)
 
 	case protocol.TELightning2: // lightning bolts
-		if c.bolt2Model == nil {
-			c.bolt2Model = requiredModel("progs/bolt2.mdl")
+		if c.TempEntities.bolt2Model == nil {
+			c.TempEntities.bolt2Model = requiredModel("progs/bolt2.mdl")
 		}
-		c.parseBeam(msg, c.bolt2Model)
+		c.parseBeam(msg, c.TempEntities.bolt2Model)
 
 	case protocol.TELightning3: // lightning bolts
-		if c.bolt3Model == nil {
-			c.bolt3Model = requiredModel("progs/bolt3.mdl")
+		if c.TempEntities.bolt3Model == nil {
+			c.TempEntities.bolt3Model = requiredModel("progs/bolt3.mdl")
 		}
-		c.parseBeam(msg, c.bolt3Model)
+		c.parseBeam(msg, c.TempEntities.bolt3Model)
 
 	case protocol.TELavaSplash:
 		pos := c.readTempEntityPos(msg)
@@ -296,7 +320,7 @@ func (c *Client) updateBeams() {
 
 	// update lightning
 	for i := range maxBeams {
-		b := &c.beams[i]
+		b := &c.TempEntities.beams[i]
 		if b.model == nil || float64(b.endTime) < c.Game.Time {
 			continue
 		}
@@ -323,7 +347,7 @@ func (c *Client) updateBeams() {
 					destAngles = c.Game.simAngles
 				}
 
-				v := qmath.Sub(c.playerBeamEnd, c.Game.simOrigin)
+				v := qmath.Sub(c.TempEntities.playerBeamEnd, c.Game.simOrigin)
 				v[2] -= 22 // adjust for view height
 				var ang qmath.Vec3
 				vecToAngles(v, &ang)
@@ -405,7 +429,7 @@ func (c *Client) updateBeams() {
 func (c *Client) updateExplosions() {
 	var ent render.Entity
 
-	head := &c.explosionsHead
+	head := &c.TempEntities.explosionsHead
 	for ex := head.next; ex != head; {
 		next := ex.next
 		f := int(10 * (c.Game.Time - float64(ex.start)))
