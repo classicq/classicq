@@ -5,7 +5,6 @@ package client
 
 import (
 	"fmt"
-	"math/bits"
 	"strings"
 
 	"github.com/classicq/classicq/internal/cmd"
@@ -41,9 +40,9 @@ func (ck *checks) serverReply() {
 	}
 
 	if addr.Type == sys.IPv4 && addr.V4.Port == 0 {
-		addr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
+		addr.V4.Port = protocol.PortServer
 	} else if addr.Type == sys.IPv6 && addr.V6.Port == 0 {
-		addr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
+		addr.V6.Port = protocol.PortServer
 	}
 
 	cmd.AddText(fmt.Sprintf("say classicQ f_server response: %s\n", addr.String()))
