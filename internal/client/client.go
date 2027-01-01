@@ -621,8 +621,8 @@ func (c *Client) connectionlessPacket() {
 
 func (c *Client) runConnection() {
 	c.Session.Conn.generateFrames()
-	var startFrame, numFrames uint
-	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startFrame, &numFrames)
+	newSeq, startFrame, numFrames := c.Session.Conn.copyFrames(&c.Game.Frames)
+	c.Session.NetChan.OutgoingSequence = newSeq
 
 	for numFrames != 0 {
 		c.Camera.finishMove(&c.Game.Frames[startFrame].cmd)
@@ -649,7 +649,8 @@ func (c *Client) getMessage() bool {
 
 	if c.Session.Conn != nil {
 		if !c.Session.extensionsQueried {
-			if c.Session.Conn.negotiatedExtensions(&c.Session.Extensions) {
+			if ftex, ok := c.Session.Conn.negotiatedExtensions(); ok {
+				c.Session.Extensions = ftex
 				c.Session.extensionsQueried = true
 			}
 		}

@@ -199,7 +199,7 @@ returns a combination of these values:
 Note that sometimes we can't be sure who really sent the message,  e.g. when there's a
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
-func (tp *Teamplay) categorize(s string, offset *int) int {
+func (tp *Teamplay) categorize(s string) (flags, offset int) {
 	trackNum := -1
 	if tp.game.Spectator != 0 {
 		trackNum = tp.camera.TrackNum()
@@ -213,11 +213,9 @@ func (tp *Teamplay) categorize(s string, offset *int) int {
 		team = ""
 	}
 
-	flags := 0
-	*offset = 0
 	msgLen := len(s)
 	if msgLen == 0 {
-		return 0
+		return 0, 0
 	}
 
 	for i := range protocol.MaxClients {
@@ -234,21 +232,21 @@ func (tp *Teamplay) categorize(s string, offset *int) int {
 			} else {
 				flags |= 1
 			}
-			*offset = length + 2
+			offset = length + 2
 		} else if s[0] == '(' && length+4 <= msgLen && s[length+1:length+4] == "): " && name[:length] == s[1:1+length] &&
 			(tp.game.Spectator == 0 || trackNum != -1) { // check messagemode2
 			// no team messages in teamplay 0, except for our own
 			if i == tp.game.PlayerNum || (tp.game.Teamplay != 0 && team == player.Team) {
 				flags |= 2
 			}
-			*offset = length + 4
+			offset = length + 4
 		} else if tp.game.Spectator != 0 && strings.HasPrefix(s, "[SPEC] ") && player.Spectator != 0 &&
 			length+9 <= msgLen && s[length+7] == ':' && s[length+8] == ' ' && name[:length] == s[7:7+length] { // check spec mm2
 			flags |= 8
-			*offset = length + 9
+			offset = length + 9
 		}
 	}
-	return flags
+	return flags, offset
 }
 
 // RegisterTeamplay registers the variables, commands and macros of the team
