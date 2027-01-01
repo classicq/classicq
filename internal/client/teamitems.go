@@ -309,7 +309,7 @@ func (c *Client) findNearestItem(flags int, found **item) int {
 	}
 
 	if bestEnt != nil {
-		c.teamVars.nearestItemLoc = qtext.Truncate(c.locs.locationName(bestEnt.Origin), maxLocName)
+		c.teamVars.nearestItemLoc = qtext.Truncate(c.locations.name(bestEnt.Origin), maxLocName)
 	} else {
 		c.teamVars.nearestItemLoc = ""
 	}
@@ -377,7 +377,7 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 
 	c.teamVars.tookTime = c.Session.RealTime
 	c.teamVars.tookName = qtext.Truncate(s, 32)
-	c.teamVars.tookLoc = qtext.Truncate(c.locs.locationName(org), maxLocName)
+	c.teamVars.tookLoc = qtext.Truncate(c.locations.name(org), maxLocName)
 
 	if tookFlagsDMM&flag != 0 && c.checkTrigger() {
 		c.execTrigger("f_took")
@@ -777,7 +777,7 @@ func (c *Client) findPoint() {
 		}
 		buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, name), 256)
 		c.teamVars.pointName = qtext.Truncate(buf, 32)
-		c.teamVars.pointLoc = qtext.Truncate(c.locs.locationName(bestState.Origin), maxLocName)
+		c.teamVars.pointLoc = qtext.Truncate(c.locations.name(bestState.Origin), maxLocName)
 
 		if teammate && !eyes {
 			c.teamVars.pointType = pointTeammate
@@ -807,7 +807,7 @@ func (c *Client) findPoint() {
 			c.teamVars.pointType = pointItem
 		}
 		c.teamVars.pointName = qtext.Truncate(p, 32)
-		c.teamVars.pointLoc = qtext.Truncate(c.locs.locationName(bestEnt.Origin), maxLocName)
+		c.teamVars.pointLoc = qtext.Truncate(c.locations.name(bestEnt.Origin), maxLocName)
 	} else {
 		nothing()
 	}

@@ -22,9 +22,9 @@ type locations struct {
 	session   *Session
 	mapGroups *MapGroups
 
-	locations             *location
-	locationNameRecursive bool
-	lastMap               string
+	first     *location
+	expanding bool
+	mapName   string
 }
 
 type location struct {
@@ -33,23 +33,23 @@ type location struct {
 	next  *location
 }
 
-func (locs *locations) clearLocs() {
-	locs.locations = nil
+func (locs *locations) clear() {
+	locs.first = nil
 }
 
-func (locs *locations) addLocNode(coord qmath.Vec3, name string) {
+func (locs *locations) add(coord qmath.Vec3, name string) {
 	newNode := &location{}
 	newNode.name = name
 	newNode.next = nil
 	newNode.coord = coord
 
-	if locs.locations == nil {
-		locs.locations = newNode
+	if locs.first == nil {
+		locs.first = newNode
 		return
 	}
 
 	var node *location
-	for node = locs.locations; node.next != nil; node = node.next {
+	for node = locs.first; node.next != nil; node = node.next {
 	}
 
 	node.next = newNode
@@ -78,7 +78,7 @@ func byteAt(b []byte, i int) byte {
 	return 0
 }
 
-func (locs *locations) loadLocFile(path string, quiet bool) bool {
+func (locs *locations) load(path string, quiet bool) bool {
 	if path == "" {
 		return false
 	}
@@ -100,7 +100,7 @@ func (locs *locations) loadLocFile(path string, quiet bool) bool {
 		return false
 	}
 
-	locs.clearLocs()
+	locs.clear()
 	numEntries := 0
 
 	// Parse the whole file now
@@ -172,7 +172,7 @@ func (locs *locations) loadLocFile(path string, quiet bool) bool {
 			case '\r':
 				p++
 			case '\n', 0:
-				locs.addLocNode(coord, string(data))
+				locs.add(coord, string(data))
 				numEntries++
 				if ch == '\n' {
 					p++
@@ -196,7 +196,7 @@ func (locs *locations) loadLocFile(path string, quiet bool) bool {
 			console.Printf("Loaded locfile \"%s\" (%d loc points)\n", qtext.FileName(locName), numEntries)
 		}
 	} else {
-		locs.clearLocs()
+		locs.clear()
 		if !quiet {
 			console.Printf("Locfile \"%s\" was empty\n", qtext.FileName(locName))
 		}
@@ -205,32 +205,32 @@ func (locs *locations) loadLocFile(path string, quiet bool) bool {
 	return true
 }
 
-// locsNewMap loads the loc file of a new map, or the one of its map group.
-func (locs *locations) locsNewMap() {
+// newMap loads the loc file of a new map, or the one of its map group.
+func (locs *locations) newMap() {
 	level := MapName.String()
-	if level == locs.lastMap {
+	if level == locs.mapName {
 		return
 	}
 
-	locs.clearLocs()
+	locs.clear()
 	if loadLocs.Float() == 0 || locs.game.deathmatch == 0 || locs.session.DemoPlayback {
-		locs.lastMap = ""
+		locs.mapName = ""
 		return
 	}
-	if !locs.loadLocFile(fmt.Sprintf("%s.loc", level), true) {
+	if !locs.load(fmt.Sprintf("%s.loc", level), true) {
 		if group, system := locs.mapGroups.Name(level); group != "" && !system {
-			locs.loadLocFile(fmt.Sprintf("%s.loc", group), true)
+			locs.load(fmt.Sprintf("%s.loc", group), true)
 		}
 	}
-	locs.lastMap = qtext.Truncate(level, qtext.MaxQPath)
+	locs.mapName = qtext.Truncate(level, qtext.MaxQPath)
 }
 
-func (locs *locations) loadLocFileCommand() {
+func (locs *locations) loadCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("loadloc <filename> : load a loc file\n")
 		return
 	}
-	locs.loadLocFile(qtext.Argv(1), false)
+	locs.load(qtext.Argv(1), false)
 }
 
 type locMacro struct {
@@ -258,19 +258,19 @@ var locMacros = []locMacro{
 
 var numLocMacros = len(locMacros)
 
-func (locs *locations) locationName(origin qmath.Vec3) string {
-	if locs.locations == nil || locs.session.State != Active {
+func (locs *locations) name(origin qmath.Vec3) string {
+	if locs.first == nil || locs.session.State != Active {
 		return nameSomeplace.String()
 	}
 
-	if locs.locationNameRecursive {
+	if locs.expanding {
 		return ""
 	}
 
 	var best *location
 	var minDist float32
 
-	for node := locs.locations; node != nil; node = node.next {
+	for node := locs.first; node != nil; node = node.next {
 		vec := qmath.Sub(origin, node.coord)
 		dist := vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]
 		if best == nil || dist < minDist {
@@ -315,9 +315,9 @@ func (locs *locations) locationName(origin qmath.Vec3) string {
 	}
 doneLocMacros:
 
-	locs.locationNameRecursive = true
+	locs.expanding = true
 	buf := cmd.Expand(string(out), 1024)
-	locs.locationNameRecursive = false
+	locs.expanding = false
 
 	return buf
 }
