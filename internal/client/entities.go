@@ -1047,7 +1047,7 @@ func (c *Client) parsePlayerInfo() {
 
 	state.viewAngles = state.command.Angles
 
-	c.watchPlayerInfo(&c.oldPlayerStates[num], state, info)
+	c.Teamplay.watchPlayerInfo(&c.oldPlayerStates[num], state, info)
 
 	c.oldPlayerStates[num] = *state
 

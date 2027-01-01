@@ -300,7 +300,7 @@ func writeTeamplay(f io.Writer) {
 	writeForcedColors(f, "teamcolor", cl.TeamSkins.TeamTopColor, cl.TeamSkins.TeamBottomColor)
 	writeForcedColors(f, "enemycolor", cl.TeamSkins.EnemyTopColor, cl.TeamSkins.EnemyBottomColor)
 	fmt.Fprintln(f)
-	cl.WriteFlagCommands(f)
+	cl.Teamplay.WriteFlagCommands(f)
 	fmt.Fprintln(f)
 	cl.MsgFilters.Write(f)
 	fmt.Fprintln(f)

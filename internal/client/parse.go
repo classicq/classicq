@@ -663,7 +663,7 @@ func (c *Client) parseStartSoundPacket() {
 	c.mixer.Start(ent, channel, c.Game.sounds[soundNum], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == c.Game.PlayerNum+1 {
-		c.checkPickupSound(c.Game.soundNames[soundNum], pos)
+		c.Teamplay.checkPickupSound(c.Game.soundNames[soundNum], pos)
 	}
 }
 
@@ -1015,11 +1015,11 @@ func (c *Client) parsePrint() {
 	}
 
 	if level == protocol.PrintChat {
-		if c.suppressMessage(&s) {
+		if c.Teamplay.suppressMessage(&s) {
 			return
 		}
 
-		flags = c.categorizeMessage(s, &offset)
+		flags = c.Teamplay.categorizeMessage(s, &offset)
 
 		c.checks.request(s, flags, offset)
 
@@ -1161,7 +1161,7 @@ func (c *Client) setStat(stat int, value int) {
 		c.Game.ServerTime = float64(c.Game.Stats[protocol.StatTime]) * 0.001
 	}
 
-	c.statChanged(stat, value)
+	c.Teamplay.statChanged(stat, value)
 }
 
 func (c *Client) muzzleFlash() {

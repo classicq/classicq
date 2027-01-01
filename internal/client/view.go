@@ -517,7 +517,7 @@ func (c *Client) calcViewRoll() {
 
 func (c *Client) addViewWeapon(bob float32) {
 	cent := &c.Game.viewEntity
-	c.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
+	c.Teamplay.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && FOV.Float() > 90) ||
 		(c.viewMessage.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||

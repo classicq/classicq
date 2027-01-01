@@ -504,6 +504,10 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.locations = locations{game: &c.Game, session: &c.Session, mapGroups: &c.MapGroups}
 	c.Triggers = Triggers{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, mixer: mixer}
 	c.TeamSkins = TeamSkins{game: &c.Game, camera: &c.Camera}
+	c.Teamplay = Teamplay{
+		game: &c.Game, session: &c.Session, camera: &c.Camera, move: &c.moveState, modelIndices: &c.ModelIndices, mixer: mixer, shiftEmpty: &c.shiftEmpty,
+		locations: &c.locations, triggers: &c.Triggers, skins: &c.TeamSkins, filters: &c.MsgFilters,
+	}
 
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01

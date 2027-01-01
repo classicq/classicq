@@ -165,7 +165,7 @@ func (c *Client) sayCommand() {
 		}
 	}
 
-	s := c.parseMacroString(qtext.Args())
+	s := c.Teamplay.parseMacroString(qtext.Args())
 	s = parseFunChars(s, true)
 
 	var buf string

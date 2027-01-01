@@ -10,13 +10,27 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/model"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/sound"
 )
 
 // Teamplay is the state behind the team messages: what the player has, took
 // and points at, and the macros that put it into text.
 type Teamplay struct {
+	game         *Game
+	session      *Session
+	camera       *Camera
+	move         *pmove.State
+	modelIndices *[numKnownModels]int
+	mixer        *sound.Mixer
+	shiftEmpty   *colorShift
+	locations    *locations
+	triggers     *Triggers
+	skins        *TeamSkins
+	filters      *MsgFilters
+
 	suppress         bool
 	teamVars         teamVars
 	macroBuf         string
@@ -164,15 +178,15 @@ const (
 )
 
 func (c *Client) teamplayNewMap() {
-	c.teamVarsNewMap()
+	c.Teamplay.teamVarsNewMap()
 	c.locations.newMap()
 	c.Triggers.newMap()
 	c.ignore.resetFlood()
 }
 
-func (c *Client) teamVarsNewMap() {
-	c.Teamplay.teamVars = teamVars{}
-	c.findModelNumbers()
+func (tp *Teamplay) teamVarsNewMap() {
+	tp.teamVars = teamVars{}
+	tp.findModelNumbers()
 }
 
 /*
@@ -185,16 +199,16 @@ returns a combination of these values:
 Note that sometimes we can't be sure who really sent the message,  e.g. when there's a
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
-func (c *Client) categorizeMessage(s string, offset *int) int {
+func (tp *Teamplay) categorizeMessage(s string, offset *int) int {
 	trackNum := -1
-	if c.Game.Spectator != 0 {
-		trackNum = c.Camera.TrackNum()
+	if tp.game.Spectator != 0 {
+		trackNum = tp.camera.TrackNum()
 	}
 	var team string
-	if c.Game.Spectator != 0 && trackNum != -1 {
-		team = c.Game.Players[trackNum].Team
-	} else if c.Game.Spectator == 0 {
-		team = c.Game.Players[c.Game.PlayerNum].Team
+	if tp.game.Spectator != 0 && trackNum != -1 {
+		team = tp.game.Players[trackNum].Team
+	} else if tp.game.Spectator == 0 {
+		team = tp.game.Players[tp.game.PlayerNum].Team
 	} else {
 		team = ""
 	}
@@ -207,7 +221,7 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 	}
 
 	for i := range protocol.MaxClients {
-		player := &c.Game.Players[i]
+		player := &tp.game.Players[i]
 		if player.Name == "" {
 			continue
 		}
@@ -222,13 +236,13 @@ func (c *Client) categorizeMessage(s string, offset *int) int {
 			}
 			*offset = length + 2
 		} else if s[0] == '(' && length+4 <= msgLen && s[length+1:length+4] == "): " && name[:length] == s[1:1+length] &&
-			(c.Game.Spectator == 0 || trackNum != -1) { // check messagemode2
+			(tp.game.Spectator == 0 || trackNum != -1) { // check messagemode2
 			// no team messages in teamplay 0, except for our own
-			if i == c.Game.PlayerNum || (c.Game.Teamplay != 0 && team == player.Team) {
+			if i == tp.game.PlayerNum || (tp.game.Teamplay != 0 && team == player.Team) {
 				flags |= 2
 			}
 			*offset = length + 4
-		} else if c.Game.Spectator != 0 && strings.HasPrefix(s, "[SPEC] ") && player.Spectator != 0 &&
+		} else if tp.game.Spectator != 0 && strings.HasPrefix(s, "[SPEC] ") && player.Spectator != 0 &&
 			length+9 <= msgLen && s[length+7] == ':' && s[length+8] == ' ' && name[:length] == s[7:7+length] { // check spec mm2
 			flags |= 8
 			*offset = length + 9
@@ -245,7 +259,7 @@ func (c *Client) RegisterTeamplay() {
 		v.PostChange = c.TeamSkins.skinChanged
 	}
 
-	c.addMacros()
+	c.Teamplay.addMacros()
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&funChars)
@@ -342,7 +356,7 @@ func (c *Client) RegisterTeamplay() {
 	cmd.AddCommand("msg_trigger", c.Triggers.command)
 	cmd.AddCommand("teamcolor", c.TeamSkins.teamColorCommand)
 	cmd.AddCommand("enemycolor", c.TeamSkins.enemyColorCommand)
-	cmd.AddCommand("tp_took", c.tookCommand)
-	cmd.AddCommand("tp_pickup", c.pickupCommand)
-	cmd.AddCommand("tp_point", c.pointCommand)
+	cmd.AddCommand("tp_took", c.Teamplay.tookCommand)
+	cmd.AddCommand("tp_pickup", c.Teamplay.pickupCommand)
+	cmd.AddCommand("tp_point", c.Teamplay.pointCommand)
 }

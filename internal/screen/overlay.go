@@ -425,7 +425,7 @@ func (s *Screen) setupAutoID() {
 		visItem.Dist = qmath.Dot(&visItem.Dir, &visItem.Forward)
 		visItem.Radius = 25
 
-		if !s.client.ItemVisible(&visItem) {
+		if !s.client.Teamplay.ItemVisible(&visItem) {
 			continue
 		}
 
