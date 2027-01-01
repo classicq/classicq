@@ -97,19 +97,19 @@ func (c *Client) freeExplosion(ex *explosion) {
 	c.freeExplosions = ex
 }
 
-func (c *Client) parseBeam(m *model.Model) {
+func (c *Client) parseBeam(msg *protocol.Buffer, m *model.Model) {
 	var start qmath.Vec3
 
-	ent := c.netMessage.ReadInt16()
+	ent := msg.ReadInt16()
 
-	start[0] = c.readCoord()
-	start[1] = c.readCoord()
-	start[2] = c.readCoord()
+	start[0] = c.Session.readCoord(msg)
+	start[1] = c.Session.readCoord(msg)
+	start[2] = c.Session.readCoord(msg)
 
 	var end qmath.Vec3
-	end[0] = c.readCoord()
-	end[1] = c.readCoord()
-	end[2] = c.readCoord()
+	end[0] = c.Session.readCoord(msg)
+	end[1] = c.Session.readCoord(msg)
+	end[2] = c.Session.readCoord(msg)
 
 	if ent == c.Game.viewPlayerNum+1 {
 		c.playerBeamEnd = end // for trueLightning
@@ -161,11 +161,11 @@ func (c *Client) explosionSprite(pos qmath.Vec3) {
 	ex.model = c.explosionModel
 }
 
-func (c *Client) readTempEntityPos() qmath.Vec3 {
+func (c *Client) readTempEntityPos(msg *protocol.Buffer) qmath.Vec3 {
 	var pos qmath.Vec3
-	pos[0] = c.readCoord()
-	pos[1] = c.readCoord()
-	pos[2] = c.readCoord()
+	pos[0] = c.Session.readCoord(msg)
+	pos[1] = c.Session.readCoord(msg)
+	pos[2] = c.Session.readCoord(msg)
 	return pos
 }
 
@@ -184,31 +184,31 @@ func (c *Client) spikeSound(pos qmath.Vec3) {
 	}
 }
 
-func (c *Client) parseTempEntity() {
-	kind := c.netMessage.ReadUint8()
+func (c *Client) parseTempEntity(msg *protocol.Buffer) {
+	kind := msg.ReadUint8()
 	switch kind {
 	case protocol.TEWizSpike: // spike hitting wall
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 20, 30)
 		c.mixer.Start(-1, 0, c.sfxWizHit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 226, 20)
 		c.mixer.Start(-1, 0, c.sfxKnightHit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 0, 10)
 		c.spikeSound(pos)
 
 	case protocol.TESuperSpike: // super spike hitting wall
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 0, 20)
 		c.spikeSound(pos)
 
 	case protocol.TEExplosion: // rocket explosion
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		if render.ExplosionType.Float() == 2 {
 			c.renderer.TeleportSplash(c.Game.Time, pos) // teleport splash
 		} else if render.ExplosionType.Float() == 3 {
@@ -238,7 +238,7 @@ func (c *Client) parseTempEntity() {
 		c.mixer.Start(-1, 0, c.sfxExplosion, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.BlobExplosion(c.Game.Time, pos)
 		c.mixer.Start(-1, 0, c.sfxExplosion, pos, 1, 1)
 
@@ -246,40 +246,40 @@ func (c *Client) parseTempEntity() {
 		if c.bolt1Model == nil {
 			c.bolt1Model = requiredModel("progs/bolt.mdl")
 		}
-		c.parseBeam(c.bolt1Model)
+		c.parseBeam(msg, c.bolt1Model)
 
 	case protocol.TELightning2: // lightning bolts
 		if c.bolt2Model == nil {
 			c.bolt2Model = requiredModel("progs/bolt2.mdl")
 		}
-		c.parseBeam(c.bolt2Model)
+		c.parseBeam(msg, c.bolt2Model)
 
 	case protocol.TELightning3: // lightning bolts
 		if c.bolt3Model == nil {
 			c.bolt3Model = requiredModel("progs/bolt3.mdl")
 		}
-		c.parseBeam(c.bolt3Model)
+		c.parseBeam(msg, c.bolt3Model)
 
 	case protocol.TELavaSplash:
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.LavaSplash(c.Game.Time, pos)
 
 	case protocol.TETeleport:
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.TeleportSplash(c.Game.Time, pos)
 
 	case protocol.TEGunshot: // bullet hitting wall
-		cnt := c.netMessage.ReadUint8()
-		pos := c.readTempEntityPos()
+		cnt := msg.ReadUint8()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 0, 20*cnt)
 
 	case protocol.TEBlood: // bullets hitting body
-		cnt := c.netMessage.ReadUint8()
-		pos := c.readTempEntityPos()
+		cnt := msg.ReadUint8()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 73, 20*cnt)
 
 	case protocol.TELightningBlood: // lightning hitting body
-		pos := c.readTempEntityPos()
+		pos := c.readTempEntityPos(msg)
 		c.renderer.RunParticleEffect(c.Game.Time, pos, qmath.Vec3{}, 225, 50)
 
 	default:

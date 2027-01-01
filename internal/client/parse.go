@@ -92,11 +92,15 @@ var svcNames = []string{
 	"NEW PROTOCOL",
 }
 
-func (c *Client) readCoord() float32 {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
-		return c.netMessage.ReadFloat32()
+func (s *Session) readCoord(buf *protocol.Buffer) float32 {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
+		return buf.ReadFloat32()
 	}
-	return float32(float64(c.netMessage.ReadInt16()) * (1.0 / 8))
+	return float32(float64(buf.ReadInt16()) * (1.0 / 8))
+}
+
+func (c *Client) readCoord() float32 {
+	return c.Session.readCoord(&c.netMessage)
 }
 
 func (c *Client) readAngle() float32 {
@@ -1408,7 +1412,7 @@ func (c *Client) parseServerMessage() {
 			c.parseStatic()
 
 		case protocol.SvcTempEntity:
-			c.parseTempEntity()
+			c.parseTempEntity(&c.netMessage)
 
 		case protocol.SvcKilledMonster:
 			c.Game.Stats[protocol.StatMonsters]++
