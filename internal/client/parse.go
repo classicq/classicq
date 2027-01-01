@@ -1610,7 +1610,7 @@ func (c *Client) parseServerMessage() {
 			c.parseQizmoVoice()
 		}
 
-		// prevCmd is never updated and the error above always says -1
+		prevCmd = svc
 
 		if c.Session.demoRecording {
 			if c.Session.demoMessage.Size == 0 {
