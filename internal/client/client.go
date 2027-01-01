@@ -904,8 +904,6 @@ func (c *Client) Init() {
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
 
-	c.initView()
-
 	if err := c.window.Init(); err != nil {
 		sys.Fatalf("%v", err)
 	}

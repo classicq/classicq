@@ -8,7 +8,6 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
-	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -170,47 +169,6 @@ func (c *Client) bonusFlashCommand() {
 	c.Game.colorShifts[shiftBonus].destColor[1] = 186
 	c.Game.colorShifts[shiftBonus].destColor[2] = 69
 	c.Game.colorShifts[shiftBonus].percent = 50
-}
-
-func (c *Client) setupRGBMap(rgbMap []byte) {
-	size := uint(len(rgbMap))
-	if size >= 768+1 {
-		uc := rgbMap[768:]
-
-		numBits := uint(uc[0])
-		uc = uc[1:]
-
-		numBoxes := uint((1 << numBits) * (1 << numBits) * (1 << numBits) * 2)
-
-		if size >= 768+1+numBoxes {
-			counts := uint(0)
-			for i := range numBoxes {
-				counts += uint(uc[i])
-			}
-
-			if size >= 768+1+numBoxes+counts {
-				c.rgbMapCounts = make([]byte, numBoxes)
-				c.rgbMapOffsets = make([]uint32, numBoxes)
-				c.rgbMapColors = make([]byte, counts)
-
-				counts = 0
-
-				for i := range numBoxes {
-					c.rgbMapOffsets[i] = uint32(counts)
-					counts += uint(uc[i])
-				}
-
-				copy(c.rgbMapCounts, rgbMap[768+1:768+1+numBoxes])
-				copy(c.rgbMapColors, rgbMap[768+1+numBoxes:768+1+numBoxes+counts])
-			}
-		}
-	}
-}
-
-func (c *Client) initView() {
-	if rgbMap, err := fs.Load("gfx/rgbmap"); err == nil {
-		c.setupRGBMap(rgbMap)
-	}
 }
 
 // RegisterView registers the variables and commands of the view.

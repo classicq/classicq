@@ -377,15 +377,10 @@ type Client struct {
 	damagePitch float32
 	shiftEmpty  colorShift
 	Blend       [4]float32 // rgba 0.0 - 1.0
-	// gfx/rgbmap: a palette, then a bit count, box counts and the colors of
-	// each box
-	rgbMapCounts  []byte
-	rgbMapOffsets []uint32
-	rgbMapColors  []byte
-	bobTime       float64
-	bob           float32
-	basePalette   []byte
-	colormap      []byte
+	bobTime     float64
+	bob         float32
+	basePalette []byte
+	colormap    []byte
 
 	Playback Playback
 
