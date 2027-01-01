@@ -110,7 +110,7 @@ type Mixer struct {
 	mixBase     int
 
 	// the gain of the output and the volume it was worked out from
-	gain       int64
+	gain       int32
 	gainVolume float32
 }
 
