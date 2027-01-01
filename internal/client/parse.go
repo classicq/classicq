@@ -942,7 +942,7 @@ func (c *Client) flushPrint(s string, level int, team bool, offset int) {
 		level = 4
 	}
 
-	c.Triggers.searchForMsgTriggers(s[offset:], level)
+	c.Triggers.search(s[offset:], level)
 	c.FragStats.parsePrint(s, level)
 }
 
@@ -1045,7 +1045,7 @@ func (c *Client) parsePrint() {
 		suppressTalksound := false
 		if flags == 2 {
 			var tail string
-			tail, suppressTalksound = c.Triggers.checkSoundTrigger(s[offset:])
+			tail, suppressTalksound = c.Triggers.checkSound(s[offset:])
 			s = s[:offset] + tail
 		}
 
@@ -1448,7 +1448,7 @@ func (c *Client) parseServerMessage() {
 				c.Game.simAngles[i] = c.readAngle()
 			}
 			c.Game.SimVelocity = qmath.Vec3{}
-			c.Triggers.execTrigger("f_mapend")
+			c.Triggers.exec("f_mapend")
 
 		case protocol.SvcFinale:
 			c.Game.Intermission = 2

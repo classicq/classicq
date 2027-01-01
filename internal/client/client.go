@@ -232,7 +232,7 @@ func (c *Client) makeActive() {
 	}
 
 	console.ClearNotify()
-	c.Triggers.execTrigger("f_spawn")
+	c.Triggers.exec("f_spawn")
 	c.ignore.restoreNames()
 
 	if input.KeyDest == input.DestGame {

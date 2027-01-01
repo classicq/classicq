@@ -432,7 +432,7 @@ func (c *Client) macroLastDrop() string {
 }
 
 func (c *Client) macroLastTriggerMatch() string {
-	return c.Triggers.lastTriggerMatch
+	return c.Triggers.lastMatch
 }
 
 func (c *Client) macroLastDropTime() string {

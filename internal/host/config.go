@@ -304,7 +304,7 @@ func writeTeamplay(f io.Writer) {
 	fmt.Fprintln(f)
 	cl.MsgFilters.Write(f)
 	fmt.Fprintln(f)
-	cl.Triggers.WriteTriggers(f)
+	cl.Triggers.Write(f)
 }
 
 func writeMisc(f io.Writer) {
@@ -380,7 +380,7 @@ func resetButtons() {
 func resetTeamplay() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
-	cl.Triggers.ResetTriggers()
+	cl.Triggers.Reset()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 

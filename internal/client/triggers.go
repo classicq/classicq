@@ -27,8 +27,8 @@ type Triggers struct {
 	ruleset *ruleset
 	mixer   *sound.Mixer
 
-	msgTriggers      *msgTrigger
-	lastTriggerMatch string // the line the last message trigger fired on
+	msgTriggers *msgTrigger
+	lastMatch   string // the line the last message trigger fired on
 }
 
 type fTrigger struct {
@@ -53,7 +53,7 @@ var fTriggers = []fTrigger{
 
 var numFTriggers = len(fTriggers)
 
-func (tr *Triggers) execTrigger(trigger string) {
+func (tr *Triggers) exec(trigger string) {
 	if useTriggers.Float() == 0 || tr.session.DemoPlayback || tr.game.Spectator != 0 {
 		return
 	}
@@ -94,9 +94,9 @@ func (tr *Triggers) execTrigger(trigger string) {
 	}
 }
 
-func (tr *Triggers) triggersNewMap() {
-	tr.lastTriggerMatch = ""
-	tr.execTrigger("f_newmap")
+func (tr *Triggers) newMap() {
+	tr.lastMatch = ""
+	tr.exec("f_newmap")
 }
 
 type msgTrigger struct {
@@ -106,14 +106,13 @@ type msgTrigger struct {
 	next  *msgTrigger
 }
 
-// ResetTriggers forgets every message trigger.
-func (tr *Triggers) ResetTriggers() {
+// Reset forgets every message trigger.
+func (tr *Triggers) Reset() {
 	tr.msgTriggers = nil
 }
 
-// WriteTriggers writes the message triggers as commands, for the
-// configuration file.
-func (tr *Triggers) WriteTriggers(f io.Writer) {
+// Write writes the message triggers as commands, for the configuration file.
+func (tr *Triggers) Write(f io.Writer) {
 	for t := tr.msgTriggers; t != nil; t = t.next {
 		if t.level == protocol.PrintHigh {
 			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.text)
@@ -127,7 +126,7 @@ func (tr *Triggers) WriteTriggers(f io.Writer) {
 	}
 }
 
-func (tr *Triggers) findTrigger(name string) *msgTrigger {
+func (tr *Triggers) find(name string) *msgTrigger {
 	for t := tr.msgTriggers; t != nil; t = t.next {
 		if t.name == name {
 			return t
@@ -137,7 +136,7 @@ func (tr *Triggers) findTrigger(name string) *msgTrigger {
 	return nil
 }
 
-func (tr *Triggers) msgTriggerCommand() {
+func (tr *Triggers) command() {
 	argc := qtext.Argc()
 
 	if argc > 5 {
@@ -163,7 +162,7 @@ func (tr *Triggers) msgTriggerCommand() {
 	}
 
 	if argc == 2 {
-		trig := tr.findTrigger(name)
+		trig := tr.find(name)
 		if trig != nil {
 			console.Printf("%s: \"%s\"\n", trig.name, trig.text)
 		} else {
@@ -178,7 +177,7 @@ func (tr *Triggers) msgTriggerCommand() {
 			return
 		}
 
-		trig := tr.findTrigger(name)
+		trig := tr.find(name)
 		if trig == nil {
 			// allocate new trigger
 			trig = &msgTrigger{}
@@ -218,7 +217,7 @@ func isFlagMessage(message string) bool {
 	return false
 }
 
-func (tr *Triggers) searchForMsgTriggers(s string, level int) {
+func (tr *Triggers) search(s string, level int) {
 	if tr.session.DemoPlayback {
 		return
 	}
@@ -238,7 +237,7 @@ func (tr *Triggers) searchForMsgTriggers(s string, level int) {
 			}
 
 			if str, ok := cmd.AliasValue(t.name); ok {
-				tr.lastTriggerMatch = qtext.Truncate(s, 256)
+				tr.lastMatch = qtext.Truncate(s, 256)
 				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
@@ -250,7 +249,7 @@ func (tr *Triggers) searchForMsgTriggers(s string, level int) {
 // Find and execute sound triggers. A sound trigger must be terminated by either a CR or LF.
 // Returns the message with the trigger cut out, and true if a sound was
 // found and played.
-func (tr *Triggers) checkSoundTrigger(str string) (string, bool) {
+func (tr *Triggers) checkSound(str string) (string, bool) {
 	if soundTrigger.String() == "" {
 		return str, false
 	}

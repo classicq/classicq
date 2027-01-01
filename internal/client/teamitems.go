@@ -380,7 +380,7 @@ func (c *Client) execTookTrigger(s string, flag int, org qmath.Vec3) {
 	c.teamVars.tookLoc = qtext.Truncate(c.locations.name(org), maxLocName)
 
 	if tookFlagsDMM&flag != 0 && c.checkTrigger() {
-		c.Triggers.execTrigger("f_took")
+		c.Triggers.exec("f_took")
 	}
 }
 
@@ -821,9 +821,9 @@ func (c *Client) isEyesModel(x int) bool {
 func (c *Client) parseWeaponModel(mod *model.Model) {
 	if c.Game.TeamFortress && (c.Game.Spectator == 0 || c.Camera.TrackNum() != -1) {
 		if mod != nil && c.lastWeaponModel == nil {
-			c.Triggers.execTrigger("f_reloadend")
+			c.Triggers.exec("f_reloadend")
 		} else if mod == nil && c.lastWeaponModel != nil {
-			c.Triggers.execTrigger("f_reloadstart")
+			c.Triggers.exec("f_reloadstart")
 		}
 	}
 	c.lastWeaponModel = mod
@@ -840,7 +840,7 @@ func (c *Client) statChanged(stat, value int) {
 					c.shiftEmpty = colorShift{}
 				}
 				if c.checkTrigger() {
-					c.Triggers.execTrigger("f_respawn")
+					c.Triggers.exec("f_respawn")
 				}
 			}
 			c.teamVars.health = value
@@ -856,11 +856,11 @@ func (c *Client) statChanged(stat, value int) {
 
 			if c.checkTrigger() {
 				if c.Game.TeamFortress && c.Game.Stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-					c.Triggers.execTrigger("f_flagdeath")
+					c.Triggers.exec("f_flagdeath")
 				} else if effects&(effectFlag1|effectFlag2) != 0 {
-					c.Triggers.execTrigger("f_flagdeath")
+					c.Triggers.exec("f_flagdeath")
 				} else {
-					c.Triggers.execTrigger("f_death")
+					c.Triggers.exec("f_death")
 				}
 			}
 		}
@@ -879,7 +879,7 @@ func (c *Client) statChanged(stat, value int) {
 		c.teamVars.items = value
 	case protocol.StatActiveWeapon:
 		if c.Game.Stats[protocol.StatActiveWeapon] != c.teamVars.activeWeapon {
-			c.Triggers.execTrigger("f_weaponchange")
+			c.Triggers.exec("f_weaponchange")
 			c.teamVars.activeWeapon = c.Game.Stats[protocol.StatActiveWeapon]
 		}
 	}
