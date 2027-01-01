@@ -76,7 +76,7 @@ type Player struct {
 }
 
 // SortLast sets the frags of the player below any real count. The
-// scoreboards call it for spectators, who then sort after the players.
+// scoreboards do it to spectators to keep them after the players.
 func (p *Player) SortLast() { p.Frags = -999 }
 
 type projectileLerp struct {
