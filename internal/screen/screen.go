@@ -271,8 +271,8 @@ func (s *Screen) Update() bool {
 	return s.renderer.EndFrame()
 }
 
-// TimeRefresh is the timerefresh command: it turns the view through a full
-// circle and prints how fast the frames came.
+// TimeRefresh is the timerefresh command: it draws the view a number of
+// times and prints how fast the frames came.
 func (s *Screen) TimeRefresh() {
 	if s.client.Session.State != client.Active {
 		return
@@ -284,8 +284,7 @@ func (s *Screen) TimeRefresh() {
 	}
 
 	start := float32(sys.Seconds())
-	for i := range 128 {
-		s.client.Scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
+	for range 128 {
 		s.Update()
 	}
 
@@ -324,7 +323,7 @@ func (s *Screen) drawElements() {
 		}
 	}
 
-	if s.client.AutoShotCountdown == 0 {
+	if s.client.Match.AutoShotCountdown == 0 {
 		s.drawConsole()
 		s.drawMenu()
 	}
@@ -435,30 +434,33 @@ func (s *Screen) calcView() {
 		h = int(s.renderer.ConHeight) - s.hud.Lines
 	}
 
-	s.client.Scene.View.Rect.Width = int(float32(s.renderer.ConWidth) * size)
-	if s.client.Scene.View.Rect.Width < 96 {
-		size = float32(96.0 / float64(s.client.Scene.View.Rect.Width))
-		s.client.Scene.View.Rect.Width = 96 // min for icons
+	var rect render.Rect
+	rect.Width = int(float32(s.renderer.ConWidth) * size)
+	if rect.Width < 96 {
+		size = float32(96.0 / float64(rect.Width))
+		rect.Width = 96 // min for icons
 	}
 
-	s.client.Scene.View.Rect.Height = int(float32(s.renderer.ConHeight) * size)
+	rect.Height = int(float32(s.renderer.ConHeight) * size)
 	if client.StatusBar.Float() != 0 || !full {
-		if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight)-s.hud.Lines {
-			s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight) - s.hud.Lines
+		if rect.Height > int(s.renderer.ConHeight)-s.hud.Lines {
+			rect.Height = int(s.renderer.ConHeight) - s.hud.Lines
 		}
-	} else if s.client.Scene.View.Rect.Height > int(s.renderer.ConHeight) {
-		s.client.Scene.View.Rect.Height = int(s.renderer.ConHeight)
+	} else if rect.Height > int(s.renderer.ConHeight) {
+		rect.Height = int(s.renderer.ConHeight)
 	}
-	s.client.Scene.View.Rect.X = (int(s.renderer.ConWidth) - s.client.Scene.View.Rect.Width) / 2
+	rect.X = (int(s.renderer.ConWidth) - rect.Width) / 2
 	if full {
-		s.client.Scene.View.Rect.Y = 0
+		rect.Y = 0
 	} else {
-		s.client.Scene.View.Rect.Y = (h - s.client.Scene.View.Rect.Height) / 2
+		rect.Y = (h - rect.Height) / 2
 	}
 
-	calcFOV(client.FOV.Float(), &s.client.Scene.View.FovX, &s.client.Scene.View.FovY, float32(s.client.Scene.View.Rect.Width), float32(s.client.Scene.View.Rect.Height))
+	var fovX, fovY float32
+	calcFOV(client.FOV.Float(), &fovX, &fovY, float32(rect.Width), float32(rect.Height))
+	s.client.SetView(rect, fovX, fovY)
 
-	s.viewRect = s.client.Scene.View.Rect
+	s.viewRect = rect
 
 	s.renderer.ViewRectChanged(s.viewRect)
 }

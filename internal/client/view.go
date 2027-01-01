@@ -8,7 +8,6 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
-	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
@@ -170,47 +169,6 @@ func (c *Client) bonusFlashCommand() {
 	c.Game.colorShifts[shiftBonus].destColor[1] = 186
 	c.Game.colorShifts[shiftBonus].destColor[2] = 69
 	c.Game.colorShifts[shiftBonus].percent = 50
-}
-
-func (c *Client) setupRGBMap(rgbMap []byte) {
-	size := uint(len(rgbMap))
-	if size >= 768+1 {
-		uc := rgbMap[768:]
-
-		numBits := uint(uc[0])
-		uc = uc[1:]
-
-		numBoxes := uint((1 << numBits) * (1 << numBits) * (1 << numBits) * 2)
-
-		if size >= 768+1+numBoxes {
-			counts := uint(0)
-			for i := range numBoxes {
-				counts += uint(uc[i])
-			}
-
-			if size >= 768+1+numBoxes+counts {
-				c.rgbMapCounts = make([]byte, numBoxes)
-				c.rgbMapOffsets = make([]uint32, numBoxes)
-				c.rgbMapColors = make([]byte, counts)
-
-				counts = 0
-
-				for i := range numBoxes {
-					c.rgbMapOffsets[i] = uint32(counts)
-					counts += uint(uc[i])
-				}
-
-				copy(c.rgbMapCounts, rgbMap[768+1:768+1+numBoxes])
-				copy(c.rgbMapColors, rgbMap[768+1+numBoxes:768+1+numBoxes+counts])
-			}
-		}
-	}
-}
-
-func (c *Client) initView() {
-	if rgbMap, err := fs.Load("gfx/rgbmap"); err == nil {
-		c.setupRGBMap(rgbMap)
-	}
 }
 
 // RegisterView registers the variables and commands of the view.
@@ -515,13 +473,13 @@ func (c *Client) calcViewRoll() {
 	}
 }
 
-func (c *Client) addViewWeapon(bob float32) {
+func (c *Client) addViewWeapon(player *PlayerState, bob float32) {
 	cent := &c.Game.viewEntity
-	c.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
+	c.Teamplay.parseWeaponModel(c.Game.Models[c.Game.Stats[protocol.StatWeapon]])
 
 	if render.DrawViewModel.Float() == 0 || (render.DrawViewModel.Float() == 2 && FOV.Float() > 90) ||
-		(c.viewMessage.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
-		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.camDrawViewModel() {
+		(player.flags&(protocol.PFGib|protocol.PFDead)) != 0 ||
+		c.Game.Stats[protocol.StatItems]&protocol.ItemInvisibility != 0 || c.Game.Stats[protocol.StatHealth] <= 0 || !c.Camera.drawViewModel() {
 		cent.current.ModelIndex = 0 // no model
 		return
 	}
@@ -547,8 +505,8 @@ func (c *Client) addViewWeapon(bob float32) {
 	}
 
 	var weapon int
-	if c.PreselectedWeapon != 0 && c.PreselectedWeapon >= 1 && c.PreselectedWeapon <= 8 && c.Game.weaponModels[c.PreselectedWeapon-1] != 0 {
-		weapon = c.Game.weaponModels[c.PreselectedWeapon-1]
+	if c.Input.PreselectedWeapon != 0 && c.Input.PreselectedWeapon >= 1 && c.Input.PreselectedWeapon <= 8 && c.Game.weaponModels[c.Input.PreselectedWeapon-1] != 0 {
+		weapon = c.Game.weaponModels[c.Input.PreselectedWeapon-1]
 	} else {
 		weapon = c.Game.Stats[protocol.StatWeapon]
 	}
@@ -556,14 +514,14 @@ func (c *Client) addViewWeapon(bob float32) {
 	if cent.current.ModelIndex != weapon {
 		c.Game.viewEntity.frameTime = -1
 	} else {
-		if cent.current.Frame != c.viewMessage.weaponFrame {
+		if cent.current.Frame != player.weaponFrame {
 			cent.frameTime = c.Game.Time
 			cent.oldFrame = cent.current.Frame
 		}
 	}
 
 	cent.current.ModelIndex = weapon
-	cent.current.Frame = c.viewMessage.weaponFrame
+	cent.current.Frame = player.weaponFrame
 }
 
 func (c *Client) calcIntermissionView() {
@@ -580,7 +538,7 @@ func (c *Client) calcIntermissionView() {
 	idleScale.SetFloatRaw(old)
 }
 
-func (c *Client) calcView() {
+func (c *Client) calcView(player *PlayerState) {
 	var heightAdjustment float32
 
 	if viewHeight.Float() != 0 {
@@ -600,9 +558,9 @@ func (c *Client) calcView() {
 	c.Scene.View.Origin[2] = float32(float64(c.Scene.View.Origin[2]) + 1.0/16)
 
 	// add view height
-	if c.viewMessage.flags&protocol.PFGib != 0 {
+	if player.flags&protocol.PFGib != 0 {
 		c.Scene.View.Origin[2] += 8 // gib view height
-	} else if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+	} else if player.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
 		c.Scene.View.Origin[2] -= 16 // corpse view height
 	} else {
 		c.Scene.View.Origin[2] += 22 // normal view height
@@ -628,11 +586,11 @@ func (c *Client) calcView() {
 		c.Scene.View.Angles[qmath.Pitch] = float32(float64(c.Scene.View.Angles[qmath.Pitch]) + float64(c.Game.punchAngle)*0.5)
 	}
 
-	if c.viewMessage.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
+	if player.flags&protocol.PFDead != 0 && c.Game.Stats[protocol.StatHealth] <= 0 {
 		c.Scene.View.Angles[qmath.Roll] = 80 // dead view angle
 	}
 
-	c.addViewWeapon(heightAdjustment)
+	c.addViewWeapon(player, heightAdjustment)
 }
 
 func (c *Client) dropPunchAngle() {
@@ -655,9 +613,16 @@ func (c *Client) dropPunchAngle() {
 	}
 }
 
-// UpdateScene copies the clocks of the client and the server's rules for
+// SetView sets the part of the screen the view is drawn in and its field of
+// view.
+func (c *Client) SetView(rect render.Rect, fovX, fovY float32) {
+	c.Scene.View.Rect = rect
+	c.Scene.View.FovX, c.Scene.View.FovY = fovX, fovY
+}
+
+// updateScene copies the clocks of the client and the server's rules for
 // drawing into the scene and puts the weapon in the player's hand there.
-func (c *Client) UpdateScene() {
+func (c *Client) updateScene() {
 	c.Scene.Time = c.Game.Time
 	c.Scene.FrameTime = c.Session.FrameTime
 	c.Scene.Paused = c.Game.Paused != 0
@@ -713,10 +678,10 @@ func (c *Client) updateViewModel() {
 	}
 }
 
-// DrawScene has the renderer draw the scene and works out the screen
+// drawScene has the renderer draw the scene and works out the screen
 // blend for the place the view is in.
-func (c *Client) DrawScene() {
-	c.UpdateScene()
+func (c *Client) drawScene() {
+	c.updateScene()
 
 	leaf := c.Game.WorldModel.PointInLeaf(c.Scene.View.Origin)
 	c.setContentsColor(int(leaf.Contents))
@@ -738,17 +703,17 @@ func (c *Client) RenderView() {
 		return
 	}
 
-	c.viewFrame = &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
-	c.viewMessage = &c.viewFrame.Players[c.Game.viewPlayerNum]
+	frame := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask]
+	player := &frame.Players[c.Game.viewPlayerNum]
 
 	c.dropPunchAngle()
 	if c.Game.Intermission != 0 { // intermission / finale rendering
 		c.calcIntermissionView()
 	} else {
-		c.calcView()
+		c.calcView(player)
 	}
 
-	c.DrawScene()
+	c.drawScene()
 }
 
 func (c *Client) idleChanged(v *cvar.Var, value string) bool {

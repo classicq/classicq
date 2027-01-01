@@ -269,15 +269,15 @@ func writeButton(f io.Writer, b *client.Button, name string) {
 }
 
 func writeButtons(f io.Writer) {
-	writeButton(f, &cl.UpButton, "moveup")
-	writeButton(f, &cl.DownButton, "movedown")
-	writeButton(f, &cl.ForwardButton, "forward")
-	writeButton(f, &cl.BackButton, "back")
-	writeButton(f, &cl.MoveLeftButton, "moveleft")
-	writeButton(f, &cl.MoveRightButton, "moveright")
-	writeButton(f, &cl.AttackButton, "attack")
-	writeButton(f, &cl.UseButton, "use")
-	writeButton(f, &cl.JumpButton, "jump")
+	writeButton(f, &cl.Input.UpButton, "moveup")
+	writeButton(f, &cl.Input.DownButton, "movedown")
+	writeButton(f, &cl.Input.ForwardButton, "forward")
+	writeButton(f, &cl.Input.BackButton, "back")
+	writeButton(f, &cl.Input.MoveLeftButton, "moveleft")
+	writeButton(f, &cl.Input.MoveRightButton, "moveright")
+	writeButton(f, &cl.Input.AttackButton, "attack")
+	writeButton(f, &cl.Input.UseButton, "use")
+	writeButton(f, &cl.Input.JumpButton, "jump")
 	writeHeld(f, "showscores", statusBar.ScoresShown())
 	writeHeld(f, "showteamscores", statusBar.TeamScoresShown())
 }
@@ -297,18 +297,18 @@ func writeForcedColors(f io.Writer, name string, top, bottom int) {
 }
 
 func writeTeamplay(f io.Writer) {
-	writeForcedColors(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
-	writeForcedColors(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
+	writeForcedColors(f, "teamcolor", cl.TeamSkins.TeamTopColor, cl.TeamSkins.TeamBottomColor)
+	writeForcedColors(f, "enemycolor", cl.TeamSkins.EnemyTopColor, cl.TeamSkins.EnemyBottomColor)
 	fmt.Fprintln(f)
-	cl.WriteFlagCommands(f)
+	cl.Teamplay.WriteFlagCommands(f)
 	fmt.Fprintln(f)
-	cl.WriteMsgFilters(f)
+	cl.MsgFilters.Write(f)
 	fmt.Fprintln(f)
-	cl.WriteTriggers(f)
+	cl.Triggers.Write(f)
 }
 
 func writeMisc(f io.Writer) {
-	cl.WriteMapGroups(f)
+	cl.MapGroups.Write(f)
 	fmt.Fprintln(f)
 
 	if cl.Game.TeamFortress {
@@ -380,14 +380,14 @@ func resetButtons() {
 func resetTeamplay() {
 	cmd.AddText("enemycolor off\nteamcolor	off\n")
 	cmd.AddText("filter clear\n")
-	cl.ResetTriggers()
+	cl.Triggers.Reset()
 	cmd.AddText("tp_took default\ntp_pickup default\ntp_point default\n")
 }
 
 func resetMisc() {
 	cmd.AddText("mapgroup clear\n")
 	for _, key := range []string{"ec", "exec_class", "em", "exec_map"} {
-		cl.Session.UserInfo = cl.Session.UserInfo.Remove(key)
+		cl.RemoveUserInfo(key)
 	}
 }
 

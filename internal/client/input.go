@@ -7,10 +7,40 @@ import (
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
+
+// Input is the player's side of the controls: the movement and action
+// buttons, the weapon choice and the impulses waiting for the next command.
+type Input struct {
+	game    *Game
+	session *Session
+	ruleset *ruleset
+	camera  *Camera
+	mouse   *input.Mouse
+	movie   *movie
+
+	MovementKey int // drawn anew every frame and passed along by key presses
+
+	PreselectedWeapon      int
+	ForwardButton          Button
+	BackButton             Button
+	MoveLeftButton         Button
+	MoveRightButton        Button
+	UseButton              Button
+	JumpButton             Button
+	AttackButton           Button
+	UpButton               Button
+	DownButton             Button
+	impulse                int
+	otherImpulse           int
+	idleWeaponList         [8]byte
+	attackOutgoingSequence uint
+	extraMsec              float64
+}
 
 // Button is a movement or action button: the two keys that may hold it down
 // and its state.
@@ -50,13 +80,13 @@ state bit 1 is edge triggered on the up to down transition
 ===============================================================================
 */
 
-func (c *Client) checkMovementRuleset() bool {
+func (in *Input) checkMovementRuleset() bool {
 	// Ugliest hack in the world
-	if c.allowMovementScripts() {
+	if in.ruleset.movementScripts {
 		return true
 	}
 
-	if qtext.Atoi(qtext.Argv(2)) != c.MovementKey {
+	if qtext.Atoi(qtext.Argv(2)) != in.MovementKey {
 		console.Printf("Movement scripts disallowed by ruleset\n")
 		return false
 	}
@@ -131,85 +161,85 @@ func keyState(key *Button) float32 {
 	return val
 }
 
-func (c *Client) updateForwardSpeed() {
-	if c.Session.Conn != nil {
-		speed := forwardSpeed.Float()*keyState(&c.ForwardButton) - backSpeed.Float()*keyState(&c.BackButton)
-		c.Session.Conn.setForwardSpeed(speed)
+func (in *Input) updateForwardSpeed() {
+	if in.session.Conn != nil {
+		speed := forwardSpeed.Float()*keyState(&in.ForwardButton) - backSpeed.Float()*keyState(&in.BackButton)
+		in.session.Conn.setForwardSpeed(speed)
 	}
 }
 
-func (c *Client) updateSideSpeed() {
-	if c.Session.Conn != nil {
-		speed := sideSpeed.Float()*keyState(&c.MoveRightButton) - sideSpeed.Float()*keyState(&c.MoveLeftButton)
-		c.Session.Conn.setSideSpeed(speed)
+func (in *Input) updateSideSpeed() {
+	if in.session.Conn != nil {
+		speed := sideSpeed.Float()*keyState(&in.MoveRightButton) - sideSpeed.Float()*keyState(&in.MoveLeftButton)
+		in.session.Conn.setSideSpeed(speed)
 	}
 }
 
-func (c *Client) updateUpSpeed() {
-	if c.Session.Conn != nil {
-		speed := upSpeed.Float()*keyState(&c.UpButton) - upSpeed.Float()*keyState(&c.DownButton)
-		c.Session.Conn.setUpSpeed(speed)
+func (in *Input) updateUpSpeed() {
+	if in.session.Conn != nil {
+		speed := upSpeed.Float()*keyState(&in.UpButton) - upSpeed.Float()*keyState(&in.DownButton)
+		in.session.Conn.setUpSpeed(speed)
 	}
 }
 
-func (c *Client) upDown()   { keyDown(&c.UpButton); c.updateUpSpeed() }
-func (c *Client) upUp()     { keyUp(&c.UpButton); c.updateUpSpeed() }
-func (c *Client) downDown() { keyDown(&c.DownButton); c.updateUpSpeed() }
-func (c *Client) downUp()   { keyUp(&c.DownButton); c.updateUpSpeed() }
+func (in *Input) upDown()   { keyDown(&in.UpButton); in.updateUpSpeed() }
+func (in *Input) upUp()     { keyUp(&in.UpButton); in.updateUpSpeed() }
+func (in *Input) downDown() { keyDown(&in.DownButton); in.updateUpSpeed() }
+func (in *Input) downUp()   { keyUp(&in.DownButton); in.updateUpSpeed() }
 
-func (c *Client) forwardDown() {
-	if c.checkMovementRuleset() {
-		keyDown(&c.ForwardButton)
-		c.updateForwardSpeed()
+func (in *Input) forwardDown() {
+	if in.checkMovementRuleset() {
+		keyDown(&in.ForwardButton)
+		in.updateForwardSpeed()
 	}
 }
 
-func (c *Client) forwardUp() {
-	if c.checkMovementRuleset() {
-		keyUp(&c.ForwardButton)
-		c.updateForwardSpeed()
+func (in *Input) forwardUp() {
+	if in.checkMovementRuleset() {
+		keyUp(&in.ForwardButton)
+		in.updateForwardSpeed()
 	}
 }
 
-func (c *Client) backDown() {
-	if c.checkMovementRuleset() {
-		keyDown(&c.BackButton)
-		c.updateForwardSpeed()
+func (in *Input) backDown() {
+	if in.checkMovementRuleset() {
+		keyDown(&in.BackButton)
+		in.updateForwardSpeed()
 	}
 }
 
-func (c *Client) backUp() {
-	if c.checkMovementRuleset() {
-		keyUp(&c.BackButton)
-		c.updateForwardSpeed()
+func (in *Input) backUp() {
+	if in.checkMovementRuleset() {
+		keyUp(&in.BackButton)
+		in.updateForwardSpeed()
 	}
 }
 
-func (c *Client) moveLeftDown() {
-	if c.checkMovementRuleset() {
-		keyDown(&c.MoveLeftButton)
-		c.updateSideSpeed()
+func (in *Input) moveLeftDown() {
+	if in.checkMovementRuleset() {
+		keyDown(&in.MoveLeftButton)
+		in.updateSideSpeed()
 	}
 }
 
-func (c *Client) moveLeftUp() {
-	if c.checkMovementRuleset() {
-		keyUp(&c.MoveLeftButton)
-		c.updateSideSpeed()
+func (in *Input) moveLeftUp() {
+	if in.checkMovementRuleset() {
+		keyUp(&in.MoveLeftButton)
+		in.updateSideSpeed()
 	}
 }
 
-func (c *Client) moveRightDown() {
-	if c.checkMovementRuleset() {
-		keyDown(&c.MoveRightButton)
-		c.updateSideSpeed()
+func (in *Input) moveRightDown() {
+	if in.checkMovementRuleset() {
+		keyDown(&in.MoveRightButton)
+		in.updateSideSpeed()
 	}
 }
 
-func (c *Client) moveRightUp() {
-	if c.checkMovementRuleset() {
-		keyUp(&c.MoveRightButton)
-		c.updateSideSpeed()
+func (in *Input) moveRightUp() {
+	if in.checkMovementRuleset() {
+		keyUp(&in.MoveRightButton)
+		in.updateSideSpeed()
 	}
 }
 
@@ -238,81 +268,81 @@ var ammoIndex = [8]struct {
 	{protocol.StatCells, 1},
 }
 
-func (c *Client) weaponAvailable(index int) bool {
+func (in *Input) weaponAvailable(index int) bool {
 	if index < 1 || index > 8 {
 		return false
 	}
 
 	index--
 
-	if c.Game.Stats[protocol.StatItems]&int(weaponIndex[index]) != 0 && c.Game.Stats[ammoIndex[index].statIndex] >= int(ammoIndex[index].minAmount) {
+	if in.game.Stats[protocol.StatItems]&int(weaponIndex[index]) != 0 && in.game.Stats[ammoIndex[index].statIndex] >= int(ammoIndex[index].minAmount) {
 		return true
 	}
 
 	return false
 }
 
-func (c *Client) weaponFallback() {
+func (in *Input) weaponFallback() {
 	weapon := 0
-	for i := 0; i < len(c.idleWeaponList) && c.idleWeaponList[i] != 0; i++ {
-		if c.weaponAvailable(int(c.idleWeaponList[i])) {
-			weapon = int(c.idleWeaponList[i])
+	for i := 0; i < len(in.idleWeaponList) && in.idleWeaponList[i] != 0; i++ {
+		if in.weaponAvailable(int(in.idleWeaponList[i])) {
+			weapon = int(in.idleWeaponList[i])
 			break
 		}
 	}
 
 	if weapon != 0 {
-		if c.Session.Conn != nil {
-			c.Session.Conn.setImpulse(weapon)
+		if in.session.Conn != nil {
+			in.session.Conn.setImpulse(weapon)
 		} else {
-			c.otherImpulse = weapon
+			in.otherImpulse = weapon
 		}
 	}
 }
 
-func (c *Client) attackDown() {
-	if c.PreselectedWeapon != 0 {
-		c.impulse = c.PreselectedWeapon
+func (in *Input) attackDown() {
+	if in.PreselectedWeapon != 0 {
+		in.impulse = in.PreselectedWeapon
 	}
 
-	keyDown(&c.AttackButton)
+	keyDown(&in.AttackButton)
 
-	if c.Session.Conn != nil {
-		c.attackOutgoingSequence = c.Session.Conn.buttonDown(0, c.PreselectedWeapon)
+	if in.session.Conn != nil {
+		in.attackOutgoingSequence = in.session.Conn.buttonDown(0, in.PreselectedWeapon)
 	} else {
-		c.attackOutgoingSequence = uint(c.Session.NetChan.OutgoingSequence)
+		in.attackOutgoingSequence = uint(in.session.NetChan.OutgoingSequence)
 	}
 }
 
-func (c *Client) attackUp() {
-	keyUp(&c.AttackButton)
+func (in *Input) attackUp() {
+	keyUp(&in.AttackButton)
 
-	if c.PreselectedWeapon != 0 {
-		c.weaponFallback()
+	if in.PreselectedWeapon != 0 {
+		in.weaponFallback()
 	}
 
-	if c.Session.Conn != nil {
-		c.Session.Conn.buttonUp(0)
-	}
-}
-
-func (c *Client) useDown() {
-	keyDown(&c.UseButton)
-
-	if c.Session.Conn != nil {
-		c.Session.Conn.buttonDown(2, 0)
+	if in.session.Conn != nil {
+		in.session.Conn.buttonUp(0)
 	}
 }
 
-func (c *Client) useUp() {
-	keyUp(&c.UseButton)
+func (in *Input) useDown() {
+	keyDown(&in.UseButton)
 
-	if c.Session.Conn != nil {
-		c.Session.Conn.buttonUp(2)
+	if in.session.Conn != nil {
+		in.session.Conn.buttonDown(2, 0)
 	}
 }
 
-func (c *Client) weaponDown() {
+func (in *Input) useUp() {
+	keyUp(&in.UseButton)
+
+	if in.session.Conn != nil {
+		in.session.Conn.buttonUp(2)
+	}
+}
+
+func (in *Input) weaponDown() {
 	if qtext.Argc() < 2 {
 		console.Printf("Usage: +weapon <weapon preference list>\n")
 		return
@@ -324,20 +354,20 @@ func (c *Client) weaponDown() {
 	for index, max := 1, qtext.Argc(); index < max; index++ {
 		num := qtext.ParseInt(qtext.Argv(index))
 		if num < 0 {
-			if idleIndex < len(c.idleWeaponList) {
-				c.idleWeaponList[idleIndex] = byte(-num)
+			if idleIndex < len(in.idleWeaponList) {
+				in.idleWeaponList[idleIndex] = byte(-num)
 				idleIndex++
 			}
 		} else {
 			if weapon == 0 {
-				if c.weaponAvailable(num) {
+				if in.weaponAvailable(num) {
 					weapon = num
 				}
 			}
 		}
 	}
 
-	if weapon == 0 && (weaponFire.Float() == 0 || (c.Game.Stats[protocol.StatHealth] > 0 && c.Game.Intermission == 0)) {
+	if weapon == 0 && (weaponFire.Float() == 0 || (in.game.Stats[protocol.StatHealth] > 0 && in.game.Intermission == 0)) {
 		return
 	}
 
@@ -345,109 +375,109 @@ func (c *Client) weaponDown() {
 		qtext.Tokenize(weaponSwitch.String())
 		for index, max := 0, qtext.Argc(); index < max; index++ {
 			num := qtext.ParseInt(qtext.Argv(index))
-			if idleIndex < len(c.idleWeaponList) {
-				c.idleWeaponList[idleIndex] = byte(num)
+			if idleIndex < len(in.idleWeaponList) {
+				in.idleWeaponList[idleIndex] = byte(num)
 				idleIndex++
 			}
 		}
 	}
 
-	if idleIndex < len(c.idleWeaponList) {
-		c.idleWeaponList[idleIndex] = 0
+	if idleIndex < len(in.idleWeaponList) {
+		in.idleWeaponList[idleIndex] = 0
 	}
 
 	if weaponFire.Float() != 0 {
-		keyDown(&c.AttackButton)
-		if c.Session.Conn != nil {
-			c.Session.Conn.buttonDown(0, weapon)
+		keyDown(&in.AttackButton)
+		if in.session.Conn != nil {
+			in.session.Conn.buttonDown(0, weapon)
 		} else {
-			c.impulse = weapon
+			in.impulse = weapon
 		}
 	} else {
-		c.PreselectedWeapon = weapon
+		in.PreselectedWeapon = weapon
 	}
 }
 
-func (c *Client) weaponUp() {
+func (in *Input) weaponUp() {
 	if weaponFire.Float() == 0 {
 		return
 	}
 
-	keyUp(&c.AttackButton)
+	keyUp(&in.AttackButton)
 
-	if c.Session.Conn != nil {
-		c.Session.Conn.buttonUp(0)
+	if in.session.Conn != nil {
+		in.session.Conn.buttonUp(0)
 	}
 
-	c.weaponFallback()
+	in.weaponFallback()
 }
 
-func (c *Client) jumpDown() {
-	condition := c.Session.State == Active && smartJump.Float() != 0
+func (in *Input) jumpDown() {
+	condition := in.session.State == Active && smartJump.Float() != 0
 
-	if condition && c.Game.Stats[protocol.StatHealth] > 0 &&
-		!c.Session.DemoPlayback && c.Game.Spectator == 0 &&
-		c.Game.waterLevel >= 2 &&
-		(!c.Game.TeamFortress || c.ForwardButton.State&1 == 0) {
-		c.upDown()
-	} else if condition && c.Game.Spectator != 0 && c.TrackNum() == -1 {
-		c.upDown()
+	if condition && in.game.Stats[protocol.StatHealth] > 0 &&
+		!in.session.DemoPlayback && in.game.Spectator == 0 &&
+		in.game.waterLevel >= 2 &&
+		(!in.game.TeamFortress || in.ForwardButton.State&1 == 0) {
+		in.upDown()
+	} else if condition && in.game.Spectator != 0 && in.camera.TrackNum() == -1 {
+		in.upDown()
 	} else {
-		if c.Session.Conn != nil {
-			c.Session.Conn.buttonDown(1, 0)
+		if in.session.Conn != nil {
+			in.session.Conn.buttonDown(1, 0)
 		}
-		keyDown(&c.JumpButton)
+		keyDown(&in.JumpButton)
 	}
 }
 
-func (c *Client) jumpUp() {
+func (in *Input) jumpUp() {
 	if smartJump.Float() != 0 {
-		c.upUp()
+		in.upUp()
 	}
 
-	keyUp(&c.JumpButton)
+	keyUp(&in.JumpButton)
 
-	if c.Session.Conn != nil {
-		c.Session.Conn.buttonUp(1)
+	if in.session.Conn != nil {
+		in.session.Conn.buttonUp(1)
 	}
 }
 
 // Tonik -->
-func (c *Client) impulseCommand() {
+func (in *Input) impulseCommand() {
 	best := qtext.ParseInt(qtext.Argv(1))
 
 	if best >= 1 && best <= 8 {
-		c.PreselectedWeapon = 0
+		in.PreselectedWeapon = 0
 	}
 
 	if qtext.Argc() > 2 {
 		best = 0
 		for i := qtext.Argc() - 1; i > 0; i-- {
 			imp := qtext.ParseInt(qtext.Argv(i))
-			if c.weaponAvailable(imp) {
+			if in.weaponAvailable(imp) {
 				best = imp
 			}
 		}
 	}
 
 	if best != 0 {
-		if c.Session.Conn != nil {
-			c.Session.Conn.setImpulse(best)
+		if in.session.Conn != nil {
+			in.session.Conn.setImpulse(best)
 		} else {
-			c.impulse = best
+			in.impulse = best
 		}
 	}
 }
 
 // <-- Tonik
 
-func (c *Client) rotateCommand() {
+func (in *Input) rotateCommand() {
 	if qtext.Argc() != 2 {
 		console.Printf("Usage: %s <degrees>\n", qtext.Argv(0))
 		return
 	}
 
-	if c.Game.fpd&fpdLimitYaw != 0 || !c.allowRJScripts() {
+	if in.game.fpd&fpdLimitYaw != 0 || !in.ruleset.rjScripts {
 		return
 	}
 
@@ -456,23 +486,23 @@ func (c *Client) rotateCommand() {
 	angles[qmath.Roll] = 0
 	angles[qmath.Yaw] = float32(qtext.Atof(qtext.Argv(1)))
 
-	c.mouse.AddAngles(angles)
+	in.mouse.AddAngles(angles)
 }
 
 // Send the intended movement message to the server
-func (c *Client) baseMove(cmd *protocol.UserCmd) {
+func (in *Input) baseMove(cmd *protocol.UserCmd) {
 	*cmd = protocol.UserCmd{}
 
-	cmd.Angles = c.Game.viewAngles
+	cmd.Angles = in.game.viewAngles
 
-	cmd.SideMove = int16(float32(cmd.SideMove) + sideSpeed.Float()*keyState(&c.MoveRightButton))
-	cmd.SideMove = int16(float32(cmd.SideMove) - sideSpeed.Float()*keyState(&c.MoveLeftButton))
+	cmd.SideMove = int16(float32(cmd.SideMove) + sideSpeed.Float()*keyState(&in.MoveRightButton))
+	cmd.SideMove = int16(float32(cmd.SideMove) - sideSpeed.Float()*keyState(&in.MoveLeftButton))
 
-	cmd.UpMove = int16(float32(cmd.UpMove) + upSpeed.Float()*keyState(&c.UpButton))
-	cmd.UpMove = int16(float32(cmd.UpMove) - upSpeed.Float()*keyState(&c.DownButton))
+	cmd.UpMove = int16(float32(cmd.UpMove) + upSpeed.Float()*keyState(&in.UpButton))
+	cmd.UpMove = int16(float32(cmd.UpMove) - upSpeed.Float()*keyState(&in.DownButton))
 
-	cmd.ForwardMove = int16(float32(cmd.ForwardMove) + forwardSpeed.Float()*keyState(&c.ForwardButton))
-	cmd.ForwardMove = int16(float32(cmd.ForwardMove) - backSpeed.Float()*keyState(&c.BackButton))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) + forwardSpeed.Float()*keyState(&in.ForwardButton))
+	cmd.ForwardMove = int16(float32(cmd.ForwardMove) - backSpeed.Float()*keyState(&in.BackButton))
 }
 
 func makeShort(i int) int16 {
@@ -485,52 +515,52 @@ func makeShort(i int) int16 {
 	return int16(i)
 }
 
-func (c *Client) finishMove(cmd *protocol.UserCmd) {
+func (in *Input) finishMove(cmd *protocol.UserCmd) {
 	var frameTime float32
 
-	if c.movieCapturing() && movieSteadyCam.Float() != 0 {
+	if in.movie.capturing() && movieSteadyCam.Float() != 0 {
 		if movieFPS.Float() > 0 {
 			frameTime = float32(1.0 / float64(movieFPS.Float()))
 		} else {
 			frameTime = float32(1 / 30.0)
 		}
 	} else {
-		frameTime = float32(c.Session.TrueFrameTime)
+		frameTime = float32(in.session.TrueFrameTime)
 	}
 
 	// figure button bits
-	if c.AttackButton.State&3 != 0 {
+	if in.AttackButton.State&3 != 0 {
 		cmd.Buttons |= 1
 	}
-	c.AttackButton.State &^= 2
+	in.AttackButton.State &^= 2
 
-	if c.JumpButton.State&3 != 0 {
+	if in.JumpButton.State&3 != 0 {
 		cmd.Buttons |= 2
 	}
-	c.JumpButton.State &^= 2
+	in.JumpButton.State &^= 2
 
-	if c.UseButton.State&3 != 0 {
+	if in.UseButton.State&3 != 0 {
 		cmd.Buttons |= 4
 	}
-	c.UseButton.State &^= 2
+	in.UseButton.State &^= 2
 
 	// send milliseconds of time to apply the move
-	c.extraMsec += float64(frameTime * 1000)
-	ms := int(c.extraMsec)
-	c.extraMsec -= float64(ms)
+	in.extraMsec += float64(frameTime * 1000)
+	ms := int(in.extraMsec)
+	in.extraMsec -= float64(ms)
 	if ms > 250 {
 		ms = 100 // time was unreasonable
 	}
 	cmd.Msec = byte(ms)
 
-	cmd.Angles = c.Game.viewAngles
+	cmd.Angles = in.game.viewAngles
 
-	if c.impulse != 0 {
-		cmd.Impulse = byte(c.impulse)
-		c.impulse = 0
-	} else if c.otherImpulse != 0 {
-		cmd.Impulse = byte(c.otherImpulse)
-		c.otherImpulse = 0
+	if in.impulse != 0 {
+		cmd.Impulse = byte(in.impulse)
+		in.impulse = 0
+	} else if in.otherImpulse != 0 {
+		cmd.Impulse = byte(in.otherImpulse)
+		in.otherImpulse = 0
 	}
 
 	// chop down so no extra bits are kept that the server wouldn't get
@@ -545,28 +575,28 @@ func (c *Client) finishMove(cmd *protocol.UserCmd) {
 
 // RegisterInput registers the movement commands and their variables.
 func (c *Client) RegisterInput() {
-	cmd.AddCommand("+moveup", c.upDown)
-	cmd.AddCommand("-moveup", c.upUp)
-	cmd.AddCommand("+movedown", c.downDown)
-	cmd.AddCommand("-movedown", c.downUp)
-	cmd.AddCommand("+forward", c.forwardDown)
-	cmd.AddCommand("-forward", c.forwardUp)
-	cmd.AddCommand("+back", c.backDown)
-	cmd.AddCommand("-back", c.backUp)
-	cmd.AddCommand("+moveleft", c.moveLeftDown)
-	cmd.AddCommand("-moveleft", c.moveLeftUp)
-	cmd.AddCommand("+moveright", c.moveRightDown)
-	cmd.AddCommand("-moveright", c.moveRightUp)
-	cmd.AddCommand("+attack", c.attackDown)
-	cmd.AddCommand("-attack", c.attackUp)
-	cmd.AddCommand("+use", c.useDown)
-	cmd.AddCommand("-use", c.useUp)
-	cmd.AddCommand("+jump", c.jumpDown)
-	cmd.AddCommand("-jump", c.jumpUp)
-	cmd.AddCommand("impulse", c.impulseCommand)
-	cmd.AddCommand("+weapon", c.weaponDown)
-	cmd.AddCommand("-weapon", c.weaponUp)
-	cmd.AddCommand("rotate", c.rotateCommand)
+	cmd.AddCommand("+moveup", c.Input.upDown)
+	cmd.AddCommand("-moveup", c.Input.upUp)
+	cmd.AddCommand("+movedown", c.Input.downDown)
+	cmd.AddCommand("-movedown", c.Input.downUp)
+	cmd.AddCommand("+forward", c.Input.forwardDown)
+	cmd.AddCommand("-forward", c.Input.forwardUp)
+	cmd.AddCommand("+back", c.Input.backDown)
+	cmd.AddCommand("-back", c.Input.backUp)
+	cmd.AddCommand("+moveleft", c.Input.moveLeftDown)
+	cmd.AddCommand("-moveleft", c.Input.moveLeftUp)
+	cmd.AddCommand("+moveright", c.Input.moveRightDown)
+	cmd.AddCommand("-moveright", c.Input.moveRightUp)
+	cmd.AddCommand("+attack", c.Input.attackDown)
+	cmd.AddCommand("-attack", c.Input.attackUp)
+	cmd.AddCommand("+use", c.Input.useDown)
+	cmd.AddCommand("-use", c.Input.useUp)
+	cmd.AddCommand("+jump", c.Input.jumpDown)
+	cmd.AddCommand("-jump", c.Input.jumpUp)
+	cmd.AddCommand("impulse", c.Input.impulseCommand)
+	cmd.AddCommand("+weapon", c.Input.weaponDown)
+	cmd.AddCommand("-weapon", c.Input.weaponUp)
+	cmd.AddCommand("rotate", c.Input.rotateCommand)
 
 	cvar.SetGroup(cvar.GroupInputKeyboard)
 	cvar.Register(&weaponSwitch)

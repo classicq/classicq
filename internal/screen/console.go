@@ -131,7 +131,7 @@ func (s *Screen) drawConsole() {
 		s.drawConsoleLines(int(s.consoleCurrent))
 		s.clearConsole = 0
 
-		if s.client.Session.Download != nil {
+		if s.client.Download.File != nil {
 			s.drawDownload(uint(s.consoleCurrent))
 		}
 	} else {
@@ -238,7 +238,7 @@ func (s *Screen) drawDownload(visLines uint) {
 
 	// draw the download bar
 	// figure out width
-	text := s.client.Session.DownloadName
+	text := s.client.Download.Name
 	if slash := strings.LastIndexByte(text, '/'); slash >= 0 {
 		text = text[slash+1:]
 	}
@@ -275,7 +275,7 @@ func (s *Screen) drawDownload(visLines uint) {
 	bar = append(bar, ": \x80"...)
 
 	// where's the dot go?
-	n := barLength * s.client.Session.DownloadPercent / 100
+	n := barLength * s.client.Download.Percent / 100
 
 	for j := 0; j < barLength; j++ {
 		if j == n {
@@ -287,9 +287,9 @@ func (s *Screen) drawDownload(visLines uint) {
 	bar = append(bar, '\x82')
 
 	if s.client.Session.Extensions&protocol.FTEXChunkedDownloads != 0 {
-		bar = append(bar, fmt.Sprintf(" %4d KB/s", s.client.Session.DownloadRate)...)
+		bar = append(bar, fmt.Sprintf(" %4d KB/s", s.client.Download.Rate)...)
 	} else {
-		bar = append(bar, fmt.Sprintf(" %02d%%\x87", s.client.Session.DownloadPercent)...)
+		bar = append(bar, fmt.Sprintf(" %02d%%\x87", s.client.Download.Percent)...)
 	}
 
 	// draw it

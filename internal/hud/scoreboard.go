@@ -8,7 +8,6 @@ import (
 	"math"
 
 	"github.com/classicq/classicq/internal/client"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qmath"
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -55,14 +54,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 		start = 0
 	}
 
-	if h.client.Session.State == client.Active && !h.client.Session.DemoPlayback {
-		// request new ping times every two seconds
-		if h.client.Session.RealTime-h.client.Game.LastPingRequest >= 2 {
-			h.client.Game.LastPingRequest = h.client.Session.RealTime
-
-			h.client.Session.Conn.AppendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
-		}
-	}
+	h.client.RequestPings()
 
 	myNum := h.playerNum()
 
@@ -75,7 +67,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 
 	statsWidth := 0
 	statsTeam, statsTouches, statsCaps := 0, 0, 0
-	if scoreboardShowFrags.Float() != 0 && h.client.StatsActive() {
+	if scoreboardShowFrags.Float() != 0 && h.client.FragStats.Active() {
 		if rankWidth+statsWidth+rankWidthBasicStats < int(h.renderer.ConWidth)-16 {
 			statsWidth += rankWidthBasicStats
 			if h.client.Game.Teamplay != 0 {
@@ -86,7 +78,7 @@ func (h *HUD) drawDeathmatchOverlay() {
 						statsTeam++
 					}
 				}
-				if h.client.FlagStatsParsed() {
+				if h.client.FragStats.FlagsParsed() {
 					if rankWidth+statsWidth+rankWidthTouchStats < int(h.renderer.ConWidth)-16 {
 						statsWidth += rankWidthTouchStats
 						statsTouches++
@@ -301,9 +293,9 @@ func (h *HUD) drawDeathmatchOverlay() {
 			h.renderer.DrawString(x, y, scoreRow)
 
 			if statsWidth != 0 {
-				h.client.BasicStats(k, playerStats[:])
+				h.client.FragStats.Basic(k, playerStats[:])
 				if statsTouches != 0 || statsCaps != 0 {
-					h.client.FlagStats(k, playerStats[4:])
+					h.client.FragStats.Flags(k, playerStats[4:])
 				}
 
 				scoreRow = ""

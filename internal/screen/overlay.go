@@ -100,7 +100,7 @@ func (s *Screen) drawCenterString() {
 }
 
 func (s *Screen) checkDrawCenterString() {
-	s.client.CenterTimeOff = float32(float64(s.client.CenterTimeOff) - s.client.Session.FrameTime)
+	s.client.AdvanceCenterPrint()
 
 	if s.client.CenterTimeOff <= 0 && s.client.Game.Intermission == 0 {
 		return
@@ -239,7 +239,7 @@ func (s *Screen) drawSpeed() {
 	var myNum int
 	if s.client.Game.Spectator == 0 {
 		myNum = s.client.Game.PlayerNum
-	} else if myNum = s.client.TrackNum(); myNum == -1 {
+	} else if myNum = s.client.Camera.TrackNum(); myNum == -1 {
 		myNum = s.client.Game.PlayerNum
 	}
 
@@ -355,7 +355,7 @@ func (s *Screen) drawDemoClock() {
 	if demoClock.Float() == 2 {
 		str = qtext.HourString(int(s.client.Session.DemoTime))
 	} else {
-		str = qtext.HourString(int(s.client.Session.DemoTime - s.client.DemoStartTime))
+		str = qtext.HourString(int(s.client.Session.DemoTime - s.client.Playback.StartTime))
 	}
 
 	x := s.elementX(&demoClockX, str)
@@ -392,7 +392,7 @@ func (s *Screen) setupAutoID() {
 	}
 
 	if s.client.Game.Spectator != 0 {
-		trackNum = s.client.TrackNum()
+		trackNum = s.client.Camera.TrackNum()
 	}
 
 	var visItem client.ItemVis
@@ -425,7 +425,7 @@ func (s *Screen) setupAutoID() {
 		visItem.Dist = qmath.Dot(&visItem.Dir, &visItem.Forward)
 		visItem.Radius = 25
 
-		if !s.client.ItemVisible(&visItem) {
+		if !s.client.Teamplay.ItemVisible(&visItem) {
 			continue
 		}
 

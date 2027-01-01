@@ -28,7 +28,6 @@ import (
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sound"
 	"github.com/classicq/classicq/internal/sys"
-	"github.com/classicq/classicq/internal/version"
 	"github.com/classicq/classicq/internal/wad"
 )
 
@@ -149,102 +148,12 @@ func (c *Client) netLagEzCheatChanged(v *cvar.Var, str string) bool {
 	return false
 }
 
-const (
-	clientClassicQ = iota
-	clientEzQuake1144
-	clientEzQuake1517
-	clientEzQuake182
-	clientFuhQuake031
-)
-
-var validClientNames = []string{
-	"none",
-	"ezquake-1144",
-	"ezquake-1517",
-	"ezquake-1.8.2",
-	"FuhQuake-0.31-675",
-}
-
-var versionClientNames = []string{
-	"classicQ v" + version.Number,
-	"ezQuake version 1144",
-	"ezQuake version 1517",
-	"ezQuake 1.8.2 stable (build 2029)",
-	"FuhQuake version 0.31 (build 675)",
-}
-
-var validOSNames = []string{
-	"none",
-	"Cygwin",
-	"Linux",
-	"MorphOS",
-	"Win32",
-}
-
-var versionOSNames = []string{
-	version.Platform,
-	"Cygwin",
-	"Linux",
-	"MorphOS",
-	"Win32",
-}
-
-func (c *Client) imitateClientChanged(v *cvar.Var, str string) bool {
-	i := 0
-	for ; i < len(validClientNames); i++ {
-		if qtext.CompareFold(validClientNames[i], str) == 0 {
-			break
-		}
-	}
-
-	if i == len(validClientNames) {
-		console.Printf("Client name \"%s\" is invalid. Valid client names are:\n", str)
-		for i := range validClientNames {
-			console.Printf(" - %s\n", validClientNames[i])
-		}
-		return true
-	}
-
-	if qtext.CompareFold(str, validClientNames[c.imitatedClientNum]) == 0 {
-		return false
-	}
-
-	c.imitatedClientNum = i
-
-	c.initClientVersionInfo()
-
-	console.Printf("Client information will be updated after (re)connecting to a server.\n")
-
-	return false
-}
-
-func (c *Client) imitateOSChanged(v *cvar.Var, str string) bool {
-	i := 0
-	for ; i < len(validOSNames); i++ {
-		if qtext.CompareFold(validOSNames[i], str) == 0 {
-			break
-		}
-	}
-
-	if i == len(validOSNames) {
-		console.Printf("OS name \"%s\" is invalid. Valid OS names are:\n", str)
-		for i := range validOSNames {
-			console.Printf(" - %s\n", validOSNames[i])
-		}
-		return true
-	}
-
-	c.imitatedOSNum = i
-
-	return false
-}
-
 var eyesModelName = "emodel"
 var playerModelName = "pmodel"
 
 // ModelFileLoaded sees every model file before it is parsed.
 func (c *Client) ModelFileLoaded(name string, data []byte) {
-	c.checkModelFile(name, data)
+	c.checks.checkFile(name, data)
 
 	// the server compares the player and eyes models with its own
 	var key string
@@ -269,7 +178,7 @@ func (c *Client) ModelFileLoaded(name string, data []byte) {
 			st = fmt.Sprintf("%csetinfo %s %d", protocol.ClcStringCmd, key, int(crc))
 
 			if len(st) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(st), 0))
+				c.Session.Conn.appendReliable(append([]byte(st), 0))
 			}
 		}
 	}
@@ -315,7 +224,7 @@ func (c *Client) makeActive() {
 	c.Session.State = Active
 	if c.Session.DemoPlayback {
 		c.skipFrame = true
-		c.DemoStartTime = c.Session.DemoTime
+		c.Playback.StartTime = c.Session.DemoTime
 	}
 
 	if !c.Session.DemoPlayback {
@@ -323,8 +232,8 @@ func (c *Client) makeActive() {
 	}
 
 	console.ClearNotify()
-	c.execTrigger("f_spawn")
-	c.ignorePostNewMap()
+	c.Triggers.exec("f_spawn")
+	c.ignore.restoreNames()
 
 	if input.KeyDest == input.DestGame {
 		c.window.SetMouseGrab(true)
@@ -342,10 +251,28 @@ func (c *Client) userInfoChanged(key, str string) {
 			if c.Session.Conn != nil {
 				buf := fmt.Sprintf("%csetinfo \"%s\" \"%s\"\n", protocol.ClcStringCmd, key, s)
 				if len(buf) < 1400 {
-					c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+					c.Session.Conn.appendReliable(append([]byte(buf), 0))
 				}
 			}
 		}
+	}
+}
+
+// RemoveUserInfo takes a key out of the user info without telling the
+// server.
+func (c *Client) RemoveUserInfo(key string) {
+	c.Session.UserInfo = c.Session.UserInfo.Remove(key)
+}
+
+// RequestPings asks the server for the ping times of the players, at most
+// every two seconds.
+func (c *Client) RequestPings() {
+	if c.Session.State != Active || c.Session.DemoPlayback {
+		return
+	}
+	if c.Session.RealTime-c.Game.lastPingRequest >= 2 {
+		c.Game.lastPingRequest = c.Session.RealTime
+		c.Session.Conn.appendReliable(append([]byte{protocol.ClcStringCmd}, "pings\x00"...))
 	}
 }
 
@@ -503,11 +430,11 @@ func (c *Client) clearState() {
 
 	console.DPrintf("Clearing memory\n")
 
-	c.cleanupActiveDownload(false)
-	c.Session.downloadType = downloadNone
-	c.Session.downloadNumber = 0
+	c.Download.close(false)
+	c.Download.kind = downloadNone
+	c.Download.index = 0
 
-	c.ClearTempEntities()
+	c.tempEntities.clear()
 	c.clearScene()
 	c.freeStatics()
 
@@ -542,14 +469,14 @@ func (c *Client) Disconnect() {
 	// stop sounds (especially looping!)
 	c.mixer.StopAll()
 
-	c.matchDisconnect()
+	c.Match.disconnect()
 
 	if c.Session.demoRecording && c.Session.State != Disconnected {
-		c.stopCommand()
+		c.recorder.stopCommand()
 	}
 
 	if c.Session.DemoPlayback {
-		c.StopPlayback()
+		c.Playback.stop()
 	} else if c.Session.State != Disconnected {
 		final := []byte{protocol.ClcStringCmd, 'd', 'r', 'o', 'p', 0}
 		c.Session.NetChan.Transmit(final)
@@ -568,13 +495,13 @@ func (c *Client) Disconnect() {
 		c.Session.Conn = nil
 	}
 
-	c.camReset()
+	c.Camera.reset()
 
-	c.cleanupActiveDownload(false)
-	c.Session.downloadType = downloadNone
-	c.Session.downloadNumber = 0
+	c.Download.close(false)
+	c.Download.kind = downloadNone
+	c.Download.index = 0
 
-	c.stopUpload()
+	c.upload.stop()
 	cmd.DeleteServerAliases()
 
 	// Restore the rate if it has been overridden by the server
@@ -598,7 +525,7 @@ func (c *Client) disconnectCommand() {
 
 // The server is changing levels
 func (c *Client) reconnectCommand() {
-	if c.Session.Download != nil { // don't change when downloading
+	if c.Download.File != nil { // don't change when downloading
 		return
 	}
 
@@ -607,7 +534,7 @@ func (c *Client) reconnectCommand() {
 	if c.Session.State == Connected {
 		console.Printf("reconnecting...\n")
 		if c.Session.Conn != nil {
-			c.Session.Conn.AppendReliable([]byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
+			c.Session.Conn.appendReliable([]byte{protocol.ClcStringCmd, 'n', 'e', 'w', 0})
 		}
 		return
 	}
@@ -675,7 +602,9 @@ func (c *Client) connectionlessPacket() {
 		remaining := c.netMessage.Size - c.netMessage.ReadPos
 		if remaining >= 6 && string(c.netMessage.Data[c.netMessage.ReadPos:c.netMessage.ReadPos+6]) == "\\chunk" {
 			c.netMessage.ReadPos += 6
-			c.parseChunkedDownloadOOB()
+			if c.Download.parseOOB(&c.netMessage) {
+				c.requestNextDownload()
+			}
 			break
 		}
 		console.Printf("%s: print\n", c.netFrom.String())
@@ -696,10 +625,10 @@ func (c *Client) runConnection() {
 	c.Session.Conn.copyFrames(&c.Game.Frames, &c.Session.NetChan.OutgoingSequence, &startFrame, &numFrames)
 
 	for numFrames != 0 {
-		c.camFinishMove(&c.Game.Frames[startFrame].cmd)
+		c.Camera.finishMove(&c.Game.Frames[startFrame].cmd)
 
 		if c.Session.demoRecording {
-			c.writeDemoCmd(&c.Game.Frames[startFrame].cmd)
+			c.recorder.writeCmd(&c.Game.Frames[startFrame].cmd)
 		}
 
 		startFrame++
@@ -843,8 +772,8 @@ func (c *Client) Register() {
 	netMaxFPS.OnChange = c.netMaxFPSChanged
 	netLag.OnChange = c.netLagChanged
 	netLagEzCheat.OnChange = c.netLagEzCheatChanged
-	imitateClient.OnChange = c.imitateClientChanged
-	imitateOS.OnChange = c.imitateOSChanged
+	imitateClient.OnChange = c.imitation.clientChanged
+	imitateOS.OnChange = c.imitation.osChanged
 
 	cvar.SetGroup(cvar.GroupChat)
 	cvar.Register(&whiteText)
@@ -965,25 +894,6 @@ func (c *Client) Register() {
 	cmd.AddMacro("matchstatus", c.macroServerStatus)
 }
 
-func (c *Client) initClientVersionInfo() {
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*FuhQuake")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*client")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*Fodquake")
-	c.Session.UserInfo = c.Session.UserInfo.Remove("*classicQ")
-
-	if c.imitatedClientNum == clientEzQuake1144 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1144", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake1517 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 1517", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientEzQuake182 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*client", "ezQuake 2029", protocol.MaxInfoString)
-	} else if c.imitatedClientNum == clientFuhQuake031 {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*FuhQuake", "0.31", protocol.MaxInfoString)
-	} else {
-		c.Session.UserInfo = c.Session.UserInfo.SetStar("*classicQ", version.Number, protocol.MaxInfoString)
-	}
-}
-
 // Init brings the client up once the configuration has run: the palette, the
 // renderer, the mixer and what the effects load from the game files.
 func (c *Client) Init() {
@@ -1003,16 +913,14 @@ func (c *Client) Init() {
 	if c.basePalette, err = fs.Load("gfx/palette.lmp"); err != nil {
 		sys.Fatalf("%v", err)
 	}
-	c.checkModelFile("gfx/palette.lmp", c.basePalette)
+	c.checks.checkFile("gfx/palette.lmp", c.basePalette)
 	if c.colormap, err = fs.Load("gfx/colormap.lmp"); err != nil {
 		sys.Fatalf("%v", err)
 	}
-	c.checkModelFile("gfx/colormap.lmp", c.colormap)
+	c.checks.checkFile("gfx/colormap.lmp", c.colormap)
 
 	sys.Mkdir(fmt.Sprintf("%s/qw", fs.BaseDir))
 	sys.Mkdir(fmt.Sprintf("%s/classicq", fs.BaseDir))
-
-	c.initView()
 
 	if err := c.window.Init(); err != nil {
 		sys.Fatalf("%v", err)
@@ -1020,7 +928,7 @@ func (c *Client) Init() {
 	c.renderer.Init(c.basePalette)
 	c.VideoInitialized = true
 	c.mixer.FileLoaded = func(name string, data []byte) {
-		c.checkModelFile(name, data)
+		c.checks.checkFile(name, data)
 	}
 	c.mixer.ViewEntity = c.Game.PlayerNum + 1
 	c.mixer.NoDevice = c.window.NoDisplay // no SDL to open one with
@@ -1028,15 +936,15 @@ func (c *Client) Init() {
 
 	c.Session.UserInfo = c.Session.UserInfo.SetStar("*z_ext", fmt.Sprintf("%d", protocol.ZExtSupported), protocol.MaxServerInfoString)
 
-	c.initClientVersionInfo()
+	c.imitation.setUserInfo()
 
 	c.initEntities()
-	c.initTempEntities()
+	c.tempEntities.precache()
 
 	c.initMatch()
-	c.initDemo()
-	c.initIgnore()
-	c.initStats()
+	c.recorder.init()
+	c.ignore.clear()
+	c.FragStats.init()
 	console.Printf("System sleep granularity: %d us\n", sys.CalibrateSleep()/time.Microsecond)
 }
 
@@ -1059,7 +967,7 @@ func (c *Client) BeginLocalConnection() {
 }
 
 func (c *Client) minFrameTime() float64 {
-	if c.Session.timeDemo || c.movieCapturing() {
+	if c.Session.timeDemo || c.movie.capturing() {
 		return 0
 	}
 
@@ -1101,9 +1009,9 @@ func (c *Client) BeginFrame(dt float64) bool {
 	c.Session.FrameDev = c.extraTime
 
 	// Ugliest hack ever
-	c.MovementKey = sys.Rand()
+	c.Input.MovementKey = sys.Rand()
 
-	if c.movieCapturing() {
+	if c.movie.capturing() {
 		c.Session.FrameTime = movieStartFrame()
 	} else {
 		c.Session.FrameTime = min(0.2, c.Session.TrueFrameTime)
@@ -1164,10 +1072,12 @@ func (c *Client) Update() {
 
 	if c.Session.Conn != nil {
 		c.runConnection()
-		c.sendChunkedDownloadRequests()
+		if c.Download.requestChunks() {
+			c.requestNextDownload()
+		}
 		if c.Game.Spectator != 0 {
 			var cmd protocol.UserCmd
-			c.camTrack(&cmd)
+			c.Camera.track(&cmd)
 		}
 	} else if c.Session.mvdPlayback {
 		frame := &c.Game.Frames[c.Session.NetChan.OutgoingSequence&protocol.UpdateMask]
@@ -1175,32 +1085,32 @@ func (c *Client) Update() {
 		frame.sentTime = c.Session.RealTime
 		frame.receivedTime = -1
 
-		c.baseMove(cmd)
+		c.Input.baseMove(cmd)
 
 		// if we are spectator, try autocam
 		if c.Game.Spectator != 0 {
-			c.camTrack(cmd)
+			c.Camera.track(cmd)
 		}
 
-		c.finishMove(cmd)
-		c.camFinishMove(cmd)
+		c.Input.finishMove(cmd)
+		c.Camera.finishMove(cmd)
 
 		c.Session.NetChan.OutgoingSequence++
 	}
 
-	c.teamplayFrame()
+	c.TeamSkins.frame()
 
 	if c.Session.State >= onServer { // !!! Tonik
-		c.camSetViewPlayer()
+		c.Camera.setViewPlayer()
 
 		// Set up prediction for other players
-		c.setUpPlayerPrediction(false)
+		c.prediction.setUpPlayers(false)
 
 		// do client side motion prediction
-		c.predictMove()
+		c.prediction.movePlayer()
 
 		// Set up prediction for other players
-		c.setUpPlayerPrediction(true)
+		c.prediction.setUpPlayers(true)
 
 		// build a refresh entity list
 		c.emitEntities()
@@ -1222,10 +1132,10 @@ func (c *Client) EndFrame() {
 	}
 	c.mixer.Update(&listener)
 
-	c.matchFrame()
+	c.Match.frame()
 
-	if c.movieCapturing() {
-		c.movieFinishFrame()
+	if c.movie.capturing() {
+		c.movie.finishFrame()
 	}
 
 	c.Session.FrameCount++
@@ -1240,8 +1150,8 @@ func (c *Client) Shutdown() {
 	c.shutdownEntities()
 	c.renderer.ShutdownSkins()
 	c.mixer.Shutdown()
-	c.shutdownTeamplay()
-	c.logShutdown()
+	c.locations.clear()
+	c.log.shutdown()
 	c.basePalette = nil
 	c.colormap = nil
 	c.renderer.Wad = nil

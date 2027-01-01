@@ -38,12 +38,12 @@ func parseWhiteText(s string, team bool, offset int) string {
 }
 
 // Parses %a-like expressions
-func (c *Client) parseMacroString(s string) string {
+func (tp *Teamplay) parseMacroString(s string) string {
 	if parseSay.Float() == 0 {
 		return s
 	}
 
-	c.suppress = false
+	tp.suppress = false
 
 	p := 0
 	var buf []byte
@@ -54,27 +54,27 @@ func (c *Client) parseMacroString(s string) string {
 		if s[p] == '%' && qtext.At(s, p+1) == '[' && qtext.At(s, p+2) != 0 && qtext.At(s, p+3) == ']' {
 			switch s[p+2] {
 			case 'a':
-				macroString = c.macroArmorType()
+				macroString = tp.macroArmorType()
 				if macroString == nameNone.String() {
 					macroString = "a"
 				}
-				if c.Game.Stats[protocol.StatArmor] < 30 {
-					mbuf = qtext.Snprintf(maxMacroValue, "\x10%s:%d\x11", macroString, c.Game.Stats[protocol.StatArmor])
+				if tp.game.Stats[protocol.StatArmor] < 30 {
+					mbuf = qtext.Snprintf(maxMacroValue, "\x10%s:%d\x11", macroString, tp.game.Stats[protocol.StatArmor])
 				} else {
-					mbuf = qtext.Snprintf(maxMacroValue, "%s:%d", macroString, c.Game.Stats[protocol.StatArmor])
+					mbuf = qtext.Snprintf(maxMacroValue, "%s:%d", macroString, tp.game.Stats[protocol.StatArmor])
 				}
 				macroString = mbuf
 
 			case 'h':
-				if c.Game.Stats[protocol.StatHealth] >= 50 {
-					c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatHealth])
+				if tp.game.Stats[protocol.StatHealth] >= 50 {
+					tp.macroBuf = qtext.Snprintf(maxMacroValue, "%d", tp.game.Stats[protocol.StatHealth])
 				} else {
-					c.macroBuf = qtext.Snprintf(maxMacroValue, "\x10%d\x11", c.Game.Stats[protocol.StatHealth])
+					tp.macroBuf = qtext.Snprintf(maxMacroValue, "\x10%d\x11", tp.game.Stats[protocol.StatHealth])
 				}
-				macroString = c.macroBuf
+				macroString = tp.macroBuf
 
 			case 'p', 'P':
-				macroString = c.macroPowerups()
+				macroString = tp.macroPowerups()
 				if macroString != nameNone.String() {
 					mbuf = qtext.Snprintf(maxMacroValue, "\x10%s\x11", macroString)
 				} else {
@@ -100,63 +100,63 @@ func (c *Client) parseMacroString(s string) string {
 		if s[p] == '%' {
 			switch qtext.At(s, p+1) {
 			case 'a':
-				macroString = c.macroArmor()
+				macroString = tp.macroArmor()
 			case 'A':
-				macroString = c.macroArmorType()
+				macroString = tp.macroArmorType()
 			case 'b':
-				macroString = c.macroBestWeaponAndAmmo()
+				macroString = tp.macroBestWeaponAndAmmo()
 			case 'c':
-				macroString = c.macroCells()
+				macroString = tp.macroCells()
 			case 'd':
-				macroString = c.macroLastDeath()
+				macroString = tp.macroLastDeath()
 			case 'h':
-				macroString = c.macroHealth()
+				macroString = tp.macroHealth()
 			case 'i':
-				macroString = c.macroTookAtLoc()
+				macroString = tp.macroTookAtLoc()
 			case 'j':
-				macroString = c.macroLastPointAtLoc()
+				macroString = tp.macroLastPointAtLoc()
 			case 'k':
-				macroString = c.macroLastTookOrPointed()
+				macroString = tp.macroLastTookOrPointed()
 			case 'l':
-				macroString = c.macroLocation()
+				macroString = tp.macroLocation()
 			case 'L':
-				macroString = c.macroLastLocation()
+				macroString = tp.macroLastLocation()
 			case 'm':
-				macroString = c.macroLastTookOrPointed()
+				macroString = tp.macroLastTookOrPointed()
 
 			case 'o':
-				macroString = c.macroCountNearbyFriendlyPlayers()
+				macroString = tp.macroCountNearbyFriendlyPlayers()
 			case 'e':
-				macroString = c.macroCountNearbyEnemyPlayers()
+				macroString = tp.macroCountNearbyEnemyPlayers()
 			case 'O':
-				macroString = c.macroCountLastNearbyFriendlyPlayers()
+				macroString = tp.macroCountLastNearbyFriendlyPlayers()
 			case 'E':
-				macroString = c.macroCountLastNearbyEnemyPlayers()
+				macroString = tp.macroCountLastNearbyEnemyPlayers()
 
 			case 'P', 'p':
-				macroString = c.macroPowerups()
+				macroString = tp.macroPowerups()
 			case 'q':
-				macroString = c.macroLastSeenPowerup()
+				macroString = tp.macroLastSeenPowerup()
 			case 'r':
-				macroString = c.macroLastReportedLoc()
+				macroString = tp.macroLastReportedLoc()
 			case 's':
-				macroString = c.macroEnemyStatusLED()
+				macroString = tp.macroEnemyStatusLED()
 			case 'S':
-				macroString = c.macroTFSkin()
+				macroString = tp.macroTFSkin()
 			case 't':
-				macroString = c.macroPointNameAtLocation()
+				macroString = tp.macroPointNameAtLocation()
 			case 'u':
-				macroString = c.macroNeed()
+				macroString = tp.macroNeed()
 			case 'w':
-				macroString = c.macroWeaponAndAmmo()
+				macroString = tp.macroWeaponAndAmmo()
 			case 'x':
-				macroString = c.macroPointName()
+				macroString = tp.macroPointName()
 			case 'X':
-				macroString = c.macroTook()
+				macroString = tp.macroTook()
 			case 'y':
-				macroString = c.macroPointLocation()
+				macroString = tp.macroPointLocation()
 			case 'Y':
-				macroString = c.macroTookLoc()
+				macroString = tp.macroTookLoc()
 			case '%':
 				macroString = "%"
 			default:
@@ -176,16 +176,16 @@ func (c *Client) parseMacroString(s string) string {
 		p++
 	}
 
-	if c.suppress {
+	if tp.suppress {
 		quotes := false
 
 		str := string(buf)
-		c.printHiddenMessage(&str)
+		tp.printHiddenMessage(&str)
 		if len(str) > 0 && str[len(str)-1] == '"' {
 			str = str[:len(str)-1]
 			quotes = true
 		}
-		str += string([]byte{0x7f, '!', byte('A' + c.Game.PlayerNum)})
+		str += string([]byte{0x7f, '!', byte('A' + tp.game.PlayerNum)})
 		if quotes {
 			str += "\""
 		}

@@ -49,7 +49,7 @@ func (c *Client) dumpFrame() {
 	w := dump.Writer
 
 	fmt.Fprintf(w, "F %d rt=%s dt=%s ct=%s pc=%d vs=%d tr=%d ac=%d\n",
-		c.Session.FrameCount, dump.Float64Hex(c.Session.RealTime), dump.Float64Hex(c.Session.DemoTime), dump.Float64Hex(c.Game.Time), c.Game.ParseCount, c.Game.ValidSequence, c.SpecTrack, c.AutoCam)
+		c.Session.FrameCount, dump.Float64Hex(c.Session.RealTime), dump.Float64Hex(c.Session.DemoTime), dump.Float64Hex(c.Game.Time), c.Game.ParseCount, c.Game.ValidSequence, c.Camera.SpecTrack, c.Camera.AutoCam)
 	fmt.Fprintf(w, "V %s %s %s %s\n", hv(c.Game.simOrigin), hv(c.Game.SimVelocity), hv(c.Game.simAngles), hv(c.Game.viewAngles))
 
 	fmt.Fprintf(w, "S")

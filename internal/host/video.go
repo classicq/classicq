@@ -7,7 +7,6 @@ import (
 	"github.com/classicq/classicq/internal/client"
 	"github.com/classicq/classicq/internal/console"
 	"github.com/classicq/classicq/internal/model"
-	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -53,28 +52,11 @@ func restartVideo() {
 	closeVideo()
 	openVideo()
 
-	for i := 1; i < protocol.MaxModels; i++ {
-		if cl.Game.ModelNames[i] == "" {
-			break
-		}
-
-		mod, err := model.ForName(cl.Game.ModelNames[i])
-		if err != nil {
-			console.Printf("Couldn't reload a model: %v\n", err)
-			cl.EndGame()
-			return
-		}
-		cl.Game.Models[i] = mod
+	if err := cl.ReloadModels(); err != nil {
+		console.Printf("Couldn't reload a model: %v\n", err)
+		cl.EndGame()
+		return
 	}
-
-	if cl.Game.Models[1] != nil {
-		cl.Game.WorldModel = cl.Game.Models[1]
-		renderer.NewMap(cl.Game.WorldModel, cl.Game.Models[:])
-		renderer.FlatNewMap(client.MapName.String())
-		cl.SetSolidEntities() // they still point at the freed models
-	}
-
-	cl.ClearTempEntities() // so do the beams and explosions
 
 	videoRestarted = true
 }

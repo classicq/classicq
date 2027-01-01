@@ -58,7 +58,7 @@ func FuzzServerMessage(f *testing.F) {
 	}
 	netchan.Init()
 	f.Cleanup(func() {
-		c.cleanupActiveDownload(false)
+		c.Download.close(false)
 		netchan.Shutdown()
 		if ownBuffers {
 			cmd.ShutdownBuffers()
@@ -77,6 +77,7 @@ func FuzzServerMessage(f *testing.F) {
 		close(conn.done)
 		conn.state.Store(stateConnected)
 		c.clearState()
+		c.Download = Download{session: &c.Session}
 		c.Session = Session{State: Connected, Conn: conn, Extensions: extensions & protocol.FTEXSupported, GameDirFile: "qw", gameDir: dir + "/qw"}
 		c.Session.NetChan.IncomingSequence = 1
 		c.Session.NetChan.IncomingAcknowledged = 1

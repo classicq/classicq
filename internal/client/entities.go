@@ -118,15 +118,15 @@ func lightColor(f float32, def render.LightType, random bool) render.LightType {
 	return def
 }
 
-func (c *Client) allocLight(key int) *render.Light {
+func allocLight(scene *render.Scene, key int) *render.Light {
 	// first look for an exact key match
 	if key != 0 {
 		for i := range render.MaxLights {
-			dl := &c.Scene.Lights[i]
+			dl := &scene.Lights[i]
 			if dl.Key == key {
 				*dl = render.Light{}
 				dl.Key = key
-				c.Scene.ActiveLights[i/32] |= 1 << uint(i%32)
+				scene.ActiveLights[i/32] |= 1 << uint(i%32)
 				return dl
 			}
 		}
@@ -134,28 +134,28 @@ func (c *Client) allocLight(key int) *render.Light {
 
 	// then look for anything else
 	for i := range render.MaxLights / 32 {
-		if c.Scene.ActiveLights[i] != 0xffffffff {
+		if scene.ActiveLights[i] != 0xffffffff {
 			for j := range 32 {
-				if c.Scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
-					dl := &c.Scene.Lights[i*32+j]
+				if scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
+					dl := &scene.Lights[i*32+j]
 					*dl = render.Light{}
 					dl.Key = key
-					c.Scene.ActiveLights[i] |= 1 << uint(j)
+					scene.ActiveLights[i] |= 1 << uint(j)
 					return dl
 				}
 			}
 		}
 	}
 
-	dl := &c.Scene.Lights[0]
+	dl := &scene.Lights[0]
 	*dl = render.Light{}
 	dl.Key = key
-	c.Scene.ActiveLights[0] |= 1
+	scene.ActiveLights[0] |= 1
 	return dl
 }
 
 func (c *Client) newLight(key int, origin qmath.Vec3, radius float32, time float32, kind render.LightType, bubble int) {
-	dl := c.allocLight(key)
+	dl := allocLight(&c.Scene, key)
 	dl.Origin = origin
 	dl.Radius = radius
 	dl.Die = float32(c.Game.Time + float64(time))
@@ -211,7 +211,7 @@ func (c *Client) setupPacketEntity(number int, state *protocol.EntityState, chan
 				cent.oldOrigin = cent.current.Origin
 				cent.oldAngles = cent.current.Angles
 				if c.Session.mvdPlayback {
-					cent.deltaLerp = float64(c.nextDemoTime - c.oldDemoTime)
+					cent.deltaLerp = float64(c.Playback.nextTime - c.Playback.oldTime)
 					cent.startLerp = c.Session.DemoTime
 				} else {
 					cent.deltaLerp = c.Game.Time - cent.startLerp
@@ -862,7 +862,7 @@ func (c *Client) setupPlayerEntity(num int, state *PlayerState) {
 			cent.oldOrigin = cent.current.Origin
 			cent.oldAngles = cent.current.Angles
 			if c.Session.mvdPlayback {
-				cent.deltaLerp = float64(c.nextDemoTime - c.oldDemoTime)
+				cent.deltaLerp = float64(c.Playback.nextTime - c.Playback.oldTime)
 				cent.startLerp = c.Session.DemoTime
 			} else {
 				cent.deltaLerp = c.Game.Time - cent.startLerp
@@ -900,9 +900,9 @@ func (c *Client) parsePlayerInfo() {
 		*state = *prevState
 
 		if c.Session.findTrack && info.stats[protocol.StatHealth] > 0 {
-			c.AutoCam = CamTrack
-			c.camLock(num)
-			c.idealTrack = num
+			c.Camera.AutoCam = CamTrack
+			c.Camera.lock(num)
+			c.Camera.idealTrack = num
 			c.Session.findTrack = false
 		}
 
@@ -1047,7 +1047,7 @@ func (c *Client) parsePlayerInfo() {
 
 	state.viewAngles = state.command.Angles
 
-	c.watchPlayerInfo(&c.oldPlayerStates[num], state, info)
+	c.Teamplay.watchPlayerInfo(&c.oldPlayerStates[num], state, info)
 
 	c.oldPlayerStates[num] = *state
 
@@ -1177,7 +1177,7 @@ func (c *Client) linkPlayers() {
 		}
 
 		// the player object never gets added
-		if j == c.Game.PlayerNum || !c.camDrawPlayer(j) {
+		if j == c.Game.PlayerNum || !c.Camera.drawPlayer(j) {
 			continue
 		}
 
@@ -1235,8 +1235,8 @@ func (c *Client) linkPlayers() {
 			state.command.Msec = byte(msec)
 
 			oldPhysEnt := c.moveState.NumPhysEnts
-			c.setSolidPlayers(j)
-			c.predictUserCmd(state, &exact, &state.command)
+			c.prediction.setSolidPlayers(j)
+			c.prediction.runCmd(state, &exact, &state.command)
 			c.moveState.NumPhysEnts = oldPhysEnt
 			ent.Origin = exact.Origin
 		}
@@ -1250,9 +1250,9 @@ func (c *Client) linkPlayers() {
 	}
 }
 
-// SetSolidEntities builds the list of entities the player's movement collides
+// setSolidEntities builds the list of entities the player's movement collides
 // with in the current frame.
-func (c *Client) SetSolidEntities() {
+func (c *Client) setSolidEntities() {
 	c.moveState.PhysEnts[0].Model = c.Game.WorldModel
 	c.moveState.PhysEnts[0].Origin = qmath.Vec3{}
 	c.moveState.PhysEnts[0].Info = 0
@@ -1282,94 +1282,6 @@ func (c *Client) SetSolidEntities() {
 	}
 }
 
-// Players are predicted twice, first without clipping against other
-// players, then with it. This is the first phase.
-func (c *Client) setUpPlayerPrediction(predict bool) {
-	playerTime := c.Session.RealTime - float64(c.Session.latency) + 0.02
-	if playerTime > c.Session.RealTime {
-		playerTime = c.Session.RealTime
-	}
-
-	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
-
-	var exact PlayerState
-	for j := range protocol.MaxClients {
-		predicted := &c.predictedPlayers[j]
-		state := &frame.Players[j]
-
-		predicted.active = false
-
-		if state.MessageNum != c.Game.ParseCount {
-			continue // not present this frame
-		}
-
-		if state.ModelIndex == 0 {
-			continue
-		}
-
-		predicted.active = true
-		predicted.flags = state.flags
-
-		// note that the local player is special, since he moves locally
-		// we use his last predicted postition
-		if j == c.Game.PlayerNum {
-			predicted.origin = c.Game.Frames[c.Session.NetChan.OutgoingSequence&protocol.UpdateMask].Players[c.Game.PlayerNum].Origin
-		} else {
-			// only predict half the move to minimize overruns
-			msec := int(500 * (playerTime - state.stateTime))
-			if msec <= 0 || predictPlayers.Float() == 0 || !predict || c.Session.mvdPlayback || c.Game.WorldModel == nil {
-				predicted.origin = state.Origin
-			} else {
-				// predict players movement
-				if msec > 255 {
-					msec = 255
-				}
-				state.command.Msec = byte(msec)
-
-				c.predictUserCmd(state, &exact, &state.command)
-				predicted.origin = exact.Origin
-			}
-		}
-	}
-}
-
-// Adds the players to the pmove physents of the current frame.
-// setUpPlayerPrediction must be called first, and pmove must hold the world
-// and the solid entities already (predictMove sees to that).
-func (c *Client) setSolidPlayers(playerNum int) {
-	if solidPlayers.Float() == 0 {
-		return
-	}
-
-	for j := range protocol.MaxClients {
-		predicted := &c.predictedPlayers[j]
-
-		if c.moveState.NumPhysEnts == pmove.MaxPhysEnts {
-			break
-		}
-
-		if !predicted.active {
-			continue // not present this frame
-		}
-
-		// the player object never gets added
-		if j == playerNum {
-			continue
-		}
-
-		if predicted.flags&protocol.PFDead != 0 {
-			continue // dead players aren't solid
-		}
-
-		ent := &c.moveState.PhysEnts[c.moveState.NumPhysEnts]
-		ent.Model = nil
-		ent.Origin = predicted.origin
-		ent.Mins = pmove.PlayerMins
-		ent.Maxs = pmove.PlayerMaxs
-		c.moveState.NumPhysEnts++
-	}
-}
-
 // Builds the entity lists of the scene for the game time
 // Made up of: clients, packetEntities, nails, and tents
 func (c *Client) emitEntities() {
@@ -1385,7 +1297,7 @@ func (c *Client) emitEntities() {
 	c.linkPlayers()
 	c.linkPacketEntities()
 	c.linkProjectiles()
-	c.updateTempEntities()
+	c.tempEntities.update()
 }
 
 func mvdTranslateFlags(src int) int {
@@ -1428,7 +1340,7 @@ func (c *Client) mvdInitInterpolation() {
 		return
 	}
 
-	if c.nextDemoTime <= c.oldDemoTime {
+	if c.Playback.nextTime <= c.Playback.oldTime {
 		return
 	}
 
@@ -1450,7 +1362,7 @@ func (c *Client) mvdInitInterpolation() {
 
 		predicted.predict = false
 
-		trackNum := c.TrackNum()
+		trackNum := c.Camera.TrackNum()
 		if c.mvdFixAngle&(1<<uint(i)) != 0 {
 			if i == trackNum {
 				state.command.Angles = c.Game.viewAngles
@@ -1487,7 +1399,7 @@ func (c *Client) mvdInitInterpolation() {
 			continue
 		}
 
-		predicted.oldVelocity.SetScale(&dist, 1/(c.nextDemoTime-c.oldDemoTime))
+		predicted.oldVelocity.SetScale(&dist, 1/(c.Playback.nextTime-c.Playback.oldTime))
 		predicted.oldOrigin = state.Origin
 		predicted.oldAngles = state.command.Angles
 
@@ -1515,8 +1427,8 @@ func (c *Client) mvdInterpolate() {
 	self.Velocity = oldSelf.Velocity
 	self.viewAngles = oldSelf.viewAngles
 
-	if c.mvdInterpolateOld != c.nextDemoTime {
-		c.mvdInterpolateOld = c.nextDemoTime
+	if c.mvdInterpolateOld != c.Playback.nextTime {
+		c.mvdInterpolateOld = c.Playback.nextTime
 		c.mvdInitInterpolation()
 	}
 
@@ -1528,14 +1440,14 @@ func (c *Client) mvdInterpolate() {
 		return
 	}
 
-	if c.nextDemoTime <= c.oldDemoTime {
+	if c.Playback.nextTime <= c.Playback.oldTime {
 		return
 	}
 
 	frame := &c.Game.Frames[c.Game.ParseCount&protocol.UpdateMask]
 	oldFrame := &c.Game.Frames[c.Game.oldParseCount&protocol.UpdateMask]
 
-	f := float32(qtext.Bound(0.0, (c.Session.DemoTime-float64(c.oldDemoTime))/float64(c.nextDemoTime-c.oldDemoTime), 1.0))
+	f := float32(qtext.Bound(0.0, (c.Session.DemoTime-float64(c.Playback.oldTime))/float64(c.Playback.nextTime-c.Playback.oldTime), 1.0))
 
 	// interpolate nails
 	for i := 0; i < c.numProjectiles; i++ {

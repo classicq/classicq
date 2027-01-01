@@ -6,6 +6,7 @@ package client
 import (
 	"fmt"
 	"math/bits"
+	"strings"
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/netchan"
@@ -13,22 +14,29 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
-	"github.com/classicq/classicq/internal/version"
 )
 
-func (c *Client) versionReply() {
-	reply := fmt.Sprintf("%s %s:"+version.Arch, versionClientNames[c.imitatedClientNum], versionOSNames[c.imitatedOSNum])
-	if c.imitatedClientNum == clientClassicQ {
-		// braces make the text white in the chat of the clients that parse them
-		reply = "{" + reply + "}"
-	}
-	cmd.AddText("say " + reply + "\n")
+// checks holds the times of the last f_ replies and what the checked files
+// showed.
+type checks struct {
+	game      *Game
+	session   *Session
+	ruleset   *ruleset
+	imitation *imitation
+
+	rulesetReplyTime float32
+	modReplyTime     float32
+	versionReplyTime float32
+	skinsReplyTime   float32
+	serverReplyTime  float32
+	fileWarnTime     float32
+	files            [numCheckedFiles]fileCheck
 }
 
-func (c *Client) serverReply() {
+func (ck *checks) serverReply() {
 	var addr sys.Addr
 
-	if !netchan.ResolveAddr(c.Session.serverName, &addr) {
+	if !netchan.ResolveAddr(ck.session.serverName, &addr) {
 		return
 	}
 
@@ -45,85 +53,117 @@ func skinsReply(fbSkins float32) {
 	cmd.AddText(fmt.Sprintf("say All skins %d%% fullbright\n", int(fbSkins*100)))
 }
 
-func (c *Client) versionRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.versionReplyTime != 0 && c.Session.RealTime-float64(c.versionReplyTime) < 20) {
+func (ck *checks) versionRequest(s string) bool {
+	if ck.game.Spectator != 0 || (ck.versionReplyTime != 0 && ck.session.RealTime-float64(ck.versionReplyTime) < 20) {
 		return false
 	}
 
-	if c.fMatch(s, "f_version") || c.fMatch(s, "fuh_version") {
-		c.versionReply()
-		c.versionReplyTime = float32(c.Session.RealTime)
+	if fMatch(s, "f_version") || fMatch(s, "fuh_version") {
+		ck.imitation.versionReply()
+		ck.versionReplyTime = float32(ck.session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) skinsRequest(s string) bool {
-	fbSkins := qtext.Bound(0, render.FullbrightSkins.Float(), c.Game.fullbrightSkins)
-	if c.Game.Spectator != 0 || fbSkins == 0 || (c.skinsReplyTime != 0 && c.Session.RealTime-float64(c.skinsReplyTime) < 20) {
+func (ck *checks) skinsRequest(s string) bool {
+	fbSkins := qtext.Bound(0, render.FullbrightSkins.Float(), ck.game.fullbrightSkins)
+	if ck.game.Spectator != 0 || fbSkins == 0 || (ck.skinsReplyTime != 0 && ck.session.RealTime-float64(ck.skinsReplyTime) < 20) {
 		return false
 	}
 
-	if c.fMatch(s, "f_skins") {
+	if fMatch(s, "f_skins") {
 		skinsReply(fbSkins)
-		c.skinsReplyTime = float32(c.Session.RealTime)
+		ck.skinsReplyTime = float32(ck.session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) checkModRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.modReplyTime != 0 && c.Session.RealTime-float64(c.modReplyTime) < 20) {
+func (ck *checks) modRequest(s string) bool {
+	if ck.game.Spectator != 0 || (ck.modReplyTime != 0 && ck.session.RealTime-float64(ck.modReplyTime) < 20) {
 		return false
 	}
 
-	if c.fMatch(s, "f_modified") {
-		c.modifiedReply()
-		c.modReplyTime = float32(c.Session.RealTime)
+	if fMatch(s, "f_modified") {
+		ck.modifiedReply()
+		ck.modReplyTime = float32(ck.session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) checkServerRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.serverReplyTime != 0 && c.Session.RealTime-float64(c.serverReplyTime) < 20) {
+func (ck *checks) serverRequest(s string) bool {
+	if ck.game.Spectator != 0 || (ck.serverReplyTime != 0 && ck.session.RealTime-float64(ck.serverReplyTime) < 20) {
 		return false
 	}
 
 	var addr sys.Addr
-	if c.fMatch(s, "f_server") && netchan.ResolveAddr(c.Session.serverName, &addr) {
-		c.serverReply()
-		c.serverReplyTime = float32(c.Session.RealTime)
+	if fMatch(s, "f_server") && netchan.ResolveAddr(ck.session.serverName, &addr) {
+		ck.serverReply()
+		ck.serverReplyTime = float32(ck.session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) checkRulesetRequest(s string) bool {
-	if c.Game.Spectator != 0 || (c.rulesetReplyTime != 0 && c.Session.RealTime-float64(c.rulesetReplyTime) < 20) {
+func (ck *checks) rulesetRequest(s string) bool {
+	if ck.game.Spectator != 0 || (ck.rulesetReplyTime != 0 && ck.session.RealTime-float64(ck.rulesetReplyTime) < 20) {
 		return false
 	}
 
-	if c.fMatch(s, "f_ruleset") {
-		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", c.rulesetName()))
-		c.rulesetReplyTime = float32(c.Session.RealTime)
+	if fMatch(s, "f_ruleset") {
+		cmd.AddText(fmt.Sprintf("say classicQ Ruleset: %s\n", ck.ruleset.name))
+		ck.rulesetReplyTime = float32(ck.session.RealTime)
 		return true
 	}
 	return false
 }
 
-func (c *Client) checkRequest(s string) {
-	c.versionRequest(s)
-	c.skinsRequest(s)
-	c.checkModRequest(s)
-	c.checkServerRequest(s)
-	c.checkRulesetRequest(s)
+// fMatch reports whether s is the request, alone or with a number after it.
+func fMatch(s, request string) bool {
+	if !strings.HasPrefix(s, request) {
+		return false
+	}
+	status := 0
+	for i := len(request); i < len(s); i++ {
+		if qtext.IsDigit(s[i]) && status <= 1 {
+			status = 1
+		} else if qtext.IsSpace(s[i]) {
+			if status == 1 {
+				status = 2
+			}
+		} else {
+			return false
+		}
+	}
+	return true
+}
+
+// request answers an f_ request in a chat line. flags and offset are what
+// Teamplay.categorize made of the line.
+func (ck *checks) request(s string, flags, offset int) {
+	if flags != 1 && flags != 4 {
+		return
+	}
+
+	b := []byte(s[offset:])
+	for i := range b {
+		b[i] &^= 128
+	}
+	s = string(b)
+
+	ck.versionRequest(s)
+	ck.skinsRequest(s)
+	ck.modRequest(s)
+	ck.serverRequest(s)
+	ck.rulesetRequest(s)
 }
 
 // RegisterChecks registers what the answers to the f_ requests in chat need.
 func (c *Client) RegisterChecks() {
-	cmd.AddCommand("fuh_version", c.versionReply)
-	cmd.AddCommand("f_server", c.serverReply)
+	cmd.AddCommand("fuh_version", c.imitation.versionReply)
+	cmd.AddCommand("f_server", c.checks.serverReply)
 }
 
 func initChecks() {

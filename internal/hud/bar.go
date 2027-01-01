@@ -97,7 +97,7 @@ func (h *HUD) drawInventory() {
 			time := h.client.Game.ItemGetTime[i]
 			flashOn := max(int((h.client.Game.Time-float64(time))*10), 0)
 			if flashOn >= 10 {
-				if h.client.PreselectedWeapon == i+2 || (h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
+				if h.client.Input.PreselectedWeapon == i+2 || (h.client.Input.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i)) {
 					flashOn = 1
 				} else {
 					flashOn = 0
@@ -127,7 +127,7 @@ func (h *HUD) drawInventory() {
 			}
 
 			if flashOn > 1 {
-				h.client.StatusBarUpdates = 0 // force update to remove flash
+				h.updates = 0 // force update to remove flash
 			}
 		}
 	}
@@ -166,13 +166,13 @@ func (h *HUD) drawInventory() {
 			time := h.client.Game.ItemGetTime[17+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			} else {
 				h.drawPic(192+i*16, -16, h.items[i], 16, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			}
 		}
 	}
@@ -183,13 +183,13 @@ func (h *HUD) drawInventory() {
 			time := h.client.Game.ItemGetTime[28+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			} else {
 				h.drawPic(320-32+i*8, -16, h.sigils[i], 8, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			}
 		}
 	}
@@ -327,7 +327,7 @@ func (h *HUD) drawFace() {
 	var anim int
 	if h.client.Game.Time <= float64(h.client.Game.FaceAnimTime) {
 		anim = 1
-		h.client.StatusBarUpdates = 0 // make sure the anim gets drawn over
+		h.updates = 0 // make sure the anim gets drawn over
 	} else {
 		anim = 0
 	}
@@ -417,9 +417,9 @@ func (h *HUD) drawCompact() {
 	}
 	for i := range 7 {
 		if h.client.Game.Stats[protocol.StatItems]&(protocol.ItemShotgun<<i) != 0 {
-			if h.client.PreselectedWeapon == i+2 {
+			if h.client.Input.PreselectedWeapon == i+2 {
 				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
-			} else if h.client.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
+			} else if h.client.Input.PreselectedWeapon == 0 && h.client.Game.Stats[protocol.StatActiveWeapon] == (protocol.ItemShotgun<<i) {
 				h.drawAltString(166+5*4*i, 14, compactWeapons[i])
 			} else {
 				h.drawString(166+5*4*i, 14, compactWeapons[i])
@@ -488,7 +488,7 @@ func (h *HUD) drawCompactBare() {
 }
 
 func (h *HUD) drawSoloScoreboard() {
-	h.client.StatusBarUpdates = 0 // because time display changes every second
+	h.updates = 0 // because time display changes every second
 
 	h.drawPic(0, 0, h.scoreBar, 320, 24)
 

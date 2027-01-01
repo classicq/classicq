@@ -83,7 +83,7 @@ var checkedFiles = [...]checkedFile{
 
 const numCheckedFiles = len(checkedFiles)
 
-func (c *Client) checkModelFile(name string, data []byte) {
+func (ck *checks) checkFile(name string, data []byte) {
 	i := 0
 	for ; i < numCheckedFiles; i++ {
 		if qtext.CompareFold(name, checkedFiles[i].name) == 0 {
@@ -105,27 +105,27 @@ func (c *Client) checkModelFile(name string, data []byte) {
 		}
 	}
 
-	if c.fileChecks[i].checked && !c.fileChecks[i].modified && modified {
-		if c.fileWarnTime == 0 || c.Session.RealTime-float64(c.fileWarnTime) >= 3 {
+	if ck.files[i].checked && !ck.files[i].modified && modified {
+		if ck.fileWarnTime == 0 || ck.session.RealTime-float64(ck.fileWarnTime) >= 3 {
 			cmd.AddText("say warning: models changed !!  Use f_modified again\n")
-			c.fileWarnTime = float32(c.Session.RealTime)
+			ck.fileWarnTime = float32(ck.session.RealTime)
 		}
 	}
-	c.fileChecks[i].modified = modified
-	c.fileChecks[i].checked = true
+	ck.files[i].modified = modified
+	ck.files[i].checked = true
 }
 
 // RegisterFileChecks registers what the f_modified answer needs.
 func (c *Client) RegisterFileChecks() {
-	cmd.AddCommand("f_modified", c.modifiedReply)
+	cmd.AddCommand("f_modified", c.checks.modifiedReply)
 }
 
-func (c *Client) modifiedReply() {
+func (ck *checks) modifiedReply() {
 	buf := "modified:"
 
 	count := 0
 	for i := range numCheckedFiles {
-		if c.fileChecks[i].checked && c.fileChecks[i].modified {
+		if ck.files[i].checked && ck.files[i].modified {
 			if len(buf) < 240 {
 				buf += fmt.Sprintf(" %s", qtext.FileName(checkedFiles[i].name))
 				count++
@@ -141,7 +141,7 @@ func (c *Client) modifiedReply() {
 	}
 
 	verb := "say"
-	if c.Session.State == Disconnected {
+	if ck.session.State == Disconnected {
 		verb = "echo"
 	}
 	cmd.AddText(fmt.Sprintf("%s %s\n", verb, buf))

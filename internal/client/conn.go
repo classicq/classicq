@@ -566,7 +566,7 @@ func (cn *Conn) doReceive() {
 
 					buf[0] = protocol.ClcStringCmd
 					copy(buf[1:], "new\x00")
-					cn.AppendReliable(buf[:5])
+					cn.appendReliable(buf[:5])
 
 					cn.lastMoveSendTime = sys.Micros() - uint64(cn.frameMicros)
 					cn.moveTimeCounter = 0
@@ -922,8 +922,8 @@ func (cn *Conn) frameTime() uint64 {
 	return uint64(cn.frameMicros)
 }
 
-// AppendReliable queues a message for the reliable stream.
-func (cn *Conn) AppendReliable(buffer []byte) int {
+// appendReliable queues a message for the reliable stream.
+func (cn *Conn) appendReliable(buffer []byte) int {
 	reliable := &reliableBuffer{data: append([]byte(nil), buffer...)}
 
 	cn.mu.Lock()

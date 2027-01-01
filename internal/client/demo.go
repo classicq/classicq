@@ -19,9 +19,11 @@ import (
 	"github.com/classicq/classicq/internal/dump"
 	"github.com/classicq/classicq/internal/fs"
 	"github.com/classicq/classicq/internal/netchan"
+	"github.com/classicq/classicq/internal/pmove"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qerr"
 	"github.com/classicq/classicq/internal/qtext"
+	"github.com/classicq/classicq/internal/render"
 	"github.com/classicq/classicq/internal/sys"
 )
 
@@ -79,11 +81,32 @@ func userCmdFromBytes(b []byte, cmd *protocol.UserCmd) {
 	cmd.Impulse = b[23]
 }
 
-func (c *Client) demoRecordTime() float32 {
-	if c.Session.DemoPlayback {
-		return c.playbackRecordTime
+// recorder writes a demo of the game, on a command or for the length of a
+// match.
+type recorder struct {
+	game       *Game
+	session    *Session
+	entities   *[maxEntities]entity
+	move       *pmove.State
+	scene      *render.Scene
+	netMessage *protocol.Buffer // the end of a demo is built in it
+
+	file          *os.File
+	playbackTime  float32 // time stamp of the demo message being played
+	cache         protocol.Buffer
+	caching       bool
+	name          string
+	auto          bool
+	tempReady     bool
+	matchName     string
+	autoStartTime float32
+}
+
+func (r *recorder) stamp() float32 {
+	if r.session.DemoPlayback {
+		return r.playbackTime
 	}
-	return float32(c.Session.RealTime)
+	return float32(r.session.RealTime)
 }
 
 const (
@@ -91,46 +114,46 @@ const (
 	demoCacheFlushSize = 1024 * 1024
 )
 
-func (c *Client) demoOpen(name string) bool {
-	if c.demoCacheAvailable {
-		c.demoCache.Clear()
+func (r *recorder) open(name string) bool {
+	if r.caching {
+		r.cache.Clear()
 	}
 	f, err := os.Create(name)
 	if err != nil {
 		return false
 	}
-	c.recordFile = f
+	r.file = f
 	return true
 }
 
-func (c *Client) demoClose() {
-	if c.demoCacheAvailable {
-		c.recordFile.Write(c.demoCache.Data[:c.demoCache.Size])
+func (r *recorder) close() {
+	if r.caching {
+		r.file.Write(r.cache.Data[:r.cache.Size])
 	}
-	c.recordFile.Close()
-	c.recordFile = nil
+	r.file.Close()
+	r.file = nil
 }
 
-func (c *Client) demoWrite(data []byte) {
+func (r *recorder) write(data []byte) {
 	size := len(data)
-	if c.demoCacheAvailable {
-		if size > c.demoCache.MaxSize {
+	if r.caching {
+		if size > r.cache.MaxSize {
 			sys.Fatalf("client: demo write larger than the demo cache")
-		} else if size > c.demoCache.MaxSize-c.demoCache.Size {
+		} else if size > r.cache.MaxSize-r.cache.Size {
 			console.Printf("Warning: democache overflow...flushing\n")
-			overflow := size - (c.demoCache.MaxSize - c.demoCache.Size)
+			overflow := size - (r.cache.MaxSize - r.cache.Size)
 			if overflow <= demoCacheFlushSize {
-				overflow = min(demoCacheFlushSize, c.demoCache.Size)
+				overflow = min(demoCacheFlushSize, r.cache.Size)
 			}
-			c.recordFile.Write(c.demoCache.Data[:overflow])
-			copy(c.demoCache.Data, c.demoCache.Data[overflow:c.demoCache.Size])
-			c.demoCache.Size -= overflow
-			c.demoCache.Write(data)
+			r.file.Write(r.cache.Data[:overflow])
+			copy(r.cache.Data, r.cache.Data[overflow:r.cache.Size])
+			r.cache.Size -= overflow
+			r.cache.Write(data)
 		} else {
-			c.demoCache.Write(data)
+			r.cache.Write(data)
 		}
 	} else {
-		c.recordFile.Write(data)
+		r.file.Write(data)
 	}
 }
 
@@ -139,70 +162,70 @@ func demoFlush() {
 }
 
 // Writes the current user cmd
-func (c *Client) writeDemoCmd(pcmd *protocol.UserCmd) {
-	c.demoWrite(f32le(c.demoRecordTime()))
-	c.demoWrite([]byte{protocol.DemCmd})
+func (r *recorder) writeCmd(pcmd *protocol.UserCmd) {
+	r.write(f32le(r.stamp()))
+	r.write([]byte{protocol.DemCmd})
 
-	c.demoWrite(userCmdBytes(pcmd))
+	r.write(userCmdBytes(pcmd))
 
 	var t [12]byte
 	for i := range 3 {
-		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(c.Game.viewAngles[i]))
+		binary.LittleEndian.PutUint32(t[4*i:], math.Float32bits(r.game.viewAngles[i]))
 	}
-	c.demoWrite(t[:])
+	r.write(t[:])
 	demoFlush()
 }
 
 // Dumps the current net message, prefixed by the length and view angles
-func (c *Client) writeDemoMessage(message *protocol.Buffer) {
-	c.demoWrite(f32le(c.demoRecordTime()))
-	c.demoWrite([]byte{protocol.DemRead})
-	c.demoWrite(i32le(int32(message.Size)))
-	c.demoWrite(message.Data[:message.Size])
+func (r *recorder) writeMessage(message *protocol.Buffer) {
+	r.write(f32le(r.stamp()))
+	r.write([]byte{protocol.DemRead})
+	r.write(i32le(int32(message.Size)))
+	r.write(message.Data[:message.Size])
 	demoFlush()
 }
 
-func (c *Client) writeDemoEntities() {
-	c.Session.demoMessage.WriteUint8(protocol.SvcPacketEntities)
+func (r *recorder) writeEntities() {
+	r.session.demoMessage.WriteUint8(protocol.SvcPacketEntities)
 
-	pe := &c.Game.Frames[c.Session.NetChan.IncomingSequence&protocol.UpdateMask].packetEntities
+	pe := &r.game.Frames[r.session.NetChan.IncomingSequence&protocol.UpdateMask].packetEntities
 	for entIndex := 0; entIndex < pe.Count; entIndex++ {
 		ent := &pe.Entities[entIndex]
 		// the reader finds the baseline by the low bits of the number
-		c.Session.demoMessage.WriteDeltaEntity(&c.entities[ent.Number&511].baseline, ent, true, c.Session.Extensions)
+		r.session.demoMessage.WriteDeltaEntity(&r.entities[ent.Number&511].baseline, ent, true, r.session.Extensions)
 	}
 
-	c.Session.demoMessage.WriteInt16(0) // end of packetentities
+	r.session.demoMessage.WriteInt16(0) // end of packetentities
 }
 
-func (c *Client) writeStartupDemoMessage(message *protocol.Buffer, seq int) {
-	if !c.Session.demoRecording {
+func (r *recorder) writeStartupMessage(message *protocol.Buffer, seq int) {
+	if !r.session.demoRecording {
 		return
 	}
 
-	c.demoWrite(f32le(c.demoRecordTime()))
-	c.demoWrite([]byte{protocol.DemRead})
-	c.demoWrite(i32le(int32(message.Size + 8)))
-	c.demoWrite(i32le(int32(seq)))
-	c.demoWrite(i32le(int32(seq)))
-	c.demoWrite(message.Data[:message.Size])
+	r.write(f32le(r.stamp()))
+	r.write([]byte{protocol.DemRead})
+	r.write(i32le(int32(message.Size + 8)))
+	r.write(i32le(int32(seq)))
+	r.write(i32le(int32(seq)))
+	r.write(message.Data[:message.Size])
 	demoFlush()
 }
 
-func (c *Client) writeSetDemoMessage() {
-	if !c.Session.demoRecording {
+func (r *recorder) writeSetMessage() {
+	if !r.session.demoRecording {
 		return
 	}
 
-	c.demoWrite(f32le(c.demoRecordTime()))
-	c.demoWrite([]byte{protocol.DemSet})
-	c.demoWrite(i32le(int32(c.Session.NetChan.OutgoingSequence)))
-	c.demoWrite(i32le(int32(c.Session.NetChan.IncomingSequence)))
+	r.write(f32le(r.stamp()))
+	r.write([]byte{protocol.DemSet})
+	r.write(i32le(int32(r.session.NetChan.OutgoingSequence)))
+	r.write(i32le(int32(r.session.NetChan.IncomingSequence)))
 	demoFlush()
 }
 
 // write startup data to demo (called when recording starts in the middle of a game)
-func (c *Client) writeStartupData() {
+func (r *recorder) writeStartupData() {
 	var buf protocol.Buffer
 	var bufData [protocol.MaxMsgLen * 2]byte
 	seq := 1
@@ -213,42 +236,42 @@ func (c *Client) writeStartupData() {
 	buf.WriteUint8(protocol.SvcServerData)
 	// Without the negotiated extensions playback reads playerinfo and coords
 	// in the vanilla layout and the demo is illegible.
-	if c.Session.Extensions != 0 {
+	if r.session.Extensions != 0 {
 		buf.WriteInt32(protocol.ExtFTEX)
-		buf.WriteInt32(int(c.Session.Extensions))
+		buf.WriteInt32(int(r.session.Extensions))
 	}
-	if c.Session.extensions2 != 0 {
+	if r.session.extensions2 != 0 {
 		buf.WriteInt32(protocol.ExtFTE2)
-		buf.WriteInt32(int(c.Session.extensions2))
+		buf.WriteInt32(int(r.session.extensions2))
 	}
-	if c.Session.mvdExtensions != 0 {
+	if r.session.mvdExtensions != 0 {
 		buf.WriteInt32(protocol.ExtMVD1)
-		buf.WriteInt32(int(c.Session.mvdExtensions))
+		buf.WriteInt32(int(r.session.mvdExtensions))
 	}
 	buf.WriteInt32(protocol.Version)
-	buf.WriteInt32(c.Game.serverCount)
-	buf.WriteString(c.Session.GameDirFile)
+	buf.WriteInt32(r.game.serverCount)
+	buf.WriteString(r.session.GameDirFile)
 
-	if c.Game.Spectator != 0 {
-		buf.WriteUint8(c.Game.PlayerNum | 128)
+	if r.game.Spectator != 0 {
+		buf.WriteUint8(r.game.PlayerNum | 128)
 	} else {
-		buf.WriteUint8(c.Game.PlayerNum)
+		buf.WriteUint8(r.game.PlayerNum)
 	}
 
 	// send full levelname
-	buf.WriteString(c.Game.LevelName)
+	buf.WriteString(r.game.LevelName)
 
 	// send the movevars
-	buf.WriteFloat32(c.moveState.Vars.Gravity)
-	buf.WriteFloat32(c.moveState.Vars.StopSpeed)
-	buf.WriteFloat32(c.Game.maxSpeed)
-	buf.WriteFloat32(c.moveState.Vars.SpectatorMaxSpeed)
-	buf.WriteFloat32(c.moveState.Vars.Accelerate)
-	buf.WriteFloat32(c.moveState.Vars.AirAccelerate)
-	buf.WriteFloat32(c.moveState.Vars.WaterAccelerate)
-	buf.WriteFloat32(c.moveState.Vars.Friction)
-	buf.WriteFloat32(c.moveState.Vars.WaterFriction)
-	buf.WriteFloat32(c.Game.entGravity)
+	buf.WriteFloat32(r.move.Vars.Gravity)
+	buf.WriteFloat32(r.move.Vars.StopSpeed)
+	buf.WriteFloat32(r.game.maxSpeed)
+	buf.WriteFloat32(r.move.Vars.SpectatorMaxSpeed)
+	buf.WriteFloat32(r.move.Vars.Accelerate)
+	buf.WriteFloat32(r.move.Vars.AirAccelerate)
+	buf.WriteFloat32(r.move.Vars.WaterAccelerate)
+	buf.WriteFloat32(r.move.Vars.Friction)
+	buf.WriteFloat32(r.move.Vars.WaterFriction)
+	buf.WriteFloat32(r.game.entGravity)
 
 	// send music
 	buf.WriteUint8(protocol.SvcCDTrack)
@@ -256,10 +279,10 @@ func (c *Client) writeStartupData() {
 
 	// send server info string
 	buf.WriteUint8(protocol.SvcStuffText)
-	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", c.Game.ServerInfo))
+	buf.WriteString(fmt.Sprintf("fullserverinfo \"%s\"\n", r.game.ServerInfo))
 
 	// flush packet
-	c.writeStartupDemoMessage(&buf, seq)
+	r.writeStartupMessage(&buf, seq)
 	seq++
 	buf.Clear()
 
@@ -268,12 +291,12 @@ func (c *Client) writeStartupData() {
 	buf.WriteUint8(0)
 
 	n := 0
-	for n+1 < protocol.MaxSounds && c.Game.soundNames[n+1] != "" {
-		buf.WriteString(c.Game.soundNames[n+1])
+	for n+1 < protocol.MaxSounds && r.game.soundNames[n+1] != "" {
+		buf.WriteString(r.game.soundNames[n+1])
 		if buf.Size > protocol.MaxMsgLen/2 {
 			buf.WriteUint8(0)
 			buf.WriteUint8(n)
-			c.writeStartupDemoMessage(&buf, seq)
+			r.writeStartupMessage(&buf, seq)
 			seq++
 			buf.Clear()
 			buf.WriteUint8(protocol.SvcSoundList)
@@ -285,7 +308,7 @@ func (c *Client) writeStartupData() {
 	if buf.Size != 0 {
 		buf.WriteUint8(0)
 		buf.WriteUint8(0)
-		c.writeStartupDemoMessage(&buf, seq)
+		r.writeStartupMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
@@ -295,8 +318,8 @@ func (c *Client) writeStartupData() {
 	buf.WriteUint8(0)
 
 	n = 0
-	for n+1 < protocol.MaxModels && c.Game.ModelNames[n+1] != "" {
-		s := c.Game.ModelNames[n+1]
+	for n+1 < protocol.MaxModels && r.game.ModelNames[n+1] != "" {
+		s := r.game.ModelNames[n+1]
 		// To convert Fodquake's internal "foo.bsp*1" representation back into "*1"
 		if s2 := strings.LastIndexByte(s, '*'); s2 >= 0 {
 			s = s[s2:]
@@ -310,7 +333,7 @@ func (c *Client) writeStartupData() {
 			}
 			buf.WriteUint8(0)
 			buf.WriteUint8(next)
-			c.writeStartupDemoMessage(&buf, seq)
+			r.writeStartupMessage(&buf, seq)
 			seq++
 			buf.Clear()
 			if n+1 > 255 {
@@ -327,18 +350,18 @@ func (c *Client) writeStartupData() {
 	if buf.Size != 0 {
 		buf.WriteUint8(0)
 		buf.WriteUint8(0)
-		c.writeStartupDemoMessage(&buf, seq)
+		r.writeStartupMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
 
 	// spawnstatic
-	for sent := c.Game.firstStatic; sent != nil; sent = sent.next {
+	for sent := r.game.firstStatic; sent != nil; sent = sent.next {
 		ent := &sent.entity
 
 		j := 1
 		for ; j < protocol.MaxModels; j++ {
-			if ent.Model == c.Game.Models[j] {
+			if ent.Model == r.game.Models[j] {
 				break
 			}
 		}
@@ -346,11 +369,11 @@ func (c *Client) writeStartupData() {
 			j = 0
 		}
 
-		if j > 255 && c.Session.Extensions&protocol.FTEXSpawnBaseline2 != 0 {
+		if j > 255 && r.session.Extensions&protocol.FTEXSpawnBaseline2 != 0 {
 			// the stock message has a byte for the model
 			es := protocol.EntityState{ModelIndex: j, Frame: ent.Frame, SkinNum: ent.SkinNum, Origin: ent.Origin, Angles: ent.Angles}
 			buf.WriteUint8(protocol.SvcFTESpawnStatic2)
-			buf.WriteDeltaEntity(&nullEntityState, &es, true, c.Session.Extensions)
+			buf.WriteDeltaEntity(&nullEntityState, &es, true, r.session.Extensions)
 		} else {
 			buf.WriteUint8(protocol.SvcSpawnStatic)
 			buf.WriteUint8(j)
@@ -358,13 +381,13 @@ func (c *Client) writeStartupData() {
 			buf.WriteUint8(0)
 			buf.WriteUint8(ent.SkinNum)
 			for k := range 3 {
-				c.writeCoord(&buf, ent.Origin[k])
-				c.writeAngle(&buf, ent.Angles[k])
+				r.session.writeCoord(&buf, ent.Origin[k])
+				r.session.writeAngle(&buf, ent.Angles[k])
 			}
 		}
 
 		if buf.Size > protocol.MaxMsgLen/2 {
-			c.writeStartupDemoMessage(&buf, seq)
+			r.writeStartupMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -375,14 +398,14 @@ func (c *Client) writeStartupData() {
 	// baselines
 	var blank protocol.EntityState
 	for i := range maxEntities {
-		es := &c.entities[i].baseline
+		es := &r.entities[i].baseline
 
 		if *es != blank {
-			if es.ModelIndex > 255 && i < 512 && c.Session.Extensions&protocol.FTEXSpawnBaseline2 != 0 {
+			if es.ModelIndex > 255 && i < 512 && r.session.Extensions&protocol.FTEXSpawnBaseline2 != 0 {
 				e := *es
 				e.Number = i
 				buf.WriteUint8(protocol.SvcFTESpawnBaseline2)
-				buf.WriteDeltaEntity(&nullEntityState, &e, true, c.Session.Extensions)
+				buf.WriteDeltaEntity(&nullEntityState, &e, true, r.session.Extensions)
 			} else {
 				buf.WriteUint8(protocol.SvcSpawnBaseline)
 				buf.WriteInt16(i)
@@ -392,13 +415,13 @@ func (c *Client) writeStartupData() {
 				buf.WriteUint8(es.Colormap)
 				buf.WriteUint8(es.SkinNum)
 				for j := range 3 {
-					c.writeCoord(&buf, es.Origin[j])
-					c.writeAngle(&buf, es.Angles[j])
+					r.session.writeCoord(&buf, es.Origin[j])
+					r.session.writeAngle(&buf, es.Angles[j])
 				}
 			}
 
 			if buf.Size > protocol.MaxMsgLen/2 {
-				c.writeStartupDemoMessage(&buf, seq)
+				r.writeStartupMessage(&buf, seq)
 				seq++
 				buf.Clear()
 			}
@@ -406,17 +429,17 @@ func (c *Client) writeStartupData() {
 	}
 
 	buf.WriteUint8(protocol.SvcStuffText)
-	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", c.Game.serverCount))
+	buf.WriteString(fmt.Sprintf("cmd spawn %d 0\n", r.game.serverCount))
 
 	if buf.Size != 0 {
-		c.writeStartupDemoMessage(&buf, seq)
+		r.writeStartupMessage(&buf, seq)
 		seq++
 		buf.Clear()
 	}
 
 	// send current status of all other players
 	for i := range protocol.MaxClients {
-		player := &c.Game.Players[i]
+		player := &r.game.Players[i]
 
 		buf.WriteUint8(protocol.SvcUpdateFrags)
 		buf.WriteUint8(i)
@@ -432,7 +455,7 @@ func (c *Client) writeStartupData() {
 
 		buf.WriteUint8(protocol.SvcUpdateEnterTime)
 		buf.WriteUint8(i)
-		buf.WriteFloat32(float32(c.Session.RealTime - float64(player.EnterTime)))
+		buf.WriteFloat32(float32(r.session.RealTime - float64(player.EnterTime)))
 
 		buf.WriteUint8(protocol.SvcUpdateUserInfo)
 		buf.WriteUint8(i)
@@ -440,7 +463,7 @@ func (c *Client) writeStartupData() {
 		buf.WriteString(string(player.userInfo))
 
 		if buf.Size > protocol.MaxMsgLen/2 {
-			c.writeStartupDemoMessage(&buf, seq)
+			r.writeStartupMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -448,29 +471,29 @@ func (c *Client) writeStartupData() {
 
 	// send all current light styles
 	for i := range protocol.MaxLightStyles {
-		if c.Scene.LightStyles[i].Length == 0 {
+		if r.scene.LightStyles[i].Length == 0 {
 			continue // don't send empty lightstyle strings
 		}
 		buf.WriteUint8(protocol.SvcLightStyle)
 		buf.WriteUint8(i)
-		buf.WriteString(c.Scene.LightStyles[i].Map)
+		buf.WriteString(r.scene.LightStyles[i].Map)
 	}
 
 	for i := range protocol.MaxStats {
-		if c.Game.Stats[i] == 0 {
+		if r.game.Stats[i] == 0 {
 			continue // no need to send zero values
 		}
-		if c.Game.Stats[i] >= 0 && c.Game.Stats[i] <= 255 {
+		if r.game.Stats[i] >= 0 && r.game.Stats[i] <= 255 {
 			buf.WriteUint8(protocol.SvcUpdateStat)
 			buf.WriteUint8(i)
-			buf.WriteUint8(c.Game.Stats[i])
+			buf.WriteUint8(r.game.Stats[i])
 		} else {
 			buf.WriteUint8(protocol.SvcUpdateStatLong)
 			buf.WriteUint8(i)
-			buf.WriteInt32(c.Game.Stats[i])
+			buf.WriteInt32(r.game.Stats[i])
 		}
 		if buf.Size > protocol.MaxMsgLen/2 {
-			c.writeStartupDemoMessage(&buf, seq)
+			r.writeStartupMessage(&buf, seq)
 			seq++
 			buf.Clear()
 		}
@@ -481,50 +504,79 @@ func (c *Client) writeStartupData() {
 	buf.WriteUint8(protocol.SvcStuffText)
 	buf.WriteString("skins\n")
 
-	c.writeStartupDemoMessage(&buf, seq)
+	r.writeStartupMessage(&buf, seq)
 
-	c.writeSetDemoMessage()
+	r.writeSetMessage()
 }
 
-func (c *Client) demoRead(buf []byte) {
-	if _, err := io.ReadFull(c.playbackFile, buf); err != nil {
+// Playback reads the messages of a demo file in place of the server.
+type Playback struct {
+	game     *Game
+	session  *Session
+	camera   *Camera
+	movie    *movie
+	recorder *recorder
+
+	oldTime            float32
+	nextTime           float32
+	timeDemoLastFrame  float32 // to meter out one message a frame
+	timeDemoStartFrame int     // frame count at start
+	timeDemoStartTime  float32 // realtime at second frame of timedemo
+	file               *os.File
+	scratch            [userCmdSize]byte // a local array would escape through the file
+	prevTime           float32
+	StartTime          float64
+}
+
+func (p *Playback) read(buf []byte) {
+	if _, err := io.ReadFull(p.file, buf); err != nil {
 		qerr.Errorf("unexpected end of demo")
 	}
 }
 
-func (c *Client) demoReadByte() byte {
-	c.demoRead(c.demoScratch[:1])
-	return c.demoScratch[0]
+func (p *Playback) readByte() byte {
+	p.read(p.scratch[:1])
+	return p.scratch[0]
 }
 
-func (c *Client) demoReadInt32() int {
-	c.demoRead(c.demoScratch[:4])
-	return int(lei32(c.demoScratch[:]))
+func (p *Playback) readInt32() int {
+	p.read(p.scratch[:4])
+	return int(lei32(p.scratch[:]))
 }
 
-func (c *Client) demoReadFloat32() float32 {
-	c.demoRead(c.demoScratch[:4])
-	return lef32(c.demoScratch[:])
+func (p *Playback) readFloat32() float32 {
+	p.read(p.scratch[:4])
+	return lef32(p.scratch[:])
+}
+
+func (c *Client) getDemoMessage() bool {
+	got, oversized := c.Playback.nextMessage(&c.netMessage)
+	if oversized {
+		console.DPrintf("Demo message larger than the message buffer\n")
+		c.EndGame()
+		panic(qerr.Abort{})
+	}
+	return got
 }
 
 // When a demo is playing back nothing is sent, and the messages come from
 // the demo file: whenever the game time gets past the last one, another
-// is read.
-func (c *Client) getDemoMessage() bool {
+// is read into msg. oversized reports a message that does not fit in it.
+func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 	if qwzUnpacking {
-		return false
+		return false, false
 	}
 
-	if c.Game.Paused&pausedDemo != 0 {
-		return false
+	if p.game.Paused&pausedDemo != 0 {
+		return false, false
 	}
 
-	if c.Session.mvdPlayback {
-		if c.demoPrevTime < c.nextDemoTime {
-			c.demoPrevTime = c.nextDemoTime
+	if p.session.mvdPlayback {
+		if p.prevTime < p.nextTime {
+			p.prevTime = p.nextTime
 		}
-		if c.Session.DemoTime+1.0 < float64(c.nextDemoTime) {
-			c.Session.DemoTime = float64(c.nextDemoTime) - 1.0
+		if p.session.DemoTime+1.0 < float64(p.nextTime) {
+			p.session.DemoTime = float64(p.nextTime) - 1.0
 		}
 	}
 
@@ -532,91 +584,91 @@ func (c *Client) getDemoMessage() bool {
 	for {
 		// read the time from the packet
 		sizeofDemotime := int64(4)
-		if c.Session.mvdPlayback {
+		if p.session.mvdPlayback {
 			sizeofDemotime = 1
-			newTime := c.demoReadByte()
-			demoTime = float32(float64(c.demoPrevTime) + float64(newTime)*0.001)
-			if c.Session.DemoTime-float64(c.nextDemoTime) > 0.0001 && c.nextDemoTime != demoTime {
-				c.oldDemoTime = c.nextDemoTime
-				c.Session.NetChan.IncomingSequence++
-				c.Session.NetChan.IncomingAcknowledged++
-				c.Session.NetChan.FrameLatency = 0
-				c.Session.NetChan.LastReceived = float32(c.Session.DemoTime) // just to happy timeout check
-				c.nextDemoTime = demoTime
+			newTime := p.readByte()
+			demoTime = float32(float64(p.prevTime) + float64(newTime)*0.001)
+			if p.session.DemoTime-float64(p.nextTime) > 0.0001 && p.nextTime != demoTime {
+				p.oldTime = p.nextTime
+				p.session.NetChan.IncomingSequence++
+				p.session.NetChan.IncomingAcknowledged++
+				p.session.NetChan.FrameLatency = 0
+				p.session.NetChan.LastReceived = float32(p.session.DemoTime) // just to happy timeout check
+				p.nextTime = demoTime
 			}
 		} else {
-			demoTime = c.demoReadFloat32()
+			demoTime = p.readFloat32()
 		}
 
-		if c.Session.firstDemoStamp == -1 {
-			c.Session.firstDemoStamp = float64(demoTime)
+		if p.session.firstDemoStamp == -1 {
+			p.session.firstDemoStamp = float64(demoTime)
 		}
 
-		c.Session.actualDemoTime = float64(demoTime) - c.Session.firstDemoStamp
+		p.session.actualDemoTime = float64(demoTime) - p.session.firstDemoStamp
 
-		c.playbackRecordTime = demoTime
+		p.recorder.playbackTime = demoTime
 
 		// decide if it is time to grab the next message
-		if c.Session.timeDemo {
-			if c.timeDemoLastFrame < 0 {
-				c.timeDemoLastFrame = demoTime
-			} else if demoTime > c.timeDemoLastFrame {
-				c.timeDemoLastFrame = demoTime
-				c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-				return false                                         // already read this frame's message
+		if p.session.timeDemo {
+			if p.timeDemoLastFrame < 0 {
+				p.timeDemoLastFrame = demoTime
+			} else if demoTime > p.timeDemoLastFrame {
+				p.timeDemoLastFrame = demoTime
+				p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+				return false, false                          // already read this frame's message
 			}
-			if c.timeDemoStartTime == 0 && c.Session.State == Active {
-				c.timeDemoStartTime = float32(sys.Seconds())
-				c.timeDemoStartFrame = c.Session.FrameCount
+			if p.timeDemoStartTime == 0 && p.session.State == Active {
+				p.timeDemoStartTime = float32(sys.Seconds())
+				p.timeDemoStartFrame = p.session.FrameCount
 			}
-			c.Session.DemoTime = float64(demoTime) // warp
-		} else if c.Game.Paused&pausedServer == 0 && c.Session.State == Active { // always grab until fully connected
-			if c.Session.mvdPlayback {
-				if c.nextDemoTime < demoTime {
-					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                         // don't need another message yet
+			p.session.DemoTime = float64(demoTime) // warp
+		} else if p.game.Paused&pausedServer == 0 && p.session.State == Active { // always grab until fully connected
+			if p.session.mvdPlayback {
+				if p.nextTime < demoTime {
+					p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false, false                          // don't need another message yet
 				}
 			} else {
-				if c.Session.DemoTime < float64(demoTime) {
-					if c.Session.DemoTime+1.0 < float64(demoTime) {
-						c.Session.DemoTime = float64(demoTime) - 1.0 // too far back
+				if p.session.DemoTime < float64(demoTime) {
+					if p.session.DemoTime+1.0 < float64(demoTime) {
+						p.session.DemoTime = float64(demoTime) - 1.0 // too far back
 					}
-					c.playbackFile.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false                                         // don't need another message yet
+					p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
+					return false, false                          // don't need another message yet
 				}
 			}
 		} else {
-			c.Session.DemoTime = float64(demoTime) // we're warping
+			p.session.DemoTime = float64(demoTime) // we're warping
 		}
 
-		if c.Session.mvdPlayback {
-			c.demoPrevTime = demoTime
+		if p.session.mvdPlayback {
+			p.prevTime = demoTime
 		}
 
-		kind := c.demoReadByte() // get the msg type
+		kind := p.readByte() // get the msg type
 
 		read := false
 		switch kind & 7 {
 		case protocol.DemCmd:
 			// user sent input
-			i := c.Session.NetChan.OutgoingSequence & protocol.UpdateMask
-			pcmd := &c.Game.Frames[i].cmd
-			raw := c.demoScratch[:userCmdSize]
-			c.demoRead(raw)
+			i := p.session.NetChan.OutgoingSequence & protocol.UpdateMask
+			pcmd := &p.game.Frames[i].cmd
+			raw := p.scratch[:userCmdSize]
+			p.read(raw)
 			userCmdFromBytes(raw, pcmd)
-			c.Game.Frames[i].sentTime = c.Session.RealTime
-			c.Game.Frames[i].receivedTime = -1 // we haven't gotten a reply yet
-			c.Session.NetChan.OutgoingSequence++
-			angles := c.demoScratch[:12]
-			c.demoRead(angles)
+			p.game.Frames[i].sentTime = p.session.RealTime
+			p.game.Frames[i].receivedTime = -1 // we haven't gotten a reply yet
+			p.session.NetChan.OutgoingSequence++
+			angles := p.scratch[:12]
+			p.read(angles)
 			for j := range 3 {
-				c.Game.viewAngles[j] = lef32(angles[4*j:])
+				p.game.viewAngles[j] = lef32(angles[4*j:])
 			}
-			if c.Game.Spectator != 0 {
-				c.camTryLock()
+			if p.game.Spectator != 0 {
+				p.camera.tryLock()
 			}
-			if c.Session.demoRecording {
-				c.writeDemoCmd(pcmd)
+			if p.session.demoRecording {
+				p.recorder.writeCmd(pcmd)
 			}
 			continue
 
@@ -624,69 +676,67 @@ func (c *Client) getDemoMessage() bool {
 			read = true
 
 		case protocol.DemSet:
-			c.Session.NetChan.OutgoingSequence = c.demoReadInt32()
-			c.Session.NetChan.IncomingSequence = c.demoReadInt32()
-			if c.Session.mvdPlayback {
-				c.Session.NetChan.IncomingAcknowledged = c.Session.NetChan.IncomingSequence
+			p.session.NetChan.OutgoingSequence = p.readInt32()
+			p.session.NetChan.IncomingSequence = p.readInt32()
+			if p.session.mvdPlayback {
+				p.session.NetChan.IncomingAcknowledged = p.session.NetChan.IncomingSequence
 			}
 			continue
 
 		case protocol.DemMultiple:
-			c.Session.lastTo = c.demoReadInt32()
-			c.Session.lastType = protocol.DemMultiple
+			p.session.lastTo = p.readInt32()
+			p.session.lastType = protocol.DemMultiple
 			read = true
 
 		case protocol.DemSingle:
-			c.Session.lastTo = int(kind >> 3)
-			c.Session.lastType = protocol.DemSingle
+			p.session.lastTo = int(kind >> 3)
+			p.session.lastType = protocol.DemSingle
 			read = true
 
 		case protocol.DemStats:
-			c.Session.lastTo = int(kind >> 3)
-			c.Session.lastType = protocol.DemStats
+			p.session.lastTo = int(kind >> 3)
+			p.session.lastType = protocol.DemStats
 			read = true
 
 		case protocol.DemAll:
-			c.Session.lastTo = 0
-			c.Session.lastType = protocol.DemAll
+			p.session.lastTo = 0
+			p.session.lastType = protocol.DemAll
 			read = true
 
 		default:
 			qerr.Errorf("corrupted demo")
-			return false
+			return false, false
 		}
 
 		if read {
 			// get the next message
-			c.netMessage.Size = c.demoReadInt32()
-			if c.netMessage.Size > c.netMessage.MaxSize {
-				console.DPrintf("Demo message larger than the message buffer\n")
-				c.EndGame()
-				panic(qerr.Abort{})
+			msg.Size = p.readInt32()
+			if msg.Size > msg.MaxSize {
+				return false, true
 			}
-			if c.netMessage.Size < 0 {
+			if msg.Size < 0 {
 				qerr.Errorf("unexpected end of demo")
 			}
-			if c.netMessage.Size == 0 {
+			if msg.Size == 0 {
 				continue
 			}
-			c.demoRead(c.netMessage.Data[:c.netMessage.Size])
+			p.read(msg.Data[:msg.Size])
 
-			if c.Session.mvdPlayback {
-				switch c.Session.lastType {
+			if p.session.mvdPlayback {
+				switch p.session.lastType {
 				case protocol.DemMultiple:
-					trackNum := c.TrackNum()
-					if trackNum == -1 || c.Session.lastTo&(1<<uint(trackNum)) == 0 {
+					trackNum := p.camera.TrackNum()
+					if trackNum == -1 || p.session.lastTo&(1<<uint(trackNum)) == 0 {
 						continue
 					}
 				case protocol.DemSingle:
-					trackNum := c.TrackNum()
-					if trackNum == -1 || c.Session.lastTo != c.SpecTrack {
+					trackNum := p.camera.TrackNum()
+					if trackNum == -1 || p.session.lastTo != p.camera.SpecTrack {
 						continue
 					}
 				}
 			}
-			return true
+			return true, false
 		}
 	}
 }
@@ -714,68 +764,68 @@ func demoDirChanged(v *cvar.Var, str string) bool {
 }
 
 // stop recording a demo
-func (c *Client) stopRecording() {
-	if !c.Session.demoRecording {
+func (r *recorder) stop() {
+	if !r.session.demoRecording {
 		return
 	}
 
 	// write a disconnect message to the demo file
-	c.netMessage.Clear()
-	c.netMessage.WriteInt32(-1) // -1 sequence means out of band
-	c.netMessage.WriteUint8(protocol.SvcDisconnect)
-	c.netMessage.WriteString("EndOfDemo")
-	c.writeDemoMessage(&c.netMessage)
+	r.netMessage.Clear()
+	r.netMessage.WriteInt32(-1) // -1 sequence means out of band
+	r.netMessage.WriteUint8(protocol.SvcDisconnect)
+	r.netMessage.WriteString("EndOfDemo")
+	r.writeMessage(r.netMessage)
 
 	// finish up
-	c.demoClose()
-	c.Session.demoRecording = false
+	r.close()
+	r.session.demoRecording = false
 }
 
-func (c *Client) stopCommand() {
-	if !c.Session.demoRecording {
+func (r *recorder) stopCommand() {
+	if !r.session.demoRecording {
 		console.Printf("Not recording a demo\n")
 		return
 	}
-	if c.autoRecording {
-		c.autoRecordStopMatch()
+	if r.auto {
+		r.stopMatch()
 	} else {
-		c.stopRecording()
+		r.stop()
 		console.Printf("Completed demo\n")
 	}
 }
 
-func (c *Client) demoDirectory() string {
+func (r *recorder) directory() string {
 	if DemoDir.String() != "" {
 		return qtext.Truncate(fmt.Sprintf("%s/%s", fs.BaseDir, DemoDir.String()), qtext.MaxOSPath*2)
 	}
-	return qtext.Truncate(c.Session.gameDir, qtext.MaxOSPath*2)
+	return qtext.Truncate(r.session.gameDir, qtext.MaxOSPath*2)
 }
 
-func (c *Client) recordCommand() {
+func (r *recorder) recordCommand() {
 	switch qtext.Argc() {
 	case 1:
-		if c.autoRecording {
+		if r.auto {
 			console.Printf("Auto demo recording is in progress\n")
-		} else if c.Session.demoRecording {
-			console.Printf("Recording to %s\n", c.demoName)
+		} else if r.session.demoRecording {
+			console.Printf("Recording to %s\n", r.name)
 		} else {
 			console.Printf("Not recording\n")
 		}
 	case 2:
-		if c.Session.mvdPlayback {
+		if r.session.mvdPlayback {
 			console.Printf("Cannot record during mvd playback\n")
 			return
 		}
-		if c.Session.State != Active && c.Session.State != Disconnected {
+		if r.session.State != Active && r.session.State != Disconnected {
 			console.Printf("Cannot record whilst connecting\n")
 			return
 		}
-		if c.autoRecording {
+		if r.auto {
 			console.Printf("Auto demo recording must be stopped first!\n")
 			return
 		}
-		if c.Session.demoRecording {
-			c.stopCommand()
+		if r.session.demoRecording {
+			r.stopCommand()
 		}
 		if !qtext.ValidFileName(qtext.Argv(1)) {
 			console.Printf("%s", qtext.InvalidFileNameMsg(qtext.Argv(1)))
@@ -785,39 +835,39 @@ func (c *Client) recordCommand() {
 		// open the demo file
 		nameExt := qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath*2)
 		nameExt = qtext.ForceExt(nameExt, ".qwd")
-		name := qtext.Truncate(c.Session.gameDir+"/"+nameExt, qtext.MaxOSPath*2)
-		if !c.demoOpen(name) {
+		name := qtext.Truncate(r.session.gameDir+"/"+nameExt, qtext.MaxOSPath*2)
+		if !r.open(name) {
 			console.Printf("Error: Couldn't record to %s. Make sure path exists.\n", name)
 			return
 		}
-		c.Session.demoRecording = true
-		if c.Session.State == Active {
-			c.writeStartupData()
+		r.session.demoRecording = true
+		if r.session.State == Active {
+			r.writeStartupData()
 		}
-		c.demoName = qtext.Truncate(nameExt, 2*qtext.MaxOSPath)
+		r.name = qtext.Truncate(nameExt, 2*qtext.MaxOSPath)
 		console.Printf("Recording to %s\n", nameExt)
 	default:
 		console.Printf("Usage: %s [demoname]\n", qtext.Argv(0))
 	}
 }
 
-func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
+func (r *recorder) record(dir, name string, autoRecord bool) bool {
 	exts := []string{"qwd", "qwz"}
 
-	if c.Session.State != Active {
+	if r.session.State != Active {
 		console.Printf("You must be connected before using easyrecord\n")
 		return false
 	}
-	if c.Session.mvdPlayback {
+	if r.session.mvdPlayback {
 		console.Printf("Cannot record during mvd playback\n")
 		return false
 	}
-	if c.autoRecording {
+	if r.auto {
 		console.Printf("Auto demo recording must be stopped first!\n")
 		return false
 	}
-	if c.Session.demoRecording {
-		c.stopCommand()
+	if r.session.demoRecording {
+		r.stopCommand()
 	}
 	if !qtext.ValidFileName(name) {
 		console.Printf("%s", qtext.InvalidFileNameMsg(name))
@@ -843,20 +893,20 @@ func (c *Client) recordDemo(dir, name string, autoRecord bool) bool {
 	fullName := fmt.Sprintf("%s/%s", dir, extendedName)
 
 	// open the demo file
-	if !c.demoOpen(fullName) {
+	if !r.open(fullName) {
 		fs.CreatePath(fullName)
-		if !c.demoOpen(fullName) {
+		if !r.open(fullName) {
 			console.Printf("Error: Couldn't open %s\n", fullName)
 			return false
 		}
 	}
 
-	c.Session.demoRecording = true
-	c.writeStartupData()
+	r.session.demoRecording = true
+	r.writeStartupData()
 
 	if !autoRecord {
 		console.Printf("Recording to %s\n", extendedName)
-		c.demoName = qtext.Truncate(extendedName, 2*qtext.MaxOSPath)
+		r.name = qtext.Truncate(extendedName, 2*qtext.MaxOSPath)
 	}
 
 	return true
@@ -867,7 +917,7 @@ func (c *Client) easyRecordCommand() {
 
 	switch qtext.Argc() {
 	case 1:
-		name = c.matchName()
+		name = c.Match.name()
 	case 2:
 		name = qtext.Argv(1)
 	default:
@@ -875,39 +925,39 @@ func (c *Client) easyRecordCommand() {
 		return
 	}
 
-	c.recordDemo(c.demoDirectory(), name, false)
+	c.recorder.record(c.recorder.directory(), name, false)
 }
 
 const tempDemoName = "_!_temp_!_.qwd"
 
-func (c *Client) autoRecordStopMatch() {
-	if !c.autoRecording {
+func (r *recorder) stopMatch() {
+	if !r.auto {
 		return
 	}
 
-	c.autoRecording = false
-	c.stopRecording()
-	c.tempDemoReady = true
+	r.auto = false
+	r.stop()
+	r.tempReady = true
 
 	if matchAutoRecord.Float() == 2 {
-		c.autoRecordSaveMatch()
+		r.saveMatch()
 	} else {
 		console.Printf("Auto demo recording completed\n")
 	}
 }
 
-func (c *Client) autoRecordCancelMatch() {
-	if !c.autoRecording {
+func (r *recorder) cancelMatch() {
+	if !r.auto {
 		return
 	}
 
-	c.autoRecording = false
-	c.stopRecording()
-	c.tempDemoReady = true
+	r.auto = false
+	r.stop()
+	r.tempReady = true
 
 	if matchAutoRecord.Float() == 2 {
-		if float32(c.Session.RealTime)-c.autoStartTime > matchAutoMinLength.Float() {
-			c.autoRecordSaveMatch()
+		if float32(r.session.RealTime)-r.autoStartTime > matchAutoMinLength.Float() {
+			r.saveMatch()
 		} else {
 			console.Printf("Auto demo recording cancelled\n")
 		}
@@ -916,63 +966,63 @@ func (c *Client) autoRecordCancelMatch() {
 	}
 }
 
-func (c *Client) autoRecordStartMatch(demoName string) {
-	c.tempDemoReady = false
+func (r *recorder) startMatch(demoName string) {
+	r.tempReady = false
 
 	if matchAutoRecord.Float() == 0 {
 		return
 	}
 
-	if c.Session.demoRecording {
-		if c.autoRecording {
-			c.autoRecording = false
-			c.stopRecording()
+	if r.session.demoRecording {
+		if r.auto {
+			r.auto = false
+			r.stop()
 		} else {
 			console.Printf("Auto demo recording skipped (already recording)\n")
 			return
 		}
 	}
 
-	c.demoAutoMatchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
+	r.matchName = qtext.Truncate(demoName, 2*qtext.MaxOSPath)
 
-	if !c.recordDemo(c.matchTempDirectory(), tempDemoName, true) {
+	if !r.record(matchTempDirectory(), tempDemoName, true) {
 		console.Printf("Auto demo recording failed to start!\n")
 		return
 	}
 
-	c.autoRecording = true
-	c.autoStartTime = float32(c.Session.RealTime)
+	r.auto = true
+	r.autoStartTime = float32(r.session.RealTime)
 	console.Printf("Auto demo recording commenced\n")
 }
 
-func (c *Client) autoRecordStatus() int {
-	if c.tempDemoReady {
+func (r *recorder) matchStatus() int {
+	if r.tempReady {
 		return 2
 	}
-	if c.autoRecording {
+	if r.auto {
 		return 1
 	}
 	return 0
 }
 
-func (c *Client) autoRecordSaveMatch() {
+func (r *recorder) saveMatch() {
 	exts := []string{"qwd", "qwz"}
 
-	if !c.tempDemoReady {
+	if !r.tempReady {
 		return
 	}
 
-	c.tempDemoReady = false
+	r.tempReady = false
 
-	dir := c.demoDirectory()
-	tempName := fmt.Sprintf("%s/%s", c.matchTempDirectory(), tempDemoName)
-	fullSavedName := fmt.Sprintf("%s/%s", dir, c.demoAutoMatchName)
+	dir := r.directory()
+	tempName := fmt.Sprintf("%s/%s", matchTempDirectory(), tempDemoName)
+	fullSavedName := fmt.Sprintf("%s/%s", dir, r.matchName)
 	num, ok := fs.NextFreeSuffix(fullSavedName, exts)
 	if !ok {
 		console.Printf("Error: no available filenames\n")
 		return
 	}
-	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", c.demoAutoMatchName, num), 2*qtext.MaxOSPath)
+	savedName := qtext.Truncate(fmt.Sprintf("%s_%03d.qwd", r.matchName, num), 2*qtext.MaxOSPath)
 	fullSavedName = fmt.Sprintf("%s/%s", dir, savedName)
 
 	f, err := os.Open(tempName)
@@ -998,31 +1048,31 @@ func playQWZDemo() {
 	console.Printf("Error: .qwz playback through qizmo.exe is not available yet\n")
 }
 
-// StopPlayback ends the demo being played.
-func (c *Client) StopPlayback() {
-	if !c.Session.DemoPlayback {
+// stop ends the demo being played.
+func (p *Playback) stop() {
+	if !p.session.DemoPlayback {
 		return
 	}
 
-	if c.movieCapturing() {
-		c.movieStop()
+	if p.movie.capturing() {
+		p.movie.stop()
 	}
 
-	if c.playbackFile != nil {
-		c.playbackFile.Close()
+	if p.file != nil {
+		p.file.Close()
 	}
-	c.playbackFile = nil
-	c.Session.mvdPlayback = false
-	c.Session.DemoPlayback = false
-	c.Game.Paused &^= pausedDemo
+	p.file = nil
+	p.session.mvdPlayback = false
+	p.session.DemoPlayback = false
+	p.game.Paused &^= pausedDemo
 
 	dump.Close()
 
-	if c.Session.timeDemo {
-		c.Session.timeDemo = false
+	if p.session.timeDemo {
+		p.session.timeDemo = false
 
-		frames := c.Session.FrameCount - c.timeDemoStartFrame - 1
-		time := float32(sys.Seconds()) - c.timeDemoStartTime
+		frames := p.session.FrameCount - p.timeDemoStartFrame - 1
+		time := float32(sys.Seconds()) - p.timeDemoStartTime
 		if time <= 0 {
 			time = 1
 		}
@@ -1043,27 +1093,27 @@ func (c *Client) playCommand() {
 	name := qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 	if runtime.GOOS == "windows" && len(name) > 4 && qtext.CompareFold(name[len(name)-4:], ".qwz") == 0 {
 		playQWZDemo()
-		if c.playbackFile == nil && !qwzPlayback {
+		if c.Playback.file == nil && !qwzPlayback {
 			return
 		}
 	} else {
 		for _, e := range ext {
-			if c.playbackFile != nil {
+			if c.Playback.file != nil {
 				break
 			}
 			name = qtext.Truncate(qtext.Argv(1), 2*qtext.MaxOSPath-4)
 			name = qtext.DefaultExt(name, e, 2*qtext.MaxOSPath)
 			if strings.HasPrefix(name, "../") || strings.HasPrefix(name, "..\\") {
-				c.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
-				if c.playbackFile == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
-					c.playbackFile, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
+				c.Playback.file, _ = os.Open(fmt.Sprintf("%s/%s", fs.BaseDir, name[3:]))
+				if c.Playback.file == nil && fs.ReadOnlyDir != "" && fs.ReadOnlyDir != fs.BaseDir {
+					c.Playback.file, _ = os.Open(fmt.Sprintf("%s/%s", fs.ReadOnlyDir, name[3:]))
 				}
 			} else {
-				c.playbackFile, _, _ = fs.Open(name)
+				c.Playback.file, _, _ = fs.Open(name)
 			}
 		}
 
-		if c.playbackFile == nil {
+		if c.Playback.file == nil {
 			console.Printf("Error: Couldn't open %s\n", qtext.Argv(1))
 			return
 		}
@@ -1078,18 +1128,18 @@ func (c *Client) playCommand() {
 	c.Session.State = demoStart
 	c.Session.NetChan.Setup(netchan.ClientSide, c.netFrom, 0)
 	c.Session.DemoTime = 0
-	c.DemoStartTime = -1.0
+	c.Playback.StartTime = -1.0
 	c.Session.firstDemoStamp = -1
 	c.Session.actualDemoTime = 0
-	c.oldDemoTime = 0
-	c.nextDemoTime = 0
+	c.Playback.oldTime = 0
+	c.Playback.nextTime = 0
 	c.Session.findTrack = true
 	c.Session.lastTo = 0
 	c.Session.lastType = 0
 	c.clearPredict()
 
 	if c.Session.mvdPlayback && c.Session.demoRecording {
-		c.stopCommand()
+		c.recorder.stopCommand()
 	}
 }
 
@@ -1108,9 +1158,9 @@ func (c *Client) timeDemoCommand() {
 	// timeDemoStartTime is taken at the second frame of the demo to keep the
 	// loading time out of the count
 	c.Session.timeDemo = true
-	c.timeDemoStartTime = 0
-	c.timeDemoStartFrame = c.Session.FrameCount
-	c.timeDemoLastFrame = -1 // get a new message this frame
+	c.Playback.timeDemoStartTime = 0
+	c.Playback.timeDemoStartFrame = c.Session.FrameCount
+	c.Playback.timeDemoLastFrame = -1 // get a new message this frame
 	c.Session.firstDemoStamp = -1
 	c.Session.actualDemoTime = 0
 }
@@ -1123,17 +1173,17 @@ func demoSetSpeedCommand() {
 	demoSpeed.SetFloat(float32(qtext.Atof(qtext.Argv(1)) / 100.0))
 }
 
-func (c *Client) demoJumpCommand() {
+func (p *Playback) jumpCommand() {
 	const usage = "Usage: %s [+|-][m:]<s> (seconds)\n"
 	seconds := 0
 	relative := 0
 
-	if !c.Session.DemoPlayback {
+	if !p.session.DemoPlayback {
 		console.Printf("Error: not playing a demo\n")
 		return
 	}
 
-	if c.Session.State < Active {
+	if p.session.State < Active {
 		console.Printf("Error: demo must be active first\n")
 		return
 	}
@@ -1177,41 +1227,41 @@ func (c *Client) demoJumpCommand() {
 
 	var newDemoTime float64
 	if relative != 0 {
-		newDemoTime = c.Session.DemoTime + float64(relative*seconds)
+		newDemoTime = p.session.DemoTime + float64(relative*seconds)
 	} else {
-		newDemoTime = c.DemoStartTime + float64(seconds)
+		newDemoTime = p.StartTime + float64(seconds)
 	}
 
-	if newDemoTime < c.Session.DemoTime {
+	if newDemoTime < p.session.DemoTime {
 		console.Printf("Error: cannot demo_jump backwards\n")
 		return
 	}
 
-	c.Session.DemoTime = newDemoTime
+	p.session.DemoTime = newDemoTime
 }
 
 // RegisterDemo registers the variables of recording and playback.
 func (c *Client) RegisterDemo() {
-	cmd.AddCommand("record", c.recordCommand)
-	cmd.AddCommand("stop", c.stopCommand)
+	cmd.AddCommand("record", c.recorder.recordCommand)
+	cmd.AddCommand("stop", c.recorder.stopCommand)
 	cmd.AddCommand("playdemo", c.playCommand)
 	cmd.AddCommand("timedemo", c.timeDemoCommand)
 	cmd.AddCommand("easyrecord", c.easyRecordCommand)
 	cmd.AddCommand("demo_setspeed", demoSetSpeedCommand)
-	cmd.AddCommand("demo_jump", c.demoJumpCommand)
+	cmd.AddCommand("demo_jump", c.Playback.jumpCommand)
 
 	cvar.SetGroup(cvar.GroupDemo)
 	cvar.Register(&DemoDir)
 	cvar.ResetGroup()
 }
 
-func (c *Client) initDemo() {
-	c.demoCacheAvailable = false
+func (r *recorder) init() {
+	r.caching = false
 	if parm := sys.Param("-democache"); parm != 0 && parm+1 < len(sys.Args()) {
 		democacheSize := qtext.ParseInt(sys.Args()[parm+1]) * 1024
 		democacheSize = max(democacheSize, demoCacheMinSize)
 		console.Printf("Democache initialized (%.1fMB)\n", float32(democacheSize)/(1024*1024))
-		c.demoCache.Init(make([]byte, democacheSize))
-		c.demoCacheAvailable = true
+		r.cache.Init(make([]byte, democacheSize))
+		r.caching = true
 	}
 }

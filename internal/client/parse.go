@@ -4,9 +4,7 @@
 package client
 
 import (
-	"encoding/binary"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 
@@ -94,11 +92,15 @@ var svcNames = []string{
 	"NEW PROTOCOL",
 }
 
-func (c *Client) readCoord() float32 {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
-		return c.netMessage.ReadFloat32()
+func (s *Session) readCoord(buf *protocol.Buffer) float32 {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
+		return buf.ReadFloat32()
 	}
-	return float32(float64(c.netMessage.ReadInt16()) * (1.0 / 8))
+	return float32(float64(buf.ReadInt16()) * (1.0 / 8))
+}
+
+func (c *Client) readCoord() float32 {
+	return c.Session.readCoord(&c.netMessage)
 }
 
 func (c *Client) readAngle() float32 {
@@ -110,16 +112,16 @@ func (c *Client) readAngle() float32 {
 
 // writeCoord and writeAngle write what readCoord and
 // readAngle read back on this connection.
-func (c *Client) writeCoord(buf *protocol.Buffer, f float32) {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
+func (s *Session) writeCoord(buf *protocol.Buffer, f float32) {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
 		buf.WriteFloat32(f)
 	} else {
 		buf.WriteCoord(f)
 	}
 }
 
-func (c *Client) writeAngle(buf *protocol.Buffer, f float32) {
-	if c.Session.Extensions&protocol.FTEXFloatCoords != 0 {
+func (s *Session) writeAngle(buf *protocol.Buffer, f float32) {
+	if s.Extensions&protocol.FTEXFloatCoords != 0 {
 		buf.WriteAngle16(f)
 	} else {
 		buf.WriteAngle(f)
@@ -164,59 +166,18 @@ func (c *Client) CalcNet() int {
 	return 100
 }
 
-// Returns true if the file exists, otherwise it attempts to start a download
-// from the server.
-func (c *Client) checkOrDownloadFile(filename string) bool {
-	if strings.Contains(filename, "..") {
-		console.Printf("Refusing to download a path with ..\n")
-		return true
-	}
-
-	if fs.Exists(filename) {
-		// it exists, no need to download
-		return true
-	}
-
-	// ZOID - can't download when recording
-	if c.Session.demoRecording {
-		console.Printf("Unable to download %s in record mode.\n", c.Session.DownloadName)
-		return true
-	}
-	// ZOID - can't download when playback
-	if c.Session.DemoPlayback {
-		return true
-	}
-
-	c.Session.DownloadName = filename
-	console.Printf("Downloading %s...\n", c.Session.DownloadName)
-	c.Session.DownloadRate = 0
-	c.Session.downloadStartTime = sys.Seconds()
-
-	// download to a temp name, and only rename to the real name when done,
-	// so if interrupted a runt file wont be left
-	c.Session.downloadTempName = qtext.TruncateStripExt(c.Session.DownloadName, qtext.MaxOSPath) + ".tmp"
-
-	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, c.Session.DownloadName)
-	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
-		c.Session.downloadNumber++
-		return false
-	}
-	return true
-}
-
 func (c *Client) nextModelDownload() {
-	if c.Session.downloadNumber == 0 {
+	if c.Download.index == 0 {
 		console.Printf("Checking models...\n")
-		c.Session.downloadNumber = 1
+		c.Download.index = 1
 	}
 
-	c.Session.downloadType = downloadModel
-	for ; c.Session.downloadNumber < protocol.MaxModels && c.Game.ModelNames[c.Session.downloadNumber] != ""; c.Session.downloadNumber++ {
-		if strings.Contains(c.Game.ModelNames[c.Session.downloadNumber], "*") {
+	c.Download.kind = downloadModel
+	for ; c.Download.index < protocol.MaxModels && c.Game.ModelNames[c.Download.index] != ""; c.Download.index++ {
+		if strings.Contains(c.Game.ModelNames[c.Download.index], "*") {
 			continue // inline brush model
 		}
-		if !c.checkOrDownloadFile(c.Game.ModelNames[c.Session.downloadNumber]) {
+		if !c.Download.check(c.Game.ModelNames[c.Download.index]) {
 			return // started a download
 		}
 	}
@@ -273,29 +234,55 @@ func (c *Client) nextModelDownload() {
 
 	c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
 	c.teamplayNewMap()
-	c.matchNewMap()
-	c.statsNewMap()
+	c.Match.newMap()
+	c.FragStats.newMap()
 	c.renderer.FlatNewMap(MapName.String())
 
 	if c.Session.Conn != nil {
 		// done with modellist, request first of static signon messages
 		buf := fmt.Sprintf("%cprespawn %d 0 %d", protocol.ClcStringCmd, c.Game.serverCount, int32(c.Game.WorldModel.Checksum2))
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
 
-func (c *Client) nextSoundDownload() {
-	if c.Session.downloadNumber == 0 {
-		console.Printf("Checking sounds...\n")
-		c.Session.downloadNumber = 1
+// ReloadModels loads the models of the map again after a video restart has
+// freed them.
+func (c *Client) ReloadModels() error {
+	for i := 1; i < protocol.MaxModels; i++ {
+		if c.Game.ModelNames[i] == "" {
+			break
+		}
+
+		mod, err := model.ForName(c.Game.ModelNames[i])
+		if err != nil {
+			return err
+		}
+		c.Game.Models[i] = mod
 	}
 
-	c.Session.downloadType = downloadSound
-	for ; c.Session.downloadNumber < protocol.MaxSounds && c.Game.soundNames[c.Session.downloadNumber] != ""; c.Session.downloadNumber++ {
-		s := c.Game.soundNames[c.Session.downloadNumber]
-		if !c.checkOrDownloadFile(fmt.Sprintf("sound/%s", s)) {
+	if c.Game.Models[1] != nil {
+		c.Game.WorldModel = c.Game.Models[1]
+		c.renderer.NewMap(c.Game.WorldModel, c.Game.Models[:])
+		c.renderer.FlatNewMap(MapName.String())
+		c.setSolidEntities() // they still point at the freed models
+	}
+
+	c.tempEntities.clear() // so do the beams and explosions
+	return nil
+}
+
+func (c *Client) nextSoundDownload() {
+	if c.Download.index == 0 {
+		console.Printf("Checking sounds...\n")
+		c.Download.index = 1
+	}
+
+	c.Download.kind = downloadSound
+	for ; c.Download.index < protocol.MaxSounds && c.Game.soundNames[c.Download.index] != ""; c.Download.index++ {
+		s := c.Game.soundNames[c.Download.index]
+		if !c.Download.check(fmt.Sprintf("sound/%s", s)) {
 			return // started a download
 		}
 	}
@@ -316,13 +303,13 @@ func (c *Client) nextSoundDownload() {
 	if c.Session.Conn != nil {
 		buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
 
 func (c *Client) requestNextDownload() {
-	switch c.Session.downloadType {
+	switch c.Download.kind {
 	case downloadSingle:
 	case downloadModel:
 		c.nextModelDownload()
@@ -331,373 +318,6 @@ func (c *Client) requestNextDownload() {
 	default:
 		console.DPrintf("Unknown download type.\n")
 	}
-}
-
-func (c *Client) downloadPath(name string) string {
-	if !strings.HasPrefix(name, "skins/") {
-		return c.Session.gameDir + "/" + name
-	}
-	return "qw/" + name
-}
-
-func (c *Client) openDownloadFile() bool {
-	name := qtext.Truncate(c.downloadPath(c.Session.downloadTempName), 1024)
-	fs.CreatePath(name)
-	f, err := os.Create(name)
-	if err == nil {
-		c.Session.Download = f
-		return true
-	}
-	console.ErrorPrintf("Failed to open output file \"%s\" for writing.\n", name)
-	return false
-}
-
-// Close download: rename .tmp on completion, else delete.
-func (c *Client) cleanupActiveDownload(completed bool) {
-	if c.Session.Download == nil {
-		return
-	}
-	c.Session.Download.Close()
-	c.Session.Download = nil
-
-	oldn := qtext.Truncate(c.downloadPath(c.Session.downloadTempName), qtext.MaxOSPath)
-
-	if completed {
-		if c.Session.downloadTempName != c.Session.DownloadName {
-			newn := qtext.Truncate(c.downloadPath(c.Session.DownloadName), qtext.MaxOSPath)
-			if sys.Rename(oldn, newn) != nil {
-				console.Printf("failed to rename.\n")
-			}
-		}
-	} else {
-		os.Remove(oldn)
-	}
-	c.Session.DownloadPercent = 0
-}
-
-func (c *Client) finishDownloadFile() {
-	c.cleanupActiveDownload(true)
-	c.requestNextDownload()
-}
-
-const (
-	chunkSize = 1024
-	maxChunks = 1024 // must be a power of two
-)
-
-func (c *Client) nextChunkToRequest() int {
-	totalBlocks := (c.chunkedSize + chunkSize - 1) / chunkSize
-	for range maxChunks {
-		c.chunkedBlockCycle++
-		b := (c.chunkedBlockCycle & (maxChunks - 1)) + c.chunkedFirstBlock
-		if b >= totalBlocks {
-			continue
-		}
-		if c.chunkedReceived[b&(maxChunks-1)] == 0 {
-			return b
-		}
-	}
-	return -1
-}
-
-func (c *Client) sendChunkRequest(chunkNum int) {
-	if c.Session.Conn == nil {
-		return
-	}
-	buf := fmt.Sprintf("%cnextdl %d %d %d", protocol.ClcStringCmd, chunkNum, c.Session.DownloadPercent, c.chunkedDownloadNumber)
-	if len(buf) < 64 {
-		if chunkNum < 0 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
-		} else {
-			c.Session.Conn.appendUnreliable(append([]byte(buf), 0))
-		}
-	}
-}
-
-func (c *Client) sendChunkedDownloadRequests() {
-	const chunksPerTick = 30 // matches mvdsv sv_downloadchunksperframe cap
-
-	if c.Session.Download == nil {
-		return
-	}
-	if c.Session.Extensions&protocol.FTEXChunkedDownloads == 0 {
-		return
-	}
-
-	if c.Session.Conn != nil {
-		now := sys.Seconds()
-		interval := float64(c.Session.Conn.frameTime()) / 1000000.0
-		if now-c.chunkedLastPushTime < interval {
-			return
-		}
-		c.chunkedLastPushTime = now
-	}
-
-	for range chunksPerTick {
-		i := c.nextChunkToRequest()
-		if i < 0 {
-			c.sendChunkRequest(-1)
-			c.Session.DownloadPercent = 100
-			c.finishDownloadFile()
-			return
-		}
-		c.sendChunkRequest(i)
-	}
-}
-
-func (c *Client) chunkedDownloadHeader(fileSize int, filename string) {
-	if c.Session.Download != nil {
-		if fileSize != -3 {
-			console.Printf("cls.download shouldn't have been set\n")
-		}
-		c.Session.Download.Close()
-		c.Session.Download = nil
-		c.Session.DownloadPercent = 0
-	}
-
-	if c.Session.DemoPlayback {
-		return
-	}
-
-	if fileSize < 0 {
-		switch fileSize {
-		case -3:
-			console.DPrintf("Server cancelled download of \"%s\"\n", filename)
-		case -2:
-			console.Printf("Server refused upload of \"%s\"\n", filename)
-		default:
-			console.Printf("\"%s\" not found on server\n", filename)
-		}
-		c.requestNextDownload()
-		return
-	}
-
-	if !c.openDownloadFile() {
-		c.requestNextDownload()
-		return
-	}
-
-	c.Session.DownloadPercent = 0
-	c.chunkedDownloadNumber++
-	c.chunkedSize = fileSize
-	c.chunkedReceivedBytes = 0
-	c.chunkedFirstBlock = 0
-	c.chunkedBlockCycle = -1 // first request asks for block 0
-	c.chunkedReceived = [maxChunks]int{}
-}
-
-func (c *Client) chunkedDownloadData(chunkNum int) {
-	var data [chunkSize]byte
-
-	c.netMessage.ReadBytes(data[:])
-
-	if c.Session.Download == nil || c.Session.DemoPlayback {
-		return
-	}
-	if chunkNum < c.chunkedFirstBlock {
-		return
-	}
-	if chunkNum-c.chunkedFirstBlock >= maxChunks {
-		return
-	}
-	if int64(chunkNum)*chunkSize >= int64(c.chunkedSize) {
-		return
-	}
-	if c.chunkedReceived[chunkNum&(maxChunks-1)] != 0 {
-		return
-	}
-
-	c.chunkedReceivedBytes += chunkSize
-	c.chunkedReceived[chunkNum&(maxChunks-1)] = 1
-	for c.chunkedReceived[c.chunkedFirstBlock&(maxChunks-1)] != 0 {
-		c.chunkedReceived[c.chunkedFirstBlock&(maxChunks-1)] = 0
-		c.chunkedFirstBlock++
-	}
-
-	c.Session.Download.Seek(int64(chunkNum)*chunkSize, io.SeekStart)
-	if c.chunkedSize-chunkNum*chunkSize < chunkSize {
-		c.Session.Download.Write(data[:c.chunkedSize-chunkNum*chunkSize])
-	} else {
-		c.Session.Download.Write(data[:])
-	}
-
-	if c.chunkedSize > 0 {
-		// 64-bit math to avoid int32 wrap on files >21 MB
-		c.Session.DownloadPercent = int((int64(c.chunkedReceivedBytes) * 100) / int64(c.chunkedSize))
-	}
-	elapsed := sys.Seconds() - c.Session.downloadStartTime
-	if elapsed > 0 {
-		c.Session.DownloadRate = int(float64(c.chunkedReceivedBytes) / 1024.0 / elapsed)
-	}
-}
-
-func (c *Client) parseChunkedDownload() {
-	chunkNum := c.netMessage.ReadInt32()
-	if chunkNum < 0 {
-		fileSize := c.netMessage.ReadInt32()
-		filename := c.netMessage.ReadString()
-		c.chunkedDownloadHeader(fileSize, filename)
-		return
-	}
-	c.chunkedDownloadData(chunkNum)
-}
-
-// OOB chunks (mvdsv burst format)
-func (c *Client) parseChunkedDownloadOOB() {
-	if c.netMessage.ReadPos+4 > c.netMessage.Size {
-		return
-	}
-	number := c.netMessage.ReadInt32()
-	if number != c.chunkedDownloadNumber {
-		console.DPrintf("Dropping stale OOB chunk (dlnum %d vs %d)\n", number, c.chunkedDownloadNumber)
-		return
-	}
-	if c.netMessage.ReadPos+1 > c.netMessage.Size {
-		return
-	}
-	if c.netMessage.ReadUint8() != protocol.SvcDownload {
-		return
-	}
-	c.parseChunkedDownload()
-}
-
-func (c *Client) parseQWDownload() {
-	// read the data
-	size := c.netMessage.ReadInt16()
-	percent := c.netMessage.ReadUint8()
-
-	if c.Session.DemoPlayback {
-		if size > 0 {
-			c.netMessage.ReadPos += size
-		}
-		return // not in demo playback
-	}
-
-	if size == -1 {
-		console.Printf("File not found.\n")
-		if c.Session.Download != nil {
-			console.Printf("cls.download shouldn't have been set\n")
-			c.Session.Download.Close()
-			c.Session.Download = nil
-		}
-		c.requestNextDownload()
-		return
-	}
-
-	if size < 0 || c.netMessage.ReadPos+size > c.netMessage.Size {
-		qerr.Errorf("svc_download with a bad size %d", size)
-	}
-
-	// open the file if not opened yet
-	if c.Session.Download == nil {
-		if !c.openDownloadFile() {
-			c.netMessage.ReadPos += size
-			console.Printf("Failed to open %s\n", c.Session.downloadTempName)
-			c.requestNextDownload()
-			return
-		}
-	}
-
-	c.Session.Download.Write(c.netMessage.Data[c.netMessage.ReadPos : c.netMessage.ReadPos+size])
-	c.netMessage.ReadPos += size
-
-	elapsed := sys.Seconds() - c.Session.downloadStartTime
-	bytes, _ := c.Session.Download.Seek(0, io.SeekCurrent)
-	if elapsed > 0 && bytes > 0 {
-		c.Session.DownloadRate = int(float64(bytes) / 1024.0 / elapsed)
-	}
-
-	if percent != 100 {
-		// request next block
-		c.Session.DownloadPercent = percent
-		buf := fmt.Sprintf("%cnextdl", protocol.ClcStringCmd)
-		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
-		}
-	} else {
-		c.finishDownloadFile()
-	}
-}
-
-func (c *Client) parseDownload() {
-	if c.Session.Extensions&protocol.FTEXChunkedDownloads != 0 {
-		c.parseChunkedDownload()
-	} else {
-		c.parseQWDownload()
-	}
-}
-
-func (c *Client) nextUpload() {
-	if c.uploadData == nil {
-		return
-	}
-
-	r := min(c.uploadSize-c.uploadPos, 768)
-	buffer := c.uploadData[c.uploadPos : c.uploadPos+r]
-
-	c.uploadPos += r
-	size := c.uploadSize
-	if size == 0 {
-		size = 1
-	}
-	percent := c.uploadPos * 100 / size
-
-	chunk := make([]byte, 0, 4+r)
-	chunk = append(chunk, protocol.ClcUpload)
-	chunk = binary.LittleEndian.AppendUint16(chunk, uint16(r))
-	chunk = append(chunk, byte(percent))
-	chunk = append(chunk, buffer...)
-	c.Session.Conn.AppendReliable(chunk)
-
-	console.DPrintf("UPLOAD: %6d: %d written\n", c.uploadPos-r, r)
-
-	if c.uploadPos != c.uploadSize {
-		return
-	}
-
-	console.Printf("Upload completed\n")
-
-	c.uploadData = nil
-	c.uploadPos = 0
-	c.uploadSize = 0
-}
-
-func (c *Client) uploading() bool {
-	return c.uploadData != nil
-}
-
-func (c *Client) stopUpload() {
-	c.uploadData = nil
-}
-
-func (c *Client) startUpload(filename string) {
-	if c.Session.State < onServer {
-		return // gotta be connected
-	}
-
-	if c.uploading() {
-		c.stopUpload()
-	}
-
-	f, size, err := fs.OpenRead(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
-	if err != nil {
-		return
-	}
-
-	console.DPrintf("Upload starting of %d...\n", size)
-
-	c.uploadData = make([]byte, size)
-	if n, _ := io.ReadFull(f, c.uploadData); n != size {
-		f.Close()
-		c.stopUpload()
-		return
-	}
-	f.Close()
-
-	c.uploadSize = size
-	c.uploadPos = 0
-
-	c.nextUpload()
 }
 
 /*
@@ -815,9 +435,9 @@ func (c *Client) parseServerData() {
 
 	// parse player slot, high bit means spectator
 	if c.Session.mvdPlayback {
-		c.oldDemoTime = c.netMessage.ReadFloat32()
-		c.nextDemoTime = c.oldDemoTime
-		c.Session.NetChan.LastReceived = c.oldDemoTime
+		c.Playback.oldTime = c.netMessage.ReadFloat32()
+		c.Playback.nextTime = c.Playback.oldTime
+		c.Session.NetChan.LastReceived = c.Playback.oldTime
 		c.Game.PlayerNum = protocol.MaxClients - 1
 		c.Game.Spectator = 1
 		for i := range protocol.UpdateBackup {
@@ -861,7 +481,7 @@ func (c *Client) parseServerData() {
 		c.Game.soundNames = [protocol.MaxSounds]string{}
 		buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, 0)
 		if len(buf) < 128 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 
@@ -891,14 +511,14 @@ func (c *Client) parseSoundList() {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%csoundlist %d %d", protocol.ClcStringCmd, c.Game.serverCount, n)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
 	}
 
-	c.Session.downloadNumber = 0
-	c.Session.downloadType = downloadSound
+	c.Download.index = 0
+	c.Download.kind = downloadSound
 	c.nextSoundDownload()
 }
 
@@ -946,14 +566,14 @@ func (c *Client) parseModelList(extended int) {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cmodellist %d %d", protocol.ClcStringCmd, c.Game.serverCount, nextIndex)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 		return
 	}
 
-	c.Session.downloadNumber = 0
-	c.Session.downloadType = downloadModel
+	c.Download.index = 0
+	c.Download.kind = downloadModel
 	c.nextModelDownload()
 }
 
@@ -1064,7 +684,7 @@ func (c *Client) parseStartSoundPacket() {
 	}
 
 	if c.Session.mvdPlayback {
-		trackNum := c.TrackNum()
+		trackNum := c.Camera.TrackNum()
 		if c.Game.Spectator != 0 && trackNum != -1 && ent == trackNum+1 {
 			ent = c.Game.PlayerNum + 1
 		}
@@ -1073,7 +693,7 @@ func (c *Client) parseStartSoundPacket() {
 	c.mixer.Start(ent, channel, c.Game.sounds[soundNum], pos, float32(float64(volume)/255.0), attenuation)
 
 	if ent == c.Game.PlayerNum+1 {
-		c.checkPickupSound(c.Game.soundNames[soundNum], pos)
+		c.Teamplay.checkPickupSound(c.Game.soundNames[soundNum], pos)
 	}
 }
 
@@ -1139,7 +759,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 		}
 	}
 
-	c.StatusBarUpdates = 0
+	c.StatusBarChanges++
 
 	colorsChanged := allKeys || key == "topcolor" || key == "bottomcolor"
 	teamChanged := allKeys || key == "team"
@@ -1147,35 +767,26 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 	updateSkin := allKeys ||
 		(player.Spectator == 0 && (key == "skin" || colorsChanged || teamChanged))
 
-	if (c.Game.Spectator != 0 && c.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
+	if (c.Game.Spectator != 0 && c.Camera.TrackNum() == slot) || c.Game.PlayerNum == -1 || slot == c.Game.PlayerNum {
 		if teamChanged {
-			c.recalculateSkins()
-			c.recalculateColors()
+			c.TeamSkins.recalculateSkins()
+			c.TeamSkins.recalculateColors()
 		}
 	} else {
 		if updateSkin {
-			c.calculateSkinForPlayer(uint(slot))
+			c.TeamSkins.calculateSkin(uint(slot))
 		}
 		if colorsChanged || teamChanged {
-			c.calculateColorsForPlayer(uint(slot))
+			c.TeamSkins.calculateColors(uint(slot))
 		}
 	}
-}
-
-func (c *Client) slotOf(player *Player) int {
-	for i := range c.Game.Players {
-		if &c.Game.Players[i] == player {
-			return i
-		}
-	}
-	return -1
 }
 
 func (c *Client) playerEnterSlot(player *Player) {
 	player.ignored = false
-	slot := c.slotOf(player)
+	slot := c.Game.slotOf(player)
 	c.oldPlayerStates[slot] = PlayerState{}
-	c.statsEnterSlot(slot)
+	c.FragStats.enterSlot(slot)
 }
 
 func playerLeaveSlot(player *Player) {
@@ -1329,8 +940,8 @@ func (c *Client) processServerInfo() {
 	c.Game.Teamplay = teamplay
 	c.Game.fpd = fpd
 	if skinRefresh {
-		c.recalculateColors()
-		c.recalculateSkins()
+		c.TeamSkins.recalculateColors()
+		c.TeamSkins.recalculateSkins()
 	}
 }
 
@@ -1361,8 +972,8 @@ func (c *Client) flushPrint(s string, level int, team bool, offset int) {
 		level = 4
 	}
 
-	c.searchForMsgTriggers(s[offset:], level)
-	c.statsParsePrint(s, level)
+	c.Triggers.search(s[offset:], level)
+	c.FragStats.parsePrint(s, level)
 }
 
 // Returns the text from the innermost proxy name on, or false when there is
@@ -1434,37 +1045,37 @@ func (c *Client) parsePrint() {
 	}
 
 	if level == protocol.PrintChat {
-		if c.suppressMessage(&s) {
+		if c.Teamplay.suppressMessage(&s) {
 			return
 		}
 
-		flags = c.categorizeMessage(s, &offset)
+		flags = c.Teamplay.categorize(s, &offset)
 
-		c.checkRequest(s)
+		c.checks.request(s, flags, offset)
 
-		if c.ignoreMessage(s, flags, offset) {
+		if c.ignore.matches(s, flags, offset) {
 			return
 		}
 
 		if flags == 2 {
-			tail, ok := c.filterMessage(s[offset:])
+			tail, ok := c.MsgFilters.filter(s[offset:])
 			s = s[:offset] + tail
 			if !ok {
 				return
 			}
 		}
 
-		checkFlood := c.ignoreCheckFlood(s, flags, offset)
+		checkFlood := c.ignore.checkFlood(s, flags, offset)
 		if checkFlood == ignoreNoAdd {
 			return
 		} else if checkFlood == noIgnoreAdd {
-			c.ignoreFloodAdd(s)
+			c.ignore.addFlood(s)
 		}
 
 		suppressTalksound := false
 		if flags == 2 {
 			var tail string
-			tail, suppressTalksound = c.checkSoundTrigger(s[offset:])
+			tail, suppressTalksound = c.Triggers.checkSound(s[offset:])
 			s = s[:offset] + tail
 		}
 
@@ -1529,6 +1140,12 @@ func (c *Client) parseStuffText() {
 	}
 }
 
+// AdvanceCenterPrint takes the time of the frame off the time the center
+// print has left.
+func (c *Client) AdvanceCenterPrint() {
+	c.CenterTimeOff = float32(float64(c.CenterTimeOff) - c.Session.FrameTime)
+}
+
 // Called for important messages that should stay in the center of the screen for a few moments
 func (c *Client) centerPrint(str string) {
 	c.CenterString = qtext.Truncate(str, 1024)
@@ -1556,16 +1173,15 @@ func (c *Client) setStat(stat int, value int) {
 		if c.Session.lastTo >= 0 && c.Session.lastTo < protocol.MaxClients {
 			c.Game.Players[c.Session.lastTo].stats[stat] = value
 		}
-		if c.TrackNum() != c.Session.lastTo {
+		if c.Camera.TrackNum() != c.Session.lastTo {
 			return
 		}
 	}
 
-	c.StatusBarUpdates = 0
+	c.StatusBarChanges++
 
 	if stat == protocol.StatItems {
 		// set flash times
-		c.StatusBarUpdates = 0
 		for j := range 32 {
 			if value&(1<<j) != 0 && c.Game.Stats[stat]&(1<<j) == 0 {
 				c.Game.ItemGetTime[j] = float32(c.Game.Time)
@@ -1580,7 +1196,7 @@ func (c *Client) setStat(stat int, value int) {
 		c.Game.ServerTime = float64(c.Game.Stats[protocol.StatTime]) * 0.001
 	}
 
-	c.statChanged(stat, value)
+	c.Teamplay.statChanged(stat, value)
 }
 
 func (c *Client) muzzleFlash() {
@@ -1601,7 +1217,7 @@ func (c *Client) muzzleFlash() {
 		for j := range numEnt {
 			ent := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities.Entities[j]
 			if ent.Number == i {
-				dl := c.allocLight(-i)
+				dl := allocLight(&c.Scene, -i)
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
 				dl.Origin = qmath.MA(ent.Origin, 18, forward)
 				dl.Radius = float32(200 + (sys.Rand() & 31))
@@ -1618,7 +1234,7 @@ func (c *Client) muzzleFlash() {
 		return
 	}
 
-	dl := c.allocLight(-i)
+	dl := allocLight(&c.Scene, -i)
 	mod := c.parseCountMod
 	if c.Session.mvdPlayback {
 		mod = c.oldParseCountMod
@@ -1754,13 +1370,13 @@ func (c *Client) parseServerMessage() {
 			if c.Session.mvdPlayback {
 				j = c.netMessage.ReadUint8()
 				c.mvdFixAngle |= 1 << uint(j)
-				if j != c.TrackNum() {
+				if j != c.Camera.TrackNum() {
 					for i = range 3 {
 						c.readAngle()
 					}
 				}
 			}
-			if !c.Session.mvdPlayback || (c.Session.mvdPlayback && j == c.TrackNum()) {
+			if !c.Session.mvdPlayback || (c.Session.mvdPlayback && j == c.Camera.TrackNum()) {
 				for i = range 3 {
 					c.Game.viewAngles[i] = c.readAngle()
 				}
@@ -1783,7 +1399,7 @@ func (c *Client) parseServerMessage() {
 			c.mixer.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
-			c.StatusBarUpdates = 0
+			c.StatusBarChanges++
 			i = c.netMessage.ReadUint8()
 			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updatefrags for a bad player number")
@@ -1827,7 +1443,7 @@ func (c *Client) parseServerMessage() {
 			c.parseStatic()
 
 		case protocol.SvcTempEntity:
-			c.parseTempEntity()
+			c.tempEntities.parse(&c.netMessage)
 
 		case protocol.SvcKilledMonster:
 			c.Game.Stats[protocol.StatMonsters]++
@@ -1867,7 +1483,7 @@ func (c *Client) parseServerMessage() {
 				c.Game.simAngles[i] = c.readAngle()
 			}
 			c.Game.SimVelocity = qmath.Vec3{}
-			c.execTrigger("f_mapend")
+			c.Triggers.exec("f_mapend")
 
 		case protocol.SvcFinale:
 			c.Game.Intermission = 2
@@ -1902,7 +1518,9 @@ func (c *Client) parseServerMessage() {
 			c.parseServerInfoChange()
 
 		case protocol.SvcDownload:
-			c.parseDownload()
+			if c.Download.parse(&c.netMessage) {
+				c.requestNextDownload()
+			}
 
 		case protocol.SvcPlayerInfo:
 			c.parsePlayerInfo()
@@ -2000,7 +1618,7 @@ func (c *Client) parseServerMessage() {
 				c.Session.demoMessage.Write(c.netMessage.Data[:8])
 			}
 			if svc == protocol.SvcDeltaPacketEntities {
-				c.writeDemoEntities()
+				c.recorder.writeEntities()
 			} else {
 				c.Session.demoMessage.Write(c.netMessage.Data[msgSvcStart:c.netMessage.ReadPos])
 			}
@@ -2009,9 +1627,9 @@ func (c *Client) parseServerMessage() {
 
 	if c.Session.demoRecording {
 		if c.Session.demoMessage.Size != 0 {
-			c.writeDemoMessage(&c.Session.demoMessage)
+			c.recorder.writeMessage(&c.Session.demoMessage)
 		}
 	}
 
-	c.SetSolidEntities()
+	c.setSolidEntities()
 }

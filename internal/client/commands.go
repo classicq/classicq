@@ -53,7 +53,7 @@ func (c *Client) forwardToServer() {
 	}
 
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 }
 
@@ -76,7 +76,7 @@ func (c *Client) forwardToServerCommand() {
 	if qtext.Argc() > 1 {
 		buf := fmt.Sprintf("%c%s", protocol.ClcStringCmd, qtext.Args())
 		if len(buf) < 1500 {
-			c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+			c.Session.Conn.appendReliable(append([]byte(buf), 0))
 		}
 	}
 }
@@ -98,7 +98,7 @@ const (
 )
 
 func (c *Client) snapCommand() {
-	if c.uploading() {
+	if c.upload.active() {
 		return // already one pending
 	}
 
@@ -107,7 +107,7 @@ func (c *Client) snapCommand() {
 	}
 
 	if AllowSnap.Float() == 0 {
-		c.Session.Conn.AppendReliable([]byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
+		c.Session.Conn.appendReliable([]byte{protocol.ClcStringCmd, 's', 'n', 'a', 'p', '\n', 0})
 		console.Printf("Refusing remote screen shot request.\n")
 		return
 	}
@@ -124,7 +124,7 @@ func (c *Client) snapCommand() {
 	c.ApplyPost(pixels)
 	if err := image.WriteJPEG(filename, snapQuality, pixels, snapWidth, snapHeight); err == nil {
 		console.Printf("Sending screenshot to server...\n")
-		c.startUpload(filename)
+		c.upload.start(filename)
 	}
 
 	os.Remove(fmt.Sprintf("%s/%s", fs.BaseDir, filename))
@@ -165,7 +165,7 @@ func (c *Client) sayCommand() {
 		}
 	}
 
-	s := c.parseMacroString(qtext.Args())
+	s := c.Teamplay.parseMacroString(qtext.Args())
 	s = parseFunChars(s, true)
 
 	var buf string
@@ -175,7 +175,7 @@ func (c *Client) sayCommand() {
 		buf = fmt.Sprintf("%c%s %s", protocol.ClcStringCmd, qtext.Argv(0), s)
 	}
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 
 	if !qizmo {
@@ -203,7 +203,7 @@ func (c *Client) packetCommand() {
 		return
 	}
 
-	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !c.allowPacketCmd() {
+	if cmd.CurrentBuffer != nil && cmd.CurrentBuffer != cmd.ServerBuffer && !c.ruleset.packetCmd {
 		console.Printf("Packet commands is disabled during match\n")
 		return
 	}
@@ -292,21 +292,21 @@ func (c *Client) downloadCommand() {
 		return
 	}
 
-	c.Session.DownloadName = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
+	c.Download.Name = qtext.Truncate(qtext.Argv(1), qtext.MaxOSPath)
 	for p := 0; ; {
-		q := strings.IndexByte(c.Session.DownloadName[p:], '/')
+		q := strings.IndexByte(c.Download.Name[p:], '/')
 		if q < 0 {
 			break
 		}
-		sys.Mkdir(c.Session.DownloadName[:p+q])
+		sys.Mkdir(c.Download.Name[:p+q])
 		p += q + 1
 	}
-	c.Session.downloadTempName = c.Session.DownloadName
-	c.Session.downloadType = downloadSingle
+	c.Download.tempName = c.Download.Name
+	c.Download.kind = downloadSingle
 
 	buf := fmt.Sprintf("%cdownload %s", protocol.ClcStringCmd, qtext.Argv(1))
 	if len(buf) < 1500 {
-		c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+		c.Session.Conn.appendReliable(append([]byte(buf), 0))
 	}
 }
 
@@ -373,7 +373,7 @@ func (c *Client) colorCommand() {
 	c.Game.Players[c.Game.PlayerNum].RealTopColor = byte(top)
 	c.Game.Players[c.Game.PlayerNum].RealBottomColor = byte(bottom)
 
-	c.calculateColorsForPlayer(uint(c.Game.PlayerNum))
+	c.TeamSkins.calculateColors(uint(c.Game.PlayerNum))
 }
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc
@@ -501,7 +501,7 @@ func (c *Client) skinsCommand() {
 		if c.Session.Conn != nil {
 			buf := fmt.Sprintf("%cbegin %d", protocol.ClcStringCmd, c.Game.serverCount)
 			if len(buf) < 128 {
-				c.Session.Conn.AppendReliable(append([]byte(buf), 0))
+				c.Session.Conn.appendReliable(append([]byte(buf), 0))
 			}
 		}
 	} else {
@@ -563,14 +563,14 @@ changing, fullserverinfo, nextul, stopul
 func (c *Client) changingCommand() {
 	c.Game.Intermission = 0
 
-	if c.Session.Download != nil { // don't change when downloading
+	if c.Download.File != nil { // don't change when downloading
 		return
 	}
 
 	c.mixer.StopAll()
 	c.Session.State = Connected // not active anymore, but not disconnected
 
-	c.ignorePreNewMap()
+	c.ignore.saveNames()
 
 	if c.Session.Conn != nil {
 		c.Session.Conn.setDeltaPoint(-1)
@@ -627,9 +627,9 @@ func (c *Client) checkServerCommand() bool {
 	case "fullserverinfo":
 		c.fullServerInfoCommand()
 	case "nextul":
-		c.nextUpload()
+		c.upload.next()
 	case "stopul":
-		c.stopUpload()
+		c.upload.stop()
 	case "fov":
 		fovCommand()
 	case "r_drawviewmodel":

@@ -4,10 +4,6 @@
 package client
 
 import (
-	"bufio"
-	"os"
-	"time"
-
 	"github.com/classicq/classicq/internal/cvar"
 	"github.com/classicq/classicq/internal/input"
 	"github.com/classicq/classicq/internal/model"
@@ -79,6 +75,10 @@ type Player struct {
 	Team     string
 }
 
+// SortLast sets the frags of the player below any real count. The
+// scoreboards do it to spectators to keep them after the players.
+func (p *Player) SortLast() { p.Frags = -999 }
+
 type projectileLerp struct {
 	interpolate bool
 	origin      qmath.Vec3
@@ -148,17 +148,8 @@ const (
 	Active                    // everything is in and frames can be rendered
 )
 
-type downloadType int // download type
-
-const (
-	downloadNone downloadType = iota
-	downloadModel
-	downloadSound
-	downloadSingle
-)
-
 // Session is what lasts through any number of connections: the connection
-// itself, the clocks, the download and the demo in progress.
+// itself, the clocks and the demo in progress.
 type Session struct {
 	// connection information
 	State State
@@ -189,15 +180,6 @@ type Session struct {
 	// from the one of the file system
 	GameDirFile string
 	gameDir     string
-
-	Download          *os.File // file transfer from server
-	downloadTempName  string
-	DownloadName      string
-	downloadNumber    int
-	downloadType      downloadType
-	DownloadPercent   int
-	DownloadRate      int // KB/s, average since the download started
-	downloadStartTime float64
 
 	// demo recording info must be here, because record is started before
 	// entering a map (and clearing Game)
@@ -249,7 +231,7 @@ type Game struct {
 
 	Spectator int
 
-	LastPingRequest float64 // while showing scoreboard
+	lastPingRequest float64 // while showing scoreboard
 
 	Frames [protocol.UpdateBackup]Frame
 
@@ -355,80 +337,34 @@ type Client struct {
 	Session Session
 
 	// frame
-	MovementKey       int
-	skipFrame         bool // used in demo playback
-	FPSCount          int
-	VideoInitialized  bool
-	extraTime         float64
-	allowRemoteCmd    bool
-	imitatedClientNum int
-	imitatedOSNum     int
-	ServerActive      bool
-	// StatusBarUpdates counts the frames the status bar was drawn in since it last
-	// changed. Past the number of video pages it is left alone.
-	StatusBarUpdates int
+	skipFrame        bool // used in demo playback
+	FPSCount         int
+	VideoInitialized bool
+	extraTime        float64
+	allowRemoteCmd   bool
+	ServerActive     bool
+	// StatusBarChanges counts the changes to what the status bar shows. The
+	// HUD draws the bar again when it moves on.
+	StatusBarChanges int
 
-	// player input
-	PreselectedWeapon      int
-	ForwardButton          Button
-	BackButton             Button
-	MoveLeftButton         Button
-	MoveRightButton        Button
-	UseButton              Button
-	JumpButton             Button
-	AttackButton           Button
-	UpButton               Button
-	DownButton             Button
-	impulse                int
-	otherImpulse           int
-	idleWeaponList         [8]byte
-	attackOutgoingSequence uint
-	extraMsec              float64
+	Input Input
 
-	// movement prediction
-	crouchOldOrigin qmath.Vec3
-	crouchOldZ      float32
-	crouchExtra     float32
-	crouchSpeed     float32
-	lerpLastSeq     int
-	lerpTimes       [3]float64
-	lerpOrigin      [3]qmath.Vec3
-	lerpOff         [2]bool
-	lerpOffNext     bool
-	lerpLatency     float64
+	prediction prediction
 
-	// the spectator camera
-	desiredPosition qmath.Vec3 // where the camera wants to be
-	camLocked       bool
-	oldButtons      int
-	camLastViewTime float64
-	SpecTrack       int // player# of who we are tracking
-	AutoCam         int
-	idealTrack      int
-	lastLock        float32
-	camLastLockTime float32
+	Camera Camera
 
 	// packet being read
 	netFrom    sys.Addr
 	netMessage protocol.Buffer
 
-	// server messages and downloads
-	oldParseCountMod      int
-	parseCountMod         int
-	parseCountTime        float64
-	chunkedDownloadNumber int // bumped per file header, never reset
-	chunkedSize           int
-	chunkedReceivedBytes  int
-	chunkedFirstBlock     int
-	chunkedBlockCycle     int
-	chunkedLastPushTime   float64
-	uploadData            []byte
-	uploadPos             int
-	uploadSize            int
-	CenterString          string
-	CenterTimeStart       float32 // for slow victory printing
-	CenterTimeOff         float32
-	CenterLines           int
+	// server messages
+	oldParseCountMod int
+	parseCountMod    int
+	parseCountTime   float64
+	CenterString     string
+	CenterTimeStart  float32 // for slow victory printing
+	CenterTimeOff    float32
+	CenterLines      int
 
 	// entities
 	modelNames            [numKnownModels]string
@@ -439,136 +375,39 @@ type Client struct {
 	mvdFixAngle           int
 	mvdInterpolateOld     float32
 
-	// temporary entities
-	playerBeamEnd  qmath.Vec3
-	explosionsHead explosion
-	freeExplosions *explosion // the free ones, linked
-	explosionModel *model.Model
-	bolt1Model     *model.Model
-	bolt2Model     *model.Model
-	bolt3Model     *model.Model
-	sfxWizHit      *sound.Effect
-	sfxKnightHit   *sound.Effect
-	sfxTink1       *sound.Effect
-	sfxRic1        *sound.Effect
-	sfxRic2        *sound.Effect
-	sfxRic3        *sound.Effect
-	sfxExplosion   *sound.Effect
-
 	// view
 	damageTime  float32
 	damageRoll  float32
 	damagePitch float32
 	shiftEmpty  colorShift
 	Blend       [4]float32 // rgba 0.0 - 1.0
-	// gfx/rgbmap: a palette, then a bit count, box counts and the colors of
-	// each box
-	rgbMapCounts  []byte
-	rgbMapOffsets []uint32
-	rgbMapColors  []byte
-	bobTime       float64
-	bob           float32
-	viewFrame     *Frame
-	viewMessage   *PlayerState
-	basePalette   []byte
-	colormap      []byte
+	bobTime     float64
+	bob         float32
+	basePalette []byte
+	colormap    []byte
 
-	// demo playback and recording
-	oldDemoTime        float32
-	nextDemoTime       float32
-	timeDemoLastFrame  float32 // to meter out one message a frame
-	timeDemoStartFrame int     // frame count at start
-	timeDemoStartTime  float32 // realtime at second frame of timedemo
-	recordFile         *os.File
-	playbackRecordTime float32
-	demoCache          protocol.Buffer
-	demoCacheAvailable bool
-	playbackFile       *os.File
-	demoScratch        [userCmdSize]byte // a local array would escape through the file
-	demoPrevTime       float32
-	demoName           string
-	autoRecording      bool
-	tempDemoReady      bool
-	demoAutoMatchName  string
-	autoStartTime      float32
-	DemoStartTime      float64
+	Playback Playback
 
-	// demo capture
-	capturing       bool
-	movieFirstFrame bool
-	movieStartTime  float64
-	movieLen        float64
-	movieFrameCount int
-	imageExt        string // 3 chars
-	movieStartDate  time.Time
+	recorder recorder
+	movie    movie
 
-	// teamplay
-	suppress              bool
-	teamVars              teamVars
-	macroBuf              string
-	nearbyFrameCount      int
-	ourLastPlayerNum      int
-	TeamTopColor          int
-	TeamBottomColor       int
-	EnemyTopColor         int
-	EnemyBottomColor      int
-	locations             *location
-	locationNameRecursive bool
+	// team messages, with Teamplay among the large tables
+	TeamSkins  TeamSkins
+	locations  locations
+	Triggers   Triggers
+	MsgFilters MsgFilters
 
-	// teamplay items and triggers
-	msgTriggers     *msgTrigger
-	lastMap         string
-	pickupFlags     int
-	tookFlags       int
-	pointFlags      int
-	lastWeaponModel *model.Model
-	filterStrings   [8]string
-	numFilters      int
+	Match Match
 
-	// match tools
-	matchInfo          matchInfo
-	matchState         matchState
-	matchTempDir       string
-	AutoShotCountdown  int
-	AutoMatchName      string
-	mapGroups          *mapGroup
-	lastSystemMapGroup *mapGroup
-	mapGroupsInit      bool
+	MapGroups MapGroups
 
-	// match log
-	logFile          *os.File
-	logWriter        *bufio.Writer // stdio buffering
-	logFilename      string
-	autoLogging      bool
-	logAutoMatchName string
-	tempLogReady     bool
-	logAutoStartTime float32
+	log consoleLog
 
-	// frag messages
-	numWeaponClasses int
-	fragMsgIndexes   [26]int
-	flagDropped      bool
-	flagTouched      bool
-	flagCaptured     bool
-	statsLastGameDir string
-
-	// ignore lists
-	ignoreTeamList [maxTeamIgnoreList]string // 16 chars each
-	floodList      [floodListSize]floodEntry
-	floodIndex     int
-	// ignored names, replayed newest first
-	ignoredNames []string
-
-	// f_ replies and file checks
-	rulesetReplyTime float32
-	modReplyTime     float32
-	versionReplyTime float32
-	skinsReplyTime   float32
-	serverReplyTime  float32
-	fileWarnTime     float32
-	fileChecks       [numCheckedFiles]fileCheck
-
-	ruleset *ruleset
+	ruleset   ruleset // a copy of the one in effect
+	imitation imitation
+	ignore    ignore
+	checks    checks
+	upload    upload
 
 	// The large tables come last to keep what the frame reads most at small
 	// offsets.
@@ -583,15 +422,12 @@ type Client struct {
 	oldPlayerStates  [protocol.MaxClients]PlayerState
 	projectiles      [maxProjectiles]projectile
 	oldProjectiles   [maxProjectiles]projectile
-	beams            [maxBeams]beam
-	explosions       [maxExplosions]explosion
+	tempEntities     tempEntities
 	netMessageBuffer [protocol.MaxMsgLen * 2]byte
 	PacketLatency    [netTimings]int
-	chunkedReceived  [maxChunks]int
-	modelItems       [protocol.MaxModels]*item
-	weaponClasses    [maxWeaponClasses]weaponClass
-	fragFile         fragFile
-	fragStats        [protocol.MaxClients]fragStats
+	Download         Download
+	Teamplay         Teamplay
+	FragStats        FragStats
 
 	// the game, wiped at every server signon, and its entities
 	Game     Game
@@ -607,19 +443,42 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.mixer = mixer
 	c.mouse = mouse
 
-	c.crouchSpeed = 100
-	c.lerpLatency = 0.01
+	c.Camera = Camera{game: &c.Game, session: &c.Session, move: &c.moveState, mouse: mouse, statusBar: &c.StatusBarChanges}
+	c.Input = Input{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, camera: &c.Camera, mouse: mouse, movie: &c.movie}
+	c.prediction = prediction{game: &c.Game, session: &c.Session, move: &c.moveState, players: &c.predictedPlayers}
+	c.tempEntities = tempEntities{game: &c.Game, session: &c.Session, scene: &c.Scene, renderer: renderer, mixer: mixer, move: &c.moveState, input: &c.Input}
+	c.imitation = imitation{session: &c.Session}
+	c.ignore = ignore{game: &c.Game, session: &c.Session}
+	c.checks = checks{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, imitation: &c.imitation}
+	c.Download = Download{session: &c.Session}
+	c.upload = upload{session: &c.Session}
+	c.log = consoleLog{session: &c.Session}
+	c.FragStats = FragStats{game: &c.Game, session: &c.Session}
+	c.movie = movie{session: &c.Session, host: host}
+	c.recorder = recorder{game: &c.Game, session: &c.Session, entities: &c.entities, move: &c.moveState, scene: &c.Scene, netMessage: &c.netMessage}
+	c.Playback = Playback{game: &c.Game, session: &c.Session, camera: &c.Camera, movie: &c.movie, recorder: &c.recorder}
+	c.Match = Match{game: &c.Game, session: &c.Session, renderer: renderer, log: &c.log, recorder: &c.recorder, stats: &c.FragStats}
+	c.locations = locations{game: &c.Game, session: &c.Session, mapGroups: &c.MapGroups}
+	c.Triggers = Triggers{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, mixer: mixer}
+	c.TeamSkins = TeamSkins{game: &c.Game, camera: &c.Camera}
+	c.Teamplay = Teamplay{
+		game: &c.Game, session: &c.Session, camera: &c.Camera, move: &c.moveState, modelIndices: &c.ModelIndices, mixer: mixer, shiftEmpty: &c.shiftEmpty,
+		locations: &c.locations, triggers: &c.Triggers, skins: &c.TeamSkins, filters: &c.MsgFilters,
+	}
+
+	c.prediction.crouchSpeed = 100
+	c.prediction.lerpLatency = 0.01
 	c.shiftEmpty = colorShift{destColor: [3]int{130, 80, 50}}
-	c.nearbyFrameCount = -1
-	c.ourLastPlayerNum = -1
-	c.TeamTopColor = -1
-	c.EnemyTopColor = -1
-	c.pickupFlags = defaultPickupFlags
-	c.tookFlags = defaultTookFlags
-	c.pointFlags = defaultPointFlags
+	c.Teamplay.nearbyFrameCount = -1
+	c.TeamSkins.lastPlayerNum = -1
+	c.TeamSkins.TeamTopColor = -1
+	c.TeamSkins.EnemyTopColor = -1
+	c.Teamplay.pickupFlags = defaultPickupFlags
+	c.Teamplay.tookFlags = defaultTookFlags
+	c.Teamplay.pointFlags = defaultPointFlags
 	c.allowRemoteCmd = true
 	c.extraTime = 0.001
-	c.ruleset = &rulesetDefault
+	c.ruleset = rulesetDefault
 }
 
 // Host is what the client asks of the layers above it.
