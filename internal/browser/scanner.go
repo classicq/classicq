@@ -69,6 +69,7 @@ type serverInfo struct {
 	numSpectators uint32
 }
 
+const maxServers = 10000
 const maxConcurrentScans = 64
 const maxConcurrentPings = 32
 const pingInterval = 5000
@@ -492,7 +493,7 @@ func (s *scanner) sendPingRequest(scanned *scannedServer) {
 
 /* Caller must hold the mutex */
 func (s *scanner) addServer(newAddr *sys.Addr) *scannedServer {
-	if s.numServers > 10000 {
+	if s.numServers >= maxServers {
 		return nil
 	}
 
@@ -991,27 +992,23 @@ func (s *scanner) dataUpdated() bool {
 }
 
 // serverList returns the servers that answered and clears the update flag.
-// Past 10000 known servers it returns nothing and leaves numservers alone.
 func (s *scanner) serverList(numServers *uint) []*serverInfo {
 	s.mu.Lock()
 
-	var servers []*serverInfo
-	if s.numServers <= 10000 {
-		servers = make([]*serverInfo, 0, s.numServers)
+	servers := make([]*serverInfo, 0, s.numServers)
 
-		scanned := s.servers
-		for i := uint(0); i < s.numServers; i++ {
-			if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
-				servers = append(servers, &scanned.info)
-			}
-
-			scanned = scanned.next
+	scanned := s.servers
+	for i := uint(0); i < s.numServers; i++ {
+		if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
+			servers = append(servers, &scanned.info)
 		}
 
-		*numServers = uint(len(servers))
-
-		s.updated = false
+		scanned = scanned.next
 	}
+
+	*numServers = uint(len(servers))
+
+	s.updated = false
 
 	s.mu.Unlock()
 
