@@ -5,6 +5,7 @@
 package client
 
 import (
+	"bufio"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -523,15 +524,25 @@ type Playback struct {
 	timeDemoStartFrame int     // frame count at start
 	timeDemoStartTime  float32 // realtime at second frame of timedemo
 	file               *os.File
+	in                 bufio.Reader      // reads file
 	scratch            [userCmdSize]byte // a local array would escape through the file
 	prevTime           float32
 	StartTime          float64
 }
 
 func (p *Playback) read(buf []byte) {
-	if _, err := io.ReadFull(p.file, buf); err != nil {
+	if _, err := io.ReadFull(&p.in, buf); err != nil {
 		qerr.Errorf("unexpected end of demo")
 	}
+}
+
+// peek returns the next n bytes of the demo without taking them.
+func (p *Playback) peek(n int) []byte {
+	buf, err := p.in.Peek(n)
+	if err != nil {
+		qerr.Errorf("unexpected end of demo")
+	}
+	return buf
 }
 
 func (p *Playback) readByte() byte {
@@ -542,11 +553,6 @@ func (p *Playback) readByte() byte {
 func (p *Playback) readInt32() int {
 	p.read(p.scratch[:4])
 	return int(lei32(p.scratch[:]))
-}
-
-func (p *Playback) readFloat32() float32 {
-	p.read(p.scratch[:4])
-	return lef32(p.scratch[:])
 }
 
 func (c *Client) getDemoMessage() bool {
@@ -582,11 +588,12 @@ func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 
 	var demoTime float32
 	for {
-		// read the time from the packet
-		sizeofDemotime := int64(4)
+		// The time of the packet is only peeked at. It stays in the file
+		// until the packet is due.
+		timeSize := 4
 		if p.session.mvdPlayback {
-			sizeofDemotime = 1
-			newTime := p.readByte()
+			timeSize = 1
+			newTime := p.peek(1)[0]
 			demoTime = float32(float64(p.prevTime) + float64(newTime)*0.001)
 			if p.session.DemoTime-float64(p.nextTime) > 0.0001 && p.nextTime != demoTime {
 				p.oldTime = p.nextTime
@@ -597,7 +604,7 @@ func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 				p.nextTime = demoTime
 			}
 		} else {
-			demoTime = p.readFloat32()
+			demoTime = lef32(p.peek(4))
 		}
 
 		if p.session.firstDemoStamp == -1 {
@@ -614,8 +621,7 @@ func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 				p.timeDemoLastFrame = demoTime
 			} else if demoTime > p.timeDemoLastFrame {
 				p.timeDemoLastFrame = demoTime
-				p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-				return false, false                          // already read this frame's message
+				return false, false // already read this frame's message
 			}
 			if p.timeDemoStartTime == 0 && p.session.State == Active {
 				p.timeDemoStartTime = float32(sys.Seconds())
@@ -625,16 +631,14 @@ func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 		} else if p.game.Paused&pausedServer == 0 && p.session.State == Active { // always grab until fully connected
 			if p.session.mvdPlayback {
 				if p.nextTime < demoTime {
-					p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false, false                          // don't need another message yet
+					return false, false // don't need another message yet
 				}
 			} else {
 				if p.session.DemoTime < float64(demoTime) {
 					if p.session.DemoTime+1.0 < float64(demoTime) {
 						p.session.DemoTime = float64(demoTime) - 1.0 // too far back
 					}
-					p.file.Seek(-sizeofDemotime, io.SeekCurrent) // rewind back to time
-					return false, false                          // don't need another message yet
+					return false, false // don't need another message yet
 				}
 			}
 		} else {
@@ -645,6 +649,7 @@ func (p *Playback) nextMessage(msg *protocol.Buffer) (got, oversized bool) {
 			p.prevTime = demoTime
 		}
 
+		p.in.Discard(timeSize)
 		kind := p.readByte() // get the msg type
 
 		read := false
@@ -1121,6 +1126,7 @@ func (c *Client) playCommand() {
 		console.Printf("Playing demo from %s\n", qtext.FileName(name))
 	}
 
+	c.Playback.in.Reset(c.Playback.file)
 	dump.Header(qtext.FileName(name))
 
 	c.Session.DemoPlayback = true
