@@ -465,6 +465,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 
 	c.Camera = Camera{game: &c.Game, session: &c.Session, move: &c.moveState, mouse: mouse, statusBar: &c.StatusBarUpdates}
 	c.Input = Input{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, camera: &c.Camera, mouse: mouse, movie: &c.movie}
+	c.prediction = prediction{game: &c.Game, session: &c.Session, move: &c.moveState, players: &c.predictedPlayers}
 	c.imitation = imitation{session: &c.Session}
 	c.ignore = ignore{game: &c.Game, session: &c.Session}
 	c.checks = checks{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, imitation: &c.imitation}
