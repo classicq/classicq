@@ -189,11 +189,11 @@ type Renderer struct {
 	numDynVerts      uint32
 	numBatches       uint32
 	viewport         [4]float32
-	hasViewport      int
+	hasViewport      bool
 	autoidModelView  [16]float32
 	autoidProjection [16]float32
 	autoidViewport   [4]int
-	autoidValid      int
+	autoidValid      bool
 
 	// the world of the current map
 	world           *model.Model // nil between maps
@@ -306,7 +306,7 @@ type Renderer struct {
 	// 2D quads of the frame
 	numUIVerts     uint32
 	numUIBatches   uint32
-	warnedOverflow int
+	warnedOverflow bool
 
 	// pictures of gfx.wad and the character set
 	drawInited   byte
@@ -329,7 +329,7 @@ type Renderer struct {
 
 	// text being drawn
 	textRendering int
-	coloredText   int
+	coloredText   bool
 	fontColor     [4]byte
 
 	// crosshair

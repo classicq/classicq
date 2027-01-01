@@ -77,7 +77,7 @@ const maxUIVerts = 65536
 
 type uiBatch struct {
 	texNum    int
-	alphaTest int
+	alphaTest bool
 	firstVert uint32
 	numVerts  uint32
 	orthoW    float32
@@ -918,8 +918,8 @@ func (r *Renderer) resetBatches() {
 	r.numIndices = 0
 	r.numBatches = 0
 	r.numDynVerts = 0
-	r.hasViewport = 0
-	r.autoidValid = 0
+	r.hasViewport = false
+	r.autoidValid = false
 }
 
 // allocIndices returns count indices to fill and the position of the first,
@@ -972,7 +972,7 @@ func (r *Renderer) setViewport(x, y, w, h float32) {
 	r.viewport[1] = y
 	r.viewport[2] = w
 	r.viewport[3] = h
-	r.hasViewport = 1
+	r.hasViewport = true
 }
 
 func (r *Renderer) setSceneUploader(fn func(copy *sdl.GPUCopyPass)) {
@@ -983,7 +983,7 @@ func (r *Renderer) setSceneMatrices(modelView, projection []float32, viewport []
 	copy(r.autoidModelView[:], modelView[:16])
 	copy(r.autoidProjection[:], projection[:16])
 	copy(r.autoidViewport[:], viewport[:4])
-	r.autoidValid = 1
+	r.autoidValid = true
 }
 
 // scene render pass: clear + all recorded 2D batches
@@ -1069,7 +1069,7 @@ func (r *Renderer) recordScenePass() {
 	if r.numBatches != 0 {
 		var curDepthMin, curDepthMax float32 = 0.0, 1.0
 
-		if r.hasViewport != 0 {
+		if r.hasViewport {
 			vp := sdl.GPUViewport{X: r.viewport[0], Y: r.viewport[1], W: r.viewport[2], H: r.viewport[3], MinDepth: 0.0, MaxDepth: 1.0}
 			sdl.SetGPUViewport(pass, &vp)
 		}
@@ -1090,7 +1090,7 @@ func (r *Renderer) recordScenePass() {
 
 			if b.depthMin != curDepthMin || b.depthMax != curDepthMax {
 				var vp sdl.GPUViewport
-				if r.hasViewport != 0 {
+				if r.hasViewport {
 					vp.X, vp.Y, vp.W, vp.H = r.viewport[0], r.viewport[1], r.viewport[2], r.viewport[3]
 				} else {
 					vp.X, vp.Y, vp.W, vp.H = 0.0, 0.0, float32(r.sceneWidth), float32(r.sceneHeight)
@@ -1145,7 +1145,7 @@ func (r *Renderer) recordScenePass() {
 			sdl.DrawGPUIndexedPrimitives(pass, b.numIndices, 1, b.firstIndex, 0, 0)
 		}
 
-		if r.hasViewport != 0 {
+		if r.hasViewport {
 			vp := sdl.GPUViewport{X: 0.0, Y: 0.0, W: float32(r.sceneWidth), H: float32(r.sceneHeight), MinDepth: 0.0, MaxDepth: 1.0}
 			sdl.SetGPUViewport(pass, &vp)
 		}
@@ -1164,7 +1164,7 @@ func (r *Renderer) recordScenePass() {
 			}
 			prefs := r.texTable[b.texNum].prefs
 
-			if b.alphaTest != 0 {
+			if b.alphaTest {
 				sdl.BindGPUGraphicsPipeline(pass, r.uiAlphaTestPipe)
 			} else {
 				sdl.BindGPUGraphicsPipeline(pass, r.uiPipe)
@@ -1361,7 +1361,7 @@ func (r *Renderer) endDeviceFrame() bool {
 // SceneMatrices copies out the matrices and the viewport of the 3D view drawn
 // last and reports whether there was one.
 func (r *Renderer) SceneMatrices(modelView, projection []float32, viewport []int) bool {
-	if r.autoidValid == 0 {
+	if !r.autoidValid {
 		return false
 	}
 	copy(modelView, r.autoidModelView[:])
