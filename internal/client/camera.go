@@ -24,7 +24,7 @@ type Camera struct {
 	session   *Session
 	move      *pmove.State
 	mouse     *input.Mouse
-	statusBar *int // the client's StatusBarUpdates
+	statusBar *int // the client's StatusBarChanges
 
 	desiredPosition qmath.Vec3 // where the camera wants to be
 	locked          bool
@@ -111,7 +111,7 @@ func (cam *Camera) unlock() {
 
 	cam.AutoCam = CamNone
 	cam.locked = false
-	*cam.statusBar = 0
+	*cam.statusBar++
 }
 
 func (cam *Camera) lock(playerNum int) {
@@ -131,7 +131,7 @@ func (cam *Camera) lock(playerNum int) {
 
 	cam.SpecTrack = playerNum
 	cam.locked = false
-	*cam.statusBar = 0
+	*cam.statusBar++
 }
 
 func (cam *Camera) trace(vec1, vec2 qmath.Vec3) pmove.Trace {
@@ -476,7 +476,7 @@ func (cam *Camera) tryLock() {
 	}
 
 	if cam.AutoCam != oldAutocam || cam.SpecTrack != oldSpecTrack {
-		*cam.statusBar = 0
+		*cam.statusBar++
 	}
 }
 

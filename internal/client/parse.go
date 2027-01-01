@@ -733,7 +733,7 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 		}
 	}
 
-	c.StatusBarUpdates = 0
+	c.StatusBarChanges++
 
 	colorsChanged := allKeys || key == "topcolor" || key == "bottomcolor"
 	teamChanged := allKeys || key == "team"
@@ -1146,11 +1146,10 @@ func (c *Client) setStat(stat int, value int) {
 		}
 	}
 
-	c.StatusBarUpdates = 0
+	c.StatusBarChanges++
 
 	if stat == protocol.StatItems {
 		// set flash times
-		c.StatusBarUpdates = 0
 		for j := range 32 {
 			if value&(1<<j) != 0 && c.Game.Stats[stat]&(1<<j) == 0 {
 				c.Game.ItemGetTime[j] = float32(c.Game.Time)
@@ -1368,7 +1367,7 @@ func (c *Client) parseServerMessage() {
 			c.mixer.Stop(i>>3, i&7)
 
 		case protocol.SvcUpdateFrags:
-			c.StatusBarUpdates = 0
+			c.StatusBarChanges++
 			i = c.netMessage.ReadUint8()
 			if uint(i) >= protocol.MaxClients {
 				qerr.Errorf("svc_updatefrags for a bad player number")

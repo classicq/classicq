@@ -127,7 +127,7 @@ func (h *HUD) drawInventory() {
 			}
 
 			if flashOn > 1 {
-				h.client.StatusBarUpdates = 0 // force update to remove flash
+				h.updates = 0 // force update to remove flash
 			}
 		}
 	}
@@ -166,13 +166,13 @@ func (h *HUD) drawInventory() {
 			time := h.client.Game.ItemGetTime[17+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			} else {
 				h.drawPic(192+i*16, -16, h.items[i], 16, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			}
 		}
 	}
@@ -183,13 +183,13 @@ func (h *HUD) drawInventory() {
 			time := h.client.Game.ItemGetTime[28+i]
 			if time != 0 && float64(time) > h.client.Game.Time-2 && flashOn != 0 {
 				// flash frame
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			} else {
 				h.drawPic(320-32+i*8, -16, h.sigils[i], 8, 16)
 			}
 
 			if time != 0 && float64(time) > h.client.Game.Time-2 {
-				h.client.StatusBarUpdates = 0
+				h.updates = 0
 			}
 		}
 	}
@@ -327,7 +327,7 @@ func (h *HUD) drawFace() {
 	var anim int
 	if h.client.Game.Time <= float64(h.client.Game.FaceAnimTime) {
 		anim = 1
-		h.client.StatusBarUpdates = 0 // make sure the anim gets drawn over
+		h.updates = 0 // make sure the anim gets drawn over
 	} else {
 		anim = 0
 	}
@@ -488,7 +488,7 @@ func (h *HUD) drawCompactBare() {
 }
 
 func (h *HUD) drawSoloScoreboard() {
-	h.client.StatusBarUpdates = 0 // because time display changes every second
+	h.updates = 0 // because time display changes every second
 
 	h.drawPic(0, 0, h.scoreBar, 320, 24)
 

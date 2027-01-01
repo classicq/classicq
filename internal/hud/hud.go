@@ -25,6 +25,11 @@ type HUD struct {
 	Lines   int
 	xOffset int
 
+	// updates counts the frames the bar was drawn in since it last changed.
+	// Past the number of video pages the bar is left alone.
+	updates int
+	changes int // the client's StatusBarChanges at the last draw
+
 	showScores     bool
 	showTeamScores bool
 
@@ -121,12 +126,12 @@ func (h *HUD) showTeamScoresCommand() {
 	}
 
 	h.showTeamScores = true
-	h.client.StatusBarUpdates = 0
+	h.updates = 0
 }
 
 func (h *HUD) hideTeamScoresCommand() {
 	h.showTeamScores = false
-	h.client.StatusBarUpdates = 0
+	h.updates = 0
 }
 
 func (h *HUD) showScoresCommand() {
@@ -135,12 +140,12 @@ func (h *HUD) showScoresCommand() {
 	}
 
 	h.showScores = true
-	h.client.StatusBarUpdates = 0
+	h.updates = 0
 }
 
 func (h *HUD) hideScoresCommand() {
 	h.showScores = false
-	h.client.StatusBarUpdates = 0
+	h.updates = 0
 }
 
 // ScoresShown reports whether +showscores is held.
@@ -151,7 +156,7 @@ func (h *HUD) TeamScoresShown() bool { return h.showTeamScores }
 
 // Invalidate has the next frame draw the whole bar again.
 func (h *HUD) Invalidate() {
-	h.client.StatusBarUpdates = 0 // update next frame
+	h.updates = 0 // update next frame
 }
 
 // LoadPictures loads the pictures of the bar. The host calls it when the
@@ -316,12 +321,17 @@ func (h *HUD) FreePictures() {
 // Draw draws the status bar and, while the scores are held or the player
 // is dead, the scoreboard over the view.
 func (h *HUD) Draw() {
+	if h.changes != h.client.StatusBarChanges {
+		h.changes = h.client.StatusBarChanges
+		h.updates = 0
+	}
+
 	headsUp := !(client.StatusBar.Float() != 0 || client.ViewSize.Float() < 100)
-	if h.client.StatusBarUpdates >= h.renderer.NumPages && !headsUp {
+	if h.updates >= h.renderer.NumPages && !headsUp {
 		return
 	}
 
-	h.client.StatusBarUpdates++
+	h.updates++
 
 	if centerBar.Float() != 0 {
 		h.xOffset = int((h.renderer.ConWidth - 320) >> 1)
@@ -363,7 +373,7 @@ func (h *HUD) Draw() {
 	}
 
 	if h.showScores || h.showTeamScores || h.client.Game.Stats[protocol.StatHealth] <= 0 {
-		h.client.StatusBarUpdates = 0
+		h.updates = 0
 	}
 
 	// clear the sides the bar leaves uncovered

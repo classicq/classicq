@@ -339,9 +339,9 @@ type Client struct {
 	extraTime        float64
 	allowRemoteCmd   bool
 	ServerActive     bool
-	// StatusBarUpdates counts the frames the status bar was drawn in since it last
-	// changed. Past the number of video pages it is left alone.
-	StatusBarUpdates int
+	// StatusBarChanges counts the changes to what the status bar shows. The
+	// HUD draws the bar again when it moves on.
+	StatusBarChanges int
 
 	Input Input
 
@@ -439,7 +439,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.mixer = mixer
 	c.mouse = mouse
 
-	c.Camera = Camera{game: &c.Game, session: &c.Session, move: &c.moveState, mouse: mouse, statusBar: &c.StatusBarUpdates}
+	c.Camera = Camera{game: &c.Game, session: &c.Session, move: &c.moveState, mouse: mouse, statusBar: &c.StatusBarChanges}
 	c.Input = Input{game: &c.Game, session: &c.Session, ruleset: &c.ruleset, camera: &c.Camera, mouse: mouse, movie: &c.movie}
 	c.prediction = prediction{game: &c.Game, session: &c.Session, move: &c.moveState, players: &c.predictedPlayers}
 	c.TempEntities = TempEntities{game: &c.Game, session: &c.Session, scene: &c.Scene, renderer: renderer, mixer: mixer, move: &c.moveState, input: &c.Input}
