@@ -693,6 +693,7 @@ func (s *scanner) checkTimeouts() {
 		if scanned.sendTime+serverTimeout <= now {
 			scanned.info.pingTime = 999999
 			scanned.info.status = serverFailed
+			s.updated = true
 
 			if prev != nil {
 				prev.nextPinging = scanned.nextPinging
