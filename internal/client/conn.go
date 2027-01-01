@@ -301,7 +301,6 @@ func (cn *Conn) initThread() int {
 		if err == nil {
 			cn.resendTime = 0
 			cn.state.Store(stateSendChallenge)
-			cn.outgoingSequence = 1
 			cn.incomingSequence = 0
 			cn.incomingReliableXor = 0
 			cn.outgoingReliableXor = 0
@@ -572,8 +571,11 @@ func (cn *Conn) doReceive() {
 					copy(buf[1:], "new\x00")
 					cn.appendReliable(buf[:5])
 
+					cn.mu.Lock()
 					cn.lastMoveSendTime = sys.Micros() - uint64(cn.frameMicros)
 					cn.moveTimeCounter = 0
+					cn.mu.Unlock()
+
 					cn.state.Store(stateConnected)
 				} else {
 					sys.Printf("Unknown packet from server: %d\n", buf[4])
@@ -650,15 +652,22 @@ func (cn *Conn) doSend() {
 	now := sys.Micros()
 
 	// Just to avoid catastrophy with buggy Micros() implementations
+	cn.mu.Lock()
 	if cn.lastMoveSendTime+1000000 < now {
 		cn.lastMoveSendTime = now
 	}
+	cn.mu.Unlock()
 
 	if cn.state.Load() == stateConnected {
 		cn.generateFrames()
 
 		for {
+			// The packet is put together under the lock because the main
+			// thread adds frames, commands and teleports at any time.
+			cn.mu.Lock()
+
 			if cn.framesToSend == 0 {
+				cn.mu.Unlock()
 				break
 			}
 
@@ -685,14 +694,11 @@ func (cn *Conn) doSend() {
 
 			buf[11] = protocol.SequenceCRC(buf[12:], int(i-12), int(cn.outgoingSequence))
 
-			cn.mu.Lock()
 			if cn.frames[cn.outgoingSequence&protocol.UpdateMask].deltaSequence != -1 {
 				buf[i] = protocol.ClcDelta
 				buf[i+1] = byte(cn.frames[cn.outgoingSequence&protocol.UpdateMask].deltaSequence)
 				i += 2
 			}
-
-			cn.mu.Unlock()
 
 			if cn.sendTeleport != 0 {
 				buf[i] = protocol.ClcTMove
@@ -704,8 +710,6 @@ func (cn *Conn) doSend() {
 
 			if cn.reliableSent == 0 {
 				// Now append as many reliable buffers as we can fit
-				cn.mu.Lock()
-
 				j := uint32(0)
 				reliable := cn.reliableHead
 				for reliable != nil && i+uint(len(reliable.data)) < 1450 {
@@ -714,8 +718,6 @@ func (cn *Conn) doSend() {
 					reliable = reliable.next
 					j++
 				}
-
-				cn.mu.Unlock()
 
 				if j != 0 {
 					cn.reliableSent = j
@@ -727,21 +729,17 @@ func (cn *Conn) doSend() {
 			}
 
 			// Drain unreliable buffer (no ack gate)
-			{
-				cn.mu.Lock()
-
-				for ub := cn.unreliableHead; ub != nil && i+uint(len(ub.data)) < 1450; ub = cn.unreliableHead {
-					copy(buf[i:], ub.data)
-					i += uint(len(ub.data))
-					cn.unreliableHead = ub.next
-				}
-
-				if cn.unreliableHead == nil {
-					cn.unreliableTail = nil
-				}
-
-				cn.mu.Unlock()
+			for ub := cn.unreliableHead; ub != nil && i+uint(len(ub.data)) < 1450; ub = cn.unreliableHead {
+				copy(buf[i:], ub.data)
+				i += uint(len(ub.data))
+				cn.unreliableHead = ub.next
 			}
+
+			if cn.unreliableHead == nil {
+				cn.unreliableTail = nil
+			}
+
+			cn.mu.Unlock()
 
 			cn.sendPacket(buf[:i], &cn.addr, 0)
 
@@ -810,9 +808,12 @@ func (cn *Conn) run() {
 
 			// Mmm, sanity checks...
 			if packet := cn.internalHead; packet != nil && packet.delayUntil > now+1000000 {
+				// the same packets wait in the client queue
+				cn.mu.Lock()
 				for ; packet != nil; packet = packet.internalNext {
 					packet.delayUntil = now
 				}
+				cn.mu.Unlock()
 			}
 
 			for packet := cn.internalHead; packet != nil && packet.delayUntil <= now; packet = cn.internalHead {
@@ -882,6 +883,7 @@ func newConn(hostString, userinfo string, qport uint16, ftex uint32, mouse *inpu
 	conn.ftex = ftex
 	conn.mouse = mouse
 	conn.state.Store(stateUninitialized)
+	conn.outgoingSequence = 1
 	conn.lastEntityUpdateFrame = -1
 
 	conn.setFPS(72)
