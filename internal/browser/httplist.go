@@ -79,13 +79,12 @@ func parseIPv4(token string, addr *sys.Addr) bool {
 
 // parseHTTPList collects the a.b.c.d:port entries of body, quoted or one a
 // line, into addrs and returns their number.
-func parseHTTPList(body string, addrs []sys.Addr) uint {
+func parseHTTPList(body string, addrs []sys.Addr) int {
 	var addr sys.Addr
-	count := uint(0)
-	maxAddrs := uint(len(addrs))
+	count := 0
 
 	p := 0
-	for p < len(body) && count < maxAddrs {
+	for p < len(body) && count < len(addrs) {
 		for p < len(body) && !(body[p] >= '0' && body[p] <= '9') {
 			p++
 		}
@@ -97,7 +96,7 @@ func parseHTTPList(body string, addrs []sys.Addr) uint {
 
 		if l := p - start; l >= 9 && l < 24 {
 			if parseIPv4(body[start:p], &addr) {
-				i := uint(0)
+				i := 0
 				for ; i < count; i++ {
 					if addrs[i].Equal(&addr) {
 						break
@@ -115,7 +114,7 @@ func parseHTTPList(body string, addrs []sys.Addr) uint {
 	return count
 }
 
-func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline uint64) uint {
+func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Bool, deadline uint64) int {
 	if !strings.HasPrefix(url, "http://") {
 		return 0
 	}
@@ -144,7 +143,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		resolveHost = qtext.Snprintf(264, "%s:80", host)
 	}
 
-	if quit.Load() != 0 || sys.Micros() >= deadline {
+	if quit.Load() || sys.Micros() >= deadline {
 		return 0
 	}
 
@@ -153,7 +152,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		return 0
 	}
 
-	if quit.Load() != 0 || sys.Micros() >= deadline {
+	if quit.Load() || sys.Micros() >= deadline {
 		return 0
 	}
 
@@ -162,7 +161,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		return 0
 	}
 
-	count := uint(0)
+	count := 0
 
 	request := qtext.Snprintf(512, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: classicQ\r\nConnection: close\r\n\r\n", path, host)
 
@@ -170,7 +169,7 @@ func fetchHTTPList(url string, addrs []sys.Addr, quit *atomic.Uint32, deadline u
 		response := make([]byte, httpListMaxResponse+1)
 		total := 0
 		closed := false
-		for total < httpListMaxResponse && quit.Load() == 0 && sys.Micros() < deadline {
+		for total < httpListMaxResponse && !quit.Load() && sys.Micros() < deadline {
 			r, err := s.Receive(response[total:httpListMaxResponse])
 			total += r
 			if err != nil {
