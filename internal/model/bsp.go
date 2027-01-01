@@ -209,7 +209,7 @@ func (m *Model) loadPlanes(l *lump) error {
 }
 
 // Returns the data of a named BSPX lump (or nil).
-func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []byte {
+func findBSPXLump(bspx *bspxHeader, lumpName string, data []byte) []byte {
 	if bspx == nil {
 		return nil
 	}
@@ -217,9 +217,6 @@ func findBSPXLump(bspx *bspxHeader, lumpName string, size *int, data []byte) []b
 	for i := range bspx.lumps {
 		l := &bspx.lumps[i]
 		if l.name == lumpName {
-			if size != nil {
-				*size = int(l.length)
-			}
 			return data[l.offset : l.offset+l.length]
 		}
 	}

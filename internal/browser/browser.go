@@ -23,7 +23,6 @@ type Browser struct {
 	scanner      *scanner
 	checkScanner bool
 	servers      []serverInfo // the list last taken from the scanner
-	serverCount  uint
 
 	open            bool
 	oldKeyDest      input.Dest
@@ -219,7 +218,6 @@ func (b *Browser) refresh() {
 	b.scanner = nil
 	b.servers = nil
 	b.selected = nil
-	b.serverCount = 0
 	b.scanner = newScanner(masterServers.String(), masterServersHTTP.String())
 	if b.scanner == nil {
 		b.setStatus("error creating server scanner!")
@@ -312,10 +310,9 @@ func (b *Browser) Frame(now float64) {
 	if b.scanner != nil {
 		if b.scanner.dataUpdated() {
 			b.servers = b.scanner.serverList()
-			b.serverCount = uint(len(b.servers))
 			b.followSelected()
 			b.countWidth = 1
-			for x := b.serverCount / 10; x != 0; x /= 10 {
+			for x := len(b.servers) / 10; x != 0; x /= 10 {
 				b.countWidth++
 			}
 			b.updateTabs()

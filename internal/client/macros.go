@@ -720,8 +720,7 @@ func (tp *Teamplay) printHiddenMessage(buf *string) {
 		line = qtext.Snprintf(4096, "%s: %s\n", name, parseFunChars(string(dest), true))
 	}
 
-	var offset int
-	flags := tp.categorize(line, &offset)
+	flags, offset := tp.categorize(line)
 
 	if flags == 2 {
 		tail, ok := tp.filters.filter(line[offset:])

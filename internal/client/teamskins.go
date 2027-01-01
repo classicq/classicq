@@ -25,7 +25,7 @@ type TeamSkins struct {
 	EnemyBottomColor int
 }
 
-func (ts *TeamSkins) calculateSkin(slot uint) {
+func (ts *TeamSkins) calculateSkin(slot int) {
 	var ourPlayerNum int
 
 	name := ts.game.Players[slot].userInfo.Value("skin")
@@ -58,7 +58,7 @@ func (ts *TeamSkins) calculateSkin(slot uint) {
 
 		state := &ts.game.Frames[ts.game.ParseCount&protocol.UpdateMask].Players[slot]
 		if state.MessageNum == ts.game.ParseCount {
-			effects := uint(state.effects)
+			effects := state.effects
 
 			if effects&(effectBlue|effectRed) == (effectBlue | effectRed) {
 				if isTeam && teamBothSkin.String() != "" {
@@ -85,7 +85,7 @@ func (ts *TeamSkins) calculateSkin(slot uint) {
 	ts.game.Players[slot].Skin = qtext.Truncate(name, 64)
 }
 
-func (ts *TeamSkins) calculateColors(slot uint) {
+func (ts *TeamSkins) calculateColors(slot int) {
 	var ourPlayerNum int
 
 	if ts.game.Spectator != 0 {
@@ -127,9 +127,7 @@ func (ts *TeamSkins) calculateColors(slot uint) {
 }
 
 func (ts *TeamSkins) recalculateSkins() {
-	var i uint
-
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
 			ts.calculateSkin(i)
 		}
@@ -137,9 +135,7 @@ func (ts *TeamSkins) recalculateSkins() {
 }
 
 func (ts *TeamSkins) recalculateColors() {
-	var i uint
-
-	for i = range protocol.MaxClients {
+	for i := range protocol.MaxClients {
 		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
 			ts.calculateColors(i)
 		}

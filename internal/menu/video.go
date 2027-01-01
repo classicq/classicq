@@ -49,7 +49,7 @@ var windowedResolutionNames = [...]string{
 	"2560x1440",
 }
 
-const numWindowedResolutions = uint(len(windowedResolutions))
+const numWindowedResolutions = len(windowedResolutions)
 
 var videoDisplayTypes = [...]string{
 	"Windowed",
@@ -74,12 +74,9 @@ func (m *Menu) videoCommand() {
 }
 
 func (m *Menu) drawVideo() {
-	var bottom uint
-
+	bottom := m.height
 	if centerMenu.Float() != 0 {
 		bottom = 200
-	} else {
-		bottom = uint(m.height)
 	}
 
 	m.drawPic(m.videoTitlePic, (320-216)/2, 4, 216, 24)
@@ -97,7 +94,11 @@ func (m *Menu) drawVideo() {
 	m.print(160-(6*8)-4, 60, "Display type:")
 	m.print(160-((len(videoDisplayTypes[m.videoType])*8)/2), 68, videoDisplayTypes[m.videoType])
 
-	modeLines := (bottom - 32 - 92) / 8
+	// A view too low for the list shows every mode.
+	modeLines := numWindowedResolutions
+	if bottom >= 32+92 {
+		modeLines = (bottom - 32 - 92) / 8
+	}
 
 	if m.videoType == 0 {
 		if m.videoWindowCursor >= numWindowedResolutions {
@@ -110,30 +111,26 @@ func (m *Menu) drawVideo() {
 			m.videoWindowBegin = m.videoWindowCursor - modeLines + 1
 		}
 
-		var maxWidth uint /* 16 */
-		var i uint
-		for i = 0; i < numWindowedResolutions; i++ {
-			if uint(len(windowedResolutionNames[i])) > maxWidth {
-				maxWidth = uint(len(windowedResolutionNames[i]))
-			}
+		maxWidth := 0
+		for _, name := range windowedResolutionNames {
+			maxWidth = max(maxWidth, len(name))
 		}
 
 		m.print(160-((16*8)/2), 84, "Available modes:")
-		var j uint
-		for i, j = m.videoWindowBegin, 0; i < numWindowedResolutions && j < modeLines; i, j = i+1, j+1 {
+		for i, j := m.videoWindowBegin, 0; i < numWindowedResolutions && j < modeLines; i, j = i+1, j+1 {
 			if !m.window.Fullscreen() && m.window.Width() == windowedResolutions[i].width && m.window.Height() == windowedResolutions[i].height {
-				m.printWhite(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
+				m.printWhite(160-(maxWidth*8)/2, 92+j*8, windowedResolutionNames[i])
 			} else {
-				m.print(160-int((maxWidth*8)/2), 92+int(j)*8, windowedResolutionNames[i])
+				m.print(160-(maxWidth*8)/2, 92+j*8, windowedResolutionNames[i])
 			}
 		}
 
-		m.drawCharacter(160-int((maxWidth*8)/2)-16, 92+int(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
+		m.drawCharacter(160-(maxWidth*8)/2-16, 92+(m.videoWindowCursor-m.videoWindowBegin)*8, 12+(int(sys.CurTime*4)&1))
 	}
 
-	m.print(160-(37*4), int(bottom)-24, "Left/right arrows change display type")
-	m.print(160-(35*4), int(bottom)-16, "Up/down arrows scroll the mode list")
-	m.print(160-(20*4), int(bottom)-8, "Enter selects a mode")
+	m.print(160-(37*4), bottom-24, "Left/right arrows change display type")
+	m.print(160-(35*4), bottom-16, "Up/down arrows scroll the mode list")
+	m.print(160-(20*4), bottom-8, "Enter selects a mode")
 }
 
 func (m *Menu) videoKey(key input.Key) {

@@ -42,9 +42,7 @@ func (r *Renderer) selectRun(pipe, tex int) {
 }
 
 func (r *Renderer) runIndices(count uint32) []uint32 {
-	var firstIndex uint32
-
-	idx := r.allocIndices(count, &firstIndex)
+	idx, firstIndex := r.allocIndices(count)
 	if idx == nil {
 		return nil
 	}
@@ -57,9 +55,7 @@ func (r *Renderer) runIndices(count uint32) []uint32 {
 
 // untextured triangle fan, center + ring
 func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath.Vec3, numEdges int) {
-	var firstVert uint32
-
-	v := r.allocVerts(uint32(1+numEdges), &firstVert)
+	v, firstVert := r.allocVerts(uint32(1 + numEdges))
 	if v == nil {
 		return
 	}
@@ -87,9 +83,7 @@ func (r *Renderer) emitFan(center *qmath.Vec3, ccol, ecol [4]byte, edges []qmath
 
 // texrect = {s1, t1, s2, t2}; uv order matches the GL quad
 func (r *Renderer) emitQuad(corners []qmath.Vec3, texRect []float32, col [4]byte) {
-	var firstVert uint32
-
-	v := r.allocVerts(4, &firstVert)
+	v, firstVert := r.allocVerts(4)
 	if v == nil {
 		return
 	}
@@ -131,8 +125,7 @@ func (r *Renderer) drawParticle(p *particle) {
 		return
 	}
 
-	var firstVert uint32
-	v := r.allocVerts(3, &firstVert)
+	v, firstVert := r.allocVerts(3)
 	if v == nil {
 		r.partFull = true
 		return
@@ -175,8 +168,7 @@ func (r *Renderer) endParticles() {
 		return
 	}
 
-	var firstIndex uint32
-	idx := r.allocIndices(r.partNumVerts, &firstIndex)
+	idx, firstIndex := r.allocIndices(r.partNumVerts)
 	if idx == nil {
 		return
 	}

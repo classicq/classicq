@@ -200,7 +200,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 	tab.serverIndex = nil
 
 	count := 0
-	for x := uint(0); x < b.serverCount; x++ {
+	for x := range b.servers {
 		if cf(tab, &b.servers[x]) {
 			count++
 		}
@@ -217,9 +217,9 @@ func (b *Browser) updateTab(tab *serverTab) {
 	tab.serverCount = count
 
 	i := 0
-	for x := uint(0); x < b.serverCount; x++ {
+	for x := range b.servers {
 		if cf(tab, &b.servers[x]) {
-			tab.serverIndex[i] = int(x)
+			tab.serverIndex[i] = x
 			i++
 		}
 	}
@@ -293,7 +293,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 func (b *Browser) updateFriendsTab(tab *serverTab) {
 	count := 0
 	for s := b.friends; s != nil; s = s.next {
-		for x := uint(0); x < b.serverCount; x++ {
+		for x := range b.servers {
 			if hasPlayer(s.name, &b.servers[x]) {
 				count++
 			}
@@ -316,10 +316,10 @@ func (b *Browser) updateFriendsTab(tab *serverTab) {
 
 	i := 0
 	for s := b.friends; s != nil; s = s.next {
-		for x := uint(0); x < b.serverCount; x++ {
+		for x := range b.servers {
 			if hasPlayer(s.name, &b.servers[x]) {
 				tab.friendLinks[i] = s
-				tab.serverIndex[i] = int(x)
+				tab.serverIndex[i] = x
 				i++
 			}
 		}

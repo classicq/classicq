@@ -24,10 +24,10 @@ const maxUIBatches = 4096
 func (r *Renderer) resetUI() {
 	r.numUIVerts = 0
 	r.numUIBatches = 0
-	r.warnedOverflow = 0
+	r.warnedOverflow = false
 }
 
-func (r *Renderer) uiQuad(texNum, alphaTest int,
+func (r *Renderer) uiQuad(texNum int, alphaTest bool,
 	x0, y0, x1, y1 float32,
 	s0, t0, s1, t1 float32,
 	rgba [4]byte) {
@@ -35,9 +35,9 @@ func (r *Renderer) uiQuad(texNum, alphaTest int,
 	oh := float32(r.ConHeight)
 
 	if r.numUIVerts+6 > maxUIVerts || r.numUIBatches >= maxUIBatches {
-		if r.warnedOverflow == 0 {
+		if !r.warnedOverflow {
 			console.Printf("Draw2D: batch overflow\n")
-			r.warnedOverflow = 1
+			r.warnedOverflow = true
 		}
 		return
 	}
@@ -445,10 +445,10 @@ func (r *Renderer) drawCharacter(x, y int, num byte) {
 	fcol := float32(float64(num&15) * 0.0625)
 
 	color := colorWhite
-	if r.coloredText != 0 {
+	if r.coloredText {
 		color = r.fontColor
 	}
-	r.uiQuad(r.charTexture, 1,
+	r.uiQuad(r.charTexture, true,
 		float32(x), float32(y), float32(x+8), float32(y+8),
 		fcol, frow, fcol+0.0625, frow+0.03125,
 		color)
@@ -465,13 +465,13 @@ func (r *Renderer) EndText() {
 	r.textRendering--
 
 	if r.textRendering == 0 {
-		r.coloredText = 0
+		r.coloredText = false
 	}
 }
 
 func (r *Renderer) beginColoredText() {
 	if r.textRendering == 0 {
-		r.coloredText = 1
+		r.coloredText = true
 	}
 
 	r.textRendering++
@@ -535,7 +535,7 @@ func (r *Renderer) DrawCrosshair() {
 			return
 		}
 
-		r.uiQuad(r.crosshairTexNum, 0,
+		r.uiQuad(r.crosshairTexNum, false,
 			r.crosshairX0, r.crosshairY0, r.crosshairX1, r.crosshairY1,
 			0, 0, 1, 1,
 			r.crosshairRGBA)
@@ -558,7 +558,7 @@ func (r *Renderer) alphaFillRGB(x, y, w, h int, red, green, blue, alpha float32)
 	col[2] = byte(blue * 255)
 	col[3] = byte(alpha * 255)
 
-	r.uiQuad(r.whiteTexture(), 0, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
+	r.uiQuad(r.whiteTexture(), false, float32(x), float32(y), float32(x+w), float32(y+h), 0, 0, 1, 1, col)
 }
 
 // AlphaFill blends the palette color c over a rectangle.
@@ -586,7 +586,7 @@ func (r *Renderer) FadeScreen() bool {
 	var col [4]byte
 	col[3] = byte(alpha * 255)
 
-	r.uiQuad(r.whiteTexture(), 0, 0, 0, float32(r.ConWidth), float32(r.ConHeight), 0, 0, 1, 1, col)
+	r.uiQuad(r.whiteTexture(), false, 0, 0, float32(r.ConWidth), float32(r.ConHeight), 0, 0, 1, 1, col)
 
 	return true
 }
@@ -680,7 +680,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	pic := &r.menuPlayerPic
 
 	// rebuild texture if the GPU device was torn down by vid_restart
-	if pic.texNum != 0 && r.lookupTexture(pic.texNum, nil) == nil {
+	if pic.texNum != 0 && r.lookupTexture(pic.texNum) == nil {
 		pic.texNum = 0
 		r.menuPlayerTop = -1
 		r.menuPlayerBottom = -1
@@ -833,7 +833,7 @@ func (r *Renderer) FreePicture(picture *Picture) {
 
 // DrawPicture draws a picture stretched to width by height.
 func (r *Renderer) DrawPicture(picture *Picture, x, y, width, height int) {
-	r.uiQuad(picture.texNum, 1,
+	r.uiQuad(picture.texNum, true,
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		picture.texCoords[0], picture.texCoords[1],
 		picture.texCoords[4], picture.texCoords[5],
@@ -848,7 +848,7 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y, width, height in
 	col[2] = byte(qtext.Bound(float32(0), blue, float32(1)) * 255)
 	col[3] = byte(qtext.Bound(float32(0), alpha, float32(1)) * 255)
 
-	r.uiQuad(picture.texNum, 0,
+	r.uiQuad(picture.texNum, false,
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		picture.texCoords[0], picture.texCoords[1],
 		picture.texCoords[4], picture.texCoords[5],
@@ -858,7 +858,7 @@ func (r *Renderer) drawPictureModulated(picture *Picture, x, y, width, height in
 // DrawSubPicture draws a part of a picture, given in pixels of the image,
 // stretched to width by height.
 func (r *Renderer) DrawSubPicture(picture *Picture, sx, sy, sw, sh float32, x, y, width, height int) {
-	r.uiQuad(picture.texNum, 1,
+	r.uiQuad(picture.texNum, true,
 		float32(x), float32(y), float32(x+width), float32(y+height),
 		sx*picture.widthScale, sy*picture.heightScale,
 		(sx+sw)*picture.widthScale, (sy+sh)*picture.heightScale,
@@ -943,7 +943,7 @@ func (r *Renderer) DrawNetGraph(latency *[netGraphWidth]int, sequence, lost, bot
 	r.updateTextureRGBA(r.netGraphTexture, r.netGraphPixels[:],
 		netGraphWidth, netGraphHeight, prefLinear)
 
-	r.uiQuad(r.netGraphTexture, 0,
+	r.uiQuad(r.netGraphTexture, false,
 		float32(x), float32(y), float32(x+netGraphWidth), float32(y+netGraphHeight),
 		0, 0, 1, 1, colorWhite)
 }

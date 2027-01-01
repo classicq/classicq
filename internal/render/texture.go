@@ -233,12 +233,9 @@ func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint
 	r.trackUpload(width * height * 4)
 }
 
-func (r *Renderer) lookupTexture(texNum int, prefs *int) *sdl.GPUTexture {
-	if texNum < 0 || texNum >= maxTextures || r.texTable[texNum].tex == nil {
+func (r *Renderer) lookupTexture(texNum int) *sdl.GPUTexture {
+	if texNum < 0 || texNum >= maxTextures {
 		return nil
-	}
-	if prefs != nil {
-		*prefs = r.texTable[texNum].prefs
 	}
 	return r.texTable[texNum].tex
 }
@@ -275,7 +272,7 @@ func (r *Renderer) bind(texNum int) {
 	r.boundTexture = texNum
 }
 
-func scaleDimensions(width, height int, scaledWidth, scaledHeight *int, mode int) {
+func scaleDimensions(width, height, mode int) (scaledWidth, scaledHeight int) {
 	w, h := width, height
 
 	// NPOT is native now, only picmip and the size cap remain
@@ -298,8 +295,7 @@ func scaleDimensions(width, height int, scaledWidth, scaledHeight *int, mode int
 		}
 	}
 
-	*scaledWidth = max(1, w)
-	*scaledHeight = max(1, h)
+	return max(1, w), max(1, h)
 }
 
 func prefsForTextureMode() int {
@@ -325,9 +321,7 @@ func prefsForMode(mode int) int {
 
 // data is RGBA, 4 bytes per pixel
 func (r *Renderer) upload32(data []byte, width, height int, mode int) {
-	var scaledWidth, scaledHeight int
-
-	scaleDimensions(width, height, &scaledWidth, &scaledHeight, mode)
+	scaledWidth, scaledHeight := scaleDimensions(width, height, mode)
 
 	pixels := data
 	if scaledWidth != width || scaledHeight != height {
@@ -392,9 +386,7 @@ func (r *Renderer) findTexture(identifier string) *namedTexture {
 }
 
 func (r *Renderer) loadTexture(identifier string, width, height int, data []byte, mode int, bpp int) int {
-	var scaledWidth, scaledHeight int
-
-	scaleDimensions(width, height, &scaledWidth, &scaledHeight, mode)
+	scaledWidth, scaledHeight := scaleDimensions(width, height, mode)
 
 	var glt *namedTexture
 	var crc uint32

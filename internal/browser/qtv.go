@@ -35,7 +35,7 @@ type qtvRequest struct {
 	request string
 	server  string
 
-	quit atomic.Int32
+	quit atomic.Bool
 }
 
 func (q *qtvRequest) status() qtvStatus {
@@ -75,7 +75,7 @@ func (q *qtvRequest) run() {
 
 			var buf [128]byte
 			var addr sys.Addr
-			for q.quit.Load() == 0 {
+			for !q.quit.Load() {
 				socket.Wait(time.Duration(50000) * time.Microsecond)
 
 				if r, _ := socket.Receive(buf[:len(buf)-1], &addr); r > 0 {
@@ -112,6 +112,6 @@ func newQTVRequest(server, request string) *qtvRequest {
 }
 
 func (q *qtvRequest) close() {
-	q.quit.Store(1)
+	q.quit.Store(true)
 	<-q.thread
 }

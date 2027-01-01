@@ -401,7 +401,6 @@ func (s *Screen) setupAutoID() {
 	visItem.Up = s.renderer.ViewUp
 	visItem.ViewOrigin = s.renderer.ViewOrigin
 
-	var winz float32
 	for j := range protocol.MaxClients {
 		state := &s.client.Game.Frames[s.client.Game.ParseCount&protocol.UpdateMask].Players[j]
 		info := &s.client.Game.Players[j]
@@ -432,7 +431,8 @@ func (s *Screen) setupAutoID() {
 		id := &s.autoIDs[s.autoIDCount]
 		id.player = info
 		origin := state.Origin
-		if projectPoint(origin[0], origin[1], origin[2]+28, model[:], project[:], view[:], &id.x, &id.y, &winz) != 0 {
+		if x, y, ok := projectPoint(origin[0], origin[1], origin[2]+28, model[:], project[:], view[:]); ok {
+			id.x, id.y = x, y
 			s.autoIDCount++
 		}
 	}
@@ -450,7 +450,7 @@ func (s *Screen) drawAutoID() {
 	}
 }
 
-func projectPoint(objx, objy, objz float32, model, proj []float32, view []int, winx, winy, winz *float32) int {
+func projectPoint(objx, objy, objz float32, model, proj []float32, view []int) (winx, winy float32, ok bool) {
 	var in [4]float32
 
 	in[0] = objx
@@ -468,18 +468,15 @@ func projectPoint(objx, objy, objz float32, model, proj []float32, view []int, w
 	}
 
 	if in[3] == 0 {
-		return 0
+		return 0, 0, false
 	}
 
-	// VectorScale only touches the first three
 	scale := 1 / in[3]
 	in[0] *= scale
 	in[1] *= scale
-	in[2] *= scale
 
-	*winx = float32(view[0]) + (1+in[0])*float32(view[2])/2
-	*winy = float32(view[1]) + (1+in[1])*float32(view[3])/2
-	*winz = (1 + in[2]) / 2
+	winx = float32(view[0]) + (1+in[0])*float32(view[2])/2
+	winy = float32(view[1]) + (1+in[1])*float32(view[3])/2
 
-	return 1
+	return winx, winy, true
 }

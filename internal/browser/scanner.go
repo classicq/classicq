@@ -115,12 +115,11 @@ type scanner struct {
 	scanWaiting     *scannedServer
 	pinging         *scannedServer
 	pingWaiting     *scannedServer
-	quit            atomic.Uint32
-	numMasters      uint
-	numValidMasters uint
-	numServers      uint
-	numScanning     uint
-	numPinging      uint
+	quit            atomic.Bool
+	numValidMasters int
+	numServers      int
+	numScanning     int
+	numPinging      int
 	lastPingTime    uint64
 	state           atomic.Int32
 	updated         bool
@@ -128,7 +127,7 @@ type scanner struct {
 	httpSources   string // "" when there are none
 	httpThread    chan struct{}
 	httpAddrs     []sys.Addr
-	numHTTPAddrs  uint
+	numHTTPAddrs  int
 	httpStarted   bool
 	httpDone      bool
 	httpChecked   bool
@@ -518,11 +517,11 @@ func (s *scanner) addServer(newAddr *sys.Addr) *scannedServer {
 func (s *scanner) runHTTP() {
 	deadline := sys.Micros() + httpFetchDeadline
 
-	numAddrs := uint(0)
+	numAddrs := 0
 	addrs := make([]sys.Addr, maxHTTPAddrs)
 
 	p := s.httpSources
-	for len(p) > 0 && s.quit.Load() == 0 && numAddrs < maxHTTPAddrs && sys.Micros() < deadline {
+	for len(p) > 0 && !s.quit.Load() && numAddrs < maxHTTPAddrs && sys.Micros() < deadline {
 		p2 := strings.IndexByte(p, ' ')
 		if p2 < 0 {
 			p2 = len(p)
@@ -786,7 +785,7 @@ func (s *scanner) step() uint {
 		s.httpChecked = true
 
 		if s.numServers == 0 && s.numHTTPAddrs != 0 {
-			for i := uint(0); i < s.numHTTPAddrs; i++ {
+			for i := range s.numHTTPAddrs {
 				scanned := s.addServer(&s.httpAddrs[i])
 				if scanned != nil {
 					scanned.nextScanWaiting = s.scanWaiting
@@ -819,8 +818,8 @@ func (s *scanner) step() uint {
 			} else {
 				s.setStatus(scannerIdle)
 				if !s.debugIdle && debug.Float() != 0 {
-					alive := uint(0)
-					dead := uint(0)
+					alive := 0
+					dead := 0
 					for p := s.servers; p != nil; p = p.next {
 						if p.info.status == serverDone {
 							alive++
@@ -879,7 +878,7 @@ func (s *scanner) step() uint {
 }
 
 func (s *scanner) run() {
-	for s.quit.Load() == 0 {
+	for !s.quit.Load() {
 		timeout := s.step()
 
 		if s.sockets[sys.IPv4] != nil {
@@ -898,7 +897,7 @@ func (s *scanner) run() {
 }
 
 func newScanner(masters, httpSources string) *scanner {
-	numMasters := uint(0)
+	numMasters := 0
 	p := masters
 	for len(p) > 0 {
 		p2 := strings.IndexByte(p, ' ')
@@ -931,7 +930,7 @@ func newScanner(masters, httpSources string) *scanner {
 	sc.masters = make([]masterServer, numMasters)
 
 	p = masters
-	for i := uint(0); i < numMasters; {
+	for i := 0; i < numMasters; {
 		p2 := strings.IndexByte(p, ' ')
 		if p2 < 0 {
 			p2 = len(p)
@@ -949,7 +948,6 @@ func newScanner(masters, httpSources string) *scanner {
 	}
 
 	sc.setStatus(scannerScanning)
-	sc.numMasters = numMasters
 	sc.numValidMasters = numMasters
 
 	sc.thread = make(chan struct{})
@@ -962,7 +960,7 @@ func newScanner(masters, httpSources string) *scanner {
 }
 
 func (s *scanner) close() {
-	s.quit.Store(1)
+	s.quit.Store(true)
 
 	if s.thread != nil {
 		<-s.thread

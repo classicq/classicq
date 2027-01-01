@@ -258,10 +258,6 @@ func (cn *Conn) generateFrames() {
 			cn.normalImpulse = 0
 		}
 
-		for i := range 3 {
-			hej.Angles[i] = float32(float64(qmath.Rint(float64(hej.Angles[i])*65536.0/360.0)&65535) * (360.0 / 65536.0))
-		}
-
 		hej.Msec = byte(cn.moveTimeCounter / 1000)
 		cn.moveTimeCounter %= 1000
 		hej.Angles = cn.mouse.Angles()
@@ -994,13 +990,10 @@ func (cn *Conn) freePacket() {
 	cn.mu.Unlock()
 }
 
-func (cn *Conn) copyFrames(frames *[protocol.UpdateBackup]Frame, newSeq *int, startFrame, numFrames *uint) {
+func (cn *Conn) copyFrames(frames *[protocol.UpdateBackup]Frame) (newSeq int, startFrame, numFrames uint) {
 	cn.mu.Lock()
 
-	frameCount := uint(0)
-	if startFrame != nil {
-		*startFrame = uint((cn.lastCopiedFrame + 1) & protocol.UpdateMask)
-	}
+	startFrame = uint((cn.lastCopiedFrame + 1) & protocol.UpdateMask)
 
 	for cn.framesToCopy != 0 {
 		cn.lastCopiedFrame = (cn.lastCopiedFrame + 1) & protocol.UpdateMask
@@ -1010,17 +1003,14 @@ func (cn *Conn) copyFrames(frames *[protocol.UpdateBackup]Frame, newSeq *int, st
 
 		cn.framesToCopy--
 
-		frameCount++
+		numFrames++
 	}
 
-	if newSeq != nil {
-		*newSeq = int(cn.outgoingSequence + cn.framesToSend)
-	}
-	if numFrames != nil {
-		*numFrames = frameCount
-	}
+	newSeq = int(cn.outgoingSequence + cn.framesToSend)
 
 	cn.mu.Unlock()
+
+	return newSeq, startFrame, numFrames
 }
 
 func (cn *Conn) setDeltaPoint(deltaSequenceNumber int) {
@@ -1091,14 +1081,12 @@ func (cn *Conn) SinceLastServerPacket() uint64 {
 	return sys.Micros() - cn.lastServerPacketTime.Load()
 }
 
-func (cn *Conn) negotiatedExtensions(ftex *uint32) bool {
+func (cn *Conn) negotiatedExtensions() (ftex uint32, ok bool) {
 	if cn.state.Load() < stateSendConnection {
-		return false
+		return 0, false
 	}
 
-	*ftex = cn.ftex
-
-	return true
+	return cn.ftex, true
 }
 
 func (cn *Conn) setForwardSpeed(value float32) {

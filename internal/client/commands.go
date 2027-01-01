@@ -5,7 +5,6 @@ package client
 
 import (
 	"fmt"
-	"math/bits"
 	"os"
 	"strings"
 
@@ -215,9 +214,9 @@ func (c *Client) packetCommand() {
 	}
 
 	if addr.Type == sys.IPv4 && addr.V4.Port == 0 {
-		addr.V4.Port = bits.ReverseBytes16(protocol.PortServer)
+		addr.V4.Port = protocol.PortServer
 	} else if addr.Type == sys.IPv6 && addr.V6.Port == 0 {
-		addr.V6.Port = bits.ReverseBytes16(protocol.PortServer)
+		addr.V6.Port = protocol.PortServer
 	}
 
 	send := make([]byte, 4, 2048)
@@ -272,9 +271,9 @@ func (c *Client) rconCommand() {
 		}
 		netchan.ResolveAddr(rconAddress.String(), &to)
 		if to.Type == sys.IPv4 && to.V4.Port == 0 {
-			to.V4.Port = bits.ReverseBytes16(protocol.PortServer)
+			to.V4.Port = protocol.PortServer
 		} else if to.Type == sys.IPv6 && to.V6.Port == 0 {
-			to.V6.Port = bits.ReverseBytes16(protocol.PortServer)
+			to.V6.Port = protocol.PortServer
 		}
 	}
 
@@ -373,7 +372,7 @@ func (c *Client) colorCommand() {
 	c.Game.Players[c.Game.PlayerNum].RealTopColor = byte(top)
 	c.Game.Players[c.Game.PlayerNum].RealBottomColor = byte(bottom)
 
-	c.TeamSkins.calculateColors(uint(c.Game.PlayerNum))
+	c.TeamSkins.calculateColors(c.Game.PlayerNum)
 }
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc

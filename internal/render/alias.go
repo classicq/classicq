@@ -85,13 +85,11 @@ func (r *Renderer) drawSprite(e *Entity) {
 		right = r.ViewRight
 	}
 
-	var firstVert uint32
-	v := r.allocVerts(4, &firstVert)
+	v, firstVert := r.allocVerts(4)
 	if v == nil {
 		return
 	}
-	var firstIndex uint32
-	idx := r.allocIndices(6, &firstIndex)
+	idx, firstIndex := r.allocIndices(6)
 	if idx == nil {
 		return
 	}
@@ -339,13 +337,11 @@ func (r *Renderer) drawAlias(ent *Entity) {
 	numVerts := alias.NumVerts
 	numIndices := uint32(alias.NumTris * 3)
 
-	var firstVert uint32
-	v := r.allocVerts(uint32(alias.TotalVerts), &firstVert)
+	v, firstVert := r.allocVerts(uint32(alias.TotalVerts))
 	if v == nil {
 		return
 	}
-	var firstIndex uint32
-	idx := r.allocIndices(numIndices, &firstIndex)
+	idx, firstIndex := r.allocIndices(numIndices)
 	if idx == nil {
 		return
 	}
@@ -394,7 +390,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 
 	var fbTex *sdl.GPUTexture
 	if fbTexture != 0 {
-		fbTex = r.lookupTexture(fbTexture, nil)
+		fbTex = r.lookupTexture(fbTexture)
 	}
 	var b *batch
 	if fbTex != nil {

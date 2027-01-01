@@ -10,6 +10,7 @@ on:
       - 'shaders/compiled/**'
       - 'go.mod'
       - 'go.sum'
+      - 'staticcheck.conf'
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
@@ -23,6 +24,7 @@ on:
       - 'shaders/compiled/**'
       - 'go.mod'
       - 'go.sum'
+      - 'staticcheck.conf'
       - 'assets/icons/**'
       - 'assets/macos/**'
       - '.github/workflows/build.yml'
@@ -61,6 +63,9 @@ jobs:
             echo "::error::gofmt wants changes in the files above"
             exit 1
           fi
+
+      - name: go mod tidy
+        run: go mod tidy -diff
 
       - name: go vet, every platform
         run: |
@@ -157,6 +162,14 @@ jobs:
         run: |
           file assets/classicq-linux-amd64 assets/libSDL3.so.0
           ldd assets/classicq-linux-amd64 || true
+
+          # Without game data the client stops at the check for the pak files.
+          # By then it has loaded SDL3 and registered its variables and commands.
+          status=0
+          out=$(cd assets && timeout 30 ./classicq-linux-amd64 2>&1) || status=$?
+          echo "$out"
+          [ "$status" -eq 1 ]
+          grep -q 'Missing id1/pak0.pak' <<< "$out"
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
