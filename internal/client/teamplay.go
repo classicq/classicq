@@ -9,9 +9,24 @@ import (
 
 	"github.com/classicq/classicq/internal/cmd"
 	"github.com/classicq/classicq/internal/cvar"
+	"github.com/classicq/classicq/internal/model"
 	"github.com/classicq/classicq/internal/protocol"
 	"github.com/classicq/classicq/internal/qtext"
 )
+
+// Teamplay is the state behind the team messages: what the player has, took
+// and points at, and the macros that put it into text.
+type Teamplay struct {
+	suppress         bool
+	teamVars         teamVars
+	macroBuf         string
+	nearbyFrameCount int
+	pickupFlags      int
+	tookFlags        int
+	pointFlags       int
+	lastWeaponModel  *model.Model
+	modelItems       [protocol.MaxModels]*item
+}
 
 var parseSay = cvar.Var{Name: "cl_parseSay", Default: "1"}
 var funChars = cvar.Var{Name: "cl_parseFunChars", Default: "1"}
@@ -156,7 +171,7 @@ func (c *Client) teamplayNewMap() {
 }
 
 func (c *Client) teamVarsNewMap() {
-	c.teamVars = teamVars{}
+	c.Teamplay.teamVars = teamVars{}
 	c.findModelNumbers()
 }
 

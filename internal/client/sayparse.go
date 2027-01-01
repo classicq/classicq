@@ -43,7 +43,7 @@ func (c *Client) parseMacroString(s string) string {
 		return s
 	}
 
-	c.suppress = false
+	c.Teamplay.suppress = false
 
 	p := 0
 	var buf []byte
@@ -67,11 +67,11 @@ func (c *Client) parseMacroString(s string) string {
 
 			case 'h':
 				if c.Game.Stats[protocol.StatHealth] >= 50 {
-					c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatHealth])
+					c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatHealth])
 				} else {
-					c.macroBuf = qtext.Snprintf(maxMacroValue, "\x10%d\x11", c.Game.Stats[protocol.StatHealth])
+					c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "\x10%d\x11", c.Game.Stats[protocol.StatHealth])
 				}
-				macroString = c.macroBuf
+				macroString = c.Teamplay.macroBuf
 
 			case 'p', 'P':
 				macroString = c.macroPowerups()
@@ -176,7 +176,7 @@ func (c *Client) parseMacroString(s string) string {
 		p++
 	}
 
-	if c.suppress {
+	if c.Teamplay.suppress {
 		quotes := false
 
 		str := string(buf)

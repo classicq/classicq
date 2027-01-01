@@ -436,21 +436,11 @@ type Client struct {
 	recorder recorder
 	movie    movie
 
-	// teamplay
-	suppress         bool
-	teamVars         teamVars
-	macroBuf         string
-	nearbyFrameCount int
-	TeamSkins        TeamSkins
-	locations        locations
-
-	// teamplay items and triggers
-	Triggers        Triggers
-	pickupFlags     int
-	tookFlags       int
-	pointFlags      int
-	lastWeaponModel *model.Model
-	MsgFilters      MsgFilters
+	// team messages, with Teamplay among the large tables
+	TeamSkins  TeamSkins
+	locations  locations
+	Triggers   Triggers
+	MsgFilters MsgFilters
 
 	Match Match
 
@@ -482,7 +472,7 @@ type Client struct {
 	netMessageBuffer [protocol.MaxMsgLen * 2]byte
 	PacketLatency    [netTimings]int
 	Download         Download
-	modelItems       [protocol.MaxModels]*item
+	Teamplay         Teamplay
 	FragStats        FragStats
 
 	// the game, wiped at every server signon, and its entities
@@ -518,13 +508,13 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.crouchSpeed = 100
 	c.lerpLatency = 0.01
 	c.shiftEmpty = colorShift{destColor: [3]int{130, 80, 50}}
-	c.nearbyFrameCount = -1
+	c.Teamplay.nearbyFrameCount = -1
 	c.TeamSkins.lastPlayerNum = -1
 	c.TeamSkins.TeamTopColor = -1
 	c.TeamSkins.EnemyTopColor = -1
-	c.pickupFlags = defaultPickupFlags
-	c.tookFlags = defaultTookFlags
-	c.pointFlags = defaultPointFlags
+	c.Teamplay.pickupFlags = defaultPickupFlags
+	c.Teamplay.tookFlags = defaultTookFlags
+	c.Teamplay.pointFlags = defaultPointFlags
 	c.allowRemoteCmd = true
 	c.extraTime = 0.001
 	c.ruleset = rulesetDefault

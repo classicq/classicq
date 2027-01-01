@@ -19,10 +19,10 @@ const maxMacroValue = 256
 
 // the "separator, then the name" step the item macros repeat
 func (c *Client) macroAppend(name string) {
-	if c.macroBuf != "" {
-		c.macroBuf = qtext.Append(c.macroBuf, nameSeparator.String(), maxMacroValue)
+	if c.Teamplay.macroBuf != "" {
+		c.Teamplay.macroBuf = qtext.Append(c.Teamplay.macroBuf, nameSeparator.String(), maxMacroValue)
 	}
-	c.macroBuf = qtext.Append(c.macroBuf, name, maxMacroValue)
+	c.Teamplay.macroBuf = qtext.Append(c.Teamplay.macroBuf, name, maxMacroValue)
 }
 
 func macroQuote() string {
@@ -30,43 +30,43 @@ func macroQuote() string {
 }
 
 func (c *Client) macroLatency() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", qmath.Rint(float64(c.Session.latency*1000)))
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", qmath.Rint(float64(c.Session.latency*1000)))
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroHealth() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatHealth])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatHealth])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroArmor() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatArmor])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatArmor])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroShells() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatShells])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatShells])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroNails() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatNails])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatNails])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroRockets() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatRockets])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatRockets])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroCells() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatCells])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatCells])
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroAmmo() string {
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatAmmo])
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatAmmo])
+	return c.Teamplay.macroBuf
 }
 
 func weaponNumToString(num int) string {
@@ -98,8 +98,8 @@ func (c *Client) macroWeapon() string {
 
 func (c *Client) macroWeaponAndAmmo() string {
 	weapon := c.macroWeapon()
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%s:%s", weapon, c.macroAmmo())
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s:%s", weapon, c.macroAmmo())
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroWeaponNum() string {
@@ -196,20 +196,20 @@ func (c *Client) macroBestWeapon() string {
 func (c *Client) macroBestAmmo() string {
 	switch c.bestWeapon() {
 	case protocol.ItemShotgun, protocol.ItemSuperShotgun:
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatShells])
-		return c.macroBuf
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatShells])
+		return c.Teamplay.macroBuf
 
 	case protocol.ItemNailgun, protocol.ItemSuperNailgun:
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatNails])
-		return c.macroBuf
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatNails])
+		return c.Teamplay.macroBuf
 
 	case protocol.ItemGrenadeLauncher, protocol.ItemRocketLauncher:
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatRockets])
-		return c.macroBuf
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatRockets])
+		return c.Teamplay.macroBuf
 
 	case protocol.ItemLightning:
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatCells])
-		return c.macroBuf
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%d", c.Game.Stats[protocol.StatCells])
+		return c.Teamplay.macroBuf
 
 	default:
 		return "0"
@@ -219,8 +219,8 @@ func (c *Client) macroBestAmmo() string {
 // needed for %b parsing
 func (c *Client) macroBestWeaponAndAmmo() string {
 	weapon := c.macroBestWeapon()
-	c.macroBuf = qtext.Snprintf(maxMacroValue, "%s:%s", weapon, c.macroBestAmmo())
-	return c.macroBuf
+	c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s:%s", weapon, c.macroBestAmmo())
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroArmorType() string {
@@ -236,10 +236,10 @@ func (c *Client) macroArmorType() string {
 }
 
 func (c *Client) macroPowerups() string {
-	c.macroBuf = ""
+	c.Teamplay.macroBuf = ""
 
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemQuad != 0 {
-		c.macroBuf = qtext.Truncate(nameQuad.String(), maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(nameQuad.String(), maxMacroValue)
 	}
 
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemInvulnerability != 0 {
@@ -256,107 +256,107 @@ func (c *Client) macroPowerups() string {
 		c.macroAppend(nameFlag.String())
 	}
 
-	if c.macroBuf == "" {
-		c.macroBuf = qtext.Truncate(nameNone.String(), maxMacroValue)
+	if c.Teamplay.macroBuf == "" {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNone.String(), maxMacroValue)
 	}
 
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroLocation() string {
-	c.teamVars.lastReportedLoc = qtext.Truncate(c.locations.name(c.Game.simOrigin), maxLocName)
-	return c.teamVars.lastReportedLoc
+	c.Teamplay.teamVars.lastReportedLoc = qtext.Truncate(c.locations.name(c.Game.simOrigin), maxLocName)
+	return c.Teamplay.teamVars.lastReportedLoc
 }
 
 func (c *Client) macroLastDeath() string {
-	if c.teamVars.deathTriggerTime != 0 {
-		return c.teamVars.lastDeathLoc
+	if c.Teamplay.teamVars.deathTriggerTime != 0 {
+		return c.Teamplay.teamVars.lastDeathLoc
 	}
 	return nameSomeplace.String()
 }
 
 func (c *Client) macroLastLocation() string {
-	if c.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.teamVars.deathTriggerTime <= 5 {
-		c.teamVars.lastReportedLoc = qtext.Truncate(c.teamVars.lastDeathLoc, maxLocName)
+	if c.Teamplay.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.Teamplay.teamVars.deathTriggerTime <= 5 {
+		c.Teamplay.teamVars.lastReportedLoc = qtext.Truncate(c.Teamplay.teamVars.lastDeathLoc, maxLocName)
 	} else {
-		c.teamVars.lastReportedLoc = qtext.Truncate(c.locations.name(c.Game.simOrigin), maxLocName)
+		c.Teamplay.teamVars.lastReportedLoc = qtext.Truncate(c.locations.name(c.Game.simOrigin), maxLocName)
 	}
-	return c.teamVars.lastReportedLoc
+	return c.Teamplay.teamVars.lastReportedLoc
 }
 
 func (c *Client) macroLastReportedLoc() string {
-	if c.teamVars.lastReportedLoc == "" {
+	if c.Teamplay.teamVars.lastReportedLoc == "" {
 		return nameSomeplace.String()
 	}
-	return c.teamVars.lastReportedLoc
+	return c.Teamplay.teamVars.lastReportedLoc
 }
 
 func (c *Client) macroTime() string {
-	c.macroBuf = time.Now().Format("15:04")
-	return c.macroBuf
+	c.Teamplay.macroBuf = time.Now().Format("15:04")
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroDate() string {
-	c.macroBuf = time.Now().Format("02.01.06")
-	return c.macroBuf
+	c.Teamplay.macroBuf = time.Now().Format("02.01.06")
+	return c.Teamplay.macroBuf
 }
 
 // returns the last item picked up
 func (c *Client) macroTook() string {
-	if c.teamVars.tookTime == 0 || c.Session.RealTime > c.teamVars.tookTime+tookExpireTime {
-		c.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
+	if c.Teamplay.teamVars.tookTime == 0 || c.Session.RealTime > c.Teamplay.teamVars.tookTime+tookExpireTime {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		c.macroBuf = qtext.Truncate(c.teamVars.tookName, maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(c.Teamplay.teamVars.tookName, maxMacroValue)
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 // returns location of the last item picked up
 func (c *Client) macroTookLoc() string {
-	if c.teamVars.tookTime == 0 || c.Session.RealTime > c.teamVars.tookTime+tookExpireTime {
-		c.macroBuf = qtext.Truncate(nameSomeplace.String(), maxMacroValue)
+	if c.Teamplay.teamVars.tookTime == 0 || c.Session.RealTime > c.Teamplay.teamVars.tookTime+tookExpireTime {
+		c.Teamplay.macroBuf = qtext.Truncate(nameSomeplace.String(), maxMacroValue)
 	} else {
-		c.macroBuf = qtext.Truncate(c.teamVars.tookLoc, maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(c.Teamplay.teamVars.tookLoc, maxMacroValue)
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 // %i macro - last item picked up in "name at location" style
 func (c *Client) macroTookAtLoc() string {
-	if c.teamVars.tookTime == 0 || c.Session.RealTime > c.teamVars.tookTime+tookExpireTime {
-		c.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
+	if c.Teamplay.teamVars.tookTime == 0 || c.Session.RealTime > c.Teamplay.teamVars.tookTime+tookExpireTime {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		c.macroBuf = qtext.Truncate(fmt.Sprintf("%s %s %s", c.teamVars.tookName, nameAt.String(), c.teamVars.tookLoc), maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(fmt.Sprintf("%s %s %s", c.Teamplay.teamVars.tookName, nameAt.String(), c.Teamplay.teamVars.tookLoc), maxMacroValue)
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 // pointing calculations are CPU expensive and the results are cached
 // in teamVars.pointName and pointLoc
 func (c *Client) macroPointName() string {
 	c.findPoint()
-	return c.teamVars.pointName
+	return c.Teamplay.teamVars.pointName
 }
 
 func (c *Client) macroPointLocation() string {
 	c.findPoint()
-	if c.teamVars.pointLoc != "" {
-		return c.teamVars.pointLoc
+	if c.Teamplay.teamVars.pointLoc != "" {
+		return c.Teamplay.teamVars.pointLoc
 	}
 	return c.macroLocation()
 }
 
 func (c *Client) macroLastPointAtLoc() string {
-	if c.teamVars.pointTime == 0 || c.Session.RealTime-c.teamVars.pointTime > pointExpireTime {
-		c.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
+	if c.Teamplay.teamVars.pointTime == 0 || c.Session.RealTime-c.Teamplay.teamVars.pointTime > pointExpireTime {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		loc := c.teamVars.pointLoc
+		loc := c.Teamplay.teamVars.pointLoc
 		if loc == "" {
 			loc = c.macroLocation()
 		}
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%s %s %s", c.teamVars.pointName, nameAt.String(), loc)
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s %s %s", c.Teamplay.teamVars.pointName, nameAt.String(), loc)
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroPointNameAtLocation() string {
@@ -365,10 +365,10 @@ func (c *Client) macroPointNameAtLocation() string {
 }
 
 func (c *Client) macroWeapons() string {
-	c.macroBuf = ""
+	c.Teamplay.macroBuf = ""
 
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemLightning != 0 {
-		c.macroBuf = qtext.Truncate(nameLG.String(), maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(nameLG.String(), maxMacroValue)
 	}
 
 	if c.Game.Stats[protocol.StatItems]&protocol.ItemRocketLauncher != 0 {
@@ -393,30 +393,30 @@ func (c *Client) macroWeapons() string {
 		c.macroAppend(nameAxe.String())
 	}
 
-	if c.macroBuf == "" {
-		c.macroBuf = qtext.Truncate(nameNone.String(), maxMacroValue)
+	if c.Teamplay.macroBuf == "" {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNone.String(), maxMacroValue)
 	}
 
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) skinToTFSkin(mySkin string) string {
 	if !c.Game.TeamFortress || c.Game.Spectator != 0 || qtext.CompareFoldN(mySkin, "tf_", 3) != 0 {
-		c.macroBuf = qtext.Truncate(mySkin, maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(mySkin, maxMacroValue)
 	} else {
 		if qtext.CompareFold(mySkin, "tf_demo") == 0 {
-			c.macroBuf = qtext.Truncate("demoman", maxMacroValue)
+			c.Teamplay.macroBuf = qtext.Truncate("demoman", maxMacroValue)
 		} else if qtext.CompareFold(mySkin, "tf_eng") == 0 {
-			c.macroBuf = qtext.Truncate("engineer", maxMacroValue)
+			c.Teamplay.macroBuf = qtext.Truncate("engineer", maxMacroValue)
 		} else if qtext.CompareFold(mySkin, "tf_snipe") == 0 {
-			c.macroBuf = qtext.Truncate("sniper", maxMacroValue)
+			c.Teamplay.macroBuf = qtext.Truncate("sniper", maxMacroValue)
 		} else if qtext.CompareFold(mySkin, "tf_sold") == 0 {
-			c.macroBuf = qtext.Truncate("soldier", maxMacroValue)
+			c.Teamplay.macroBuf = qtext.Truncate("soldier", maxMacroValue)
 		} else {
-			c.macroBuf = qtext.Truncate(mySkin[3:], maxMacroValue)
+			c.Teamplay.macroBuf = qtext.Truncate(mySkin[3:], maxMacroValue)
 		}
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroTFSkin() string {
@@ -424,8 +424,8 @@ func (c *Client) macroTFSkin() string {
 }
 
 func (c *Client) macroLastDrop() string {
-	if c.teamVars.lastDropTime != 0 {
-		return c.teamVars.lastDropLoc
+	if c.Teamplay.teamVars.lastDropTime != 0 {
+		return c.Teamplay.teamVars.lastDropLoc
 	} else {
 		return nameSomeplace.String()
 	}
@@ -436,18 +436,18 @@ func (c *Client) macroLastTriggerMatch() string {
 }
 
 func (c *Client) macroLastDropTime() string {
-	if c.teamVars.lastDropTime != 0 {
-		c.macroBuf = qtext.Snprintf(32, "%d", int(c.Session.RealTime-c.teamVars.lastDropTime))
+	if c.Teamplay.teamVars.lastDropTime != 0 {
+		c.Teamplay.macroBuf = qtext.Snprintf(32, "%d", int(c.Session.RealTime-c.Teamplay.teamVars.lastDropTime))
 	} else {
-		c.macroBuf = qtext.Snprintf(32, "%d", -1)
+		c.Teamplay.macroBuf = qtext.Snprintf(32, "%d", -1)
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroNeed() string {
 	var weapon int
 
-	c.macroBuf = ""
+	c.Teamplay.macroBuf = ""
 
 	// check armor
 	if (c.Game.Stats[protocol.StatItems]&protocol.ItemArmor1 != 0 && float32(c.Game.Stats[protocol.StatArmor]) < needGA.Float()) ||
@@ -455,7 +455,7 @@ func (c *Client) macroNeed() string {
 		(c.Game.Stats[protocol.StatItems]&protocol.ItemArmor3 != 0 && float32(c.Game.Stats[protocol.StatArmor]) < needRA.Float()) ||
 		(c.Game.Stats[protocol.StatItems]&(protocol.ItemArmor1|protocol.ItemArmor2|protocol.ItemArmor3) == 0 &&
 			(needGA.Float() != 0 || needYA.Float() != 0 || needRA.Float() != 0)) {
-		c.macroBuf = qtext.Truncate(nameArmor.String(), maxMacroValue)
+		c.Teamplay.macroBuf = qtext.Truncate(nameArmor.String(), maxMacroValue)
 	}
 
 	// check health
@@ -554,21 +554,21 @@ func (c *Client) macroNeed() string {
 	}
 
 done:
-	if c.macroBuf == "" {
-		c.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
+	if c.Teamplay.macroBuf == "" {
+		c.Teamplay.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	}
 
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroPointLED() string {
 	c.findPoint()
 
-	if c.teamVars.pointType == pointEnemy {
+	if c.Teamplay.teamVars.pointType == pointEnemy {
 		return nameStatusRed.String()
-	} else if c.teamVars.pointType == pointTeammate {
+	} else if c.Teamplay.teamVars.pointType == pointTeammate {
 		return nameStatusGreen.String()
-	} else if c.teamVars.pointType == pointPowerup {
+	} else if c.Teamplay.teamVars.pointType == pointPowerup {
 		return nameStatusYellow.String()
 	} else { // pointItem
 		return nameStatusBlue.String()
@@ -599,28 +599,28 @@ func (c *Client) macroMyStatusLED() string {
 	}
 
 	if count == 0 {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusGreen.String())
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusGreen.String())
 	} else if count <= 1 {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusYellow.String())
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusYellow.String())
 	} else {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusRed.String())
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "%s", nameStatusRed.String())
 	}
 
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroEnemyStatusLED() string {
 	c.countNearbyPlayers(false)
-	if c.teamVars.numEnemies == 0 {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusGreen.String())
-	} else if c.teamVars.numEnemies <= c.teamVars.numFriendlies {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusYellow.String())
+	if c.Teamplay.teamVars.numEnemies == 0 {
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusGreen.String())
+	} else if c.Teamplay.teamVars.numEnemies <= c.Teamplay.teamVars.numFriendlies {
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusYellow.String())
 	} else {
-		c.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusRed.String())
+		c.Teamplay.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusRed.String())
 	}
 
-	c.suppress = true
-	return c.macroBuf
+	c.Teamplay.suppress = true
+	return c.Teamplay.macroBuf
 }
 
 const (
@@ -630,21 +630,21 @@ const (
 )
 
 func (c *Client) macroLastSeenPowerup() string {
-	if c.teamVars.enemyPowerupsTime == 0 || c.Session.RealTime-c.teamVars.enemyPowerupsTime > 5 {
-		c.macroBuf = qtext.Truncate(nameQuad.String(), maxMacroValue)
+	if c.Teamplay.teamVars.enemyPowerupsTime == 0 || c.Session.RealTime-c.Teamplay.teamVars.enemyPowerupsTime > 5 {
+		c.Teamplay.macroBuf = qtext.Truncate(nameQuad.String(), maxMacroValue)
 	} else {
-		c.macroBuf = ""
-		if c.teamVars.enemyPowerups&seenQuad != 0 {
-			c.macroBuf = qtext.Append(c.macroBuf, nameQuad.String(), maxMacroValue)
+		c.Teamplay.macroBuf = ""
+		if c.Teamplay.teamVars.enemyPowerups&seenQuad != 0 {
+			c.Teamplay.macroBuf = qtext.Append(c.Teamplay.macroBuf, nameQuad.String(), maxMacroValue)
 		}
-		if c.teamVars.enemyPowerups&seenPent != 0 {
+		if c.Teamplay.teamVars.enemyPowerups&seenPent != 0 {
 			c.macroAppend(namePent.String())
 		}
-		if c.teamVars.enemyPowerups&seenRing != 0 {
+		if c.Teamplay.teamVars.enemyPowerups&seenRing != 0 {
 			c.macroAppend(nameRing.String())
 		}
 	}
-	return c.macroBuf
+	return c.Teamplay.macroBuf
 }
 
 // suppressMessage trims the "\x7f!<player>\n" marker off buf and reports
@@ -749,16 +749,16 @@ func (c *Client) printHiddenMessage(buf *string) {
 }
 
 func (c *Client) countNearbyPlayers(dead bool) {
-	if c.Session.FrameCount == c.nearbyFrameCount {
+	if c.Session.FrameCount == c.Teamplay.nearbyFrameCount {
 		return
 	}
-	c.nearbyFrameCount = c.Session.FrameCount
+	c.Teamplay.nearbyFrameCount = c.Session.FrameCount
 
-	c.teamVars.numEnemies = 0
-	c.teamVars.numFriendlies = 0
+	c.Teamplay.teamVars.numEnemies = 0
+	c.Teamplay.teamVars.numFriendlies = 0
 
 	if c.Game.Spectator == 0 && !dead {
-		c.teamVars.numFriendlies++
+		c.Teamplay.teamVars.numFriendlies++
 	}
 
 	if c.Game.oldParseCount == 0 || c.Game.ParseCount == 0 || c.Session.State < Active {
@@ -770,9 +770,9 @@ func (c *Client) countNearbyPlayers(dead bool) {
 		info := &c.Game.Players[i]
 		if i != c.Game.PlayerNum && state.MessageNum == c.Game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
 			if c.Game.Teamplay != 0 && info.Team == c.Game.playerTeam() {
-				c.teamVars.numFriendlies++
+				c.Teamplay.teamVars.numFriendlies++
 			} else {
-				c.teamVars.numEnemies++
+				c.Teamplay.teamVars.numEnemies++
 			}
 		}
 	}
@@ -780,38 +780,38 @@ func (c *Client) countNearbyPlayers(dead bool) {
 
 func (c *Client) macroCountNearbyEnemyPlayers() string {
 	c.countNearbyPlayers(false)
-	c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.numEnemies)
-	c.suppress = true
-	return c.macroBuf
+	c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.numEnemies)
+	c.Teamplay.suppress = true
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroCountLastNearbyEnemyPlayers() string {
-	if c.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.teamVars.deathTriggerTime <= 5 {
-		c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.lastNumEnemies)
+	if c.Teamplay.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.Teamplay.teamVars.deathTriggerTime <= 5 {
+		c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.lastNumEnemies)
 	} else {
 		c.countNearbyPlayers(false)
-		c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.numEnemies)
+		c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.numEnemies)
 	}
-	c.suppress = true
-	return c.macroBuf
+	c.Teamplay.suppress = true
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroCountNearbyFriendlyPlayers() string {
 	c.countNearbyPlayers(false)
-	c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.numFriendlies)
-	c.suppress = true
-	return c.macroBuf
+	c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.numFriendlies)
+	c.Teamplay.suppress = true
+	return c.Teamplay.macroBuf
 }
 
 func (c *Client) macroCountLastNearbyFriendlyPlayers() string {
-	if c.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.teamVars.deathTriggerTime <= 5 {
-		c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.lastNumFriendlies)
+	if c.Teamplay.teamVars.deathTriggerTime != 0 && c.Session.RealTime-c.Teamplay.teamVars.deathTriggerTime <= 5 {
+		c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.lastNumFriendlies)
 	} else {
 		c.countNearbyPlayers(false)
-		c.macroBuf = fmt.Sprintf("\xffz%d\xff", c.teamVars.numFriendlies)
+		c.Teamplay.macroBuf = fmt.Sprintf("\xffz%d\xff", c.Teamplay.teamVars.numFriendlies)
 	}
-	c.suppress = true
-	return c.macroBuf
+	c.Teamplay.suppress = true
+	return c.Teamplay.macroBuf
 }
 
 // Note: longer macro names like "armortype" must be defined
