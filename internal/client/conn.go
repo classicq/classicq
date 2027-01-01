@@ -124,15 +124,15 @@ type Conn struct {
 	currentButtons       byte
 	priorityImpulse      byte
 	normalImpulse        byte
-	lag                  uint32
-	lagEzCheat           int
+	lag                  atomic.Uint32
+	lagEzCheat           atomic.Bool
 	reliableHead         *reliableBuffer
 	reliableTail         *reliableBuffer
 	unreliableHead       *unreliableBuffer
 	unreliableTail       *unreliableBuffer
 	clientHead           *netPacket
 	clientTail           *netPacket
-	lastServerPacketTime uint64
+	lastServerPacketTime atomic.Uint64
 
 	frames                [protocol.UpdateBackup]connFrame
 	lastSentFrame         uint32
@@ -318,10 +318,10 @@ func (cn *Conn) closeThread() {
 
 func (cn *Conn) queuePacket(buf []byte) {
 	outgoing := &sendPacket{data: append([]byte(nil), buf...)}
-	if cn.lagEzCheat != 0 {
-		outgoing.delayUntil = sys.Micros() + uint64(cn.lag)
+	if cn.lagEzCheat.Load() {
+		outgoing.delayUntil = sys.Micros() + uint64(cn.lag.Load())
 	} else {
-		outgoing.delayUntil = sys.Micros() + uint64(cn.lag/2)
+		outgoing.delayUntil = sys.Micros() + uint64(cn.lag.Load()/2)
 	}
 
 	if cn.sendTail != nil {
@@ -347,14 +347,14 @@ func (cn *Conn) sendPacket(buf []byte, to *sys.Addr, force int) {
 		if i == 0 {
 			console.Printf("Huffman coding failed\n")
 		} else {
-			if cn.lag != 0 && force == 0 {
+			if cn.lag.Load() != 0 && force == 0 {
 				cn.queuePacket(compressedBuf[:i+10])
 			} else {
 				cn.socket.Send(compressedBuf[:i+10], &cn.addr)
 			}
 		}
 	} else {
-		if cn.lag != 0 && force == 0 {
+		if cn.lag.Load() != 0 && force == 0 {
 			cn.queuePacket(buf)
 		} else {
 			cn.socket.Send(buf, &cn.addr)
@@ -492,7 +492,7 @@ func (cn *Conn) doReceive() {
 				continue
 			}
 
-			cn.lastServerPacketTime = sys.Micros()
+			cn.lastServerPacketTime.Store(sys.Micros())
 
 			if cn.state.Load() == stateSendChallenge {
 				if r < 5 || buf[0] != 255 || buf[1] != 255 || buf[2] != 255 || buf[3] != 255 || buf[4] != protocol.S2CChallenge {
@@ -615,8 +615,8 @@ func (cn *Conn) doReceive() {
 				}
 
 				packet := &netPacket{useCount: 1, data: append([]byte(nil), buf[:r]...)}
-				if cn.lag != 0 && cn.lagEzCheat == 0 {
-					packet.delayUntil = sys.Micros() + uint64(cn.lag/2)
+				if lag := cn.lag.Load(); lag != 0 && !cn.lagEzCheat.Load() {
+					packet.delayUntil = sys.Micros() + uint64(lag/2)
 				} else {
 					packet.delayUntil = 0
 				}
@@ -1076,11 +1076,15 @@ func (cn *Conn) setTeleport(position qmath.Vec3, floats bool) {
 }
 
 func (cn *Conn) lockMovement() {
+	cn.mu.Lock()
 	cn.movementLocked = 1
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) unlockMovement() {
+	cn.mu.Lock()
 	cn.movementLocked = 0
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) setLag(microseconds uint) {
@@ -1088,17 +1092,17 @@ func (cn *Conn) setLag(microseconds uint) {
 		microseconds = 500000
 	}
 
-	cn.lag = uint32(microseconds)
+	cn.lag.Store(uint32(microseconds))
 }
 
 func (cn *Conn) setLagEzCheat(enabled int) {
-	cn.lagEzCheat = enabled
+	cn.lagEzCheat.Store(enabled != 0)
 }
 
 // SinceLastServerPacket is the time since the server was last heard, in
 // microseconds.
 func (cn *Conn) SinceLastServerPacket() uint64 {
-	return sys.Micros() - cn.lastServerPacketTime
+	return sys.Micros() - cn.lastServerPacketTime.Load()
 }
 
 func (cn *Conn) negotiatedExtensions(ftex *uint32) bool {
@@ -1112,15 +1116,21 @@ func (cn *Conn) negotiatedExtensions(ftex *uint32) bool {
 }
 
 func (cn *Conn) setForwardSpeed(value float32) {
+	cn.mu.Lock()
 	cn.forwardSpeed = value
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) setSideSpeed(value float32) {
+	cn.mu.Lock()
 	cn.sideSpeed = value
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) setUpSpeed(value float32) {
+	cn.mu.Lock()
 	cn.upSpeed = value
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) buttonDown(button, impulse int) uint {
@@ -1149,7 +1159,9 @@ func (cn *Conn) buttonUp(button int) {
 		return
 	}
 
+	cn.mu.Lock()
 	cn.currentButtons &^= 1 << button
+	cn.mu.Unlock()
 }
 
 func (cn *Conn) setImpulse(impulse int) {
