@@ -147,7 +147,7 @@ func (b *Browser) drawServers(now float64) {
 		} else {
 			z = tab.serverIndex[x]
 		}
-		server = b.servers[z]
+		server = &b.servers[z]
 
 		if server.hostname == nil {
 			hostname = server.addr.String()
@@ -221,16 +221,12 @@ func (b *Browser) drawServers(now float64) {
 		if x > int(b.serverCount) {
 			return
 		}
-		server = b.servers[x]
+		server = &b.servers[x]
 	} else {
 		if tab.position > int(b.serverCount) {
 			return
 		}
-		server = b.servers[tab.position]
-	}
-
-	if server == nil {
-		return
+		server = &b.servers[tab.position]
 	}
 
 	if playerDrawing.Float() == 1 {

@@ -22,7 +22,7 @@ type Browser struct {
 
 	scanner      *scanner
 	checkScanner bool
-	servers      []*serverInfo
+	servers      []serverInfo // the list last taken from the scanner
 	serverCount  uint
 
 	open            bool
@@ -296,7 +296,7 @@ func (b *Browser) Frame(now float64) {
 			b.checkScanner = false
 			if b.fullRefreshPending && b.activeTab != nil && b.activeTab.serverCount > 0 && b.activeTab.serverIndex != nil {
 				b.activeTab.position = 0
-				b.selected = b.servers[b.activeTab.serverIndex[0]]
+				b.selected = &b.servers[b.activeTab.serverIndex[0]]
 				b.activeTab.changed = true
 			}
 			b.fullRefreshPending = false
@@ -311,7 +311,9 @@ func (b *Browser) Frame(now float64) {
 
 	if b.scanner != nil {
 		if b.scanner.dataUpdated() {
-			b.servers = b.scanner.serverList(&b.serverCount)
+			b.servers = b.scanner.serverList()
+			b.serverCount = uint(len(b.servers))
+			b.followSelected()
 			b.countWidth = 1
 			for x := b.serverCount / 10; x != 0; x /= 10 {
 				b.countWidth++

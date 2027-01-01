@@ -101,8 +101,8 @@ func (sv *scannedServer) canRescan() bool {
 }
 
 // scanner asks the master servers for the server list, then queries and
-// pings every server from a goroutine of its own. The lists are behind mu,
-// the state is atomic and the servers handed out are read without a lock.
+// pings every server from a goroutine of its own. What it shares with the
+// main thread is behind mu or atomic, and servers go out as copies.
 type scanner struct {
 	sockets         [sys.NumAddrTypes]*sys.Socket
 	thread          chan struct{} // closed when the thread has ended
@@ -991,22 +991,19 @@ func (s *scanner) dataUpdated() bool {
 	return ret
 }
 
-// serverList returns the servers that answered and clears the update flag.
-func (s *scanner) serverList(numServers *uint) []*serverInfo {
+// serverList returns copies of the servers that answered and clears the
+// update flag. The copies share strings and player lists with the scanner,
+// and a new reply replaces those instead of writing into them.
+func (s *scanner) serverList() []serverInfo {
 	s.mu.Lock()
 
-	servers := make([]*serverInfo, 0, s.numServers)
+	servers := make([]serverInfo, 0, s.numServers)
 
-	scanned := s.servers
-	for i := uint(0); i < s.numServers; i++ {
+	for scanned := s.servers; scanned != nil; scanned = scanned.next {
 		if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
-			servers = append(servers, &scanned.info)
+			servers = append(servers, scanned.info)
 		}
-
-		scanned = scanned.next
 	}
-
-	*numServers = uint(len(servers))
 
 	s.updated = false
 
@@ -1015,8 +1012,8 @@ func (s *scanner) serverList(numServers *uint) []*serverInfo {
 	return servers
 }
 
-func (s *scanner) rescanServer(server *serverInfo) {
-	if s == nil || server == nil {
+func (s *scanner) rescanServer(addr *sys.Addr) {
+	if s == nil {
 		return
 	}
 
@@ -1024,7 +1021,7 @@ func (s *scanner) rescanServer(server *serverInfo) {
 
 	priv := s.servers
 	for ; priv != nil; priv = priv.next {
-		if &priv.info == server {
+		if priv.info.addr.Equal(addr) {
 			break
 		}
 	}

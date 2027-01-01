@@ -136,7 +136,7 @@ func (b *Browser) Key(key input.Key, now float64) {
 			}
 
 			i := tab.serverIndex[tab.position]
-			b.selected = b.servers[i]
+			b.selected = &b.servers[i]
 			tab.changed = true
 			return
 		}
@@ -163,7 +163,7 @@ func (b *Browser) Key(key input.Key, now float64) {
 			}
 
 			i := tab.serverIndex[tab.position]
-			b.selected = b.servers[i]
+			b.selected = &b.servers[i]
 			tab.changed = true
 			return
 		}
@@ -229,7 +229,7 @@ func (b *Browser) Key(key input.Key, now float64) {
 
 			if b.servers != nil {
 				if server := b.selectedServer(tab); server != nil {
-					b.scanner.rescanServer(server)
+					b.scanner.rescanServer(&server.addr)
 					b.lastRescanTime = now
 				}
 			}
