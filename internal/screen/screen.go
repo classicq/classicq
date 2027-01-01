@@ -271,8 +271,8 @@ func (s *Screen) Update() bool {
 	return s.renderer.EndFrame()
 }
 
-// TimeRefresh is the timerefresh command: it turns the view through a full
-// circle and prints how fast the frames came.
+// TimeRefresh is the timerefresh command: it draws the view a number of
+// times and prints how fast the frames came.
 func (s *Screen) TimeRefresh() {
 	if s.client.Session.State != client.Active {
 		return
@@ -284,8 +284,7 @@ func (s *Screen) TimeRefresh() {
 	}
 
 	start := float32(sys.Seconds())
-	for i := range 128 {
-		s.client.Scene.View.Angles[1] = float32(float64(i) * (360.0 / 128.0))
+	for range 128 {
 		s.Update()
 	}
 
