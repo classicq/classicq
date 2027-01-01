@@ -1088,13 +1088,13 @@ func (c *Client) Update() {
 		c.Camera.setViewPlayer()
 
 		// Set up prediction for other players
-		c.prediction.setUpPlayerPrediction(false)
+		c.prediction.setUpPlayers(false)
 
 		// do client side motion prediction
-		c.prediction.predictMove()
+		c.prediction.movePlayer()
 
 		// Set up prediction for other players
-		c.prediction.setUpPlayerPrediction(true)
+		c.prediction.setUpPlayers(true)
 
 		// build a refresh entity list
 		c.emitEntities()

@@ -1236,7 +1236,7 @@ func (c *Client) linkPlayers() {
 
 			oldPhysEnt := c.moveState.NumPhysEnts
 			c.prediction.setSolidPlayers(j)
-			c.prediction.predictUserCmd(state, &exact, &state.command)
+			c.prediction.runCmd(state, &exact, &state.command)
 			c.moveState.NumPhysEnts = oldPhysEnt
 			ent.Origin = exact.Origin
 		}

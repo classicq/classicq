@@ -47,15 +47,15 @@ func pushLatencyChanged(v *cvar.Var, value string) bool {
 	return true
 }
 
-func (p *prediction) predictUserCmd(from, to *PlayerState, u *protocol.UserCmd) {
+func (p *prediction) runCmd(from, to *PlayerState, u *protocol.UserCmd) {
 	// split up very long moves
 	if u.Msec > 50 {
 		split := *u
 		split.Msec /= 2
 
 		var temp PlayerState
-		p.predictUserCmd(from, &temp, &split)
-		p.predictUserCmd(&temp, to, &split)
+		p.runCmd(from, &temp, &split)
+		p.runCmd(&temp, to, &split)
 		return
 	}
 
@@ -237,12 +237,12 @@ func (p *prediction) lerpMove() {
 	}
 }
 
-func (p *prediction) predictMoveOut() {
+func (p *prediction) moveOut() {
 	p.calcCrouch()
 	p.game.waterLevel = p.move.WaterLevel
 }
 
-func (p *prediction) predictMove() {
+func (p *prediction) movePlayer() {
 	if p.game.Paused != 0 {
 		return
 	}
@@ -271,7 +271,7 @@ func (p *prediction) predictMove() {
 		p.game.simOrigin = to.Players[p.game.viewPlayerNum].Origin
 		p.game.simAngles = to.Players[p.game.viewPlayerNum].viewAngles
 		p.categorizePosition()
-		p.predictMoveOut()
+		p.moveOut()
 		return
 	}
 
@@ -279,7 +279,7 @@ func (p *prediction) predictMove() {
 		p.game.SimVelocity = to.Players[p.game.PlayerNum].Velocity
 		p.game.simOrigin = to.Players[p.game.PlayerNum].Origin
 		p.categorizePosition()
-		p.predictMoveOut()
+		p.moveOut()
 		return
 	}
 
@@ -292,7 +292,7 @@ func (p *prediction) predictMove() {
 		for i := p.game.ValidSequence; i < p.session.NetChan.OutgoingSequence-1; i++ {
 			from := &p.game.Frames[i&protocol.UpdateMask]
 			to = &p.game.Frames[(i+1)&protocol.UpdateMask]
-			p.predictUserCmd(&from.Players[p.game.PlayerNum], &to.Players[p.game.PlayerNum], &to.cmd)
+			p.runCmd(&from.Players[p.game.PlayerNum], &to.Players[p.game.PlayerNum], &to.cmd)
 		}
 	}
 
@@ -302,12 +302,12 @@ func (p *prediction) predictMove() {
 	p.game.SimVelocity = to.Players[p.game.PlayerNum].Velocity
 	p.game.onGround = p.move.OnGround
 	p.lerpMove()
-	p.predictMoveOut()
+	p.moveOut()
 }
 
 // Players are predicted twice, first without clipping against other
 // players, then with it. This is the first phase.
-func (p *prediction) setUpPlayerPrediction(predict bool) {
+func (p *prediction) setUpPlayers(predict bool) {
 	playerTime := p.session.RealTime - float64(p.session.latency) + 0.02
 	if playerTime > p.session.RealTime {
 		playerTime = p.session.RealTime
@@ -349,7 +349,7 @@ func (p *prediction) setUpPlayerPrediction(predict bool) {
 				}
 				state.command.Msec = byte(msec)
 
-				p.predictUserCmd(state, &exact, &state.command)
+				p.runCmd(state, &exact, &state.command)
 				predicted.origin = exact.Origin
 			}
 		}
@@ -357,8 +357,8 @@ func (p *prediction) setUpPlayerPrediction(predict bool) {
 }
 
 // Adds the players to the pmove physents of the current frame.
-// setUpPlayerPrediction must be called first, and pmove must hold the world
-// and the solid entities already (predictMove sees to that).
+// setUpPlayers must be called first, and pmove must hold the world
+// and the solid entities already (movePlayer sees to that).
 func (p *prediction) setSolidPlayers(playerNum int) {
 	if solidPlayers.Float() == 0 {
 		return
