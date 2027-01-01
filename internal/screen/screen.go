@@ -456,8 +456,7 @@ func (s *Screen) calcView() {
 		rect.Y = (h - rect.Height) / 2
 	}
 
-	var fovX, fovY float32
-	calcFOV(client.FOV.Float(), &fovX, &fovY, float32(rect.Width), float32(rect.Height))
+	fovX, fovY := calcFOV(client.FOV.Float(), float32(rect.Width), float32(rect.Height))
 	s.client.SetView(rect, fovX, fovY)
 
 	s.viewRect = rect
@@ -465,7 +464,7 @@ func (s *Screen) calcView() {
 	s.renderer.ViewRectChanged(s.viewRect)
 }
 
-func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
+func calcFOV(fov, width, height float32) (fovX, fovY float32) {
 	if fov < 10 {
 		fov = 10
 	} else if fov > 140 {
@@ -511,8 +510,7 @@ func calcFOV(fov float32, fovX, fovY *float32, width, height float32) {
 		sys.Fatalf("screen: bad field of view (%f, %f)", fovx, fovy)
 	}
 
-	*fovX = fovx
-	*fovY = fovy
+	return fovx, fovy
 }
 
 func (s *Screen) sizeUpCommand() {
