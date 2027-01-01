@@ -157,7 +157,21 @@ func (b *Browser) selectedServer(tab *serverTab) *serverInfo {
 	if i < 0 || i >= len(b.servers) {
 		return nil
 	}
-	return b.servers[i]
+	return &b.servers[i]
+}
+
+// followSelected moves the selection to its server in a new list. A server
+// that left the list stays selected as the copy last seen.
+func (b *Browser) followSelected() {
+	if b.selected == nil {
+		return
+	}
+	for i := range b.servers {
+		if b.servers[i].addr.Equal(&b.selected.addr) {
+			b.selected = &b.servers[i]
+			return
+		}
+	}
 }
 
 func (b *Browser) updateTabs() {
@@ -187,7 +201,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 
 	count := 0
 	for x := uint(0); x < b.serverCount; x++ {
-		if cf(tab, b.servers[x]) {
+		if cf(tab, &b.servers[x]) {
 			count++
 		}
 	}
@@ -204,7 +218,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 
 	i := 0
 	for x := uint(0); x < b.serverCount; x++ {
-		if cf(tab, b.servers[x]) {
+		if cf(tab, &b.servers[x]) {
 			tab.serverIndex[i] = int(x)
 			i++
 		}
@@ -261,7 +275,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 		if b.selected != nil {
 			i := 0
 			for ; i < tab.serverCount; i++ {
-				if b.selected == b.servers[tab.serverIndex[i]] {
+				if b.selected == &b.servers[tab.serverIndex[i]] {
 					break
 				}
 			}
@@ -271,7 +285,7 @@ func (b *Browser) updateTab(tab *serverTab) {
 			tab.position = i
 		} else {
 			i := tab.serverIndex[tab.position]
-			b.selected = b.servers[i]
+			b.selected = &b.servers[i]
 		}
 	}
 }
@@ -280,7 +294,7 @@ func (b *Browser) updateFriendsTab(tab *serverTab) {
 	count := 0
 	for s := b.friends; s != nil; s = s.next {
 		for x := uint(0); x < b.serverCount; x++ {
-			if hasPlayer(s.name, b.servers[x]) {
+			if hasPlayer(s.name, &b.servers[x]) {
 				count++
 			}
 		}
@@ -303,7 +317,7 @@ func (b *Browser) updateFriendsTab(tab *serverTab) {
 	i := 0
 	for s := b.friends; s != nil; s = s.next {
 		for x := uint(0); x < b.serverCount; x++ {
-			if hasPlayer(s.name, b.servers[x]) {
+			if hasPlayer(s.name, &b.servers[x]) {
 				tab.friendLinks[i] = s
 				tab.serverIndex[i] = int(x)
 				i++
@@ -322,8 +336,8 @@ func (b *Browser) sortTab(tab *serverTab) {
 // the comparators take indices into b.servers
 
 func (b *Browser) compareServers(i, j int) int {
-	x := b.servers[i]
-	y := b.servers[j]
+	x := &b.servers[i]
+	y := &b.servers[j]
 
 	xEmpty, yEmpty := 1, 1
 	if x.numPlayers > 0 {

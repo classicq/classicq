@@ -69,6 +69,7 @@ type serverInfo struct {
 	numSpectators uint32
 }
 
+const maxServers = 10000
 const maxConcurrentScans = 64
 const maxConcurrentPings = 32
 const pingInterval = 5000
@@ -89,12 +90,19 @@ type scannedServer struct {
 	nextPinging     *scannedServer
 	nextPingWaiting *scannedServer
 	sendTime        uint64
+	pingPending     bool // from the status reply until the ping is answered or times out
 	info            serverInfo
 }
 
+// canRescan reports whether a rescan may queue the server. One that still
+// waits for its ping is on the ping lists and must not get there twice.
+func (sv *scannedServer) canRescan() bool {
+	return sv.info.status == serverDone && !sv.pingPending
+}
+
 // scanner asks the master servers for the server list, then queries and
-// pings every server from a goroutine of its own. The lists are behind mu,
-// the state is atomic and the servers handed out are read without a lock.
+// pings every server from a goroutine of its own. What it shares with the
+// main thread is behind mu or atomic, and servers go out as copies.
 type scanner struct {
 	sockets         [sys.NumAddrTypes]*sys.Socket
 	thread          chan struct{} // closed when the thread has ended
@@ -485,7 +493,7 @@ func (s *scanner) sendPingRequest(scanned *scannedServer) {
 
 /* Caller must hold the mutex */
 func (s *scanner) addServer(newAddr *sys.Addr) *scannedServer {
-	if s.numServers > 10000 {
+	if s.numServers >= maxServers {
 		return nil
 	}
 
@@ -554,6 +562,7 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 				s.mu.Lock()
 
 				scanned.info.pingTime = uint32(sys.Micros() - scanned.sendTime)
+				scanned.pingPending = false
 
 				s.updated = true
 
@@ -646,6 +655,7 @@ func (s *scanner) handlePacket(data []byte, addr *sys.Addr) {
 			s.updated = true
 
 			s.parseStatusReply(scanned, data)
+			scanned.pingPending = true
 
 			s.mu.Unlock()
 
@@ -693,6 +703,8 @@ func (s *scanner) checkTimeouts() {
 		if scanned.sendTime+serverTimeout <= now {
 			scanned.info.pingTime = 999999
 			scanned.info.status = serverFailed
+			scanned.pingPending = false
+			s.updated = true
 
 			if prev != nil {
 				prev.nextPinging = scanned.nextPinging
@@ -979,36 +991,29 @@ func (s *scanner) dataUpdated() bool {
 	return ret
 }
 
-// serverList returns the servers that answered and clears the update flag.
-// Past 10000 known servers it returns nothing and leaves numservers alone.
-func (s *scanner) serverList(numServers *uint) []*serverInfo {
+// serverList returns copies of the servers that answered and clears the
+// update flag. The copies share strings and player lists with the scanner,
+// and a new reply replaces those instead of writing into them.
+func (s *scanner) serverList() []serverInfo {
 	s.mu.Lock()
 
-	var servers []*serverInfo
-	if s.numServers <= 10000 {
-		servers = make([]*serverInfo, 0, s.numServers)
+	servers := make([]serverInfo, 0, s.numServers)
 
-		scanned := s.servers
-		for i := uint(0); i < s.numServers; i++ {
-			if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
-				servers = append(servers, &scanned.info)
-			}
-
-			scanned = scanned.next
+	for scanned := s.servers; scanned != nil; scanned = scanned.next {
+		if scanned.info.status == serverDone && scanned.info.hostname != nil && scanned.info.mapName != nil {
+			servers = append(servers, scanned.info)
 		}
-
-		*numServers = uint(len(servers))
-
-		s.updated = false
 	}
+
+	s.updated = false
 
 	s.mu.Unlock()
 
 	return servers
 }
 
-func (s *scanner) rescanServer(server *serverInfo) {
-	if s == nil || server == nil {
+func (s *scanner) rescanServer(addr *sys.Addr) {
+	if s == nil {
 		return
 	}
 
@@ -1016,12 +1021,12 @@ func (s *scanner) rescanServer(server *serverInfo) {
 
 	priv := s.servers
 	for ; priv != nil; priv = priv.next {
-		if &priv.info == server {
+		if priv.info.addr.Equal(addr) {
 			break
 		}
 	}
 
-	if priv != nil && priv.info.status == serverDone {
+	if priv != nil && priv.canRescan() {
 		priv.info.status = serverWaiting
 		priv.nextScanWaiting = s.scanWaiting
 		s.scanWaiting = priv
@@ -1042,7 +1047,7 @@ func (s *scanner) rescanAll() {
 	s.mu.Lock()
 
 	for priv := s.servers; priv != nil; priv = priv.next {
-		if priv.info.status == serverDone {
+		if priv.canRescan() {
 			priv.info.status = serverWaiting
 			priv.nextScanWaiting = s.scanWaiting
 			s.scanWaiting = priv
