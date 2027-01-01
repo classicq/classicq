@@ -449,13 +449,12 @@ type Client struct {
 	locations        locations
 
 	// teamplay items and triggers
-	msgTriggers      *msgTrigger
-	lastTriggerMatch string // the line the last message trigger fired on
-	pickupFlags      int
-	tookFlags        int
-	pointFlags       int
-	lastWeaponModel  *model.Model
-	MsgFilters       MsgFilters
+	Triggers        Triggers
+	pickupFlags     int
+	tookFlags       int
+	pointFlags      int
+	lastWeaponModel *model.Model
+	MsgFilters      MsgFilters
 
 	Match Match
 

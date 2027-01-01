@@ -18,6 +18,13 @@ import (
 	"github.com/classicq/classicq/internal/sys"
 )
 
+// Triggers runs the aliases set off by events of the game and by lines the
+// server prints.
+type Triggers struct {
+	msgTriggers      *msgTrigger
+	lastTriggerMatch string // the line the last message trigger fired on
+}
+
 type fTrigger struct {
 	name     string
 	teamplay bool
@@ -82,7 +89,7 @@ func (c *Client) execTrigger(trigger string) {
 }
 
 func (c *Client) triggersNewMap() {
-	c.lastTriggerMatch = ""
+	c.Triggers.lastTriggerMatch = ""
 	c.execTrigger("f_newmap")
 }
 
@@ -95,13 +102,13 @@ type msgTrigger struct {
 
 // ResetTriggers forgets every message trigger.
 func (c *Client) ResetTriggers() {
-	c.msgTriggers = nil
+	c.Triggers.msgTriggers = nil
 }
 
 // WriteTriggers writes the message triggers as commands, for the
 // configuration file.
 func (c *Client) WriteTriggers(f io.Writer) {
-	for t := c.msgTriggers; t != nil; t = t.next {
+	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
 		if t.level == protocol.PrintHigh {
 			fmt.Fprintf(f, "msg_trigger  %s \"%s\"\n", t.name, t.text)
 		} else {
@@ -115,7 +122,7 @@ func (c *Client) WriteTriggers(f io.Writer) {
 }
 
 func (c *Client) findTrigger(name string) *msgTrigger {
-	for t := c.msgTriggers; t != nil; t = t.next {
+	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
 		if t.name == name {
 			return t
 		}
@@ -133,10 +140,10 @@ func (c *Client) msgTriggerCommand() {
 	}
 
 	if argc == 1 {
-		if c.msgTriggers == nil {
+		if c.Triggers.msgTriggers == nil {
 			console.Printf("no triggers defined\n")
 		} else {
-			for trig := c.msgTriggers; trig != nil; trig = trig.next {
+			for trig := c.Triggers.msgTriggers; trig != nil; trig = trig.next {
 				console.Printf("%s : \"%s\"\n", trig.name, trig.text)
 			}
 		}
@@ -169,8 +176,8 @@ func (c *Client) msgTriggerCommand() {
 		if trig == nil {
 			// allocate new trigger
 			trig = &msgTrigger{}
-			trig.next = c.msgTriggers
-			c.msgTriggers = trig
+			trig.next = c.Triggers.msgTriggers
+			c.Triggers.msgTriggers = trig
 			trig.name = name
 			trig.level = protocol.PrintHigh
 		}
@@ -213,7 +220,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 		return
 	}
 
-	for t := c.msgTriggers; t != nil; t = t.next {
+	for t := c.Triggers.msgTriggers; t != nil; t = t.next {
 		if (t.level == level || (t.level == 3 && level == 4)) && t.text != "" && strings.Contains(s, t.text) {
 			if level == protocol.PrintChat && (strings.Contains(s, "f_version") || strings.Contains(s, "f_system") ||
 				strings.Contains(s, "f_server") || strings.Contains(s, "f_speed") || strings.Contains(s, "f_modified")) {
@@ -225,7 +232,7 @@ func (c *Client) searchForMsgTriggers(s string, level int) {
 			}
 
 			if str, ok := cmd.AliasValue(t.name); ok {
-				c.lastTriggerMatch = qtext.Truncate(s, 256)
+				c.Triggers.lastTriggerMatch = qtext.Truncate(s, 256)
 				cmd.SafeBuffer.AddText(str)
 			} else {
 				console.Printf("trigger \"%s\" has no matching alias\n", t.name)
