@@ -228,7 +228,7 @@ func (c *Client) parseTempEntity(msg *protocol.Buffer) {
 		}
 
 		if ExplosionLight.Float() != 0 {
-			dl := c.allocLight(0)
+			dl := allocLight(&c.Scene, 0)
 			dl.Origin = pos
 			dl.Radius = 150 + 200*qtext.Bound(float32(0), ExplosionLight.Float(), float32(1))
 			dl.Die = float32(c.Game.Time + 0.5)

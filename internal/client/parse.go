@@ -1186,7 +1186,7 @@ func (c *Client) muzzleFlash() {
 		for j := range numEnt {
 			ent := &c.Game.Frames[c.Game.ValidSequence&protocol.UpdateMask].packetEntities.Entities[j]
 			if ent.Number == i {
-				dl := c.allocLight(-i)
+				dl := allocLight(&c.Scene, -i)
 				qmath.AngleVectors(ent.Angles, &forward, nil, nil)
 				dl.Origin = qmath.MA(ent.Origin, 18, forward)
 				dl.Radius = float32(200 + (sys.Rand() & 31))
@@ -1203,7 +1203,7 @@ func (c *Client) muzzleFlash() {
 		return
 	}
 
-	dl := c.allocLight(-i)
+	dl := allocLight(&c.Scene, -i)
 	mod := c.parseCountMod
 	if c.Session.mvdPlayback {
 		mod = c.oldParseCountMod

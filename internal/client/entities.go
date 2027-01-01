@@ -118,15 +118,15 @@ func lightColor(f float32, def render.LightType, random bool) render.LightType {
 	return def
 }
 
-func (c *Client) allocLight(key int) *render.Light {
+func allocLight(scene *render.Scene, key int) *render.Light {
 	// first look for an exact key match
 	if key != 0 {
 		for i := range render.MaxLights {
-			dl := &c.Scene.Lights[i]
+			dl := &scene.Lights[i]
 			if dl.Key == key {
 				*dl = render.Light{}
 				dl.Key = key
-				c.Scene.ActiveLights[i/32] |= 1 << uint(i%32)
+				scene.ActiveLights[i/32] |= 1 << uint(i%32)
 				return dl
 			}
 		}
@@ -134,28 +134,28 @@ func (c *Client) allocLight(key int) *render.Light {
 
 	// then look for anything else
 	for i := range render.MaxLights / 32 {
-		if c.Scene.ActiveLights[i] != 0xffffffff {
+		if scene.ActiveLights[i] != 0xffffffff {
 			for j := range 32 {
-				if c.Scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
-					dl := &c.Scene.Lights[i*32+j]
+				if scene.ActiveLights[i]&(1<<uint(j)) == 0 && i*32+j < render.MaxLights {
+					dl := &scene.Lights[i*32+j]
 					*dl = render.Light{}
 					dl.Key = key
-					c.Scene.ActiveLights[i] |= 1 << uint(j)
+					scene.ActiveLights[i] |= 1 << uint(j)
 					return dl
 				}
 			}
 		}
 	}
 
-	dl := &c.Scene.Lights[0]
+	dl := &scene.Lights[0]
 	*dl = render.Light{}
 	dl.Key = key
-	c.Scene.ActiveLights[0] |= 1
+	scene.ActiveLights[0] |= 1
 	return dl
 }
 
 func (c *Client) newLight(key int, origin qmath.Vec3, radius float32, time float32, kind render.LightType, bubble int) {
-	dl := c.allocLight(key)
+	dl := allocLight(&c.Scene, key)
 	dl.Origin = origin
 	dl.Radius = radius
 	dl.Die = float32(c.Game.Time + float64(time))
