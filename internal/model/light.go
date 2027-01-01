@@ -16,54 +16,51 @@ import (
 // LoadLitFiles turns the colored lighting of .lit files on.
 var LoadLitFiles = cvar.Var{Name: "gl_loadlitfiles", Default: "1"}
 
-// loadLitFile returns the colored lighting of the world from its .lit file,
-// or nil.
-func loadLitFile(name string, litName *string, litSize *int) []byte {
+// loadLitFile returns the colored lighting of the world from its .lit file
+// and the name of that file, or nil.
+func loadLitFile(name string) (data []byte, litName string) {
 	if LoadLitFiles.Float() == 0 {
-		return nil
+		return nil, ""
 	}
 
 	mapName := host.MapName()
 	groupName, system := host.MapGroup(mapName)
 
 	if name != fmt.Sprintf("maps/%s.bsp", mapName) {
-		return nil
+		return nil, ""
 	}
 
-	*litName = fmt.Sprintf("maps/lits/%s.lit", mapName)
-	f, size, err := fs.Open(*litName)
+	litName = fmt.Sprintf("maps/lits/%s.lit", mapName)
+	f, size, err := fs.Open(litName)
 
 	if err != nil {
-		*litName = fmt.Sprintf("maps/%s.lit", mapName)
-		f, size, err = fs.Open(*litName)
+		litName = fmt.Sprintf("maps/%s.lit", mapName)
+		f, size, err = fs.Open(litName)
 	}
 
 	if err != nil {
-		*litName = fmt.Sprintf("lits/%s.lit", mapName)
-		f, size, err = fs.Open(*litName)
+		litName = fmt.Sprintf("lits/%s.lit", mapName)
+		f, size, err = fs.Open(litName)
 	}
 
 	if err != nil && groupName != "" && !system {
-		*litName = fmt.Sprintf("maps/%s.lit", groupName)
-		f, size, err = fs.Open(*litName)
+		litName = fmt.Sprintf("maps/%s.lit", groupName)
+		f, size, err = fs.Open(litName)
 	}
 
 	if err != nil && groupName != "" && !system {
-		*litName = fmt.Sprintf("lits/%s.lit", groupName)
-		f, size, err = fs.Open(*litName)
+		litName = fmt.Sprintf("lits/%s.lit", groupName)
+		f, size, err = fs.Open(litName)
 	}
 
-	var data []byte
 	if err == nil {
 		var buf [8]byte
 
 		if _, err := io.ReadFull(f, buf[:]); size <= 8 || err != nil || string(buf[:4]) != "QLIT" {
-			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(*litName))
+			console.Printf("Corrupt .lit file (%s)...ignoring\n", qtext.FileName(litName))
 		} else if version := leLong(buf[4:]); version != 1 {
 			console.Printf("Unknown .lit file version (v%d)\n", version)
 		} else {
-			*litSize = size - 8
-
 			data = make([]byte, size-8)
 
 			if _, err := io.ReadFull(f, data); err != nil {
@@ -74,7 +71,7 @@ func loadLitFile(name string, litName *string, litSize *int) []byte {
 		f.Close()
 	}
 
-	return data
+	return data, litName
 }
 
 func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
@@ -90,10 +87,8 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 	}
 
 	// check for a .lit file (highest priority for backwards compat)
-	var litName string
-	var litSize int
-	data := loadLitFile(m.Name, &litName, &litSize)
-	if data != nil && int(l.length)*3 != litSize {
+	data, litName := loadLitFile(m.Name)
+	if data != nil && int(l.length)*3 != len(data) {
 		console.Printf("Warning: .lit file (%s) has incorrect size\n", qtext.FileName(litName))
 		data = nil
 	}
@@ -102,10 +97,9 @@ func (m *Model) loadLighting(l *lump, bspx *bspxHeader) {
 		source = ".lit"
 	} else {
 		// check for inline RGBLIGHTING in BSPX
-		var bspxSize int
-		bspxData := findBSPXLump(bspx, "RGBLIGHTING", &bspxSize, fileBase)
-		if bspxData != nil && bspxSize == int(l.length)*3 {
-			data = make([]byte, bspxSize)
+		bspxData := findBSPXLump(bspx, "RGBLIGHTING", fileBase)
+		if bspxData != nil && len(bspxData) == int(l.length)*3 {
+			data = make([]byte, len(bspxData))
 			copy(data, bspxData)
 			source = "BSPX RGBLIGHTING"
 		}
