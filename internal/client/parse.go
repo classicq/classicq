@@ -1019,7 +1019,7 @@ func (c *Client) parsePrint() {
 			return
 		}
 
-		flags = c.Teamplay.categorizeMessage(s, &offset)
+		flags = c.Teamplay.categorize(s, &offset)
 
 		c.checks.request(s, flags, offset)
 

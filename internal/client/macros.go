@@ -264,31 +264,31 @@ func (tp *Teamplay) macroPowerups() string {
 }
 
 func (tp *Teamplay) macroLocation() string {
-	tp.teamVars.lastReportedLoc = qtext.Truncate(tp.locations.name(tp.game.simOrigin), maxLocName)
-	return tp.teamVars.lastReportedLoc
+	tp.vars.lastReportedLoc = qtext.Truncate(tp.locations.name(tp.game.simOrigin), maxLocName)
+	return tp.vars.lastReportedLoc
 }
 
 func (tp *Teamplay) macroLastDeath() string {
-	if tp.teamVars.deathTriggerTime != 0 {
-		return tp.teamVars.lastDeathLoc
+	if tp.vars.deathTriggerTime != 0 {
+		return tp.vars.lastDeathLoc
 	}
 	return nameSomeplace.String()
 }
 
 func (tp *Teamplay) macroLastLocation() string {
-	if tp.teamVars.deathTriggerTime != 0 && tp.session.RealTime-tp.teamVars.deathTriggerTime <= 5 {
-		tp.teamVars.lastReportedLoc = qtext.Truncate(tp.teamVars.lastDeathLoc, maxLocName)
+	if tp.vars.deathTriggerTime != 0 && tp.session.RealTime-tp.vars.deathTriggerTime <= 5 {
+		tp.vars.lastReportedLoc = qtext.Truncate(tp.vars.lastDeathLoc, maxLocName)
 	} else {
-		tp.teamVars.lastReportedLoc = qtext.Truncate(tp.locations.name(tp.game.simOrigin), maxLocName)
+		tp.vars.lastReportedLoc = qtext.Truncate(tp.locations.name(tp.game.simOrigin), maxLocName)
 	}
-	return tp.teamVars.lastReportedLoc
+	return tp.vars.lastReportedLoc
 }
 
 func (tp *Teamplay) macroLastReportedLoc() string {
-	if tp.teamVars.lastReportedLoc == "" {
+	if tp.vars.lastReportedLoc == "" {
 		return nameSomeplace.String()
 	}
-	return tp.teamVars.lastReportedLoc
+	return tp.vars.lastReportedLoc
 }
 
 func (tp *Teamplay) macroTime() string {
@@ -303,58 +303,58 @@ func (tp *Teamplay) macroDate() string {
 
 // returns the last item picked up
 func (tp *Teamplay) macroTook() string {
-	if tp.teamVars.tookTime == 0 || tp.session.RealTime > tp.teamVars.tookTime+tookExpireTime {
+	if tp.vars.tookTime == 0 || tp.session.RealTime > tp.vars.tookTime+tookExpireTime {
 		tp.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		tp.macroBuf = qtext.Truncate(tp.teamVars.tookName, maxMacroValue)
+		tp.macroBuf = qtext.Truncate(tp.vars.tookName, maxMacroValue)
 	}
 	return tp.macroBuf
 }
 
 // returns location of the last item picked up
 func (tp *Teamplay) macroTookLoc() string {
-	if tp.teamVars.tookTime == 0 || tp.session.RealTime > tp.teamVars.tookTime+tookExpireTime {
+	if tp.vars.tookTime == 0 || tp.session.RealTime > tp.vars.tookTime+tookExpireTime {
 		tp.macroBuf = qtext.Truncate(nameSomeplace.String(), maxMacroValue)
 	} else {
-		tp.macroBuf = qtext.Truncate(tp.teamVars.tookLoc, maxMacroValue)
+		tp.macroBuf = qtext.Truncate(tp.vars.tookLoc, maxMacroValue)
 	}
 	return tp.macroBuf
 }
 
 // %i macro - last item picked up in "name at location" style
 func (tp *Teamplay) macroTookAtLoc() string {
-	if tp.teamVars.tookTime == 0 || tp.session.RealTime > tp.teamVars.tookTime+tookExpireTime {
+	if tp.vars.tookTime == 0 || tp.session.RealTime > tp.vars.tookTime+tookExpireTime {
 		tp.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		tp.macroBuf = qtext.Truncate(fmt.Sprintf("%s %s %s", tp.teamVars.tookName, nameAt.String(), tp.teamVars.tookLoc), maxMacroValue)
+		tp.macroBuf = qtext.Truncate(fmt.Sprintf("%s %s %s", tp.vars.tookName, nameAt.String(), tp.vars.tookLoc), maxMacroValue)
 	}
 	return tp.macroBuf
 }
 
 // pointing calculations are CPU expensive and the results are cached
-// in teamVars.pointName and pointLoc
+// in vars.pointName and pointLoc
 func (tp *Teamplay) macroPointName() string {
 	tp.findPoint()
-	return tp.teamVars.pointName
+	return tp.vars.pointName
 }
 
 func (tp *Teamplay) macroPointLocation() string {
 	tp.findPoint()
-	if tp.teamVars.pointLoc != "" {
-		return tp.teamVars.pointLoc
+	if tp.vars.pointLoc != "" {
+		return tp.vars.pointLoc
 	}
 	return tp.macroLocation()
 }
 
 func (tp *Teamplay) macroLastPointAtLoc() string {
-	if tp.teamVars.pointTime == 0 || tp.session.RealTime-tp.teamVars.pointTime > pointExpireTime {
+	if tp.vars.pointTime == 0 || tp.session.RealTime-tp.vars.pointTime > pointExpireTime {
 		tp.macroBuf = qtext.Truncate(nameNothing.String(), maxMacroValue)
 	} else {
-		loc := tp.teamVars.pointLoc
+		loc := tp.vars.pointLoc
 		if loc == "" {
 			loc = tp.macroLocation()
 		}
-		tp.macroBuf = qtext.Snprintf(maxMacroValue, "%s %s %s", tp.teamVars.pointName, nameAt.String(), loc)
+		tp.macroBuf = qtext.Snprintf(maxMacroValue, "%s %s %s", tp.vars.pointName, nameAt.String(), loc)
 	}
 	return tp.macroBuf
 }
@@ -424,8 +424,8 @@ func (tp *Teamplay) macroTFSkin() string {
 }
 
 func (tp *Teamplay) macroLastDrop() string {
-	if tp.teamVars.lastDropTime != 0 {
-		return tp.teamVars.lastDropLoc
+	if tp.vars.lastDropTime != 0 {
+		return tp.vars.lastDropLoc
 	} else {
 		return nameSomeplace.String()
 	}
@@ -436,8 +436,8 @@ func (tp *Teamplay) macroLastTriggerMatch() string {
 }
 
 func (tp *Teamplay) macroLastDropTime() string {
-	if tp.teamVars.lastDropTime != 0 {
-		tp.macroBuf = qtext.Snprintf(32, "%d", int(tp.session.RealTime-tp.teamVars.lastDropTime))
+	if tp.vars.lastDropTime != 0 {
+		tp.macroBuf = qtext.Snprintf(32, "%d", int(tp.session.RealTime-tp.vars.lastDropTime))
 	} else {
 		tp.macroBuf = qtext.Snprintf(32, "%d", -1)
 	}
@@ -564,11 +564,11 @@ done:
 func (tp *Teamplay) macroPointLED() string {
 	tp.findPoint()
 
-	if tp.teamVars.pointType == pointEnemy {
+	if tp.vars.pointType == pointEnemy {
 		return nameStatusRed.String()
-	} else if tp.teamVars.pointType == pointTeammate {
+	} else if tp.vars.pointType == pointTeammate {
 		return nameStatusGreen.String()
-	} else if tp.teamVars.pointType == pointPowerup {
+	} else if tp.vars.pointType == pointPowerup {
 		return nameStatusYellow.String()
 	} else { // pointItem
 		return nameStatusBlue.String()
@@ -611,9 +611,9 @@ func (tp *Teamplay) macroMyStatusLED() string {
 
 func (tp *Teamplay) macroEnemyStatusLED() string {
 	tp.countNearbyPlayers(false)
-	if tp.teamVars.numEnemies == 0 {
+	if tp.vars.numEnemies == 0 {
 		tp.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusGreen.String())
-	} else if tp.teamVars.numEnemies <= tp.teamVars.numFriendlies {
+	} else if tp.vars.numEnemies <= tp.vars.numFriendlies {
 		tp.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusYellow.String())
 	} else {
 		tp.macroBuf = qtext.Snprintf(maxMacroValue, "\xffl%s\xff", nameStatusRed.String())
@@ -630,17 +630,17 @@ const (
 )
 
 func (tp *Teamplay) macroLastSeenPowerup() string {
-	if tp.teamVars.enemyPowerupsTime == 0 || tp.session.RealTime-tp.teamVars.enemyPowerupsTime > 5 {
+	if tp.vars.enemyPowerupsTime == 0 || tp.session.RealTime-tp.vars.enemyPowerupsTime > 5 {
 		tp.macroBuf = qtext.Truncate(nameQuad.String(), maxMacroValue)
 	} else {
 		tp.macroBuf = ""
-		if tp.teamVars.enemyPowerups&seenQuad != 0 {
+		if tp.vars.enemyPowerups&seenQuad != 0 {
 			tp.macroBuf = qtext.Append(tp.macroBuf, nameQuad.String(), maxMacroValue)
 		}
-		if tp.teamVars.enemyPowerups&seenPent != 0 {
+		if tp.vars.enemyPowerups&seenPent != 0 {
 			tp.macroAppend(namePent.String())
 		}
-		if tp.teamVars.enemyPowerups&seenRing != 0 {
+		if tp.vars.enemyPowerups&seenRing != 0 {
 			tp.macroAppend(nameRing.String())
 		}
 	}
@@ -721,7 +721,7 @@ func (tp *Teamplay) printHiddenMessage(buf *string) {
 	}
 
 	var offset int
-	flags := tp.categorizeMessage(line, &offset)
+	flags := tp.categorize(line, &offset)
 
 	if flags == 2 {
 		tail, ok := tp.filters.filter(line[offset:])
@@ -754,11 +754,11 @@ func (tp *Teamplay) countNearbyPlayers(dead bool) {
 	}
 	tp.nearbyFrameCount = tp.session.FrameCount
 
-	tp.teamVars.numEnemies = 0
-	tp.teamVars.numFriendlies = 0
+	tp.vars.numEnemies = 0
+	tp.vars.numFriendlies = 0
 
 	if tp.game.Spectator == 0 && !dead {
-		tp.teamVars.numFriendlies++
+		tp.vars.numFriendlies++
 	}
 
 	if tp.game.oldParseCount == 0 || tp.game.ParseCount == 0 || tp.session.State < Active {
@@ -770,9 +770,9 @@ func (tp *Teamplay) countNearbyPlayers(dead bool) {
 		info := &tp.game.Players[i]
 		if i != tp.game.PlayerNum && state.MessageNum == tp.game.oldParseCount && info.Spectator == 0 && !IsDead(state.Frame) {
 			if tp.game.Teamplay != 0 && info.Team == tp.game.playerTeam() {
-				tp.teamVars.numFriendlies++
+				tp.vars.numFriendlies++
 			} else {
-				tp.teamVars.numEnemies++
+				tp.vars.numEnemies++
 			}
 		}
 	}
@@ -780,17 +780,17 @@ func (tp *Teamplay) countNearbyPlayers(dead bool) {
 
 func (tp *Teamplay) macroCountNearbyEnemyPlayers() string {
 	tp.countNearbyPlayers(false)
-	tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.numEnemies)
+	tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.numEnemies)
 	tp.suppress = true
 	return tp.macroBuf
 }
 
 func (tp *Teamplay) macroCountLastNearbyEnemyPlayers() string {
-	if tp.teamVars.deathTriggerTime != 0 && tp.session.RealTime-tp.teamVars.deathTriggerTime <= 5 {
-		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.lastNumEnemies)
+	if tp.vars.deathTriggerTime != 0 && tp.session.RealTime-tp.vars.deathTriggerTime <= 5 {
+		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.lastNumEnemies)
 	} else {
 		tp.countNearbyPlayers(false)
-		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.numEnemies)
+		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.numEnemies)
 	}
 	tp.suppress = true
 	return tp.macroBuf
@@ -798,17 +798,17 @@ func (tp *Teamplay) macroCountLastNearbyEnemyPlayers() string {
 
 func (tp *Teamplay) macroCountNearbyFriendlyPlayers() string {
 	tp.countNearbyPlayers(false)
-	tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.numFriendlies)
+	tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.numFriendlies)
 	tp.suppress = true
 	return tp.macroBuf
 }
 
 func (tp *Teamplay) macroCountLastNearbyFriendlyPlayers() string {
-	if tp.teamVars.deathTriggerTime != 0 && tp.session.RealTime-tp.teamVars.deathTriggerTime <= 5 {
-		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.lastNumFriendlies)
+	if tp.vars.deathTriggerTime != 0 && tp.session.RealTime-tp.vars.deathTriggerTime <= 5 {
+		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.lastNumFriendlies)
 	} else {
 		tp.countNearbyPlayers(false)
-		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.teamVars.numFriendlies)
+		tp.macroBuf = fmt.Sprintf("\xffz%d\xff", tp.vars.numFriendlies)
 	}
 	tp.suppress = true
 	return tp.macroBuf

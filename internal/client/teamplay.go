@@ -32,7 +32,7 @@ type Teamplay struct {
 	filters      *MsgFilters
 
 	suppress         bool
-	teamVars         teamVars
+	vars             teamVars
 	macroBuf         string
 	nearbyFrameCount int
 	pickupFlags      int
@@ -178,14 +178,14 @@ const (
 )
 
 func (c *Client) teamplayNewMap() {
-	c.Teamplay.teamVarsNewMap()
+	c.Teamplay.newMap()
 	c.locations.newMap()
 	c.Triggers.newMap()
 	c.ignore.resetFlood()
 }
 
-func (tp *Teamplay) teamVarsNewMap() {
-	tp.teamVars = teamVars{}
+func (tp *Teamplay) newMap() {
+	tp.vars = teamVars{}
 	tp.findModelNumbers()
 }
 
@@ -199,7 +199,7 @@ returns a combination of these values:
 Note that sometimes we can't be sure who really sent the message,  e.g. when there's a
 player "unnamed" in your team and "(unnamed)" in the enemy team. The result will be 3 (1+2)
 */
-func (tp *Teamplay) categorizeMessage(s string, offset *int) int {
+func (tp *Teamplay) categorize(s string, offset *int) int {
 	trackNum := -1
 	if tp.game.Spectator != 0 {
 		trackNum = tp.camera.TrackNum()

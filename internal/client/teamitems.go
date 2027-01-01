@@ -309,9 +309,9 @@ func (tp *Teamplay) findNearestItem(flags int, found **item) int {
 	}
 
 	if bestEnt != nil {
-		tp.teamVars.nearestItemLoc = qtext.Truncate(tp.locations.name(bestEnt.Origin), maxLocName)
+		tp.vars.nearestItemLoc = qtext.Truncate(tp.locations.name(bestEnt.Origin), maxLocName)
 	} else {
-		tp.teamVars.nearestItemLoc = ""
+		tp.vars.nearestItemLoc = ""
 	}
 
 	if bestEnt != nil && (*found).flag == itemArmor {
@@ -325,9 +325,9 @@ func (tp *Teamplay) findNearestItem(flags int, found **item) int {
 }
 
 func (tp *Teamplay) macroLastTookOrPointed() string {
-	if tp.teamVars.tookTime != 0 && tp.teamVars.tookTime > tp.teamVars.pointTime && tp.session.RealTime-tp.teamVars.tookTime < 5 {
+	if tp.vars.tookTime != 0 && tp.vars.tookTime > tp.vars.pointTime && tp.session.RealTime-tp.vars.tookTime < 5 {
 		return tp.macroTookAtLoc()
-	} else if tp.teamVars.pointTime != 0 && tp.teamVars.tookTime <= tp.teamVars.pointTime && tp.session.RealTime-tp.teamVars.pointTime < 5 {
+	} else if tp.vars.pointTime != 0 && tp.vars.tookTime <= tp.vars.pointTime && tp.session.RealTime-tp.vars.pointTime < 5 {
 		return tp.macroLastPointAtLoc()
 	}
 
@@ -375,9 +375,9 @@ func (tp *Teamplay) execTookTrigger(s string, flag int, org qmath.Vec3) {
 		return
 	}
 
-	tp.teamVars.tookTime = tp.session.RealTime
-	tp.teamVars.tookName = qtext.Truncate(s, 32)
-	tp.teamVars.tookLoc = qtext.Truncate(tp.locations.name(org), maxLocName)
+	tp.vars.tookTime = tp.session.RealTime
+	tp.vars.tookName = qtext.Truncate(s, 32)
+	tp.vars.tookLoc = qtext.Truncate(tp.locations.name(org), maxLocName)
 
 	if tookFlagsDMM&flag != 0 && tp.checkTrigger() {
 		tp.triggers.exec("f_took")
@@ -393,17 +393,17 @@ func (tp *Teamplay) watchPlayerInfo(oldState, state *PlayerState, info *Player) 
 		eyes := state.ModelIndex != 0 && tp.game.Models[state.ModelIndex] != nil && tp.game.Models[state.ModelIndex].Hint == model.HintEyes
 
 		if state.effects&(effectBlue|effectRed) != 0 || eyes {
-			tp.teamVars.enemyPowerups = 0
-			tp.teamVars.enemyPowerupsTime = tp.session.RealTime
+			tp.vars.enemyPowerups = 0
+			tp.vars.enemyPowerupsTime = tp.session.RealTime
 
 			if state.effects&effectBlue != 0 {
-				tp.teamVars.enemyPowerups |= seenQuad
+				tp.vars.enemyPowerups |= seenQuad
 			}
 			if state.effects&effectRed != 0 {
-				tp.teamVars.enemyPowerups |= seenPent
+				tp.vars.enemyPowerups |= seenPent
 			}
 			if eyes {
-				tp.teamVars.enemyPowerups |= seenRing
+				tp.vars.enemyPowerups |= seenRing
 			}
 		}
 	}
@@ -411,8 +411,8 @@ func (tp *Teamplay) watchPlayerInfo(oldState, state *PlayerState, info *Player) 
 		if state.effects&(effectFlag1|effectFlag2) != 0 && oldState.effects&(effectFlag1|effectFlag2) == 0 {
 			tp.execTookTrigger(nameFlag.String(), itemFlag, tp.game.Frames[tp.game.ValidSequence&protocol.UpdateMask].Players[tp.game.PlayerNum].Origin)
 		} else if state.effects&(effectFlag1|effectFlag2) == 0 && oldState.effects&(effectFlag1|effectFlag2) != 0 {
-			tp.teamVars.lastDropTime = tp.session.RealTime
-			tp.teamVars.lastDropLoc = tp.macroLocation()
+			tp.vars.lastDropTime = tp.session.RealTime
+			tp.vars.lastDropLoc = tp.macroLocation()
 		}
 	}
 }
@@ -453,18 +453,18 @@ func (tp *Teamplay) checkPickupSound(s string, org qmath.Vec3) {
 	if s == "weapons/pkup.wav" {
 		if tp.findNearestItem(itemWeapons, &it) != 0 {
 			tp.execTookTrigger(it.cvar.String(), it.flag, org)
-		} else if tp.teamVars.statFrameCounts[protocol.StatItems] == tp.session.FrameCount {
-			if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemLightning != 0 {
+		} else if tp.vars.statFrameCounts[protocol.StatItems] == tp.session.FrameCount {
+			if tp.vars.items&^tp.vars.oldItems&protocol.ItemLightning != 0 {
 				tp.execTookTrigger(nameLG.String(), itemLG, tp.game.simOrigin)
-			} else if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemRocketLauncher != 0 {
+			} else if tp.vars.items&^tp.vars.oldItems&protocol.ItemRocketLauncher != 0 {
 				tp.execTookTrigger(nameRL.String(), itemRL, tp.game.simOrigin)
-			} else if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemGrenadeLauncher != 0 {
+			} else if tp.vars.items&^tp.vars.oldItems&protocol.ItemGrenadeLauncher != 0 {
 				tp.execTookTrigger(nameGL.String(), itemGL, tp.game.simOrigin)
-			} else if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemSuperNailgun != 0 {
+			} else if tp.vars.items&^tp.vars.oldItems&protocol.ItemSuperNailgun != 0 {
 				tp.execTookTrigger(nameSNG.String(), itemSNG, tp.game.simOrigin)
-			} else if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemNailgun != 0 {
+			} else if tp.vars.items&^tp.vars.oldItems&protocol.ItemNailgun != 0 {
 				tp.execTookTrigger(nameNG.String(), itemNG, tp.game.simOrigin)
-			} else if tp.teamVars.items&^tp.teamVars.oldItems&protocol.ItemSuperShotgun != 0 {
+			} else if tp.vars.items&^tp.vars.oldItems&protocol.ItemSuperShotgun != 0 {
 				tp.execTookTrigger(nameSSG.String(), itemSSG, tp.game.simOrigin)
 			}
 		}
@@ -473,7 +473,7 @@ func (tp *Teamplay) checkPickupSound(s string, org qmath.Vec3) {
 
 	// armor
 	if s == "items/armor1.wav" {
-		armorUpdated := (tp.teamVars.statFrameCounts[protocol.StatArmor] == tp.session.FrameCount)
+		armorUpdated := (tp.vars.statFrameCounts[protocol.StatArmor] == tp.session.FrameCount)
 		armorType := tp.findNearestItem(itemArmor, &it)
 		if armorType == 1 || (armorType == 0 && armorUpdated && tp.game.Stats[protocol.StatArmor] == 100) {
 			tp.execTookTrigger(nameGA.String(), itemGA, org)
@@ -582,19 +582,19 @@ func rankPoint(visItem *ItemVis) float32 {
 func (tp *Teamplay) findPoint() {
 	var best, rank float32 = -1, 0
 
-	if tp.teamVars.pointTime == tp.session.RealTime {
+	if tp.vars.pointTime == tp.session.RealTime {
 		return
 	}
 
 	nothing := func() {
-		tp.teamVars.pointName = qtext.Truncate(nameNothing.String(), 32)
-		tp.teamVars.pointLoc = ""
-		tp.teamVars.pointType = pointItem
+		tp.vars.pointName = qtext.Truncate(nameNothing.String(), 32)
+		tp.vars.pointLoc = ""
+		tp.vars.pointType = pointItem
 	}
 
 	if tp.game.ValidSequence == 0 {
 		nothing()
-		tp.teamVars.pointTime = tp.session.RealTime
+		tp.vars.pointTime = tp.session.RealTime
 		return
 	}
 
@@ -776,13 +776,13 @@ func (tp *Teamplay) findPoint() {
 			sep = " "
 		}
 		buf = qtext.Append(buf, fmt.Sprintf("%s%s", sep, name), 256)
-		tp.teamVars.pointName = qtext.Truncate(buf, 32)
-		tp.teamVars.pointLoc = qtext.Truncate(tp.locations.name(bestState.Origin), maxLocName)
+		tp.vars.pointName = qtext.Truncate(buf, 32)
+		tp.vars.pointLoc = qtext.Truncate(tp.locations.name(bestState.Origin), maxLocName)
 
 		if teammate && !eyes {
-			tp.teamVars.pointType = pointTeammate
+			tp.vars.pointType = pointTeammate
 		} else {
-			tp.teamVars.pointType = pointEnemy
+			tp.vars.pointType = pointEnemy
 		}
 	} else if best >= 0 {
 		var p string
@@ -802,16 +802,16 @@ func (tp *Teamplay) findPoint() {
 		}
 
 		if bestItem.flag&(itemPowerups|itemFlag) != 0 {
-			tp.teamVars.pointType = pointPowerup
+			tp.vars.pointType = pointPowerup
 		} else {
-			tp.teamVars.pointType = pointItem
+			tp.vars.pointType = pointItem
 		}
-		tp.teamVars.pointName = qtext.Truncate(p, 32)
-		tp.teamVars.pointLoc = qtext.Truncate(tp.locations.name(bestEnt.Origin), maxLocName)
+		tp.vars.pointName = qtext.Truncate(p, 32)
+		tp.vars.pointLoc = qtext.Truncate(tp.locations.name(bestEnt.Origin), maxLocName)
 	} else {
 		nothing()
 	}
-	tp.teamVars.pointTime = tp.session.RealTime
+	tp.vars.pointTime = tp.session.RealTime
 }
 
 func (tp *Teamplay) isEyesModel(x int) bool {
@@ -835,7 +835,7 @@ func (tp *Teamplay) statChanged(stat, value int) {
 	switch stat {
 	case protocol.StatHealth:
 		if value > 0 {
-			if tp.teamVars.health <= 0 {
+			if tp.vars.health <= 0 {
 				if tp.game.TeamFortress {
 					*tp.shiftEmpty = colorShift{}
 				}
@@ -843,16 +843,16 @@ func (tp *Teamplay) statChanged(stat, value int) {
 					tp.triggers.exec("f_respawn")
 				}
 			}
-			tp.teamVars.health = value
+			tp.vars.health = value
 			return
 		}
-		if tp.teamVars.health > 0 { // We have just died
-			tp.teamVars.deathTriggerTime = tp.session.RealTime
-			tp.teamVars.lastDeathLoc = tp.macroLocation()
+		if tp.vars.health > 0 { // We have just died
+			tp.vars.deathTriggerTime = tp.session.RealTime
+			tp.vars.lastDeathLoc = tp.macroLocation()
 
 			tp.countNearbyPlayers(true)
-			tp.teamVars.lastNumEnemies = tp.teamVars.numEnemies
-			tp.teamVars.lastNumFriendlies = tp.teamVars.numFriendlies
+			tp.vars.lastNumEnemies = tp.vars.numEnemies
+			tp.vars.lastNumFriendlies = tp.vars.numFriendlies
 
 			if tp.checkTrigger() {
 				if tp.game.TeamFortress && tp.game.Stats[protocol.StatItems]&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
@@ -864,24 +864,24 @@ func (tp *Teamplay) statChanged(stat, value int) {
 				}
 			}
 		}
-		tp.teamVars.health = value
+		tp.vars.health = value
 	case protocol.StatItems:
-		if value&^tp.teamVars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
+		if value&^tp.vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
 			if tp.game.TeamFortress && tp.game.Spectator == 0 {
 				tp.execTookTrigger(nameFlag.String(), itemFlag, tp.game.Frames[tp.game.ValidSequence&protocol.UpdateMask].Players[tp.game.PlayerNum].Origin)
 			}
 		}
-		if tp.game.Spectator == 0 && tp.game.TeamFortress && ^value&tp.teamVars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
-			tp.teamVars.lastDropTime = tp.session.RealTime
-			tp.teamVars.lastDropLoc = tp.macroLocation()
+		if tp.game.Spectator == 0 && tp.game.TeamFortress && ^value&tp.vars.items&(protocol.ItemKey1|protocol.ItemKey2) != 0 {
+			tp.vars.lastDropTime = tp.session.RealTime
+			tp.vars.lastDropLoc = tp.macroLocation()
 		}
-		tp.teamVars.oldItems = tp.teamVars.items
-		tp.teamVars.items = value
+		tp.vars.oldItems = tp.vars.items
+		tp.vars.items = value
 	case protocol.StatActiveWeapon:
-		if tp.game.Stats[protocol.StatActiveWeapon] != tp.teamVars.activeWeapon {
+		if tp.game.Stats[protocol.StatActiveWeapon] != tp.vars.activeWeapon {
 			tp.triggers.exec("f_weaponchange")
-			tp.teamVars.activeWeapon = tp.game.Stats[protocol.StatActiveWeapon]
+			tp.vars.activeWeapon = tp.game.Stats[protocol.StatActiveWeapon]
 		}
 	}
-	tp.teamVars.statFrameCounts[stat] = tp.session.FrameCount
+	tp.vars.statFrameCounts[stat] = tp.session.FrameCount
 }

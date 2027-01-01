@@ -140,8 +140,8 @@ func fMatch(s, request string) bool {
 	return true
 }
 
-// checkRequest answers an f_ request in a chat line. flags and offset are
-// what categorizeMessage made of the line.
+// request answers an f_ request in a chat line. flags and offset are what
+// Teamplay.categorize made of the line.
 func (ck *checks) request(s string, flags, offset int) {
 	if flags != 1 && flags != 4 {
 		return
