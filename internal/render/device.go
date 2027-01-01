@@ -922,23 +922,24 @@ func (r *Renderer) resetBatches() {
 	r.autoidValid = 0
 }
 
-// Returns the slice to fill, nil when the frame is full.
-func (r *Renderer) allocIndices(count uint32, firstIndex *uint32) []uint32 {
+// allocIndices returns count indices to fill and the position of the first,
+// or nil when the frame is full.
+func (r *Renderer) allocIndices(count uint32) (idx []uint32, first uint32) {
 	if r.numIndices+count > maxIndices {
-		return nil
+		return nil, 0
 	}
-	*firstIndex = r.numIndices
+	first = r.numIndices
 	r.numIndices += count
-	return r.indices[*firstIndex : *firstIndex+count]
+	return r.indices[first : first+count], first
 }
 
-func (r *Renderer) allocVerts(count uint32, firstVert *uint32) []vertex {
+func (r *Renderer) allocVerts(count uint32) (verts []vertex, first uint32) {
 	if r.numDynVerts+count > maxDynVerts {
-		return nil
+		return nil, 0
 	}
-	*firstVert = r.numDynVerts
+	first = r.numDynVerts
 	r.numDynVerts += count
-	return r.dynVerts[*firstVert : *firstVert+count]
+	return r.dynVerts[first : first+count], first
 }
 
 func (r *Renderer) dynamicVertexBuffer() *sdl.GPUBuffer {

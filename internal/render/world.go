@@ -91,22 +91,23 @@ func (r *Renderer) shutdownWorld() {
 	}
 }
 
-// triangle fan over a contiguous vertex range, returns index count
-func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int, firstIndex *uint32) uint32 {
+// allocFanIndices adds the indices of a triangle fan over a contiguous vertex
+// range. It returns the first index and the count, zero when nothing was added.
+func (r *Renderer) allocFanIndices(firstVert uint32, numVerts int) (firstIndex, n uint32) {
 	if numVerts < 3 {
-		return 0
+		return 0, 0
 	}
-	n := uint32(numVerts-2) * 3
-	idx := r.allocIndices(n, firstIndex)
+	n = uint32(numVerts-2) * 3
+	idx, firstIndex := r.allocIndices(n)
 	if idx == nil {
-		return 0
+		return 0, 0
 	}
 	for k := uint32(0); k < uint32(numVerts)-2; k++ {
 		idx[k*3+0] = firstVert
 		idx[k*3+1] = firstVert + k + 1
 		idx[k*3+2] = firstVert + k + 2
 	}
-	return n
+	return firstIndex, n
 }
 
 // streamed flat-colored fan from a surface's fastpolys (fastsky, fastturb)
@@ -114,8 +115,7 @@ func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
 	if fa.FastPolys == nil || fa.NumEdges < 3 {
 		return
 	}
-	var firstVert uint32
-	v := r.allocVerts(uint32(fa.NumEdges), &firstVert)
+	v, firstVert := r.allocVerts(uint32(fa.NumEdges))
 	if v == nil {
 		return
 	}
@@ -130,8 +130,7 @@ func (r *Renderer) emitFastPolyColored(fa *model.Surface, rgb []byte) {
 		v[i].rgba[2] = rgb[2]
 		v[i].rgba[3] = 255
 	}
-	var firstIndex uint32
-	n := r.allocFanIndices(firstVert, fa.NumEdges, &firstIndex)
+	firstIndex, n := r.allocFanIndices(firstVert, fa.NumEdges)
 	if n != 0 {
 		r.addBatch(pipeTex, r.whiteTexture(), nil, r.dynamicVertexBuffer(), firstIndex, n, r.currentMVP)
 	}
@@ -544,8 +543,6 @@ func (r *Renderer) uploadLightmaps(copyPass *sdl.GPUCopyPass) {
 }
 
 func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe int, next func(*model.Poly) *model.Poly) {
-	var firstIndex uint32
-
 	for j := range (maxNamedTextures + 31) / 32 {
 		if used[j] == 0 {
 			continue
@@ -557,7 +554,7 @@ func (r *Renderer) renderPolyBuckets(polys []*model.Poly, used []uint32, pipe in
 			runCount := uint32(0)
 			runFirst := uint32(0)
 			for p := polys[j*32+i]; p != nil; p = next(p) {
-				n := r.allocFanIndices(uint32(p.FirstIndex), p.NumVerts, &firstIndex)
+				firstIndex, n := r.allocFanIndices(uint32(p.FirstIndex), p.NumVerts)
 				if n == 0 {
 					continue
 				}
@@ -631,7 +628,6 @@ func causticTexCoords(v []float32, time float64, s, t *float32) {
 
 // emits one decal batch over the chained polys with per-frame CPU texcoords
 func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texNum int) {
-	var firstVert, firstIndex uint32
 	var batchFirst, total uint32
 	var s, t float32
 
@@ -646,8 +642,8 @@ func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texNum int)
 			}
 			continue
 		}
-		out := r.allocVerts(uint32(p.NumVerts), &firstVert)
-		idx := r.allocIndices(uint32(p.NumVerts-2)*3, &firstIndex)
+		out, firstVert := r.allocVerts(uint32(p.NumVerts))
+		idx, firstIndex := r.allocIndices(uint32(p.NumVerts-2) * 3)
 		if out == nil || idx == nil {
 			break
 		}
@@ -753,7 +749,6 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 		return
 	}
 
-	var firstIndex uint32
 	for i := 0; i < len(mod.Textures); i++ {
 		if mod.Textures[i] == nil || (mod.Textures[i].Chain[0] == nil && mod.Textures[i].Chain[1] == nil) {
 			continue
@@ -780,7 +775,7 @@ func (r *Renderer) drawTextureChains(mod *model.Model) {
 					runCount = 0
 				}
 
-				n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
+				firstIndex, n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts)
 				if n != 0 {
 					if runCount == 0 {
 						runFirst = firstIndex
@@ -886,7 +881,6 @@ func (r *Renderer) drawFlatChain(mod *model.Model) {
 	runFirst := uint32(0)
 	runPage := -1
 
-	var firstIndex uint32
 	for s := r.flatChain; s != nil; s = s.ChainNext {
 		if s.Polys == nil {
 			continue
@@ -898,7 +892,7 @@ func (r *Renderer) drawFlatChain(mod *model.Model) {
 			runCount = 0
 		}
 
-		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
+		firstIndex, n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts)
 		if n != 0 {
 			if runCount == 0 {
 				runFirst = firstIndex
@@ -921,7 +915,6 @@ func (r *Renderer) drawAlphaChain() {
 	}
 
 	// back to front, one batch per surface preserves the order
-	var firstIndex uint32
 	for s := r.alphaChain; s != nil; s = s.ChainNext {
 		t := s.TexInfo.Texture
 		r.renderDynamicLightmaps(s)
@@ -929,7 +922,7 @@ func (r *Renderer) drawAlphaChain() {
 		if s.Polys == nil || r.currentVB == nil {
 			continue
 		}
-		n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts, &firstIndex)
+		firstIndex, n := r.allocFanIndices(uint32(s.Polys.FirstIndex), s.Polys.NumVerts)
 		if n != 0 {
 			r.addBatch(pipeWorldAlphaTest, t.Tex, r.lightmapPages[s.LightmapNum],
 				r.currentVB.buf, firstIndex, n, r.currentMVP)
@@ -952,8 +945,7 @@ func (r *Renderer) emitWaterPolys(mod *model.Model, fa *model.Surface) {
 		return
 	}
 
-	var firstIndex uint32
-	n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
+	firstIndex, n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges)
 	if n == 0 {
 		return
 	}
@@ -1270,12 +1262,11 @@ func (r *Renderer) drawSkyChain() {
 
 		alphaTex := r.lookupTexture(r.alphaSkyTexture, nil)
 
-		var firstIndex uint32
 		for fa := r.skyChain; fa != nil; fa = fa.ChainNext {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
+			firstIndex, n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges)
 			if n == 0 {
 				continue
 			}
@@ -1567,17 +1558,16 @@ func (r *Renderer) drawSkyBox() {
 		r.addSkyBoxSurface(fa)
 	}
 
-	var firstVert, firstIndex uint32
 	for i := range 6 {
 		if r.skyMins[0][i] >= r.skyMaxs[0][i] || r.skyMins[1][i] >= r.skyMaxs[1][i] {
 			continue
 		}
 
-		v := r.allocVerts(4, &firstVert)
+		v, firstVert := r.allocVerts(4)
 		if v == nil {
 			break
 		}
-		idx := r.allocIndices(6, &firstIndex)
+		idx, firstIndex := r.allocIndices(6)
 		if idx == nil {
 			break
 		}
@@ -1603,7 +1593,7 @@ func (r *Renderer) drawSkyBox() {
 			if fa.FastPolys == nil {
 				continue
 			}
-			n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges, &firstIndex)
+			firstIndex, n := r.allocFanIndices(fa.FastPolyFirstIndex, fa.NumEdges)
 			if n != 0 {
 				r.addBatch(pipeDepthFill, r.whiteTexture(), nil, r.currentVB.buf, firstIndex, n, r.currentMVP)
 			}
