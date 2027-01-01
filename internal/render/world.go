@@ -615,15 +615,17 @@ func sinTableApprox(time float32) float32 {
 	return float32(-8 + float64(16*lerp)/255.0)
 }
 
-func causticTexCoords(v []float32, time float64, s, t *float32) {
+func causticTexCoords(v []float32, time float64) (s, t float32) {
 	os := v[3]
 	ot := v[4]
 
-	*s = os + sinTableApprox(float32(0.465*(time+float64(ot))))
-	*s = float32(float64(*s) * (-3 * (0.5 / 64)))
+	s = os + sinTableApprox(float32(0.465*(time+float64(ot))))
+	s = float32(float64(s) * (-3 * (0.5 / 64)))
 
-	*t = ot + sinTableApprox(float32(0.465*(time+float64(os))))
-	*t = float32(float64(*t) * (-3 * (0.5 / 64)))
+	t = ot + sinTableApprox(float32(0.465*(time+float64(os))))
+	t = float32(float64(t) * (-3 * (0.5 / 64)))
+
+	return s, t
 }
 
 // emits one decal batch over the chained polys with per-frame CPU texcoords
@@ -650,7 +652,7 @@ func (r *Renderer) emitDecalPolys(chain *model.Poly, isCaustics int, texNum int)
 		for i := 0; i < p.NumVerts; i++ {
 			v := p.Verts[i][:]
 			if isCaustics != 0 {
-				causticTexCoords(v, time, &s, &t)
+				s, t = causticTexCoords(v, time)
 			} else {
 				s = v[7] * 18
 				t = v[8] * 18
@@ -1260,7 +1262,7 @@ func (r *Renderer) drawSkyChain() {
 		speedScale2 := float32(r.scene.Time * 16)
 		speedScale2 -= float32(int(speedScale2) &^ 127)
 
-		alphaTex := r.lookupTexture(r.alphaSkyTexture, nil)
+		alphaTex := r.lookupTexture(r.alphaSkyTexture)
 
 		for fa := r.skyChain; fa != nil; fa = fa.ChainNext {
 			if fa.FastPolys == nil {
@@ -1931,13 +1933,14 @@ func (r *Renderer) markLeaves() {
 	}
 }
 
-// returns a texture number and the position inside it
-func (r *Renderer) allocBlock(w, h int, x, y *int) int {
+// allocBlock finds room for a block in the lightmaps. It returns the
+// lightmap and the position inside it.
+func (r *Renderer) allocBlock(w, h int) (texNum, x, y int) {
 	if w < 1 || w > blockWidth || h < 1 || h > blockHeight {
 		sys.Fatalf("render: bad lightmap block size")
 	}
 
-	for texNum := range maxLightmaps {
+	for texNum = range maxLightmaps {
 		best := blockHeight + 1
 
 		for i := 0; i < blockWidth-w; i++ {
@@ -1955,9 +1958,9 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 			}
 			if j == i+w {
 				// this is a valid spot
-				*x = i
+				x = i
 				best = best2
-				*y = best
+				y = best
 			}
 		}
 
@@ -1966,14 +1969,14 @@ func (r *Renderer) allocBlock(w, h int, x, y *int) int {
 		}
 
 		for i := range w {
-			r.lightmapAllocated[texNum][*x+i] = best + h
+			r.lightmapAllocated[texNum][x+i] = best + h
 		}
 
-		return texNum
+		return texNum, x, y
 	}
 
 	sys.Fatalf("render: out of lightmap space")
-	return 0
+	return 0, 0, 0
 }
 
 func buildSurfaceDisplayList(mod *model.Model, fa *model.Surface) {
@@ -2045,7 +2048,7 @@ func (r *Renderer) createSurfaceLightmap(surf *model.Surface) {
 		qerr.Errorf("surface lightmap too large (%d texels)", smax*tmax)
 	}
 
-	surf.LightmapNum = r.allocBlock(smax, tmax, &surf.LightS, &surf.LightT)
+	surf.LightmapNum, surf.LightS, surf.LightT = r.allocBlock(smax, tmax)
 	base := surf.LightmapNum * blockWidth * blockHeight * 4
 	base += (surf.LightT*blockWidth + surf.LightS) * 4
 	r.buildLightmap(surf, r.lightmaps[base:], blockWidth*4, 0)

@@ -1081,12 +1081,12 @@ func (r *Renderer) recordScenePass() {
 		var boundVertexBuffer *sdl.GPUBuffer
 		for i := uint32(0); i < r.numBatches; i++ {
 			b := &r.batches[i]
-			prefs := 0
 
-			tex := r.lookupTexture(b.texNum, &prefs)
+			tex := r.lookupTexture(b.texNum)
 			if tex == nil || b.vbuf == nil {
 				continue
 			}
+			prefs := r.texTable[b.texNum].prefs
 
 			if b.depthMin != curDepthMin || b.depthMax != curDepthMax {
 				var vp sdl.GPUViewport
@@ -1157,12 +1157,12 @@ func (r *Renderer) recordScenePass() {
 
 		for i := range numBatches {
 			b := &batches[i]
-			prefs := 0
 
-			tex := r.lookupTexture(b.texNum, &prefs)
+			tex := r.lookupTexture(b.texNum)
 			if tex == nil {
 				continue
 			}
+			prefs := r.texTable[b.texNum].prefs
 
 			if b.alphaTest != 0 {
 				sdl.BindGPUGraphicsPipeline(pass, r.uiAlphaTestPipe)

@@ -233,12 +233,9 @@ func (r *Renderer) updateTextureRGBA(texNum int, rgba []byte, width, height uint
 	r.trackUpload(width * height * 4)
 }
 
-func (r *Renderer) lookupTexture(texNum int, prefs *int) *sdl.GPUTexture {
-	if texNum < 0 || texNum >= maxTextures || r.texTable[texNum].tex == nil {
+func (r *Renderer) lookupTexture(texNum int) *sdl.GPUTexture {
+	if texNum < 0 || texNum >= maxTextures {
 		return nil
-	}
-	if prefs != nil {
-		*prefs = r.texTable[texNum].prefs
 	}
 	return r.texTable[texNum].tex
 }

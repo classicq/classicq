@@ -680,7 +680,7 @@ func (r *Renderer) TranslatedMenuPlayer(top, bottom int) *Picture {
 	pic := &r.menuPlayerPic
 
 	// rebuild texture if the GPU device was torn down by vid_restart
-	if pic.texNum != 0 && r.lookupTexture(pic.texNum, nil) == nil {
+	if pic.texNum != 0 && r.lookupTexture(pic.texNum) == nil {
 		pic.texNum = 0
 		r.menuPlayerTop = -1
 		r.menuPlayerBottom = -1

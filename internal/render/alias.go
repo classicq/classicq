@@ -390,7 +390,7 @@ func (r *Renderer) drawAlias(ent *Entity) {
 
 	var fbTex *sdl.GPUTexture
 	if fbTexture != 0 {
-		fbTex = r.lookupTexture(fbTexture, nil)
+		fbTex = r.lookupTexture(fbTexture)
 	}
 	var b *batch
 	if fbTex != nil {
