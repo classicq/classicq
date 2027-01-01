@@ -373,7 +373,7 @@ func (c *Client) colorCommand() {
 	c.Game.Players[c.Game.PlayerNum].RealTopColor = byte(top)
 	c.Game.Players[c.Game.PlayerNum].RealBottomColor = byte(bottom)
 
-	c.TeamSkins.calculateColorsForPlayer(uint(c.Game.PlayerNum))
+	c.TeamSkins.calculateColors(uint(c.Game.PlayerNum))
 }
 
 // usage: fullinfo \name\unnamed\topcolor\0\bottomcolor\1, etc

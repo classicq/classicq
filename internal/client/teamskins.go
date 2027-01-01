@@ -17,7 +17,7 @@ type TeamSkins struct {
 	game   *Game
 	camera *Camera
 
-	ourLastPlayerNum int
+	lastPlayerNum int
 	// The forced colors. A top color of -1 leaves the side its own colors.
 	TeamTopColor     int
 	TeamBottomColor  int
@@ -25,7 +25,7 @@ type TeamSkins struct {
 	EnemyBottomColor int
 }
 
-func (ts *TeamSkins) calculateSkinForPlayer(slot uint) {
+func (ts *TeamSkins) calculateSkin(slot uint) {
 	var ourPlayerNum int
 
 	name := ts.game.Players[slot].userInfo.Value("skin")
@@ -38,9 +38,9 @@ func (ts *TeamSkins) calculateSkinForPlayer(slot uint) {
 
 	if !ts.game.TeamFortress && ts.game.fpd&fpdNoForceSkin == 0 {
 		if ourPlayerNum == -1 {
-			ourPlayerNum = ts.ourLastPlayerNum
+			ourPlayerNum = ts.lastPlayerNum
 		} else {
-			ts.ourLastPlayerNum = ourPlayerNum
+			ts.lastPlayerNum = ourPlayerNum
 		}
 
 		var isTeam bool
@@ -85,7 +85,7 @@ func (ts *TeamSkins) calculateSkinForPlayer(slot uint) {
 	ts.game.Players[slot].Skin = qtext.Truncate(name, 64)
 }
 
-func (ts *TeamSkins) calculateColorsForPlayer(slot uint) {
+func (ts *TeamSkins) calculateColors(slot uint) {
 	var ourPlayerNum int
 
 	if ts.game.Spectator != 0 {
@@ -95,9 +95,9 @@ func (ts *TeamSkins) calculateColorsForPlayer(slot uint) {
 	}
 
 	if ourPlayerNum == -1 {
-		ourPlayerNum = ts.ourLastPlayerNum
+		ourPlayerNum = ts.lastPlayerNum
 	} else {
-		ts.ourLastPlayerNum = ourPlayerNum
+		ts.lastPlayerNum = ourPlayerNum
 	}
 
 	var isTeam bool
@@ -131,7 +131,7 @@ func (ts *TeamSkins) recalculateSkins() {
 
 	for i = range protocol.MaxClients {
 		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
-			ts.calculateSkinForPlayer(i)
+			ts.calculateSkin(i)
 		}
 	}
 }
@@ -141,26 +141,26 @@ func (ts *TeamSkins) recalculateColors() {
 
 	for i = range protocol.MaxClients {
 		if ts.game.Players[i].Name != "" && ts.game.Players[i].Spectator == 0 {
-			ts.calculateColorsForPlayer(i)
+			ts.calculateColors(i)
 		}
 	}
 }
 
-func (ts *TeamSkins) skinForcingChanged(v *cvar.Var) {
+func (ts *TeamSkins) skinChanged(v *cvar.Var) {
 	ts.recalculateSkins()
 }
 
-func (ts *TeamSkins) teamplayFrame() {
+func (ts *TeamSkins) frame() {
 	if ts.game.Spectator != 0 {
 		num := ts.camera.TrackNum()
-		if num != -1 && num != ts.ourLastPlayerNum {
+		if num != -1 && num != ts.lastPlayerNum {
 			ts.recalculateSkins()
 			ts.recalculateColors()
 		}
 	}
 }
 
-func (ts *TeamSkins) colorForcing(topColor, bottomColor *int) {
+func (ts *TeamSkins) colorCommand(topColor, bottomColor *int) {
 	if qtext.Argc() == 1 {
 		if *topColor < 0 {
 			console.Printf("\"%s\" is \"off\"\n", qtext.Argv(0))
@@ -198,9 +198,9 @@ func (ts *TeamSkins) colorForcing(topColor, bottomColor *int) {
 }
 
 func (ts *TeamSkins) teamColorCommand() {
-	ts.colorForcing(&ts.TeamTopColor, &ts.TeamBottomColor)
+	ts.colorCommand(&ts.TeamTopColor, &ts.TeamBottomColor)
 }
 
 func (ts *TeamSkins) enemyColorCommand() {
-	ts.colorForcing(&ts.EnemyTopColor, &ts.EnemyBottomColor)
+	ts.colorCommand(&ts.EnemyTopColor, &ts.EnemyBottomColor)
 }

@@ -519,7 +519,7 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.lerpLatency = 0.01
 	c.shiftEmpty = colorShift{destColor: [3]int{130, 80, 50}}
 	c.nearbyFrameCount = -1
-	c.TeamSkins.ourLastPlayerNum = -1
+	c.TeamSkins.lastPlayerNum = -1
 	c.TeamSkins.TeamTopColor = -1
 	c.TeamSkins.EnemyTopColor = -1
 	c.pickupFlags = defaultPickupFlags

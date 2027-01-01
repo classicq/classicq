@@ -1082,7 +1082,7 @@ func (c *Client) Update() {
 		c.Session.NetChan.OutgoingSequence++
 	}
 
-	c.TeamSkins.teamplayFrame()
+	c.TeamSkins.frame()
 
 	if c.Session.State >= onServer { // !!! Tonik
 		c.Camera.setViewPlayer()

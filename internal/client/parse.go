@@ -744,10 +744,10 @@ func (c *Client) processUserInfo(slot int, player *Player, key string, allKeys b
 		}
 	} else {
 		if updateSkin {
-			c.TeamSkins.calculateSkinForPlayer(uint(slot))
+			c.TeamSkins.calculateSkin(uint(slot))
 		}
 		if colorsChanged || teamChanged {
-			c.TeamSkins.calculateColorsForPlayer(uint(slot))
+			c.TeamSkins.calculateColors(uint(slot))
 		}
 	}
 }
