@@ -441,11 +441,7 @@ type Client struct {
 	teamVars         teamVars
 	macroBuf         string
 	nearbyFrameCount int
-	ourLastPlayerNum int
-	TeamTopColor     int
-	TeamBottomColor  int
-	EnemyTopColor    int
-	EnemyBottomColor int
+	TeamSkins        TeamSkins
 	locations        locations
 
 	// teamplay items and triggers
@@ -522,9 +518,9 @@ func (c *Client) Setup(host Host, renderer *render.Renderer, win *window.Window,
 	c.lerpLatency = 0.01
 	c.shiftEmpty = colorShift{destColor: [3]int{130, 80, 50}}
 	c.nearbyFrameCount = -1
-	c.ourLastPlayerNum = -1
-	c.TeamTopColor = -1
-	c.EnemyTopColor = -1
+	c.TeamSkins.ourLastPlayerNum = -1
+	c.TeamSkins.TeamTopColor = -1
+	c.TeamSkins.EnemyTopColor = -1
 	c.pickupFlags = defaultPickupFlags
 	c.tookFlags = defaultTookFlags
 	c.pointFlags = defaultPointFlags

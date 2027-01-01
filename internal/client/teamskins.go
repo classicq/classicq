@@ -11,6 +11,17 @@ import (
 	"github.com/classicq/classicq/internal/qtext"
 )
 
+// TeamSkins forces skins and colors on the other players: teammates get one
+// look and enemies another.
+type TeamSkins struct {
+	ourLastPlayerNum int
+	// The forced colors. A top color of -1 leaves the side its own colors.
+	TeamTopColor     int
+	TeamBottomColor  int
+	EnemyTopColor    int
+	EnemyBottomColor int
+}
+
 func (c *Client) calculateSkinForPlayer(slot uint) {
 	var ourPlayerNum int
 
@@ -24,9 +35,9 @@ func (c *Client) calculateSkinForPlayer(slot uint) {
 
 	if !c.Game.TeamFortress && c.Game.fpd&fpdNoForceSkin == 0 {
 		if ourPlayerNum == -1 {
-			ourPlayerNum = c.ourLastPlayerNum
+			ourPlayerNum = c.TeamSkins.ourLastPlayerNum
 		} else {
-			c.ourLastPlayerNum = ourPlayerNum
+			c.TeamSkins.ourLastPlayerNum = ourPlayerNum
 		}
 
 		var isTeam bool
@@ -81,9 +92,9 @@ func (c *Client) calculateColorsForPlayer(slot uint) {
 	}
 
 	if ourPlayerNum == -1 {
-		ourPlayerNum = c.ourLastPlayerNum
+		ourPlayerNum = c.TeamSkins.ourLastPlayerNum
 	} else {
-		c.ourLastPlayerNum = ourPlayerNum
+		c.TeamSkins.ourLastPlayerNum = ourPlayerNum
 	}
 
 	var isTeam bool
@@ -94,17 +105,17 @@ func (c *Client) calculateColorsForPlayer(slot uint) {
 	}
 
 	if isTeam {
-		if c.TeamTopColor != -1 {
-			c.Game.Players[slot].TopColor = byte(c.TeamTopColor)
-			c.Game.Players[slot].BottomColor = byte(c.TeamBottomColor)
+		if c.TeamSkins.TeamTopColor != -1 {
+			c.Game.Players[slot].TopColor = byte(c.TeamSkins.TeamTopColor)
+			c.Game.Players[slot].BottomColor = byte(c.TeamSkins.TeamBottomColor)
 		} else {
 			c.Game.Players[slot].TopColor = c.Game.Players[slot].RealTopColor
 			c.Game.Players[slot].BottomColor = c.Game.Players[slot].RealBottomColor
 		}
 	} else {
-		if c.EnemyTopColor != -1 {
-			c.Game.Players[slot].TopColor = byte(c.EnemyTopColor)
-			c.Game.Players[slot].BottomColor = byte(c.EnemyBottomColor)
+		if c.TeamSkins.EnemyTopColor != -1 {
+			c.Game.Players[slot].TopColor = byte(c.TeamSkins.EnemyTopColor)
+			c.Game.Players[slot].BottomColor = byte(c.TeamSkins.EnemyBottomColor)
 		} else {
 			c.Game.Players[slot].TopColor = c.Game.Players[slot].RealTopColor
 			c.Game.Players[slot].BottomColor = c.Game.Players[slot].RealBottomColor
@@ -139,7 +150,7 @@ func (c *Client) skinForcingChanged(v *cvar.Var) {
 func (c *Client) teamplayFrame() {
 	if c.Game.Spectator != 0 {
 		num := c.Camera.TrackNum()
-		if num != -1 && num != c.ourLastPlayerNum {
+		if num != -1 && num != c.TeamSkins.ourLastPlayerNum {
 			c.recalculateSkins()
 			c.recalculateColors()
 		}
@@ -184,9 +195,9 @@ func (c *Client) colorForcing(topColor, bottomColor *int) {
 }
 
 func (c *Client) teamColorCommand() {
-	c.colorForcing(&c.TeamTopColor, &c.TeamBottomColor)
+	c.colorForcing(&c.TeamSkins.TeamTopColor, &c.TeamSkins.TeamBottomColor)
 }
 
 func (c *Client) enemyColorCommand() {
-	c.colorForcing(&c.EnemyTopColor, &c.EnemyBottomColor)
+	c.colorForcing(&c.TeamSkins.EnemyTopColor, &c.TeamSkins.EnemyBottomColor)
 }

@@ -297,8 +297,8 @@ func writeForcedColors(f io.Writer, name string, top, bottom int) {
 }
 
 func writeTeamplay(f io.Writer) {
-	writeForcedColors(f, "teamcolor", cl.TeamTopColor, cl.TeamBottomColor)
-	writeForcedColors(f, "enemycolor", cl.EnemyTopColor, cl.EnemyBottomColor)
+	writeForcedColors(f, "teamcolor", cl.TeamSkins.TeamTopColor, cl.TeamSkins.TeamBottomColor)
+	writeForcedColors(f, "enemycolor", cl.TeamSkins.EnemyTopColor, cl.TeamSkins.EnemyBottomColor)
 	fmt.Fprintln(f)
 	cl.WriteFlagCommands(f)
 	fmt.Fprintln(f)
