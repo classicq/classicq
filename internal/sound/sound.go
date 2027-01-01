@@ -108,6 +108,10 @@ type Mixer struct {
 	// scratch of the mix in progress
 	paintBuffer [paintBufferSize]samplePair
 	mixBase     int
+
+	// the gain of the output and the volume it was worked out from
+	gain       int32
+	gainVolume float32
 }
 
 // the device always takes 16 bit samples

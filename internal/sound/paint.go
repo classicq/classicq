@@ -5,6 +5,7 @@ package sound
 
 import (
 	"encoding/binary"
+	"math"
 
 	"github.com/classicq/classicq/internal/qtext"
 )
@@ -22,8 +23,35 @@ func init() {
 	}
 }
 
+const (
+	// fullVolume is the gain at volume 1. A busy fight stays just under the
+	// clamp there.
+	fullVolume = 0.2
+
+	// volumeCurve is the power the volume is raised to on its way to a gain.
+	// Half the volume then sounds about half as loud.
+	volumeCurve = 1.67
+
+	// gainBits is the number of fraction bits of the output gain. More would
+	// overflow 32 bits when every channel is loud at volume 1.
+	gainBits = 10
+)
+
+// outputGain returns what the mix is multiplied by on its way out, with
+// gainBits fraction bits. It is worked out again only when the volume is
+// another one.
+func (m *Mixer) outputGain() int32 {
+	if v := Volume.Float(); v != m.gainVolume {
+		m.gainVolume = v
+		gain := math.Pow(max(float64(v), 0), volumeCurve) * fullVolume
+		// the cap keeps the conversion in range
+		m.gain = int32(min(math.Round(gain*(1<<gainBits)), 1<<20))
+	}
+	return m.gain
+}
+
 func (m *Mixer) transferStereo(endTime int) {
-	vol := int32(Volume.Float() * 256)
+	gain := m.outputGain()
 
 	pairs := m.paintBuffer[:endTime-m.paintedTime]
 	out := m.dev.buffer[4*(m.paintedTime-m.mixBase):]
@@ -32,14 +60,14 @@ func (m *Mixer) transferStereo(endTime int) {
 	if swapStereo.Float() != 0 {
 		for i := range pairs {
 			frame := out[4*i : 4*i+4]
-			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].right*vol)>>8, 32767)))
-			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].left*vol)>>8, 32767)))
+			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].right*gain)>>gainBits, 32767)))
+			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].left*gain)>>gainBits, 32767)))
 		}
 	} else {
 		for i := range pairs {
 			frame := out[4*i : 4*i+4]
-			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].left*vol)>>8, 32767)))
-			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].right*vol)>>8, 32767)))
+			binary.LittleEndian.PutUint16(frame, uint16(qtext.Bound(-32768, (pairs[i].left*gain)>>gainBits, 32767)))
+			binary.LittleEndian.PutUint16(frame[2:], uint16(qtext.Bound(-32768, (pairs[i].right*gain)>>gainBits, 32767)))
 		}
 	}
 }
@@ -51,11 +79,11 @@ func (m *Mixer) transfer(endTime int) {
 	}
 
 	// a mono device gets the left side
-	vol := int32(Volume.Float() * 256)
+	gain := m.outputGain()
 	pairs := m.paintBuffer[:endTime-m.paintedTime]
 	out := m.dev.buffer[2*(m.paintedTime-m.mixBase):]
 	for i := range pairs {
-		val := (pairs[i].left * vol) >> 8
+		val := (pairs[i].left * gain) >> gainBits
 		if val > 0x7fff {
 			val = 0x7fff
 		} else if val < -0x8000 {

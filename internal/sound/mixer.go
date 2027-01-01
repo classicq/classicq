@@ -20,8 +20,9 @@ const maxEffects = 512
 
 var bgmVolume = cvar.Var{Name: "bgmvolume", Default: "1", Flags: cvar.Archive}
 
-// Volume scales everything the mixer puts out.
-var Volume = cvar.Var{Name: "volume", Default: "0.2", Flags: cvar.Archive}
+// Volume scales everything the mixer puts out. Up to 1 the output is clean
+// and a higher volume runs into the clamp.
+var Volume = cvar.Var{Name: "volume", Default: "0.5", Flags: cvar.Archive}
 
 // NoSound turns the sound off: no device is opened and nothing starts.
 var NoSound = cvar.Var{Name: "s_nosound", Default: "0"}
