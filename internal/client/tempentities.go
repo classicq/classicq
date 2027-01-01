@@ -67,7 +67,7 @@ type TempEntities struct {
 	explosions [maxExplosions]explosion
 }
 
-func (te *TempEntities) initTempEntities() {
+func (te *TempEntities) precache() {
 	te.sfxWizHit = te.mixer.Precache("wizard/hit.wav")
 	te.sfxKnightHit = te.mixer.Precache("hknight/hit.wav")
 	te.sfxTink1 = te.mixer.Precache("weapons/tink1.wav")
@@ -77,8 +77,8 @@ func (te *TempEntities) initTempEntities() {
 	te.sfxExplosion = te.mixer.Precache("weapons/r_exp3.wav")
 }
 
-// ClearTempEntities forgets the beams and the explosions.
-func (te *TempEntities) ClearTempEntities() {
+// Clear forgets the beams and the explosions.
+func (te *TempEntities) Clear() {
 	te.explosionModel = nil
 	te.bolt1Model = nil
 	te.bolt2Model = nil
@@ -194,7 +194,7 @@ func (te *TempEntities) explosionSprite(pos qmath.Vec3) {
 	ex.model = te.explosionModel
 }
 
-func (te *TempEntities) readTempEntityPos(msg *protocol.Buffer) qmath.Vec3 {
+func (te *TempEntities) readPos(msg *protocol.Buffer) qmath.Vec3 {
 	var pos qmath.Vec3
 	pos[0] = te.session.readCoord(msg)
 	pos[1] = te.session.readCoord(msg)
@@ -217,31 +217,31 @@ func (te *TempEntities) spikeSound(pos qmath.Vec3) {
 	}
 }
 
-func (te *TempEntities) parseTempEntity(msg *protocol.Buffer) {
+func (te *TempEntities) parse(msg *protocol.Buffer) {
 	kind := msg.ReadUint8()
 	switch kind {
 	case protocol.TEWizSpike: // spike hitting wall
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 20, 30)
 		te.mixer.Start(-1, 0, te.sfxWizHit, pos, 1, 1)
 
 	case protocol.TEKnightSpike: // spike hitting wall
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 226, 20)
 		te.mixer.Start(-1, 0, te.sfxKnightHit, pos, 1, 1)
 
 	case protocol.TESpike: // spike hitting wall
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 0, 10)
 		te.spikeSound(pos)
 
 	case protocol.TESuperSpike: // super spike hitting wall
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 0, 20)
 		te.spikeSound(pos)
 
 	case protocol.TEExplosion: // rocket explosion
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		if render.ExplosionType.Float() == 2 {
 			te.renderer.TeleportSplash(te.game.Time, pos) // teleport splash
 		} else if render.ExplosionType.Float() == 3 {
@@ -271,7 +271,7 @@ func (te *TempEntities) parseTempEntity(msg *protocol.Buffer) {
 		te.mixer.Start(-1, 0, te.sfxExplosion, pos, 1, 1)
 
 	case protocol.TETarExplosion: // tarbaby explosion
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.BlobExplosion(te.game.Time, pos)
 		te.mixer.Start(-1, 0, te.sfxExplosion, pos, 1, 1)
 
@@ -294,25 +294,25 @@ func (te *TempEntities) parseTempEntity(msg *protocol.Buffer) {
 		te.parseBeam(msg, te.bolt3Model)
 
 	case protocol.TELavaSplash:
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.LavaSplash(te.game.Time, pos)
 
 	case protocol.TETeleport:
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.TeleportSplash(te.game.Time, pos)
 
 	case protocol.TEGunshot: // bullet hitting wall
 		cnt := msg.ReadUint8()
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 0, 20*cnt)
 
 	case protocol.TEBlood: // bullets hitting body
 		cnt := msg.ReadUint8()
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 73, 20*cnt)
 
 	case protocol.TELightningBlood: // lightning hitting body
-		pos := te.readTempEntityPos(msg)
+		pos := te.readPos(msg)
 		te.renderer.RunParticleEffect(te.game.Time, pos, qmath.Vec3{}, 225, 50)
 
 	default:
@@ -457,7 +457,7 @@ func (te *TempEntities) updateExplosions() {
 	}
 }
 
-func (te *TempEntities) updateTempEntities() {
+func (te *TempEntities) update() {
 	te.updateBeams()
 	te.updateExplosions()
 }

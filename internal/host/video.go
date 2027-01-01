@@ -74,7 +74,7 @@ func restartVideo() {
 		cl.SetSolidEntities() // they still point at the freed models
 	}
 
-	cl.TempEntities.ClearTempEntities() // so do the beams and explosions
+	cl.TempEntities.Clear() // so do the beams and explosions
 
 	videoRestarted = true
 }

@@ -1412,7 +1412,7 @@ func (c *Client) parseServerMessage() {
 			c.parseStatic()
 
 		case protocol.SvcTempEntity:
-			c.TempEntities.parseTempEntity(&c.netMessage)
+			c.TempEntities.parse(&c.netMessage)
 
 		case protocol.SvcKilledMonster:
 			c.Game.Stats[protocol.StatMonsters]++
