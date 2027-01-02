@@ -233,6 +233,7 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numDlights int) {
 
 	smax := (int(surf.Extents[0]) >> 4) + 1
 	tmax := (int(surf.Extents[1]) >> 4) + 1
+	block := r.blockLights[:smax*tmax*3]
 
 	for i := range numDlights {
 		light := &r.lightList[i]
@@ -268,9 +269,10 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numDlights int) {
 				}
 				if idist < minLight {
 					tmp := (irad - idist) >> 7
-					r.blockLights[dest+0] += uint32(tmp * color[0])
-					r.blockLights[dest+1] += uint32(tmp * color[1])
-					r.blockLights[dest+2] += uint32(tmp * color[2])
+					texel := block[dest : dest+3 : dest+3]
+					texel[0] += uint32(tmp * color[0])
+					texel[1] += uint32(tmp * color[1])
+					texel[2] += uint32(tmp * color[2])
 				}
 				dest += 3
 			}
@@ -281,11 +283,12 @@ func (r *Renderer) addDynamicLights(surf *model.Surface, numDlights int) {
 func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blockSize int) {
 	// add all the lightmaps
 	if lightmap != nil {
+		block := r.blockLights[:blockSize]
 		for maps := 0; maps < model.MaxLightmaps && surf.Styles[maps] != 255; maps++ {
 			scale := uint32(r.lightStyleValue[surf.Styles[maps]])
 			surf.CachedLight[maps] = int(scale) // 8.8 fraction
-			for i := range blockSize {
-				r.blockLights[i] += uint32(lightmap[i]) * scale
+			for i, sample := range lightmap[:blockSize] {
+				block[i] += uint32(sample) * scale
 			}
 			lightmap = lightmap[blockSize:] // skip to next lightmap
 		}
@@ -293,21 +296,20 @@ func (r *Renderer) addAllLightmaps(lightmap []byte, surf *model.Surface, blockSi
 }
 
 func (r *Renderer) storeLightmapMode2(stride, smax, tmax int, dest []byte) {
-	bl := 0
+	block := r.blockLights[:smax*tmax*3]
 	d := 0
 	for range tmax {
-		for j := smax; j != 0; j-- {
-			t := int(r.blockLights[bl+0])
-			t = min((t>>8)+(t>>9), 255)
-			dest[d+0] = byte(t)
-			t = int(r.blockLights[bl+1])
-			t = min((t>>8)+(t>>9), 255)
-			dest[d+1] = byte(t)
-			t = int(r.blockLights[bl+2])
-			t = min((t>>8)+(t>>9), 255)
-			dest[d+2] = byte(t)
-			dest[d+3] = 255
-			bl += 3
+		for range smax {
+			texel := block[:3]
+			out := dest[d : d+4 : d+4]
+			t := int(texel[0])
+			out[0] = byte(min((t>>8)+(t>>9), 255))
+			t = int(texel[1])
+			out[1] = byte(min((t>>8)+(t>>9), 255))
+			t = int(texel[2])
+			out[2] = byte(min((t>>8)+(t>>9), 255))
+			out[3] = 255
+			block = block[3:]
 			d += 4
 		}
 		d += stride
@@ -315,21 +317,17 @@ func (r *Renderer) storeLightmapMode2(stride, smax, tmax int, dest []byte) {
 }
 
 func (r *Renderer) storeLightmapMode0(stride, smax, tmax int, dest []byte) {
-	bl := 0
+	block := r.blockLights[:smax*tmax*3]
 	d := 0
 	for range tmax {
-		for j := smax; j != 0; j-- {
-			t := int(r.blockLights[bl+0])
-			t = min(t>>7, 255)
-			dest[d+0] = byte(t)
-			t = int(r.blockLights[bl+1])
-			t = min(t>>7, 255)
-			dest[d+1] = byte(t)
-			t = int(r.blockLights[bl+2])
-			t = min(t>>7, 255)
-			dest[d+2] = byte(t)
-			dest[d+3] = 255
-			bl += 3
+		for range smax {
+			texel := block[:3]
+			out := dest[d : d+4 : d+4]
+			out[0] = byte(min(int(texel[0])>>7, 255))
+			out[1] = byte(min(int(texel[1])>>7, 255))
+			out[2] = byte(min(int(texel[2])>>7, 255))
+			out[3] = 255
+			block = block[3:]
 			d += 4
 		}
 		d += stride
@@ -357,14 +355,13 @@ func (r *Renderer) buildLightmap(surf *model.Surface, dest []byte, stride int, n
 
 	// set to full bright if no light data
 	if r.world.LightData == nil {
-		for i := range blockSize {
-			r.blockLights[i] = 255 << 8
+		block := r.blockLights[:blockSize]
+		for i := range block {
+			block[i] = 255 << 8
 		}
 	} else {
 		// clear to no light
-		for i := range blockSize {
-			r.blockLights[i] = 0
-		}
+		clear(r.blockLights[:blockSize])
 
 		r.addAllLightmaps(lightmap, surf, blockSize)
 

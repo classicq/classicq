@@ -346,46 +346,51 @@ func (r *Renderer) drawAlias(ent *Entity) {
 		return
 	}
 
-	verts1 := alias.PoseVerts[pose1*numVerts:]
-	verts2 := alias.PoseVerts[pose2*numVerts:]
+	verts1 := alias.PoseVerts[pose1*numVerts:][:numVerts]
+	verts2 := alias.PoseVerts[pose2*numVerts:][:numVerts]
+	texCoords := alias.TexCoords
 
 	alphaByte := byte(qtext.Bound(0, modelAlpha*255, 255))
 
-	for i := range numVerts {
-		lerpFrac := r.frameLerp
-		if ent.Flags&FlagLimitLerp != 0 {
-			if trivertxL2Compare(verts1[i].V, verts2[i].V, r.lerpDistance) {
-				lerpFrac = r.frameLerp
-			} else {
-				lerpFrac = 1
-			}
+	// Read through the renderer these would be loaded again for every vertex.
+	frameLerp, lerpDistance := r.frameLerp, r.lerpDistance
+	shadeLight, ambientLight := r.shadeLight, r.ambientLight
+	shadeDots := r.shadeDots
+	limitLerp := ent.Flags&FlagLimitLerp != 0
+
+	for i := range verts1 {
+		v1, v2 := &verts1[i], &verts2[i]
+		out := &v[i]
+
+		lerpFrac := frameLerp
+		if limitLerp && !trivertxL2Compare(v1.V, v2.V, lerpDistance) {
+			lerpFrac = 1
 		}
 
-		for k := range 3 {
-			v[i].pos[k] = float32(verts1[i].V[k]) + lerpFrac*float32(int(verts2[i].V[k])-int(verts1[i].V[k]))
-		}
+		out.pos[0] = float32(v1.V[0]) + lerpFrac*float32(int(v2.V[0])-int(v1.V[0]))
+		out.pos[1] = float32(v1.V[1]) + lerpFrac*float32(int(v2.V[1])-int(v1.V[1]))
+		out.pos[2] = float32(v1.V[2]) + lerpFrac*float32(int(v2.V[2])-int(v1.V[2]))
 
-		l := float32(float64(shadeInterpolate(r.shadeDots[verts1[i].LightNormalIndex], lerpFrac, r.shadeDots[verts2[i].LightNormalIndex])) / 127.0)
-		l = l*r.shadeLight + r.ambientLight
+		l := float32(float64(shadeInterpolate(shadeDots[v1.LightNormalIndex], lerpFrac, shadeDots[v2.LightNormalIndex])) / 127.0)
+		l = l*shadeLight + ambientLight
 		l = min(l, 255)
 		l = max(l, 0)
 		lc := byte(l)
 
-		v[i].st[0] = alias.TexCoords[i*2+0]
-		v[i].st[1] = alias.TexCoords[i*2+1]
-		v[i].lm = [2]float32{}
-		v[i].rgba = [4]uint8{lc, lc, lc, alphaByte}
+		out.st = [2]float32(texCoords[i*2:])
+		out.lm = [2]float32{}
+		out.rgba = [4]uint8{lc, lc, lc, alphaByte}
 	}
 
 	// duplicated verts for the seam, texcoords carry the +skinwidth/2 shift
-	for i := 0; i < int(alias.Collisions); i++ {
-		v[numVerts+i] = v[alias.CollisionMap[i]]
-		v[numVerts+i].st[0] = alias.TexCoords[(numVerts+i)*2+0]
-		v[numVerts+i].st[1] = alias.TexCoords[(numVerts+i)*2+1]
+	for i, from := range alias.CollisionMap[:alias.Collisions] {
+		out := &v[numVerts+i]
+		*out = v[from]
+		out.st = [2]float32(texCoords[(numVerts+i)*2:])
 	}
 
-	for i := 0; i < int(numIndices); i++ {
-		idx[i] = firstVert + uint32(alias.Indices[i])
+	for i, index := range alias.Indices[:len(idx)] {
+		idx[i] = firstVert + uint32(index)
 	}
 
 	var fbTex *sdl.GPUTexture

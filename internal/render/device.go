@@ -1078,7 +1078,12 @@ func (r *Renderer) recordScenePass() {
 		ib.Buffer = r.indexBuffer
 		sdl.BindGPUIndexBuffer(pass, &ib, sdl.GPU_INDEXELEMENTSIZE_32BIT)
 
+		// Most batches share the pipeline and the matrix of the one before.
+		// Both stay set on the command buffer, and a repeated bind makes SDL
+		// attach every resource again at the next draw.
 		var boundVertexBuffer *sdl.GPUBuffer
+		var boundPipe *sdl.GPUGraphicsPipeline
+		var pushedMVP *[16]float32
 		for i := uint32(0); i < r.numBatches; i++ {
 			b := &r.batches[i]
 
@@ -1108,7 +1113,10 @@ func (r *Renderer) recordScenePass() {
 				boundVertexBuffer = b.vbuf
 			}
 
-			sdl.BindGPUGraphicsPipeline(pass, r.scenePipes[b.pipe])
+			if pipe := r.scenePipes[b.pipe]; pipe != boundPipe {
+				sdl.BindGPUGraphicsPipeline(pass, pipe)
+				boundPipe = pipe
+			}
 
 			if b.pipe == pipeSky {
 				var ubo struct {
@@ -1118,8 +1126,10 @@ func (r *Renderer) recordScenePass() {
 				ubo.mvp = b.mvp
 				ubo.params = b.params
 				sdl.PushGPUVertexUniformData(r.frameCmd, 0, unsafe.Pointer(&ubo), uint32(unsafe.Sizeof(ubo)))
-			} else {
+				pushedMVP = nil
+			} else if pushedMVP == nil || b.mvp != *pushedMVP {
 				sdl.PushGPUVertexUniformData(r.frameCmd, 0, unsafe.Pointer(&b.mvp[0]), uint32(unsafe.Sizeof(b.mvp)))
+				pushedMVP = &b.mvp
 			}
 
 			if b.pipe == pipeWater {
@@ -1155,6 +1165,9 @@ func (r *Renderer) recordScenePass() {
 		vb := sdl.GPUBufferBinding{Buffer: r.uiVertexBuffer}
 		sdl.BindGPUVertexBuffers(pass, 0, &vb, 1)
 
+		var boundPipe *sdl.GPUGraphicsPipeline
+		var orthoW, orthoH float32
+		orthoPushed := false
 		for i := range numBatches {
 			b := &batches[i]
 
@@ -1164,20 +1177,27 @@ func (r *Renderer) recordScenePass() {
 			}
 			prefs := r.texTable[b.texNum].prefs
 
+			pipe := r.uiPipe
 			if b.alphaTest {
-				sdl.BindGPUGraphicsPipeline(pass, r.uiAlphaTestPipe)
-			} else {
-				sdl.BindGPUGraphicsPipeline(pass, r.uiPipe)
+				pipe = r.uiAlphaTestPipe
+			}
+			if pipe != boundPipe {
+				sdl.BindGPUGraphicsPipeline(pass, pipe)
+				boundPipe = pipe
 			}
 
-			var ortho [16]float32
-			ortho[0] = 2.0 / b.orthoW
-			ortho[5] = -2.0 / b.orthoH
-			ortho[10] = 1.0
-			ortho[12] = -1.0
-			ortho[13] = 1.0
-			ortho[15] = 1.0
-			sdl.PushGPUVertexUniformData(r.frameCmd, 0, unsafe.Pointer(&ortho[0]), uint32(unsafe.Sizeof(ortho)))
+			if !orthoPushed || b.orthoW != orthoW || b.orthoH != orthoH {
+				var ortho [16]float32
+				ortho[0] = 2.0 / b.orthoW
+				ortho[5] = -2.0 / b.orthoH
+				ortho[10] = 1.0
+				ortho[12] = -1.0
+				ortho[13] = 1.0
+				ortho[15] = 1.0
+				sdl.PushGPUVertexUniformData(r.frameCmd, 0, unsafe.Pointer(&ortho[0]), uint32(unsafe.Sizeof(ortho)))
+				orthoPushed = true
+				orthoW, orthoH = b.orthoW, b.orthoH
+			}
 
 			var tsb sdl.GPUTextureSamplerBinding
 			tsb.Texture = tex
